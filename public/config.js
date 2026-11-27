@@ -35,7 +35,7 @@ const APPS = [
     keterangan: "Pengurusan asrama untuk warden",
     ikon: "🛏️",
     warna: "#7c3aed",
-    url: "https://GANTI-URL-WARDENKU",
+    url: "https://wardenkusess.web.app",
     peranan: ["warden"],
   },
   {

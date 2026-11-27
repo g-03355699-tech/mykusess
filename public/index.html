@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MyKUSESS</title>
+<meta name="description" content="Portal aplikasi SM Sains Kuala Selangor">
+<meta name="theme-color" content="#0f4c5c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MyKUSESS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --primer:#0f4c5c; --primer2:#148080; --aksen:#ffd166;
+    --latar:#f3f6f8; --kad:#ffffff; --teks:#1e293b; --lembut:#64748b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--latar);color:var(--teks);min-height:100vh;display:flex;flex-direction:column}
+  header{
+    background:linear-gradient(135deg,var(--primer),var(--primer2));color:#fff;
+    padding:calc(env(safe-area-inset-top) + 28px) 20px 60px;border-radius:0 0 28px 28px;
+  }
+  .atas{display:flex;align-items:center;gap:12px;max-width:720px;margin:0 auto}
+  .logo{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.15);display:grid;place-items:center;overflow:hidden}
+  .logo img{width:100%;height:100%}
+  h1{font-size:1.5rem;font-weight:800;letter-spacing:-.5px}
+  h1 span{color:var(--aksen)}
+  .sub{font-size:.85rem;opacity:.85}
+  .salam{max-width:720px;margin:18px auto 0;font-size:.95rem;opacity:.95}
+
+  main{flex:1;width:100%;max-width:720px;margin:-36px auto 0;padding:0 16px 24px}
+  .tab{
+    display:flex;gap:6px;background:var(--kad);padding:6px;border-radius:16px;
+    box-shadow:0 6px 20px rgba(15,76,92,.12);overflow-x:auto;scrollbar-width:none
+  }
+  .tab::-webkit-scrollbar{display:none}
+  .tab button{
+    flex:1;min-width:max-content;border:0;background:transparent;font:inherit;font-weight:600;font-size:.85rem;
+    color:var(--lembut);padding:10px 6px;border-radius:12px;cursor:pointer;transition:.2s;font-size:.8rem
+  }
+  .tab button.aktif{background:var(--primer);color:#fff}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:20px}
+  .app{
+    background:var(--kad);border-radius:20px;padding:18px 16px;text-decoration:none;color:inherit;
+    box-shadow:0 2px 10px rgba(0,0,0,.05);display:flex;flex-direction:column;gap:10px;
+    transition:transform .15s, box-shadow .15s;position:relative;overflow:hidden
+  }
+  .app:active{transform:scale(.97)}
+  @media(hover:hover){.app:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.08)}}
+  .app::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:var(--w);opacity:.08}
+  .ikon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:1.6rem;background:color-mix(in srgb,var(--w) 15%,white)}
+  .app h3{font-size:1.05rem;font-weight:700}
+  .app p{font-size:.78rem;color:var(--lembut);line-height:1.4}
+  .label{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto}
+  .label span{font-size:.65rem;font-weight:600;padding:3px 8px;border-radius:20px;background:#eef2f5;color:var(--lembut)}
+  .kosong{text-align:center;color:var(--lembut);padding:40px 0;grid-column:1/-1}
+
+  .pasang{
+    display:none;margin-top:20px;background:#fff8e6;border:1px solid #ffe4a3;border-radius:16px;padding:14px 16px;
+    font-size:.85rem;align-items:center;gap:12px
+  }
+  .pasang.tunjuk{display:flex}
+  .pasang button{margin-left:auto;border:0;background:var(--primer);color:#fff;font:inherit;font-weight:600;padding:8px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
+
+  footer{text-align:center;font-size:.75rem;color:var(--lembut);padding:20px 16px calc(env(safe-area-inset-bottom) + 20px)}
+  footer a{color:var(--primer2);text-decoration:none;font-weight:600}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="atas">
+    <div class="logo"><img src="icons/icon-192.png" alt=""></div>
+    <div>
+      <h1>My<span>KUSESS</span></h1>
+      <div class="sub" id="namaSekolah">SM Sains Kuala Selangor</div>
+    </div>
+  </div>
+  <div class="salam" id="salam">Selamat datang 👋 Pilih peranan anda.</div>
+</header>
+
+<main>
+  <nav class="tab" id="tab">
+    <button data-p="semua">Semua</button>
+    <button data-p="guru">Guru</button>
+    <button data-p="warden">Warden</button>
+    <button data-p="ibubapa">Ibu Bapa</button>
+    <button data-p="murid">Murid</button>
+  </nav>
+
+  <div class="pasang" id="pasang">
+    <span>📲 Pasang MyKUSESS di skrin utama telefon anda.</span>
+    <button id="btnPasang">Pasang</button>
+  </div>
+
+  <section class="grid" id="grid"></section>
+</main>
+
+<footer>
+  © <span id="tahun"></span> SM Sains Kuala Selangor · Unit ICT<br>
+  Ada masalah? <a id="hubungi" href="#" target="_blank" rel="noopener">Hubungi kami</a>
+</footer>
+
+<script src="config.js"></script>
+<script>
+  const LABEL = { guru:"Guru", warden:"Warden", ibubapa:"Ibu Bapa", murid:"Murid" };
+  const grid = document.getElementById("grid");
+  const tab  = document.getElementById("tab");
+
+  document.getElementById("namaSekolah").textContent = PORTAL.sekolah;
+  document.getElementById("hubungi").href = PORTAL.hubungi;
+  document.getElementById("tahun").textContent = new Date().getFullYear();
+
+  // Salam ikut waktu
+  const j = new Date().getHours();
+  const s = j < 12 ? "Selamat pagi" : j < 14 ? "Selamat tengah hari" : j < 19 ? "Selamat petang" : "Selamat malam";
+  document.getElementById("salam").textContent = s + " 👋 Pilih peranan anda.";
+
+  function papar(p){
+    tab.querySelectorAll("button").forEach(b => b.classList.toggle("aktif", b.dataset.p === p));
+    const senarai = p === "semua" ? APPS : APPS.filter(a => a.peranan.includes(p));
+    grid.innerHTML = senarai.length ? senarai.map(a => `
+      <a class="app" href="${a.url}" target="_blank" rel="noopener" style="--w:${a.warna}">
+        <div class="ikon">${a.ikon}</div>
+        <h3>${a.nama}</h3>
+        <p>${a.keterangan}</p>
+        <div class="label">${a.peranan.map(r => `<span>${LABEL[r]}</span>`).join("")}</div>
+      </a>`).join("")
+      : `<div class="kosong">Tiada aplikasi untuk peranan ini buat masa sekarang.</div>`;
+    try { localStorage.setItem("mykusess_peranan", p); } catch(e){}
+  }
+
+  tab.addEventListener("click", e => { if (e.target.dataset.p) papar(e.target.dataset.p); });
+  let awal = "semua";
+  try { awal = localStorage.getItem("mykusess_peranan") || "semua"; } catch(e){}
+  papar(awal);
+
+  // PWA: service worker + butang pasang (Android/Chrome)
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+  let tangguh;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); tangguh = e;
+    document.getElementById("pasang").classList.add("tunjuk");
+  });
+  document.getElementById("btnPasang").onclick = async () => {
+    if (!tangguh) return;
+    tangguh.prompt(); await tangguh.userChoice; tangguh = null;
+    document.getElementById("pasang").classList.remove("tunjuk");
+  };
+  // iPhone: tiada beforeinstallprompt — tunjuk arahan
+  const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone = window.navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  if (iOS && !standalone) {
+    const p = document.getElementById("pasang");
+    p.querySelector("span").textContent = "📲 iPhone: tekan butang Kongsi ⬆️ kemudian 'Add to Home Screen'.";
+    p.querySelector("button").style.display = "none";
+    p.classList.add("tunjuk");
+  }
+</script>
+</body>
+</html>

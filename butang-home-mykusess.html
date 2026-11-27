@@ -1,0 +1,15 @@
+<!--
+  Butang "🏠 MyKUSESS" — tampal di hujung <body> setiap app
+  (Guruku, Wardenku, SiDIA, Kelasku).
+  target="_top" WAJIB untuk app Apps Script.
+-->
+<a href="https://mykusess.web.app" target="_top" id="btnMyKusess">🏠 MyKUSESS</a>
+<style>
+  #btnMyKusess{
+    position:fixed; left:14px; bottom:calc(env(safe-area-inset-bottom) + 14px); z-index:9999;
+    background:#0f4c5c; color:#fff; text-decoration:none;
+    font:600 13px/1 system-ui,sans-serif; padding:10px 14px; border-radius:999px;
+    box-shadow:0 4px 14px rgba(0,0,0,.2); opacity:.92;
+  }
+  #btnMyKusess:active{transform:scale(.96)}
+</style>

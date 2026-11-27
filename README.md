@@ -20,6 +20,12 @@ butang-home-mykusess.html   Snippet butang 🏠 untuk dimasukkan ke setiap app
 Salin satu blok `{ ... }` dalam `public/config.js`, ubah `nama`, `url`, `ikon` dan `peranan`
 (`guru`, `warden`, `ibubapa`, `murid`), kemudian deploy.
 
+## Kemaskini versi
+Setiap kali ada perubahan:
+1. Naikkan `versi` dan `tarikhVersi` dalam `public/config.js`
+2. Tukar `VERSI` dalam `public/sw.js` kepada nombor yang sama
+3. Catat perubahan dalam `CHANGELOG.md`
+
 ## Deploy
 ```
 firebase deploy --only hosting

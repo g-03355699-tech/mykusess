@@ -69,6 +69,7 @@
   .pasang button{margin-left:auto;border:0;background:var(--primer);color:#fff;font:inherit;font-weight:600;padding:8px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
 
   footer{text-align:center;font-size:.75rem;color:var(--lembut);padding:20px 16px calc(env(safe-area-inset-bottom) + 20px)}
+  .versi{display:inline-block;margin:6px 0 4px;font-size:.7rem;font-weight:600;background:#e2e8f0;color:var(--lembut);padding:3px 10px;border-radius:20px}
   footer a{color:var(--primer2);text-decoration:none;font-weight:600}
 </style>
 </head>
@@ -104,6 +105,7 @@
 
 <footer>
   © <span id="tahun"></span> SM Sains Kuala Selangor · Unit ICT<br>
+  <span class="versi" id="versi"></span><br>
   Ada masalah? <a id="hubungi" href="#" target="_blank" rel="noopener">Hubungi kami</a>
 </footer>
 
@@ -115,6 +117,7 @@
 
   document.getElementById("namaSekolah").textContent = PORTAL.sekolah;
   document.getElementById("hubungi").href = PORTAL.hubungi;
+  document.getElementById("versi").textContent = `Versi ${PORTAL.versi} · ${PORTAL.tarikhVersi}`;
   document.getElementById("tahun").textContent = new Date().getFullYear();
 
   // Salam ikut waktu

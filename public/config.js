@@ -6,6 +6,8 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
+  versi: "1.1.0",          // naikkan setiap kali kemaskini
+  tarikhVersi: "28 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
   hubungi: "https://wa.me/60193002591",
 };

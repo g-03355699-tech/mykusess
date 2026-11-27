@@ -17,7 +17,7 @@ const APPS = [
     keterangan: "Aplikasi pengurusan untuk guru",
     ikon: "👩‍🏫",
     warna: "#2563eb",
-    url: "https://GANTI-URL-GURUKU",
+    url: "https://gurukusess.web.app",
     peranan: ["guru"],
   },
   {

@@ -1,5 +1,5 @@
 // MyKUSESS service worker — naikkan nombor VERSI setiap kali ubah fail
-const VERSI = "mykusess-v1";
+const VERSI = "mykusess-v2";
 const FAIL = ["/", "/index.html", "/config.js", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", e => {

@@ -44,8 +44,9 @@ const APPS = [
     keterangan: "Muat turun laporan PBD anak dengan ID DELIMa murid",
     ikon: "📄",
     warna: "#0891b2",
-    url: "https://script.google.com/a/macros/moe-dl.edu.my/s/AKfycbxK2RLdI2U6wATCyL9MejUUmC5QW7vqCmr_lYHbPveZOI58J07rSn0uV89G80C3UYyKqQ/exec",
+    url: "https://script.google.com/macros/s/AKfycbxK2RLdI2U6wATCyL9MejUUmC5QW7vqCmr_lYHbPveZOI58J07rSn0uV89G80C3UYyKqQ/exec",
     peranan: ["ibubapa", "murid"],
+    nota: "Gagal dibuka? Buka dalam tetingkap Incognito dan log masuk dengan ID DELIMa anak sahaja.",
   },
   {
     id: "sidia",

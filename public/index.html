@@ -56,6 +56,7 @@
   .ikon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:1.6rem;background:color-mix(in srgb,var(--w) 15%,white)}
   .app h3{font-size:1.05rem;font-weight:700}
   .app p{font-size:.78rem;color:var(--lembut);line-height:1.4}
+  .nota{font-size:.7rem;line-height:1.4;color:#92400e;background:#fff8e6;border:1px solid #ffe4a3;border-radius:10px;padding:6px 8px}
   .label{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto}
   .label span{font-size:.65rem;font-weight:600;padding:3px 8px;border-radius:20px;background:#eef2f5;color:var(--lembut)}
   .kosong{text-align:center;color:var(--lembut);padding:40px 0;grid-column:1/-1}
@@ -129,6 +130,7 @@
         <div class="ikon">${a.ikon}</div>
         <h3>${a.nama}</h3>
         <p>${a.keterangan}</p>
+        ${a.nota ? `<div class="nota">⚠️ ${a.nota}</div>` : ""}
         <div class="label">${a.peranan.map(r => `<span>${LABEL[r]}</span>`).join("")}</div>
       </a>`).join("")
       : `<div class="kosong">Tiada aplikasi untuk peranan ini buat masa sekarang.</div>`;

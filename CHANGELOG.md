@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.1.1 — 28 Nov 2026
+- Papar versi di sebelah tajuk MyKUSESS
+
 ## 1.1.0 — 28 Nov 2026
 - Tambah jubin PBDku (Ibu Bapa, Murid)
 - PBDku guna URL umum Apps Script + nota Incognito

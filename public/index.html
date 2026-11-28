@@ -29,7 +29,8 @@
     <span class="brand-logo"><img src="assets/logo-bulat-128.png" alt="Logo SMSKS"></span>
     <span class="brand-text">
       <h1><span>My<b>KUSESS</b></span> <span class="versi" id="appVersion"></span></h1>
-      <span class="brand-sub">Portal Aplikasi · SM Sains Kuala Selangor</span>
+      <span class="brand-sub" id="hdr1"></span>
+      <span class="brand-sub brand-sub2" id="hdr2"></span>
     </span>
   </button>
 </header>
@@ -66,6 +67,12 @@ function popup(html, cls = ''){
 document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupPopup(); });
 
 document.getElementById('appVersion').textContent = 'v' + PORTAL.versi;
+function isiHeader(){
+  const u = state && state.umum || {};
+  document.getElementById('hdr1').textContent = u.headerBaris1 ?? PORTAL.headerBaris1;
+  document.getElementById('hdr2').textContent = u.headerBaris2 ?? PORTAL.headerBaris2;
+  try { localStorage.setItem('mk_umum', JSON.stringify(u)); } catch (e) {}
+}
 document.getElementById('versiFooter').textContent = `Versi ${PORTAL.versi} · ${PORTAL.tarikhVersi}`;
 document.getElementById('tahun').textContent = new Date().getFullYear();
 document.getElementById('hubungi').href = PORTAL.hubungi;
@@ -87,6 +94,12 @@ const isAdmin = () => !!(user && PORTAL.adminEmails.map(x => x.toLowerCase()).in
 const state = { tab: 'utama', apps: APPS_LALAI.slice(), info: [], kongsi: {}, infoDimuat: false, sumberJubin: 'config' };
 const sortApps = a => a.slice().sort((x, y) => (x.susunan ?? 99) - (y.susunan ?? 99));
 
+try { state.umum = JSON.parse(localStorage.getItem('mk_umum') || '{}'); } catch (e) { state.umum = {}; }
+isiHeader();
+async function muatUmum(){
+  if (!db) return;
+  try { const d = await db.collection('settings').doc('umum').get(); state.umum = d.exists ? d.data() : {}; isiHeader(); } catch (e) {}
+}
 async function muatApps(){
   try { const c = localStorage.getItem('mk_apps'); if (c) state.apps = JSON.parse(c); } catch (e) {}
   if (!db) return;
@@ -276,7 +289,7 @@ function renderAdmin(){
   }
   if (!state.infoDimuat) { muatInfo().then(render); }
   const seg = state.adminSeg || 'jubin';
-  const SEG = [['jubin', 'Jubin', 'layout-grid'], ['info', 'Info', 'speakerphone'], ['kongsi', 'Kongsi', 'share'], ['kad', 'Permohonan Kad', 'id-badge-2'], ['enrolmen', 'Enrolmen', 'chart-pie'], ['hubungi', 'Hubungi', 'address-book']];
+  const SEG = [['umum', 'Umum', 'adjustments'], ['jubin', 'Jubin', 'layout-grid'], ['info', 'Info', 'speakerphone'], ['kongsi', 'Kongsi', 'share'], ['kad', 'Permohonan Kad', 'id-badge-2'], ['enrolmen', 'Enrolmen', 'chart-pie'], ['hubungi', 'Hubungi', 'address-book']];
   $app.innerHTML = `
     <div class="form-card admin-user">
       <img src="${icUrl('user-shield', '#C8141C')}" width="28" alt="">
@@ -286,7 +299,24 @@ function renderAdmin(){
     <nav class="seg-tabs">${SEG.map(([k, l, i]) => `<button class="${seg === k ? 'active' : ''}" onclick="state.adminSeg='${k}';render()">
       ${ic(i, seg === k ? '#ffffff' : '#6F6262')} ${l}${k === 'kad' && state.kadBaru > 0 ? ` <i class="bil">${state.kadBaru}</i>` : ''}</button>`).join('')}</nav>
     <div id="adminIsi"></div>`;
-  ({ jubin: adminJubin, info: adminInfo, kongsi: adminKongsi, kad: adminKad, enrolmen: adminEnrolmen, hubungi: adminHubungi }[seg])(document.getElementById('adminIsi'));
+  ({ umum: adminUmum, jubin: adminJubin, info: adminInfo, kongsi: adminKongsi, kad: adminKad, enrolmen: adminEnrolmen, hubungi: adminHubungi }[seg])(document.getElementById('adminIsi'));
+}
+function adminUmum(el){
+  const u = state.umum || {};
+  el.innerHTML = `
+    <div class="section-title"><h3>Teks header</h3></div>
+    <div class="form-card">
+      <div class="hdr-pra"><b>My<span>KUSESS</span></b><small id="pra1">${esc(u.headerBaris1 ?? PORTAL.headerBaris1)}</small><small id="pra2">${esc(u.headerBaris2 ?? PORTAL.headerBaris2)}</small></div>
+      <div class="field"><label>Baris 1</label><input type="text" id="uH1" maxlength="60" value="${esc(u.headerBaris1 ?? PORTAL.headerBaris1)}" oninput="document.getElementById('pra1').textContent=this.value"></div>
+      <div class="field"><label>Baris 2 (kosongkan untuk sembunyi)</label><input type="text" id="uH2" maxlength="60" value="${esc(u.headerBaris2 ?? PORTAL.headerBaris2)}" oninput="document.getElementById('pra2').textContent=this.value"></div>
+      <div class="btn-row"><button class="ghost" onclick="uH1.value=PORTAL.headerBaris1;uH2.value=PORTAL.headerBaris2;pra1.textContent=uH1.value;pra2.textContent=uH2.value">Teks lalai</button>
+        <button class="primary" onclick="simpanUmum()">Simpan</button></div>
+      <p class="hint-kecil" style="margin-top:8px">Simbol berguna untuk disalin: • · | —</p>
+    </div>`;
+}
+async function simpanUmum(){
+  const d = { headerBaris1: document.getElementById('uH1').value.trim(), headerBaris2: document.getElementById('uH2').value.trim(), updatedAt: Date.now() };
+  await jalan(async () => { await db.collection('settings').doc('umum').set(d, { merge: true }); state.umum = { ...state.umum, ...d }; isiHeader(); }, 'Teks header disimpan.');
 }
 function adminJubin(el){
   const apps = sortApps(state.apps);
@@ -1000,6 +1030,7 @@ function tunjukPasang(){
   const h = location.hash.slice(1);
   if (['info', 'admin', 'kad', 'enrolmen', 'hubungi'].includes(h)) state.tab = h;
   render();
+  muatUmum();
   await muatApps();
   if (state.tab === 'utama') render();
   await muatInfo(); renderTabs();

@@ -6,9 +6,12 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.6.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.6.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "28 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
+  // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
+  headerBaris1: "Dashboard • Portal • Aplikasi",
+  headerBaris2: "SM Sains Kuala Selangor [BEA3083]",
   url: "https://mykusess.web.app",
   hubungi: "https://wa.me/60193002591",
   // Emel yang boleh masuk tab Admin (mesti sama dengan firestore.rules)

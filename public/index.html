@@ -98,7 +98,7 @@ try { state.umum = JSON.parse(localStorage.getItem('mk_umum') || '{}'); } catch 
 isiHeader();
 async function muatUmum(){
   if (!db) return;
-  try { const d = await db.collection('settings').doc('umum').get(); state.umum = d.exists ? d.data() : {}; isiHeader(); } catch (e) {}
+  try { const d = await db.collection('settings').doc('umum').get(); state.umum = d.exists ? d.data() : {}; isiHeader(); if (state.tab === 'utama') render(); } catch (e) {}
 }
 async function muatApps(){
   try { const c = localStorage.getItem('mk_apps'); if (c) state.apps = JSON.parse(c); } catch (e) {}
@@ -162,10 +162,7 @@ function salam(){ const j = new Date().getHours(); return j < 12 ? 'Selamat pagi
 function renderUtama(){
   const apps = sortApps(state.apps.filter(a => a.aktif !== false));
   $app.innerHTML = `
-    <div class="landing-head">
-      <span class="lh-icon"><img src="${icUrl('hand-click', '#B7791F')}" alt=""></span>
-      <p><strong>${salam()} 👋</strong>Tekan jubin untuk lihat fungsi aplikasi, kemudian tekan <b>Masuk</b>.</p>
-    </div>
+    ${kadSambut()}
     <nav class="role-grid" aria-label="Aplikasi">
       ${apps.map(a => `
         <button class="role-card" style="--w:${esc(a.warna || '#C8141C')}" onclick="bukaJubin('${esc(a.id)}')" title="${esc(a.ringkas)}">
@@ -179,6 +176,17 @@ function renderUtama(){
       <button class="primary" id="btnPasang">Pasang</button>
     </div>`;
   tunjukPasang();
+}
+// ---- Kad sambutan (boleh diedit admin) ----
+const tebal = t => linkify(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+function sambutNilai(){ const u = state.umum || {};
+  return { papar: u.sambutPapar !== false, tajuk: u.sambutTajuk ?? PORTAL.sambutTajuk, teks: u.sambutTeks ?? PORTAL.sambutTeks, ikon: u.sambutIkon || PORTAL.sambutIkon }; }
+function kadSambut(v){
+  v = v || sambutNilai(); if (!v.papar) return '';
+  return `<div class="landing-head">
+      <span class="lh-icon"><img src="${icUrl(v.ikon || 'hand-click', '#B7791F')}" alt=""></span>
+      <p>${v.tajuk ? `<strong>${esc(v.tajuk.replace(/\{salam\}/g, salam()))}</strong>` : ''}${tebal(v.teks || '')}</p>
+    </div>`;
 }
 function bukaJubin(id){
   const a = state.apps.find(x => x.id === id); if (!a) return;
@@ -302,7 +310,7 @@ function renderAdmin(){
   ({ umum: adminUmum, jubin: adminJubin, info: adminInfo, kongsi: adminKongsi, kad: adminKad, enrolmen: adminEnrolmen, hubungi: adminHubungi }[seg])(document.getElementById('adminIsi'));
 }
 function adminUmum(el){
-  const u = state.umum || {};
+  const u = state.umum || {}, sv = sambutNilai();
   el.innerHTML = `
     <div class="section-title"><h3>Teks header</h3></div>
     <div class="form-card">
@@ -312,7 +320,27 @@ function adminUmum(el){
       <div class="btn-row"><button class="ghost" onclick="uH1.value=PORTAL.headerBaris1;uH2.value=PORTAL.headerBaris2;pra1.textContent=uH1.value;pra2.textContent=uH2.value">Teks lalai</button>
         <button class="primary" onclick="simpanUmum()">Simpan</button></div>
       <p class="hint-kecil" style="margin-top:8px">Simbol berguna untuk disalin: • · | —</p>
+    </div>
+
+    <div class="section-title"><h3>Kad sambutan (halaman Utama)</h3></div>
+    <div class="form-card">
+      <div id="sPra"></div>
+      <label class="suis"><input type="checkbox" id="sP" ${sv.papar ? 'checked' : ''} onchange="sambutPra()"><span></span> <b>Papar kad sambutan</b></label>
+      <div class="field"><label>Tajuk — <code>{salam}</code> = Selamat pagi / tengah hari / petang / malam</label><input type="text" id="sT" maxlength="80" value="${esc(sv.tajuk)}" oninput="sambutPra()"></div>
+      <div class="field"><label>Teks — <code>**teks**</code> untuk huruf tebal</label><textarea id="sX" rows="3" oninput="sambutPra()">${esc(sv.teks)}</textarea></div>
+      <div class="field"><label>Ikon Tabler <a href="https://tabler.io/icons" target="_blank" rel="noopener" style="color:var(--blue)">(cari)</a></label><input type="text" id="sI" value="${esc(sv.ikon)}" onchange="sambutPra()"></div>
+      <div class="btn-row"><button class="ghost" onclick="sT.value=PORTAL.sambutTajuk;sX.value=PORTAL.sambutTeks;sI.value=PORTAL.sambutIkon;sP.checked=true;sambutPra()">Teks lalai</button>
+        <button class="primary" onclick="simpanSambut()">Simpan</button></div>
     </div>`;
+  sambutPra();
+}
+function sambutPra(){
+  const v = { papar: sP.checked, tajuk: sT.value, teks: sX.value, ikon: sI.value.trim() };
+  document.getElementById('sPra').innerHTML = v.papar ? kadSambut(v) : '<div class="empty" style="margin-bottom:10px">Kad sambutan disembunyikan.</div>';
+}
+async function simpanSambut(){
+  const d = { sambutPapar: sP.checked, sambutTajuk: sT.value.trim(), sambutTeks: sX.value.trim(), sambutIkon: sI.value.trim() || 'hand-click', updatedAt: Date.now() };
+  await jalan(async () => { await db.collection('settings').doc('umum').set(d, { merge: true }); state.umum = { ...state.umum, ...d }; isiHeader(); }, 'Kad sambutan disimpan.');
 }
 async function simpanUmum(){
   const d = { headerBaris1: document.getElementById('uH1').value.trim(), headerBaris2: document.getElementById('uH2').value.trim(), updatedAt: Date.now() };

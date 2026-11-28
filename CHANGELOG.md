@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.6.2 — 28 Nov 2026
+- Kad sambutan halaman Utama boleh diedit dalam Admin → Umum: papar/sembunyi, tajuk ({salam} ikut waktu), teks (**tebal**), ikon, dengan pratonton
+
 ## 1.6.1 — 28 Nov 2026
 - Header 2 baris: "Dashboard • Portal • Aplikasi" / "SM Sains Kuala Selangor [BEA3083]" — boleh diedit dalam Admin → Umum
 - Footer kekal di bawah skrin telefon tanpa melimpah (100dvh)

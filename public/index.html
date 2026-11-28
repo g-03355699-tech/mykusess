@@ -141,7 +141,7 @@ function setTab(t){
 }
 function render(){
   renderTabs();
-  ({ utama: renderUtama, info: renderInfo, admin: renderAdmin, kad: renderKad, enrolmen: renderEnrolmen }[state.tab] || renderUtama)();
+  ({ utama: renderUtama, info: renderInfo, admin: renderAdmin, kad: renderKad, enrolmen: renderEnrolmen, hubungi: renderHubungi }[state.tab] || renderUtama)();
 }
 
 /* ======================= UTAMA ======================= */
@@ -276,7 +276,7 @@ function renderAdmin(){
   }
   if (!state.infoDimuat) { muatInfo().then(render); }
   const seg = state.adminSeg || 'jubin';
-  const SEG = [['jubin', 'Jubin', 'layout-grid'], ['info', 'Info', 'speakerphone'], ['kongsi', 'Kongsi', 'share'], ['kad', 'Permohonan Kad', 'id-badge-2'], ['enrolmen', 'Enrolmen', 'chart-pie']];
+  const SEG = [['jubin', 'Jubin', 'layout-grid'], ['info', 'Info', 'speakerphone'], ['kongsi', 'Kongsi', 'share'], ['kad', 'Permohonan Kad', 'id-badge-2'], ['enrolmen', 'Enrolmen', 'chart-pie'], ['hubungi', 'Hubungi', 'address-book']];
   $app.innerHTML = `
     <div class="form-card admin-user">
       <img src="${icUrl('user-shield', '#C8141C')}" width="28" alt="">
@@ -286,7 +286,7 @@ function renderAdmin(){
     <nav class="seg-tabs">${SEG.map(([k, l, i]) => `<button class="${seg === k ? 'active' : ''}" onclick="state.adminSeg='${k}';render()">
       ${ic(i, seg === k ? '#ffffff' : '#6F6262')} ${l}${k === 'kad' && state.kadBaru > 0 ? ` <i class="bil">${state.kadBaru}</i>` : ''}</button>`).join('')}</nav>
     <div id="adminIsi"></div>`;
-  ({ jubin: adminJubin, info: adminInfo, kongsi: adminKongsi, kad: adminKad, enrolmen: adminEnrolmen }[seg])(document.getElementById('adminIsi'));
+  ({ jubin: adminJubin, info: adminInfo, kongsi: adminKongsi, kad: adminKad, enrolmen: adminEnrolmen, hubungi: adminHubungi }[seg])(document.getElementById('adminIsi'));
 }
 function adminJubin(el){
   const apps = sortApps(state.apps);
@@ -854,6 +854,129 @@ async function tambahJubinLalai(id){
   await jalan(async () => { await db.collection('apps').doc(id).set(d); await muatApps(); render(); }, 'Jubin ditambah.');
 }
 
+
+/* ======================= HUBUNGI KAMI ======================= */
+const JENIS_HUB = {
+  alamat:    { l: 'Alamat', ikon: 'map-pin', w: '#C8141C' },
+  peta:      { l: 'Peta / koordinat', ikon: 'map-2', w: '#C8141C' },
+  emel:      { l: 'E-mel', ikon: 'mail', w: '#1B3A9E' },
+  web:       { l: 'Laman web', ikon: 'world', w: '#1B3A9E' },
+  telefon:   { l: 'Telefon', ikon: 'phone', w: '#1E7A3A' },
+  faks:      { l: 'Faks', ikon: 'printer', w: '#6F6262' },
+  whatsapp:  { l: 'WhatsApp', ikon: 'brand-whatsapp', w: '#1da851', sosial: true },
+  facebook:  { l: 'Facebook', ikon: 'brand-facebook', w: '#1877F2', sosial: true },
+  instagram: { l: 'Instagram', ikon: 'brand-instagram', w: '#E1306C', sosial: true },
+  youtube:   { l: 'YouTube', ikon: 'brand-youtube', w: '#FF0000', sosial: true },
+  tiktok:    { l: 'TikTok', ikon: 'brand-tiktok', w: '#111111', sosial: true },
+  telegram:  { l: 'Telegram', ikon: 'brand-telegram', w: '#229ED9', sosial: true },
+  lain:      { l: 'Lain-lain', ikon: 'link', w: '#B7791F' },
+};
+const hubCfg = () => ({ ...HUBUNGI_LALAI, ...(state.hubCfg || {}), item: (state.hubCfg && Array.isArray(state.hubCfg.item)) ? state.hubCfg.item : HUBUNGI_LALAI.item });
+async function muatHubCfg(){
+  if (state.hubCfgDimuat) return;
+  if (db) { try { const d = await db.collection('settings').doc('hubungi').get(); state.hubCfg = d.exists ? d.data() : {}; } catch (e) { state.hubCfg = {}; } }
+  state.hubCfgDimuat = true;
+}
+const keUrl = v => /^https?:\/\//i.test(v) ? v : 'https://' + v.replace(/^\/+/, '');
+const koord = v => { const m = String(v).match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); return m ? [m[1], m[2]] : null; };
+function pautanHub(it){
+  const v = String(it.nilai || '').trim(), j = it.jenis;
+  if (j === 'emel') return 'mailto:' + v;
+  if (j === 'telefon') return 'tel:' + v.replace(/[^\d+]/g, '');
+  if (j === 'faks') return '';
+  if (j === 'whatsapp') { if (/^https?:/i.test(v)) return v; let n = v.replace(/\D/g, ''); if (n.startsWith('0')) n = '6' + n; return 'https://wa.me/' + n; }
+  if (j === 'alamat') return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v);
+  if (j === 'instagram' && !/[./]/.test(v)) return 'https://instagram.com/' + v.replace(/^@/, '');
+  if (j === 'tiktok' && !/[./]/.test(v)) return 'https://tiktok.com/@' + v.replace(/^@/, '');
+  if (j === 'telegram' && !/[./]/.test(v)) return 'https://t.me/' + v.replace(/^@/, '');
+  return keUrl(v);
+}
+const paparNilai = it => { const v = String(it.nilai || '').trim();
+  if (['facebook', 'instagram', 'youtube', 'tiktok', 'web', 'lain', 'telegram'].includes(it.jenis)) return v.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+  return v; };
+function renderHubungi(){
+  if (!state.hubCfgDimuat) { $app.innerHTML = '<div class="empty">Memuatkan…</div>'; muatHubCfg().then(render); return; }
+  const c = hubCfg(), items = c.item.filter(i => i.papar !== false && String(i.nilai || '').trim());
+  const peta = items.find(i => i.jenis === 'peta'), ll = peta ? koord(peta.nilai) : null;
+  const biasa = items.filter(i => i.jenis !== 'peta' && !JENIS_HUB[i.jenis]?.sosial);
+  const sosial = items.filter(i => JENIS_HUB[i.jenis]?.sosial);
+  $app.innerHTML = `
+    <button class="back-link" onclick="setTab('utama')">‹ Kembali ke Utama</button>
+    <section class="hub-hero">
+      <img src="assets/logo-bulat-128.png" alt="">
+      <div><b>${esc(c.nama)}</b>${c.singkatan ? `<span class="hub-sing">${esc(c.singkatan)}</span>` : ''}${c.moto ? `<small>${esc(c.moto)}</small>` : ''}</div>
+    </section>
+    ${ll ? `<div class="hub-peta">
+      <iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${ll[0]},${ll[1]}&z=16&output=embed" title="Peta lokasi"></iframe>
+      <div class="hub-peta-btn">
+        <a href="https://www.google.com/maps/search/?api=1&query=${ll[0]},${ll[1]}" target="_blank" rel="noopener">${ic('brand-google-maps', '#1B3A9E')} Google Maps</a>
+        <a href="https://waze.com/ul?ll=${ll[0]},${ll[1]}&navigate=yes" target="_blank" rel="noopener">${ic('brand-waze', '#1B3A9E')} Waze</a>
+        <span>${ll[0]}, ${ll[1]}</span>
+      </div></div>` : ''}
+    ${biasa.length ? `<div class="form-card hub-senarai">${biasa.map(it => { const J = JENIS_HUB[it.jenis] || JENIS_HUB.lain, u = pautanHub(it);
+      const isi = `<span class="hub-ikon" style="--w:${J.w}"><img src="${icUrl(J.ikon, J.w)}" alt=""></span>
+        <span class="hub-teks"><small>${esc(it.label || J.l)}</small><b>${esc(paparNilai(it))}</b></span>
+        ${u ? `<img class="arah" src="${icUrl(it.jenis === 'telefon' ? 'phone-call' : 'chevron-right', '#9A8A8A')}" alt="">` : ''}`;
+      return u ? `<a class="hub-row" href="${esc(u)}" ${/^https?:/.test(u) ? 'target="_blank" rel="noopener"' : ''}>${isi}</a>` : `<div class="hub-row">${isi}</div>`; }).join('')}</div>` : ''}
+    ${sosial.length ? `<div class="section-title"><h3>Media sosial</h3></div>
+      <div class="hub-sosial">${sosial.map(it => { const J = JENIS_HUB[it.jenis];
+        return `<a href="${esc(pautanHub(it))}" target="_blank" rel="noopener" style="--w:${J.w}"><span><img src="${icUrl(J.ikon, '#ffffff')}" alt=""></span><b>${esc(it.label || J.l)}</b></a>`; }).join('')}</div>` : ''}
+    ${!items.length ? '<div class="empty">Maklumat perhubungan belum diisi.</div>' : ''}`;
+}
+
+/* ---------- Admin: Hubungi ---------- */
+function adminHubungi(el){
+  if (!state.hubCfgDimuat) { muatHubCfg().then(render); el.innerHTML = '<div class="empty">Memuatkan…</div>'; return; }
+  const c = hubCfg(), ada = state.apps.some(a => a.url === '#hubungi');
+  if (!state.hubEdit) state.hubEdit = JSON.parse(JSON.stringify(c.item));
+  el.innerHTML = `
+    <div class="section-title"><h3>Hubungi Kami</h3><button class="chip-btn" onclick="setTab('hubungi')">Pratonton</button></div>
+    ${!ada && state.sumberJubin === 'firestore' ? `<p class="note-line">Jubin Hubungi Kami belum ada di Utama. <button class="chip-btn" onclick="tambahJubinLalai('hubungi')">Tambah jubin</button></p>` : ''}
+    <div class="form-card">
+      <div class="field"><label>Nama sekolah</label><input type="text" id="hNama" value="${esc(c.nama)}"></div>
+      <div class="grid2">
+        <div class="field"><label>Singkatan</label><input type="text" id="hSing" value="${esc(c.singkatan || '')}"></div>
+        <div class="field"><label>Moto</label><input type="text" id="hMoto" value="${esc(c.moto || '')}"></div>
+      </div>
+      <div class="section-title" style="margin-top:6px"><h3>Maklumat</h3><button class="chip-btn" onclick="hubTambah()">+ Tambah</button></div>
+      <div id="hItem"></div>
+      <p class="hint-kecil" style="margin:-2px 0 12px">Peta: isi koordinat <b>lat, lng</b> (Google Maps → tekan lama pada lokasi → salin nombor). Media sosial: URL penuh atau nama pengguna.</p>
+      <button class="primary" style="width:100%" onclick="simpanHub()">Simpan</button>
+    </div>`;
+  hubLukis();
+}
+function hubLukis(){
+  const el = document.getElementById('hItem'); if (!el) return; const L = state.hubEdit;
+  el.innerHTML = L.length ? L.map((it, i) => { const J = JENIS_HUB[it.jenis] || JENIS_HUB.lain; return `
+    <div class="man-row ${it.papar === false ? 'off' : ''}">
+      <div class="man-atas">
+        <span class="role-icon" style="--w:${J.w};margin:0"><img src="${icUrl(J.ikon, J.w)}" alt=""></span>
+        <select onchange="hubM(${i},'jenis',this.value,true)">${Object.entries(JENIS_HUB).map(([k, v]) => `<option value="${k}" ${k === it.jenis ? 'selected' : ''}>${v.l}</option>`).join('')}</select>
+        <input type="text" placeholder="Label" value="${esc(it.label || '')}" oninput="hubM(${i},'label',this.value)" style="flex:0 0 38%">
+      </div>
+      <div class="man-bawah">${it.jenis === 'alamat'
+        ? `<textarea rows="2" placeholder="Alamat penuh" oninput="hubM(${i},'nilai',this.value)">${esc(it.nilai || '')}</textarea>`
+        : `<input type="text" placeholder="${it.jenis === 'peta' ? '3.3225, 101.2744' : it.jenis === 'telefon' || it.jenis === 'faks' ? '03-xxxx xxxx' : 'Nilai / URL'}" value="${esc(it.nilai || '')}" oninput="hubM(${i},'nilai',this.value)">`}</div>
+      <div class="man-aksi">
+        <label class="check" style="margin:0"><input type="checkbox" ${it.papar !== false ? 'checked' : ''} onchange="hubM(${i},'papar',this.checked,true)"> Papar</label>
+        <button class="mini" title="Naik" ${i === 0 ? 'disabled' : ''} onclick="hubAlih(${i},-1)"><img src="${icUrl('chevron-up')}" alt=""></button>
+        <button class="mini" title="Turun" ${i === L.length - 1 ? 'disabled' : ''} onclick="hubAlih(${i},1)"><img src="${icUrl('chevron-down')}" alt=""></button>
+        <button class="mini" title="Padam" onclick="hubPadam(${i})"><img src="${icUrl('trash', '#C8141C')}" alt=""></button>
+      </div>
+    </div>`; }).join('') : '<div class="empty">Tiada maklumat. Tekan + Tambah.</div>';
+}
+function hubM(i, k, v, lukis){ const it = state.hubEdit[i]; if (k === 'jenis' && (!it.label || it.label === (JENIS_HUB[it.jenis] || {}).l)) it.label = JENIS_HUB[v].l; it[k] = v; if (lukis) hubLukis(); }
+function hubAlih(i, a){ const L = state.hubEdit; [L[i], L[i + a]] = [L[i + a], L[i]]; hubLukis(); }
+function hubPadam(i){ if (confirm('Padam maklumat ini?')) { state.hubEdit.splice(i, 1); hubLukis(); } }
+function hubTambah(){ state.hubEdit.push({ jenis: 'lain', label: '', nilai: '', papar: true }); hubLukis(); }
+async function simpanHub(){
+  const item = state.hubEdit.map(it => ({ jenis: it.jenis, label: String(it.label || '').trim() || (JENIS_HUB[it.jenis] || JENIS_HUB.lain).l,
+    nilai: String(it.nilai || '').trim(), papar: it.papar !== false }));
+  const d = { nama: document.getElementById('hNama').value.trim() || HUBUNGI_LALAI.nama, singkatan: document.getElementById('hSing').value.trim(),
+    moto: document.getElementById('hMoto').value.trim(), item, updatedAt: Date.now() };
+  await jalan(async () => { await db.collection('settings').doc('hubungi').set(d); state.hubCfg = d; state.hubEdit = null; render(); }, 'Maklumat perhubungan disimpan.');
+}
+
 /* ======================= PWA ======================= */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 let tangguh = null;
@@ -875,7 +998,7 @@ function tunjukPasang(){
 /* ======================= MULA ======================= */
 (async () => {
   const h = location.hash.slice(1);
-  if (['info', 'admin', 'kad', 'enrolmen'].includes(h)) state.tab = h;
+  if (['info', 'admin', 'kad', 'enrolmen', 'hubungi'].includes(h)) state.tab = h;
   render();
   await muatApps();
   if (state.tab === 'utama') render();

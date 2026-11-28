@@ -243,6 +243,37 @@ a.btn-wa:active{transform:scale(.96);}
 .suis input:checked + span::after{left:21px;}
 @media (min-width:640px){ .enr-stats{grid-template-columns:repeat(4,1fr);} .enr-jumlah{font-size:3.6rem;} }
 
+/* ---------- HUBUNGI KAMI ---------- */
+.hub-hero{display:flex; align-items:center; gap:14px; background:linear-gradient(135deg, #D81E26, #951016); color:#fff; border-radius:20px; padding:16px; box-shadow:0 8px 24px rgba(150,16,22,.28); margin-bottom:10px; border-bottom:4px solid var(--accent);}
+.hub-hero img{width:64px; height:64px; border-radius:50%; box-shadow:0 0 0 3px var(--accent); flex-shrink:0; background:#fff;}
+.hub-hero b{display:block; font-size:1.05rem; line-height:1.25;}
+.hub-sing{display:inline-block; margin-top:4px; font-size:.62rem; font-weight:700; letter-spacing:.08em; background:var(--accent); color:#3a2a00; padding:2px 8px; border-radius:99px;}
+.hub-hero small{display:block; font-size:.72rem; opacity:.9; margin-top:4px; font-style:italic;}
+.hub-peta{background:var(--surface); border-radius:16px; overflow:hidden; box-shadow:var(--shadow); margin-bottom:10px;}
+.hub-peta iframe{display:block; width:100%; height:210px; border:0;}
+.hub-peta-btn{display:flex; gap:6px; align-items:center; padding:8px 10px; flex-wrap:wrap;}
+.hub-peta-btn a{display:inline-flex; align-items:center; gap:5px; font-size:.74rem; font-weight:600; color:var(--blue); text-decoration:none; background:var(--blue-soft); padding:6px 10px; border-radius:99px;}
+.hub-peta-btn span{margin-left:auto; font-size:.64rem; color:var(--muted); font-family:monospace;}
+.hub-senarai{padding:6px 10px;}
+.hub-row{display:flex; align-items:center; gap:12px; padding:10px 4px; border-bottom:1px solid var(--border); color:var(--text); text-decoration:none;}
+.hub-row:last-child{border-bottom:0;}
+a.hub-row:active{background:var(--tile);}
+.hub-ikon{width:38px; height:38px; border-radius:12px; background:color-mix(in srgb, var(--w) 12%, white); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+.hub-ikon img{width:22px; height:22px;}
+.hub-teks{flex:1; min-width:0; display:flex; flex-direction:column;}
+.hub-teks small{font-size:.66rem; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em;}
+.hub-teks b{font-size:.84rem; font-weight:600; line-height:1.4; word-break:break-word;}
+.hub-row img.arah{width:18px; height:18px;}
+.hub-sosial{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+.hub-sosial a{display:flex; flex-direction:column; align-items:center; gap:6px; background:var(--surface); border-radius:14px; padding:12px 6px; box-shadow:var(--shadow); text-decoration:none; color:var(--text); border-bottom:3px solid var(--w);}
+.hub-sosial a span{width:42px; height:42px; border-radius:50%; background:var(--w); display:flex; align-items:center; justify-content:center;}
+.hub-sosial a span img{width:24px; height:24px;}
+.hub-sosial a b{font-size:.72rem; font-weight:600;}
+.hub-sosial a:active{transform:scale(.97);}
+.man-row select{min-height:38px; padding:6px 28px 6px 9px; font-size:15px; background-color:#fff; flex:1; min-width:0;}
+.man-row textarea{min-height:56px; font-size:15px; background:#fff;}
+@media (min-width:640px){ .hub-sosial{grid-template-columns:repeat(6,1fr);} .hub-peta iframe{height:300px;} }
+
 /* ---------- POPUP (gaya pw-kad Wardenku) ---------- */
 .pw-latar{position:fixed; inset:0; z-index:200; background:rgba(40,10,10,.5); display:flex; align-items:center; justify-content:center; padding:20px; animation:pwMasuk .18s ease-out;}
 .pw-kad{position:relative; width:100%; max-width:360px; max-height:90vh; overflow-y:auto; background:var(--surface); border-radius:20px; padding:22px 20px 18px; box-shadow:0 20px 50px rgba(0,0,0,.3); text-align:center; animation:pwNaik .22s ease-out;}
@@ -295,3 +326,4 @@ button.salin-btn{margin-top:10px; width:100%;}
   .role-name{font-size:0.92rem;}
 }
 @media (min-width:900px){ .role-grid{grid-template-columns:repeat(6, 1fr);} }
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236F6262' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; padding-right:30px;}

@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.6.0 — 28 Nov 2026
+- Jubin & halaman **Hubungi Kami**: nama sekolah, alamat, peta Google (Google Maps/Waze), e-mel, laman web, telefon, faks, media sosial
+- Admin → Hubungi: tambah, edit, padam, susun dan papar/sembunyi setiap maklumat (13 jenis termasuk WhatsApp, TikTok, Telegram)
+
 ## 1.5.1 — 28 Nov 2026
 - Enrolmen: statistik manual oleh admin (cth. bilangan kelas, guru, dorm) — label, nilai, keterangan, ikon, warna, papar/sembunyi, susun
 

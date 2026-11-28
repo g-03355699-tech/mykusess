@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.5.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.6.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "28 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
   url: "https://mykusess.web.app",
@@ -67,7 +67,32 @@ const APPS_LALAI = [
     penerangan: "Statistik terkini murid SM Sains Kuala Selangor: jumlah murid, jantina, asrama, DLP, dan taburan mengikut tingkatan serta kelas.\n\nSumber data: APDM.",
     pengguna: "Semua", url: "#enrolmen", nota: "", susunan: 7, aktif: true, baru: true,
   },
+  {
+    id: "hubungi", nama: "Hubungi Kami", ikon: "address-book", warna: "#0D9488",
+    ringkas: "Alamat, peta, telefon & media sosial sekolah",
+    penerangan: "Maklumat perhubungan SM Sains Kuala Selangor: alamat, peta lokasi, e-mel, laman web, telefon, faks dan media sosial rasmi sekolah.",
+    pengguna: "Semua", url: "#hubungi", nota: "", susunan: 8, aktif: true, baru: true,
+  },
 ];
+
+// Maklumat perhubungan lalai (diurus dalam Admin → Hubungi). Kosongkan nilai = tidak dipapar.
+// jenis: alamat | peta | emel | web | telefon | faks | whatsapp | facebook | instagram | youtube | tiktok | telegram | lain
+const HUBUNGI_LALAI = {
+  nama: "SM Sains Kuala Selangor",
+  singkatan: "KUSESS",
+  moto: "Berilmu · Beramal · Berbakti",
+  item: [
+    { jenis: "alamat", label: "Alamat", nilai: "SM Sains Kuala Selangor, Bandar Melawati, 45000 Kuala Selangor, Selangor", papar: true },
+    { jenis: "peta", label: "Lokasi", nilai: "3.3225, 101.2744", papar: true },
+    { jenis: "emel", label: "E-mel", nilai: "admin@kusess.edu.my", papar: true },
+    { jenis: "web", label: "Laman web", nilai: "www.kusess.edu.my", papar: true },
+    { jenis: "telefon", label: "Telefon", nilai: "", papar: true },
+    { jenis: "faks", label: "Faks", nilai: "", papar: true },
+    { jenis: "facebook", label: "Facebook", nilai: "", papar: true },
+    { jenis: "instagram", label: "Instagram", nilai: "", papar: true },
+    { jenis: "youtube", label: "YouTube", nilai: "", papar: true },
+  ],
+};
 
 // Tetapan lalai paparan Enrolmen (boleh diubah dalam Admin → Enrolmen)
 const ENROLMEN_LALAI = {

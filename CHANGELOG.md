@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.5.1 — 28 Nov 2026
+- Enrolmen: statistik manual oleh admin (cth. bilangan kelas, guru, dorm) — label, nilai, keterangan, ikon, warna, papar/sembunyi, susun
+
 ## 1.5.0 — 28 Nov 2026
 - Jubin & halaman **Enrolmen**: infografik jumlah murid, jantina, asrama/harian, DLP, aliran, carta tingkatan & jadual kelas (sumber tab APDM)
 - Data agregat sahaja (tiada maklumat peribadi murid), dicache 30 minit — `apps-script/EnrolmenMyKusess.gs`

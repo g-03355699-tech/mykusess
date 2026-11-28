@@ -692,7 +692,7 @@ async function tambahJubinKad(){
 /* ======================= ENROLMEN (infografik) ======================= */
 const SEKSYEN_ENR = [['jantina', 'Jantina'], ['asrama', 'Asrama / Harian'], ['dlp', 'DLP'], ['bidang', 'Aliran T4–T5'],
   ['tingkatan', 'Mengikut tingkatan'], ['kelas', 'Jadual kelas'], ['kaum', 'Kaum'], ['agama', 'Agama'], ['oku', 'Murid OKU']];
-const enrCfg = () => ({ ...ENROLMEN_LALAI, ...(state.enrCfg || {}), seksyen: { ...ENROLMEN_LALAI.seksyen, ...((state.enrCfg || {}).seksyen || {}) } });
+const enrCfg = () => ({ ...ENROLMEN_LALAI, ...(state.enrCfg || {}), manual: (state.enrCfg && Array.isArray(state.enrCfg.manual)) ? state.enrCfg.manual : ENROLMEN_LALAI.manual, seksyen: { ...ENROLMEN_LALAI.seksyen, ...((state.enrCfg || {}).seksyen || {}) } });
 async function muatEnrCfg(){
   if (state.enrCfgDimuat) return;
   if (db) { try { const d = await db.collection('settings').doc('enrolmen').get(); state.enrCfg = d.exists ? d.data() : {}; } catch (e) { state.enrCfg = {}; } }
@@ -729,6 +729,10 @@ function renderEnrolmen(){
   const tarikh = d.dikemaskini ? new Date(d.dikemaskini).toLocaleString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
   const senaraiBar = (obj, warna) => { const e = Object.entries(obj).filter(([k]) => k).sort((a, b) => b[1] - a[1]); const m = Math.max(1, ...e.map(x => x[1]));
     return e.map(([k, n]) => `<div class="hbar"><span class="hbar-l">${esc(tajukKes(k))}</span><span class="hbar-t"><i style="width:${n / m * 100}%;background:${warna}"></i></span><b>${fmt(n)}</b></div>`).join(''); };
+  const manualPapar = (cfg.manual || []).filter(m => m.papar && String(m.nilai).trim() && m.label);
+  const statKadTeks = m => { const n = String(m.nilai).replace(/[,\s]/g, ''); const w = m.warna || '#C8141C';
+    return `<div class="enr-stat" style="--w:${esc(w)}"><span class="enr-stat-i"><img src="${icUrl(m.ikon || 'info-circle', w)}" alt=""></span>
+      <b ${/^\d+$/.test(n) ? `data-n="${n}"` : ''}>${esc(m.nilai)}</b><span>${esc(m.label)}</span>${m.sub ? `<small>${esc(m.sub)}</small>` : ''}</div>`; };
   const statKad = (ikon, w, n, label, sub) => `<div class="enr-stat" style="--w:${w}"><span class="enr-stat-i"><img src="${icUrl(ikon, w)}" alt=""></span>
     <b data-n="${n}">${fmt(n)}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
   $app.innerHTML = `${atas}
@@ -750,6 +754,8 @@ function renderEnrolmen(){
       ${S.bidang ? Object.entries(d.bidang).filter(([k]) => k !== 'TIADA BIDANG').map(([k, n]) => statKad('atom', '#7C3AED', n, 'Aliran ' + tajukKes(k), 'Tingkatan 4 & 5')).join('') : ''}
       ${S.oku ? statKad('wheelchair', '#1B3A9E', d.oku, 'Murid OKU', '') : ''}
     </div>
+    ${manualPapar.length ? `<div class="section-title"><h3>${esc(cfg.tajukManual || 'Maklumat sekolah')}</h3></div>
+      <div class="enr-stats">${manualPapar.map(m => statKadTeks(m)).join('')}</div>` : ''}
     ${S.tingkatan ? `
     <div class="section-title"><h3>Mengikut tingkatan</h3><span class="enr-kunci"><i style="background:${WL}"></i>L <i style="background:${WP}"></i>P</span></div>
     <div class="form-card enr-tk">${tks.map(t => { const x = d.tingkatan[t]; return `
@@ -777,6 +783,8 @@ function renderEnrolmen(){
 function adminEnrolmen(el){
   if (!state.enrCfgDimuat) { muatEnrCfg().then(render); el.innerHTML = '<div class="empty">Memuatkan…</div>'; return; }
   const cfg = enrCfg(), ada = state.apps.some(a => a.url === '#enrolmen');
+  if (!state.enrManualEdit) state.enrManualEdit = JSON.parse(JSON.stringify(cfg.manual || []));
+  setTimeout(enrManualLukis, 0);
   el.innerHTML = `
     <div class="section-title"><h3>Paparan Enrolmen</h3><button class="chip-btn" onclick="setTab('enrolmen')">Pratonton</button></div>
     ${!ada && state.sumberJubin === 'firestore' ? `<p class="note-line">Jubin Enrolmen belum ada di Utama. <button class="chip-btn" onclick="tambahJubinLalai('enrolmen')">Tambah jubin</button></p>` : ''}
@@ -787,6 +795,10 @@ function adminEnrolmen(el){
       <div class="field"><label>Catatan di bawah infografik (pilihan)</label><textarea id="eCatatan" rows="2">${esc(cfg.catatan)}</textarea></div>
       <label>Seksyen dipaparkan</label>
       <div class="enr-pilih">${SEKSYEN_ENR.map(([k, l]) => `<label class="check"><input type="checkbox" class="eS" data-k="${k}" ${cfg.seksyen[k] ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+      <div class="section-title" style="margin-top:14px"><h3>Statistik manual</h3><button class="chip-btn" onclick="enrManualTambah()">+ Tambah</button></div>
+      <div class="field"><label>Tajuk bahagian</label><input type="text" id="eTajukM" value="${esc(cfg.tajukManual || 'Maklumat sekolah')}"></div>
+      <div id="eManual"></div>
+      <p class="hint-kecil" style="margin:-2px 0 12px">Isi angka atau teks (cth. <b>58</b>, <b>12 blok</b>). Ikon: nama Tabler (<a href="https://tabler.io/icons" target="_blank" rel="noopener" style="color:var(--blue)">cari</a>).</p>
       <p class="note-line">⚠️ Kaum, Agama dan OKU dimatikan secara lalai — kiraan yang sangat kecil (cth. 1 murid) boleh mengenal pasti individu.</p>
       <button class="primary" style="width:100%" onclick="simpanEnrCfg()">Simpan</button>
     </div>
@@ -796,11 +808,40 @@ function adminEnrolmen(el){
       <button class="ghost" style="width:100%" id="eSegar" onclick="segarEnr()">${ic('refresh')} Muat semula data APDM sekarang</button>
     </div>`;
 }
+function enrManualLukis(){
+  const el = document.getElementById('eManual'); if (!el) return;
+  const L = state.enrManualEdit;
+  el.innerHTML = L.length ? L.map((m, i) => `
+    <div class="man-row ${m.papar ? '' : 'off'}">
+      <div class="man-atas">
+        <span class="role-icon" style="--w:${esc(m.warna || '#C8141C')};margin:0"><img src="${icUrl(m.ikon || 'info-circle', m.warna || '#C8141C')}" alt=""></span>
+        <input type="text" placeholder="Label (cth. Bilangan guru)" value="${esc(m.label)}" oninput="enrM(${i},'label',this.value)">
+        <input type="text" class="man-nilai" placeholder="Nilai" value="${esc(m.nilai)}" oninput="enrM(${i},'nilai',this.value)">
+      </div>
+      <div class="man-bawah">
+        <input type="text" placeholder="Keterangan kecil (pilihan)" value="${esc(m.sub || '')}" oninput="enrM(${i},'sub',this.value)">
+        <input type="text" class="man-kecil" placeholder="ikon" value="${esc(m.ikon || '')}" onchange="enrM(${i},'ikon',this.value,true)">
+        <input type="text" class="man-kecil" placeholder="#warna" value="${esc(m.warna || '')}" onchange="enrM(${i},'warna',this.value,true)">
+      </div>
+      <div class="man-aksi">
+        <label class="check" style="margin:0"><input type="checkbox" ${m.papar ? 'checked' : ''} onchange="enrM(${i},'papar',this.checked,true)"> Papar</label>
+        <button class="mini" title="Naik" ${i === 0 ? 'disabled' : ''} onclick="enrMAlih(${i},-1)"><img src="${icUrl('chevron-up')}" alt=""></button>
+        <button class="mini" title="Turun" ${i === L.length - 1 ? 'disabled' : ''} onclick="enrMAlih(${i},1)"><img src="${icUrl('chevron-down')}" alt=""></button>
+        <button class="mini" title="Padam" onclick="enrMPadam(${i})"><img src="${icUrl('trash', '#C8141C')}" alt=""></button>
+      </div>
+    </div>`).join('') : '<div class="empty">Tiada statistik manual. Tekan + Tambah.</div>';
+}
+function enrM(i, k, v, lukis){ state.enrManualEdit[i][k] = v; if (lukis) enrManualLukis(); }
+function enrMAlih(i, a){ const L = state.enrManualEdit; [L[i], L[i + a]] = [L[i + a], L[i]]; enrManualLukis(); }
+function enrMPadam(i){ state.enrManualEdit.splice(i, 1); enrManualLukis(); }
+function enrManualTambah(){ state.enrManualEdit.push({ label: '', nilai: '', sub: '', ikon: 'info-circle', warna: '#1B3A9E', papar: true }); enrManualLukis(); }
 async function simpanEnrCfg(){
   const seksyen = {}; document.querySelectorAll('.eS').forEach(c => seksyen[c.dataset.k] = c.checked);
-  const d = { papar: document.getElementById('eP').checked, tajuk: document.getElementById('eTajuk').value.trim() || ENROLMEN_LALAI.tajuk,
+  const manual = state.enrManualEdit.filter(m => String(m.label || '').trim()).map(m => ({ label: m.label.trim(), nilai: String(m.nilai || '').trim(),
+    sub: String(m.sub || '').trim(), ikon: String(m.ikon || 'info-circle').trim(), warna: String(m.warna || '#C8141C').trim(), papar: !!m.papar }));
+  const d = { manual, tajukManual: document.getElementById('eTajukM').value.trim() || 'Maklumat sekolah', papar: document.getElementById('eP').checked, tajuk: document.getElementById('eTajuk').value.trim() || ENROLMEN_LALAI.tajuk,
     catatan: document.getElementById('eCatatan').value.trim(), seksyen, updatedAt: Date.now() };
-  await jalan(async () => { await db.collection('settings').doc('enrolmen').set(d, { merge: true }); state.enrCfg = d; render(); }, 'Tetapan enrolmen disimpan.');
+  await jalan(async () => { await db.collection('settings').doc('enrolmen').set(d, { merge: true }); state.enrCfg = d; state.enrManualEdit = null; render(); }, 'Tetapan enrolmen disimpan.');
 }
 async function segarEnr(){
   const b = document.getElementById('eSegar'); b.disabled = true; b.textContent = 'Memuat semula…';

@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.5.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.5.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "28 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
   url: "https://mykusess.web.app",
@@ -75,6 +75,12 @@ const ENROLMEN_LALAI = {
   tajuk: "Enrolmen Murid " + new Date().getFullYear(),
   catatan: "",
   seksyen: { jantina: true, asrama: true, dlp: true, bidang: true, tingkatan: true, kelas: true, kaum: false, agama: false, oku: false },
+  // Statistik yang diisi manual oleh admin (ikon Tabler, warna hex)
+  manual: [
+    { label: "Bilangan kelas", nilai: "25", sub: "5 kelas setiap tingkatan", ikon: "school", warna: "#C8141C", papar: true },
+    { label: "Bilangan guru", nilai: "", sub: "", ikon: "users", warna: "#1B3A9E", papar: false },
+    { label: "Bilangan dorm", nilai: "", sub: "Asrama SM Sains Kuala Selangor", ikon: "bed", warna: "#B7791F", papar: false },
+  ],
 };
 
 const KONGSI_LALAI = {

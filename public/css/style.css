@@ -223,6 +223,16 @@ a.btn-wa:active{transform:scale(.96);}
 .hbar-t i{display:block; height:100%; border-radius:99px;}
 .hbar b{width:34px; text-align:right;}
 .enr-sumber{text-align:center; font-size:.66rem; color:var(--muted); margin:12px 0 0;}
+.man-row{background:var(--tile); border:1px solid var(--border); border-radius:12px; padding:8px; margin-bottom:8px; display:flex; flex-direction:column; gap:6px;}
+.man-row.off{opacity:.6;}
+.man-row input[type=text]{min-height:38px; padding:7px 9px; font-size:15px; background:#fff;}
+.man-atas, .man-bawah{display:flex; gap:6px; align-items:center;}
+.man-atas input{flex:1; min-width:0;}
+.man-atas .man-nilai{flex:0 0 84px; font-weight:700; text-align:center;}
+.man-bawah input{flex:1; min-width:0;}
+.man-bawah .man-kecil{flex:0 0 78px;}
+.man-aksi{display:flex; gap:6px; align-items:center;}
+.man-aksi .check{margin-right:auto !important;}
 .enr-pilih{display:grid; grid-template-columns:1fr 1fr; gap:0 10px; margin-bottom:6px;}
 .enr-pilih .check{margin:4px 0;}
 .suis{display:flex; align-items:center; gap:10px; font-size:.86rem; color:var(--text); cursor:pointer; margin-bottom:8px;}

@@ -354,8 +354,9 @@ function adminJubin(el){
   el.innerHTML = `
     <div class="section-title"><h3>Jubin Aplikasi</h3><button class="chip-btn" onclick="borangJubin()">+ Tambah</button></div>
     ${state.sumberJubin === 'config' ? `<p class="note-line">Jubin masih dibaca daripada <b>config.js</b>. <button class="chip-btn" onclick="importLalai()">Salin ke Firestore</button> supaya boleh diedit di sini.</p>` : ''}
-    ${sidiaLama() ? `<p class="note-line">Jubin <b>SiDIA</b> masih menghala ke web app Apps Script lama. Selepas SiDIA Firebase diuji: <button class="chip-btn" onclick="tukarJubinSidia()">Tukar ke SiDIA Firebase</button></p>` : ''}
-    ${state.sumberJubin === 'firestore' && !state.apps.some(a => a.id === 'sidia') ? `<p class="note-line">Jubin <b>SiDIA</b> tiada. <button class="chip-btn" onclick="tambahJubinLalai('sidia')">Tambah jubin SiDIA</button></p>` : ''}
+    ${APP_FIREBASE.map(id => { const n = esc((APPS_LALAI.find(x => x.id === id) || {}).nama || id);
+      return jubinLama(id) ? `<p class="note-line">Jubin <b>${n}</b> masih menghala ke web app Apps Script lama. Selepas ${n} Firebase diuji: <button class="chip-btn" onclick="tukarJubinFirebase('${id}')">Tukar ke ${n} Firebase</button></p>`
+        : state.sumberJubin === 'firestore' && !state.apps.some(a => a.id === id) ? `<p class="note-line">Jubin <b>${n}</b> tiada. <button class="chip-btn" onclick="tambahJubinLalai('${id}')">Tambah jubin ${n}</button></p>` : ''; }).join('')}
     ${apps.map((a, i) => `
       <div class="adm-row ${a.aktif === false ? 'off' : ''}">
         <span class="role-icon" style="--w:${esc(a.warna)}"><img src="${icUrl(a.ikon || 'apps', a.warna)}" alt=""></span>
@@ -911,12 +912,16 @@ async function segarEnr(){
   await muatKadCfg(); await muatEnrData(true);
   showToast(state.enrRalat ? 'Gagal: ' + state.enrRalat : 'Data enrolmen dikemas kini.'); render();
 }
-// SiDIA kini dihoskan dalam MyKUSESS (sidia/). Jubin lama dalam Firestore menghala ke web app Apps Script.
-const sidiaLama = () => { const a = state.apps.find(x => x.id === 'sidia'); return state.sumberJubin === 'firestore' && !!a && /script\.google\.com/i.test(a.url || ''); };
-async function tukarJubinSidia(){
-  const lalai = APPS_LALAI.find(x => x.id === 'sidia'), a = state.apps.find(x => x.id === 'sidia'); if (!lalai || !a) return;
-  if (!confirm('Tukar jubin SiDIA kepada SiDIA Firebase (' + lalai.url + ')?\n\nPengguna akan log masuk dengan akaun Google sekolah. Pautan lama disimpan dalam medan urlLama.')) return;
-  await jalan(async () => { await db.collection('apps').doc('sidia').set({ url: lalai.url, pautan: [], urlLama: a.url }, { merge: true }); await muatApps(); render(); }, 'Jubin SiDIA kini membuka SiDIA Firebase.');
+// Aplikasi yang telah dipindahkan ke Firebase dan dihoskan dalam MyKUSESS (sidia/, pbdku/).
+// Jubin lama dalam Firestore mungkin masih menghala ke web app Apps Script.
+const APP_FIREBASE = ['sidia', 'pbdku'];
+const jubinLama = id => { const a = state.apps.find(x => x.id === id); return state.sumberJubin === 'firestore' && !!a && /script\.google\.com/i.test(a.url || ''); };
+async function tukarJubinFirebase(id){
+  const lalai = APPS_LALAI.find(x => x.id === id), a = state.apps.find(x => x.id === id); if (!lalai || !a) return;
+  if (!confirm('Tukar jubin ' + lalai.nama + ' kepada versi Firebase (' + lalai.url + ')?\n\nPengguna akan log masuk dengan akaun Google. Pautan lama disimpan dalam medan urlLama.')) return;
+  const d = { url: lalai.url, pautan: [], urlLama: a.url };
+  if (/incognito/i.test(a.nota || '')) d.nota = '';   // nota "buka dalam Incognito" hanya untuk web app Apps Script
+  await jalan(async () => { await db.collection('apps').doc(id).set(d, { merge: true }); await muatApps(); render(); }, 'Jubin ' + lalai.nama + ' kini membuka versi Firebase.');
 }
 async function tambahJubinLalai(id){
   const a = APPS_LALAI.find(x => x.id === id); if (!a) return;

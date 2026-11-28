@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.8.3",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.9.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "28 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -48,12 +48,12 @@ const APPS_LALAI = [
     pengguna: "Murid, Ibu Bapa, Guru, Warden", url: "https://wardenkusess.web.app", nota: "", susunan: 3, aktif: true,
   },
   {
+    // PBDku edisi Firebase: dihoskan dalam portal ini (public/pbdku/), ibu bapa log masuk dengan akaun DELIMa anak
     id: "pbdku", nama: "PBDku", ikon: "file-download", warna: "#1B3A9E",
     ringkas: "Laporan PBD murid",
-    penerangan: "Ibu bapa memuat turun laporan PBD anak (PDF) dengan log masuk menggunakan ID DELIMa murid.",
+    penerangan: "Ibu bapa melihat dan memuat turun laporan PBD anak (PDF).\n\nLog masuk dengan akaun DELIMa anak (…@moe-dl.edu.my).",
     pengguna: "Ibu Bapa, Murid",
-    url: "https://script.google.com/macros/s/AKfycbxK2RLdI2U6wATCyL9MejUUmC5QW7vqCmr_lYHbPveZOI58J07rSn0uV89G80C3UYyKqQ/exec",
-    nota: "Gagal dibuka? Buka dalam tetingkap Incognito dan log masuk dengan ID DELIMa anak sahaja.",
+    url: "pbdku/", nota: "",
     susunan: 4, aktif: true,
   },
   {

@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.9.0 — 28 Nov 2026
+- **PBDku dipindahkan ke Firebase** (PBDku v2.0.0): antara muka di `mykusess.web.app/pbdku/`; rekod kekal dalam Google Sheet PBDku, PDF dalam folder Drive yang sama, senarai murid daripada tab `users` sheet guru
+- Ibu bapa log masuk dengan akaun DELIMa anak melalui pemilih akaun Google (tiada lagi masalah berbilang akaun / tetingkap Incognito); butang log keluar / tukar akaun
+- API baharu `apps-script/pbdku/Pbdku.gs` (mengesahkan token Firebase; fail hanya untuk murid yang log masuk atau admin) + ujian dalam `tests/pbdku/`
+- Jubin PBDku: lalai kini `pbdku/`; Admin → Jubin → **Tukar ke PBDku Firebase** untuk jubin sedia ada
+
 ## 1.8.3 — 28 Nov 2026
 - SiDIA v2.3.0: akaun `g-…@moe-dl.edu.my` yang **tiada dalam tab UsersGuru ditolak sepenuhnya** dengan amaran "bukan warga SM Sains Kuala Selangor" (tiada lagi laluan PIN untuk guru sekolah lain)
 - Akaun guru = emel dalam tab UsersGuru sahaja; jika sheet guru tidak dapat dibaca, akaun `g-…` ditolak dengan mesej berasingan

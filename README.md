@@ -15,6 +15,7 @@ Portal aplikasi **SM Sains Kuala Selangor** — satu pintu masuk untuk guru, war
 public/
   index.html          Aplikasi portal
   sidia/              SiDIA (rekod disiplin murid) — edisi Firebase, lihat di bawah
+  pbdku/              PBDku (laporan PBD untuk ibu bapa) — edisi Firebase, lihat di bawah
   css/style.css       Gaya (tema logo SMSKS, selaras Wardenku)
   config.js           Versi, emel admin, jubin LALAI, teks Kongsi lalai
   firebase-config.js  firebaseConfig projek mykusess
@@ -22,8 +23,8 @@ public/
 firestore.rules       Baca: semua · Tulis: emel admin sahaja
 firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
-apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/ = API SiDIA)
-tests/                Ujian tempatan SiDIA (API tiruan + pelayar)
+apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/ = API SiDIA, pbdku/ = API PBDku)
+tests/                Ujian tempatan SiDIA & PBDku (API tiruan + pelayar)
 ```
 
 ## SiDIA (rekod disiplin murid)
@@ -35,6 +36,14 @@ Dipindahkan daripada web app Apps Script ([g-03355699-tech/sidia](https://github
 
 Cara pasang, peraturan akses dan ujian: `apps-script/sidia/README.md`.
 Versi SiDIA: `SIDIA_CFG.versi` (`public/sidia/config.js`) dan `SIDIA_VERSION` (`Sidia.gs`).
+
+## PBDku (laporan PBD untuk ibu bapa)
+Dipindahkan daripada web app Apps Script ([g-03355699-tech/pbdku](https://github.com/g-03355699-tech/pbdku) v1.0.7) ke Firebase:
+- **Antara muka**: `public/pbdku/` → https://mykusess.web.app/pbdku/ (jubin **PBDku**).
+- **Log masuk**: Firebase Authentication (Google) — ibu bapa dengan akaun DELIMa anak; admin dengan akaun dalam tab Admin.
+- **Data**: Google Sheet PBDku, tab `users` sheet guru dan folder Drive PDF yang sama, melalui API `apps-script/pbdku/Pbdku.gs`.
+
+Cara pasang, peraturan akses dan ujian: `apps-script/pbdku/README.md`.
 
 ## Permohonan Ganti Kad
 Backend Apps Script dalam folder `apps-script/` — lihat `apps-script/README.md` untuk cara pasang.

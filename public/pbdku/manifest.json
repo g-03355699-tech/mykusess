@@ -1,0 +1,24 @@
+{
+  "name": "PBDku — SM Sains Kuala Selangor",
+  "short_name": "PBDku",
+  "description": "Laporan PBD murid SM Sains Kuala Selangor untuk ibu bapa",
+  "id": "/pbdku/",
+  "start_url": "/pbdku/",
+  "scope": "/pbdku/",
+  "display": "standalone",
+  "background_color": "#edf3f2",
+  "theme_color": "#0f766e",
+  "lang": "ms",
+  "icons": [
+    {
+      "src": "ikon/ikon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "ikon/ikon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

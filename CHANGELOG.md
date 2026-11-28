@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.2.0 — 28 Nov 2026
+- UI baharu selaras Wardenku (Poppins, header melekat, jubin saiz sama, popup)
+- Tema warna logo SMSKS (merah, kuning, biru) + logo sekolah sebagai ikon app
+- Tab baharu: Utama, Info (papan makluman), Kongsi (WhatsApp), Admin
+- Tekan jubin → popup penerangan fungsi + butang Masuk
+- Admin (log masuk Google): urus jubin, siar makluman, edit teks Kongsi — data dalam Firestore
+
 ## 1.1.1 — 28 Nov 2026
 - Papar versi di sebelah tajuk MyKUSESS
 

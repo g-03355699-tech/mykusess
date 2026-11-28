@@ -2,172 +2,424 @@
 <html lang="ms">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MyKUSESS</title>
-<meta name="description" content="Portal aplikasi SM Sains Kuala Selangor">
-<meta name="theme-color" content="#0f4c5c">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MyKUSESS — Portal Aplikasi SM Sains Kuala Selangor</title>
+<meta name="description" content="Portal aplikasi SM Sains Kuala Selangor untuk guru, warden, ibu bapa dan murid">
+<meta name="theme-color" content="#C8141C">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MyKUSESS">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --primer:#0f4c5c; --primer2:#148080; --aksen:#ffd166;
-    --latar:#f3f6f8; --kad:#ffffff; --teks:#1e293b; --lembut:#64748b;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--latar);color:var(--teks);min-height:100vh;display:flex;flex-direction:column}
-  header{
-    background:linear-gradient(135deg,var(--primer),var(--primer2));color:#fff;
-    padding:calc(env(safe-area-inset-top) + 28px) 20px 60px;border-radius:0 0 28px 28px;
-  }
-  .atas{display:flex;align-items:center;gap:12px;max-width:720px;margin:0 auto}
-  .logo{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.15);display:grid;place-items:center;overflow:hidden}
-  .logo img{width:100%;height:100%}
-  h1{font-size:1.5rem;font-weight:800;letter-spacing:-.5px}
-  h1 span{color:var(--aksen)}
-  .vtajuk{font-size:.62rem;font-weight:700;letter-spacing:0;vertical-align:middle;background:rgba(255,255,255,.18);color:#fff;padding:3px 8px;border-radius:20px;margin-left:4px}
-  .sub{font-size:.85rem;opacity:.85}
-  .salam{max-width:720px;margin:18px auto 0;font-size:.95rem;opacity:.95}
-
-  main{flex:1;width:100%;max-width:720px;margin:-36px auto 0;padding:0 16px 24px}
-  .tab{
-    display:flex;gap:6px;background:var(--kad);padding:6px;border-radius:16px;
-    box-shadow:0 6px 20px rgba(15,76,92,.12);overflow-x:auto;scrollbar-width:none
-  }
-  .tab::-webkit-scrollbar{display:none}
-  .tab button{
-    flex:1;min-width:max-content;border:0;background:transparent;font:inherit;font-weight:600;font-size:.85rem;
-    color:var(--lembut);padding:10px 6px;border-radius:12px;cursor:pointer;transition:.2s;font-size:.8rem
-  }
-  .tab button.aktif{background:var(--primer);color:#fff}
-
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:20px}
-  .app{
-    background:var(--kad);border-radius:20px;padding:18px 16px;text-decoration:none;color:inherit;
-    box-shadow:0 2px 10px rgba(0,0,0,.05);display:flex;flex-direction:column;gap:10px;
-    transition:transform .15s, box-shadow .15s;position:relative;overflow:hidden
-  }
-  .app:active{transform:scale(.97)}
-  @media(hover:hover){.app:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.08)}}
-  .app::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:var(--w);opacity:.08}
-  .ikon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:1.6rem;background:color-mix(in srgb,var(--w) 15%,white)}
-  .app h3{font-size:1.05rem;font-weight:700}
-  .app p{font-size:.78rem;color:var(--lembut);line-height:1.4}
-  .nota{font-size:.7rem;line-height:1.4;color:#92400e;background:#fff8e6;border:1px solid #ffe4a3;border-radius:10px;padding:6px 8px}
-  .label{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto}
-  .label span{font-size:.65rem;font-weight:600;padding:3px 8px;border-radius:20px;background:#eef2f5;color:var(--lembut)}
-  .kosong{text-align:center;color:var(--lembut);padding:40px 0;grid-column:1/-1}
-
-  .pasang{
-    display:none;margin-top:20px;background:#fff8e6;border:1px solid #ffe4a3;border-radius:16px;padding:14px 16px;
-    font-size:.85rem;align-items:center;gap:12px
-  }
-  .pasang.tunjuk{display:flex}
-  .pasang button{margin-left:auto;border:0;background:var(--primer);color:#fff;font:inherit;font-weight:600;padding:8px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
-
-  footer{text-align:center;font-size:.75rem;color:var(--lembut);padding:20px 16px calc(env(safe-area-inset-bottom) + 20px)}
-  .versi{display:inline-block;margin:6px 0 4px;font-size:.7rem;font-weight:600;background:#e2e8f0;color:var(--lembut);padding:3px 10px;border-radius:20px}
-  footer a{color:var(--primer2);text-decoration:none;font-weight:600}
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="config.js"></script>
+<script src="firebase-config.js"></script>
 </head>
 <body>
 
-<header>
-  <div class="atas">
-    <div class="logo"><img src="icons/icon-192.png" alt=""></div>
-    <div>
-      <h1>My<span>KUSESS</span> <small class="vtajuk" id="versiTajuk"></small></h1>
-      <div class="sub" id="namaSekolah">SM Sains Kuala Selangor</div>
-    </div>
-  </div>
-  <div class="salam" id="salam">Selamat datang 👋 Pilih peranan anda.</div>
+<header class="top-bar">
+  <button class="brand" onclick="setTab('utama')" title="Halaman utama">
+    <span class="brand-logo"><img src="assets/logo-128.png" alt="Logo SMSKS"></span>
+    <span class="brand-text">
+      <h1><span>My<b>KUSESS</b></span> <span class="versi" id="appVersion"></span></h1>
+      <span class="brand-sub">Portal Aplikasi · SM Sains Kuala Selangor</span>
+    </span>
+  </button>
 </header>
 
-<main>
-  <nav class="tab" id="tab">
-    <button data-p="semua">Semua</button>
-    <button data-p="guru">Guru</button>
-    <button data-p="warden">Warden</button>
-    <button data-p="ibubapa">Ibu Bapa</button>
-    <button data-p="murid">Murid</button>
-  </nav>
+<div class="wrap">
+  <nav class="tabs" id="tabs"></nav>
+  <main id="app"></main>
+</div>
 
-  <div class="pasang" id="pasang">
-    <span>📲 Pasang MyKUSESS di skrin utama telefon anda.</span>
-    <button id="btnPasang">Pasang</button>
-  </div>
-
-  <section class="grid" id="grid"></section>
-</main>
-
-<footer>
-  © <span id="tahun"></span> SM Sains Kuala Selangor · Unit ICT<br>
-  <span class="versi" id="versi"></span><br>
-  Ada masalah? <a id="hubungi" href="#" target="_blank" rel="noopener">Hubungi kami</a>
+<footer class="app-footer">
+  <p>© <span id="tahun"></span> SM Sains Kuala Selangor · Cikgu Ibrahim bin Kadri</p>
+  <p id="versiFooter"></p>
+  <p>Ada masalah? <a id="hubungi" href="#" target="_blank" rel="noopener">Hubungi kami</a></p>
 </footer>
+<div class="toast" id="toast"></div>
 
-<script src="config.js"></script>
 <script>
-  const LABEL = { guru:"Guru", warden:"Warden", ibubapa:"Ibu Bapa", murid:"Murid" };
-  const grid = document.getElementById("grid");
-  const tab  = document.getElementById("tab");
+/* ======================= ASAS ======================= */
+const ICON_BASE = 'https://api.iconify.design/tabler/';
+const ic = (n, c) => `<img class="icon" src="${ICON_BASE}${n}.svg?color=${encodeURIComponent(c || '#6F6262')}" alt="">`;
+const icUrl = (n, c) => `${ICON_BASE}${n}.svg?color=${encodeURIComponent(c || '#C8141C')}`;
+const $app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const linkify = s => esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+function showToast(m){ const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+function tutupPopup(){ document.querySelectorAll('.pw-latar').forEach(e => e.remove()); }
+function popup(html, cls = ''){
+  tutupPopup();
+  const b = document.createElement('div'); b.className = 'pw-latar';
+  b.innerHTML = `<div class="pw-kad ${cls}" role="dialog" aria-modal="true"><button type="button" class="pw-x" aria-label="Tutup" onclick="tutupPopup()">×</button>${html}</div>`;
+  b.addEventListener('click', e => { if (e.target === b) b.remove(); });
+  document.body.appendChild(b); return b;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupPopup(); });
 
-  document.getElementById("namaSekolah").textContent = PORTAL.sekolah;
-  document.getElementById("hubungi").href = PORTAL.hubungi;
-  document.getElementById("versiTajuk").textContent = "v" + PORTAL.versi;
-  document.getElementById("versi").textContent = `Versi ${PORTAL.versi} · ${PORTAL.tarikhVersi}`;
-  document.getElementById("tahun").textContent = new Date().getFullYear();
+document.getElementById('appVersion').textContent = 'v' + PORTAL.versi;
+document.getElementById('versiFooter').textContent = `Versi ${PORTAL.versi} · ${PORTAL.tarikhVersi}`;
+document.getElementById('tahun').textContent = new Date().getFullYear();
+document.getElementById('hubungi').href = PORTAL.hubungi;
 
-  // Salam ikut waktu
-  const j = new Date().getHours();
-  const s = j < 12 ? "Selamat pagi" : j < 14 ? "Selamat tengah hari" : j < 19 ? "Selamat petang" : "Selamat malam";
-  document.getElementById("salam").textContent = s + " 👋 Pilih peranan anda.";
+/* ======================= FIREBASE ======================= */
+const fbSedia = FIREBASE_CONFIG.apiKey && !String(FIREBASE_CONFIG.apiKey).includes('GANTI_INI');
+let db = null, auth = null, user = null;
+if (fbSedia) {
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.firestore(); auth = firebase.auth();
+    auth.onAuthStateChanged(u => { user = u; if (state.tab === 'admin') render(); });
+    auth.getRedirectResult().catch(e => console.warn(e));
+  } catch (e) { console.error(e); db = null; }
+}
+const isAdmin = () => !!(user && PORTAL.adminEmails.map(x => x.toLowerCase()).includes((user.email || '').toLowerCase()));
 
-  function papar(p){
-    tab.querySelectorAll("button").forEach(b => b.classList.toggle("aktif", b.dataset.p === p));
-    const senarai = p === "semua" ? APPS : APPS.filter(a => a.peranan.includes(p));
-    grid.innerHTML = senarai.length ? senarai.map(a => `
-      <a class="app" href="${a.url}" target="_blank" rel="noopener" style="--w:${a.warna}">
-        <div class="ikon">${a.ikon}</div>
-        <h3>${a.nama}</h3>
-        <p>${a.keterangan}</p>
-        ${a.nota ? `<div class="nota">⚠️ ${a.nota}</div>` : ""}
-        <div class="label">${a.peranan.map(r => `<span>${LABEL[r]}</span>`).join("")}</div>
-      </a>`).join("")
-      : `<div class="kosong">Tiada aplikasi untuk peranan ini buat masa sekarang.</div>`;
-    try { localStorage.setItem("mykusess_peranan", p); } catch(e){}
-  }
+/* ======================= DATA ======================= */
+const state = { tab: 'utama', apps: APPS_LALAI.slice(), info: [], kongsi: {}, infoDimuat: false, sumberJubin: 'config' };
+const sortApps = a => a.slice().sort((x, y) => (x.susunan ?? 99) - (y.susunan ?? 99));
 
-  tab.addEventListener("click", e => { if (e.target.dataset.p) papar(e.target.dataset.p); });
-  let awal = "semua";
-  try { awal = localStorage.getItem("mykusess_peranan") || "semua"; } catch(e){}
-  papar(awal);
+async function muatApps(){
+  try { const c = localStorage.getItem('mk_apps'); if (c) state.apps = JSON.parse(c); } catch (e) {}
+  if (!db) return;
+  try {
+    const s = await db.collection('apps').get();
+    if (!s.empty) {
+      state.apps = s.docs.map(d => ({ id: d.id, ...d.data() }));
+      state.sumberJubin = 'firestore';
+      try { localStorage.setItem('mk_apps', JSON.stringify(state.apps)); } catch (e) {}
+    } else { state.apps = APPS_LALAI.slice(); state.sumberJubin = 'config'; }
+  } catch (e) { console.warn('Gagal muat jubin', e); }
+}
+async function muatInfo(){
+  if (!db) { state.infoDimuat = true; return; }
+  try {
+    const s = await db.collection('info').orderBy('tarikh', 'desc').limit(50).get();
+    state.info = s.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (e) { console.warn('Gagal muat info', e); }
+  state.infoDimuat = true;
+  try {
+    const terkini = state.info[0]?.tarikh || 0;
+    const dilihat = +localStorage.getItem('mk_info_dilihat') || 0;
+    state.infoBaru = terkini > dilihat;
+  } catch (e) {}
+}
+async function muatKongsi(){
+  if (!db) return;
+  try { const d = await db.collection('settings').doc('kongsi').get(); state.kongsi = d.exists ? d.data() : {}; } catch (e) {}
+}
 
-  // PWA: service worker + butang pasang (Android/Chrome)
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-  let tangguh;
-  window.addEventListener("beforeinstallprompt", e => {
-    e.preventDefault(); tangguh = e;
-    document.getElementById("pasang").classList.add("tunjuk");
-  });
-  document.getElementById("btnPasang").onclick = async () => {
-    if (!tangguh) return;
-    tangguh.prompt(); await tangguh.userChoice; tangguh = null;
-    document.getElementById("pasang").classList.remove("tunjuk");
+/* ======================= TAB ======================= */
+const TABS = [
+  ['utama', 'Utama', 'layout-grid'],
+  ['info', 'Info', 'speakerphone'],
+  ['kongsi', 'Kongsi', 'share'],
+  ['admin', 'Admin', 'settings'],
+];
+function renderTabs(){
+  document.getElementById('tabs').innerHTML = TABS.map(([k, l, i]) => `
+    <button class="tab-btn ${state.tab === k ? 'active' : ''}" onclick="setTab('${k}')">
+      ${ic(i, state.tab === k ? '#ffffff' : '#6F6262')}<span>${l}</span>
+      ${k === 'info' && state.infoBaru && state.tab !== 'info' ? '<i class="dot"></i>' : ''}
+    </button>`).join('');
+}
+function setTab(t){
+  if (t === 'kongsi') { bukaKongsi(); return; }   // Kongsi = popup, kekal di tab semasa
+  state.tab = t;
+  if (t === 'info' && state.info[0]) { try { localStorage.setItem('mk_info_dilihat', state.info[0].tarikh); } catch (e) {} state.infoBaru = false; }
+  history.replaceState(null, '', t === 'utama' ? location.pathname : '#' + t);
+  render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function render(){
+  renderTabs();
+  ({ utama: renderUtama, info: renderInfo, admin: renderAdmin }[state.tab] || renderUtama)();
+}
+
+/* ======================= UTAMA ======================= */
+function salam(){ const j = new Date().getHours(); return j < 12 ? 'Selamat pagi' : j < 14 ? 'Selamat tengah hari' : j < 19 ? 'Selamat petang' : 'Selamat malam'; }
+function renderUtama(){
+  const apps = sortApps(state.apps.filter(a => a.aktif !== false));
+  $app.innerHTML = `
+    <div class="landing-head">
+      <span class="lh-icon"><img src="${icUrl('hand-click', '#B7791F')}" alt=""></span>
+      <p><strong>${salam()} 👋</strong>Tekan jubin untuk lihat fungsi aplikasi, kemudian tekan <b>Masuk</b>.</p>
+    </div>
+    <nav class="role-grid" aria-label="Aplikasi">
+      ${apps.map(a => `
+        <button class="role-card" style="--w:${esc(a.warna || '#C8141C')}" onclick="bukaJubin('${esc(a.id)}')" title="${esc(a.ringkas)}">
+          ${a.baru ? '<span class="role-baru">BARU</span>' : ''}
+          <span class="role-icon"><img src="${icUrl(a.ikon || 'apps', a.warna)}" alt=""></span>
+          <span class="role-name">${esc(a.nama)}</span>
+        </button>`).join('') || '<div class="empty" style="grid-column:1/-1">Tiada aplikasi.</div>'}
+    </nav>
+    <div class="pasang-bar" id="pasangBar" hidden>
+      <span>📲 <span id="pasangTeks">Pasang MyKUSESS di skrin utama telefon.</span></span>
+      <button class="primary" id="btnPasang">Pasang</button>
+    </div>`;
+  tunjukPasang();
+}
+function bukaJubin(id){
+  const a = state.apps.find(x => x.id === id); if (!a) return;
+  const w = a.warna || '#C8141C';
+  const chips = String(a.pengguna || '').split(',').map(s => s.trim()).filter(Boolean);
+  const b = popup(`
+    <div class="pw-ikon" style="--w:${esc(w)}"><img src="${icUrl(a.ikon || 'apps', w)}" alt=""></div>
+    <div class="pw-nama">${esc(a.nama)}</div>
+    ${a.ringkas ? `<div class="pw-ringkas">${esc(a.ringkas)}</div>` : ''}
+    ${a.penerangan ? `<div class="pw-penerangan">${linkify(a.penerangan)}</div>` : '<div style="height:12px"></div>'}
+    ${chips.length ? `<div class="pw-chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
+    ${a.nota ? `<div class="pw-nota">⚠️ ${esc(a.nota)}</div>` : ''}
+    ${a.url
+      ? `<a class="btn-masuk" style="--w:${esc(w)}" href="${esc(a.url)}" target="_blank" rel="noopener">Masuk ${esc(a.nama)} <img src="${icUrl('arrow-right', '#ffffff')}" alt=""></a>`
+      : `<div class="empty">Pautan aplikasi ini belum ditetapkan.</div>`}
+  `);
+  b.querySelector('.pw-kad').style.setProperty('--w', w);
+  const m = b.querySelector('.btn-masuk'); if (m) m.addEventListener('click', () => setTimeout(tutupPopup, 400));
+}
+
+/* ======================= INFO ======================= */
+const fmtTarikh = ms => ms ? new Date(ms).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+function renderInfo(){
+  if (!db) { $app.innerHTML = `<div class="section-title"><h3>Papan Informasi</h3></div><div class="empty">Papan informasi belum disediakan.<br><small>(Admin: lengkapkan firebase-config.js)</small></div>`; return; }
+  if (!state.infoDimuat) { $app.innerHTML = `<div class="empty">Memuatkan makluman…</div>`; muatInfo().then(render); return; }
+  $app.innerHTML = `
+    <div class="section-title"><h3>Papan Informasi & Makluman</h3><button class="chip-btn" onclick="state.infoDimuat=false;render()">Muat semula</button></div>
+    ${state.info.length ? state.info.map(kadInfo).join('') : '<div class="empty">Tiada makluman buat masa ini.</div>'}`;
+}
+function kadInfo(m, admin){
+  return `<article class="info-card ${m.penting ? 'penting' : ''}">
+    ${m.penting ? '<span class="tag-penting">Penting</span>' : ''}
+    <div class="info-head"><h4>${esc(m.tajuk)}</h4>${admin ? `<button class="mini" title="Padam" onclick="padamInfo('${m.id}')"><img src="${icUrl('trash', '#C8141C')}" alt=""></button>` : ''}</div>
+    <div class="info-tarikh">${fmtTarikh(m.tarikh)}</div>
+    ${m.isi ? `<div class="info-isi">${linkify(m.isi)}</div>` : ''}
+  </article>`;
+}
+
+/* ======================= KONGSI ======================= */
+const teksKongsi = j => (String(state.kongsi?.[j] || '').trim() || KONGSI_LALAI[j]).replaceAll('{url}', PORTAL.url);
+async function bukaKongsi(){
+  const b = popup(`
+    <div class="pw-ikon wa"><img src="${icUrl('share', '#ffffff')}" alt=""></div>
+    <div class="pw-nama">Kongsi MyKUSESS</div>
+    <p class="kongsi-nota">Pilih penerima. WhatsApp akan dibuka dengan mesej penerangan — pilih kenalan / kumpulan, kemudian hantar.</p>
+    <a class="kongsi-btn" id="kIbu" target="_blank" rel="noopener" href="#"><img src="${icUrl('brand-whatsapp', '#ffffff')}" alt=""><span><b>Kongsi kepada Ibu Bapa</b><small>Share with parents</small></span></a>
+    <a class="kongsi-btn" id="kGuru" target="_blank" rel="noopener" href="#"><img src="${icUrl('brand-whatsapp', '#ffffff')}" alt=""><span><b>Kongsi kepada Guru</b><small>Share with teachers</small></span></a>
+    <button class="ghost salin-btn" onclick="salinPautan()">${ic('copy')} Salin pautan ${esc(PORTAL.url.replace('https://', ''))}</button>`);
+  const set = () => {
+    b.querySelector('#kIbu').href = 'https://wa.me/?text=' + encodeURIComponent(teksKongsi('ibubapa'));
+    b.querySelector('#kGuru').href = 'https://wa.me/?text=' + encodeURIComponent(teksKongsi('guru'));
   };
-  // iPhone: tiada beforeinstallprompt — tunjuk arahan
-  const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const standalone = window.navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-  if (iOS && !standalone) {
-    const p = document.getElementById("pasang");
-    p.querySelector("span").textContent = "📲 iPhone: tekan butang Kongsi ⬆️ kemudian 'Add to Home Screen'.";
-    p.querySelector("button").style.display = "none";
-    p.classList.add("tunjuk");
+  set(); b.querySelectorAll('.kongsi-btn').forEach(a => a.addEventListener('click', () => setTimeout(tutupPopup, 400)));
+  if (db && !state.kongsiDimuat) { await muatKongsi(); state.kongsiDimuat = true; set(); }
+}
+async function salinPautan(){
+  try { await navigator.clipboard.writeText(PORTAL.url); showToast('Pautan disalin.'); }
+  catch (e) { prompt('Salin pautan ini:', PORTAL.url); }
+}
+
+/* ======================= ADMIN ======================= */
+function renderAdmin(){
+  if (!db) {
+    $app.innerHTML = `
+      <div class="section-title"><h3>Admin</h3></div>
+      <div class="form-card">
+        <p class="note-line">Firebase belum disambung. Jubin sekarang dibaca daripada <b>config.js</b>.</p>
+        <ol style="font-size:.8rem;line-height:1.7;margin:0;padding-left:18px">
+          <li>Firebase Console → projek <b>mykusess</b> → <b>Build → Firestore Database</b> → Create database (lokasi <b>asia-southeast1</b>, production mode).</li>
+          <li><b>Build → Authentication</b> → Get started → aktifkan <b>Google</b>.</li>
+          <li>⚙️ Project settings → <b>Your apps</b> → Web (&lt;/&gt;) → salin <code>firebaseConfig</code> ke <b>public/firebase-config.js</b>.</li>
+          <li>Jalankan <code>firebase deploy</code> (hosting + peraturan Firestore).</li>
+        </ol>
+      </div>`;
+    return;
   }
+  if (!user) {
+    $app.innerHTML = `
+      <div class="section-title"><h3>Admin</h3></div>
+      <div class="form-card" style="text-align:center">
+        <p style="font-size:.82rem;color:var(--muted);margin:0 0 12px">Log masuk dengan akaun Google admin untuk mengurus jubin, makluman dan teks Kongsi.</p>
+        <button class="primary" onclick="logMasuk()">${ic('brand-google', '#fff')} Log masuk dengan Google</button>
+      </div>`;
+    return;
+  }
+  if (!isAdmin()) {
+    $app.innerHTML = `
+      <div class="section-title"><h3>Admin</h3></div>
+      <div class="form-card" style="text-align:center">
+        <p style="font-size:.82rem;margin:0 0 12px">Akaun <b>${esc(user.email)}</b> tiada akses admin.</p>
+        <button class="ghost" onclick="auth.signOut()">Log keluar</button>
+      </div>`;
+    return;
+  }
+  if (!state.infoDimuat) { muatInfo().then(render); }
+  const apps = sortApps(state.apps);
+  $app.innerHTML = `
+    <div class="form-card admin-user">
+      <img src="${icUrl('user-shield', '#C8141C')}" width="28" alt="">
+      <div style="flex:1;min-width:0"><b>Admin</b>${esc(user.email)}</div>
+      <button class="ghost" onclick="auth.signOut()">Log keluar</button>
+    </div>
+
+    <div class="section-title"><h3>Jubin Aplikasi</h3><button class="chip-btn" onclick="borangJubin()">+ Tambah</button></div>
+    ${state.sumberJubin === 'config' ? `<p class="note-line">Jubin masih dibaca daripada <b>config.js</b>. <button class="chip-btn" onclick="importLalai()">Salin ke Firestore</button> supaya boleh diedit di sini.</p>` : ''}
+    ${apps.map((a, i) => `
+      <div class="adm-row ${a.aktif === false ? 'off' : ''}">
+        <span class="role-icon" style="--w:${esc(a.warna)}"><img src="${icUrl(a.ikon || 'apps', a.warna)}" alt=""></span>
+        <div class="nm">${esc(a.nama)}${a.aktif === false ? ' (tersembunyi)' : ''}<small>${esc(a.url || 'URL belum ditetapkan')}</small></div>
+        <button class="mini" title="Naik" ${i === 0 ? 'disabled' : ''} onclick="alihJubin('${a.id}',-1)"><img src="${icUrl('chevron-up')}" alt=""></button>
+        <button class="mini" title="Turun" ${i === apps.length - 1 ? 'disabled' : ''} onclick="alihJubin('${a.id}',1)"><img src="${icUrl('chevron-down')}" alt=""></button>
+        <button class="mini" title="Edit" onclick="borangJubin('${a.id}')"><img src="${icUrl('pencil', '#1B3A9E')}" alt=""></button>
+      </div>`).join('')}
+
+    <div class="section-title"><h3>Makluman (Tab Info)</h3></div>
+    <div class="form-card">
+      <div class="field"><label>Tajuk</label><input type="text" id="iTajuk" maxlength="120"></div>
+      <div class="field"><label>Isi makluman</label><textarea id="iIsi" rows="4"></textarea></div>
+      <label class="check"><input type="checkbox" id="iPenting"> Tandakan sebagai PENTING</label>
+      <button class="primary" style="width:100%" onclick="simpanInfo()">${ic('send', '#fff')} Siarkan makluman</button>
+    </div>
+    ${state.info.map(m => kadInfo(m, true)).join('')}
+
+    <div class="section-title"><h3>Teks Kongsi WhatsApp</h3></div>
+    <div class="form-card">
+      <p class="note-line"><code>{url}</code> akan diganti dengan ${esc(PORTAL.url)}.</p>
+      <div class="field"><label>Mesej kepada Ibu Bapa</label><textarea id="kIbuIn" rows="6"></textarea></div>
+      <div class="field"><label>Mesej kepada Guru</label><textarea id="kGuruIn" rows="6"></textarea></div>
+      <div class="btn-row"><button class="ghost" onclick="lalaiKongsiIsi()">Teks lalai</button><button class="primary" onclick="simpanKongsi()">Simpan</button></div>
+    </div>`;
+  (async () => { if (!state.kongsiDimuat) { await muatKongsi(); state.kongsiDimuat = true; }
+    const a = document.getElementById('kIbuIn'), g = document.getElementById('kGuruIn');
+    if (a) a.value = teksKongsiMentah('ibubapa'); if (g) g.value = teksKongsiMentah('guru'); })();
+}
+const teksKongsiMentah = j => String(state.kongsi?.[j] || '').trim() || KONGSI_LALAI[j];
+function lalaiKongsiIsi(){ document.getElementById('kIbuIn').value = KONGSI_LALAI.ibubapa; document.getElementById('kGuruIn').value = KONGSI_LALAI.guru; showToast('Teks lalai dimasukkan — tekan Simpan.'); }
+
+async function logMasuk(){
+  const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+  try { await auth.signInWithPopup(p); }
+  catch (e) {
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) auth.signInWithRedirect(p);
+    else if (e.code !== 'auth/popup-closed-by-user') showToast('Log masuk gagal: ' + (e.code || e.message));
+  }
+}
+async function jalan(fn, ok){
+  try { await fn(); if (ok) showToast(ok); } catch (e) { console.error(e); showToast('Gagal: ' + (e.code || e.message)); }
+}
+async function importLalai(){
+  await jalan(async () => {
+    const b = db.batch();
+    state.apps.forEach(a => { const { id, ...d } = a; b.set(db.collection('apps').doc(id), d); });
+    await b.commit(); await muatApps(); render();
+  }, 'Jubin disalin ke Firestore.');
+}
+async function alihJubin(id, arah){
+  if (state.sumberJubin !== 'firestore') { showToast('Salin jubin ke Firestore dahulu.'); return; }
+  const apps = sortApps(state.apps); const i = apps.findIndex(a => a.id === id); const j = i + arah;
+  if (j < 0 || j >= apps.length) return;
+  [apps[i], apps[j]] = [apps[j], apps[i]];
+  await jalan(async () => {
+    const b = db.batch(); apps.forEach((a, k) => b.update(db.collection('apps').doc(a.id), { susunan: k + 1 }));
+    await b.commit(); await muatApps(); render();
+  });
+}
+function borangJubin(id){
+  if (state.sumberJubin !== 'firestore') { showToast('Salin jubin ke Firestore dahulu.'); return; }
+  const a = state.apps.find(x => x.id === id) || { warna: '#C8141C', ikon: 'apps', aktif: true };
+  popup(`
+    <div class="pw-nama" style="margin-bottom:12px">${id ? 'Edit' : 'Tambah'} Jubin</div>
+    <div class="grid2">
+      <div class="field"><label>Nama</label><input type="text" id="jNama" value="${esc(a.nama)}"></div>
+      <div class="field"><label>ID (huruf kecil)</label><input type="text" id="jId" value="${esc(a.id)}" ${id ? 'disabled' : ''} placeholder="cth: kelasku"></div>
+    </div>
+    <div class="field"><label>URL aplikasi</label><input type="url" id="jUrl" value="${esc(a.url)}" placeholder="https://..."></div>
+    <div class="field"><label>Ringkasan (1 baris)</label><input type="text" id="jRingkas" value="${esc(a.ringkas)}"></div>
+    <div class="field"><label>Penerangan fungsi (dalam popup)</label><textarea id="jPenerangan" rows="4">${esc(a.penerangan)}</textarea></div>
+    <div class="field"><label>Pengguna (pisah dengan koma)</label><input type="text" id="jPengguna" value="${esc(a.pengguna)}" placeholder="Guru, Ibu Bapa, Murid"></div>
+    <div class="field"><label>Nota amaran (pilihan)</label><input type="text" id="jNota" value="${esc(a.nota)}"></div>
+    <div class="grid2">
+      <div class="field"><label>Ikon Tabler <a href="https://tabler.io/icons" target="_blank" rel="noopener" style="color:var(--blue)">(cari)</a></label><input type="text" id="jIkon" value="${esc(a.ikon)}" oninput="document.getElementById('jPrev').src='${ICON_BASE}'+this.value+'.svg?color='+encodeURIComponent(document.getElementById('jWarna').value)"></div>
+      <div class="field"><label>Warna</label><input type="text" id="jWarna" value="${esc(a.warna)}" style="border-left:14px solid ${esc(a.warna)}"></div>
+    </div>
+    <div style="text-align:center;margin-bottom:8px"><img id="jPrev" src="${icUrl(a.ikon || 'apps', a.warna)}" width="36" alt=""></div>
+    <label class="check"><input type="checkbox" id="jAktif" ${a.aktif !== false ? 'checked' : ''}> Papar jubin ini</label>
+    <label class="check"><input type="checkbox" id="jBaru" ${a.baru ? 'checked' : ''}> Lencana "BARU"</label>
+    <div class="btn-row" style="margin-top:6px">
+      ${id ? `<button class="danger" onclick="padamJubin('${esc(id)}')">Padam</button>` : ''}
+      <button class="primary" onclick="simpanJubin(${id ? `'${esc(id)}'` : 'null'})">Simpan</button>
+    </div>`, 'lebar');
+}
+async function simpanJubin(id){
+  const v = k => document.getElementById(k).value.trim();
+  const docId = id || v('jId').toLowerCase().replace(/[^a-z0-9-]/g, '');
+  if (!v('jNama') || !docId) { showToast('Isi Nama dan ID.'); return; }
+  if (!id && state.apps.some(a => a.id === docId)) { showToast('ID sudah wujud.'); return; }
+  const d = { nama: v('jNama'), url: v('jUrl'), ringkas: v('jRingkas'), penerangan: v('jPenerangan'), pengguna: v('jPengguna'),
+    nota: v('jNota'), ikon: v('jIkon') || 'apps', warna: v('jWarna') || '#C8141C',
+    aktif: document.getElementById('jAktif').checked, baru: document.getElementById('jBaru').checked };
+  if (!id) d.susunan = state.apps.length + 1;
+  await jalan(async () => { await db.collection('apps').doc(docId).set(d, { merge: true }); tutupPopup(); await muatApps(); render(); }, 'Jubin disimpan.');
+}
+async function padamJubin(id){
+  if (!confirm('Padam jubin ini?')) return;
+  await jalan(async () => { await db.collection('apps').doc(id).delete(); tutupPopup(); await muatApps(); render(); }, 'Jubin dipadam.');
+}
+async function simpanInfo(){
+  const tajuk = document.getElementById('iTajuk').value.trim(), isi = document.getElementById('iIsi').value.trim();
+  if (!tajuk) { showToast('Isi tajuk makluman.'); return; }
+  await jalan(async () => {
+    await db.collection('info').add({ tajuk, isi, penting: document.getElementById('iPenting').checked, tarikh: Date.now(), oleh: user.email });
+    await muatInfo(); state.infoBaru = false;
+    try { localStorage.setItem('mk_info_dilihat', state.info[0]?.tarikh || 0); } catch (e) {}
+    render();
+  }, 'Makluman disiarkan.');
+}
+async function padamInfo(id){
+  if (!confirm('Padam makluman ini?')) return;
+  await jalan(async () => { await db.collection('info').doc(id).delete(); await muatInfo(); render(); }, 'Makluman dipadam.');
+}
+async function simpanKongsi(){
+  const ibubapa = document.getElementById('kIbuIn').value.trim(), guru = document.getElementById('kGuruIn').value.trim();
+  await jalan(async () => {
+    const d = { ibubapa: ibubapa === KONGSI_LALAI.ibubapa ? '' : ibubapa, guru: guru === KONGSI_LALAI.guru ? '' : guru, updatedAt: Date.now() };
+    await db.collection('settings').doc('kongsi').set(d, { merge: true }); state.kongsi = d;
+  }, 'Teks Kongsi disimpan.');
+}
+
+/* ======================= PWA ======================= */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+let tangguh = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); tangguh = e; tunjukPasang(); });
+function tunjukPasang(){
+  const bar = document.getElementById('pasangBar'); if (!bar) return;
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (standalone) return;
+  const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (tangguh) {
+    bar.hidden = false;
+    document.getElementById('btnPasang').onclick = async () => { tangguh.prompt(); await tangguh.userChoice; tangguh = null; bar.hidden = true; };
+  } else if (iOS) {
+    bar.hidden = false; document.getElementById('btnPasang').hidden = true;
+    document.getElementById('pasangTeks').textContent = 'iPhone: tekan butang Kongsi ⬆️ kemudian "Add to Home Screen".';
+  }
+}
+
+/* ======================= MULA ======================= */
+(async () => {
+  const h = location.hash.slice(1);
+  if (['info', 'admin'].includes(h)) state.tab = h;
+  render();
+  await muatApps();
+  if (state.tab === 'utama') render();
+  await muatInfo(); renderTabs();
+  if (state.tab !== 'utama') render();
+})();
 </script>
 </body>
 </html>

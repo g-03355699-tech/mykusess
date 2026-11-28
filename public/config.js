@@ -1,62 +1,72 @@
 // ===============================================
-//  MyKUSESS — Senarai Aplikasi
-//  Tambah app baharu: salin satu blok { ... } dan ubah.
-//  peranan: "guru", "warden", "ibubapa", "murid"
+//  MyKUSESS — tetapan asas & senarai jubin LALAI
+//  Selepas Firestore disediakan, jubin diurus dari tab Admin
+//  (senarai di bawah hanya digunakan jika Firestore kosong / belum disediakan).
 // ===============================================
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.1.1",          // naikkan setiap kali kemaskini
+  versi: "1.2.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "28 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
+  url: "https://mykusess.web.app",
   hubungi: "https://wa.me/60193002591",
+  // Emel yang boleh masuk tab Admin (mesti sama dengan firestore.rules)
+  adminEmails: ["ibrahim.kadri@kusess.edu.my"],
 };
 
-const APPS = [
+// ikon: nama ikon Tabler — cari di https://tabler.io/icons
+const APPS_LALAI = [
   {
-    id: "guruku",
-    nama: "Guruku",
-    keterangan: "Aplikasi pengurusan untuk guru",
-    ikon: "👩‍🏫",
-    warna: "#2563eb",
-    url: "https://gurukusess.web.app",
-    peranan: ["guru"],
+    id: "guruku", nama: "Guruku", ikon: "school", warna: "#C8141C",
+    ringkas: "Aplikasi pengurusan guru",
+    penerangan: "Aplikasi untuk guru SM Sains Kuala Selangor.",
+    pengguna: "Guru", url: "https://gurukusess.web.app", nota: "", susunan: 1, aktif: true,
   },
   {
-    id: "kelasku",
-    nama: "Kelasku",
-    keterangan: "Yuran murid, resit & surat MC untuk guru kelas",
-    ikon: "🏫",
-    warna: "#0d9488",
-    url: "https://GANTI-URL-KELASKU",
-    peranan: ["guru"],
+    id: "kelasku", nama: "Kelasku", ikon: "chalkboard", warna: "#0D9488",
+    ringkas: "Pengurusan guru kelas",
+    penerangan: "Rekod yuran murid, simpan resit bayaran, dan simpan bukti surat MC / surat tidak hadir murid.",
+    pengguna: "Guru Kelas", url: "", nota: "", susunan: 2, aktif: true,
   },
   {
-    id: "wardenku",
-    nama: "Wardenku",
-    keterangan: "Pengurusan asrama untuk warden",
-    ikon: "🛏️",
-    warna: "#7c3aed",
-    url: "https://wardenkusess.web.app",
-    peranan: ["warden"],
+    id: "wardenku", nama: "Wardenku", ikon: "home-shield", warna: "#0E5A8A",
+    ringkas: "Pengurusan asrama",
+    penerangan: "Permohonan outing dan pulang bermalam, makluman warden, jadual bertugas dan rekod keluar-masuk asrama.",
+    pengguna: "Murid, Ibu Bapa, Guru, Warden", url: "https://wardenkusess.web.app", nota: "", susunan: 3, aktif: true,
   },
   {
-    id: "pbdku",
-    nama: "PBDku",
-    keterangan: "Muat turun laporan PBD anak dengan ID DELIMa murid",
-    ikon: "📄",
-    warna: "#0891b2",
+    id: "pbdku", nama: "PBDku", ikon: "file-download", warna: "#1B3A9E",
+    ringkas: "Laporan PBD murid",
+    penerangan: "Ibu bapa memuat turun laporan PBD anak (PDF) dengan log masuk menggunakan ID DELIMa murid.",
+    pengguna: "Ibu Bapa, Murid",
     url: "https://script.google.com/macros/s/AKfycbxK2RLdI2U6wATCyL9MejUUmC5QW7vqCmr_lYHbPveZOI58J07rSn0uV89G80C3UYyKqQ/exec",
-    peranan: ["ibubapa", "murid"],
     nota: "Gagal dibuka? Buka dalam tetingkap Incognito dan log masuk dengan ID DELIMa anak sahaja.",
+    susunan: 4, aktif: true,
   },
   {
-    id: "sidia",
-    nama: "SiDIA",
-    keterangan: "Sistem SiDIA",
-    ikon: "📊",
-    warna: "#ea580c",
-    url: "https://GANTI-URL-SIDIA",
-    peranan: ["guru", "ibubapa", "murid"],
+    id: "sidia", nama: "SiDIA", ikon: "chart-bar", warna: "#B7791F",
+    ringkas: "Sistem SiDIA",
+    penerangan: "Sistem SiDIA SM Sains Kuala Selangor.",
+    pengguna: "Guru", url: "", nota: "", susunan: 5, aktif: true,
   },
 ];
+
+const KONGSI_LALAI = {
+  ibubapa:
+`*MyKUSESS — Portal Aplikasi SM Sains Kuala Selangor*
+
+Assalamualaikum & salam sejahtera ibu bapa/penjaga. Semua aplikasi sekolah (PBDku, Wardenku dan lain-lain) kini boleh dicapai melalui satu pautan:
+👉 {url}
+
+Tip: buka pautan, kemudian pilih "Add to Home Screen" supaya ikon MyKUSESS ada di telefon anda.
+
+_All SMSKS apps in one place — open the link and add it to your home screen._`,
+  guru:
+`*MyKUSESS — Portal Aplikasi SM Sains Kuala Selangor*
+
+Salam sejahtera warga guru. Guruku, Kelasku, Wardenku dan aplikasi sekolah lain kini dalam satu portal:
+👉 {url}
+
+Pasang di skrin utama telefon: buka pautan → menu → "Add to Home Screen".`,
+};

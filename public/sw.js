@@ -1,18 +1,17 @@
-// MyKUSESS service worker — naikkan nombor VERSI setiap kali ubah fail
-const VERSI = "mykusess-v1.1.1";
-const FAIL = ["/", "/index.html", "/config.js", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
+// MyKUSESS service worker — samakan VERSI dengan PORTAL.versi dalam config.js
+const VERSI = "mykusess-v1.2.0";
+const FAIL = ["/", "/index.html", "/css/style.css", "/config.js", "/firebase-config.js", "/manifest.json",
+  "/assets/logo-128.png", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSI).then(c => c.addAll(FAIL)));
   self.skipWaiting();
 });
-
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== VERSI).map(n => caches.delete(n)))));
   self.clients.claim();
 });
-
-// Network dahulu (supaya config.js sentiasa terkini), cache jika offline
+// Rangkaian dahulu (sentiasa terkini), cache jika offline. Hanya fail portal sendiri.
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(

@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.4.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.4.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "28 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
   url: "https://mykusess.web.app",
@@ -15,6 +15,9 @@ const PORTAL = {
   adminEmails: ["ibrahim.kadri@kusess.edu.my"],
   // URL Web App Apps Script Permohonan Kad (boleh juga ditetapkan dalam Admin → Permohonan Kad → Tetapan)
   kadApiUrl: "",
+  // Lalai bayaran ganti kad (boleh diganti dalam Admin → Permohonan Kad → Tetapan)
+  kadArahanBayaran: "Maybank: 162197295250\nNama: Ibrahim bin Kadri\nJumlah: RM10.00\nRujukan: Nama murid + GANTI KAD",
+  kadQrUrl: "assets/qr-bayaran.jpg",
 };
 
 // ikon: nama ikon Tabler — cari di https://tabler.io/icons

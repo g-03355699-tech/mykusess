@@ -158,7 +158,8 @@ i.bil{font-style:normal; min-width:18px; height:18px; padding:0 5px; border-radi
 .bayar-rm{font-size:1.5rem; font-weight:700; color:#B35F00; line-height:1.1; display:flex; flex-direction:column; justify-content:center; padding-right:12px; border-right:1px dashed #F0B978;}
 .bayar-rm small{font-size:.6rem; font-weight:600; color:#B35F00;}
 .bayar-arahan{font-size:.76rem; line-height:1.55; white-space:pre-wrap; flex:1; min-width:0; word-wrap:break-word;}
-.bayar-qr{display:block; max-width:220px; width:100%; margin:12px auto 0; border-radius:12px; border:1px solid var(--border);}
+.qr-btn{justify-content:center; margin-top:8px;} .qr-btn .chip-btn{display:inline-flex; align-items:center; gap:4px; text-decoration:none; flex:0 0 auto;}
+.bayar-qr{cursor:zoom-in; display:block; max-width:220px; width:100%; margin:12px auto 0; border-radius:12px; border:1px solid var(--border);}
 .upload-kotak{display:flex; align-items:center; gap:12px; min-height:64px; padding:10px 14px; border:2px dashed #F0B978; border-radius:12px; background:#FFFAF3; cursor:pointer; color:var(--text); font-size:.82rem; font-weight:600;}
 .upload-kotak.ada{border-color:#1E7A3A; border-style:solid; background:#E6F4EA;}
 .upload-kotak input{display:none;}

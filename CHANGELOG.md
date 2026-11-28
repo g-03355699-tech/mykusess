@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.4.1 — 28 Nov 2026
+- Maklumat bayaran lalai Ganti Kad (Maybank) + QR DuitNow, butang Simpan QR & Salin no. akaun
+
 ## 1.4.0 — 28 Nov 2026
 - Jubin & borang **Ganti Kad MyKUSESS**: ID DELIMa → maklumat murid auto (tab Users e-Outing), pemohon, sebab, bayaran RM10, muat naik resit
 - Backend Apps Script (`apps-script/KadMyKusess.gs`): rekod ke tab "Permohonan Kad", resit ke Google Drive, e-mel notifikasi

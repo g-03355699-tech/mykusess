@@ -496,9 +496,12 @@ function renderKad(){
     <div class="form-card">
       <div class="bayar-kotak">
         <div class="bayar-rm">RM${yuran}<small>Yuran ganti kad</small></div>
-        <div class="bayar-arahan">${linkify(state.kadCfg?.arahanBayaran || 'Arahan bayaran akan dimaklumkan oleh pihak sekolah.')}</div>
+        <div class="bayar-arahan">${linkify(state.kadCfg?.arahanBayaran || PORTAL.kadArahanBayaran || 'Arahan bayaran akan dimaklumkan oleh pihak sekolah.')}</div>
       </div>
-      ${state.kadCfg?.qrUrl ? `<img class="bayar-qr" src="${esc(state.kadCfg.qrUrl)}" alt="QR bayaran">` : ''}
+      ${(state.kadCfg?.qrUrl || PORTAL.kadQrUrl) ? `<img class="bayar-qr" src="${esc(state.kadCfg?.qrUrl || PORTAL.kadQrUrl)}" alt="QR bayaran" onclick="window.open(this.src,'_blank')">
+        <div class="btn-row qr-btn"><a class="chip-btn" href="${esc(state.kadCfg?.qrUrl || PORTAL.kadQrUrl)}" download="QR-Bayaran-Ganti-Kad.jpg">${ic('download', '#C8141C')} Simpan QR</a>
+        <button class="chip-btn" onclick="salinAkaun()">${ic('copy', '#C8141C')} Salin no. akaun</button></div>
+        <p class="hint-kecil" style="text-align:center">Simpan QR, kemudian imbas dari galeri dalam aplikasi bank (DuitNow QR).</p>` : ''}
       <label style="margin-top:12px">Muat naik resit bayaran (JPG, PNG atau PDF)</label>
       <label class="upload-kotak ${f.fail ? 'ada' : ''}">
         <input type="file" id="kResit" accept="image/*,application/pdf" onchange="kadPilihFail(this)">
@@ -509,6 +512,11 @@ function renderKad(){
       <label class="check" style="margin-top:12px"><input type="checkbox" id="kSah" ${f.sah ? 'checked' : ''} onchange="state.kadForm.sah=this.checked"> Saya mengesahkan maklumat di atas adalah benar.</label>
       <button class="primary" style="width:100%" id="kBtnHantar" onclick="kadHantar()">${ic('send', '#fff')} Hantar permohonan</button>
     </div>` : ''}`}`;
+}
+async function salinAkaun(){
+  const t = state.kadCfg?.arahanBayaran || PORTAL.kadArahanBayaran || ''; const no = (t.match(/\d[\d -]{7,}\d/) || [''])[0].replace(/\D/g, '');
+  if (!no) return showToast('No. akaun tiada.');
+  try { await navigator.clipboard.writeText(no); showToast('No. akaun ' + no + ' disalin.'); } catch (e) { prompt('Salin no. akaun:', no); }
 }
 function kadSet(k, v){ state.kadForm[k] = v; render(); }
 async function kadCari(){
@@ -583,8 +591,8 @@ function adminKad(el){
     <div class="section-title"><h3>Tetapan</h3></div>
     <div class="form-card">
       <div class="field"><label>URL Web App Apps Script (/exec)</label><input type="url" id="kcUrl" value="${esc(cfg.apiUrl || PORTAL.kadApiUrl || '')}" placeholder="https://script.google.com/macros/s/.../exec"></div>
-      <div class="field"><label>Arahan bayaran (bank, no. akaun, rujukan)</label><textarea id="kcArahan" rows="4" placeholder="Bank Islam · 12345678901234 · PIBG SMSKS&#10;Rujukan: Nama murid + Ganti Kad">${esc(cfg.arahanBayaran || '')}</textarea></div>
-      <div class="field"><label>URL gambar QR bayaran (pilihan)</label><input type="url" id="kcQr" value="${esc(cfg.qrUrl || '')}" placeholder="https://..."></div>
+      <div class="field"><label>Arahan bayaran (bank, no. akaun, rujukan)</label><textarea id="kcArahan" rows="4" placeholder="Kosong = guna lalai dalam config.js">${esc(cfg.arahanBayaran || PORTAL.kadArahanBayaran || '')}</textarea></div>
+      <div class="field"><label>URL gambar QR bayaran (pilihan)</label><input type="url" id="kcQr" value="${esc(cfg.qrUrl || PORTAL.kadQrUrl || '')}" placeholder="https://... atau assets/qr-bayaran.jpg"></div>
       <button class="primary" style="width:100%" onclick="simpanKadCfg()">Simpan tetapan</button>
     </div>`;
   if (!state.kadSenarai && kadApi()) kadSemakBaharu().then(() => { if (state.adminSeg === 'kad') render(); });

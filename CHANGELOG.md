@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.8.2 — 28 Nov 2026
+- SiDIA v2.2.0: **Admin › Akaun admin** — admin boleh menambah atau membuang emel lain sebagai admin SiDIA (tanpa PIN)
+- Disimpan dalam tab TETAPAN (`EMEL_ADMIN`); hanya akaun `@moe-dl.edu.my` / `@kusess.edu.my`, akaun murid ditolak
+
 ## 1.8.1 — 28 Nov 2026
 - SiDIA v2.1.0: **akaun guru masuk tanpa PIN** — `g-…@moe-dl.edu.my` atau emel dalam tab UsersGuru (sheet guru) terus memilih peranan Guru / Guru Disiplin / Warden
 - Murid (`m-…@moe-dl.edu.my`) kekal memilih Pengawas / Majlis Tertinggi dan memasukkan PIN; menu Admin masih memerlukan PIN Admin

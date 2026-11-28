@@ -27,7 +27,7 @@
  */
 
 /** Versi SiDIA (edisi Firebase). Samakan dengan public/sidia/config.js. */
-var SIDIA_VERSION = '2.1.0';
+var SIDIA_VERSION = '2.2.0';
 /** Google Sheet SiDIA (sama seperti versi Apps Script). */
 var SIDIA_SPREADSHEET_ID = '13MwxgUaWbBmWaxJuB9vRFFoJKllOFoPtYSEHeBfsu9s';
 /** Projek Firebase yang mengeluarkan token log masuk. */
@@ -46,11 +46,14 @@ var SIDIA_GURU_TAB_GID = 92582127;   // digunakan jika tab ditukar nama
 var SIDIA_GURU_DELIMA_TANPA_PIN = true;
 /** Peranan yang boleh dipilih oleh akaun guru (tanpa PIN). */
 var SIDIA_PERANAN_GURU = ['Guru', 'Guru Disiplin', 'Warden'];
-/** Admin tetap (tanpa PIN, walaupun tiada dalam tab PENGGUNA). Samakan dengan firestore.rules & public/config.js. */
+/** Admin tetap (tanpa PIN, walaupun tiada dalam tab PENGGUNA). Samakan dengan firestore.rules & public/config.js.
+ *  Admin tambahan diurus dalam web app (Admin › Akaun admin) dan disimpan dalam TETAPAN › EMEL_ADMIN. */
 var SIDIA_ADMIN_EMEL = ['ibrahim.kadri@kusess.edu.my'];
 /** Pautan web app untuk dikongsi. */
 var SIDIA_URL = 'https://mykusess.web.app/sidia/';
 /** PIN salah: bilangan cubaan dibenarkan dan tempoh sekatan (saat). */
+/** Bilangan maksimum emel admin tambahan. */
+var SIDIA_HAD_ADMIN = 30;
 var SIDIA_HAD_CUBAAN_PIN = 10;
 var SIDIA_TEMPOH_SEKAT = 900;
 
@@ -67,7 +70,7 @@ var SIDIA_API = {
   getConfig: getConfig, getBootstrap: getBootstrap,
   saveRecords: saveRecords, getRecent: getRecent, deleteBatch: deleteBatch,
   getReport: getReport, getStudentReport: getStudentReport, writeReport: writeReport,
-  getPins: getPins, tukarPin: tukarPin, getAdminInfo: getAdminInfo, saveTetapanSekolah: saveTetapanSekolah,
+  getPins: getPins, tukarPin: tukarPin, getAdminInfo: getAdminInfo, saveTetapanSekolah: saveTetapanSekolah, saveAdminEmel: saveAdminEmel,
   getOffensesEdit: getOffensesEdit, saveOffense: saveOffense, deleteOffense: deleteOffense,
   getAmalan: getAmalan, saveAmalan: saveAmalan, deleteAmalan: deleteAmalan, saveJenisAmalan: saveJenisAmalan
 };
@@ -169,6 +172,16 @@ function sahToken_(idToken) {
 
 function currentEmail_() { return SESI_ ? SESI_.email : ''; }
 function adminTetap_(email) { return SIDIA_ADMIN_EMEL.map(lower_).indexOf(lower_(email)) >= 0; }
+function akaunMuridEmel_(email) { var e = lower_(email); return e.split('@')[1] === SIDIA_DOMAIN_DELIMA && /^m-/.test(e); }
+/** Emel admin tambahan (TETAPAN › EMEL_ADMIN), huruf kecil. */
+function senaraiAdminEmel_(s) {
+  return splitList_(((s || getSettings_()).EMEL_ADMIN) || '').map(lower_).filter(function (e) { return /@/.test(e); });
+}
+/** Admin melalui emel: admin tetap, atau admin tambahan (akaun murid tidak pernah diterima). */
+function adminEmel_(s, email) {
+  if (adminTetap_(email)) return true;
+  return !akaunMuridEmel_(email) && senaraiAdminEmel_(s).indexOf(lower_(email)) >= 0;
+}
 
 /* ---------- Akaun guru: tab UsersGuru dalam sheet guru ----------
  * Semua emel yang muncul dalam tab itu (mana-mana lajur) dikira akaun guru. Nama diambil daripada lajur
@@ -300,7 +313,8 @@ var DEFAULT_TETAPAN = [
   ['HAD_PADAM_JAM', '24', 'Pengguna biasa boleh padam rekod sendiri dalam tempoh ini (jam)'],
   ['ID_SPREADSHEET_MURID', '', 'Pilihan. Jika senarai murid berada dalam fail Google Sheet lain, tampal ID fail itu di sini'],
   ['TAB_MURID', 'MURID', 'Nama tab yang mengandungi senarai murid'],
-  ['WEB_APP_URL', '', 'Pautan web app (diisi automatik oleh wizard)']
+  ['WEB_APP_URL', '', 'Pautan web app (diisi automatik oleh wizard)'],
+  ['EMEL_ADMIN', '', 'Emel admin tambahan SiDIA (pisahkan dengan koma). Diurus dalam web app: Admin › Akaun admin']
 ];
 
 /* =========================================================
@@ -327,7 +341,8 @@ function pinFor_(s, group) {
 
 /**
  * Kenal pasti pengguna. Emel datang daripada token Firebase yang telah disahkan (SESI_), bukan daripada klien.
- *   - Admin tetap (SIDIA_ADMIN_EMEL)            → Admin, tanpa PIN.
+ *   - Admin tetap (SIDIA_ADMIN_EMEL) atau admin
+ *     tambahan (TETAPAN › EMEL_ADMIN)           → Admin, tanpa PIN.
  *   - Emel dalam tab PENGGUNA                   → nama & peranan daripada tab itu, tanpa PIN.
  *   - Tab PENGGUNA berisi tetapi emel tiada     → ditolak (sama seperti SiDIA asal).
  *   - Tab PENGGUNA kosong, akaun GURU           → ctx = {nama, peranan}; Guru / Guru Disiplin / Warden, TANPA PIN.
@@ -354,8 +369,8 @@ function auth_(ctx) {
   if (u) {
     user = { email: email, nama: u.nama || SESI_.nama || email, peranan: u.peranan || '', fromList: true };
     user.group = groupOf_(user.peranan);
-    user.isAdmin = adminRoles.indexOf(lower_(user.peranan)) >= 0 || adminByPin || adminTetap_(email);
-  } else if (adminTetap_(email)) {
+    user.isAdmin = adminRoles.indexOf(lower_(user.peranan)) >= 0 || adminByPin || adminEmel_(s, email);
+  } else if (adminEmel_(s, email)) {
     user = { email: email, nama: SESI_.nama || email, peranan: 'Admin', group: 'admin', fromList: true, isAdmin: true };
   } else if (users.length) {
     throw new Error('AKSES_DITOLAK: Emel ' + email + ' tiada dalam senarai pengguna SiDIA (tab PENGGUNA). Hubungi admin.');
@@ -429,8 +444,38 @@ function getAdminInfo(ctx) {
     webAppUrl: SIDIA_URL,
     userListMode: readUsers_().length > 0,
     domain: SIDIA_DOMAIN,
+    adminEmel: { tetap: SIDIA_ADMIN_EMEL.map(lower_), tambahan: senaraiAdminEmel_(s), had: SIDIA_HAD_ADMIN },
     guru: { delimaTanpaPin: SIDIA_GURU_DELIMA_TANPA_PIN, peranan: SIDIA_PERANAN_GURU, senarai: senaraiGuru_().bil, ralat: senaraiGuru_().ralat }
   };
+}
+
+/**
+ * Admin: tetapkan senarai emel admin tambahan (menggantikan senarai sedia ada). Admin tetap tidak boleh dibuang.
+ * Hanya akaun @domain dibenarkan, dan bukan akaun murid. Pulangan: {tetap, tambahan}.
+ */
+function saveAdminEmel(ctx, senarai) {
+  requireAdmin_(ctx);
+  if (!Array.isArray(senarai)) throw new Error('Senarai emel admin tidak sah.');
+  var out = [], ada = {};
+  senarai.forEach(function (x) {
+    var e = lower_(x);
+    if (!e) return;
+    if (e.length > 100 || !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(e)) throw new Error('Emel tidak sah: ' + String(x).slice(0, 100));
+    if (SIDIA_DOMAIN.indexOf(e.split('@')[1]) < 0) throw new Error('Emel ' + e + ' bukan akaun @' + SIDIA_DOMAIN.join(' atau @') + '.');
+    if (akaunMuridEmel_(e)) throw new Error('Akaun murid (' + e + ') tidak boleh dijadikan admin.');
+    if (adminTetap_(e) || ada[e]) return;     // admin tetap sudah sedia admin; buang pendua
+    ada[e] = 1; out.push(e);
+  });
+  if (out.length > SIDIA_HAD_ADMIN) throw new Error('Terlalu banyak admin (maksimum ' + SIDIA_HAD_ADMIN + ').');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    setSetting_('EMEL_ADMIN', out.join(','));
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  return { tetap: SIDIA_ADMIN_EMEL.map(lower_), tambahan: out, had: SIDIA_HAD_ADMIN };
 }
 
 function saveTetapanSekolah(ctx, o) {
@@ -482,7 +527,7 @@ function getConfig() {
   var email = currentEmail_();
   var me = null;
   users.forEach(function (u) { if (u.email === email) me = u; });
-  var auto = !!me || adminTetap_(email);          // dikenali melalui emel: tiada nama/peranan/PIN perlu diisi
+  var auto = !!me || adminEmel_(s, email);        // dikenali melalui emel: tiada nama/peranan/PIN perlu diisi
   var guru = (!auto && !users.length) ? akaunGuru_(SESI_) : null;   // akaun guru: pilih peranan sahaja, tanpa PIN
   var peranan = splitList_(s.PERANAN || 'Guru,Warden,Pengawas');
   if (guru) peranan = SIDIA_PERANAN_GURU.slice();
@@ -1315,6 +1360,7 @@ function sidiaUji() {
   Logger.log('Sekolah: %s | murid: %s | kesalahan aktif: %s | rekod: %s', s.NAMA_SEKOLAH, murid, readOffensesSafe_().length, Math.max(0, rekodSheet_().getLastRow() - 1));
   Logger.log('Tab PENGGUNA: %s emel | PIN ditetapkan: guru=%s murid=%s mt=%s admin=%s', readUsers_().length,
     !!pinFor_(s, 'guru'), !!pinFor_(s, 'murid'), !!pinFor_(s, 'mt'), !!pinFor_(s, 'admin'));
+  Logger.log('Admin tetap: %s | admin tambahan (EMEL_ADMIN): %s', SIDIA_ADMIN_EMEL.join(', '), senaraiAdminEmel_(s).join(', ') || '(tiada)');
   Logger.log('Semakan token Firebase: %s (400 = kunci API berfungsi)', kod);
   CacheService.getScriptCache().remove('sidia_guru_v1');
   var g = senaraiGuru_();

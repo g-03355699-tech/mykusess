@@ -12,13 +12,16 @@ Sheet (menu *SiDIA › Mula di sini*, wizard murid) tidak disentuh dan masih bol
 | Keadaan | Hasil |
 |---|---|
 | Bukan akaun `@moe-dl.edu.my` / `@kusess.edu.my`, atau token Firebase tidak sah | Ditolak |
-| Emel dalam `SIDIA_ADMIN_EMEL` | Admin, tanpa PIN |
+| Emel dalam `SIDIA_ADMIN_EMEL` (admin tetap) atau **admin tambahan** | Admin, tanpa PIN |
 | Emel ada dalam tab **PENGGUNA** (Sheet SiDIA) | Nama & peranan daripada tab itu, tanpa PIN |
 | Tab PENGGUNA berisi, emel tiada | Ditolak |
 | **Akaun guru**: `g-…@moe-dl.edu.my`, atau emel dalam tab **UsersGuru** (sheet guru `167l6bqv-…`) | Terus masuk **tanpa PIN**; pilih peranan Guru / Guru Disiplin / Warden |
 | **Akaun murid**: `m-…@moe-dl.edu.my` | Pilih Pengawas / Majlis Tertinggi + **PIN** (tab TETAPAN). Tidak boleh guna PIN Admin |
 | Akaun lain (cth `@kusess.edu.my` yang tiada dalam UsersGuru) | Peranan + PIN, seperti dahulu |
 
+- **Admin tambahan**: admin menambah/membuang emel dalam web app (**Admin › Akaun admin**). Disimpan dalam
+  tab TETAPAN › `EMEL_ADMIN` (pisah dengan koma). Hanya akaun domain dibenarkan, bukan akaun murid; maksimum 30.
+  Admin tetap hanya boleh diubah dalam skrip.
 - Peranan pilihan sendiri (termasuk Guru Disiplin) **tidak** memberi kuasa admin. Menu Admin dibuka dengan
   PIN Admin, atau oleh emel dalam `SIDIA_ADMIN_EMEL` / peranan admin dalam tab PENGGUNA.
 - **AWAS:** `moe-dl.edu.my` ialah domain semua sekolah KPM. Selagi `SIDIA_GURU_DELIMA_TANPA_PIN = true`,

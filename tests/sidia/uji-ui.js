@@ -83,7 +83,7 @@ async function uji(nama, fn) {
     assert.ok(/800 murid/.test(await d.page.textContent('#fKelas')));
     assert.ok(/Cikgu Satu.*Warden/s.test(await d.page.textContent('#hdrWho')));
     assert.strictEqual(await d.page.textContent('#hdrSchool'), 'SM Sains Ujian');
-    assert.strictEqual(await d.page.textContent('#hdrVer'), 'v2.1.0');
+    assert.strictEqual(await d.page.textContent('#hdrVer'), 'v2.2.0');
     await tangkap(d.page, '03-rekod');
   });
   await uji('rekod 2 murid → disimpan dalam Sheet dengan emel Google pelapor', async () => {
@@ -265,9 +265,40 @@ async function uji(nama, fn) {
   await uji('Sistem: versi edisi Firebase, tiada butang kemas kini Apps Script', async () => {
     await a.page.click('#adminHome [data-sub="subSistem"]');
     const teks = await a.page.textContent('#sistemBody');
-    assert.ok(/2\.1\.0/.test(teks) && /@moe-dl\.edu\.my, @kusess\.edu\.my/.test(teks) && /UsersGuru\): 3 emel/.test(teks) && /tanpa PIN/.test(teks));
+    assert.ok(/2\.2\.0/.test(teks) && /@moe-dl\.edu\.my, @kusess\.edu\.my/.test(teks) && /UsersGuru\): 3 emel/.test(teks) && /tanpa PIN/.test(teks));
     assert.strictEqual(await a.page.locator('#btnUpdate').count(), 0);
     await tangkap(a.page, '10-admin-sistem');
+  });
+  await uji('Akaun admin: tambah emel guru → disimpan dalam TETAPAN; emel luar ditolak', async () => {
+    await a.page.click('#subSistem [data-back]');
+    await a.page.click('#adminHome [data-sub="subAdminEmel"]');
+    await a.page.waitForSelector('#aeList li.tetap');
+    assert.ok((await a.page.textContent('#aeList')).includes(ADMIN));
+    await a.page.fill('#aeEmel', 'orang@gmail.com'); await a.page.click('#btnAeTambah');
+    await a.page.waitForSelector('.toast.err');
+    await a.page.fill('#aeEmel', ' ' + GURU2.toUpperCase() + ' '); await a.page.click('#btnAeTambah');
+    await a.page.waitForSelector('#aeList [data-aedel="' + GURU2 + '"]');
+    assert.strictEqual(s.p.sheets.TETAPAN.d.filter((x) => x[0] === 'EMEL_ADMIN')[0][1], GURU2);
+    assert.strictEqual(await a.page.inputValue('#aeEmel'), '');
+    assert.ok(/1 daripada 30/.test(await a.page.textContent('#aeNota')));
+    await tangkap(a.page, '10c-akaun-admin');
+  });
+  await uji('admin tambahan log masuk → terus Admin tanpa PIN dan boleh membuang dirinya (kembali jadi guru)', async () => {
+    const b = await konteks({ viewport: { width: 430, height: 900 } });
+    await b.page.goto(s.url + '/sidia/');
+    await b.page.waitForSelector('#vAuth:not(.hidden)');
+    await logGoogle(b.page, GURU2);
+    await b.page.waitForSelector('#vRekod:not(.hidden)');
+    assert.ok(/Admin/.test(await b.page.textContent('#hdrWho')));
+    await b.page.click('nav.tabs button[data-v="vAdmin"]');
+    await b.page.waitForSelector('#adminHome:not(.hidden)');
+    await b.page.click('#adminHome [data-sub="subAdminEmel"]');
+    await b.page.click('#aeList [data-aedel="' + GURU2 + '"]');
+    await b.page.waitForSelector('#vLogin:not(.hidden)');          // bukan lagi admin: pilih peranan guru
+    assert.deepStrictEqual(await b.page.locator('#inPeranan option').allTextContents(), ['Guru', 'Guru Disiplin', 'Warden']);
+    assert.strictEqual(s.p.sheets.TETAPAN.d.filter((x) => x[0] === 'EMEL_ADMIN')[0][1], '');
+    assert.deepStrictEqual(b.ralat, []);
+    await b.ctx.close();
   });
   await uji('pelayan tidak dapat dihubungi semasa mula → skrin ralat dengan Cuba lagi', async () => {
     s.keadaan.api = 'putus';

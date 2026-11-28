@@ -354,6 +354,12 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .acct .em b{display:block;font-weight:600;color:var(--ink)}
 .acct .em span{color:var(--muted);font-size:12.5px}
 .btn.wide{width:100%}
+/* akaun admin */
+.admlist li{flex-direction:row;align-items:center;gap:10px;border-left-color:var(--pri)}
+.admlist li.tetap{border-left-color:var(--st-x)}
+.admlist .em{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:500}
+.admlist .em small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.aeadd{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin-top:12px}
 .foot a{color:var(--pri-ink)}
 @media (min-width:1024px){main{padding-top:20px}}
 </style>
@@ -554,6 +560,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
         <button class="admbtn" data-sub="subTetapan"><span class="i"><svg class="ico lg" aria-hidden="true"><use href="#i-sliders"/></svg></span><b>Tetapan sekolah</b><small>Nama sekolah, lokasi, had padam rekod</small></button>
         <button class="admbtn" data-sub="subKongsi"><span class="i"><svg class="ico lg" aria-hidden="true"><use href="#i-share"/></svg></span><b>Kongsi pautan</b><small>Kod QR & mesej WhatsApp untuk guru dan pengawas</small></button>
         <button class="admbtn wide" data-sub="subKesalahan"><span class="i"><svg class="ico lg" aria-hidden="true"><use href="#i-list"/></svg></span><span><b>Senarai kesalahan</b><br><small>Tambah, ubah mata, pilihan pantas, aktif/tidak aktif</small></span></button>
+        <button class="admbtn wide" data-sub="subAdminEmel"><span class="i"><svg class="ico lg" aria-hidden="true"><use href="#i-shield"/></svg></span><span><b>Akaun admin</b><br><small>Tambah atau buang emel yang menjadi admin SiDIA (tanpa PIN)</small></span></button>
         <button class="admbtn wide" data-sub="subSistem"><span class="i"><svg class="ico lg" aria-hidden="true"><use href="#i-info"/></svg></span><span><b>Sistem</b> <span id="updBadge"></span><br><small>Versi, akaun dibenarkan, buka Google Sheet</small></span></button>
       </div>
       <div class="card">
@@ -637,6 +644,20 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
         </div>
         <div class="offtabs" id="kesTabs" role="tablist" aria-label="Tapis kesalahan"></div>
         <div class="offlist" id="kesList"><div class="empty">Memuatkan…</div></div>
+      </div>
+    </div>
+
+    <div id="subAdminEmel" class="adsub hidden">
+      <div class="backbar"><button class="btn link" data-back><svg class="ico" aria-hidden="true"><use href="#i-chev-left"/></svg>Menu Admin</button></div>
+      <div class="card">
+        <h2><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg>Akaun admin</h2>
+        <p class="muted" style="margin:0 0 10px">Emel di bawah menjadi <b>Admin</b> sebaik sahaja log masuk dengan Google, tanpa PIN: laporan, PIN akses, tetapan, padam rekod dan urus akaun admin.</p>
+        <ul class="oblist admlist" id="aeList"></ul>
+        <div class="aeadd">
+          <div><label class="f" for="aeEmel">Tambah emel admin</label><input type="text" id="aeEmel" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nama@kusess.edu.my"></div>
+          <button class="btn pri" id="btnAeTambah"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Tambah</button>
+        </div>
+        <p class="muted" style="margin:10px 0 0" id="aeNota"></p>
       </div>
     </div>
 
@@ -1770,6 +1791,8 @@ function initAdmin() {
   });
   $('btnSavePin').onclick = savePins;
   $('btnSaveTetapan').onclick = saveTetapan;
+  $('btnAeTambah').onclick = tambahAdminEmel;
+  $('aeEmel').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); tambahAdminEmel(); } });
   $('btnKesBaru').onclick = function () { editKes(null); };
   $('kesQ').addEventListener('input', renderKes);
 }
@@ -1800,6 +1823,7 @@ function showSub(id) {
   if (id === 'subTetapan') renderTetapan();
   if (id === 'subKongsi') renderKongsi();
   if (id === 'subSistem') renderSistem();
+  if (id === 'subAdminEmel') renderAdminEmel();
   if (id === 'subLaporan') placeLm('subLaporan');
   if (id === 'subKesalahan') loadKes();
   window.scrollTo(0, 0);
@@ -1921,6 +1945,44 @@ function savePins() {
     LS.set('ctx', S.ctx); A.pins = pins;
     toast('PIN disimpan. Maklumkan PIN baharu kepada pengguna.');
     showSub('subKongsi');
+  }).catch(function (e) { loading(false); toast(errMsg(e), true); });
+}
+/* ---- Akaun admin (emel admin tambahan, disimpan dalam TETAPAN › EMEL_ADMIN) ---- */
+function renderAdminEmel() {
+  var ae = A.adminEmel || { tetap: [], tambahan: [] };
+  var saya = lower(S.user && S.user.email);
+  $('aeList').innerHTML = ae.tetap.map(function (e) {
+    return '<li class="tetap"><span class="em">' + esc(e) + '<small>Admin tetap (ditetapkan dalam sistem)' + (e === saya ? ' · anda' : '') + '</small></span></li>';
+  }).join('') + ae.tambahan.map(function (e) {
+    return '<li><span class="em">' + esc(e) + (e === saya ? '<small>anda</small>' : '') + '</span>' +
+      '<button class="btn sm danger" data-aedel="' + esc(e) + '">Buang</button></li>';
+  }).join('');
+  $('aeList').querySelectorAll('[data-aedel]').forEach(function (b) {
+    b.onclick = function () {
+      var e = b.dataset.aedel;
+      if (!confirm('Buang ' + e + ' daripada senarai admin?' + (e === saya ? '\n\nIni akaun anda sendiri: anda akan kehilangan akses admin.' : ''))) return;
+      simpanAdminEmel(ae.tambahan.filter(function (x) { return x !== e; }), e + ' dibuang daripada admin', e === saya);
+    };
+  });
+  $('aeNota').textContent = 'Hanya akaun @' + (A.domain || SIDIA_CFG.domain).join(' atau @') + ' (bukan akaun murid). ' +
+    ae.tambahan.length + ' daripada ' + (ae.had || 30) + ' admin tambahan digunakan.';
+}
+function tambahAdminEmel() {
+  var ae = A.adminEmel || { tetap: [], tambahan: [] };
+  var e = lower($('aeEmel').value);
+  if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(e)) { toast('Masukkan alamat emel yang sah', true); $('aeEmel').focus(); return; }
+  if (!domainOk(e)) { toast('Hanya akaun @' + SIDIA_CFG.domain.join(' atau @') + ' dibenarkan', true); return; }
+  if (ae.tetap.indexOf(e) >= 0 || ae.tambahan.indexOf(e) >= 0) { toast(e + ' sudah menjadi admin', true); return; }
+  simpanAdminEmel(ae.tambahan.concat([e]), e + ' kini admin SiDIA');
+}
+function simpanAdminEmel(senarai, mesej, sendiri) {
+  loading(true, 'Menyimpan…');
+  api('saveAdminEmel', S.ctx, senarai).then(function (r) {
+    loading(false);
+    A.adminEmel = r; $('aeEmel').value = '';
+    toast(mesej);
+    if (sendiri) { A = null; S.user = null; mulaApp(); return; }   // akaun sendiri dibuang: mula semula dengan kebenaran baharu
+    renderAdminEmel();
   }).catch(function (e) { loading(false); toast(errMsg(e), true); });
 }
 /* ---- Tetapan ---- */

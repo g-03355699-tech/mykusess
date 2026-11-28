@@ -73,7 +73,7 @@ console.log('\n== Token & akses ==');
     assert.strictEqual(c.needPin, false); assert.strictEqual(c.userListMode, false); assert.strictEqual(c.akaunGuru, true);
     assert.strictEqual(c.email, GURU); assert.strictEqual(c.akaunMurid, false); assert.strictEqual(c.ditolak, '');
     assert.deepStrictEqual(c.peranan, ['Guru', 'Guru Disiplin', 'Warden']);
-    assert.strictEqual(c.versi, '2.1.0');
+    assert.strictEqual(c.versi, '2.2.0');
   });
   uji('guru g-… masuk tanpa PIN dengan peranan pilihan; nama daripada borang atau akaun Google', () => {
     const d = p.panggil(tokenUji(GURU), 'getBootstrap', { nama: 'Cikgu Satu', peranan: 'warden' });
@@ -318,6 +318,66 @@ console.log('\n== Mod senarai (tab PENGGUNA berisi) ==');
   });
   uji('admin tetap masuk walaupun tiada dalam senarai', () => {
     assert.strictEqual(p.panggil(tokenUji(ADMIN), 'getBootstrap', {}).user.isAdmin, true);
+  });
+}
+
+console.log('\n== Akaun admin tambahan (Admin › Akaun admin) ==');
+{
+  const p = muatPelayan(); isiData(p);
+  const BARU = 'g-11111111@moe-dl.edu.my', BARU2 = 'cikgu.aminah@kusess.edu.my';
+  uji('hanya admin boleh mengurus senarai admin', () => {
+    tolak(() => p.panggil(tokenUji(BARU), 'saveAdminEmel', { peranan: 'Guru Disiplin' }, [BARU]), /^ADMIN_DIPERLUKAN/);
+    tolak(() => p.panggil(tokenUji(MURID), 'saveAdminEmel', ctxPengawas, [MURID]), /^ADMIN_DIPERLUKAN/);
+    tolak(() => p.panggil(tokenUji(STAF), 'saveAdminEmel', ctxStaf, [STAF]), /^ADMIN_DIPERLUKAN/);
+    assert.deepStrictEqual(p.panggil(tokenUji(ADMIN), 'getAdminInfo', {}).adminEmel, { tetap: [ADMIN], tambahan: [], had: 30 });
+  });
+  uji('admin menambah emel → akaun itu terus admin tanpa PIN (emel dinormalkan, pendua & admin tetap dibuang)', () => {
+    const r = p.panggil(tokenUji(ADMIN), 'saveAdminEmel', {}, [' G-11111111@MOE-DL.edu.my ', BARU, ADMIN, '']);
+    assert.deepStrictEqual(r.tambahan, [BARU]); assert.deepStrictEqual(r.tetap, [ADMIN]);
+    assert.strictEqual(p.sheets.TETAPAN.d.filter((x) => x[0] === 'EMEL_ADMIN')[0][1], BARU);
+    const c = p.panggil(tokenUji(BARU), 'getConfig');
+    assert.strictEqual(c.userListMode, true); assert.strictEqual(c.needPin, false);
+    const d = p.panggil(tokenUji(BARU), 'getBootstrap', {});
+    assert.strictEqual(d.user.isAdmin, true); assert.strictEqual(d.user.peranan, 'Admin'); assert.strictEqual(d.user.canReport, true);
+    assert.strictEqual(p.panggil(tokenUji(BARU), 'getPins', {}).admin, '9999');
+  });
+  uji('admin tambahan boleh menambah admin lain', () => {
+    const r = p.panggil(tokenUji(BARU), 'saveAdminEmel', {}, [BARU, BARU2]);
+    assert.deepStrictEqual(r.tambahan, [BARU, BARU2]);
+    assert.strictEqual(p.panggil(tokenUji(BARU2), 'getBootstrap', {}).user.isAdmin, true);
+  });
+  uji('emel tidak sah, domain luar dan akaun murid ditolak; senarai tidak berubah', () => {
+    tolak(() => p.panggil(tokenUji(ADMIN), 'saveAdminEmel', {}, [BARU, 'bukan-emel']), /Emel tidak sah/);
+    tolak(() => p.panggil(tokenUji(ADMIN), 'saveAdminEmel', {}, [BARU, 'orang@gmail.com']), /bukan akaun @moe-dl\.edu\.my atau @kusess\.edu\.my/);
+    tolak(() => p.panggil(tokenUji(ADMIN), 'saveAdminEmel', {}, [BARU, MURID]), /Akaun murid .* tidak boleh dijadikan admin/);
+    tolak(() => p.panggil(tokenUji(ADMIN), 'saveAdminEmel', {}, 'a@kusess.edu.my'), /tidak sah/);
+    tolak(() => p.panggil(tokenUji(ADMIN), 'saveAdminEmel', {}, Array.from({ length: 31 }, (_, i) => 'guru' + i + '@kusess.edu.my')), /Terlalu banyak admin/);
+    assert.deepStrictEqual(p.panggil(tokenUji(ADMIN), 'getAdminInfo', {}).adminEmel.tambahan, [BARU, BARU2]);
+  });
+  uji('akaun murid yang ditulis terus dalam Sheet (EMEL_ADMIN) tetap bukan admin', () => {
+    p.sheets.TETAPAN.d.filter((x) => x[0] === 'EMEL_ADMIN')[0][1] = BARU + ', ' + MURID;
+    tolak(() => p.panggil(tokenUji(MURID), 'getAdminInfo', ctxPengawas), /^ADMIN_DIPERLUKAN/);
+    assert.strictEqual(p.panggil(tokenUji(MURID), 'getConfig').needPin, true);
+    assert.strictEqual(p.panggil(tokenUji(BARU), 'getBootstrap', {}).user.isAdmin, true);
+  });
+  uji('dibuang daripada senarai → serta-merta kembali menjadi akaun guru biasa; admin tetap tidak boleh dibuang', () => {
+    const r = p.panggil(tokenUji(ADMIN), 'saveAdminEmel', {}, []);
+    assert.deepStrictEqual(r.tambahan, []); assert.deepStrictEqual(r.tetap, [ADMIN]);
+    tolak(() => p.panggil(tokenUji(BARU), 'getAdminInfo', {}), /^KOD_SALAH: Sila pilih peranan/);
+    assert.strictEqual(p.panggil(tokenUji(BARU), 'getBootstrap', { peranan: 'Guru' }).user.isAdmin, false);
+    assert.strictEqual(p.panggil(tokenUji(ADMIN), 'getBootstrap', {}).user.isAdmin, true);
+  });
+}
+{
+  const p = muatPelayan(); isiData(p, { pengguna: [['g-11111111@moe-dl.edu.my', 'Cikgu Senarai', 'Warden']] });
+  p.sheets.TETAPAN.d = p.sheets.TETAPAN.d.filter((x) => x[0] !== 'EMEL_ADMIN');   // Sheet lama: tiada baris EMEL_ADMIN
+  uji('Sheet tanpa baris EMEL_ADMIN: baris ditambah; tab PENGGUNA berisi: admin tambahan tetap boleh masuk', () => {
+    p.panggil(tokenUji(ADMIN), 'saveAdminEmel', {}, ['cikgu.aminah@kusess.edu.my', 'g-11111111@moe-dl.edu.my']);
+    assert.strictEqual(p.sheets.TETAPAN.d.filter((x) => x[0] === 'EMEL_ADMIN').length, 1);
+    assert.strictEqual(p.panggil(tokenUji('cikgu.aminah@kusess.edu.my'), 'getBootstrap', {}).user.isAdmin, true);
+    const d = p.panggil(tokenUji('g-11111111@moe-dl.edu.my'), 'getBootstrap', {});   // ada dalam PENGGUNA sebagai Warden + admin tambahan
+    assert.strictEqual(d.user.peranan, 'Warden'); assert.strictEqual(d.user.isAdmin, true);
+    tolak(() => p.panggil(tokenUji(STAF), 'getBootstrap', ctxStaf), /^AKSES_DITOLAK/);
   });
 }
 

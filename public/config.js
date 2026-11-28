@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.7.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.8.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "28 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -57,10 +57,11 @@ const APPS_LALAI = [
     susunan: 4, aktif: true,
   },
   {
-    id: "sidia", nama: "SiDIA", ikon: "chart-bar", warna: "#B7791F",
-    ringkas: "Sistem SiDIA",
-    penerangan: "Sistem SiDIA SM Sains Kuala Selangor.",
-    pengguna: "Guru", url: "", nota: "", susunan: 5, aktif: true,
+    // SiDIA edisi Firebase: dihoskan dalam portal ini (public/sidia/), log masuk Google @moe-dl.edu.my / @kusess.edu.my
+    id: "sidia", nama: "SiDIA", ikon: "shield-check", warna: "#B7791F",
+    ringkas: "Rekod disiplin & amalan baik murid",
+    penerangan: "Sistem Disiplin Asrama SM Sains Kuala Selangor. Pelaporan disiplin dan amalan baik.\n\nLog masuk dengan akaun Google sekolah: ID DELIMa (@moe-dl.edu.my) atau @kusess.edu.my.",
+    pengguna: "Guru, Warden, LPS, MT", url: "sidia/", nota: "", susunan: 5, aktif: true,
   },
   {
     id: "gantikad", nama: "Ganti Kad", ikon: "id-badge-2", warna: "#E07B00",

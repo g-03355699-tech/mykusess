@@ -206,13 +206,15 @@ function bukaJubin(id){
       : String(a.url || '').startsWith('#')
       ? `<a class="btn-masuk" style="--w:${esc(w)}" href="${esc(a.url)}" onclick="event.preventDefault();tutupPopup();setTab('${esc(a.url.slice(1))}')">Masuk <img src="${icUrl('arrow-right', '#ffffff')}" alt=""></a>`
       : a.url
-      ? `<a class="btn-masuk" style="--w:${esc(w)}" href="${esc(a.url)}" target="_blank" rel="noopener">Masuk ${esc(a.nama)} <img src="${icUrl('arrow-right', '#ffffff')}" alt=""></a>`
+      ? `<a class="btn-masuk" style="--w:${esc(w)}" href="${esc(a.url)}" ${pautanDalaman(a.url) ? '' : 'target="_blank" rel="noopener"'}>Masuk ${esc(a.nama)} <img src="${icUrl('arrow-right', '#ffffff')}" alt=""></a>`
       : `<div class="empty">Pautan aplikasi ini belum ditetapkan.</div>`}
   `);
   b.querySelector('.pw-kad').style.setProperty('--w', w);
   b.querySelectorAll('.btn-masuk[target],.btn-pautan').forEach(m => m.addEventListener('click', () => setTimeout(tutupPopup, 400)));
 }
 
+// Aplikasi yang dihoskan dalam MyKUSESS sendiri (cth. "sidia/") dibuka dalam tab yang sama
+const pautanDalaman = u => { try { return !!u && !String(u).startsWith('#') && new URL(u, location.href).origin === location.origin; } catch (e) { return false; } };
 // Pautan berbilang: [{label, url}] — jika ada, popup papar senarai butang menggantikan butang Masuk
 const pautanList = a => Array.isArray(a.pautan) ? a.pautan.filter(p => p && p.url) : [];
 const ikonPautan = u => /t\.me|telegram/i.test(u) ? 'brand-telegram' : /wa\.me|whatsapp/i.test(u) ? 'brand-whatsapp'
@@ -352,6 +354,8 @@ function adminJubin(el){
   el.innerHTML = `
     <div class="section-title"><h3>Jubin Aplikasi</h3><button class="chip-btn" onclick="borangJubin()">+ Tambah</button></div>
     ${state.sumberJubin === 'config' ? `<p class="note-line">Jubin masih dibaca daripada <b>config.js</b>. <button class="chip-btn" onclick="importLalai()">Salin ke Firestore</button> supaya boleh diedit di sini.</p>` : ''}
+    ${sidiaLama() ? `<p class="note-line">Jubin <b>SiDIA</b> masih menghala ke web app Apps Script lama. Selepas SiDIA Firebase diuji: <button class="chip-btn" onclick="tukarJubinSidia()">Tukar ke SiDIA Firebase</button></p>` : ''}
+    ${state.sumberJubin === 'firestore' && !state.apps.some(a => a.id === 'sidia') ? `<p class="note-line">Jubin <b>SiDIA</b> tiada. <button class="chip-btn" onclick="tambahJubinLalai('sidia')">Tambah jubin SiDIA</button></p>` : ''}
     ${apps.map((a, i) => `
       <div class="adm-row ${a.aktif === false ? 'off' : ''}">
         <span class="role-icon" style="--w:${esc(a.warna)}"><img src="${icUrl(a.ikon || 'apps', a.warna)}" alt=""></span>
@@ -906,6 +910,13 @@ async function segarEnr(){
   const b = document.getElementById('eSegar'); b.disabled = true; b.textContent = 'Memuat semula…';
   await muatKadCfg(); await muatEnrData(true);
   showToast(state.enrRalat ? 'Gagal: ' + state.enrRalat : 'Data enrolmen dikemas kini.'); render();
+}
+// SiDIA kini dihoskan dalam MyKUSESS (sidia/). Jubin lama dalam Firestore menghala ke web app Apps Script.
+const sidiaLama = () => { const a = state.apps.find(x => x.id === 'sidia'); return state.sumberJubin === 'firestore' && !!a && /script\.google\.com/i.test(a.url || ''); };
+async function tukarJubinSidia(){
+  const lalai = APPS_LALAI.find(x => x.id === 'sidia'), a = state.apps.find(x => x.id === 'sidia'); if (!lalai || !a) return;
+  if (!confirm('Tukar jubin SiDIA kepada SiDIA Firebase (' + lalai.url + ')?\n\nPengguna akan log masuk dengan akaun Google sekolah. Pautan lama disimpan dalam medan urlLama.')) return;
+  await jalan(async () => { await db.collection('apps').doc('sidia').set({ url: lalai.url, pautan: [], urlLama: a.url }, { merge: true }); await muatApps(); render(); }, 'Jubin SiDIA kini membuka SiDIA Firebase.');
 }
 async function tambahJubinLalai(id){
   const a = APPS_LALAI.find(x => x.id === id); if (!a) return;

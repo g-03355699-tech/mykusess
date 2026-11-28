@@ -14,6 +14,7 @@ Portal aplikasi **SM Sains Kuala Selangor** — satu pintu masuk untuk guru, war
 ```
 public/
   index.html          Aplikasi portal
+  sidia/              SiDIA (rekod disiplin murid) — edisi Firebase, lihat di bawah
   css/style.css       Gaya (tema logo SMSKS, selaras Wardenku)
   config.js           Versi, emel admin, jubin LALAI, teks Kongsi lalai
   firebase-config.js  firebaseConfig projek mykusess
@@ -21,7 +22,19 @@ public/
 firestore.rules       Baca: semua · Tulis: emel admin sahaja
 firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
+apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/ = API SiDIA)
+tests/                Ujian tempatan SiDIA (API tiruan + pelayar)
 ```
+
+## SiDIA (rekod disiplin murid)
+Dipindahkan daripada web app Apps Script ([g-03355699-tech/sidia](https://github.com/g-03355699-tech/sidia) v1.10.0) ke Firebase:
+- **Antara muka**: `public/sidia/` → https://mykusess.web.app/sidia/ (jubin **SiDIA**).
+- **Log masuk**: Firebase Authentication (Google) — akaun `@moe-dl.edu.my` atau `@kusess.edu.my` sahaja,
+  kemudian peranan + PIN (atau emel dalam tab PENGGUNA tanpa PIN).
+- **Data**: Google Sheet SiDIA yang sama, melalui API `apps-script/sidia/Sidia.gs`.
+
+Cara pasang, peraturan akses dan ujian: `apps-script/sidia/README.md`.
+Versi SiDIA: `SIDIA_CFG.versi` (`public/sidia/config.js`) dan `SIDIA_VERSION` (`Sidia.gs`).
 
 ## Permohonan Ganti Kad
 Backend Apps Script dalam folder `apps-script/` — lihat `apps-script/README.md` untuk cara pasang.

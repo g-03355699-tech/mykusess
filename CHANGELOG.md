@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.8.0 — 28 Nov 2026
+- **SiDIA dipindahkan ke Firebase** (SiDIA v2.0.0): antara muka di `mykusess.web.app/sidia/`, data kekal dalam Google Sheet SiDIA yang sama
+- Log masuk SiDIA dengan akaun Google `@moe-dl.edu.my` atau `@kusess.edu.my` (Firebase Authentication); emel pelapor direkod daripada akaun yang disahkan
+- Peranan: emel dalam tab PENGGUNA (tanpa PIN) atau pilih peranan + PIN; akaun murid DELIMa hanya Pengawas / Majlis Tertinggi; PIN salah berulang disekat 15 minit
+- API baharu `apps-script/sidia/Sidia.gs` (mengesahkan token Firebase bagi setiap panggilan) + ujian tempatan dalam `tests/`
+- Jubin SiDIA: lalai kini `sidia/` (dibuka dalam tab yang sama); Admin → Jubin → **Tukar ke SiDIA Firebase** untuk jubin sedia ada
+
 ## 1.7.0 — 28 Nov 2026
 - Halaman **Pengenalan**, **Panduan** (Umum · Ibu Bapa · Murid · Guru + soalan lazim) dan **Privasi & Terma**
 - Pautan ketiga-tiga halaman di footer

@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.3.1 — 28 Nov 2026
+- Fail ikon dinamakan semula (mykusess-*.png) supaya telefon memuat ikon baharu, bukan logo sekolah dari cache
+
 ## 1.3.0 — 28 Nov 2026
 - Jubin berbilang pautan (cth. Telegram setiap tingkatan): popup papar senarai butang
 - Ikon automatik untuk pautan Telegram, WhatsApp, Google Form & Drive

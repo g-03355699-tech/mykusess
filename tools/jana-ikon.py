@@ -42,8 +42,8 @@ def ikon(size,path,shape="round",scale=1.0):
     person(d,cx,cy+0.155*k,0.060*k,0.235*k,0.14*k,YEL,outline=(190,19,27),ow=int(0.02*k))
     # potong bahagian bawah badan supaya rata
     img=img.resize((size,size),Image.LANCZOS); img.save(path)
-ikon(512,"public/icons/icon-512.png")
-ikon(192,"public/icons/icon-192.png")
-ikon(512,"public/icons/icon-maskable-512.png",shape="sq",scale=0.82)
-ikon(180,"public/icons/apple-touch-icon.png",shape="sq")
+ikon(512,"public/icons/mykusess-512.png")
+ikon(192,"public/icons/mykusess-192.png")
+ikon(512,"public/icons/mykusess-maskable-512.png",shape="sq",scale=0.82)
+ikon(180,"public/icons/mykusess-apple-180.png",shape="sq")
 ikon(128,"public/assets/ikon-mykusess-128.png")

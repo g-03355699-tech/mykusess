@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.3.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.3.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "28 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
   url: "https://mykusess.web.app",

@@ -23,6 +23,9 @@ firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
 ```
 
+## Permohonan Ganti Kad
+Backend Apps Script dalam folder `apps-script/` — lihat `apps-script/README.md` untuk cara pasang.
+
 ## Penyediaan Firebase (sekali sahaja)
 1. Firebase Console → projek **mykusess** → **Build → Firestore Database** → Create database (`asia-southeast1`, production mode).
 2. **Build → Authentication** → Get started → aktifkan **Google**.

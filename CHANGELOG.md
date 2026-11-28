@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.4.0 — 28 Nov 2026
+- Jubin & borang **Ganti Kad MyKUSESS**: ID DELIMa → maklumat murid auto (tab Users e-Outing), pemohon, sebab, bayaran RM10, muat naik resit
+- Backend Apps Script (`apps-script/KadMyKusess.gs`): rekod ke tab "Permohonan Kad", resit ke Google Drive, e-mel notifikasi
+- Admin dibahagi kepada sub-tab: Jubin · Info · Kongsi · Permohonan Kad
+- Lencana bilangan permohonan baharu pada tab Admin; senarai, lihat resit & kemas kini status
+- URL bermula `#` pada jubin membuka halaman dalaman MyKUSESS
+
 ## 1.3.1 — 28 Nov 2026
 - Fail ikon dinamakan semula (mykusess-*.png) supaya telefon memuat ikon baharu, bukan logo sekolah dari cache
 

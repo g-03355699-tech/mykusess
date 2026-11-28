@@ -6,13 +6,15 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.3.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.4.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "28 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
   url: "https://mykusess.web.app",
   hubungi: "https://wa.me/60193002591",
   // Emel yang boleh masuk tab Admin (mesti sama dengan firestore.rules)
   adminEmails: ["ibrahim.kadri@kusess.edu.my"],
+  // URL Web App Apps Script Permohonan Kad (boleh juga ditetapkan dalam Admin → Permohonan Kad → Tetapan)
+  kadApiUrl: "",
 };
 
 // ikon: nama ikon Tabler — cari di https://tabler.io/icons
@@ -49,6 +51,12 @@ const APPS_LALAI = [
     ringkas: "Sistem SiDIA",
     penerangan: "Sistem SiDIA SM Sains Kuala Selangor.",
     pengguna: "Guru", url: "", nota: "", susunan: 5, aktif: true,
+  },
+  {
+    id: "gantikad", nama: "Ganti Kad", ikon: "id-badge-2", warna: "#E07B00",
+    ringkas: "Permohonan penggantian kad MyKUSESS",
+    penerangan: "Mohon kad MyKUSESS baharu jika kad hilang atau rosak.\n\n1. Masukkan ID DELIMa murid — maklumat murid diisi automatik.\n2. Isi maklumat pemohon dan sebab.\n3. Bayar RM10 dan muat naik resit.\n\nKad baharu akan dimaklumkan apabila siap.",
+    pengguna: "Murid, Ibu Bapa", url: "#kad", nota: "", susunan: 6, aktif: true, baru: true,
   },
 ];
 

@@ -77,7 +77,7 @@ if (fbSedia) {
   try {
     firebase.initializeApp(FIREBASE_CONFIG);
     db = firebase.firestore(); auth = firebase.auth();
-    auth.onAuthStateChanged(u => { user = u; if (state.tab === 'admin') render(); });
+    auth.onAuthStateChanged(u => { user = u; if (state.tab === 'admin') render(); if (isAdmin()) kadSemakBaharu(); });
     auth.getRedirectResult().catch(e => console.warn(e));
   } catch (e) { console.error(e); db = null; }
 }
@@ -129,6 +129,7 @@ function renderTabs(){
     <button class="tab-btn ${state.tab === k ? 'active' : ''}" onclick="setTab('${k}')">
       ${ic(i, state.tab === k ? '#ffffff' : '#6F6262')}<span>${l}</span>
       ${k === 'info' && state.infoBaru && state.tab !== 'info' ? '<i class="dot"></i>' : ''}
+      ${k === 'admin' && state.kadBaru > 0 ? `<i class="bil">${state.kadBaru}</i>` : ''}
     </button>`).join('');
 }
 function setTab(t){
@@ -140,7 +141,7 @@ function setTab(t){
 }
 function render(){
   renderTabs();
-  ({ utama: renderUtama, info: renderInfo, admin: renderAdmin }[state.tab] || renderUtama)();
+  ({ utama: renderUtama, info: renderInfo, admin: renderAdmin, kad: renderKad }[state.tab] || renderUtama)();
 }
 
 /* ======================= UTAMA ======================= */
@@ -180,12 +181,14 @@ function bukaJubin(id){
     ${pautanList(a).length
       ? `<div class="pautan-list">${pautanList(a).map(p => `<a class="btn-pautan" href="${esc(p.url)}" target="_blank" rel="noopener">
           <img src="${icUrl(ikonPautan(p.url), w)}" alt=""><span>${esc(p.label)}</span><img class="arah" src="${icUrl('chevron-right', '#9A8A8A')}" alt=""></a>`).join('')}</div>`
+      : String(a.url || '').startsWith('#')
+      ? `<a class="btn-masuk" style="--w:${esc(w)}" href="${esc(a.url)}" onclick="event.preventDefault();tutupPopup();setTab('${esc(a.url.slice(1))}')">Masuk <img src="${icUrl('arrow-right', '#ffffff')}" alt=""></a>`
       : a.url
       ? `<a class="btn-masuk" style="--w:${esc(w)}" href="${esc(a.url)}" target="_blank" rel="noopener">Masuk ${esc(a.nama)} <img src="${icUrl('arrow-right', '#ffffff')}" alt=""></a>`
       : `<div class="empty">Pautan aplikasi ini belum ditetapkan.</div>`}
   `);
   b.querySelector('.pw-kad').style.setProperty('--w', w);
-  b.querySelectorAll('.btn-masuk,.btn-pautan').forEach(m => m.addEventListener('click', () => setTimeout(tutupPopup, 400)));
+  b.querySelectorAll('.btn-masuk[target],.btn-pautan').forEach(m => m.addEventListener('click', () => setTimeout(tutupPopup, 400)));
 }
 
 // Pautan berbilang: [{label, url}] — jika ada, popup papar senarai butang menggantikan butang Masuk
@@ -257,7 +260,7 @@ function renderAdmin(){
     $app.innerHTML = `
       <div class="section-title"><h3>Admin</h3></div>
       <div class="form-card" style="text-align:center">
-        <p style="font-size:.82rem;color:var(--muted);margin:0 0 12px">Log masuk dengan akaun Google admin untuk mengurus jubin, makluman dan teks Kongsi.</p>
+        <p style="font-size:.82rem;color:var(--muted);margin:0 0 12px">Log masuk dengan akaun Google admin untuk mengurus jubin, makluman, teks Kongsi dan permohonan kad.</p>
         <button class="primary" onclick="logMasuk()">${ic('brand-google', '#fff')} Log masuk dengan Google</button>
       </div>`;
     return;
@@ -272,14 +275,22 @@ function renderAdmin(){
     return;
   }
   if (!state.infoDimuat) { muatInfo().then(render); }
-  const apps = sortApps(state.apps);
+  const seg = state.adminSeg || 'jubin';
+  const SEG = [['jubin', 'Jubin', 'layout-grid'], ['info', 'Info', 'speakerphone'], ['kongsi', 'Kongsi', 'share'], ['kad', 'Permohonan Kad', 'id-badge-2']];
   $app.innerHTML = `
     <div class="form-card admin-user">
       <img src="${icUrl('user-shield', '#C8141C')}" width="28" alt="">
       <div style="flex:1;min-width:0"><b>Admin</b>${esc(user.email)}</div>
       <button class="ghost" onclick="auth.signOut()">Log keluar</button>
     </div>
-
+    <nav class="seg-tabs">${SEG.map(([k, l, i]) => `<button class="${seg === k ? 'active' : ''}" onclick="state.adminSeg='${k}';render()">
+      ${ic(i, seg === k ? '#ffffff' : '#6F6262')} ${l}${k === 'kad' && state.kadBaru > 0 ? ` <i class="bil">${state.kadBaru}</i>` : ''}</button>`).join('')}</nav>
+    <div id="adminIsi"></div>`;
+  ({ jubin: adminJubin, info: adminInfo, kongsi: adminKongsi, kad: adminKad }[seg])(document.getElementById('adminIsi'));
+}
+function adminJubin(el){
+  const apps = sortApps(state.apps);
+  el.innerHTML = `
     <div class="section-title"><h3>Jubin Aplikasi</h3><button class="chip-btn" onclick="borangJubin()">+ Tambah</button></div>
     ${state.sumberJubin === 'config' ? `<p class="note-line">Jubin masih dibaca daripada <b>config.js</b>. <button class="chip-btn" onclick="importLalai()">Salin ke Firestore</button> supaya boleh diedit di sini.</p>` : ''}
     ${apps.map((a, i) => `
@@ -290,7 +301,10 @@ function renderAdmin(){
         <button class="mini" title="Turun" ${i === apps.length - 1 ? 'disabled' : ''} onclick="alihJubin('${a.id}',1)"><img src="${icUrl('chevron-down')}" alt=""></button>
         <button class="mini" title="Edit" onclick="borangJubin('${a.id}')"><img src="${icUrl('pencil', '#1B3A9E')}" alt=""></button>
       </div>`).join('')}
-
+    <p class="note-line" style="margin-top:10px">URL bermula dengan <code>#</code> membuka halaman dalam MyKUSESS (cth. <code>#kad</code> = borang Ganti Kad).</p>`;
+}
+function adminInfo(el){
+  el.innerHTML = `
     <div class="section-title"><h3>Makluman (Tab Info)</h3></div>
     <div class="form-card">
       <div class="field"><label>Tajuk</label><input type="text" id="iTajuk" maxlength="120"></div>
@@ -298,8 +312,10 @@ function renderAdmin(){
       <label class="check"><input type="checkbox" id="iPenting"> Tandakan sebagai PENTING</label>
       <button class="primary" style="width:100%" onclick="simpanInfo()">${ic('send', '#fff')} Siarkan makluman</button>
     </div>
-    ${state.info.map(m => kadInfo(m, true)).join('')}
-
+    ${state.info.map(m => kadInfo(m, true)).join('')}`;
+}
+function adminKongsi(el){
+  el.innerHTML = `
     <div class="section-title"><h3>Teks Kongsi WhatsApp</h3></div>
     <div class="form-card">
       <p class="note-line"><code>{url}</code> akan diganti dengan ${esc(PORTAL.url)}.</p>
@@ -408,6 +424,224 @@ async function simpanKongsi(){
   }, 'Teks Kongsi disimpan.');
 }
 
+
+/* ======================= GANTI KAD MyKUSESS ======================= */
+const kadApi = () => String(state.kadCfg?.apiUrl || PORTAL.kadApiUrl || '').trim();
+async function muatKadCfg(){
+  if (state.kadCfgDimuat) return;
+  if (db) { try { const d = await db.collection('settings').doc('kad').get(); state.kadCfg = d.exists ? d.data() : {}; } catch (e) { state.kadCfg = {}; } }
+  state.kadCfgDimuat = true;
+}
+async function api(action, data = {}, admin = false){
+  const url = kadApi(); if (!url) throw new Error('Sistem permohonan belum disediakan oleh admin.');
+  const body = { action, ...data };
+  if (admin) body.idToken = await user.getIdToken();
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({ ok: false, error: 'Respons pelayan tidak sah.' }));
+  if (!j.ok) throw new Error(j.error || 'Ralat pelayan.');
+  return j;
+}
+const KAD_SEBAB = ['Hilang', 'Rosak', 'Dicuri', 'Lain-lain'];
+function renderKad(){
+  if (!state.kadCfgDimuat) { $app.innerHTML = '<div class="empty">Memuatkan…</div>'; muatKadCfg().then(render); return; }
+  const f = state.kadForm || (state.kadForm = { oleh: 'ibubapa' });
+  const m = f.murid, yuran = f.yuran || 10;
+  if (f.selesai) {
+    $app.innerHTML = `
+      <div class="form-card" style="text-align:center;padding:24px 16px">
+        <div class="pw-ikon" style="--w:#1E7A3A"><img src="${icUrl('circle-check', '#1E7A3A')}" alt=""></div>
+        <div class="pw-nama">Permohonan dihantar</div>
+        <p style="font-size:.82rem;color:var(--muted);line-height:1.6">No. permohonan: <b style="color:var(--text)">${esc(f.selesai.id)}</b><br>
+        Kad baharu untuk <b style="color:var(--text)">${esc(f.selesai.nama)}</b> akan diproses selepas bayaran disemak. Simpan nombor permohonan ini.</p>
+        <div class="btn-row"><button class="ghost" onclick="state.kadForm=null;render()">Permohonan lain</button><button class="primary" onclick="state.kadForm=null;setTab('utama')">Ke Utama</button></div>
+      </div>`;
+    return;
+  }
+  $app.innerHTML = `
+    <button class="back-link" onclick="setTab('utama')">‹ Kembali ke Utama</button>
+    <div class="landing-head">
+      <span class="lh-icon" style="background:#FFF1E0"><img src="${icUrl('id-badge-2', '#E07B00')}" alt=""></span>
+      <p><strong>Permohonan Ganti Kad MyKUSESS</strong>Bayaran penggantian kad: <b>RM${yuran}</b>.</p>
+    </div>
+    ${!kadApi() ? '<div class="empty">Borang belum dibuka. Sila cuba lagi kemudian.</div>' : `
+    <div class="section-title"><h3>1. Maklumat murid</h3></div>
+    <div class="form-card">
+      <label>ID DELIMa murid</label>
+      <div class="cari-row">
+        <input type="text" id="kDelima" placeholder="cth: m1234567" autocomplete="off" autocapitalize="off" value="${esc(f.delimaInput || '')}"
+          onkeydown="if(event.key==='Enter')kadCari()">
+        <button class="primary" id="kBtnCari" onclick="kadCari()">Semak</button>
+      </div>
+      <small class="hint-kecil">Boleh taip tanpa <b>@moe-dl.edu.my</b>.</small>
+      ${m ? `<div class="murid-kad">
+        <img src="${icUrl('user-circle', '#1B3A9E')}" alt="">
+        <div><b>${esc(m.nama)}</b><span>${esc(m.tingkatan)} ${esc(m.kelas)}${m.dorm ? ' · ' + esc(m.dorm) : ''}</span><small>${esc(m.delima)}</small></div>
+      </div>` : ''}
+    </div>
+    ${m ? `
+    <div class="section-title"><h3>2. Maklumat pemohon</h3></div>
+    <div class="form-card">
+      <div class="type-toggle">
+        <label class="${f.oleh === 'ibubapa' ? 'active' : ''}"><input type="radio" name="kOleh" onclick="kadSet('oleh','ibubapa')">Ibu Bapa / Penjaga</label>
+        <label class="${f.oleh === 'murid' ? 'active' : ''}"><input type="radio" name="kOleh" onclick="kadSet('oleh','murid')">Murid sendiri</label>
+      </div>
+      ${f.oleh === 'ibubapa' ? `<div class="field"><label>Nama ibu bapa / penjaga</label><input type="text" id="kNama" value="${esc(f.namaPemohon || '')}" oninput="state.kadForm.namaPemohon=this.value"></div>` : ''}
+      <div class="field"><label>No. telefon (WhatsApp)</label><input type="text" inputmode="tel" id="kTel" placeholder="01x-xxxxxxx" value="${esc(f.telefon || '')}" oninput="state.kadForm.telefon=this.value"></div>
+      <div class="field"><label>Sebab penggantian</label>
+        <select id="kSebab" onchange="state.kadForm.sebab=this.value"><option value="">— Pilih —</option>
+          ${KAD_SEBAB.map(x => `<option ${f.sebab === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div class="field"><label>Catatan (pilihan)</label><textarea id="kCatatan" rows="2" oninput="state.kadForm.catatan=this.value">${esc(f.catatan || '')}</textarea></div>
+    </div>
+    <div class="section-title"><h3>3. Bayaran RM${yuran}</h3></div>
+    <div class="form-card">
+      <div class="bayar-kotak">
+        <div class="bayar-rm">RM${yuran}<small>Yuran ganti kad</small></div>
+        <div class="bayar-arahan">${linkify(state.kadCfg?.arahanBayaran || 'Arahan bayaran akan dimaklumkan oleh pihak sekolah.')}</div>
+      </div>
+      ${state.kadCfg?.qrUrl ? `<img class="bayar-qr" src="${esc(state.kadCfg.qrUrl)}" alt="QR bayaran">` : ''}
+      <label style="margin-top:12px">Muat naik resit bayaran (JPG, PNG atau PDF)</label>
+      <label class="upload-kotak ${f.fail ? 'ada' : ''}">
+        <input type="file" id="kResit" accept="image/*,application/pdf" onchange="kadPilihFail(this)">
+        ${f.fail ? `${ic('file-check', '#1E7A3A')} <span>${esc(f.fail.nama)}<small>${(f.fail.saiz / 1024).toFixed(0)} KB · tekan untuk tukar</small></span>`
+                 : `${ic('upload', '#E07B00')} <span>Tekan untuk pilih resit<small>Gambar skrin / foto resit / PDF</small></span>`}
+      </label>
+      ${f.fail && f.fail.pratonton ? `<img class="resit-pra" src="${f.fail.pratonton}" alt="">` : ''}
+      <label class="check" style="margin-top:12px"><input type="checkbox" id="kSah" ${f.sah ? 'checked' : ''} onchange="state.kadForm.sah=this.checked"> Saya mengesahkan maklumat di atas adalah benar.</label>
+      <button class="primary" style="width:100%" id="kBtnHantar" onclick="kadHantar()">${ic('send', '#fff')} Hantar permohonan</button>
+    </div>` : ''}`}`;
+}
+function kadSet(k, v){ state.kadForm[k] = v; render(); }
+async function kadCari(){
+  const v = document.getElementById('kDelima').value.trim(); if (!v) { showToast('Masukkan ID DELIMa murid.'); return; }
+  const b = document.getElementById('kBtnCari'); b.disabled = true; b.textContent = '…';
+  try {
+    const r = await api('kad_cari', { delima: v });
+    Object.assign(state.kadForm, { delimaInput: v, murid: r.murid, yuran: r.yuran || 10 });
+    render();
+  } catch (e) { showToast(e.message); state.kadForm.murid = null; b.disabled = false; b.textContent = 'Semak'; }
+}
+// Gambar dimampatkan (≤1600px, JPEG) supaya muat naik cepat; PDF dihantar asal (≤3MB)
+async function kadPilihFail(inp){
+  const f = inp.files[0]; if (!f) return;
+  try {
+    let jenis = f.type, base64, saiz = f.size, pratonton = '';
+    if (f.type === 'application/pdf') {
+      if (f.size > 3 * 1024 * 1024) throw new Error('PDF melebihi 3MB.');
+      base64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(f); });
+    } else if (f.type.startsWith('image/')) {
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Gambar tidak dapat dibaca.')); i.src = URL.createObjectURL(f); });
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      pratonton = c.toDataURL('image/jpeg', 0.82); jenis = 'image/jpeg';
+      base64 = pratonton.split(',')[1]; saiz = Math.round(base64.length * 0.75);
+    } else throw new Error('Resit mesti gambar atau PDF.');
+    state.kadForm.fail = { nama: f.name, jenis, base64, saiz, pratonton };
+    render();
+  } catch (e) { showToast(e.message); inp.value = ''; }
+}
+async function kadHantar(){
+  const f = state.kadForm;
+  if (f.oleh === 'ibubapa' && !String(f.namaPemohon || '').trim()) return showToast('Isi nama ibu bapa / penjaga.');
+  if (String(f.telefon || '').replace(/\D/g, '').length < 9) return showToast('Isi no. telefon yang sah.');
+  if (!f.sebab) return showToast('Pilih sebab penggantian.');
+  if (!f.fail) return showToast('Muat naik resit bayaran.');
+  if (!f.sah) return showToast('Tandakan pengesahan.');
+  const b = document.getElementById('kBtnHantar'); b.disabled = true; b.textContent = 'Menghantar…';
+  try {
+    const r = await api('kad_hantar', { data: { delima: f.murid.delima, oleh: f.oleh, namaPemohon: f.namaPemohon, telefon: f.telefon,
+      sebab: f.sebab, catatan: f.catatan, sah: true }, fail: { jenis: f.fail.jenis, base64: f.fail.base64 } });
+    state.kadForm = { selesai: r }; render(); window.scrollTo({ top: 0 });
+  } catch (e) { showToast(e.message); b.disabled = false; b.innerHTML = ic('send', '#fff') + ' Hantar permohonan'; }
+}
+
+/* ---------- Admin: Permohonan Kad ---------- */
+async function kadSemakBaharu(){
+  await muatKadCfg();
+  if (!kadApi() || !isAdmin()) return;
+  try { const r = await api('kad_senarai', {}, true); state.kadSenarai = r.senarai; state.kadStatusPilihan = r.statusPilihan; state.kadBaru = r.baharu; renderTabs();
+    if (state.tab === 'admin' && state.adminSeg === 'kad') render(); }
+  catch (e) { console.warn(e); state.kadRalat = e.message; }
+}
+setInterval(() => { if (isAdmin() && document.visibilityState === 'visible') kadSemakBaharu(); }, 120000);
+const WARNA_STATUS = { 'Baharu': '#E07B00', 'Diproses': '#1B3A9E', 'Siap Dicetak': '#0D9488', 'Telah Diserahkan': '#1E7A3A', 'Ditolak': '#C0392B' };
+function adminKad(el){
+  const cfg = state.kadCfg || {};
+  const tapis = state.kadTapis || 'Baharu';
+  const senarai = (state.kadSenarai || []).filter(o => tapis === 'Semua' || o['Status'] === tapis);
+  const adaJubin = state.apps.some(a => a.url === '#kad');
+  el.innerHTML = `
+    <div class="section-title"><h3>Permohonan Ganti Kad</h3><button class="chip-btn" onclick="kadSemakBaharu().then(render)">Muat semula</button></div>
+    ${!kadApi() ? '<p class="note-line">Tetapkan <b>URL Web App</b> di bawah dahulu.</p>' : ''}
+    ${state.kadRalat ? `<p class="note-line" style="border-color:#C0392B;background:#FBE9E7">${esc(state.kadRalat)}</p>` : ''}
+    ${!adaJubin && state.sumberJubin === 'firestore' ? `<p class="note-line">Jubin Ganti Kad belum ada di Utama. <button class="chip-btn" onclick="tambahJubinKad()">Tambah jubin</button></p>` : ''}
+    <div class="filter-tabs">${['Baharu', 'Diproses', 'Siap Dicetak', 'Telah Diserahkan', 'Ditolak', 'Semua'].map(t => {
+      const n = t === 'Semua' ? (state.kadSenarai || []).length : (state.kadSenarai || []).filter(o => o['Status'] === t).length;
+      return `<button class="${tapis === t ? 'active' : ''}" onclick="state.kadTapis='${t}';render()">${t} (${n})</button>`; }).join('')}</div>
+    ${state.kadSenarai ? (senarai.map(kadKadAdmin).join('') || '<div class="empty">Tiada permohonan.</div>') : '<div class="empty">Memuatkan…</div>'}
+
+    <div class="section-title"><h3>Tetapan</h3></div>
+    <div class="form-card">
+      <div class="field"><label>URL Web App Apps Script (/exec)</label><input type="url" id="kcUrl" value="${esc(cfg.apiUrl || PORTAL.kadApiUrl || '')}" placeholder="https://script.google.com/macros/s/.../exec"></div>
+      <div class="field"><label>Arahan bayaran (bank, no. akaun, rujukan)</label><textarea id="kcArahan" rows="4" placeholder="Bank Islam · 12345678901234 · PIBG SMSKS&#10;Rujukan: Nama murid + Ganti Kad">${esc(cfg.arahanBayaran || '')}</textarea></div>
+      <div class="field"><label>URL gambar QR bayaran (pilihan)</label><input type="url" id="kcQr" value="${esc(cfg.qrUrl || '')}" placeholder="https://..."></div>
+      <button class="primary" style="width:100%" onclick="simpanKadCfg()">Simpan tetapan</button>
+    </div>`;
+  if (!state.kadSenarai && kadApi()) kadSemakBaharu().then(() => { if (state.adminSeg === 'kad') render(); });
+}
+function kadKadAdmin(o){
+  const id = o['ID Permohonan'], w = WARNA_STATUS[o['Status']] || '#6F6262';
+  const tel = String(o['No. Telefon'] || '').replace(/\D/g, '').replace(/^0/, '60');
+  return `<article class="kad-adm" style="--w:${w}">
+    <div class="kad-adm-h"><div><b>${esc(o['Nama Murid'])}</b><span>${esc(o['Tingkatan'])} ${esc(o['Kelas'])} · ${esc(o['Sebab'])}</span></div>
+      <span class="stamp" style="background:color-mix(in srgb, ${w} 14%, white);color:${w}">${esc(o['Status'])}</span></div>
+    <div class="kad-adm-m">${esc(id)} · ${esc(o['Tarikh Mohon'])}<br>
+      Pemohon: ${esc(o['Nama Pemohon'])} (${esc(o['Dimohon Oleh'])}) · <a href="https://wa.me/${tel}" target="_blank" rel="noopener">${esc(o['No. Telefon'])}</a>
+      ${o['ID Kad Lama'] ? `<br>ID kad lama: <code>${esc(o['ID Kad Lama'])}</code>` : ''}
+      ${o['Catatan Pemohon'] ? `<br><i>“${esc(o['Catatan Pemohon'])}”</i>` : ''}
+      ${o['Catatan Admin'] ? `<br>Catatan admin: ${esc(o['Catatan Admin'])}` : ''}</div>
+    <div class="btn-row">
+      <button class="ghost" onclick="kadLihatResit('${esc(id)}')">${ic('receipt')} Resit</button>
+      <button class="primary" onclick="kadBorangStatus('${esc(id)}')">${ic('edit', '#fff')} Kemas kini</button>
+    </div></article>`;
+}
+function kadBorangStatus(id){
+  const o = state.kadSenarai.find(x => x['ID Permohonan'] === id); if (!o) return;
+  popup(`<div class="pw-nama">${esc(o['Nama Murid'])}</div><div class="pw-ringkas">${esc(id)}</div>
+    <div class="field" style="margin-top:14px"><label>Status</label><select id="ksStatus">${(state.kadStatusPilihan || Object.keys(WARNA_STATUS)).map(s => `<option ${s === o['Status'] ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+    <div class="field"><label>Catatan admin</label><textarea id="ksCatatan" rows="3">${esc(o['Catatan Admin'] || '')}</textarea></div>
+    <button class="primary" style="width:100%" id="ksBtn" onclick="kadSimpanStatus('${esc(id)}')">Simpan</button>`, 'lebar');
+}
+async function kadSimpanStatus(id){
+  const b = document.getElementById('ksBtn'); b.disabled = true; b.textContent = 'Menyimpan…';
+  try {
+    const r = await api('kad_status', { id, status: document.getElementById('ksStatus').value, catatan: document.getElementById('ksCatatan').value }, true);
+    state.kadSenarai = r.senarai; state.kadBaru = r.baharu; tutupPopup(); render(); showToast('Status dikemas kini.');
+  } catch (e) { showToast(e.message); b.disabled = false; b.textContent = 'Simpan'; }
+}
+async function kadLihatResit(id){
+  const p = popup(`<div class="pw-nama">Resit bayaran</div><div class="pw-ringkas">${esc(id)}</div><div class="empty" style="margin-top:12px">Memuatkan resit…</div>`, 'lebar');
+  try {
+    const r = await api('kad_resit', { id }, true);
+    const url = `data:${r.jenis};base64,${r.base64}`;
+    const kad = p.querySelector('.pw-kad');
+    kad.querySelector('.empty').outerHTML = r.jenis.startsWith('image/')
+      ? `<img src="${url}" style="width:100%;border-radius:12px;margin-top:12px" alt="Resit">`
+      : `<a class="btn-masuk" style="margin-top:14px" download="${esc(r.nama)}" href="${url}">Muat turun PDF resit</a>`;
+  } catch (e) { const em = p.querySelector('.empty'); if (em) em.textContent = e.message; }
+}
+async function simpanKadCfg(){
+  const d = { apiUrl: document.getElementById('kcUrl').value.trim(), arahanBayaran: document.getElementById('kcArahan').value.trim(),
+    qrUrl: document.getElementById('kcQr').value.trim(), updatedAt: Date.now() };
+  await jalan(async () => { await db.collection('settings').doc('kad').set(d, { merge: true }); state.kadCfg = { ...state.kadCfg, ...d };
+    state.kadSenarai = null; state.kadRalat = ''; render(); }, 'Tetapan disimpan.');
+}
+async function tambahJubinKad(){
+  const a = APPS_LALAI.find(x => x.id === 'gantikad'); if (!a) return;
+  const { id, ...d } = a; d.susunan = state.apps.length + 1;
+  await jalan(async () => { await db.collection('apps').doc(id).set(d); await muatApps(); render(); }, 'Jubin Ganti Kad ditambah.');
+}
+
 /* ======================= PWA ======================= */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 let tangguh = null;
@@ -429,7 +663,7 @@ function tunjukPasang(){
 /* ======================= MULA ======================= */
 (async () => {
   const h = location.hash.slice(1);
-  if (['info', 'admin'].includes(h)) state.tab = h;
+  if (['info', 'admin', 'kad'].includes(h)) state.tab = h;
   render();
   await muatApps();
   if (state.tab === 'utama') render();

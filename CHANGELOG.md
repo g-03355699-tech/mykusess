@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.3.0 — 28 Nov 2026
+- Jubin berbilang pautan (cth. Telegram setiap tingkatan): popup papar senarai butang
+- Ikon automatik untuk pautan Telegram, WhatsApp, Google Form & Drive
+
 ## 1.2.1 — 28 Nov 2026
 - Ikon aplikasi baharu MyKUSESS (orang + anak panah bulat, warna logo) untuk header & shortcut skrin utama
 - Logo KUSESS dalam bulatan di header

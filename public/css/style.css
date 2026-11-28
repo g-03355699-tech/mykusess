@@ -145,6 +145,12 @@ button:disabled{opacity:.55; cursor:not-allowed;}
 a.btn-masuk{display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; border-radius:14px; background:var(--w, var(--primary)); color:#fff; text-decoration:none; font-weight:600; font-size:0.95rem; box-shadow:0 3px 8px rgba(0,0,0,.18);}
 a.btn-masuk img{width:20px; height:20px;}
 a.btn-masuk:active{transform:scale(.98);}
+.pautan-list{display:flex; flex-direction:column; gap:8px; text-align:left;}
+a.btn-pautan{display:flex; align-items:center; gap:10px; min-height:48px; padding:8px 12px; border-radius:12px; background:var(--tile); border:1px solid var(--border); border-left:4px solid var(--w, var(--primary)); color:var(--text); text-decoration:none; font-weight:600; font-size:.85rem;}
+a.btn-pautan img{width:22px; height:22px; flex-shrink:0;}
+a.btn-pautan span{flex:1; min-width:0;}
+a.btn-pautan img.arah{width:16px; height:16px;}
+a.btn-pautan:active{transform:scale(.98); background:#fff;}
 .kongsi-nota{font-size:.78rem; color:var(--muted); margin:6px 0 12px; line-height:1.45;}
 a.kongsi-btn{display:flex; align-items:center; gap:12px; text-align:left; min-height:58px; padding:10px 16px; margin-top:10px; border-radius:14px; background:var(--wa); color:#fff; text-decoration:none; box-shadow:0 3px 8px rgba(29,168,81,.35);}
 a.kongsi-btn:active{transform:scale(.98);}

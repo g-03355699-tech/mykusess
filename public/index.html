@@ -177,13 +177,25 @@ function bukaJubin(id){
     ${a.penerangan ? `<div class="pw-penerangan">${linkify(a.penerangan)}</div>` : '<div style="height:12px"></div>'}
     ${chips.length ? `<div class="pw-chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
     ${a.nota ? `<div class="pw-nota">⚠️ ${esc(a.nota)}</div>` : ''}
-    ${a.url
+    ${pautanList(a).length
+      ? `<div class="pautan-list">${pautanList(a).map(p => `<a class="btn-pautan" href="${esc(p.url)}" target="_blank" rel="noopener">
+          <img src="${icUrl(ikonPautan(p.url), w)}" alt=""><span>${esc(p.label)}</span><img class="arah" src="${icUrl('chevron-right', '#9A8A8A')}" alt=""></a>`).join('')}</div>`
+      : a.url
       ? `<a class="btn-masuk" style="--w:${esc(w)}" href="${esc(a.url)}" target="_blank" rel="noopener">Masuk ${esc(a.nama)} <img src="${icUrl('arrow-right', '#ffffff')}" alt=""></a>`
       : `<div class="empty">Pautan aplikasi ini belum ditetapkan.</div>`}
   `);
   b.querySelector('.pw-kad').style.setProperty('--w', w);
-  const m = b.querySelector('.btn-masuk'); if (m) m.addEventListener('click', () => setTimeout(tutupPopup, 400));
+  b.querySelectorAll('.btn-masuk,.btn-pautan').forEach(m => m.addEventListener('click', () => setTimeout(tutupPopup, 400)));
 }
+
+// Pautan berbilang: [{label, url}] — jika ada, popup papar senarai butang menggantikan butang Masuk
+const pautanList = a => Array.isArray(a.pautan) ? a.pautan.filter(p => p && p.url) : [];
+const ikonPautan = u => /t\.me|telegram/i.test(u) ? 'brand-telegram' : /wa\.me|whatsapp/i.test(u) ? 'brand-whatsapp'
+  : /docs\.google\.com\/forms|forms\.gle/i.test(u) ? 'forms' : /drive\.google/i.test(u) ? 'brand-google-drive' : 'external-link';
+const pautanKeTeks = arr => (arr || []).map(p => `${p.label} | ${p.url}`).join('\n');
+const teksKePautan = t => t.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+  const i = l.lastIndexOf('|'); return i < 0 ? { label: l, url: l } : { label: l.slice(0, i).trim(), url: l.slice(i + 1).trim() };
+}).filter(p => /^https?:\/\//i.test(p.url));
 
 /* ======================= INFO ======================= */
 const fmtTarikh = ms => ms ? new Date(ms).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
@@ -273,7 +285,7 @@ function renderAdmin(){
     ${apps.map((a, i) => `
       <div class="adm-row ${a.aktif === false ? 'off' : ''}">
         <span class="role-icon" style="--w:${esc(a.warna)}"><img src="${icUrl(a.ikon || 'apps', a.warna)}" alt=""></span>
-        <div class="nm">${esc(a.nama)}${a.aktif === false ? ' (tersembunyi)' : ''}<small>${esc(a.url || 'URL belum ditetapkan')}</small></div>
+        <div class="nm">${esc(a.nama)}${a.aktif === false ? ' (tersembunyi)' : ''}<small>${pautanList(a).length ? pautanList(a).length + ' pautan' : esc(a.url || 'URL belum ditetapkan')}</small></div>
         <button class="mini" title="Naik" ${i === 0 ? 'disabled' : ''} onclick="alihJubin('${a.id}',-1)"><img src="${icUrl('chevron-up')}" alt=""></button>
         <button class="mini" title="Turun" ${i === apps.length - 1 ? 'disabled' : ''} onclick="alihJubin('${a.id}',1)"><img src="${icUrl('chevron-down')}" alt=""></button>
         <button class="mini" title="Edit" onclick="borangJubin('${a.id}')"><img src="${icUrl('pencil', '#1B3A9E')}" alt=""></button>
@@ -340,6 +352,9 @@ function borangJubin(id){
       <div class="field"><label>ID (huruf kecil)</label><input type="text" id="jId" value="${esc(a.id)}" ${id ? 'disabled' : ''} placeholder="cth: kelasku"></div>
     </div>
     <div class="field"><label>URL aplikasi</label><input type="url" id="jUrl" value="${esc(a.url)}" placeholder="https://..."></div>
+    <div class="field"><label>Pautan berbilang (pilihan) — satu baris setiap pautan: <b>Label | URL</b></label>
+      <textarea id="jPautan" rows="4" placeholder="Tingkatan 1 | https://t.me/...&#10;Tingkatan 2 | https://t.me/...">${esc(pautanKeTeks(a.pautan))}</textarea>
+      <small style="font-size:.68rem;color:var(--muted)">Jika diisi, popup papar senarai butang ini (URL aplikasi di atas diabaikan).</small></div>
     <div class="field"><label>Ringkasan (1 baris)</label><input type="text" id="jRingkas" value="${esc(a.ringkas)}"></div>
     <div class="field"><label>Penerangan fungsi (dalam popup)</label><textarea id="jPenerangan" rows="4">${esc(a.penerangan)}</textarea></div>
     <div class="field"><label>Pengguna (pisah dengan koma)</label><input type="text" id="jPengguna" value="${esc(a.pengguna)}" placeholder="Guru, Ibu Bapa, Murid"></div>
@@ -362,7 +377,7 @@ async function simpanJubin(id){
   if (!v('jNama') || !docId) { showToast('Isi Nama dan ID.'); return; }
   if (!id && state.apps.some(a => a.id === docId)) { showToast('ID sudah wujud.'); return; }
   const d = { nama: v('jNama'), url: v('jUrl'), ringkas: v('jRingkas'), penerangan: v('jPenerangan'), pengguna: v('jPengguna'),
-    nota: v('jNota'), ikon: v('jIkon') || 'apps', warna: v('jWarna') || '#C8141C',
+    nota: v('jNota'), pautan: teksKePautan(document.getElementById('jPautan').value), ikon: v('jIkon') || 'apps', warna: v('jWarna') || '#C8141C',
     aktif: document.getElementById('jAktif').checked, baru: document.getElementById('jBaru').checked };
   if (!id) d.susunan = state.apps.length + 1;
   await jalan(async () => { await db.collection('apps').doc(docId).set(d, { merge: true }); tutupPopup(); await muatApps(); render(); }, 'Jubin disimpan.');

@@ -6,10 +6,10 @@
 //  dan tab Info/Admin akan memaparkan arahan penyediaan.
 // ===============================================
 const FIREBASE_CONFIG = {
-  apiKey: "GANTI_INI",
+  apiKey: "AIzaSyD-blyJvW1bBWnxuHGyyE0kVIvEcD9G4Ew",
   authDomain: "mykusess.firebaseapp.com",
   projectId: "mykusess",
   storageBucket: "mykusess.firebasestorage.app",
-  messagingSenderId: "GANTI_INI",
-  appId: "GANTI_INI",
+  messagingSenderId: "835602416475",
+  appId: "1:835602416475:web:ee19bf68c640c1323b107e",
 };

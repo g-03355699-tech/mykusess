@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.8.1 — 28 Nov 2026
+- SiDIA v2.1.0: **akaun guru masuk tanpa PIN** — `g-…@moe-dl.edu.my` atau emel dalam tab UsersGuru (sheet guru) terus memilih peranan Guru / Guru Disiplin / Warden
+- Murid (`m-…@moe-dl.edu.my`) kekal memilih Pengawas / Majlis Tertinggi dan memasukkan PIN; menu Admin masih memerlukan PIN Admin
+- Nama pelapor diisi daripada tab UsersGuru; nama/PIN pengguna sebelumnya dikosongkan selepas log keluar
+
 ## 1.8.0 — 28 Nov 2026
 - **SiDIA dipindahkan ke Firebase** (SiDIA v2.0.0): antara muka di `mykusess.web.app/sidia/`, data kekal dalam Google Sheet SiDIA yang sama
 - Log masuk SiDIA dengan akaun Google `@moe-dl.edu.my` atau `@kusess.edu.my` (Firebase Authentication); emel pelapor direkod daripada akaun yang disahkan

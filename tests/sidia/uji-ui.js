@@ -45,13 +45,13 @@ async function uji(nama, fn) {
     await page.waitForSelector('#vLogin:not(.hidden)');
     await page.fill('#inNama', nama);
     await page.selectOption('#inPeranan', peranan);
-    await page.fill('#inPin', pin);
+    if (pin != null) await page.fill('#inPin', pin);
     await page.click('#btnLogin');
   }
   const tangkap = (page, nama) => page.screenshot({ path: path.join(OUT, nama + '.png'), fullPage: false });
 
   /* ---------------- Desktop: guru ---------------- */
-  console.log('\n== Desktop: log masuk Google + PIN, rekod, log keluar ==');
+  console.log('\n== Desktop: akaun guru (tanpa PIN), rekod, log keluar ==');
   const d = await konteks({ viewport: { width: 1100, height: 900 } });
   await uji('halaman dibuka: hanya butang log masuk Google, tiada data dimuat', async () => {
     await d.page.goto(s.url + '/sidia/');
@@ -67,28 +67,23 @@ async function uji(nama, fn) {
     assert.ok(await nampak(d.page, '#vAuth'));
     assert.deepStrictEqual(s.keadaan.panggilan, []);
   });
-  await uji('guru moe-dl: skrin peranan + PIN memaparkan akaun; nama diisi daripada akaun Google', async () => {
+  await uji('guru g-…@moe-dl: hanya pilih peranan (Guru / Guru Disiplin / Warden), TIADA medan PIN', async () => {
     await logGoogle(d.page, GURU);
     await d.page.waitForSelector('#vLogin:not(.hidden)');
     assert.ok((await d.page.textContent('#loginAcct')).includes(GURU));
+    assert.ok(/Tiada PIN diperlukan/.test(await d.page.textContent('#loginAcct')));
     assert.strictEqual(await d.page.inputValue('#inNama'), 'Nama g-11111111');
-    assert.ok(await nampak(d.page, '#loginPinWrap'));
-    assert.strictEqual(await d.page.locator('#inPeranan option').count(), 6);
-    await tangkap(d.page, '02-peranan-pin');
+    assert.ok(!(await nampak(d.page, '#loginPinWrap')));
+    assert.deepStrictEqual(await d.page.locator('#inPeranan option').allTextContents(), ['Guru', 'Guru Disiplin', 'Warden']);
+    await tangkap(d.page, '02-guru-pilih-peranan');
   });
-  await uji('PIN salah → mesej ralat, kekal di skrin PIN', async () => {
-    await masukPin(d.page, 'Cikgu Satu', 'Guru', '0000');
-    await d.page.waitForSelector('#loginMsg .alert.err');
-    assert.ok(/PIN tidak sah/.test(await d.page.textContent('#loginMsg')));
-    assert.strictEqual(await d.page.inputValue('#inPeranan'), 'Guru');
-  });
-  await uji('PIN betul → skrin Rekod dengan 800 murid', async () => {
-    await masukPin(d.page, 'Cikgu Satu', 'Guru', '1234');
+  await uji('pilih Warden → terus ke skrin Rekod dengan 800 murid', async () => {
+    await masukPin(d.page, 'Cikgu Satu', 'Warden', null);
     await d.page.waitForSelector('#vRekod:not(.hidden)');
     assert.ok(/800 murid/.test(await d.page.textContent('#fKelas')));
-    assert.ok((await d.page.textContent('#hdrWho')).includes('Cikgu Satu'));
+    assert.ok(/Cikgu Satu.*Warden/s.test(await d.page.textContent('#hdrWho')));
     assert.strictEqual(await d.page.textContent('#hdrSchool'), 'SM Sains Ujian');
-    assert.strictEqual(await d.page.textContent('#hdrVer'), 'v2.0.0');
+    assert.strictEqual(await d.page.textContent('#hdrVer'), 'v2.1.0');
     await tangkap(d.page, '03-rekod');
   });
   await uji('rekod 2 murid → disimpan dalam Sheet dengan emel Google pelapor', async () => {
@@ -102,7 +97,7 @@ async function uji(nama, fn) {
     assert.ok(/2 rekod disimpan/.test(await d.page.textContent('#modalBody')));
     const rekod = s.p.sheets.REKOD.d;
     assert.strictEqual(rekod.length, 3);
-    assert.strictEqual(rekod[1][13], GURU); assert.strictEqual(rekod[1][12], 'Cikgu Satu'); assert.strictEqual(rekod[1][8], 'R01');
+    assert.strictEqual(rekod[1][13], GURU); assert.strictEqual(rekod[1][12], 'Cikgu Satu'); assert.strictEqual(rekod[1][14], 'Warden'); assert.strictEqual(rekod[1][8], 'R01');
     await d.page.locator('#modalBody .btn.pri').click();
   });
   await uji('tab Terkini memaparkan kumpulan rekod itu dan boleh dipadam', async () => {
@@ -121,10 +116,22 @@ async function uji(nama, fn) {
     await d.page.waitForSelector('#adminHome:not(.hidden)');
     assert.ok(/800/.test(await d.page.textContent('#admStats')));
   });
-  await uji('muat semula halaman → terus masuk (sesi disimpan untuk akaun ini)', async () => {
+  await uji('muat semula halaman → terus masuk dengan peranan yang sama (tiada PIN disimpan)', async () => {
     await d.page.reload();
     await d.page.waitForSelector('#vRekod:not(.hidden)');
-    assert.ok((await d.page.textContent('#hdrWho')).includes('Cikgu Satu'));
+    assert.ok(/Cikgu Satu.*Warden/s.test(await d.page.textContent('#hdrWho')));
+    const ctx = await d.page.evaluate(() => JSON.parse(localStorage.getItem('sidia_ctx')));
+    assert.strictEqual(ctx.pin, undefined); assert.strictEqual(ctx.peranan, 'Warden');
+  });
+  await uji('dialog akaun → tukar peranan kepada Guru Disiplin (masih bukan admin)', async () => {
+    await d.page.click('#hdrWho');
+    await d.page.click('#acTukar');
+    await masukPin(d.page, 'Cikgu Satu', 'Guru Disiplin', null);
+    await d.page.waitForSelector('#vRekod:not(.hidden)');
+    assert.ok(/Guru Disiplin/.test(await d.page.textContent('#hdrWho')));
+    await d.page.click('nav.tabs button[data-v="vAdmin"]');
+    await d.page.waitForSelector('#adminGate:not(.hidden)');
+    assert.ok(!(await nampak(d.page, '#adminHome')));
   });
   await uji('dialog akaun → log keluar: kembali ke log masuk Google, PIN dibuang dari peranti', async () => {
     await d.page.click('#hdrWho');
@@ -142,6 +149,8 @@ async function uji(nama, fn) {
     await logGoogle(d.page, GURU2);
     await d.page.waitForSelector('#vLogin:not(.hidden)');
     assert.ok((await d.page.textContent('#loginAcct')).includes(GURU2));
+    assert.strictEqual(await d.page.inputValue('#inNama'), 'AMINAH BINTI ALI');   // nama daripada tab UsersGuru
+    assert.ok(!(await nampak(d.page, '#loginPinWrap')));
     assert.strictEqual(await d.page.inputValue('#inPin'), '');
     assert.strictEqual(await d.page.evaluate(() => localStorage.getItem('sidia_ctx')), null);
     await d.page.click('#btnLogout');
@@ -160,7 +169,17 @@ async function uji(nama, fn) {
     await t.page.waitForSelector('#vLogin:not(.hidden)');
     assert.deepStrictEqual(await t.page.locator('#inPeranan option').allTextContents(), ['Pengawas', 'Majlis Tertinggi']);
     assert.ok(/Akaun murid/.test(await t.page.textContent('#loginAcct')));
+    assert.ok(await nampak(t.page, '#loginPinWrap'));
     await tangkap(t.page, '06-telefon-murid-pin');
+  });
+  await uji('murid tanpa PIN / PIN salah → ditolak, kekal di skrin PIN', async () => {
+    await masukPin(t.page, 'Pengawas Haziq', 'Majlis Tertinggi', '');
+    await t.page.waitForSelector('#loginMsg .alert.err');
+    assert.ok(/Sila masukkan PIN/.test(await t.page.textContent('#loginMsg')));
+    await masukPin(t.page, 'Pengawas Haziq', 'Majlis Tertinggi', '5678');   // PIN Pengawas, bukan PIN MT
+    await t.page.waitForFunction(() => /PIN tidak sah/.test(document.getElementById('loginMsg').textContent));
+    assert.strictEqual(await t.page.inputValue('#inPeranan'), 'Majlis Tertinggi');
+    assert.ok(!(await nampak(t.page, '#tabs')));
   });
   await uji('pengawas masuk: tiada tab Admin', async () => {
     await masukPin(t.page, 'Pengawas Haziq', 'Pengawas', '5678');
@@ -238,13 +257,15 @@ async function uji(nama, fn) {
     await a.page.waitForSelector('#shareUrl');
     assert.strictEqual(await a.page.inputValue('#shareUrl'), 'https://mykusess.web.app/sidia/');
     const wa = decodeURIComponent(await a.page.locator('#kongsiBody .wabtn').first().getAttribute('href'));
-    assert.ok(/akaun Google sekolah/.test(wa) && /PIN: 1234/.test(wa));
+    assert.ok(/akaun Google sekolah/.test(wa) && /Tiada PIN diperlukan/.test(wa) && !/PIN: /.test(wa));
+    const waMurid = decodeURIComponent(await a.page.locator('#kongsiBody .wabtn').nth(1).getAttribute('href'));
+    assert.ok(/PIN: 5678/.test(waMurid) && /masukkan PIN/.test(waMurid));
     await a.page.click('#subKongsi [data-back]');
   });
   await uji('Sistem: versi edisi Firebase, tiada butang kemas kini Apps Script', async () => {
     await a.page.click('#adminHome [data-sub="subSistem"]');
     const teks = await a.page.textContent('#sistemBody');
-    assert.ok(/2\.0\.0/.test(teks) && /@moe-dl\.edu\.my, @kusess\.edu\.my/.test(teks) && /PENGGUNA/.test(teks));
+    assert.ok(/2\.1\.0/.test(teks) && /@moe-dl\.edu\.my, @kusess\.edu\.my/.test(teks) && /UsersGuru\): 3 emel/.test(teks) && /tanpa PIN/.test(teks));
     assert.strictEqual(await a.page.locator('#btnUpdate').count(), 0);
     await tangkap(a.page, '10-admin-sistem');
   });

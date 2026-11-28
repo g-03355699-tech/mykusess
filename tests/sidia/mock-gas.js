@@ -80,6 +80,15 @@ function muatPelayan(opts) {
     getUrl() { return 'https://docs.google.com/spreadsheets/d/UJIAN/edit'; },
     getName() { return 'SiDIA Ujian'; },
   };
+  // Sheet guru (Guruku) dengan tab UsersGuru — spreadsheet berasingan
+  const sheetsGuru = {};
+  const ssGuru = {
+    sheets: sheetsGuru, tiadaAkses: false,
+    getSheetByName(n) { return sheetsGuru[n] || null; },
+    getSheets() { return Object.values(sheetsGuru); },
+    insertSheet(n) { return (sheetsGuru[n] = new MockSheet(n)); },
+  };
+  const ID_GURU = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
   const cacheData = new Map();
   const stat = { lookup: 0, firestore: 0, dibuka: [] };
   const net = { lookupKod: null };   // paksa kod jawapan accounts:lookup (cth 403 = kunci API disekat)
@@ -87,7 +96,14 @@ function muatPelayan(opts) {
   const sandbox = {
     console,
     SpreadsheetApp: {
-      openById(id) { stat.dibuka.push(id); return ss; },
+      openById(id) {
+        stat.dibuka.push(id);
+        if (id === ID_GURU) {
+          if (ssGuru.tiadaAkses) throw new Error('You do not have permission to access the requested document.');
+          return ssGuru;
+        }
+        return ss;
+      },
       flush() {},
     },
     CacheService: {
@@ -152,12 +168,17 @@ function muatPelayan(opts) {
     return j.data;
   }
   function doPostMentah(badan) { return sandbox.doPost({ postData: { contents: badan } }).teks; }
-  return { sandbox, ss, sheets, MockSheet, cache: cacheData, stat, net, panggil, doPostMentah };
+  return { sandbox, ss, ssGuru, sheets, MockSheet, cache: cacheData, stat, net, panggil, doPostMentah, ID_GURU };
 }
 
 /** Isi Google Sheet tiruan: tetapan, 800 murid rawak (boleh diulang), kesalahan, tab kosong. */
 function isiData(p, opts) {
-  opts = Object.assign({ pin: { guru: '1234', murid: '5678', mt: '4321', admin: '9999' }, pengguna: [] }, opts || {});
+  opts = Object.assign({ pin: { guru: '1234', murid: '5678', mt: '4321', admin: '9999' }, pengguna: [],
+    usersGuru: [['AMINAH BINTI ALI', 'Cikgu.Aminah@kusess.edu.my'], ['ZAKI BIN OMAR', 'g-55555555@moe-dl.edu.my'], ['MURID TERSILAP', 'm-7777777@moe-dl.edu.my']] }, opts || {});
+  if (opts.usersGuru) {
+    const ug = p.ssGuru.insertSheet('UsersGuru');
+    ug.d = [['SENARAI GURU SM SAINS UJIAN', '', ''], ['Bil', 'Nama', 'Emel']].concat(opts.usersGuru.map((r, i) => [i + 1, r[0], r[1]]));
+  }
   const baru = (n, rows) => { const sh = p.ss.insertSheet(n); sh.d = rows; return sh; };
   baru('TETAPAN', [['Tetapan', 'Nilai', 'Keterangan'],
     ['NAMA_APP', 'SiDIA', ''], ['NAMA_SEKOLAH', 'SM Sains Ujian', ''],

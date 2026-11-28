@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.4.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.4.2",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "28 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
   url: "https://mykusess.web.app",
@@ -80,4 +80,46 @@ Salam sejahtera warga guru. Guruku, Kelasku, Wardenku dan aplikasi sekolah lain 
 👉 {url}
 
 Pasang di skrin utama telefon: buka pautan → menu → "Add to Home Screen".`,
+};
+
+// Templat WhatsApp kepada pemohon Ganti Kad, ikut status (boleh diedit dalam Admin → Permohonan Kad → Templat WhatsApp)
+// Pemegang tempat: {pemohon} {nama} {tingkatan} {kelas} {id} {status} {catatan} {yuran} {tarikh}
+const KAD_WA_LALAI = {
+  "Baharu":
+`Assalamualaikum {pemohon},
+
+Permohonan ganti kad MyKUSESS untuk *{nama}* ({tingkatan} {kelas}) telah diterima.
+No. permohonan: *{id}*
+
+Bayaran RM{yuran} sedang disemak. Terima kasih.
+— Unit ICT SM Sains Kuala Selangor`,
+  "Diproses":
+`Assalamualaikum {pemohon},
+
+Bayaran ganti kad MyKUSESS untuk *{nama}* ({tingkatan} {kelas}) telah *disahkan*. Kad baharu sedang diproses.
+No. permohonan: {id}
+
+— Unit ICT SM Sains Kuala Selangor`,
+  "Siap Dicetak":
+`Assalamualaikum {pemohon},
+
+Kad MyKUSESS baharu untuk *{nama}* ({tingkatan} {kelas}) telah *siap*. Kad boleh diambil oleh murid di Unit ICT / bilik warden.
+No. permohonan: {id}
+
+— Unit ICT SM Sains Kuala Selangor`,
+  "Telah Diserahkan":
+`Assalamualaikum {pemohon},
+
+Kad MyKUSESS baharu telah *diserahkan* kepada *{nama}*. Kad lama tidak lagi sah digunakan.
+Terima kasih.
+
+— Unit ICT SM Sains Kuala Selangor`,
+  "Ditolak":
+`Assalamualaikum {pemohon},
+
+Maaf, permohonan ganti kad MyKUSESS untuk *{nama}* (No. {id}) *tidak dapat diproses*.
+Sebab: {catatan}
+
+Sila hubungi Unit ICT untuk maklumat lanjut.
+— Unit ICT SM Sains Kuala Selangor`,
 };

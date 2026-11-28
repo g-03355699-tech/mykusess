@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.4.2 — 28 Nov 2026
+- Butang WhatsApp di sebelah Kemas kini pada setiap permohonan kad
+- Templat WhatsApp ikut status (Baharu, Diproses, Siap Dicetak, Telah Diserahkan, Ditolak) — boleh diedit admin
+- Selepas tukar status, popup "Maklumkan pemohon" dengan mesej templat
+
 ## 1.4.1 — 28 Nov 2026
 - Maklumat bayaran lalai Ganti Kad (Maybank) + QR DuitNow, butang Simpan QR & Salin no. akaun
 

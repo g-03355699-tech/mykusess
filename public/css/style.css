@@ -172,6 +172,11 @@ i.bil{font-style:normal; min-width:18px; height:18px; padding:0 5px; border-radi
 .kad-adm{background:var(--surface); border-radius:14px; box-shadow:var(--shadow); padding:12px 14px; margin-bottom:8px; border-left:4px solid var(--w);}
 .kad-adm-h{display:flex; justify-content:space-between; gap:8px; align-items:flex-start;}
 .kad-adm-h b{display:block; font-size:.86rem;} .kad-adm-h span{font-size:.72rem; color:var(--muted);}
+.kad-adm-btn{flex-wrap:nowrap;}
+.kad-adm-btn > button{flex:1 1 0; min-width:0;}
+a.btn-wa{flex:0 0 44px; height:44px; border-radius:var(--radius-sm); background:var(--wa); display:inline-flex; align-items:center; justify-content:center; box-shadow:0 2px 4px rgba(29,168,81,.35);}
+a.btn-wa .icon{width:24px; height:24px;}
+a.btn-wa:active{transform:scale(.96);}
 .kad-adm-m{font-size:.72rem; color:var(--muted); line-height:1.6; margin:6px 0 10px;}
 .kad-adm-m a{color:var(--blue); font-weight:600;}
 .stamp{font-weight:700; font-size:.6rem; text-transform:uppercase; letter-spacing:.04em; padding:3px 8px; border-radius:999px; white-space:nowrap; flex-shrink:0;}

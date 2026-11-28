@@ -594,6 +594,16 @@ function adminKad(el){
       <div class="field"><label>Arahan bayaran (bank, no. akaun, rujukan)</label><textarea id="kcArahan" rows="4" placeholder="Kosong = guna lalai dalam config.js">${esc(cfg.arahanBayaran || PORTAL.kadArahanBayaran || '')}</textarea></div>
       <div class="field"><label>URL gambar QR bayaran (pilihan)</label><input type="url" id="kcQr" value="${esc(cfg.qrUrl || PORTAL.kadQrUrl || '')}" placeholder="https://... atau assets/qr-bayaran.jpg"></div>
       <button class="primary" style="width:100%" onclick="simpanKadCfg()">Simpan tetapan</button>
+    </div>
+
+    <div class="section-title"><h3>Templat WhatsApp ikut status</h3></div>
+    <div class="form-card">
+      <p class="note-line">Pemegang tempat: <code>{pemohon}</code> <code>{nama}</code> <code>{tingkatan}</code> <code>{kelas}</code> <code>{id}</code> <code>{status}</code> <code>{catatan}</code> <code>{yuran}</code> <code>{tarikh}</code>. Gunakan <code>*teks*</code> untuk huruf tebal WhatsApp.</p>
+      ${Object.keys(KAD_WA_LALAI).map(st => `
+        <div class="field"><label><span class="stamp" style="background:color-mix(in srgb, ${WARNA_STATUS[st]} 14%, white);color:${WARNA_STATUS[st]}">${st}</span></label>
+          <textarea class="waT" data-st="${st}" rows="6">${esc(kadTemplat(st))}</textarea></div>`).join('')}
+      <div class="btn-row"><button class="ghost" onclick="document.querySelectorAll('.waT').forEach(t=>t.value=KAD_WA_LALAI[t.dataset.st]);showToast('Templat lalai dimasukkan — tekan Simpan.')">Templat lalai</button>
+        <button class="primary" onclick="simpanWaTemplat()">Simpan templat</button></div>
     </div>`;
   if (!state.kadSenarai && kadApi()) kadSemakBaharu().then(() => { if (state.adminSeg === 'kad') render(); });
 }
@@ -608,24 +618,46 @@ function kadKadAdmin(o){
       ${o['ID Kad Lama'] ? `<br>ID kad lama: <code>${esc(o['ID Kad Lama'])}</code>` : ''}
       ${o['Catatan Pemohon'] ? `<br><i>“${esc(o['Catatan Pemohon'])}”</i>` : ''}
       ${o['Catatan Admin'] ? `<br>Catatan admin: ${esc(o['Catatan Admin'])}` : ''}</div>
-    <div class="btn-row">
+    <div class="btn-row kad-adm-btn">
       <button class="ghost" onclick="kadLihatResit('${esc(id)}')">${ic('receipt')} Resit</button>
       <button class="primary" onclick="kadBorangStatus('${esc(id)}')">${ic('edit', '#fff')} Kemas kini</button>
+      <a class="btn-wa" href="${kadWaUrl(o)}" target="_blank" rel="noopener" title="WhatsApp pemohon (templat: ${esc(o['Status'])})">${ic('brand-whatsapp', '#fff')}</a>
     </div></article>`;
 }
+// ---- Templat WhatsApp ikut status ----
+const kadTemplat = st => String(state.kadCfg?.waTemplat?.[st] || '').trim() || KAD_WA_LALAI[st] || '';
+function kadIsiTemplat(t, o){
+  const v = { pemohon: o['Nama Pemohon'] || 'tuan/puan', nama: o['Nama Murid'], tingkatan: o['Tingkatan'], kelas: o['Kelas'], id: o['ID Permohonan'],
+    status: o['Status'], catatan: o['Catatan Admin'] || '-', yuran: o['Bayaran (RM)'] || 10, tarikh: String(o['Tarikh Mohon'] || '').split(' ')[0] };
+  return t.replace(/\{(\w+)\}/g, (m, k) => k in v ? String(v[k] ?? '') : m);
+}
+const kadNoWa = o => { let n = String(o['No. Telefon'] || '').replace(/\D/g, ''); if (n.startsWith('0')) n = '6' + n; return n; };
+const kadWaUrl = o => `https://wa.me/${kadNoWa(o)}?text=${encodeURIComponent(kadIsiTemplat(kadTemplat(o['Status']), o))}`;
 function kadBorangStatus(id){
   const o = state.kadSenarai.find(x => x['ID Permohonan'] === id); if (!o) return;
   popup(`<div class="pw-nama">${esc(o['Nama Murid'])}</div><div class="pw-ringkas">${esc(id)}</div>
     <div class="field" style="margin-top:14px"><label>Status</label><select id="ksStatus">${(state.kadStatusPilihan || Object.keys(WARNA_STATUS)).map(s => `<option ${s === o['Status'] ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
-    <div class="field"><label>Catatan admin</label><textarea id="ksCatatan" rows="3">${esc(o['Catatan Admin'] || '')}</textarea></div>
+    <div class="field"><label>Catatan admin <small style="font-weight:400">(dipapar sebagai {catatan} dalam WhatsApp)</small></label><textarea id="ksCatatan" rows="3">${esc(o['Catatan Admin'] || '')}</textarea></div>
+    <label class="check"><input type="checkbox" id="ksWa" checked> Buka WhatsApp kepada pemohon selepas simpan</label>
     <button class="primary" style="width:100%" id="ksBtn" onclick="kadSimpanStatus('${esc(id)}')">Simpan</button>`, 'lebar');
 }
 async function kadSimpanStatus(id){
   const b = document.getElementById('ksBtn'); b.disabled = true; b.textContent = 'Menyimpan…';
   try {
     const r = await api('kad_status', { id, status: document.getElementById('ksStatus').value, catatan: document.getElementById('ksCatatan').value }, true);
+    const buka = document.getElementById('ksWa').checked;
     state.kadSenarai = r.senarai; state.kadBaru = r.baharu; tutupPopup(); render(); showToast('Status dikemas kini.');
+    const o = r.senarai.find(x => x['ID Permohonan'] === id);
+    if (buka && o) kadTawarWa(o);
   } catch (e) { showToast(e.message); b.disabled = false; b.textContent = 'Simpan'; }
+}
+// Pelayar menyekat window.open selepas await — jadi tawarkan butang dalam popup
+function kadTawarWa(o){
+  const b = popup(`<div class="pw-ikon wa"><img src="${icUrl('brand-whatsapp', '#ffffff')}" alt=""></div>
+    <div class="pw-nama">Maklumkan pemohon</div><div class="pw-ringkas">${esc(o['Nama Pemohon'])} · ${esc(o['No. Telefon'])}</div>
+    <div class="pw-penerangan">${esc(kadIsiTemplat(kadTemplat(o['Status']), o))}</div>
+    <a class="kongsi-btn" href="${kadWaUrl(o)}" target="_blank" rel="noopener"><img src="${icUrl('brand-whatsapp', '#ffffff')}" alt=""><span><b>Hantar WhatsApp</b><small>Status: ${esc(o['Status'])}</small></span></a>`);
+  b.querySelector('.kongsi-btn').addEventListener('click', () => setTimeout(tutupPopup, 400));
 }
 async function kadLihatResit(id){
   const p = popup(`<div class="pw-nama">Resit bayaran</div><div class="pw-ringkas">${esc(id)}</div><div class="empty" style="margin-top:12px">Memuatkan resit…</div>`, 'lebar');
@@ -643,6 +675,12 @@ async function simpanKadCfg(){
     qrUrl: document.getElementById('kcQr').value.trim(), updatedAt: Date.now() };
   await jalan(async () => { await db.collection('settings').doc('kad').set(d, { merge: true }); state.kadCfg = { ...state.kadCfg, ...d };
     state.kadSenarai = null; state.kadRalat = ''; render(); }, 'Tetapan disimpan.');
+}
+async function simpanWaTemplat(){
+  const waTemplat = {};
+  document.querySelectorAll('.waT').forEach(t => { const v = t.value.trim(); waTemplat[t.dataset.st] = v === KAD_WA_LALAI[t.dataset.st] ? '' : v; });
+  await jalan(async () => { await db.collection('settings').doc('kad').set({ waTemplat, updatedAt: Date.now() }, { merge: true });
+    state.kadCfg = { ...state.kadCfg, waTemplat }; render(); }, 'Templat WhatsApp disimpan.');
 }
 async function tambahJubinKad(){
   const a = APPS_LALAI.find(x => x.id === 'gantikad'); if (!a) return;

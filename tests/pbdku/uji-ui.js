@@ -136,7 +136,7 @@ const halMurid = (nama, kp) => ['PELAPORAN PENTAKSIRAN BILIK DARJAH 2026', 'NAMA
     assert.ok((await t.page.textContent('#ibLencana')).includes(IMAN));
     assert.strictEqual(await t.page.locator('#ibSenarai .laporan-kad').count(), 1);
     assert.ok(/PBD Pertengahan Tahun 2026/.test(await t.page.textContent('#ibSenarai')));
-    assert.strictEqual(await t.page.textContent('#versi'), 'v2.0.0');
+    assert.strictEqual(await t.page.textContent('#versi'), 'v2.1.0');
     await tangkap(t.page, 'pbdku-02-ibu-bapa');
   });
   await uji('Lihat: PDF dipaparkan dalam app (pdf.js)', async () => {

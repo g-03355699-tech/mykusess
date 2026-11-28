@@ -19,7 +19,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet PBDku & folder PDF, dan LIHAT Sheet senarai murid.
  */
 
-const VERSI = '2.0.0';
+const VERSI = '2.1.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet PBDku (tab Laporan, Admin, Log) — sama seperti versi Apps Script. */
 const PBD_SPREADSHEET_ID = '1rmtZbfI3AUFkb1sGznRtd7Ip6aM0Ypp9kFaAhr2ERd0';

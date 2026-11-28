@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>PBDku — SM Sains Kuala Selangor</title>
   <meta name="description" content="PBDku — laporan PBD murid SM Sains Kuala Selangor untuk ibu bapa">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#4338ca">
   <meta name="robots" content="noindex">
   <link rel="manifest" href="/pbdku/manifest.json">
   <link rel="icon" href="/pbdku/ikon/ikon.svg" type="image/svg+xml">
@@ -16,17 +16,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
+    /* Tema PBDku: indigo (#4338ca). SiDIA hijau teal, Wardenku biru. Nama pemboleh ubah --navy dikekalkan daripada kod asal. */
     :root {
-      --navy: #0f766e; --navy-gelap: #0b5c56; --latar: #edf3f2; --kad: #fff;
-      --teks: #1b1f24; --kelabu: #5f6670; --garis: #c9ced6; --jubin: #f1f6f5;
-      --merah: #d93025; --hijau: #1e7a3a; --lencana: #dfeae8; --kuning: #e8a400; --biru: #2a5ea8;
+      --navy: #4338ca; --navy-gelap: #3730a3; --latar: #ededf3; --kad: #fff;
+      --teks: #1b1f24; --kelabu: #5f6670; --garis: #c9ced6; --jubin: #f1f1f6;
+      --merah: #d93025; --hijau: #1e7a3a; --lencana: #dfdeeb; --kuning: #e8a400; --biru: #2a5ea8;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0; font-family: "Poppins", system-ui, sans-serif; color: var(--teks); background: var(--latar);
       background-image:
-        radial-gradient(circle at 15% 20%, rgba(15,118,110,.05) 0 120px, transparent 121px),
-        radial-gradient(circle at 85% 75%, rgba(15,118,110,.05) 0 160px, transparent 161px);
+        radial-gradient(circle at 15% 20%, rgba(67,56,202,.05) 0 120px, transparent 121px),
+        radial-gradient(circle at 85% 75%, rgba(67,56,202,.05) 0 160px, transparent 161px);
       min-height: 100vh;
     }
     svg.ik { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7;
@@ -56,7 +57,7 @@
     .medan input { padding-left: 42px; }
     input, select { width: 100%; padding: 11px 12px; font-size: .95rem; border: 1px solid var(--garis); border-radius: 10px;
                     font-family: inherit; color: var(--teks); background: #fff; height: 46px; min-width: 0; display: block; }
-    input:focus, select:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(15,118,110,.15); }
+    input:focus, select:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(67,56,202,.15); }
     input::placeholder { color: #9aa1ab; }
     input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--navy); margin: 0; display: inline-block; }
     .baris { display: flex; gap: 10px; } .baris > * { flex: 1; min-width: 0; }
@@ -67,7 +68,7 @@
            display: flex; align-items: center; justify-content: center; gap: 8px; }
     .btn:hover { background: var(--navy-gelap); } .btn:disabled { opacity: .55; cursor: not-allowed; }
     .btn.sekunder { background: var(--lencana); color: #3b4350; box-shadow: none; font-weight: 500; }
-    .btn.sekunder:hover { background: #d2e3e0; }
+    .btn.sekunder:hover { background: #d2d1e4; }
     .btn.garis { background: #fff; color: var(--navy); border: 1.5px dashed var(--navy); box-shadow: none; }
     .btn.wa { background: #1f9d55; } .btn.wa:hover { background: #18834a; }
     .btn.bahaya { background: #fff; color: var(--merah); border: 1.5px solid #f3b2ab; box-shadow: none; }
@@ -87,7 +88,7 @@
     .rekod { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--jubin);
              border-left: 4px solid var(--navy); border-radius: 4px 10px 10px 4px; padding: 10px 12px; margin-bottom: 8px; }
     .rekod.selesai { border-left-color: var(--hijau); } .rekod.belum { border-left-color: var(--merah); }
-    .rekod.klik { cursor: pointer; } .rekod.klik:hover { background: #e4f1ef; }
+    .rekod.klik { cursor: pointer; } .rekod.klik:hover { background: #e4e3f2; }
     .rekod .isi { min-width: 0; flex: 1; }
     .rekod .tajuk-r { font-weight: 600; font-size: .9rem; overflow-wrap: anywhere; }
     .rekod .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .76rem; color: #3b4350; margin-top: 3px; }
@@ -123,7 +124,7 @@
     .kosong { text-align: center; color: var(--kelabu); font-size: .85rem; padding: 18px 8px; }
 
     .kepala { display: flex; align-items: center; gap: 12px; }
-    .avatar { width: 54px; height: 54px; border-radius: 50%; background: #ddf2ef; color: var(--navy); display: flex;
+    .avatar { width: 54px; height: 54px; border-radius: 50%; background: #dddbf4; color: var(--navy); display: flex;
               align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; flex-shrink: 0; }
     .nama-besar { font-size: 1.02rem; font-weight: 700; line-height: 1.25; }
     .lencana { font-size: .7rem; font-weight: 500; background: var(--lencana); color: #3b4350; padding: 3px 8px; border-radius: 6px; }
@@ -142,12 +143,12 @@
     .laporan-kad .aksi-l { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
     .laporan-kad .btn { margin: 0; padding: 11px 10px; font-size: .88rem; }
     .btn.garis-p { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); box-shadow: none; }
-    .btn.garis-p:hover { background: #eff8f6; }
+    .btn.garis-p:hover { background: #efeef9; }
 
     /* Pemapar PDF */
     .pemapar { position: fixed; inset: 0; z-index: 60; background: #1b1f24; display: flex; flex-direction: column; }
     .pemapar .bar-p { display: flex; align-items: center; gap: 8px; padding: 8px 10px; padding-top: max(8px, env(safe-area-inset-top));
-                      background: #0b5c56; color: #fff; flex-shrink: 0; }
+                      background: #3730a3; color: #fff; flex-shrink: 0; }
     .pemapar .tajuk-p { flex: 1; min-width: 0; font-size: .85rem; font-weight: 600; line-height: 1.25; }
     .pemapar .tajuk-p span { display: block; font-size: .7rem; font-weight: 400; opacity: .8; }
     .pemapar .tajuk-p b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
@@ -169,7 +170,7 @@
                         padding: 6px 12px; border-radius: 999px; pointer-events: none; transition: opacity .4s; white-space: nowrap; z-index: 2; }
 
     .banner { display: flex; gap: 10px; align-items: flex-start; border-radius: 10px; padding: 10px 12px; margin-top: 12px; font-size: .82rem; line-height: 1.45; }
-    .banner.ok { background: #ebf7f5; color: #1d5550; border: 1px solid #c4e5e0; }
+    .banner.ok { background: #ebeaf8; color: #211d55; border: 1px solid #c4c2e7; }
     .banner.amaran { background: #fff6dc; color: #7a5500; border: 1px solid #f2d27a; }
     .banner.bahaya { background: #fde8e6; color: #8f1d15; border: 1px solid #f3b2ab; }
 
@@ -181,7 +182,7 @@
     .tab-modul button:not(.on) .bil { background: var(--jubin); }
 
     .zon { border: 1.5px dashed var(--garis); border-radius: 12px; padding: 22px 16px; text-align: center; background: #fafbfc; transition: .15s; cursor: pointer; }
-    .zon.seret { border-color: var(--navy); background: #ebf7f5; }
+    .zon.seret { border-color: var(--navy); background: #ebeaf8; }
     .zon .ikon-besar { width: 44px; height: 44px; color: var(--navy); margin: 0 auto 6px; display: block; }
     .zon b { display: block; font-size: .92rem; }
     .zon .btn { width: auto; display: inline-flex; margin-top: 12px; padding: 10px 18px; font-size: .88rem; }
@@ -236,10 +237,10 @@
     .modal { position: fixed; inset: 0; background: rgba(16,24,40,.5); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
     .modal .kotak { background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 400px; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
     .modal .ikon-amaran { width: 44px; height: 44px; border-radius: 50%; background: #fde8e6; color: var(--merah); display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
-    .modal .ikon-amaran.ok { background: #ddf2ef; color: var(--navy); }
+    .modal .ikon-amaran.ok { background: #dddbf4; color: var(--navy); }
     .modal h3 { margin: 0 0 6px; font-size: 1.05rem; }
     .modal p { margin: 0 0 6px; font-size: .9rem; color: #3b4350; white-space: pre-line; }
-    .putar { width: 28px; height: 28px; border: 3px solid rgba(15,118,110,.2); border-top-color: var(--navy); border-radius: 50%; margin: 0 auto 10px; animation: putar .8s linear infinite; }
+    .putar { width: 28px; height: 28px; border: 3px solid rgba(67,56,202,.2); border-top-color: var(--navy); border-radius: 50%; margin: 0 auto 10px; animation: putar .8s linear infinite; }
     .putar.kecil { width: 16px; height: 16px; border-width: 2px; margin: 0; display: inline-block; vertical-align: -3px; }
     .putar.putih { border-color: rgba(255,255,255,.35); border-top-color: #fff; }
     @keyframes putar { to { transform: rotate(360deg); } }
@@ -265,7 +266,7 @@
 
     /* Log masuk / tiada akses */
     .hero { text-align: center; padding: 26px 18px; }
-    .hero .ikon-hero { width: 64px; height: 64px; border-radius: 18px; background: #ddf2ef; color: var(--navy); display: grid; place-items: center; margin: 0 auto 12px; }
+    .hero .ikon-hero { width: 64px; height: 64px; border-radius: 18px; background: #dddbf4; color: var(--navy); display: grid; place-items: center; margin: 0 auto 12px; }
     .hero .ikon-hero svg.ik { width: 34px; height: 34px; }
     .hero h2 { margin: 0 0 6px; }
     .hero p { margin: 0 auto; max-width: 420px; font-size: .88rem; color: #3b4350; line-height: 1.5; }
@@ -279,7 +280,7 @@
       <svg class="logo" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M16 8h22l10 10v38H16z"/><path d="M38 8v10h10"/>
         <path d="M23 30h18M23 37h18M23 44h10"/>
-        <circle cx="44" cy="48" r="8" fill="#0f766e"/><path d="M40.5 48l2.5 2.5 4.5-5"/>
+        <circle cx="44" cy="48" r="8" fill="#4338ca"/><path d="M40.5 48l2.5 2.5 4.5-5"/>
       </svg>
       <div>
         <h1>PBDku <span class="versi" id="versi"></span></h1>
@@ -1206,7 +1207,7 @@ function lukisLaporan() {
     const penuh = semuaIkutK[k], turun = penuh.filter(r => statusL(r) === 'turun').length, p = Math.round(turun / penuh.length * 100);
     const belumTurun = penuh.length - turun;
     return `<details class="lipat" ${q || tapisL !== 'semua' ? 'open' : ''}><summary>
-        <div class="ikon-mod" style="width:38px;height:38px;border-radius:11px;background:#ddf2ef;color:var(--navy);display:grid;place-items:center;flex-shrink:0">${ik('kelas')}</div>
+        <div class="ikon-mod" style="width:38px;height:38px;border-radius:11px;background:#dddbf4;color:var(--navy);display:grid;place-items:center;flex-shrink:0">${ik('kelas')}</div>
         <div style="min-width:0;flex:1"><b>${esc(kls)}</b><span class="k">${esc(tajuk)} · ${penuh.length} murid</span>
           <div class="kemajuan-kelas"><div class="trek"><div class="isi ${p === 100 ? 'penuh' : ''}" style="width:${p}%"></div></div><span>${turun}/${penuh.length} sudah lihat</span></div></div>
         <span class="anak">${ik('anak')}</span></summary>

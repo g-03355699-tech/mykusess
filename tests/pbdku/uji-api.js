@@ -41,7 +41,7 @@ console.log('\n== Token & akses ==');
   uji('murid dalam tab "Users" (pemalar "users", tidak peka huruf): nampak laporan sendiri sahaja', () => {
     const d = p.panggil(tokenUji(IMAN), 'muatAwal');
     assert.strictEqual(d.peranan, 'IBUBAPA'); assert.strictEqual(d.murid.nama, 'NUR IMAN BINTI HASSAN');
-    assert.strictEqual(d.url, 'https://mykusess.web.app/pbdku/'); assert.strictEqual(d.versi, '2.0.0');
+    assert.strictEqual(d.url, 'https://mykusess.web.app/pbdku/'); assert.strictEqual(d.versi, '2.1.0');
     assert.deepStrictEqual(d.laporan.map((l) => l.id), [failLama]);
     assert.strictEqual(d.tetapan, undefined); assert.strictEqual(d.ringkasan, undefined);
     assert.deepStrictEqual([...new Set(p.stat.dibuka)].sort(), [ID_SENARAI, ID_PBDKU].sort());

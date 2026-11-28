@@ -6,8 +6,8 @@
   "start_url": "/pbdku/",
   "scope": "/pbdku/",
   "display": "standalone",
-  "background_color": "#edf3f2",
-  "theme_color": "#0f766e",
+  "background_color": "#ededf3",
+  "theme_color": "#4338ca",
   "lang": "ms",
   "icons": [
     {

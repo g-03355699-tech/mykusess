@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.9.1 — 29 Nov 2026
+- PBDku v2.1.0: **tema indigo** (`#4338CA`) menggantikan hijau teal, supaya berbeza daripada SiDIA (hijau) dan Wardenku (biru); ikon app dijana semula
+- Jubin PBDku lalai kini indigo
+
 ## 1.9.0 — 28 Nov 2026
 - **PBDku dipindahkan ke Firebase** (PBDku v2.0.0): antara muka di `mykusess.web.app/pbdku/`; rekod kekal dalam Google Sheet PBDku, PDF dalam folder Drive yang sama, senarai murid daripada tab `users` sheet guru
 - Ibu bapa log masuk dengan akaun DELIMa anak melalui pemilih akaun Google (tiada lagi masalah berbilang akaun / tetingkap Incognito); butang log keluar / tukar akaun

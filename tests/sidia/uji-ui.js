@@ -11,6 +11,7 @@ const OUT = path.join(__dirname, '..', 'out');
 fs.mkdirSync(OUT, { recursive: true });
 const GURU = 'g-11111111@moe-dl.edu.my', GURU2 = 'cikgu.aminah@kusess.edu.my';
 const MURID = 'm-2222222@moe-dl.edu.my', ADMIN = 'ibrahim.kadri@kusess.edu.my';
+const GURU_LUAR = 'g-99999999@moe-dl.edu.my';   // guru sekolah lain: tiada dalam tab UsersGuru
 
 let lulus = 0; const gagalList = [];
 async function uji(nama, fn) {
@@ -67,12 +68,28 @@ async function uji(nama, fn) {
     assert.ok(await nampak(d.page, '#vAuth'));
     assert.deepStrictEqual(s.keadaan.panggilan, []);
   });
-  await uji('guru g-…@moe-dl: hanya pilih peranan (Guru / Guru Disiplin / Warden), TIADA medan PIN', async () => {
+  await uji('guru sekolah lain (g-… tiada dalam UsersGuru): amaran bukan warga, tiada borang, tiada data dimuat', async () => {
+    await logGoogle(d.page, GURU_LUAR);
+    await d.page.waitForSelector('#amaranWarga');
+    const amaran = await d.page.textContent('#amaranWarga');
+    assert.ok(/AMARAN: Akaun g-99999999@moe-dl\.edu\.my bukan warga SM Sains Ujian/.test(amaran) && /Akses ditolak/.test(amaran));
+    assert.strictEqual(await d.page.textContent('#loginTajuk'), 'Akses ditolak');
+    assert.ok(!(await nampak(d.page, '#loginNameWrap')) && !(await nampak(d.page, '#loginPinWrap')) && !(await nampak(d.page, '#btnLogin')));
+    assert.ok(!(await nampak(d.page, '#tabs')) && !(await nampak(d.page, '#vRekod')));
+    assert.deepStrictEqual(s.keadaan.panggilan, ['getConfig']);
+    await tangkap(d.page, '02a-amaran-bukan-warga');
+    await d.page.reload();                                   // muat semula: masih amaran
+    await d.page.waitForSelector('#amaranWarga');
+    assert.deepStrictEqual(s.keadaan.panggilan, ['getConfig', 'getConfig']);
+    await d.page.click('#btnLogout');
+    await d.page.waitForSelector('#vAuth:not(.hidden)');
+  });
+  await uji('guru g-…@moe-dl dalam UsersGuru: hanya pilih peranan (Guru / Guru Disiplin / Warden), TIADA medan PIN', async () => {
     await logGoogle(d.page, GURU);
     await d.page.waitForSelector('#vLogin:not(.hidden)');
     assert.ok((await d.page.textContent('#loginAcct')).includes(GURU));
     assert.ok(/Tiada PIN diperlukan/.test(await d.page.textContent('#loginAcct')));
-    assert.strictEqual(await d.page.inputValue('#inNama'), 'Nama g-11111111');
+    assert.strictEqual(await d.page.inputValue('#inNama'), 'CIKGU SATU BIN ALI');   // nama daripada tab UsersGuru
     assert.ok(!(await nampak(d.page, '#loginPinWrap')));
     assert.deepStrictEqual(await d.page.locator('#inPeranan option').allTextContents(), ['Guru', 'Guru Disiplin', 'Warden']);
     await tangkap(d.page, '02-guru-pilih-peranan');
@@ -83,7 +100,7 @@ async function uji(nama, fn) {
     assert.ok(/800 murid/.test(await d.page.textContent('#fKelas')));
     assert.ok(/Cikgu Satu.*Warden/s.test(await d.page.textContent('#hdrWho')));
     assert.strictEqual(await d.page.textContent('#hdrSchool'), 'SM Sains Ujian');
-    assert.strictEqual(await d.page.textContent('#hdrVer'), 'v2.2.0');
+    assert.strictEqual(await d.page.textContent('#hdrVer'), 'v2.3.0');
     await tangkap(d.page, '03-rekod');
   });
   await uji('rekod 2 murid → disimpan dalam Sheet dengan emel Google pelapor', async () => {
@@ -265,7 +282,7 @@ async function uji(nama, fn) {
   await uji('Sistem: versi edisi Firebase, tiada butang kemas kini Apps Script', async () => {
     await a.page.click('#adminHome [data-sub="subSistem"]');
     const teks = await a.page.textContent('#sistemBody');
-    assert.ok(/2\.2\.0/.test(teks) && /@moe-dl\.edu\.my, @kusess\.edu\.my/.test(teks) && /UsersGuru\): 3 emel/.test(teks) && /tanpa PIN/.test(teks));
+    assert.ok(/2\.3\.0/.test(teks) && /@moe-dl\.edu\.my, @kusess\.edu\.my/.test(teks) && /UsersGuru\): 4 emel/.test(teks) && /tanpa PIN/.test(teks));
     assert.strictEqual(await a.page.locator('#btnUpdate').count(), 0);
     await tangkap(a.page, '10-admin-sistem');
   });

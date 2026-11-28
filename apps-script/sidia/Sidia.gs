@@ -12,14 +12,14 @@
  *   2. Log masuk mesti melalui Google, emel disahkan, domain dalam SIDIA_DOMAIN.
  *   3. Peranan: emel dalam tab PENGGUNA → peranan daripada tab itu (tiada PIN).
  *      Jika tab PENGGUNA kosong:
- *        - AKAUN GURU (g-…@moe-dl.edu.my, atau emel dalam tab UsersGuru sheet guru) → terus masuk TANPA PIN,
+ *        - AKAUN GURU = emel dalam tab UsersGuru (sheet guru) → terus masuk TANPA PIN,
  *          pilih peranan Guru / Guru Disiplin / Warden. Menu Admin masih memerlukan PIN Admin.
+ *        - g-…@moe-dl.edu.my yang TIADA dalam UsersGuru → DITOLAK sepenuhnya dengan amaran
+ *          "bukan warga sekolah" (moe-dl.edu.my ialah domain semua sekolah KPM). Tiada laluan PIN.
  *        - AKAUN MURID (m-…@moe-dl.edu.my) → mesti pilih Pengawas / Majlis Tertinggi dan masukkan PIN.
  *        - Akaun lain (cth @kusess.edu.my yang tiada dalam UsersGuru) → peranan + PIN, seperti dahulu.
  *   4. PIN salah berulang kali disekat 15 minit.
- *   AWAS: moe-dl.edu.my ialah domain SEMUA sekolah KPM. Selagi SIDIA_GURU_DELIMA_TANPA_PIN = true, guru
- *   sekolah lain yang mengetahui pautan ini juga boleh masuk sebagai guru. Tetapkan false untuk mengehadkan
- *   kepada emel dalam tab UsersGuru (akaun g-… lain perlu PIN Guru).
+ *   Jika sheet guru tidak dapat dibaca, akaun g-… ditolak (selamat secara lalai) dengan mesej berasingan.
  *
  * Deploy: Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone.
  * Salin URL /exec ke public/sidia/config.js (SIDIA_CFG.apiUrl) dan SIDIA_URL di bawah tidak perlu diubah.
@@ -27,7 +27,7 @@
  */
 
 /** Versi SiDIA (edisi Firebase). Samakan dengan public/sidia/config.js. */
-var SIDIA_VERSION = '2.2.0';
+var SIDIA_VERSION = '2.3.0';
 /** Google Sheet SiDIA (sama seperti versi Apps Script). */
 var SIDIA_SPREADSHEET_ID = '13MwxgUaWbBmWaxJuB9vRFFoJKllOFoPtYSEHeBfsu9s';
 /** Projek Firebase yang mengeluarkan token log masuk. */
@@ -42,8 +42,8 @@ var SIDIA_DOMAIN_DELIMA = 'moe-dl.edu.my';
 var SIDIA_GURU_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
 var SIDIA_GURU_TAB = 'UsersGuru';
 var SIDIA_GURU_TAB_GID = 92582127;   // digunakan jika tab ditukar nama
-/** true = SEMUA akaun g-…@moe-dl.edu.my masuk tanpa PIN (termasuk guru sekolah lain). false = hanya emel dalam UsersGuru. */
-var SIDIA_GURU_DELIMA_TANPA_PIN = true;
+/** Nama sekolah dalam amaran "bukan warga" jika TETAPAN › NAMA_SEKOLAH kosong. */
+var SIDIA_NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Peranan yang boleh dipilih oleh akaun guru (tanpa PIN). */
 var SIDIA_PERANAN_GURU = ['Guru', 'Guru Disiplin', 'Warden'];
 /** Admin tetap (tanpa PIN, walaupun tiada dalam tab PENGGUNA). Samakan dengan firestore.rules & public/config.js.
@@ -185,7 +185,7 @@ function adminEmel_(s, email) {
 
 /* ---------- Akaun guru: tab UsersGuru dalam sheet guru ----------
  * Semua emel yang muncul dalam tab itu (mana-mana lajur) dikira akaun guru. Nama diambil daripada lajur
- * "Nama" jika ada. Dicache 10 minit; jika sheet tidak dapat dibaca, senarai dianggap kosong (ralat dicache 2 minit). */
+ * "Nama" jika ada. Dicache 5 minit; jika sheet tidak dapat dibaca, senarai dianggap kosong (ralat dicache 2 minit). */
 function senaraiGuru_() {
   var cache = CacheService.getScriptCache(), kunci = 'sidia_guru_v1';
   var simpan = cache.get(kunci);
@@ -212,21 +212,43 @@ function senaraiGuru_() {
   } catch (err) {
     out.ralat = String(err && err.message || err);
   }
-  try { cache.put(kunci, JSON.stringify(out), out.ralat ? 120 : 600); } catch (e) {}
+  try { cache.put(kunci, JSON.stringify(out), out.ralat ? 120 : 300); } catch (e) {}
   return out;
 }
 
+/** Akaun guru DELIMa (g-…@moe-dl.edu.my)? Domain ini dikongsi semua sekolah KPM. */
+function delimaGuru_(email) {
+  var e = lower_(email);
+  return e.split('@')[1] === SIDIA_DOMAIN_DELIMA && /^g-/.test(e);
+}
+
 /**
- * Akaun guru? Pulangkan {nama} jika ya, null jika tidak. Akaun murid (m-…) tidak pernah dikira guru.
- * Akaun g-…@moe-dl.edu.my diterima terus (SIDIA_GURU_DELIMA_TANPA_PIN); yang lain mesti ada dalam UsersGuru.
+ * Akaun guru sekolah ini? Pulangkan {nama} jika emel ada dalam tab UsersGuru, null jika tidak.
+ * Akaun murid (m-…) tidak pernah dikira guru.
  */
 function akaunGuru_(sesi) {
   if (!sesi || !sesi.email || sesi.murid) return null;
-  var delimaGuru = /^g-[^@]*@/.test(sesi.email) && sesi.email.split('@')[1] === SIDIA_DOMAIN_DELIMA;
-  if (delimaGuru && SIDIA_GURU_DELIMA_TANPA_PIN) return { nama: sesi.nama, sumber: 'delima' };
   var g = senaraiGuru_();
-  if (Object.prototype.hasOwnProperty.call(g.emel, sesi.email)) return { nama: g.emel[sesi.email] || sesi.nama, sumber: 'UsersGuru' };
+  if (Object.prototype.hasOwnProperty.call(g.emel, sesi.email)) return { nama: g.emel[sesi.email] || sesi.nama };
   return null;
+}
+
+/**
+ * Akaun g-…@moe-dl.edu.my yang tiada dalam UsersGuru bukan warga sekolah ini → ditolak sepenuhnya.
+ * Pulangkan {mesej, bukanWarga} jika mesti ditolak, null jika tidak berkenaan.
+ * (Emel dalam tab PENGGUNA / senarai admin disemak lebih awal oleh pemanggil dan tidak sampai ke sini.)
+ */
+function tolakGuruLuar_(sesi, s) {
+  if (!sesi || !delimaGuru_(sesi.email)) return null;
+  var g = senaraiGuru_();
+  if (Object.prototype.hasOwnProperty.call(g.emel, sesi.email)) return null;
+  var sekolah = String((s && s.NAMA_SEKOLAH) || '').trim() || SIDIA_NAMA_SEKOLAH;
+  if (g.ralat) {
+    return { bukanWarga: false, mesej: 'Senarai guru ' + sekolah + ' tidak dapat disemak buat masa ini, jadi akaun ' + sesi.email +
+      ' tidak dapat disahkan. Cuba lagi sebentar, atau hubungi admin SiDIA.' };
+  }
+  return { bukanWarga: true, mesej: 'AMARAN: Akaun ' + sesi.email + ' bukan warga ' + sekolah + ' (tiada dalam senarai guru sekolah). ' +
+    'SiDIA hanya untuk kegunaan warga ' + sekolah + '. Akses ditolak. Jika anda guru sekolah ini, hubungi admin SiDIA untuk didaftarkan dalam senarai guru.' };
 }
 function perananGuru_(peranan) {
   var p = lower_(peranan), jumpa = '';
@@ -345,7 +367,8 @@ function pinFor_(s, group) {
  *     tambahan (TETAPAN › EMEL_ADMIN)           → Admin, tanpa PIN.
  *   - Emel dalam tab PENGGUNA                   → nama & peranan daripada tab itu, tanpa PIN.
  *   - Tab PENGGUNA berisi tetapi emel tiada     → ditolak (sama seperti SiDIA asal).
- *   - Tab PENGGUNA kosong, akaun GURU           → ctx = {nama, peranan}; Guru / Guru Disiplin / Warden, TANPA PIN.
+ *   - Tab PENGGUNA kosong, g-… bukan UsersGuru  → DITOLAK (bukan warga sekolah); tiada laluan PIN.
+ *   - Tab PENGGUNA kosong, akaun GURU (UsersGuru)→ ctx = {nama, peranan}; Guru / Guru Disiplin / Warden, TANPA PIN.
  *   - Tab PENGGUNA kosong, akaun lain (murid…)  → ctx = {nama, peranan, pin}; PIN kumpulan WAJIB betul.
  * ctx.adminPin membuka menu Admin untuk pengguna bukan admin (kecuali akaun murid). Peranan pilihan sendiri
  * (termasuk Guru Disiplin) TIDAK memberi kuasa admin.
@@ -374,6 +397,8 @@ function auth_(ctx) {
     user = { email: email, nama: SESI_.nama || email, peranan: 'Admin', group: 'admin', fromList: true, isAdmin: true };
   } else if (users.length) {
     throw new Error('AKSES_DITOLAK: Emel ' + email + ' tiada dalam senarai pengguna SiDIA (tab PENGGUNA). Hubungi admin.');
+  } else if (tolakGuruLuar_(SESI_, s)) {
+    throw new Error('AKSES_DITOLAK: ' + tolakGuruLuar_(SESI_, s).mesej);
   } else if (akaunGuru_(SESI_)) {
     var guru = akaunGuru_(SESI_);
     var pg = perananGuru_(ctx.peranan);
@@ -445,7 +470,7 @@ function getAdminInfo(ctx) {
     userListMode: readUsers_().length > 0,
     domain: SIDIA_DOMAIN,
     adminEmel: { tetap: SIDIA_ADMIN_EMEL.map(lower_), tambahan: senaraiAdminEmel_(s), had: SIDIA_HAD_ADMIN },
-    guru: { delimaTanpaPin: SIDIA_GURU_DELIMA_TANPA_PIN, peranan: SIDIA_PERANAN_GURU, senarai: senaraiGuru_().bil, ralat: senaraiGuru_().ralat }
+    guru: { peranan: SIDIA_PERANAN_GURU, senarai: senaraiGuru_().bil, ralat: senaraiGuru_().ralat, tab: SIDIA_GURU_TAB }
   };
 }
 
@@ -528,7 +553,8 @@ function getConfig() {
   var me = null;
   users.forEach(function (u) { if (u.email === email) me = u; });
   var auto = !!me || adminEmel_(s, email);        // dikenali melalui emel: tiada nama/peranan/PIN perlu diisi
-  var guru = (!auto && !users.length) ? akaunGuru_(SESI_) : null;   // akaun guru: pilih peranan sahaja, tanpa PIN
+  var luar = (!auto && !users.length) ? tolakGuruLuar_(SESI_, s) : null;   // g-… bukan warga sekolah: ditolak
+  var guru = (!auto && !users.length && !luar) ? akaunGuru_(SESI_) : null;   // akaun guru: pilih peranan sahaja, tanpa PIN
   var peranan = splitList_(s.PERANAN || 'Guru,Warden,Pengawas');
   if (guru) peranan = SIDIA_PERANAN_GURU.slice();
   else if (SESI_.murid) {
@@ -548,7 +574,8 @@ function getConfig() {
     akaunMurid: !!SESI_.murid,
     akaunGuru: !!guru,
     listedUser: me,
-    ditolak: (!auto && users.length) ? 'Emel ' + email + ' tiada dalam senarai pengguna SiDIA. Hubungi admin sekolah.' : ''
+    bukanWarga: !!(luar && luar.bukanWarga),
+    ditolak: luar ? luar.mesej : (!auto && users.length) ? 'Emel ' + email + ' tiada dalam senarai pengguna SiDIA. Hubungi admin sekolah.' : ''
   };
 }
 
@@ -1364,6 +1391,6 @@ function sidiaUji() {
   Logger.log('Semakan token Firebase: %s (400 = kunci API berfungsi)', kod);
   CacheService.getScriptCache().remove('sidia_guru_v1');
   var g = senaraiGuru_();
-  Logger.log('Tab %s (sheet guru): %s emel%s | semua g-…@%s tanpa PIN: %s', SIDIA_GURU_TAB, g.bil, g.ralat ? ' | RALAT: ' + g.ralat : '', SIDIA_DOMAIN_DELIMA, SIDIA_GURU_DELIMA_TANPA_PIN);
+  Logger.log('Tab %s (sheet guru): %s emel%s', SIDIA_GURU_TAB, g.bil, g.ralat ? ' | RALAT: ' + g.ralat + ' → SEMUA akaun g-… akan ditolak sehingga sheet guru boleh dibaca' : ' | g-…@' + SIDIA_DOMAIN_DELIMA + ' di luar senarai ini ditolak');
   if (amaran.length) Logger.log('Amaran murid: %s', amaran.join(' | '));
 }

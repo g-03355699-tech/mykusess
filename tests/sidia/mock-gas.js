@@ -174,7 +174,7 @@ function muatPelayan(opts) {
 /** Isi Google Sheet tiruan: tetapan, 800 murid rawak (boleh diulang), kesalahan, tab kosong. */
 function isiData(p, opts) {
   opts = Object.assign({ pin: { guru: '1234', murid: '5678', mt: '4321', admin: '9999' }, pengguna: [],
-    usersGuru: [['AMINAH BINTI ALI', 'Cikgu.Aminah@kusess.edu.my'], ['ZAKI BIN OMAR', 'g-55555555@moe-dl.edu.my'], ['MURID TERSILAP', 'm-7777777@moe-dl.edu.my']] }, opts || {});
+    usersGuru: [['CIKGU SATU BIN ALI', 'g-11111111@moe-dl.edu.my'], ['AMINAH BINTI ALI', 'Cikgu.Aminah@kusess.edu.my'], ['ZAKI BIN OMAR', 'g-55555555@moe-dl.edu.my'], ['MURID TERSILAP', 'm-7777777@moe-dl.edu.my']] }, opts || {});
   if (opts.usersGuru) {
     const ug = p.ssGuru.insertSheet('UsersGuru');
     ug.d = [['SENARAI GURU SM SAINS UJIAN', '', ''], ['Bil', 'Nama', 'Emel']].concat(opts.usersGuru.map((r, i) => [i + 1, r[0], r[1]]));

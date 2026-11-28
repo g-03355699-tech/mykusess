@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.8.3 — 28 Nov 2026
+- SiDIA v2.3.0: akaun `g-…@moe-dl.edu.my` yang **tiada dalam tab UsersGuru ditolak sepenuhnya** dengan amaran "bukan warga SM Sains Kuala Selangor" (tiada lagi laluan PIN untuk guru sekolah lain)
+- Akaun guru = emel dalam tab UsersGuru sahaja; jika sheet guru tidak dapat dibaca, akaun `g-…` ditolak dengan mesej berasingan
+
 ## 1.8.2 — 28 Nov 2026
 - SiDIA v2.2.0: **Admin › Akaun admin** — admin boleh menambah atau membuang emel lain sebagai admin SiDIA (tanpa PIN)
 - Disimpan dalam tab TETAPAN (`EMEL_ADMIN`); hanya akaun `@moe-dl.edu.my` / `@kusess.edu.my`, akaun murid ditolak

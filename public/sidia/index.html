@@ -436,7 +436,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   <!-- PERANAN & PIN -->
   <section id="vLogin" class="hidden">
     <div class="card">
-      <h2>Selamat datang</h2>
+      <h2 id="loginTajuk">Selamat datang</h2>
       <div class="acct" id="loginAcct"></div>
       <div id="loginMsg"></div>
       <div id="loginNameWrap">
@@ -892,9 +892,12 @@ function renderLogin(msg) {
   $('tabs').classList.add('hidden');
   $('hdrWho').innerHTML = '';
   if (!msg && c.ditolak) msg = c.ditolak;
-  $('loginMsg').innerHTML = msg ? '<div class="alert err">' + esc(msg) + '</div>' : '';
+  // g-…@moe-dl.edu.my di luar senarai guru: amaran "bukan warga sekolah", tiada borang
+  $('loginTajuk').innerHTML = c.bukanWarga ? ic('alert') + 'Akses ditolak' : 'Selamat datang';
+  $('loginMsg').innerHTML = msg ? '<div class="alert err"' + (c.bukanWarga ? ' role="alert" id="amaranWarga"' : '') + '>' + esc(msg) + '</div>' : '';
   $('loginAcct').innerHTML = ic('user', 'lg') + '<span class="em"><b>' + esc(c.email) + '</b><span>' +
-    (c.akaunMurid ? 'Akaun murid: pilih Pengawas / Majlis Tertinggi dan masukkan PIN'
+    (c.bukanWarga ? 'Bukan warga sekolah ini' : c.ditolak ? 'Akaun tidak dibenarkan'
+      : c.akaunMurid ? 'Akaun murid: pilih Pengawas / Majlis Tertinggi dan masukkan PIN'
       : c.akaunGuru ? 'Akaun guru: pilih peranan anda. Tiada PIN diperlukan.' : 'Akaun Google sekolah') + '</span></span>';
   // emel tiada dalam tab PENGGUNA: tiada borang, hanya butang tukar akaun
   var tolak = !!c.ditolak;
@@ -1927,7 +1930,7 @@ function cmpVer(a, b) {
 function renderPin() {
   $('pinGuru').value = A.pins.guru || ''; $('pinMurid').value = A.pins.murid || ''; $('pinMt').value = A.pins.mt || ''; $('pinAdmin').value = A.pins.admin || '';
   $('pinListNote').innerHTML = A.userListMode ? '<div class="alert warn">Tab PENGGUNA sedang digunakan: pengguna log masuk dengan emel, jadi PIN Guru, Murid & Majlis Tertinggi tidak digunakan. PIN Admin masih membuka menu Admin.</div>'
-    : '<div class="alert info">' + esc(guruTeks()) + ' masuk <b>tanpa PIN</b>. PIN Guru & Warden hanya untuk akaun lain. Murid (m-…@moe-dl.edu.my) mesti memasukkan PIN Murid atau PIN Majlis Tertinggi.</div>';
+    : '<div class="alert info">' + esc(guruTeks()) + ' masuk <b>tanpa PIN</b>. Akaun g-…@moe-dl.edu.my di luar senarai itu ditolak (bukan warga sekolah). PIN Guru & Warden hanya untuk akaun @kusess.edu.my yang tiada dalam senarai. Murid (m-…@moe-dl.edu.my) mesti memasukkan PIN Murid atau PIN Majlis Tertinggi.</div>';
 }
 function savePins() {
   var p = { guru: $('pinGuru').value.trim(), murid: $('pinMurid').value.trim(), mt: $('pinMt').value.trim(), admin: $('pinAdmin').value.trim() };
@@ -2009,15 +2012,12 @@ function saveTetapan() {
 /* ---- Kongsi ---- */
 function shareUrl() { return String(A.webAppUrl || (location.origin + '/sidia/')); }
 /** Siapa yang dikira akaun guru (masuk tanpa PIN), untuk teks paparan. */
-function guruTeks() {
-  var g = A.guru || {};
-  return (g.delimaTanpaPin ? 'Akaun guru g-…@moe-dl.edu.my dan emel dalam senarai guru (UsersGuru)' : 'Emel dalam senarai guru (UsersGuru)');
-}
+function guruTeks() { return 'Emel dalam senarai guru (tab ' + ((A.guru || {}).tab || 'UsersGuru') + ')'; }
 function waMsg(kumpulan, pin, tanpaPin) {
   var sek = A.tetapan.NAMA_SEKOLAH || 'sekolah kita';
   return 'Assalamualaikum & salam sejahtera. Pautan SiDIA (rekod disiplin murid) ' + sek + ' untuk ' + kumpulan + ':\n' + shareUrl() +
     (pin ? '\nPIN: ' + pin : '') + '\nBuka di telefon › log masuk dengan akaun Google sekolah (ID DELIMa @moe-dl.edu.my atau @kusess.edu.my)' +
-    (A.userListMode ? '.' : tanpaPin ? ' › pilih peranan anda (Guru, Guru Disiplin atau Warden). Tiada PIN diperlukan untuk akaun guru.' : ' › pilih peranan anda › masukkan PIN.') +
+    (A.userListMode ? '.' : tanpaPin ? ' › pilih peranan anda (Guru, Guru Disiplin atau Warden). Tiada PIN diperlukan untuk akaun guru yang ada dalam senarai guru sekolah; akaun guru sekolah lain ditolak.' : ' › pilih peranan anda › masukkan PIN.') +
     ' Tambah ke skrin utama (Add to Home Screen) supaya mudah dibuka.';
 }
 function renderKongsi() {
@@ -2055,9 +2055,8 @@ function renderSistem() {
     '<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">' +
     '<p style="margin:0 0 4px"><b>Log masuk</b></p><p class="muted" style="margin:0 0 8px">Akaun Google dibenarkan: ' + esc((A.domain || SIDIA_CFG.domain).map(function (d) { return '@' + d; }).join(', ')) + '. ' +
     (A.userListMode ? 'Tab <b>PENGGUNA</b> berisi: hanya emel dalam tab itu boleh masuk, dengan peranan daripada tab itu (tanpa PIN).'
-      : esc(guruTeks()) + ' terus masuk tanpa PIN dan memilih peranan ' + esc(((A.guru || {}).peranan || []).join(', ')) + '. Murid (m-…@moe-dl.edu.my) memilih Pengawas / Majlis Tertinggi dan memasukkan PIN. Akaun lain memilih peranan dan memasukkan PIN.') + '</p>' +
-    (A.guru && !A.userListMode ? '<p class="muted" style="margin:0 0 8px">Senarai guru (tab UsersGuru): ' + (A.guru.ralat ? '<span style="color:var(--danger)">tidak dapat dibaca — ' + esc(A.guru.ralat) + '</span>' : esc(A.guru.senarai) + ' emel') + '.</p>' : '') +
-    (A.guru && A.guru.delimaTanpaPin && !A.userListMode ? '<div class="alert warn">moe-dl.edu.my ialah domain semua sekolah: guru sekolah lain yang mengetahui pautan ini juga boleh masuk sebagai guru. Untuk mengehadkan kepada senarai guru sahaja, tetapkan <b>SIDIA_GURU_DELIMA_TANPA_PIN = false</b> dalam skrip API.</div>' : '') +
+      : esc(guruTeks()) + ' terus masuk tanpa PIN dan memilih peranan ' + esc(((A.guru || {}).peranan || []).join(', ')) + '. Akaun g-…@moe-dl.edu.my di luar senarai itu ditolak dengan amaran bukan warga sekolah. Murid (m-…@moe-dl.edu.my) memilih Pengawas / Majlis Tertinggi dan memasukkan PIN. Akaun @kusess.edu.my lain memilih peranan dan memasukkan PIN.') + '</p>' +
+    (A.guru && !A.userListMode ? '<p class="muted" style="margin:0 0 8px">Senarai guru (tab UsersGuru): ' + (A.guru.ralat ? '<span style="color:var(--danger)">tidak dapat dibaca — ' + esc(A.guru.ralat) + '. Semua akaun g-… ditolak sehingga akaun skrip API diberi akses lihat ke sheet guru.</span>' : esc(A.guru.senarai) + ' emel. Guru baharu: tambah emel dalam tab itu (berkuat kuasa dalam 5 minit)') + '.</p>' : '') +
     '<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">' +
     '<p style="margin:0 0 4px"><b>Google Sheet SiDIA</b></p><p class="muted" style="margin:0 0 8px">Senarai murid, senarai kesalahan, semua rekod dan tetapan lanjut.</p>' +
     '<a class="btn" target="_blank" rel="noopener" href="' + esc(A.sheetUrl) + '">' + ic('external') + 'Buka Google Sheet</a>' +

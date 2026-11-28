@@ -19,6 +19,7 @@ function tolak(fn, pola) {
 
 const GURU = 'g-11111111@moe-dl.edu.my', GURU2 = 'cikgu.aminah@kusess.edu.my';
 const MURID = 'm-2222222@moe-dl.edu.my', ADMIN = 'ibrahim.kadri@kusess.edu.my';
+const GURU_LUAR = 'g-99999999@moe-dl.edu.my';   // guru sekolah lain: tiada dalam UsersGuru
 const STAF = 'staf.pejabat@kusess.edu.my';   // @kusess.edu.my tetapi tiada dalam UsersGuru → mod PIN
 const ctxStaf = { nama: 'Staf Pejabat', peranan: 'Guru', pin: '1234' };
 const ctxGuru = { nama: 'Cikgu Satu', peranan: 'Guru', pin: '1234' };
@@ -68,18 +69,18 @@ console.log('\n== Token & akses ==');
   });
 
   console.log('\n== Akaun guru: tanpa PIN ==');
-  uji('getConfig: g-…@moe-dl.edu.my → tiada PIN, peranan Guru / Guru Disiplin / Warden', () => {
+  uji('getConfig: g-…@moe-dl.edu.my dalam UsersGuru → tiada PIN, peranan Guru / Guru Disiplin / Warden', () => {
     const c = p.panggil(tokenUji(GURU), 'getConfig');
     assert.strictEqual(c.needPin, false); assert.strictEqual(c.userListMode, false); assert.strictEqual(c.akaunGuru, true);
     assert.strictEqual(c.email, GURU); assert.strictEqual(c.akaunMurid, false); assert.strictEqual(c.ditolak, '');
     assert.deepStrictEqual(c.peranan, ['Guru', 'Guru Disiplin', 'Warden']);
-    assert.strictEqual(c.versi, '2.2.0');
+    assert.strictEqual(c.versi, '2.3.0');
   });
   uji('guru g-… masuk tanpa PIN dengan peranan pilihan; nama daripada borang atau akaun Google', () => {
     const d = p.panggil(tokenUji(GURU), 'getBootstrap', { nama: 'Cikgu Satu', peranan: 'warden' });
     assert.strictEqual(d.user.peranan, 'Warden'); assert.strictEqual(d.user.group, 'guru'); assert.strictEqual(d.user.isAdmin, false);
     assert.strictEqual(d.user.email, GURU); assert.strictEqual(d.students.length, 800);
-    assert.strictEqual(p.panggil(tokenUji(GURU), 'getBootstrap', { peranan: 'Guru' }).user.nama, 'Nama g-11111111');
+    assert.strictEqual(p.panggil(tokenUji(GURU), 'getBootstrap', { peranan: 'Guru' }).user.nama, 'CIKGU SATU BIN ALI');
   });
   uji('emel dalam tab UsersGuru (@kusess.edu.my, huruf besar/kecil): tanpa PIN, nama daripada sheet', () => {
     const c = p.panggil(tokenUji(GURU2), 'getConfig');
@@ -93,11 +94,30 @@ console.log('\n== Token & akses ==');
     tolak(() => p.panggil(tokenUji(GURU), 'getAdminInfo', ctx), /^ADMIN_DIPERLUKAN/);
     tolak(() => p.panggil(tokenUji(GURU), 'tukarPin', ctx, { guru: '1111', murid: '2222', mt: '3333', admin: '4444' }), /^ADMIN_DIPERLUKAN/);
     tolak(() => p.panggil(tokenUji(GURU), 'getReport', ctx, '2000-01-01', '2100-01-01'), /^ADMIN_DIPERLUKAN/);
-    assert.strictEqual(p.panggil(tokenUji(GURU), 'getAdminInfo', Object.assign({ adminPin: '9999' }, ctx)).guru.senarai, 3);
+    assert.strictEqual(p.panggil(tokenUji(GURU), 'getAdminInfo', Object.assign({ adminPin: '9999' }, ctx)).guru.senarai, 4);
   });
   uji('akaun guru tidak boleh memilih peranan lain (Admin, Pengawas, Majlis Tertinggi, rekaan)', () => {
     ['Admin', 'Pengawas', 'Majlis Tertinggi', 'Pengetua', ''].forEach((r) =>
       tolak(() => p.panggil(tokenUji(GURU), 'getBootstrap', { nama: 'Cikgu Satu', peranan: r, pin: '9999' }), /^KOD_SALAH: Sila pilih peranan/));
+  });
+  uji('g-…@moe-dl.edu.my di LUAR UsersGuru: getConfig memulangkan amaran bukan warga, tiada borang', () => {
+    const c = p.panggil(tokenUji(GURU_LUAR), 'getConfig');
+    assert.strictEqual(c.bukanWarga, true); assert.strictEqual(c.akaunGuru, false);
+    assert.ok(/^AMARAN: Akaun g-99999999@moe-dl\.edu\.my bukan warga SM Sains Ujian/.test(c.ditolak));
+    assert.ok(/Akses ditolak/.test(c.ditolak));
+  });
+  uji('guru luar ditolak sepenuhnya: tiada peranan, PIN Guru, PIN Admin atau adminPin yang membuka akses', () => {
+    const t = tokenUji(GURU_LUAR), pola = /^AKSES_DITOLAK: AMARAN: .*bukan warga/;
+    tolak(() => p.panggil(t, 'getBootstrap', { nama: 'Guru Luar', peranan: 'Guru' }), pola);
+    tolak(() => p.panggil(t, 'getBootstrap', { nama: 'Guru Luar', peranan: 'Guru', pin: '1234' }), pola);
+    tolak(() => p.panggil(t, 'getBootstrap', { nama: 'Guru Luar', peranan: 'Admin', pin: '9999' }), pola);
+    tolak(() => p.panggil(t, 'getBootstrap', { nama: 'Guru Luar', peranan: 'Pengawas', pin: '5678' }), pola);
+    tolak(() => p.panggil(t, 'getAdminInfo', { nama: 'Guru Luar', peranan: 'Guru', pin: '1234', adminPin: '9999' }), pola);
+    tolak(() => p.panggil(t, 'getRecent', ctxGuru, {}), pola);
+    tolak(() => p.panggil(t, 'getStudentReport', ctxGuru, murid[1][2]), pola);
+    tolak(() => p.panggil(t, 'saveRecords', ctxGuru, { kod: 'R01', tarikh: p.sandbox.todayStr_(), ids: [murid[1][2]] }), pola);
+    tolak(() => p.panggil(t, 'getAmalan', ctxGuru), pola);
+    assert.strictEqual(p.sheets.REKOD.d.length, 1);
   });
   uji('@kusess.edu.my yang TIADA dalam UsersGuru: masih perlu PIN', () => {
     const c = p.panggil(tokenUji(STAF), 'getConfig');
@@ -381,27 +401,46 @@ console.log('\n== Akaun admin tambahan (Admin › Akaun admin) ==');
   });
 }
 
-console.log('\n== Senarai guru: suis g-… dan sheet tidak dapat dibaca ==');
+console.log('\n== Guru luar: pengecualian yang sah & sheet guru tidak dapat dibaca ==');
 {
   const p = muatPelayan(); isiData(p);
-  p.sandbox.SIDIA_GURU_DELIMA_TANPA_PIN = false;
-  uji('suis dimatikan: g-… yang tiada dalam UsersGuru perlu PIN Guru; yang tersenarai masuk tanpa PIN', () => {
-    const c = p.panggil(tokenUji(GURU), 'getConfig');
-    assert.strictEqual(c.needPin, true); assert.strictEqual(c.akaunGuru, false);
-    tolak(() => p.panggil(tokenUji(GURU), 'getBootstrap', { nama: 'Guru Luar', peranan: 'Guru' }), /^KOD_SALAH: PIN tidak sah/);
-    assert.strictEqual(p.panggil(tokenUji(GURU), 'getBootstrap', ctxGuru).user.group, 'guru');
-    assert.strictEqual(p.panggil(tokenUji('g-55555555@moe-dl.edu.my'), 'getConfig').needPin, false);
-    assert.strictEqual(p.panggil(tokenUji('g-55555555@moe-dl.edu.my'), 'getBootstrap', { peranan: 'Warden' }).user.nama, 'ZAKI BIN OMAR');
+  uji('guru luar yang ditambah sebagai admin tambahan oleh admin: dibenarkan', () => {
+    tolak(() => p.panggil(tokenUji(GURU_LUAR), 'getBootstrap', {}), /^AKSES_DITOLAK: AMARAN/);
+    p.panggil(tokenUji(ADMIN), 'saveAdminEmel', {}, [GURU_LUAR]);
+    assert.strictEqual(p.panggil(tokenUji(GURU_LUAR), 'getConfig').ditolak, '');
+    assert.strictEqual(p.panggil(tokenUji(GURU_LUAR), 'getBootstrap', {}).user.isAdmin, true);
+    p.panggil(tokenUji(ADMIN), 'saveAdminEmel', {}, []);
+    tolak(() => p.panggil(tokenUji(GURU_LUAR), 'getBootstrap', {}), /^AKSES_DITOLAK: AMARAN/);
+  });
+  uji('guru ditambah ke tab UsersGuru → boleh masuk selepas cache senarai tamat', () => {
+    p.ssGuru.sheets.UsersGuru.d.push([9, 'GURU BAHARU', GURU_LUAR]);
+    tolak(() => p.panggil(tokenUji(GURU_LUAR), 'getBootstrap', { peranan: 'Guru' }), /^AKSES_DITOLAK: AMARAN/);   // masih dicache
+    p.cache.delete('sidia_guru_v1');
+    assert.strictEqual(p.panggil(tokenUji(GURU_LUAR), 'getConfig').bukanWarga, false);
+    assert.strictEqual(p.panggil(tokenUji(GURU_LUAR), 'getBootstrap', { peranan: 'Guru' }).user.nama, 'GURU BAHARU');
+  });
+}
+{
+  const p = muatPelayan(); isiData(p, { pengguna: [[GURU_LUAR, 'Guru Jemputan', 'Warden']] });
+  uji('guru luar yang disenaraikan dalam tab PENGGUNA: dibenarkan dengan peranan senarai', () => {
+    assert.strictEqual(p.panggil(tokenUji(GURU_LUAR), 'getConfig').ditolak, '');
+    assert.strictEqual(p.panggil(tokenUji(GURU_LUAR), 'getBootstrap', {}).user.peranan, 'Warden');
   });
 }
 {
   const p = muatPelayan(); isiData(p);
   p.ssGuru.tiadaAkses = true;
-  uji('sheet guru tidak dapat dibaca: g-… masih masuk; akaun UsersGuru jatuh ke mod PIN; ralat dilaporkan kepada admin', () => {
-    assert.strictEqual(p.panggil(tokenUji(GURU), 'getBootstrap', { peranan: 'Guru' }).user.group, 'guru');
+  uji('sheet guru tidak dapat dibaca: SEMUA g-… ditolak (selamat secara lalai) dengan mesej berasingan, bukan amaran warga', () => {
+    const c = p.panggil(tokenUji(GURU), 'getConfig');
+    assert.strictEqual(c.bukanWarga, false); assert.ok(/tidak dapat disemak/.test(c.ditolak));
+    tolak(() => p.panggil(tokenUji(GURU), 'getBootstrap', ctxGuru), /^AKSES_DITOLAK: Senarai guru .* tidak dapat disemak/);
+    tolak(() => p.panggil(tokenUji(GURU_LUAR), 'getBootstrap', ctxGuru), /^AKSES_DITOLAK: Senarai guru/);
+  });
+  uji('sheet guru tidak dapat dibaca: @kusess.edu.my jatuh ke mod PIN; murid & admin tidak terjejas; ralat dilaporkan kepada admin', () => {
     assert.strictEqual(p.panggil(tokenUji(GURU2), 'getConfig').needPin, true);
     tolak(() => p.panggil(tokenUji(GURU2), 'getBootstrap', { nama: 'Cikgu Aminah', peranan: 'Guru' }), /^KOD_SALAH: PIN tidak sah/);
     assert.strictEqual(p.panggil(tokenUji(GURU2), 'getBootstrap', ctxWarden).user.group, 'guru');
+    assert.strictEqual(p.panggil(tokenUji(MURID), 'getBootstrap', ctxPengawas).user.group, 'murid');
     assert.ok(/permission/.test(p.panggil(tokenUji(ADMIN), 'getAdminInfo', {}).guru.ralat));
   });
 }

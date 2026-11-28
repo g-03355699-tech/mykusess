@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.7.0 — 28 Nov 2026
+- Halaman **Pengenalan**, **Panduan** (Umum · Ibu Bapa · Murid · Guru + soalan lazim) dan **Privasi & Terma**
+- Pautan ketiga-tiga halaman di footer
+
 ## 1.6.2 — 28 Nov 2026
 - Kad sambutan halaman Utama boleh diedit dalam Admin → Umum: papar/sembunyi, tajuk ({salam} ikut waktu), teks (**tebal**), ikon, dengan pratonton
 

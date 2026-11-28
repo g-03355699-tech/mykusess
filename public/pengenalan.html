@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Pengenalan — MyKUSESS</title>
+<meta name="description" content="Pengenalan MyKUSESS, portal aplikasi SM Sains Kuala Selangor untuk guru, ibu bapa dan murid.">
+<meta name="theme-color" content="#C8141C">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/mykusess-192.png">
+<link rel="apple-touch-icon" href="icons/mykusess-apple-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="config.js"></script>
+</head>
+<body data-halaman="pengenalan">
+<main class="wrap">
+
+  <section class="hal-hero">
+    <h2>Selamat datang ke MyKUSESS</h2>
+    <p>Satu pintu masuk untuk semua aplikasi digital SM Sains Kuala Selangor — untuk guru, ibu bapa dan murid.</p>
+  </section>
+
+  <div class="prosa">
+    <h3>Apa itu MyKUSESS?</h3>
+    <p><b>MyKUSESS</b> ialah portal aplikasi rasmi SM Sains Kuala Selangor (KUSESS, kod sekolah BEA3083). Sebelum ini, setiap aplikasi sekolah mempunyai pautan sendiri yang perlu disimpan atau dicari semula. MyKUSESS mengumpulkan semua aplikasi tersebut dalam <b>satu halaman</b> yang mudah diakses melalui telefon bimbit atau komputer.</p>
+    <p>MyKUSESS boleh dipasang di skrin utama telefon seperti aplikasi biasa — tanpa perlu muat turun dari Play Store atau App Store.</p>
+  </div>
+
+  <div class="prosa">
+    <h3>Objektif</h3>
+    <ul>
+      <li>Memudahkan warga sekolah dan ibu bapa mencapai semua aplikasi sekolah melalui satu pautan.</li>
+      <li>Menyampaikan makluman dan informasi sekolah dengan cepat melalui tab <b>Info</b>.</li>
+      <li>Mendigitalkan urusan sekolah seperti permohonan penggantian kad MyKUSESS.</li>
+      <li>Memaparkan maklumat sekolah (enrolmen, perhubungan, media sosial) secara telus dan profesional.</li>
+    </ul>
+  </div>
+
+  <div class="prosa">
+    <h3>Siapa pengguna MyKUSESS?</h3>
+    <div class="app-senarai">
+      <div class="app-item" style="--w:#C8141C"><span class="role-icon" style="--w:#C8141C" data-ic="school|#C8141C"></span>
+        <div><b>Guru</b><span>Mencapai Guruku, Kelasku, Wardenku dan sistem sekolah lain, serta menerima makluman.</span></div></div>
+      <div class="app-item" style="--w:#1B3A9E"><span class="role-icon" style="--w:#1B3A9E" data-ic="users|#1B3A9E"></span>
+        <div><b>Ibu bapa / penjaga</b><span>Memuat turun laporan PBD, memohon outing/balik bermalam, menggantikan kad MyKUSESS anak, dan mengikuti makluman sekolah.</span></div></div>
+      <div class="app-item" style="--w:#0D9488"><span class="role-icon" style="--w:#0D9488" data-ic="backpack|#0D9488"></span>
+        <div><b>Murid</b><span>Mencapai aplikasi murid, memohon penggantian kad MyKUSESS dan membaca makluman sekolah.</span></div></div>
+    </div>
+  </div>
+
+  <div class="prosa">
+    <h3>Aplikasi dalam MyKUSESS</h3>
+    <p>Tekan mana-mana jubin di halaman Utama untuk melihat penerangan aplikasi, kemudian tekan <b>Masuk</b>.</p>
+    <div class="app-senarai" id="senaraiApp"></div>
+    <p style="margin-top:8px;font-size:.74rem;color:var(--muted)">Senarai aplikasi boleh berubah dari semasa ke semasa apabila aplikasi baharu ditambah.</p>
+  </div>
+
+  <div class="prosa">
+    <h3>Ciri utama</h3>
+    <ul>
+      <li><b>Utama</b> — jubin semua aplikasi sekolah.</li>
+      <li><b>Info</b> — papan makluman rasmi sekolah. Titik kuning pada tab Info menandakan ada makluman baharu.</li>
+      <li><b>Kongsi</b> — kongsi pautan MyKUSESS kepada ibu bapa atau guru lain melalui WhatsApp.</li>
+      <li><b>Boleh dipasang</b> — tambah ke skrin utama telefon (Android & iPhone).</li>
+      <li><b>Ringan & pantas</b> — dibuka terus dalam pelayar, tiada aplikasi besar perlu dimuat turun.</li>
+    </ul>
+  </div>
+
+  <div class="prosa">
+    <h3>Keselamatan & privasi</h3>
+    <p>MyKUSESS sendiri <b>tidak memerlukan log masuk</b> untuk pengguna biasa. Setiap aplikasi di dalamnya menguruskan log masuk dan data masing-masing (contohnya PBDku menggunakan ID DELIMa murid). Maklumat enrolmen dipaparkan dalam bentuk <b>jumlah sahaja</b> — tiada nama atau maklumat peribadi murid didedahkan.</p>
+    <p>Baca <a href="privasi.html">Dasar Privasi & Terma Penggunaan</a> untuk maklumat lanjut.</p>
+  </div>
+
+  <div class="prosa">
+    <h3>Dibangunkan oleh</h3>
+    <p>MyKUSESS dibangunkan oleh <b>Unit ICT SM Sains Kuala Selangor</b> (Penyelaras ICT: Cikgu Ibrahim bin Kadri) untuk kegunaan warga KUSESS dan ibu bapa.</p>
+    <p>Mulakan dengan <a href="panduan.html">Panduan Pengguna</a>.</p>
+  </div>
+
+</main>
+<script src="halaman.js"></script>
+<script>
+  document.getElementById('senaraiApp').innerHTML = APPS_LALAI.filter(a => a.aktif !== false).sort((a, b) => (a.susunan || 0) - (b.susunan || 0)).map(a => `
+    <div class="app-item" style="--w:${a.warna}"><span class="role-icon" style="--w:${a.warna}"><img src="${icUrl(a.ikon, a.warna)}" alt=""></span>
+      <div><b>${a.nama}</b><span>${a.ringkas || ''}</span>
+        <div class="chips">${String(a.pengguna || '').split(',').map(s => s.trim()).filter(Boolean).map(s => `<i>${s}</i>`).join('')}</div></div></div>`).join('');
+</script>
+</body>
+</html>

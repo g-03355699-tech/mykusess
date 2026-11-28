@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.2.1 — 28 Nov 2026
+- Ikon aplikasi baharu MyKUSESS (orang + anak panah bulat, warna logo) untuk header & shortcut skrin utama
+- Logo KUSESS dalam bulatan di header
+
 ## 1.2.0 — 28 Nov 2026
 - UI baharu selaras Wardenku (Poppins, header melekat, jubin saiz sama, popup)
 - Tema warna logo SMSKS (merah, kuning, biru) + logo sekolah sebagai ikon app

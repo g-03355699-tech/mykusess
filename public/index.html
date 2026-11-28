@@ -141,7 +141,7 @@ function setTab(t){
 }
 function render(){
   renderTabs();
-  ({ utama: renderUtama, info: renderInfo, admin: renderAdmin, kad: renderKad }[state.tab] || renderUtama)();
+  ({ utama: renderUtama, info: renderInfo, admin: renderAdmin, kad: renderKad, enrolmen: renderEnrolmen }[state.tab] || renderUtama)();
 }
 
 /* ======================= UTAMA ======================= */
@@ -276,7 +276,7 @@ function renderAdmin(){
   }
   if (!state.infoDimuat) { muatInfo().then(render); }
   const seg = state.adminSeg || 'jubin';
-  const SEG = [['jubin', 'Jubin', 'layout-grid'], ['info', 'Info', 'speakerphone'], ['kongsi', 'Kongsi', 'share'], ['kad', 'Permohonan Kad', 'id-badge-2']];
+  const SEG = [['jubin', 'Jubin', 'layout-grid'], ['info', 'Info', 'speakerphone'], ['kongsi', 'Kongsi', 'share'], ['kad', 'Permohonan Kad', 'id-badge-2'], ['enrolmen', 'Enrolmen', 'chart-pie']];
   $app.innerHTML = `
     <div class="form-card admin-user">
       <img src="${icUrl('user-shield', '#C8141C')}" width="28" alt="">
@@ -286,7 +286,7 @@ function renderAdmin(){
     <nav class="seg-tabs">${SEG.map(([k, l, i]) => `<button class="${seg === k ? 'active' : ''}" onclick="state.adminSeg='${k}';render()">
       ${ic(i, seg === k ? '#ffffff' : '#6F6262')} ${l}${k === 'kad' && state.kadBaru > 0 ? ` <i class="bil">${state.kadBaru}</i>` : ''}</button>`).join('')}</nav>
     <div id="adminIsi"></div>`;
-  ({ jubin: adminJubin, info: adminInfo, kongsi: adminKongsi, kad: adminKad }[seg])(document.getElementById('adminIsi'));
+  ({ jubin: adminJubin, info: adminInfo, kongsi: adminKongsi, kad: adminKad, enrolmen: adminEnrolmen }[seg])(document.getElementById('adminIsi'));
 }
 function adminJubin(el){
   const apps = sortApps(state.apps);
@@ -590,7 +590,7 @@ function adminKad(el){
 
     <div class="section-title"><h3>Tetapan</h3></div>
     <div class="form-card">
-      <div class="field"><label>URL Web App Apps Script (/exec)</label><input type="url" id="kcUrl" value="${esc(cfg.apiUrl || PORTAL.kadApiUrl || '')}" placeholder="https://script.google.com/macros/s/.../exec"></div>
+      <div class="field"><label>URL Web App Apps Script (/exec) — juga digunakan oleh Enrolmen</label><input type="url" id="kcUrl" value="${esc(cfg.apiUrl || PORTAL.kadApiUrl || '')}" placeholder="https://script.google.com/macros/s/.../exec"></div>
       <div class="field"><label>Arahan bayaran (bank, no. akaun, rujukan)</label><textarea id="kcArahan" rows="4" placeholder="Kosong = guna lalai dalam config.js">${esc(cfg.arahanBayaran || PORTAL.kadArahanBayaran || '')}</textarea></div>
       <div class="field"><label>URL gambar QR bayaran (pilihan)</label><input type="url" id="kcQr" value="${esc(cfg.qrUrl || PORTAL.kadQrUrl || '')}" placeholder="https://... atau assets/qr-bayaran.jpg"></div>
       <button class="primary" style="width:100%" onclick="simpanKadCfg()">Simpan tetapan</button>
@@ -688,6 +688,131 @@ async function tambahJubinKad(){
   await jalan(async () => { await db.collection('apps').doc(id).set(d); await muatApps(); render(); }, 'Jubin Ganti Kad ditambah.');
 }
 
+
+/* ======================= ENROLMEN (infografik) ======================= */
+const SEKSYEN_ENR = [['jantina', 'Jantina'], ['asrama', 'Asrama / Harian'], ['dlp', 'DLP'], ['bidang', 'Aliran T4–T5'],
+  ['tingkatan', 'Mengikut tingkatan'], ['kelas', 'Jadual kelas'], ['kaum', 'Kaum'], ['agama', 'Agama'], ['oku', 'Murid OKU']];
+const enrCfg = () => ({ ...ENROLMEN_LALAI, ...(state.enrCfg || {}), seksyen: { ...ENROLMEN_LALAI.seksyen, ...((state.enrCfg || {}).seksyen || {}) } });
+async function muatEnrCfg(){
+  if (state.enrCfgDimuat) return;
+  if (db) { try { const d = await db.collection('settings').doc('enrolmen').get(); state.enrCfg = d.exists ? d.data() : {}; } catch (e) { state.enrCfg = {}; } }
+  state.enrCfgDimuat = true;
+}
+async function muatEnrData(paksa){
+  try { const r = await api(paksa ? 'enrolmen_segar' : 'enrolmen', {}, !!paksa); state.enrData = r.data; state.enrRalat = ''; }
+  catch (e) { state.enrRalat = e.message; }
+}
+const pct = (n, t) => t ? Math.round(n / t * 100) : 0;
+const fmt = n => Number(n || 0).toLocaleString('ms-MY');
+const tajukKes = s => String(s || '').toLowerCase().replace(/(^|[\s/(])\S/g, c => c.toUpperCase());
+function donut(bahagian, saiz = 120, tebal = 18){
+  const r = (saiz - tebal) / 2, C = 2 * Math.PI * r, jum = bahagian.reduce((a, b) => a + b.n, 0) || 1; let off = 0;
+  return `<svg viewBox="0 0 ${saiz} ${saiz}" width="${saiz}" height="${saiz}" class="donut">
+    <circle cx="${saiz/2}" cy="${saiz/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="${tebal}"/>
+    ${bahagian.map(b => { const L = b.n / jum * C; const el = `<circle cx="${saiz/2}" cy="${saiz/2}" r="${r}" fill="none" stroke="${b.w}" stroke-width="${tebal}"
+      stroke-dasharray="${L} ${C - L}" stroke-dashoffset="${-off}" transform="rotate(-90 ${saiz/2} ${saiz/2})"/>`; off += L; return el; }).join('')}
+  </svg>`;
+}
+function renderEnrolmen(){
+  if (!state.kadCfgDimuat || !state.enrCfgDimuat) { $app.innerHTML = '<div class="empty">Memuatkan…</div>'; Promise.all([muatKadCfg(), muatEnrCfg()]).then(render); return; }
+  const cfg = enrCfg(), adm = isAdmin();
+  const atas = `<button class="back-link" onclick="setTab('utama')">‹ Kembali ke Utama</button>`;
+  if (!cfg.papar && !adm) { $app.innerHTML = atas + '<div class="empty">Paparan enrolmen ditutup buat sementara.</div>'; return; }
+  if (!kadApi()) { $app.innerHTML = atas + '<div class="empty">Data enrolmen belum disambung oleh admin.</div>'; return; }
+  if (!state.enrData && !state.enrRalat) { $app.innerHTML = atas + '<div class="empty">Memuatkan data enrolmen…</div>'; muatEnrData().then(render); return; }
+  if (!state.enrData) { $app.innerHTML = atas + `<div class="empty">Data enrolmen tidak dapat dimuatkan.<br><small>${esc(state.enrRalat)}</small></div>`; return; }
+  const d = state.enrData, S = cfg.seksyen, J = d.jumlah, WL = '#1B3A9E', WP = '#E0457B';
+  const tks = Object.keys(d.tingkatan).filter(k => +k > 0).sort();
+  const kelasSemua = [...new Set(tks.flatMap(t => Object.keys(d.tingkatan[t].kelas)))].sort();
+  const maksKelas = Math.max(1, ...tks.flatMap(t => Object.values(d.tingkatan[t].kelas).map(k => k.jumlah)));
+  const maksTk = Math.max(1, ...tks.map(t => d.tingkatan[t].jumlah));
+  const tarikh = d.dikemaskini ? new Date(d.dikemaskini).toLocaleString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const senaraiBar = (obj, warna) => { const e = Object.entries(obj).filter(([k]) => k).sort((a, b) => b[1] - a[1]); const m = Math.max(1, ...e.map(x => x[1]));
+    return e.map(([k, n]) => `<div class="hbar"><span class="hbar-l">${esc(tajukKes(k))}</span><span class="hbar-t"><i style="width:${n / m * 100}%;background:${warna}"></i></span><b>${fmt(n)}</b></div>`).join(''); };
+  const statKad = (ikon, w, n, label, sub) => `<div class="enr-stat" style="--w:${w}"><span class="enr-stat-i"><img src="${icUrl(ikon, w)}" alt=""></span>
+    <b data-n="${n}">${fmt(n)}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  $app.innerHTML = `${atas}
+    ${!cfg.papar ? '<p class="note-line">👁️ Paparan ini <b>tersembunyi daripada awam</b> — hanya admin melihat pratonton.</p>' : ''}
+    <section class="enr-hero">
+      <div class="enr-hero-teks">
+        <span class="enr-label">${esc(cfg.tajuk)}</span>
+        <b class="enr-jumlah" data-n="${J}">${fmt(J)}</b>
+        <span class="enr-sub">murid bersekolah · SM Sains Kuala Selangor</span>
+        ${S.jantina ? `<div class="enr-legend"><span><i style="background:#8FB2FF"></i>Lelaki <b>${fmt(d.jantina.L)}</b> (${pct(d.jantina.L, J)}%)</span>
+          <span><i style="background:#FF9CBF"></i>Perempuan <b>${fmt(d.jantina.P)}</b> (${pct(d.jantina.P, J)}%)</span></div>` : ''}
+      </div>
+      ${S.jantina ? `<div class="enr-donut">${donut([{ n: d.jantina.L, w: '#8FB2FF' }, { n: d.jantina.P, w: '#FF9CBF' }], 116, 18)}
+        <span>${pct(d.jantina.L, J)}<small>:</small>${pct(d.jantina.P, J)}</span></div>` : ''}
+    </section>
+    <div class="enr-stats">
+      ${S.asrama ? statKad('building-community', '#C8141C', d.asrama.ya, 'Murid asrama', pct(d.asrama.ya, J) + '% daripada jumlah') + statKad('home', '#B7791F', d.asrama.tidak, 'Murid harian', pct(d.asrama.tidak, J) + '% daripada jumlah') : ''}
+      ${S.dlp ? statKad('language', '#0D9488', d.dlp.ya, 'Murid DLP', pct(d.dlp.ya, J) + '% · Dual Language Programme') : ''}
+      ${S.bidang ? Object.entries(d.bidang).filter(([k]) => k !== 'TIADA BIDANG').map(([k, n]) => statKad('atom', '#7C3AED', n, 'Aliran ' + tajukKes(k), 'Tingkatan 4 & 5')).join('') : ''}
+      ${S.oku ? statKad('wheelchair', '#1B3A9E', d.oku, 'Murid OKU', '') : ''}
+    </div>
+    ${S.tingkatan ? `
+    <div class="section-title"><h3>Mengikut tingkatan</h3><span class="enr-kunci"><i style="background:${WL}"></i>L <i style="background:${WP}"></i>P</span></div>
+    <div class="form-card enr-tk">${tks.map(t => { const x = d.tingkatan[t]; return `
+      <div class="enr-tk-row"><span class="enr-tk-nama">T${t}</span>
+        <span class="enr-tk-bar" style="width:${x.jumlah / maksTk * 100}%"><i style="flex:${x.L};background:${WL}">${x.L}</i><i style="flex:${x.P};background:${WP}">${x.P}</i></span>
+        <b>${fmt(x.jumlah)}</b></div>`; }).join('')}</div>` : ''}
+    ${S.kelas ? `
+    <div class="section-title"><h3>Mengikut kelas</h3></div>
+    <div class="form-card enr-jadual-wrap"><table class="enr-jadual">
+      <thead><tr><th></th>${kelasSemua.map(k => `<th>${esc(tajukKes(k))}</th>`).join('')}<th>Jumlah</th></tr></thead>
+      <tbody>${tks.map(t => `<tr><th>T${t}</th>${kelasSemua.map(k => { const c = d.tingkatan[t].kelas[k]; const n = c ? c.jumlah : 0;
+        return `<td style="--a:${(n / maksKelas * 0.85 + 0.08).toFixed(2)}" title="L ${c ? c.L : 0} · P ${c ? c.P : 0}">${n || '–'}</td>`; }).join('')}<td class="jum">${fmt(d.tingkatan[t].jumlah)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><th>Jumlah</th>${kelasSemua.map(k => `<td>${fmt(tks.reduce((a, t) => a + (d.tingkatan[t].kelas[k]?.jumlah || 0), 0))}</td>`).join('')}<td class="jum">${fmt(J)}</td></tr></tfoot>
+    </table></div>` : ''}
+    ${S.kaum ? `<div class="section-title"><h3>Kaum</h3></div><div class="form-card">${senaraiBar(d.kaum, '#C8141C')}</div>` : ''}
+    ${S.agama ? `<div class="section-title"><h3>Agama</h3></div><div class="form-card">${senaraiBar(d.agama, '#0D9488')}</div>` : ''}
+    ${cfg.catatan ? `<p class="note-line" style="margin-top:12px">${linkify(cfg.catatan)}</p>` : ''}
+    <p class="enr-sumber">Sumber: APDM · dikemas kini ${esc(tarikh)}</p>`;
+  // animasi kiraan
+  $app.querySelectorAll('[data-n]').forEach(el => { const n = +el.dataset.n; if (!n) return; const t0 = performance.now();
+    const f = t => { const k = Math.min(1, (t - t0) / 900); el.textContent = fmt(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+}
+
+/* ---------- Admin: Enrolmen ---------- */
+function adminEnrolmen(el){
+  if (!state.enrCfgDimuat) { muatEnrCfg().then(render); el.innerHTML = '<div class="empty">Memuatkan…</div>'; return; }
+  const cfg = enrCfg(), ada = state.apps.some(a => a.url === '#enrolmen');
+  el.innerHTML = `
+    <div class="section-title"><h3>Paparan Enrolmen</h3><button class="chip-btn" onclick="setTab('enrolmen')">Pratonton</button></div>
+    ${!ada && state.sumberJubin === 'firestore' ? `<p class="note-line">Jubin Enrolmen belum ada di Utama. <button class="chip-btn" onclick="tambahJubinLalai('enrolmen')">Tambah jubin</button></p>` : ''}
+    <div class="form-card">
+      <label class="suis"><input type="checkbox" id="eP" ${cfg.papar ? 'checked' : ''}><span></span> <b>Papar kepada umum</b></label>
+      <p class="hint-kecil" style="margin:-4px 0 12px">Jika dimatikan, pengguna melihat "ditutup buat sementara"; admin masih boleh pratonton.</p>
+      <div class="field"><label>Tajuk</label><input type="text" id="eTajuk" value="${esc(cfg.tajuk)}"></div>
+      <div class="field"><label>Catatan di bawah infografik (pilihan)</label><textarea id="eCatatan" rows="2">${esc(cfg.catatan)}</textarea></div>
+      <label>Seksyen dipaparkan</label>
+      <div class="enr-pilih">${SEKSYEN_ENR.map(([k, l]) => `<label class="check"><input type="checkbox" class="eS" data-k="${k}" ${cfg.seksyen[k] ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+      <p class="note-line">⚠️ Kaum, Agama dan OKU dimatikan secara lalai — kiraan yang sangat kecil (cth. 1 murid) boleh mengenal pasti individu.</p>
+      <button class="primary" style="width:100%" onclick="simpanEnrCfg()">Simpan</button>
+    </div>
+    <div class="form-card">
+      <p style="font-size:.78rem;color:var(--muted);margin:0 0 10px">Data dibaca dari Google Sheet tab <b>APDM</b> (agregat sahaja, dicache 30 minit).
+        ${state.enrData ? `Jumlah semasa: <b>${fmt(state.enrData.jumlah)}</b> murid.` : ''}</p>
+      <button class="ghost" style="width:100%" id="eSegar" onclick="segarEnr()">${ic('refresh')} Muat semula data APDM sekarang</button>
+    </div>`;
+}
+async function simpanEnrCfg(){
+  const seksyen = {}; document.querySelectorAll('.eS').forEach(c => seksyen[c.dataset.k] = c.checked);
+  const d = { papar: document.getElementById('eP').checked, tajuk: document.getElementById('eTajuk').value.trim() || ENROLMEN_LALAI.tajuk,
+    catatan: document.getElementById('eCatatan').value.trim(), seksyen, updatedAt: Date.now() };
+  await jalan(async () => { await db.collection('settings').doc('enrolmen').set(d, { merge: true }); state.enrCfg = d; render(); }, 'Tetapan enrolmen disimpan.');
+}
+async function segarEnr(){
+  const b = document.getElementById('eSegar'); b.disabled = true; b.textContent = 'Memuat semula…';
+  await muatKadCfg(); await muatEnrData(true);
+  showToast(state.enrRalat ? 'Gagal: ' + state.enrRalat : 'Data enrolmen dikemas kini.'); render();
+}
+async function tambahJubinLalai(id){
+  const a = APPS_LALAI.find(x => x.id === id); if (!a) return;
+  const { id: _, ...d } = a; d.susunan = state.apps.length + 1;
+  await jalan(async () => { await db.collection('apps').doc(id).set(d); await muatApps(); render(); }, 'Jubin ditambah.');
+}
+
 /* ======================= PWA ======================= */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 let tangguh = null;
@@ -709,7 +834,7 @@ function tunjukPasang(){
 /* ======================= MULA ======================= */
 (async () => {
   const h = location.hash.slice(1);
-  if (['info', 'admin', 'kad'].includes(h)) state.tab = h;
+  if (['info', 'admin', 'kad', 'enrolmen'].includes(h)) state.tab = h;
   render();
   await muatApps();
   if (state.tab === 'utama') render();

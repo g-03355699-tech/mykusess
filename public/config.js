@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.4.2",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.5.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "28 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
   url: "https://mykusess.web.app",
@@ -61,7 +61,21 @@ const APPS_LALAI = [
     penerangan: "Mohon kad MyKUSESS baharu jika kad hilang atau rosak.\n\n1. Masukkan ID DELIMa murid — maklumat murid diisi automatik.\n2. Isi maklumat pemohon dan sebab.\n3. Bayar RM10 dan muat naik resit.\n\nKad baharu akan dimaklumkan apabila siap.",
     pengguna: "Murid, Ibu Bapa", url: "#kad", nota: "", susunan: 6, aktif: true, baru: true,
   },
+  {
+    id: "enrolmen", nama: "Enrolmen", ikon: "chart-pie", warna: "#1B3A9E",
+    ringkas: "Infografik enrolmen murid",
+    penerangan: "Statistik terkini murid SM Sains Kuala Selangor: jumlah murid, jantina, asrama, DLP, dan taburan mengikut tingkatan serta kelas.\n\nSumber data: APDM.",
+    pengguna: "Semua", url: "#enrolmen", nota: "", susunan: 7, aktif: true, baru: true,
+  },
 ];
+
+// Tetapan lalai paparan Enrolmen (boleh diubah dalam Admin → Enrolmen)
+const ENROLMEN_LALAI = {
+  papar: true,
+  tajuk: "Enrolmen Murid " + new Date().getFullYear(),
+  catatan: "",
+  seksyen: { jantina: true, asrama: true, dlp: true, bidang: true, tingkatan: true, kelas: true, kaum: false, agama: false, oku: false },
+};
 
 const KONGSI_LALAI = {
   ibubapa:

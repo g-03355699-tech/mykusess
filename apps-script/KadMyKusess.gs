@@ -52,6 +52,10 @@ function doGet() {
 
 function kadHandle_(req) {
   const a = String(req.action || "");
+  if (a.indexOf("enrolmen") === 0) {
+    if (typeof enrHandle_ !== "function") throw new Error("Fail EnrolmenMyKusess.gs belum ditambah ke projek Apps Script.");
+    return enrHandle_(req);
+  }
   if (a === "kad_cari") return { murid: kadCariAwam_(req.delima), yuran: KAD_YURAN, sebab: KAD_SEBAB };
   if (a === "kad_hantar") return kadHantar_(req.data || {}, req.fail || null);
   const admin = kadSahkanAdmin_(req.idToken);

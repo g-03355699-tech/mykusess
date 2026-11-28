@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.5.0 — 28 Nov 2026
+- Jubin & halaman **Enrolmen**: infografik jumlah murid, jantina, asrama/harian, DLP, aliran, carta tingkatan & jadual kelas (sumber tab APDM)
+- Data agregat sahaja (tiada maklumat peribadi murid), dicache 30 minit — `apps-script/EnrolmenMyKusess.gs`
+- Admin → Enrolmen: papar/sembunyi kepada umum, tajuk, catatan, pilih seksyen, muat semula data
+
 ## 1.4.2 — 28 Nov 2026
 - Butang WhatsApp di sebelah Kemas kini pada setiap permohonan kad
 - Templat WhatsApp ikut status (Baharu, Diproses, Siap Dicetak, Telah Diserahkan, Ditolak) — boleh diedit admin

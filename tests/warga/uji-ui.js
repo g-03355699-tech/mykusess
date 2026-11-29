@@ -165,11 +165,23 @@ async function uji(nama, fn) {
     assert.ok(/Jawatan\s*Guru Fizik/.test(isi) && /G001/.test(isi) && !/Password|rahsia|Users_Images|Gambar/.test(isi), isi);
     assert.strictEqual(await g.page.getAttribute('#oIsi a[href^="mailto:"]', 'href'), 'mailto:' + HAMIDAH);
     assert.strictEqual(await g.page.getAttribute('#oIsi a[href^="tel:"]', 'href'), 'tel:0123456701');
+    // butang WhatsApp guru: di bawah nama dan di sebelah nombor telefon
+    assert.deepStrictEqual(await g.page.$$eval('#oWs a.btn-ws', (x) => x.map((a) => [a.textContent, a.getAttribute('href'), a.target, a.getAttribute('aria-label')])),
+      [['WhatsApp', 'https://wa.me/60123456701', '_blank', 'Hantar WhatsApp kepada NOR HAMIDAH BINTI AHMAD (0123456701)']]);
+    assert.deepStrictEqual(await g.page.$$eval('#oIsi .butiran > div', (x) => x.filter((d) => d.querySelector('a.btn-ws')).map((d) => d.querySelector('dt').textContent + '→' + d.querySelector('a.btn-ws').getAttribute('href'))),
+      ['No Telefon→https://wa.me/60123456701']);
+    assert.ok(await g.page.$eval('#oWs', (el) => el.getBoundingClientRect().bottom <= document.getElementById('oIsi').getBoundingClientRect().top + 1));
     await g.page.waitForFunction(() => { const i = document.querySelector('#oGambar img'); return i && atob(i.src.split(',')[1]).slice(-4) === 'w480'; });
     assert.ok(!(await g.page.locator('#btnUbah, #btnPadam, #btnApdm').count()));
     await tangkap(g.page, 'warga-04-guru-butiran');
     await g.page.keyboard.press('Escape');
     assert.ok(!(await nampak(g.page, '#modalOrang')));
+    // guru tanpa nombor telefon: tiada butang WhatsApp
+    await g.page.fill('#gCari', 'saliza');
+    await g.page.click('#gSenarai .org');
+    await g.page.waitForSelector('#modalOrang:not(.tersembunyi)');
+    assert.strictEqual(await g.page.locator('#modalOrang a.btn-ws').count(), 0);
+    await g.page.keyboard.press('Escape');
     await g.page.fill('#gCari', '');
   });
   await uji('tab Murid: lalai senarai tingkatan dengan bilangan; tekan tingkatan → kelas; tekan kelas → senarai murid', async () => {
@@ -334,7 +346,8 @@ async function uji(nama, fn) {
     await g.page.waitForSelector('#btnUbah');
     const isi = await g.page.textContent('#oIsi');
     assert.ok(/Password\s*disorok\s*rahsia1/.test(isi), isi);
-    assert.ok(!(await nampak(g.page, '#oQr')) && !(await g.page.locator('#oWs a').count()), 'paparan guru tiada kod QR / butang penjaga');
+    assert.ok(!(await nampak(g.page, '#oQr')), 'paparan guru tiada kod QR');
+    assert.deepStrictEqual(await g.page.$$eval('#oWs a.btn-ws', (x) => x.map((a) => a.textContent)), ['WhatsApp']);
     assert.ok(await nampak(g.page, '#btnPadam'));
     await tangkap(g.page, 'warga-11-admin-guru');
   });
@@ -513,6 +526,11 @@ async function uji(nama, fn) {
     const tabLebar = await t.page.$eval('.tab-modul', (el) => el.scrollWidth <= el.clientWidth + 1);
     assert.ok(tabLebar, 'tab mesti muat pada skrin telefon');
     await tangkap(t.page, 'warga-16-telefon-guru');
+    await t.page.click(org('#gSenarai', '4|HAZLIZA BINTI ABD HALIM'));
+    await t.page.waitForSelector('#oWs a.btn-ws');
+    assert.ok(await t.page.$eval('#oWs a.btn-ws', (a) => a.getBoundingClientRect().height >= 40 && a.getBoundingClientRect().right <= a.closest('.kotak').getBoundingClientRect().right));
+    await tangkap(t.page, 'warga-26-telefon-guru-whatsapp');
+    await t.page.click('#modalOrang .btn.sekunder:last-child');
     await t.page.click('.tab-modul [data-tab="Murid"]');
     await t.page.waitForSelector('#mSenarai .tkt[data-t]');
     await t.page.locator('#mSenarai .tkt[data-t]', { hasText: 'T1' }).click();

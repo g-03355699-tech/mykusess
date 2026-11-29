@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.20.1 — 29 Nov 2026
+- Warga: paparan guru kini mempunyai butang **WhatsApp** — di bawah nama dan di sebelah nombor telefon guru (cth lajur `NoTelefon`). Kod negara 60 ditambah secara automatik; guru tanpa nombor telefon tiada butang
+
 ## 1.20.0 — 29 Nov 2026
 - Warga v1.2.0: admin boleh **mengemas kini gambar** guru dan murid. Dalam borang **Ubah** (dan **Tambah**), medan gambar (cth `GambarID`, `IDgambar`) kini mempunyai butang **Kamera** (ambil gambar terus) dan **Galeri** (pilih gambar sedia ada), dengan pratonton sebelum disimpan
 - Gambar dikecilkan dalam pelayar (sisi terpanjang 1000 px, JPEG ±300 KB), disimpan dalam folder Google Drive yang berkenaan (folder gambar murid atau folder gambar guru) dengan nama cara AppSheet, dan medan gambar rekod itu ditulis `<nama folder>/<nama fail>`. Gambar lama tidak dipadam

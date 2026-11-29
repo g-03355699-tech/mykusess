@@ -118,7 +118,7 @@ Mengandungi maklumat sulit dan peribadi: hanya guru dalam tab `UsersGuru` meneri
 
 | Tab | Kegunaan |
 |---|---|
-| Guru | Senarai guru daripada `UsersGuru` mengikut susunan baris Sheet, carian, tekan nama → maklumat penuh dan gambar |
+| Guru | Senarai guru daripada `UsersGuru` mengikut susunan baris Sheet, carian, tekan nama → maklumat penuh, gambar dan butang **WhatsApp** |
 | Murid | Senarai tingkatan → tekan untuk kelas → tekan kelas untuk senarai murid bergambar. Tekan murid → maklumat `Users`, gambar lebih besar dengan **kod QR IDmykusess** di sebelahnya, dan butang **WhatsApp Penjaga 1 / 2**; butang **APDM** mengembangkan butiran daripada tab `APDM`. Carian merentas tingkatan |
 | Panduan | Cara guna dan peringatan kerahsiaan |
 | Admin | Admin sahaja: lajur yang dipaparkan kepada guru, peranan lajur, folder gambar |

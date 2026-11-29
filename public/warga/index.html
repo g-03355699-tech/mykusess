@@ -801,6 +801,8 @@ function nilaiHtml(tajuk, nilai) {
 }
 /* Lajur APDM yang mendapat butang WhatsApp: NO. TEL. BIMBIT PENJAGA 1 dan NO. TEL. BIMBIT PENJAGA 2. */
 const POLA_WS = /bimbit.*penjaga/i;
+/* Paparan guru: lajur telefon guru itu sendiri (cth NoTelefon) mendapat butang WhatsApp; talian pejabat / rumah / faks tidak. */
+const wsGuru = tajuk => POLA_TEL.test(tajuk) && !/pejabat|ofis|office|rumah|faks|fax|sekolah/i.test(tajuk);
 /** Nombor untuk wa.me (kod negara tanpa +) daripada nombor telefon bimbit Malaysia; '' jika bukan nombor telefon. */
 function nomborWs(teks) {
   let d = String(teks).replace(/\D/g, '');
@@ -861,12 +863,12 @@ async function paparQr(id, teks) {
   catch (e) { if (ORANG && ORANG.id === id) el.classList.add('tersembunyi'); }
 }
 
-/** Senarai butiran: tajuk → nilai (medan kosong dan lajur gambar tidak dipaparkan). `ws`: butang WhatsApp pada lajur POLA_WS. */
+/** Senarai butiran: tajuk → nilai (medan kosong dan lajur gambar tidak dipaparkan). `ws(tajuk)`: lajur yang mendapat butang WhatsApp. */
 function htmlButiran(tajuk, n, peranan, ws) {
   const langkau = [peranan && peranan.gambar].filter(Boolean).map(kunciTeks);
   const baris = tajuk.map((t, i) => [t, n[i]]).filter(x => String(x[1]) !== '' && langkau.indexOf(kunciTeks(x[0].tajuk)) < 0);
   if (!baris.length) return '<div class="kosong">Tiada maklumat untuk dipaparkan.</div>';
-  const sel = x => { const b = ws && POLA_WS.test(x[0].tajuk) ? butangWs(x[1]) : '';
+  const sel = x => { const b = ws && ws(x[0].tajuk) ? butangWs(x[1]) : '';
     return b ? `<dd class="dgn-ws"><span>${nilaiHtml(x[0].tajuk, x[1])}</span>${b}</dd>` : `<dd>${nilaiHtml(x[0].tajuk, x[1])}</dd>`; };
   return '<dl class="butiran">' + baris.map(x => `<div><dt>${esc(x[0].tajuk)}${x[0].sorok ? '<span class="cip sorok" title="Tidak dihantar kepada guru">disorok</span>' : ''}</dt>${sel(x)}</div>`).join('') + '</dl>';
 }
@@ -900,8 +902,12 @@ function bukaGuru(id) {
   if (!r) return;
   ORANG = { jenis: 'guru', id, b: { id, tajuk: d.tajuk, n: r.n, peranan: d.peranan } };
   $('oNama').textContent = namaId(id); $('oSub').textContent = subGuru(r);
-  $('oIsi').innerHTML = htmlButiran(d.tajuk, r.n, d.peranan);
-  $('oApdm').innerHTML = ''; $('oWs').innerHTML = ''; paparQr(id, '');
+  $('oIsi').innerHTML = htmlButiran(d.tajuk, r.n, d.peranan, wsGuru);
+  // butang WhatsApp guru di bawah nama (berlabel tajuk lajur / nombor jika lebih daripada satu)
+  const tel = [];
+  d.tajuk.forEach((t, i) => { if (wsGuru(t.tajuk)) nomborDalam(r.n[i]).forEach(x => tel.push([x, t.tajuk])); });
+  $('oWs').innerHTML = tel.map(x => pautanWs(x[0], tel.length > 1 ? 'WhatsApp ' + x[0] : 'WhatsApp', namaId(id) + ' (' + x[0] + ')')).join('');
+  $('oApdm').innerHTML = ''; paparQr(id, '');
   tindakanAdmin();
   bukaModal('modalOrang');
   gambarBesar('guru', id);
@@ -1016,7 +1022,7 @@ async function bukaApdm(id) {
   }
   const a = b.apdm;
   $('apdmIsi').innerHTML = a.jumpa
-    ? `<div class="bhg-apdm"><h4>Maklumat APDM<small>${a.n.length} medan${a.berganda ? ' · ' + a.berganda + ' rekod sepadan, yang terakhir dipaparkan' : ''}</small></h4>${htmlButiran(a.tajuk, a.n, null, true)}</div>`
+    ? `<div class="bhg-apdm"><h4>Maklumat APDM<small>${a.n.length} medan${a.berganda ? ' · ' + a.berganda + ' rekod sepadan, yang terakhir dipaparkan' : ''}</small></h4>${htmlButiran(a.tajuk, a.n, null, t => POLA_WS.test(t))}</div>`
     : `<div class="bhg-apdm"><div class="kosong">${esc(a.sebab)}</div></div>`;
 }
 
@@ -1166,7 +1172,7 @@ function lukisPanduan() {
       <li>Tiada maklumat disimpan dalam telefon atau komputer anda; semuanya dibaca semula setiap kali modul dibuka.</li></ul>`) +
     bhg('kumpulan', 'Tab Guru', `
       <p>Senarai semua guru, mengikut susunan dalam rekod sekolah. Taip dalam kotak carian untuk mencari nama, jawatan atau emel.</p>
-      <p>Tekan nama guru untuk melihat maklumat penuh dan gambar. Tekan alamat emel atau nombor telefon untuk terus menghubungi.</p>`) +
+      <p>Tekan nama guru untuk melihat maklumat penuh dan gambar. Tekan butang <b>WhatsApp</b> di bawah nama untuk terus membuka perbualan WhatsApp dengan guru itu, atau tekan alamat emel atau nombor telefon untuk menghubunginya.</p>`) +
     bhg('topi', 'Tab Murid', `
       <ol><li>Senarai tingkatan dipaparkan dengan bilangan murid. Tekan satu tingkatan untuk melihat kelasnya.</li>
       <li>Tekan kelas untuk senarai murid kelas itu, dengan gambar kecil di sebelah kiri nama.</li>

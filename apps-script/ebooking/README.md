@@ -15,7 +15,7 @@ tempat muncul di tempat yang lain.
 ## Lajur tab DataBooking
 Sama seperti app AppSheet, dan dipadankan **ikut tajuk lajur** (susunan tidak penting):
 `KeyID`, `TimeStamp`, `Nama`, `Bilik`, `Tarikh`, `Masa Mula`, `Masa Tamat`, `Tingkatan`, `Kelas`, `Subjek`, `Tujuan`, `Nota`,
-`Durasi Penggunaan`.
+`Durasi Penggunaan`, `Emel`.
 - **Tab tidak dicipta dan tiada lajur ditambah** (AppSheet perlu "regenerate structure" jika lajur berubah). `Nama`,
   `Bilik`, `Tarikh`, `Masa Mula` dan `Masa Tamat` wajib ada; lajur lain ditulis hanya jika wujud.
 - Hanya lajur yang dikenali ditulis; lajur lain pada baris itu (cth lajur formula) tidak disentuh.
@@ -27,6 +27,11 @@ Sama seperti app AppSheet, dan dipadankan **ikut tajuk lajur** (susunan tidak pe
   ditulis dipisah koma mengikut susunan senarai, cth `BERLIAN , INTAN`. Senarai pilihan Kelas hanya mengandungi kelas
   asas: gabungan dalam rekod (`BERLIAN , INTAN`, `BERLIAN, INTAN`) atau dalam tetapan yang disimpan dipecahkan secara
   automatik. Tingkatan, Subjek dan Tujuan kekal satu pilihan.
+- `Emel` diisi untuk tempahan baharu: emel yang sama seperti tempahan terdahulu guru itu (600 baris terakhir, supaya
+  sepadan dengan cara AppSheet merekodnya); jika tiada, emel log masuk (tempahan sendiri) atau emel pertama guru itu
+  dalam UsersGuru (admin menempah bagi pihaknya). Kemas kini tidak mengubah lajur ini, dan emel tidak dihantar ke
+  antara muka. Pemilikan tempahan kekal ditentukan oleh lajur `Nama`.
+- `ebookingUji` melog **lajur lain** dalam tab yang tidak dikenali (dan oleh itu tidak ditulis).
 - `Tarikh` ditulis sebagai tarikh sebenar; `Masa Mula` / `Masa Tamat` sebagai teks `HH:mm:ss`; `Durasi Penggunaan`
   sebagai `H:mm:ss`.
 - Masa DIBACA daripada teks yang dipaparkan dalam Sheet (`7:30:00 AM`, `07:30`, `7:30 PG`, `2:00 PTG`), jadi zon masa
@@ -88,7 +93,7 @@ padat tanpa nota), `tempah(d)`, `kemaskini(id, d)`, `padam(id)`, `simpanTetapan(
 ## Pasang (sekali sahaja)
 Akaun yang deploy mesti boleh **EDIT** Google Sheet `167l6bqv…` (bukan sekadar lihat).
 1. `clasp create --type standalone --title "MyKUSESS e-Booking API"` (simpan `appsscript.json` folder ini dahulu),
-   `clasp push -f`, `clasp deploy -d "e-Booking API v1.0.1"`.
+   `clasp push -f`, `clasp deploy -d "e-Booking API v1.0.2"`.
 2. Dalam editor, jalankan fungsi **`ebookingUji`** → benarkan akses. Selagi langkah ini belum dibuat, URL `/exec`
    memulangkan HTTP 403 dan app memaparkan "Pelayan e-Booking belum dibenarkan". Log memaparkan lajur yang dikesan,
    sama ada akaun boleh menulis, contoh baris yang dibaca, bilik dan pilihan dalam rekod, bilangan guru dan jenis kunci

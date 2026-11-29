@@ -86,6 +86,8 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup.
   dan `pecahKelas` (klien) memecahkannya. "TANPA KELAS" tidak digabungkan dengan kelas lain dalam borang.
 - **Akses**: sama seperti e-Relief (UsersGuru; admin = `EB_ADMIN_EMEL`). Pemilikan tempahan ditentukan oleh lajur `Nama`
   (tiada lajur emel dalam DataBooking).
+- **Lajur Emel** (`emelTempahan_`): diisi dengan emel tempahan terdahulu guru itu, jika tiada emel log masuk / UsersGuru.
+  Tab sebenar mungkin ada lajur yang belum dikenali; `ebookingUji` melog "Lajur lain" — tanya pengguna sebelum meneka.
 - **Tab dikongsi dengan AppSheet**: jangan cipta tab, jangan tambah lajur, tulis hanya lajur yang dikenali
   (`tulisBaris_`), `KeyID` 8 heks dengan huruf a–d / f. Tarikh sebagai tarikh sebenar, masa sebagai teks `HH:mm:ss`.
 - **Masa dibaca daripada teks paparan** (`getDisplayValues`, `minitSel_`): AM/PM, 24 jam, PG/PTG. Jangan guna nilai Date

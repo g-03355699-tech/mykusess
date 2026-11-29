@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.17.2 — 29 Nov 2026
+- e-Booking v1.0.2: lajur **Emel** dalam DataBooking kini diisi untuk tempahan baharu — emel yang sama seperti tempahan terdahulu guru itu; jika tiada, emel log masuk (atau emel guru dalam UsersGuru apabila admin menempah bagi pihaknya)
+- `ebookingUji` melog lajur lain dalam tab yang tidak ditulis oleh e-Booking
+
 ## 1.17.1 — 29 Nov 2026
 - e-Booking v1.0.1: medan **Kelas** kini hanya memaparkan kelas asas (BERLIAN, DELIMA, INTAN, MUTIARA, NILAM, TANPA KELAS) dan **boleh dipilih lebih daripada satu**, cth BERLIAN dan INTAN untuk kelas gabungan. Butang gabungan (BERLIAN , INTAN dan sebagainya) tidak lagi dipaparkan
 - Nilai ditulis seperti AppSheet (`BERLIAN , INTAN`); gabungan dalam rekod lama atau dalam tetapan yang sudah disimpan dipecahkan secara automatik

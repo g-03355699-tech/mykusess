@@ -47,7 +47,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
     assert.strictEqual(d.peranan, 'GURU'); assert.strictEqual(d.nama, 'HAZLIZA BINTI ABD HALIM'); assert.strictEqual(d.admin, false);
     sama(d.guru, []);
-    assert.strictEqual(d.kini, '2026-11-16 10:00:00'); assert.strictEqual(d.versi, '1.0.1');
+    assert.strictEqual(d.kini, '2026-11-16 10:00:00'); assert.strictEqual(d.versi, '1.0.2');
     assert.strictEqual(d.tetapan.maksMinit, 120); assert.strictEqual(d.tetapan.hariAwal, 2); assert.strictEqual(d.tetapan.tempoh, 'minggu');
     sama([d.senaraiAwal.dari, d.senaraiAwal.hingga, d.senaraiAwal.rekod.length], ['2026-11-16', '2026-11-22', 7]);
   });
@@ -476,6 +476,37 @@ console.log('\n== Kelas: lebih daripada satu pilihan (EnumList AppSheet) ==');
     p.panggil(tokenUji(HAZLIZA), 'kemaskini', id, d);
     assert.strictEqual(tab(p).d.find((b) => b[0] === 'ee5aaaaa')[8], 'INTAN , NILAM , ZAMRUD');
     tolak(() => p.panggil(tokenUji(HAMIDAH), 'tempah', borang({ kelas: ['ZAMRUD'], mula: '14:00', tamat: '15:00' })), /Kelas "ZAMRUD" tiada dalam senarai pilihan/);
+  });
+}
+
+console.log('\n== Lajur Emel ==');
+{
+  const KEPALA_EMEL = KEPALA.concat(['Emel']);
+  const p = baharu({ kepala: KEPALA_EMEL, adminGuru: true });
+  // rekod AppSheet terdahulu: Hazliza direkod dengan ID DELIMa walaupun barisnya dalam UsersGuru hanya ada @kusess.edu.my
+  tab(p).d.forEach((b, i) => { if (i > 0) b[13] = b[2] === 'HAZLIZA BINTI ABD HALIM' ? 'G-10000002@moe-dl.edu.my' : ''; });
+  uji('tempahan sendiri tanpa rekod beremel terdahulu: lajur Emel = emel log masuk', () => {
+    p.panggil(tokenUji(HAMIDAH), 'tempah', borang());
+    sama([barisAkhir(p)[2], barisAkhir(p)[13], barisAkhir(p).length], ['NOR HAMIDAH BINTI AHMAD', HAMIDAH, 14]);
+  });
+  uji('guru yang ada rekod terdahulu: emel yang sama seperti rekod itu digunakan (sepadan dengan AppSheet), bukan emel log masuk', () => {
+    p.panggil(tokenUji(HAZLIZA), 'tempah', borang({ bilik: 'SURAU' }));
+    sama([barisAkhir(p)[2], barisAkhir(p)[13]], ['HAZLIZA BINTI ABD HALIM', 'g-10000002@moe-dl.edu.my']);
+  });
+  uji('admin menempah bagi pihak guru lain: emel guru itu (rekod terdahulu, atau UsersGuru), bukan emel admin', () => {
+    p.panggil(tokenUji(ADMIN), 'tempah', borang({ nama: 'MUHAMMAD KAMAL BIN SALMI', bilik: 'SERI BAYU' }));
+    sama([barisAkhir(p)[2], barisAkhir(p)[13]], ['MUHAMMAD KAMAL BIN SALMI', KAMAL]);
+    p.panggil(tokenUji(ADMIN), 'tempah', borang({ nama: 'HAZLIZA BINTI ABD HALIM', bilik: 'GRAHA PUSTAKA' }));
+    assert.strictEqual(barisAkhir(p)[13], 'g-10000002@moe-dl.edu.my');
+    p.panggil(tokenUji(ADMIN), 'tempah', borang({ bilik: 'BALAI BAHAGIA' }));                       // admin untuk dirinya sendiri
+    sama([barisAkhir(p)[2], barisAkhir(p)[13]], ['IBRAHIM BIN KADRI', ADMIN]);
+  });
+  uji('kemas kini tidak mengubah lajur Emel; emel guru lain tidak dihantar ke antara muka', () => {
+    const id = idIkut(p, tokenUji(HAZLIZA), 'b2c3d4e5');
+    p.panggil(tokenUji(ADMIN), 'kemaskini', id, { bilik: KOMP1, tarikh: '2026-11-16', mula: '08:30', tamat: '10:30', tingkatan: '5', kelas: 'INTAN', subjek: 'SAINS KOMPUTER', tujuan: 'KELAS FORMAL PDPC', nota: 'ubah' });
+    assert.strictEqual(tab(p).d.find((b) => b[0] === 'b2c3d4e5')[13], 'G-10000002@moe-dl.edu.my');
+    const s = JSON.stringify(p.panggil(tokenUji(HAMIDAH), 'senarai', '2026-11-16', '2026-11-22'));
+    assert.ok(!/@/.test(s), 'emel dalam senarai');
   });
 }
 

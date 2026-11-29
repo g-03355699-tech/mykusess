@@ -5,7 +5,7 @@
  * akaun Google melalui Firebase Authentication (projek "mykusess"). Skrip ini ialah API JSON nipis ke:
  *   - Rekod:  Google Sheet EB_SPREADSHEET_ID, tab "DataBooking" (lajur sama seperti app AppSheet sedia ada:
  *             KeyID, TimeStamp, Nama, Bilik, Tarikh, Masa Mula, Masa Tamat, Tingkatan, Kelas, Subjek, Tujuan, Nota,
- *             Durasi Penggunaan). Lajur dipadankan ikut TAJUK; tiada lajur ditambah dan tab tidak dicipta.
+ *             Durasi Penggunaan, Emel). Lajur dipadankan ikut TAJUK; tiada lajur ditambah dan tab tidak dicipta.
  *   - Guru:   tab UsersGuru dalam sheet yang sama.
  *
  * AKSES — setiap panggilan mesti membawa token ID Firebase yang disahkan dengan Google (accounts:lookup).
@@ -31,7 +31,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini.
  */
 
-const VERSI = '1.0.1';
+const VERSI = '1.0.2';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const EB_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
@@ -66,7 +66,8 @@ const EB_LAJUR = [
   ['subjek', 'Subjek', /^(subjek|mata pelajaran)/],
   ['tujuan', 'Tujuan', /^tujuan/],
   ['nota', 'Nota', /^nota/],
-  ['durasi', 'Durasi Penggunaan', /^durasi/]
+  ['durasi', 'Durasi Penggunaan', /^durasi/],
+  ['emel', 'Emel', /^(alamat )?e-?(mel|mail)\b/]
 ];
 /** Tanpa lajur ini tempahan tidak dapat dibaca atau ditulis. Lajur lain ditulis hanya jika wujud dalam tab. */
 const EB_LAJUR_WAJIB = ['nama', 'bilik', 'tarikh', 'mula', 'tamat'];
@@ -391,7 +392,7 @@ function tabRekod_() {
   if (!sh) sh = ss.getSheets().find(x => x.getSheetId() === EB_TAB_GID) || null;
   if (!sh) throw new Error('Tab "' + EB_TAB + '" tidak dijumpai dalam Google Sheet. Hubungi admin MyKUSESS.');
   const lebar = Math.max(1, sh.getLastColumn());
-  const kepala = sh.getRange(1, 1, 1, lebar).getValues()[0].map(x => kecil_(ruang_(x)));
+  const tajuk = sh.getRange(1, 1, 1, lebar).getValues()[0].map(ruang_), kepala = tajuk.map(kecil_);
   const peta = {};
   EB_LAJUR.forEach(l => { const i = kepala.indexOf(kecil_(l[1])); if (i >= 0) peta[l[0]] = i; });
   EB_LAJUR.forEach(l => {
@@ -402,7 +403,7 @@ function tabRekod_() {
   });
   const tiada = EB_LAJUR.filter(l => EB_LAJUR_WAJIB.indexOf(l[0]) >= 0 && peta[l[0]] === undefined).map(l => l[1]);
   if (tiada.length) throw new Error('Lajur ' + tiada.join(', ') + ' tidak dijumpai dalam tab ' + EB_TAB + '. Hubungi admin MyKUSESS.');
-  TAB_ = { sh, peta, lebar };
+  TAB_ = { sh, peta, lebar, tajuk };
   return TAB_;
 }
 
@@ -932,6 +933,25 @@ function idBaharu_(t) {
 function durasiTeks_(minit) { return Math.floor(minit / 60) + ':' + dua_(minit % 60) + ':00'; }
 
 /**
+ * Nilai lajur Emel bagi tempahan baharu guru `iGuru`:
+ *   1. emel pada tempahan terdahulu guru itu (600 baris terakhir), supaya sama dengan cara AppSheet merekodnya — guru
+ *      mungkin log masuk AppSheet dengan ID DELIMa tetapi MyKUSESS dengan @kusess.edu.my;
+ *   2. jika tiada: emel log masuk (tempahan sendiri), atau emel pertama guru itu dalam UsersGuru (admin bagi pihaknya).
+ */
+function emelTempahan_(t, g, iGuru, peta, saya) {
+  if (t.peta.emel === undefined) return '';
+  const n = bilBaris_(t), ambil = Math.min(600, n), sama = j => j !== undefined && (j === iGuru || kecil_(g.nama[j]) === kecil_(g.nama[iGuru]));
+  if (ambil) {
+    const L = bacaLajur_(t, ['nama', 'emel'], n - ambil + 2, ambil, true);
+    for (let i = ambil - 1; i >= 0; i--) {
+      const e = emelDalam_(L.emel[i])[0];
+      if (e && sama(peta[kecil_(ruang_(L.nama[i]))])) return e;
+    }
+  }
+  return saya.guru && sama(saya.guru.indeks) ? saya.emel : (g.emel[iGuru][0] || saya.emel);
+}
+
+/**
  * Buat tempahan. d = {bilik, tarikh "yyyy-MM-dd", mula "HH:mm", tamat "HH:mm", tingkatan, kelas, subjek, tujuan, nota,
  * nama (admin sahaja: menempah bagi pihak guru lain), cid (id klien: hantaran berulang tidak mencipta rekod kedua)}.
  */
@@ -965,7 +985,7 @@ function tempah(d) {
     tulisBaris_(tab, baris, {
       keyId, masa: keSel_(masa), nama: g.baris[iGuru][lajurKunci] || namaGuru, bilik: b.bilik, tarikh: keSel_(b.tarikh + ' 00:00:00'),
       mula: jamMinit_(b.mula) + ':00', tamat: jamMinit_(b.tamat) + ':00', tingkatan: b.tingkatan, kelas: b.kelas, subjek: b.subjek,
-      tujuan: b.tujuan, nota: b.nota, durasi: durasiTeks_(b.tamat - b.mula)
+      tujuan: b.tujuan, nota: b.nota, durasi: durasiTeks_(b.tamat - b.mula), emel: emelTempahan_(tab, g, iGuru, peta, saya)
     });
     SpreadsheetApp.flush();
     const hasil = { ok: true, id: (tab.peta.keyId === undefined ? masa : keyId) + '|' + baris, nama: namaGuru, bilik: b.bilik, tarikh: b.tarikh,
@@ -1064,6 +1084,8 @@ function ebookingUji() {
   Logger.log('Tab %s: %s baris | lajur dikesan: %s%s', t.sh.getName(), n,
     EB_LAJUR.filter(l => t.peta[l[0]] !== undefined).map(l => l[1] + '=' + (t.peta[l[0]] + 1)).join(', '),
     tiada.length ? ' | TIADA (tidak akan ditulis): ' + tiada.join(', ') : '');
+  const dikenali = Object.keys(t.peta).map(k => t.peta[k]), lain = t.tajuk.map((h, i) => (h && dikenali.indexOf(i) < 0 ? h + '=' + (i + 1) : '')).filter(String);
+  Logger.log('Lajur lain dalam tab yang TIDAK ditulis oleh e-Booking: %s', lain.length ? lain.join(', ') : 'tiada');
   // tempahan baharu memerlukan akses EDIT ke Sheet ini (bukan sekadar lihat)
   try { Logger.log('Akaun yang menjalankan skrip boleh menulis ke tab %s: %s', EB_TAB, t.sh.getRange(1, 1).canEdit() ? 'YA' : 'TIDAK — kongsi Sheet sebagai Editor'); }
   catch (e) { Logger.log('Kebenaran menulis tidak dapat disemak: %s', e.message); }

@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.17.5 — 29 Nov 2026
+- SiDIA: ikon app (favicon, ikon skrin utama 180 / 192 / 512) dikemas supaya sepadan dengan logo header baharu — perisai bertanda semak dengan lencana emas berbintang. `tools/jana-ikon-sidia.js` menjana semula PNG daripada `public/sidia/img/favicon.svg`
+
 ## 1.17.4 — 29 Nov 2026
 - SiDIA: logo header baharu sama gaya dengan modul lain — perisai bertanda semak dengan lencana emas berbintang
 

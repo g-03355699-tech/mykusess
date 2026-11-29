@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.24.1 — 30 Nov 2026
+- Kelasku: kad rekod bayaran kini dilipat. Butang (Resit, Resit PDF, Edit, Padam, Sahkan melalui WhatsApp) hanya muncul apabila kad ditekan dan bersaiz kecil dalam satu baris; bayaran yang baru disimpan dibuka terus
+
 ## 1.24.0 — 30 Nov 2026
 - **Kelasku 3.1.0 (Peringkat 2)**
 - **Baca resit automatik**: apabila gambar atau PDF resit dilampirkan, jumlah, tarikh, no. rujukan dan bank dibaca dan diisi ke medan yang masih kosong, dan amaun diagih kepada yuran. Guru menyemak sebelum simpan

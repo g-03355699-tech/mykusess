@@ -163,6 +163,8 @@ async function uji(nama, fn) {
     await page.click('#muIsi .bayar-kad button:has-text("Resit")');
     await page.waitForSelector('#modalLampiran:not(.tersembunyi) #lIsi img');
     await tutup(page, 'modalLampiran');
+    assert.strictEqual(await page.locator('#muIsi .bayar-kad[open]').count(), 1);     // bayaran yang baru disimpan dibuka terus
+    assert.ok(/^Sahkan · Bapa$/.test((await page.locator('#muIsi .bayar-kad a.btn-ws').first().innerText()).trim()));
     const wa = decodeURIComponent(await page.locator('#muIsi .bayar-kad a.btn-ws').first().getAttribute('href'));
     assert.ok(/telah diterima/.test(wa) && /Jumlah: RM 500\.00/.test(wa) && /Baki terkini: RM 198\.00/.test(wa), wa);
   });
@@ -320,6 +322,11 @@ async function uji(nama, fn) {
     await page.click('#ySenarai .org[data-kp="' + ADAM + '"]');
     const t = await teks(page, '#muIsi');
     assert.ok(/Penaja: ZAKAT/.test(t) && /RUJ001/.test(t) && /Yuran Koperasi/.test(t), t);
+    // kad bayaran dilipat: butang hanya muncul selepas kad ditekan
+    const kadLama = page.locator('#muIsi .bayar-kad:has-text("RUJ001")');
+    assert.strictEqual(await kadLama.locator('button:has-text("Edit")').isVisible(), false);
+    await kadLama.locator('summary').click();
+    assert.strictEqual(await kadLama.locator('a.btn-ws').first().isVisible(), true);
     await page.click('#muIsi .bayar-kad:has-text("RUJ001") button:has-text("Resit")');
     await page.waitForSelector('#modalLampiran:not(.tersembunyi) #lIsi img');
     await tutup(page, 'modalLampiran'); await tutup(page, 'modalMurid');

@@ -384,6 +384,13 @@
     .bayar-kad .atas { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
     .bayar-kad .butang { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .bayar-kad .butang .btn { flex: none; }
+    /* Kad bayaran dilipat: butang hanya muncul apabila kad ditekan, dan bersaiz kecil */
+    details.bayar-kad > summary { list-style: none; cursor: pointer; position: relative; padding-right: 24px; }
+    details.bayar-kad > summary::-webkit-details-marker { display: none; }
+    details.bayar-kad > summary::after { content: ''; position: absolute; right: 4px; top: 4px; width: 8px; height: 8px; border-right: 2px solid var(--kelabu); border-bottom: 2px solid var(--kelabu); transform: rotate(45deg); }
+    details.bayar-kad[open] > summary::after { transform: rotate(-135deg); top: 9px; }
+    details.bayar-kad .butang .btn.kecil-b, details.bayar-kad .butang a.btn-ws { min-height: 36px; padding: 5px 10px; font-size: 12.5px; margin: 0; width: auto; gap: 5px; }
+    details.bayar-kad .butang .ik { width: 16px; height: 16px; }
     .amaun-baris { display: grid; grid-template-columns: 1fr 120px; gap: 8px; align-items: center; margin-top: 6px; font-size: 13px; }
     .amaun-baris small { display: block; color: var(--kelabu); font-size: 11.5px; }
     .amaun-baris input { text-align: right; }
@@ -1007,7 +1014,8 @@ document.addEventListener('click', e => {
   if (kad && !kad.querySelector('.cip.selesai')) { kad.style.opacity = '.6'; kad.querySelector('.atas').insertAdjacentHTML('beforeend', '<span class="cip selesai">Dihantar</span>'); }
 });
 
-function bukaMurid(kp) {
+/** idBuka: bayaran yang kadnya dibuka terus (cth yang baru disimpan); kad lain dilipat dan dibuka dengan menekannya. */
+function bukaMurid(kp, idBuka) {
   const m = D.ikutKp[kp];
   if (!m) return;
   kpSemasa = kp;
@@ -1025,18 +1033,20 @@ function bukaMurid(kp) {
     <button class="btn sekunder" data-kp="${esc(m.kp)}" onclick="janaPdf(this, 'penyataPdf', this.dataset.kp)">${ik('pdf')}Penyata PDF untuk ibu bapa</button>
     <div class="tajuk-kecil">Rekod bayaran (${bayaran.length})</div>
     ${bayaran.length ? bayaran.map(g => `
-      <div class="bayar-kad" data-id="${esc(g.id)}">
-        <div class="atas"><span>${tarikhPendek(g.tarikh)}</span><span>${rm(g.jumlah)}</span></div>
-        <div class="kecil">${esc(g.item.map(x => namaYuran(x.kod) + ' ' + rm(x.amaun)).join(' · '))}</div>
-        <div class="kecil">${esc([g.kaedah, g.bank, g.rujukan && 'Ruj ' + g.rujukan, g.catatan].filter(Boolean).join(' · '))}</div>
+      <details class="bayar-kad" data-id="${esc(g.id)}"${g.id === idBuka ? ' open' : ''}>
+        <summary>
+          <div class="atas"><span>${tarikhPendek(g.tarikh)}</span><span>${rm(g.jumlah)}</span></div>
+          <div class="kecil">${esc(g.item.map(x => namaYuran(x.kod) + ' ' + rm(x.amaun)).join(' · '))}</div>
+          <div class="kecil">${esc([g.kaedah, g.bank, g.rujukan && 'Ruj ' + g.rujukan, g.catatan].filter(Boolean).join(' · '))}</div>
+        </summary>
         <div class="butang">
           ${g.resitId ? `<button class="btn kecil-b sekunder" data-fail="${esc(g.resitId)}" data-url="${esc(g.resitUrl)}" onclick="lihatLampiran(this)">${ik('mata')}Resit</button>` : ''}
           <button class="btn kecil-b sekunder" onclick="janaPdf(this, 'resitPdf', '${esc(g.id)}')">${ik('pdf')}Resit PDF</button>
           <button class="btn kecil-b sekunder" onclick="bukaBayar('${esc(g.id)}')">${ik('borang')}Edit</button>
           <button class="btn kecil-b padam" onclick="padamBayaran(this, '${esc(g.id)}')">${ik('padam')}Padam</button>
+          ${senaraiTel(m).map(t => `<a class="btn-ws" target="_blank" rel="noopener" title="Hantar pengesahan terima kepada ${esc(t.label)}" href="${esc(pautanWa(t.no, teksTerima(m, g)))}">${ik('whatsapp')}Sahkan · ${esc(t.label.split(' / ')[0])}</a>`).join('')}
         </div>
-        <div class="baris-ws">${butangWa(m, teksTerima(m, g), 'Sahkan terima')}</div>
-      </div>`).join('') : '<div class="kosong">Belum ada bayaran direkodkan.</div>'}
+      </details>`).join('') : '<div class="kosong">Belum ada bayaran direkodkan.</div>'}
     <button class="btn garis" onclick="bukaOrang('${esc(m.kp)}')">${ik('pengguna')}Butiran murid</button>`;
   bukaModal('modalMurid');
 }
@@ -1231,7 +1241,7 @@ async function simpanBayaran(btn) {
     resit: BY.resitBaru ? { b64: BY.resitBaru.b64 } : null, buangResit: BY.buangResit };
   const hasil = await tulis(btn, 'Menyimpan…', 'simpanBayaran', d);
   if (!hasil) return;
-  tutupModal('modalBayar'); bukaMurid(kpSemasa);
+  tutupModal('modalBayar'); bukaMurid(kpSemasa, hasil.idSimpan);
   mesej('Bayaran ' + rm(item.reduce((s, x) => s + x.amaun, 0)) + ' direkodkan.');
 }
 async function padamBayaran(btn, id) {

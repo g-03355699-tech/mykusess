@@ -288,6 +288,21 @@
     .banner .ik { margin-top: 1px; }
     .banner.lewat { background: var(--merah-lembut); border: 1px solid var(--merah-garis); color: var(--merah); }
     .banner.maklum { background: var(--aksen-lembut); color: var(--aksen-teks); }
+    /* tidak sepanjang hari: baris di atas Nota + pemilih waktu */
+    .separa { display: flex; align-items: center; gap: 10px; background: var(--aksen-lembut); color: var(--aksen-teks); border-radius: 12px; padding: 6px 6px 6px 12px; margin-top: 12px; font-size: 13px; line-height: 1.4; }
+    .separa span { flex: 1; min-width: 0; }
+    .separa.ada { background: var(--lencana); color: var(--teks); font-weight: 500; }
+    .separa .btn { width: auto; min-width: 68px; min-height: 44px; margin: 0; padding: 8px 14px; font-size: 14px; flex-shrink: 0; }
+    .grid-waktu { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+    .grid-waktu button { border: 1.5px solid var(--garis); background: #fff; border-radius: 12px; min-height: 58px; padding: 5px 2px; cursor: pointer; color: var(--teks); line-height: 1.2; touch-action: manipulation; }
+    .grid-waktu button b { display: block; font-size: 18px; font-weight: 600; }
+    .grid-waktu button small { display: block; font-size: 10.5px; color: var(--kelabu); white-space: nowrap; }
+    .grid-waktu button:hover { background: var(--jubin); }
+    .grid-waktu button.dalam { background: var(--lencana); border-color: #94a3b8; }
+    .grid-waktu button.hujung { background: var(--utama); border-color: var(--utama); color: #fff; }
+    .grid-waktu button.hujung small { color: #dbe2ea; }
+    .w-ringkas { background: var(--jubin); border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 13.5px; line-height: 1.45; min-height: 44px; }
+    .w-ringkas b { font-weight: 600; }
 
     /* tetapan */
     .baris-medan { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid #edf0f3; }
@@ -497,6 +512,18 @@
     </div>
   </div>
 
+  <!-- Modal pemilih waktu: guru tiada pada waktu ke X hingga Y -->
+  <div class="modal tersembunyi" id="modalWaktu" onclick="if (event.target === this) tutupModal('modalWaktu')">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="wTajuk">
+      <h3 id="wTajuk">Guru tiada pada waktu ke…</h3>
+      <div class="kecil" style="margin-top:2px">Tekan waktu <b>mula</b>, kemudian waktu <b>akhir</b>. Untuk satu waktu sahaja, tekan sekali.</div>
+      <div class="grid-waktu" id="wGrid"></div>
+      <div class="w-ringkas" id="wRingkas" aria-live="polite"></div>
+      <div class="baris"><button class="btn sekunder" type="button" onclick="tutupModal('modalWaktu')">Batal</button><button class="btn" type="button" id="wOk" onclick="masukWaktu()">Masukkan ke nota</button></div>
+      <button class="btn garis tersembunyi" type="button" id="wBuang" onclick="buangWaktu()">Buang waktu daripada nota</button>
+    </div>
+  </div>
+
   <!-- Modal PDF sedia (telefon): muat turun, kongsi atau buka -->
   <div class="modal tersembunyi" id="modalPdf" onclick="if (event.target === this) tutupModal('modalPdf')">
     <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="pdfTajuk">
@@ -586,7 +613,7 @@ function mesej(teks, jenis) {
 }
 function tutupModal(id) { $(id).classList.add('tersembunyi'); document.body.style.overflow = ''; }
 function bukaModal(id) { $(id).classList.remove('tersembunyi'); document.body.style.overflow = 'hidden'; }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') ['modalRekod', 'modalPdf'].forEach(id => { if (!$(id).classList.contains('tersembunyi')) tutupModal(id); }); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') ['modalRekod', 'modalPdf', 'modalWaktu'].forEach(id => { if (!$(id).classList.contains('tersembunyi')) tutupModal(id); }); });
 function sahkan({ tajuk, isi, ok = 'Teruskan', bahaya = false }) {
   return new Promise(selesai => {
     $('sahTajuk').textContent = tajuk; $('sahIsi').innerHTML = isi || '';
@@ -671,7 +698,7 @@ function mulaAuth() {
     if (FB.sedia && uid === FB.uid) return;
     FB.sedia = true; FB.uid = uid;
     D = null; kosongkanCache(); R.tahun = 0; A.tahun = 0; B = borangKosong(); B_DRAF = null;
-    ['modalRekod', 'modalSah', 'modalPdf'].forEach(tutupModal);
+    ['modalRekod', 'modalSah', 'modalPdf', 'modalWaktu'].forEach(tutupModal);
     mula();
   });
 }
@@ -902,13 +929,15 @@ function lukisBorang() {
   const dok = guna('dokumen') ? lbl('dokumen') + `<div id="kotakDokumen"></div><input type="file" id="fDokumen" accept="application/pdf,.pdf" class="tersembunyi">` : '';
   const imej = guna('imej') ? lbl('imej') + `<div id="kotakImej"></div><input type="file" id="fImej" accept="image/*" class="tersembunyi">` : '';
   h += dok && imej ? sel('', dok) + sel('', imej) : dok || imej ? sel('penuh', dok || imej) : '';
-  if (guna('nota')) h += sel('penuh', lbl('nota', 'fNota') + `<textarea id="fNota" maxlength="500" rows="2">${esc(B.nota)}</textarea>`);
+  if (guna('nota')) h += sel('penuh', `<div class="separa" id="separa"><span id="separaTeks"></span><button type="button" class="btn" id="btnSepara">Ya</button></div>` +
+    lbl('nota', 'fNota') + `<textarea id="fNota" maxlength="500" rows="2">${esc(B.nota)}</textarea>`);
   h += '</div>';
   if (E) h += `<div class="banner maklum">${ik('kunci')}<div>Nama dan tarikh tidak boleh diubah di sini. Lampiran baharu menggantikan lampiran sedia ada.</div></div>`;
   $('medanBorang').innerHTML = h;
 
   const ikat = (id, k, lepas) => { const el = $(id); if (el) el.addEventListener(el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input', () => { B[k] = el.value; if (lepas) lepas(); }); };
-  ikat('fSebab', 'sebab'); ikat('fPenganjur', 'penganjur'); ikat('fTempat', 'tempat'); ikat('fJenis', 'jenisDokumen'); ikat('fNota', 'nota');
+  ikat('fSebab', 'sebab'); ikat('fPenganjur', 'penganjur'); ikat('fTempat', 'tempat'); ikat('fJenis', 'jenisDokumen'); ikat('fNota', 'nota', kemasSepara);
+  if ($('btnSepara')) { $('btnSepara').onclick = bukaWaktu; kemasSepara(); }
   ikat('fNama', 'nama', () => {
     $('fNamaTeks').textContent = B.nama || 'Pilih nama guru di bawah';
     $('fEmelTeks').textContent = D.dalamSenarai && B.nama === D.nama ? D.emel : 'Diisi oleh ' + D.emel;
@@ -931,6 +960,67 @@ function lukisBorang() {
   if ($('fDokumen')) $('fDokumen').onchange = e => pilihDokumen(e.target);
   if ($('fImej')) $('fImej').onchange = e => pilihImej(e.target);
   lukisFail(); kemasLewat();
+}
+
+/* ---------- Tidak sepanjang hari: guru tiada pada waktu ke X hingga Y (ayat dimasukkan ke dalam Nota) ---------- */
+const WAKTU = (ERELIEF_CFG.waktu && ERELIEF_CFG.waktu.length) ? ERELIEF_CFG.waktu : Array.from({ length: 16 }, () => ['', '']);
+const POLA_WAKTU = /Guru tiada pada waktu ke (\d{1,2})(?: hingga (\d{1,2}))?(?: \([^)]*\))?\.?\s*/;
+const masaWaktu = (x, y) => (WAKTU[x - 1][0] && WAKTU[y - 1][1] ? WAKTU[x - 1][0] + '–' + WAKTU[y - 1][1] : '');
+const ayatWaktu = (x, y) => 'Guru tiada pada waktu ke ' + x + (y !== x ? ' hingga ' + y : '') + (masaWaktu(x, y) ? ' (' + masaWaktu(x, y) + ')' : '') + '.';
+/** Waktu yang sudah ada dalam Nota: [x, y] atau null. */
+function waktuDalamNota() {
+  const m = POLA_WAKTU.exec(B.nota || '');
+  if (!m) return null;
+  const x = +m[1], y = +(m[2] || m[1]);
+  return x >= 1 && y <= WAKTU.length && x <= y ? [x, y] : null;
+}
+/** Baris di atas Nota: teks arahan + butang Ya; selepas dipilih, waktu dipaparkan dan butang menjadi "Tukar". */
+function kemasSepara() {
+  if (!$('separa')) return;
+  const w = waktuDalamNota();
+  $('separa').classList.toggle('ada', !!w);
+  $('separaTeks').textContent = w ? 'Tidak sepanjang hari: waktu ke ' + w[0] + (w[1] !== w[0] ? ' hingga ' + w[1] : '') + (masaWaktu(w[0], w[1]) ? ' (' + masaWaktu(w[0], w[1]) + ')' : '')
+    : 'Jika keberadaan guru tidak sepanjang hari tekan Ya';
+  $('btnSepara').textContent = w ? 'Tukar' : 'Ya';
+  $('btnSepara').className = 'btn' + (w ? ' garis' : '');
+}
+let W = { x: 0, y: 0, langkah: 0 };      // langkah: 0 = belum pilih, 1 = waktu mula dipilih, 2 = julat lengkap
+function bukaWaktu() {
+  const w = waktuDalamNota();
+  W = w ? { x: w[0], y: w[1], langkah: 2 } : { x: 0, y: 0, langkah: 0 };
+  $('wBuang').classList.toggle('tersembunyi', !w);
+  lukisWaktu();
+  bukaModal('modalWaktu');
+}
+/** Tekan pertama = waktu mula; tekan kedua = waktu akhir (mana-mana arah); tekan seterusnya = mula semula. */
+function pilihWaktu(n) {
+  W = W.langkah === 1 ? { x: Math.min(W.x, n), y: Math.max(W.x, n), langkah: 2 } : { x: n, y: n, langkah: 1 };
+  lukisWaktu();
+}
+function lukisWaktu() {
+  $('wGrid').innerHTML = WAKTU.map((w, i) => { const n = i + 1, dalam = W.x && n >= W.x && n <= W.y, hujung = dalam && (n === W.x || n === W.y);
+    return `<button type="button" data-waktu="${n}" class="${hujung ? 'hujung' : dalam ? 'dalam' : ''}" aria-pressed="${!!dalam}" aria-label="Waktu ke ${n}${w[0] ? ', ' + w[0] + ' hingga ' + w[1] : ''}"><b>${n}</b><small>${esc(w[0])}${w[0] ? '–' : ''}${esc(w[1])}</small></button>`; }).join('');
+  $('wGrid').querySelectorAll('button').forEach(b => { b.onclick = () => pilihWaktu(+b.dataset.waktu); });
+  const masa = W.x ? masaWaktu(W.x, W.y) : '';
+  $('wRingkas').innerHTML = !W.x ? 'Belum ada waktu dipilih.'
+    : `Guru tiada pada waktu ke <b>${W.x}</b>${W.y !== W.x ? ` hingga <b>${W.y}</b>` : ''}${masa ? ' · ' + esc(masa) : ''}` +
+      (W.langkah === 1 ? '<br><span class="kecil">Tekan waktu akhir, atau terus tekan “Masukkan ke nota” untuk satu waktu sahaja.</span>' : ` · ${W.y - W.x + 1} waktu`);
+  $('wOk').disabled = !W.x;
+}
+/** Ayat waktu diletakkan di hadapan Nota; ayat waktu yang lama (jika ada) diganti, dan nota yang ditaip sendiri dikekalkan. */
+function masukWaktu() {
+  if (!W.x) return;
+  const lain = (B.nota || '').replace(POLA_WAKTU, '').trim();
+  B.nota = (ayatWaktu(W.x, W.y) + (lain ? ' ' + lain : '')).slice(0, 500);
+  $('fNota').value = B.nota;
+  kemasSepara();
+  tutupModal('modalWaktu');
+}
+function buangWaktu() {
+  B.nota = (B.nota || '').replace(POLA_WAKTU, '').trim();
+  $('fNota').value = B.nota;
+  kemasSepara();
+  tutupModal('modalWaktu');
 }
 
 /* ---------- Kemas kini rekod sedia ada (guna borang yang sama; nama & tarikh dikunci) ---------- */
@@ -1764,6 +1854,7 @@ function lukisPanduan() {
       <li>Pilih “${L('sebab')}”, kemudian “${L('mula')}” dan “${L('hingga')}”. Bil Hari dikira sendiri.</li>
       ${M.penganjur.papar || M.tempat.papar ? `<li>Isi ${[M.penganjur.papar ? '“' + L('penganjur') + '”' : '', M.tempat.papar ? '“' + L('tempat') + '”' : ''].filter(Boolean).join(' dan ')} jika berkaitan (kursus, mesyuarat, tugas luar).</li>` : ''}
       ${M.relief.papar ? `<li>Jawab “${L('relief')}”.</li>` : ''}
+      ${M.nota.papar ? `<li>Jika anda tiada untuk beberapa waktu sahaja (tidak sepanjang hari), tekan <b>Ya</b> di atas “${L('nota')}”, kemudian tekan waktu mula dan waktu akhir. Ayat “Guru tiada pada waktu ke … hingga …” dimasukkan ke dalam nota; anda masih boleh menaip nota sendiri.</li>` : ''}
       ${M.dokumen.papar || M.imej.papar ? `<li>Lampirkan eviden jika ada: ${[M.dokumen.papar ? 'fail PDF (maksimum 5 MB) pada “' + L('dokumen') + '”' : '', M.imej.papar ? 'gambar pada “' + L('imej') + '”' : ''].filter(Boolean).join(', atau ')}.</li>` : ''}
       <li>Tekan <b>Hantar borang</b> dan sahkan. Rekod terus muncul dalam tab Senarai.</li></ol>
       <p>Medan bertanda <b style="color:var(--aksen)">*</b> wajib diisi.</p>`) +

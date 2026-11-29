@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.14.0 — 29 Nov 2026
+- e-Relief v1.4.0: **tidak sepanjang hari** — di atas medan Nota, teks “Jika keberadaan guru tidak sepanjang hari tekan Ya” dengan butang Ya. Pemilih waktu memaparkan 16 waktu dengan masa sebenar; tekan waktu mula kemudian waktu akhir
+- Ayat “Guru tiada pada waktu ke X hingga Y (masa)” dimasukkan secara automatik ke dalam Nota; nota yang ditaip sendiri dikekalkan, dan waktu boleh ditukar atau dibuang
+- Jadual waktu disimpan dalam `public/erelief/config.js` (`waktu`)
+
 ## 1.13.1 — 29 Nov 2026
 - e-Relief v1.3.1: **pembetulan** — guru yang log masuk dengan emel `@kusess.edu.my` tidak dikenali kerana hanya satu emel bagi setiap baris UsersGuru dibaca. Kini semua emel pada baris guru (mana-mana lajur, termasuk beberapa emel dalam satu sel) merujuk guru yang sama, jadi nama UsersGuru digunakan untuk borang, Rekod Saya, lampiran dan kemas kini tanpa mengira akaun yang digunakan
 - Emel yang muncul pada baris guru yang berlainan (cth emel pejabat) tidak dikira akaun peribadi

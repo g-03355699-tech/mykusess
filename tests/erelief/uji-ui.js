@@ -246,6 +246,46 @@ async function uji(nama, fn) {
     await g.page.fill('#fHingga', '2026-06-19'); await g.page.dispatchEvent('#fHingga', 'change');
     assert.strictEqual(await g.page.textContent('#fHari'), '3');
   });
+  await uji('tidak sepanjang hari: Ya → tekan waktu mula & akhir → ayat masuk ke Nota; nota manual dikekalkan; Tukar & Buang', async () => {
+    assert.strictEqual(await g.page.textContent('#separaTeks'), 'Jika keberadaan guru tidak sepanjang hari tekan Ya');
+    assert.strictEqual(await g.page.textContent('#btnSepara'), 'Ya');
+    assert.ok(await g.page.evaluate(() => document.getElementById('separa').compareDocumentPosition(document.getElementById('fNota')) & Node.DOCUMENT_POSITION_FOLLOWING));   // di atas Nota
+    await g.page.click('#btnSepara');
+    await g.page.waitForSelector('#modalWaktu:not(.tersembunyi)');
+    assert.strictEqual(await g.page.locator('#wGrid button').count(), 16);
+    assert.deepStrictEqual([0, 11, 15].map((i) => i), [0, 11, 15]);
+    assert.strictEqual(await g.page.locator('#wGrid button').nth(0).textContent(), '107:30–08:00');
+    assert.strictEqual(await g.page.locator('#wGrid button').nth(11).textContent(), '1213:00–14:00');
+    assert.strictEqual(await g.page.locator('#wGrid button').nth(15).textContent(), '1615:30–16:00');
+    assert.ok(await g.page.locator('#wOk').isDisabled()); assert.ok(!(await nampak(g.page, '#wBuang')));
+    await g.page.click('#wGrid [data-waktu="3"]');
+    assert.ok(/waktu ke 3 · 08:30–09:00/.test(await g.page.textContent('#wRingkas'))); assert.ok(!(await g.page.locator('#wOk').isDisabled()));
+    await g.page.click('#wGrid [data-waktu="6"]');
+    assert.strictEqual(await g.page.locator('#wGrid button.hujung').count(), 2); assert.strictEqual(await g.page.locator('#wGrid button.dalam').count(), 2);
+    assert.ok(/waktu ke 3 hingga 6 · 08:30–10:30 · 4 waktu/.test(await g.page.textContent('#wRingkas')));
+    await tangkap(g.page, 'erelief-24-pemilih-waktu');
+    await g.page.click('#wOk');
+    assert.ok(!(await nampak(g.page, '#modalWaktu')));
+    assert.strictEqual(await g.page.inputValue('#fNota'), 'Guru tiada pada waktu ke 3 hingga 6 (08:30–10:30).');
+    assert.strictEqual(await g.page.textContent('#separaTeks'), 'Tidak sepanjang hari: waktu ke 3 hingga 6 (08:30–10:30)');
+    assert.strictEqual(await g.page.textContent('#btnSepara'), 'Tukar');
+    await g.page.fill('#fNota', 'Guru tiada pada waktu ke 3 hingga 6 (08:30–10:30). Temu janji klinik gigi');      // guru menaip nota sendiri
+    await g.page.click('#btnSepara');
+    assert.strictEqual(await g.page.locator('#wGrid button.hujung').count(), 2); assert.ok(await nampak(g.page, '#wBuang'));    // pilihan sedia ada ditanda
+    await g.page.click('#wGrid [data-waktu="14"]'); await g.page.click('#wGrid [data-waktu="12"]');             // susunan terbalik pun diterima
+    assert.ok(/waktu ke 12 hingga 14 · 13:00–15:00 · 3 waktu/.test(await g.page.textContent('#wRingkas')));
+    await g.page.click('#wOk');
+    assert.strictEqual(await g.page.inputValue('#fNota'), 'Guru tiada pada waktu ke 12 hingga 14 (13:00–15:00). Temu janji klinik gigi');
+    await g.page.click('#btnSepara'); await g.page.click('#wGrid [data-waktu="16"]'); await g.page.click('#wOk');   // satu waktu sahaja
+    assert.strictEqual(await g.page.inputValue('#fNota'), 'Guru tiada pada waktu ke 16 (15:30–16:00). Temu janji klinik gigi');
+    assert.strictEqual(await g.page.textContent('#separaTeks'), 'Tidak sepanjang hari: waktu ke 16 (15:30–16:00)');
+    await g.page.click('#btnSepara'); await g.page.click('#wBuang');
+    assert.strictEqual(await g.page.inputValue('#fNota'), 'Temu janji klinik gigi');
+    assert.strictEqual(await g.page.textContent('#btnSepara'), 'Ya');
+    await g.page.click('#btnSepara'); await g.page.click('#wGrid [data-waktu="2"]'); await g.page.keyboard.press('Escape');   // batal: nota tidak berubah
+    assert.strictEqual(await g.page.inputValue('#fNota'), 'Temu janji klinik gigi');
+    await g.page.fill('#fNota', '');
+  });
   await uji('medan wajib kosong → mesej ralat, tiada apa-apa dihantar', async () => {
     const sebelum = sh.d.length;
     await g.page.click('#btnHantar');
@@ -302,6 +342,7 @@ async function uji(nama, fn) {
     await g.page.waitForSelector('#bannerLewat:not(.tersembunyi)');
     await g.page.selectOption('#fSebab', 'Cuti Kecemasan  (EL)');
     await g.page.click('[data-kumpulan="relief"] button >> nth=1');
+    await g.page.click('#btnSepara'); await g.page.click('#wGrid [data-waktu="1"]'); await g.page.click('#wGrid [data-waktu="4"]'); await g.page.click('#wOk');
     await g.page.click('#btnHantar');
     await g.page.waitForSelector('#modalSah:not(.tersembunyi)');
     assert.strictEqual(await g.page.textContent('#sahTajuk'), 'Borang ini LEWAT. Hantar juga?');
@@ -310,6 +351,7 @@ async function uji(nama, fn) {
     await g.page.waitForFunction(() => /direkod sebagai LEWAT/.test(document.getElementById('mesej').textContent));
     const b = barisAkhir();
     assert.strictEqual(b[2], 'Cuti Kecemasan  (EL)'); assert.strictEqual(b[8], 'Tidak. Ada guru lain yang akan ganti suka sama suka (Jual beli kelas)');
+    assert.strictEqual(b[7], 'Guru tiada pada waktu ke 1 hingga 4 (07:30–09:30).');                  // waktu tersimpan dalam lajur Nota
     await g.page.waitForFunction(() => document.querySelectorAll('#senarai .rekod').length === 4);
     const baris = g.page.locator('#senarai .rekod', { hasText: 'Cuti Kecemasan' });
     assert.strictEqual(await baris.locator('.nama').evaluate((el) => getComputedStyle(el).color), MERAH);
@@ -387,6 +429,7 @@ async function uji(nama, fn) {
     assert.ok(!(await nampak(g.page, '#bannerLewat')));
     assert.strictEqual(await g.page.textContent('#btnHantarTeks'), 'Simpan perubahan');
     assert.ok(/Tambah PDF/.test(await g.page.textContent('#kotakDokumen')));
+    assert.strictEqual(await g.page.textContent('#separaTeks'), 'Tidak sepanjang hari: waktu ke 1 hingga 4 (07:30–09:30)');
     await tangkap(g.page, 'erelief-22-kemas-kini-rekod', true);
     await g.page.setInputFiles('#fDokumen', failPdf);
     await g.page.waitForSelector('#kotakDokumen .fail-dipilih');
@@ -672,9 +715,16 @@ async function uji(nama, fn) {
     await t.page.click('.tab-modul [data-tab="Borang"]');
     assert.strictEqual(await t.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     const tinggiBorang = await t.page.evaluate(() => document.getElementById('tabBorang').getBoundingClientRect().height);
-    console.log('      tinggi borang pada telefon 390 px (dengan amaran lewat): ' + Math.round(tinggiBorang) + ' px');
+    console.log('      tinggi borang pada telefon 390 px (dengan amaran lewat & baris waktu): ' + Math.round(tinggiBorang) + ' px');
     await tangkap(t.page, 'erelief-08-telefon-borang', true);
-    assert.ok(tinggiBorang < 1000, 'borang masih panjang: ' + tinggiBorang);       // termasuk amaran lewat (±125 px)
+    await t.page.click('#btnSepara');
+    await t.page.waitForSelector('#modalWaktu:not(.tersembunyi)');
+    await t.page.click('#wGrid [data-waktu="3"]'); await t.page.click('#wGrid [data-waktu="8"]');
+    assert.ok(await t.page.evaluate(() => [...document.querySelectorAll('#wGrid button')].every((b) => { const r = b.getBoundingClientRect(); return r.height >= 48 && r.width >= 70 && r.right <= window.innerWidth; })));
+    assert.ok(await t.page.evaluate(() => { const k = document.querySelector('#modalWaktu .kotak').getBoundingClientRect(); return k.bottom <= window.innerHeight + 1 && k.top >= 0; }));   // muat tanpa menatal
+    await tangkap(t.page, 'erelief-25-telefon-pemilih-waktu');
+    await t.page.click('#modalWaktu .btn.sekunder');
+    assert.ok(tinggiBorang < 1070, 'borang masih panjang: ' + tinggiBorang);       // termasuk amaran lewat (±125 px)
     assert.ok(await t.page.evaluate(() => [...document.querySelectorAll('#medanBorang select, #medanBorang input:not(.tersembunyi), #medanBorang button, #btnHantar')].every((el) => el.getBoundingClientRect().height >= 38)));
     await tangkap(t.page, 'erelief-08-telefon-borang', true);
     const tiadaLimpah = () => t.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);

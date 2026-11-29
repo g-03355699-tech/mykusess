@@ -369,5 +369,142 @@ console.log('\n== Admin ==');
   });
 }
 
+console.log('\n== Peringkat 2: ambilan, peringatan, OCR, PDF ==');
+{
+  const p = sedia();
+  const pdf = (r) => Buffer.from(r.b64, 'base64').toString('utf8');
+  uji('ambilan: simpan, guna pada murid, tidak boleh dibuang jika masih digunakan', () => {
+    let d = p.panggil(tA, 'simpanAmbilan', [{ nama: 'Ambilan 2', hari: 150 }, { nama: '', hari: 9 }, { nama: 'Ambilan 3', hari: '100.4' }]);
+    sama(d.tetapan.ambilan, [{ id: 'A2', nama: 'Ambilan 2', hari: 150 }, { id: 'A3', nama: 'Ambilan 3', hari: 100 }]);
+    const m = d.murid.find((x) => x.kp === KP1);
+    d = p.panggil(tA, 'simpanMurid', Object.assign({}, m, { ambilan: 'A2' }), KP1);
+    assert.strictEqual(d.murid.find((x) => x.kp === KP1).ambilan, 'A2');
+    tolak(() => p.panggil(tA, 'simpanAmbilan', [{ id: 'A3', nama: 'Ambilan 3', hari: 100 }]), /Ambilan 2 masih digunakan oleh 1 murid/);
+  });
+  uji('tanda peringatan: masa direkod pada murid dan dalam log', () => {
+    const masa = p.panggil(tA, 'tandaPeringatan', KP2, 'Bapa', 1254);
+    assert.strictEqual(masa, '2026-03-02 10:00');
+    assert.strictEqual(p.panggil(tA, 'muatAwal').murid.find((x) => x.kp === KP2).ingat, '2026-03-02 10:00');
+    assert.ok(/RM1254.00 dihantar melalui WhatsApp kepada Bapa/.test(buku(p, AMINAH).sheets.Log.d.slice(-1)[0][5]));
+    tolak(() => p.panggil(tA, 'tandaPeringatan', '999', 'x', 1), /Murid tidak dijumpai/);
+  });
+  uji('baca resit (OCR): jumlah, tarikh, rujukan, bank; fail Doc sementara dibuang', () => {
+    p.teksOcr = 'Maybank2u\nSuccessful\nReference ID\n1234567890\nTransaction date\n01 Mar 2026 10:15:22\nAmount\nRM 448.00\nBeneficiary name\nYMA KUSESS\nRecipient reference\nADAM 3 BERLIAN\nDuitNow Transfer';
+    const r = p.panggil(tA, 'bacaResit', { b64: JPG_UJI, mime: 'image/jpeg' });
+    assert.strictEqual(r.ok, true, JSON.stringify(r));
+    sama([r.isi.jumlah, r.isi.tarikh, r.isi.bank, r.isi.kaedah, p.stat.ocrDibuang.length], [448, '2026-03-01', 'Maybank', 'Pindahan online / FPX', 1]);
+    assert.ok(/1234567890/.test(String(r.isi.rujukan)), JSON.stringify(r.isi));
+  });
+  uji('baca resit: akaun penerima dipadankan dengan yuran; kegagalan Drive dilapor tanpa ralat', () => {
+    const y = p.panggil(tA, 'muatAwal').yuran;
+    y[1].bank = 'BIMB'; y[1].akaun = '1201 0010 123456';
+    p.panggil(tA, 'simpanYuran', y);
+    p.teksOcr = 'Amount RM 170.00\nTo account 12010010123456\n02/03/2026';
+    sama(p.panggil(tA, 'bacaResit', { b64: JPG_UJI }).isi.yuranAkaun, ['PIBG_SUMB']);
+    p.tiadaDriveLanjutan = true;
+    const r = p.panggil(tA, 'bacaResit', { b64: JPG_UJI });
+    sama([r.ok, /Drive API belum diaktifkan/.test(r.petunjuk)], [false, true]);
+    p.tiadaDriveLanjutan = false;
+    sama(p.panggil(tA, 'bacaResit', {}), { ok: false, ralat: 'Tiada fail.' });
+  });
+  let idBayar;
+  uji('penyata PDF: kedudukan yuran, bayaran, akaun dan arahan', () => {
+    idBayar = p.panggil(tA, 'simpanBayaran', { kp: KP2, tarikh: '2026-03-01', rujukan: 'RUJ<9>', kaedah: 'Tunai', item: [{ kod: 'PIBG_SUMB', amaun: 100 }, { kod: 'YMA', amaun: 34 }] }).idSimpan;
+    const r = p.panggil(tA, 'penyataPdf', KP2), h = pdf(r);
+    assert.strictEqual(r.nama, 'Penyata Yuran 2026 - BALQIS BINTI AZMAN.pdf');
+    assert.ok(/^%PDF/.test(h) && /BALQIS BINTI AZMAN/.test(h) && /RM 1,254\.00/.test(h) && /RM 134\.00/.test(h) && /RM 1,120\.00/.test(h), h.slice(-900));
+    assert.ok(/BIMB 1201 0010 123456/.test(h) && /RUJ&lt;9&gt;/.test(h) && !/RUJ<9>/.test(h) && /AMINAH BINTI ALI/.test(h));
+    tolak(() => p.panggil(tA, 'penyataPdf', '999'), /Murid tidak dijumpai/);
+  });
+  uji('resit PDF: butiran bayaran dan baki terkini; guru lain tidak boleh menjana', () => {
+    const r = p.panggil(tA, 'resitPdf', idBayar), h = pdf(r);
+    assert.ok(r.nama.indexOf('Resit ' + idBayar) === 0 && /Sumbangan PIBG/.test(h) && /Jumlah diterima<\/td><td class="k">RM 134\.00/.test(h) && /Baki yuran terkini<\/td><td><b>RM 1,120\.00/.test(h), h.slice(-700));
+    p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
+    tolak(() => p.panggil(tB, 'resitPdf', idBayar), /tidak dijumpai/);
+    tolak(() => p.panggil(tB, 'penyataPdf', KP2), /Murid tidak dijumpai/);
+  });
+}
+
+console.log('\n== Peringkat 2: rakan guru ==');
+{
+  const p = sedia();
+  const minta = (token, ruangId, fn, ...args) => {
+    const j = JSON.parse(p.doPostMentah(JSON.stringify({ fn, args, idToken: token, ruang: ruangId })));
+    if (!j.ok) { const e = new Error(j.error); e.api = true; throw e; }
+    return j.data;
+  };
+  const idA = ruang(p, AMINAH).id;
+  uji('tambah rakan: mesti guru dalam UsersGuru, bukan diri sendiri', () => {
+    tolak(() => p.panggil(tA, 'tambahRakan', 'orang@gmail.com'), /tiada dalam senarai guru/);
+    tolak(() => p.panggil(tA, 'tambahRakan', AMINAH2), /akaun anda sendiri/);
+    const d = p.panggil(tA, 'tambahRakan', BADRUL);
+    sama([d.ruang.rakan, d.ruang.pemilik], [[{ nama: 'BADRUL BIN HASSAN', emel: [BADRUL] }], true]);
+    assert.ok(p.drive.folder.get(ruang(p, AMINAH).folder).editor.indexOf(BADRUL) >= 0);
+    tolak(() => p.panggil(tA, 'tambahRakan', BADRUL), /sudah menjadi rakan guru/);
+  });
+  uji('rakan tanpa ruang sendiri terus masuk ke ruang kongsi dan boleh merekod', () => {
+    const d = p.panggil(tB, 'muatAwal');
+    sama([d.sedia, d.ruang.id, d.ruang.pemilik, d.ruang.nama, d.murid.length, d.ruangSemua], [true, idA, false, 'AMINAH BINTI ALI', 3, [{ id: idA, nama: 'AMINAH BINTI ALI', kelas: ['3 BERLIAN'], sendiri: false }]]);
+    const b = p.panggil(tB, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 50 }] });
+    assert.ok(/BADRUL BIN HASSAN/.test(b.bayaran[0].oleh));
+    assert.strictEqual(p.panggil(tA, 'muatAwal').bayaran.length, 1);
+  });
+  uji('rakan tidak boleh mengurus ruang: kelas, import, tahun baharu, rakan', () => {
+    tolak(() => p.panggil(tB, 'tukarKelas', ['3 INTAN']), /AKSES_DITOLAK.*pemilik/);
+    tolak(() => p.panggil(tB, 'importLama', 'x'.repeat(30), ['3 BERLIAN']), /AKSES_DITOLAK.*pemilik/);
+    tolak(() => p.panggil(tB, 'mulaTahunBaharu', { tahun: '2027', kelas: ['3 INTAN'] }), /AKSES_DITOLAK.*pemilik/);
+    tolak(() => p.panggil(tB, 'buangRakan', 'BADRUL BIN HASSAN'), /AKSES_DITOLAK.*pemilik/);
+  });
+  uji('rakan menyediakan ruang sendiri: dua ruang, dipilih melalui id ruang', () => {
+    const d = p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
+    const idB = d.ruang.id;
+    sama([idB !== idA, d.ruang.pemilik, d.murid.length, d.ruangSemua.map((x) => x.sendiri)], [true, true, 1, [true, false]]);
+    sama([p.panggil(tB, 'muatAwal').ruang.id, minta(tB, idA, 'muatAwal').ruang.id, minta(tB, idA, 'muatAwal').bayaran.length, minta(tB, idB, 'muatAwal').bayaran.length], [idB, idA, 1, 0]);
+  });
+  uji('id ruang guru lain yang tidak dikongsi diabaikan (jatuh ke ruang sendiri)', () => {
+    const idAdmin = p.panggil(tAdmin, 'sediaRuang', { kelas: ['4 BERLIAN'] }).ruang.id;
+    const d = minta(tA, idAdmin, 'muatAwal');
+    sama([d.ruang.id, d.murid.length], [idA, 3]);
+    tolak(() => minta(tA, idAdmin, 'simpanBayaran', { kp: '090606106666', tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 1 }] }), /Murid tidak dijumpai/);
+  });
+  uji('buang rakan: akses ditarik serta-merta dan folder dinyahkongsi', () => {
+    const d = p.panggil(tA, 'buangRakan', 'BADRUL BIN HASSAN');
+    sama([d.ruang.rakan, p.drive.folder.get(ruang(p, AMINAH).folder).editor.indexOf(BADRUL)], [[], -1]);
+    const b = minta(tB, idA, 'muatAwal');
+    sama([b.ruang.id === idA, b.ruangSemua.length], [false, 1]);
+  });
+}
+
+console.log('\n== Peringkat 2: tahun baharu ==');
+{
+  const p = sedia();
+  p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 50 }] });
+  const y = p.panggil(tA, 'muatAwal').yuran;
+  y[0].hari = 200; y[0].akaun = '0123 4567';
+  p.panggil(tA, 'simpanYuran', y);
+  p.panggil(tA, 'simpanTetapan', { tahun: '2026', had: 4500, kadarRendah: 1, kadarBiasa: 3, arahan: 'Bayar awal' });
+  const ssLama = ruang(p, AMINAH).ss;
+  uji('tahun dan kelas disahkan', () => {
+    tolak(() => p.panggil(tA, 'mulaTahunBaharu', { tahun: '2026', kelas: ['4 BERLIAN'] }), /mesti selepas 2026/);
+    tolak(() => p.panggil(tA, 'mulaTahunBaharu', { tahun: '2027', kelas: [] }), /Pilih sekurang-kurangnya satu kelas/);
+  });
+  let d;
+  uji('Sheet baharu: yuran dan tetapan disalin, murid kelas baharu dari APDM, bayaran kosong', () => {
+    d = p.panggil(tA, 'mulaTahunBaharu', { tahun: '2027', kelas: ['4 BERLIAN'] });
+    const r = ruang(p, AMINAH);
+    sama([r.ss !== ssLama, r.arkib, d.ruang.kelas, d.tetapan.tahun, d.tetapan.had, d.tetapan.arahan, d.murid.map((m) => m.nama), d.bayaran.length],
+      [true, [{ tahun: '2026', ss: ssLama }], ['4 BERLIAN'], '2027', 4500, 'Bayar awal', ['FARAH BINTI JALIL'], 0]);
+    sama([d.yuran[0].hari, d.yuran[0].akaun, d.ruang.arkib.length, p.drive.fail.get(r.ss).folder], [200, '0123 4567', 1, r.folder]);
+  });
+  uji('Sheet lama diarkibkan tanpa diubah (rekod kekal)', () => {
+    const lama = p.buku.get(ssLama);
+    sama([lama.sheets.Bayaran.d.length, lama.sheets.Murid.d.length, /2026.*arkib/.test(lama.namaBaharu)], [2, 4, true]);
+  });
+  uji('arkib guru ini tidak boleh diimport oleh guru lain', () => {
+    p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
+    tolak(() => p.panggil(tB, 'semakLama', 'https://docs.google.com/spreadsheets/d/' + ssLama + '/edit'), /AKSES_DITOLAK.*ruang Kelasku guru lain/);
+  });
+}
+
 console.log('\n' + lulus + ' lulus, ' + gagalList.length + ' gagal');
 if (gagalList.length) { console.log('Gagal: ' + gagalList.join(' | ')); process.exit(1); }

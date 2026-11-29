@@ -19,13 +19,14 @@ function muatPelayan(opts) {
     tambah(sandbox, a) {
       alat = a;
       const idBaru = (awalan) => awalan + (++bil) + crypto.randomBytes(14).toString('hex');
-      const lengkapSs = (ss, id) => Object.assign(ss, { getId: () => id, getUrl: () => 'https://docs.google.com/spreadsheets/d/' + id + '/edit', tiadaAkses: false });
+      const lengkapSs = (ss, id) => Object.assign(ss, { namaBaharu: '', rename(n) { ss.namaBaharu = n; }, getId: () => id, getUrl: () => 'https://docs.google.com/spreadsheets/d/' + id + '/edit', tiadaAkses: false });
       const lengkapFolder = (f, indukId) => Object.assign(f, {
         indukId, sub: [], editor: [], tanpaNotis: [],
         getUrl: () => 'https://drive.google.com/drive/folders/' + f.id,
         createFolder(nama) { const anak = lengkapFolder(a.buatFolder(idBaru('folder'), nama), f.id); f.sub.push(anak.id); return anak; },
         getFoldersByName(nama) { const j = f.sub.map((s) => a.drive.folder.get(s)).filter((x) => x.nama === nama); let i = 0; return { hasNext: () => i < j.length, next: () => j[i++] }; },
         getParents() { const j = f.indukId ? [a.drive.folder.get(f.indukId)] : []; let i = 0; return { hasNext: () => i < j.length, next: () => j[i++] }; },
+        removeEditor(emel) { f.editor.splice(0, f.editor.length, ...f.editor.filter((x) => x !== emel)); return f; },
         addEditor(emel) { if (a.p.kongsiGagal && a.p.kongsiGagal.test(emel)) throw new Error('Sharing outside the domain is not allowed'); f.editor.push(emel); return f; },
       });
       const failSs = (id) => {
@@ -47,9 +48,20 @@ function muatPelayan(opts) {
       };
       sandbox.SpreadsheetApp.create = (nama) => { const ss = a.daftarBuku(nama); ss.insertSheet('Sheet1'); return ss; };
       sandbox.DriveApp.createFolder = (nama) => lengkapFolder(a.buatFolder(idBaru('akar'), nama), null);
+      const blobAsal = sandbox.Utilities.newBlob;
+      // HTML → PDF tiruan: bait '%PDF' + HTML asal supaya ujian boleh menyemak kandungan penyata / resit
+      sandbox.Utilities.newBlob = (data, jenis, nama) => Object.assign(blobAsal(data, jenis, nama), {
+        getAs: (sasaran) => blobAsal(Array.from(Buffer.from('%PDF-1.4\n' + String(data), 'utf8')).map((b) => (b > 127 ? b - 256 : b)), sasaran, nama),
+      });
       sandbox.Session = { getEffectiveUser: () => ({ getEmail: () => EMEL_PELAYAN }) };
       sandbox.Drive = {
-        Files: { get: (id) => ({ id }) },
+        Files: {
+          get: (id) => ({ id }),
+          // OCR tiruan: fail Doc sementara; teksnya ialah a.p.teksOcr
+          create(meta, blob, o) { if (a.p.tiadaDriveLanjutan) throw new Error('Drive is not defined'); a.stat.ocr = (a.stat.ocr || []).concat([{ nama: meta.name, jenis: blob.getContentType(), bahasa: o && o.ocrLanguage }]); return { id: 'doc-ocr-' + (++bil) }; },
+          export() { return a.p.teksOcr || ''; },
+          remove(id) { a.stat.ocrDibuang = (a.stat.ocrDibuang || []).concat([id]); },
+        },
         Permissions: {
           create(res, id, o) {
             if (a.p.tiadaDriveLanjutan) throw new Error('Drive is not defined');

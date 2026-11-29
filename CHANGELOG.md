@@ -1,5 +1,14 @@
 # Log Perubahan MyKUSESS
 
+## 1.24.0 — 30 Nov 2026
+- **Kelasku 3.1.0 (Peringkat 2)**
+- **Baca resit automatik**: apabila gambar atau PDF resit dilampirkan, jumlah, tarikh, no. rujukan dan bank dibaca dan diisi ke medan yang masih kosong, dan amaun diagih kepada yuran. Guru menyemak sebelum simpan
+- **Resit PDF** bagi setiap bayaran dan **Penyata PDF untuk ibu bapa**: dijana atas permintaan, boleh dikongsi terus dari telefon (WhatsApp) atau dimuat turun. Tiada pautan awam dicipta
+- **Peringatan pukal**: senarai semua murid berbaki dengan butang WhatsApp; murid yang sudah diingatkan ditanda dan dilangkau untuk 3 hari (boleh diubah). Tarikh peringatan terakhir dipaparkan pada murid
+- **Ambilan**: bilangan hari berbeza untuk murid yang mendaftar lewat, diurus dalam Tetapan dan dipilih pada murid
+- **Rakan guru**: guru kelas boleh menambah penolong guru kelas (emel dalam UsersGuru) untuk merekod bagi kelas yang sama; guru yang ada lebih daripada satu ruang boleh bertukar ruang dalam Tetapan
+- **Tahun baharu**: rekod tahun semasa diarkibkan sebagai Google Sheet dan tahun baharu dimulakan dengan jenis yuran dan tetapan yang sama; murid kelas baharu diambil daripada APDM
+
 ## 1.23.0 — 30 Nov 2026
 - **Jubin Kelasku kini dalam MyKUSESS** (v3.0.0, `/kelasku/`) — buku rekod guru kelas, dimigrasi daripada Kelasku Apps Script. Log masuk dengan ID DELIMa atau emel @kusess.edu.my; hanya guru dalam UsersGuru
 - **Ruang sendiri bagi setiap guru**: kali pertama, guru memilih kelas dan Kelasku mencipta satu Google Sheet dan satu folder Google Drive khas untuknya. Guru lain tidak boleh melihatnya

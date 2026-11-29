@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.0.0';
+const VERSI = '3.1.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -86,11 +86,13 @@ let SESI_ = null;
 let SS_ = null;        // Sheet ruang guru semasa
 let RUANG_ = null;     // ruang guru semasa
 let INDUK_ = null;     // Sheet KusessApp
+let RUANG_MINTA_ = ''; // id ruang yang dipilih dalam antara muka (guru yang ada lebih daripada satu ruang)
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
 const KL_API = { muatAwal, sediaRuang, segerakMurid, tukarKelas, simpanBayaran, padamBayaran, pulihBayaran,
   simpanSurat, padamSurat, simpanMurid, padamMurid, simpanYuran, simpanTetapan, lihatLampiran,
-  semakLama, importLama, senaraiRuang, senaraiKelas };
+  semakLama, importLama, senaraiRuang, senaraiKelas,
+  tambahRakan, buangRakan, simpanAmbilan, tandaPeringatan, mulaTahunBaharu, bacaResit, penyataPdf, resitPdf };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -101,6 +103,7 @@ function doPost(e) {
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const fn = String(req.fn || '');
     if (!Object.prototype.hasOwnProperty.call(KL_API, fn)) throw new Error('Fungsi tidak dikenali: ' + fn);
+    RUANG_MINTA_ = String(req.ruang || '').replace(/[^-\w]/g, '').slice(0, 40);
     SESI_ = sahToken_(req.idToken);
     const hasil = KL_API[fn].apply(null, Array.isArray(req.args) ? req.args : []);
     out = { ok: true, data: hasil === undefined ? null : hasil };
@@ -565,9 +568,11 @@ function ruangSaya_(saya) {
 /** Pengguna semasa mesti guru yang sudah ada ruang. Menetapkan RUANG_ supaya ss_() membuka Sheet guru itu sahaja. */
 function akses_() {
   const saya = wajibGuru_();
-  const r = ruangSaya_(saya);
-  if (!r) throw new Error('PERLU_SEDIA: Ruang Kelasku anda belum disediakan. Muat semula halaman.');
-  RUANG_ = r; SS_ = null;
+  const p = pilihRuang_(saya);
+  if (!p.r) throw new Error('PERLU_SEDIA: Ruang Kelasku anda belum disediakan. Muat semula halaman.');
+  RUANG_ = p.r; SS_ = null;
+  saya.pemilik = p.r === p.sendiri;
+  saya.ruangSemua = p.semua;
   return saya;
 }
 
@@ -676,8 +681,12 @@ function muat_(saya) {
   const surat = ds.rows.map(x => suratDariBaris_(ds, x)).filter(x => ada[x.kp] && !x.dipadam);
   return {
     versi: VERSI, sedia: true, saya: sayaKlien_(saya), emelPelayan: emelPelayan_(),
-    ruang: { id: r.id, kelas: r.kelas, emel: r.emel, dicipta: r.dicipta, kongsiGagal: r.kongsiGagal || [],
+    ruang: { id: r.id, nama: r.nama, kelas: r.kelas, emel: r.emel, dicipta: r.dicipta, kongsiGagal: r.kongsiGagal || [],
+      pemilik: saya.pemilik !== false, rakan: (r.rakan || []).map(k => ({ nama: k.nama, emel: k.emel })),
+      arkib: (r.arkib || []).map(a => ({ tahun: a.tahun, ssUrl: pautanSs_(a.ss) })),
       ssUrl: pautanSs_(r.ss), folderUrl: pautanFolder_(r.folder) },
+    // semua ruang yang boleh dibuka guru ini (ruang sendiri + ruang yang dikongsi oleh guru lain)
+    ruangSemua: (saya.ruangSemua || [r]).map(x => ({ id: x.id, nama: x.nama, kelas: x.kelas, sendiri: x.emel.some(e => saya.semuaEmel.indexOf(e) >= 0) })),
     tetapan: t, yuran: bacaYuran_(), murid,
     bayaran: semua.filter(b => !b.dipadam), sampah: semua.filter(b => b.dipadam), surat
   };
@@ -686,7 +695,8 @@ function muat_(saya) {
 /** Panggilan pertama: data ruang guru, atau {sedia:false} + senarai kelas APDM jika guru belum pernah menggunakan Kelasku. */
 function muatAwal() {
   const saya = wajibGuru_();
-  const r = ruangSaya_(saya);
+  const p = pilihRuang_(saya), r = p.r;
+  saya.pemilik = !!r && r === p.sendiri; saya.ruangSemua = p.semua;
   if (!r) {
     const a = kelasApdm_();
     return { versi: VERSI, sedia: false, saya: sayaKlien_(saya), emelPelayan: emelPelayan_(), kelasApdm: a.kelas, ralatApdm: a.ralat };
@@ -723,7 +733,7 @@ function sediaRuang(d) {
       log_(saya, 'SEDIA_RUANG', null, 'Kelas ' + kelas.join(', ') + (hasil ? ' · ' + hasil.tambah + ' murid' : ''));
       SpreadsheetApp.flush();
     }
-    RUANG_ = r;
+    RUANG_ = r; saya.pemilik = true; saya.ruangSemua = [r].concat(ruangKongsi_(saya));
     const out = muat_(saya);
     if (hasil) out.segerak = hasil;
     if (amaran) out.amaran = amaran;
@@ -752,6 +762,7 @@ function segerakMurid() {
 /** Tukar kelas guru (cth tahun baharu atau tersalah pilih) lalu segerak murid kelas itu. Murid kelas lama tidak dipadam. */
 function tukarKelas(senarai) {
   const g = akses_();
+  wajibPemilik_(g);
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
@@ -815,6 +826,7 @@ function muridDariBaris_(d, row) {
     namaIbu: teks_(n_(d, row, 'Nama Ibu')),
     ambilan: teks_(n_(d, row, 'Ambilan')),
     hariManual: num_(n_(d, row, 'Bil Hari Manual')),
+    ingat: tarikhStr_(n_(d, row, 'Peringatan Terakhir'), 'yyyy-MM-dd HH:mm'),
     catatan: teks_(n_(d, row, 'Catatan'))
   };
 }
@@ -1229,7 +1241,7 @@ function bukaLama_(url, saya) {
   const semua = harta_().getProperties();
   const ruangLain = Object.keys(semua).some(k => {
     if (k.indexOf('KL_R_') !== 0) return false;
-    try { return JSON.parse(semua[k]).ss === id; } catch (e) { return false; }
+    try { const x = JSON.parse(semua[k]); return x.ss === id || (x.arkib || []).some(a => a.ss === id); } catch (e) { return false; }
   });
   if (ruangLain) throw new Error('AKSES_DITOLAK: Sheet itu ialah ruang Kelasku guru lain.');
   let ss;
@@ -1300,6 +1312,7 @@ function semakLama(url) {
  */
 function importLama(url, kelasPilih) {
   const g = akses_();
+  wajibPemilik_(g);
   const t0 = Date.now();
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
@@ -1445,6 +1458,462 @@ function importLama(url, kelasPilih) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* ============================ Rakan guru (satu kelas, dua guru) ============================ */
+/* KL_K_<emel> → senarai id ruang yang DIKONGSI kepada emel itu. Rakan boleh merekod; urusan ruang kekal pada pemilik. */
+
+function idKongsi_(emel) {
+  try { const a = JSON.parse(harta_().getProperty('KL_K_' + kecil_(emel)) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+/** Ruang yang dikongsi kepada guru ini oleh guru lain (dan guru ini masih tersenarai sebagai rakan). */
+function ruangKongsi_(saya) {
+  const lihat = {}, out = [];
+  saya.semuaEmel.forEach(e => idKongsi_(e).forEach(id => {
+    if (lihat[id]) return;
+    lihat[id] = 1;
+    const r = bacaRuang_(id);
+    if (r && (r.rakan || []).some(k => k.emel.some(x => saya.semuaEmel.indexOf(x) >= 0))) out.push(r);
+  }));
+  return out;
+}
+/** Ruang untuk panggilan ini: yang diminta klien (jika guru ada akses), selainnya ruang sendiri, selainnya ruang kongsi pertama. */
+function pilihRuang_(saya) {
+  const sendiri = ruangSaya_(saya), kongsi = ruangKongsi_(saya);
+  const semua = (sendiri ? [sendiri] : []).concat(kongsi);
+  const r = semua.find(x => x.id === RUANG_MINTA_) || semua[0] || null;
+  return { r, sendiri, semua };
+}
+function wajibPemilik_(g) { if (!g.pemilik) throw new Error('AKSES_DITOLAK: Hanya pemilik ruang (guru kelas) boleh membuat perubahan ini.'); }
+
+function tambahRakan(emel) {
+  const g = akses_();
+  wajibPemilik_(g);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const senarai = guru_(), rakan = guruIkutEmel_(senarai, kecil_(emel));
+    if (!rakan) throw new Error('Emel ' + teks_(emel) + ' tiada dalam senarai guru sekolah (UsersGuru).');
+    const emelRakan = senarai.emel[rakan.indeks].filter(e => senarai.petaEmel[e] === rakan.indeks);
+    if (emelRakan.some(e => g.semuaEmel.indexOf(e) >= 0)) throw new Error('Itu akaun anda sendiri.');
+    const r = RUANG_;
+    r.rakan = r.rakan || [];
+    if (r.rakan.some(k => k.nama === rakan.nama)) throw new Error(rakan.nama + ' sudah menjadi rakan guru.');
+    if (r.rakan.length >= 3) throw new Error('Maksimum 3 rakan guru.');
+    r.kongsiGagal = (r.kongsiGagal || []).concat(kongsi_(r, emelRakan));
+    r.rakan.push({ nama: rakan.nama, emel: emelRakan });
+    tulisRuang_(r);
+    const h = harta_();
+    emelRakan.forEach(e => { const a = idKongsi_(e); if (a.indexOf(r.id) < 0) a.push(r.id); h.setProperty('KL_K_' + e, JSON.stringify(a)); });
+    log_(g, 'TAMBAH_RAKAN', null, rakan.nama + ' <' + emelRakan.join(', ') + '>');
+    return muat_(g);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function buangRakan(nama) {
+  const g = akses_();
+  wajibPemilik_(g);
+  const r = RUANG_, k = (r.rakan || []).find(x => x.nama === teks_(nama));
+  if (!k) throw new Error('Rakan guru tidak dijumpai.');
+  r.rakan = r.rakan.filter(x => x !== k);
+  tulisRuang_(r);
+  const h = harta_();
+  k.emel.forEach(e => {
+    const a = idKongsi_(e).filter(id => id !== r.id);
+    if (a.length) h.setProperty('KL_K_' + e, JSON.stringify(a)); else h.deleteProperty('KL_K_' + e);
+    try { DriveApp.getFolderById(r.folder).removeEditor(e); } catch (err) { console.warn('Gagal nyahkongsi ' + e + ': ' + err); }
+  });
+  log_(g, 'BUANG_RAKAN', null, k.nama);
+  return muat_(g);
+}
+
+/* ============================ Ambilan, peringatan, tahun baharu ============================ */
+
+/** Tulis satu nilai tetapan dalam Sheet ruang semasa. */
+function tulisTetapan_(kunci, nilai, ket) {
+  const d = baca_(SH_TETAPAN), row = d.rows.find(r => teks_(n_(d, r, 'Kunci')) === kunci);
+  if (row) d.s.getRange(row.baris, d.idx['Nilai'] + 1).setNumberFormat('@').setValue(selamat_(String(nilai)));
+  else tambahBaris_(d, SH_TETAPAN, [barisBaru_(d, { 'Kunci': kunci, 'Nilai': String(nilai), 'Keterangan': ket || '' })]);
+}
+
+/** Senarai ambilan (bilangan hari YMA berbeza bagi murid yang masuk lewat). Ambilan 1 = bilangan hari dalam Jenis yuran. */
+function simpanAmbilan(senarai) {
+  const g = akses_();
+  const guna = {};
+  const baru = (senarai || []).map(a => ({ id: teks_(a.id).replace(/[^A-Za-z0-9]/g, '').slice(0, 8), nama: teks_(a.nama).slice(0, 40), hari: Math.round(num_(a.hari) || 0) }))
+    .filter(a => a.nama && a.hari > 0).slice(0, 10);
+  baru.forEach(a => {
+    if (!a.id || guna[a.id]) { let i = 2; while (guna['A' + i] || baru.some(b => b.id === 'A' + i && b !== a)) i++; a.id = 'A' + i; }
+    guna[a.id] = 1;
+  });
+  const dibuang = tetapan_().ambilan.filter(a => !guna[a.id]);
+  if (dibuang.length) {
+    const d = baca_(SH_MURID);
+    const ada = d.rows.filter(r => dibuang.some(a => a.id === teks_(n_(d, r, 'Ambilan'))));
+    if (ada.length) throw new Error('Ambilan ' + dibuang.map(a => a.nama).join(', ') + ' masih digunakan oleh ' + ada.length + ' murid. Pindahkan murid tersebut dahulu.');
+  }
+  tulisTetapan_('AMBILAN', JSON.stringify(baru), 'Ambilan & bilangan hari YMA (dikemas kini oleh app)');
+  log_(g, 'TETAPAN_AMBILAN', null, baru.map(a => a.nama + ' ' + a.hari + ' hari').join('; ') || 'Tiada ambilan tambahan');
+  SpreadsheetApp.flush();
+  return muat_(g);
+}
+
+/** Catat bahawa peringatan baki telah dihantar melalui WhatsApp. Pulangkan masa 'yyyy-MM-dd HH:mm'. */
+function tandaPeringatan(kp, kepada, baki) {
+  const g = akses_();
+  const cm = cariMurid_(kp_(kp));
+  if (!cm) throw new Error('Murid tidak dijumpai.');
+  const kini = new Date();
+  tulisBaris_(cm.d, SH_MURID, cm.row.baris, [barisBaru_(cm.d, { 'Peringatan Terakhir': kini }, cm.row.r)]);
+  log_(g, 'PERINGATAN', cm.m, 'Peringatan baki ' + (baki ? 'RM' + r2_(baki).toFixed(2) + ' ' : '') + 'dihantar melalui WhatsApp kepada ' + teks_(kepada).slice(0, 40));
+  return tarikhStr_(kini, 'yyyy-MM-dd HH:mm');
+}
+
+/**
+ * Mula tahun baharu: Sheet semasa diarkibkan (kekal dalam folder guru) dan Sheet baharu dicipta dengan jenis yuran dan
+ * tetapan yang sama. Murid kelas baharu disegerak daripada APDM; bayaran bermula kosong. d = {tahun, kelas: [...]}.
+ */
+function mulaTahunBaharu(d) {
+  const g = akses_();
+  wajibPemilik_(g);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const tahun = teks_(d && d.tahun), t = tetapan_(), r = RUANG_, lama = ss_();
+    if (!/^20\d\d$/.test(tahun)) throw new Error('Tahun tidak sah.');
+    if (Number(tahun) <= Number(t.tahun)) throw new Error('Tahun baharu mesti selepas ' + t.tahun + '.');
+    const kelas = kelasSah_(d && d.kelas);
+    const baru = SpreadsheetApp.create('Kelasku ' + tahun + ' — ' + r.nama);
+    try { baru.setSpreadsheetTimeZone(KL_TZ); } catch (e) {}
+    DriveApp.getFileById(baru.getId()).moveTo(DriveApp.getFolderById(r.folder));
+    sediaTab_(baru);
+    [SH_YURAN, SH_TETAPAN].forEach(nama => {
+      const v = lama.getSheetByName(nama).getDataRange().getValues(), sasar = baru.getSheetByName(nama);
+      if (sasar.getLastRow() > 1) sasar.getRange(2, 1, sasar.getLastRow() - 1, sasar.getLastColumn()).clearContent();
+      if (v.length > 1) sasar.getRange(2, 1, v.length - 1, v[0].length).setValues(v.slice(1).map(x => x.map(selamat_)));
+    });
+    try { lama.rename('Kelasku ' + t.tahun + ' — ' + r.nama + ' (arkib)'); } catch (e) {}
+    log_(g, 'TAHUN_BAHARU', null, 'Sheet ini diarkibkan; tahun ' + tahun + ' bermula dalam Sheet baharu.');
+    r.arkib = [{ tahun: t.tahun, ss: r.ss }].concat(r.arkib || []);
+    r.ss = baru.getId(); r.kelas = kelas;
+    tulisRuang_(r);
+    SS_ = baru;
+    tulisTetapan_('TAHUN', tahun, 'Tahun persekolahan');
+    let hasil = null, amaran = '';
+    try { hasil = segerak_(); } catch (err) { amaran = 'Murid belum disegerak: ' + String((err && err.message) || err); }
+    log_(g, 'TAHUN_BAHARU', null, 'Disalin daripada tahun ' + t.tahun + ' (jenis yuran dan tetapan). Kelas ' + kelas.join(', '));
+    SpreadsheetApp.flush();
+    const out = muat_(g);
+    if (hasil) out.segerak = hasil;
+    if (amaran) out.amaran = amaran;
+    return out;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ============================ Baca resit automatik (OCR Google Drive) ============================ */
+
+/** Baca gambar / PDF resit: {ok, isi: {jumlah, tarikh, rujukan, bank, kaedah, yuranAkaun}} atau {ok:false, ralat, petunjuk}. Fail tidak disimpan. */
+function bacaResit(resit) {
+  akses_();
+  if (!resit || !resit.b64) return { ok: false, ralat: 'Tiada fail.' };
+  if (String(resit.b64).length > KL_MAKS_FAIL_B64) return { ok: false, ralat: 'Fail terlalu besar untuk dibaca.' };
+  const o = { langkah: 'Drive API' };
+  try {
+    const teks = ocrTeks_(resit, o), yuran = bacaYuran_();
+    const isi = huraiResit_(teks, yuran.map(y => y.akaun.replace(/\D/g, '')));
+    const digit = teks.replace(/\D/g, '');     // nombor akaun penerima dalam resit → yuran yang berkenaan
+    isi.yuranAkaun = yuran.filter(y => y.aktif && y.akaun.replace(/\D/g, '').length >= 8 && digit.indexOf(y.akaun.replace(/\D/g, '')) >= 0).map(y => y.kod);
+    return { ok: true, isi };
+  } catch (e) {
+    const msg = String((e && e.message) || e);
+    console.error('bacaResit gagal di langkah "' + o.langkah + '": ' + msg);
+    return { ok: false, ralat: o.langkah + ': ' + msg.slice(0, 200), petunjuk: petunjukOcr_(msg) };
+  }
+}
+
+const BANK_OCR_ = [
+  [/maybank|m2u|\bmae\b|malayan banking/i, 'Maybank'], [/cimb|octo/i, 'CIMB'], [/bank\s*islam|\bbimb\b|go\s*by\s*bank\s*islam/i, 'Bank Islam'],
+  [/\brhb\b/i, 'RHB'], [/public\s*bank|\bpbe\b|pb\s*engage/i, 'Public Bank'], [/\bbsn\b|bank\s*simpanan/i, 'BSN'],
+  [/bank\s*rakyat|irakyat/i, 'Bank Rakyat'], [/ambank|amonline/i, 'AmBank'], [/hong\s*leong|\bhlb\b/i, 'Hong Leong'],
+  [/affin/i, 'Affin'], [/agrobank|agronet/i, 'Agrobank'], [/muamalat/i, 'Bank Muamalat'], [/alliance/i, 'Alliance'],
+  [/touch\s*'?n\s*go|\btng\b/i, "Touch 'n Go eWallet"], [/\bboost\b/i, 'Boost'], [/gxbank|\bgx\b/i, 'GXBank'],
+  [/bank\s*of\s*china/i, 'Bank of China'], [/\buob\b/i, 'UOB'], [/\bocbc\b/i, 'OCBC'], [/hsbc/i, 'HSBC'], [/standard\s*chartered/i, 'Standard Chartered']
+];
+
+const BULAN_OCR_ = { jan: 1, feb: 2, mar: 3, mac: 3, apr: 4, may: 5, mei: 5, jun: 6, jul: 7, aug: 8, ogo: 8, sep: 9, oct: 10, okt: 10, nov: 11, dec: 12, dis: 12 };
+
+/** abai = senarai nombor (digit sahaja) yang bukan No. rujukan, cth. akaun bayaran yuran. */
+function huraiResit_(teks, abai) {
+  abai = (abai || []).filter(x => x && x.length >= 6);
+  const baris = String(teks || '').replace(/\r/g, '').split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const out = {};
+  const sel = i => baris[i] || '';
+
+  // --- Jumlah
+  const KATA_JUM = /(amount|jumlah|amaun|total|nilai|paid|dibayar|bayaran|transfer)/i;
+  const BUKAN = /(fee|caj|charge|baki|balance|available|limit|had)/i;
+  const reRM = /(?:RM|MYR)\s*:?\s*([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]{2})?|[0-9]+(?:\.[0-9]{2})?)/i;
+  const reNom = /(^|\s)([0-9]{1,3}(?:,[0-9]{3})*\.[0-9]{2})(\s|$)/;
+  const calon = [];
+  baris.forEach((b, i) => {
+    let m = b.match(reRM), nilai = null, skor = 0, rujuk = b;
+    if (m) nilai = m[1];
+    else if (KATA_JUM.test(b)) {
+      m = b.match(reNom);
+      if (m) nilai = m[2];
+      else { const n = sel(i + 1); const m2 = n.match(reRM) || n.match(reNom); if (m2) { nilai = m2[1] || m2[2]; rujuk = b + ' ' + n; } }
+    }
+    if (nilai == null) return;
+    const v = Number(String(nilai).replace(/,/g, ''));
+    if (!(v > 0 && v < 100000)) return;
+    skor += KATA_JUM.test(rujuk) ? 3 : 0;
+    skor += /RM|MYR/i.test(rujuk) ? 2 : 0;
+    skor += /\.\d{2}\b/.test(String(nilai)) ? 1 : 0;
+    if (BUKAN.test(b)) skor -= 5;
+    calon.push({ v, skor, i });
+  });
+  calon.sort((a, b) => b.skor - a.skor || a.i - b.i);
+  if (calon.length && calon[0].skor > 0) out.jumlah = calon[0].v;
+
+  // --- Tarikh
+  const kini = new Date();
+  const sah = (y, mo, d) => {
+    if (y < 100) y += 2000;
+    const t = new Date(y, mo - 1, d);
+    if (t.getMonth() !== mo - 1 || t.getDate() !== d) return null;
+    const hari = (kini - t) / 86400000;
+    if (hari < -2 || hari > 730) return null;
+    return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  };
+  const cariTarikh = b => {
+    let m = b.match(/\b(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/);
+    if (m) { const r = sah(+m[1], +m[2], +m[3]); if (r) return r; }
+    m = b.match(/\b(\d{1,2})\s*[-\/ ]?\s*([A-Za-z]{3,9})\.?\s*[-\/ ,]?\s*(\d{4}|\d{2})\b/);
+    if (m) { const mo = BULAN_OCR_[m[2].slice(0, 3).toLowerCase()]; if (mo) { const r = sah(+m[3], mo, +m[1]); if (r) return r; } }
+    m = b.match(/\b([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})\b/);
+    if (m) { const mo = BULAN_OCR_[m[1].slice(0, 3).toLowerCase()]; if (mo) { const r = sah(+m[3], mo, +m[2]); if (r) return r; } }
+    m = b.match(/\b(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})\b/);
+    if (m) { const r = sah(+m[3], +m[2], +m[1]); if (r) return r; }
+    return null;
+  };
+  const urut = baris.map((b, i) => i).sort((a, b) => (/(date|tarikh|time|masa)/i.test(baris[b]) ? 1 : 0) - (/(date|tarikh|time|masa)/i.test(baris[a]) ? 1 : 0));
+  for (const i of urut) {
+    const r = cariTarikh(baris[i]) || (/(date|tarikh)/i.test(baris[i]) ? cariTarikh(sel(i + 1)) : null);
+    if (r) { out.tarikh = r; break; }
+  }
+
+  // --- No. rujukan
+  const KATA_RUJ = /(reference\s*(no|number|id)?|ref\.?\s*(no|id)?\b|rujukan|no\.?\s*resit|receipt\s*(no|number)|transaction\s*(id|no|ref|number)|id\s*transaksi|no\.?\s*transaksi|txn\s*(id|no)?|approval\s*code|trace\s*no|seq(uence)?\s*no)/i;
+  const token = t => {
+    const m = String(t || '').match(/\b([A-Z0-9][A-Z0-9\-\/]{5,39})\b/gi);
+    return m ? m.find(x => /\d/.test(x) && !/^\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4}$/.test(x) && !/^\d{4}[-\/]\d{1,2}[-\/]\d{1,2}$/.test(x) && !/^RM/i.test(x) && !/^(19|20)\d{2}$/.test(x)) : null;
+  };
+  const LABEL = /^(beneficiary|recipient|receiving|amount|jumlah|amaun|date|tarikh|time|masa|status|from|to|account|akaun|bank|note|nota)\b/i;
+  for (let i = 0; i < baris.length && !out.rujukan; i++) {
+    const b = baris[i];
+    if (!KATA_RUJ.test(b) || /(recipient|penerima|beneficiary)/i.test(b)) continue;
+    const lepas = b.replace(KATA_RUJ, '').replace(/^[\s:.\-#]+/, '');
+    let r = token(lepas);
+    // Resit dua lajur: nombor rujukan mungkin selepas baris tarikh/masa — semak hingga 3 baris seterusnya
+    for (let j = i + 1; !r && j <= i + 3 && j < baris.length; j++) {
+      const n = baris[j];
+      if (KATA_RUJ.test(n) || LABEL.test(n)) break;
+      if (cariTarikh(n) && !token(n.replace(/\b\d{1,2}[:.]\d{2}(\s*[AP]M)?\b/gi, ''))) continue;
+      r = token(n);
+    }
+    if (r) out.rujukan = r;
+  }
+  // Resit dua lajur (label dahulu, nilai kemudian): cari baris yang hanya mengandungi satu token rujukan
+  if (!out.rujukan) {
+    const bukanRuj = n => {
+      const d = n.replace(/\D/g, '');
+      if (abai.some(a => d === a || (d.length >= 8 && a.indexOf(d) >= 0))) return true;     // akaun yuran
+      if (/^(\+?6?01\d{8,9})$/.test(d)) return true;                                       // no. telefon
+      if (/^\d{12}$/.test(d) && /^\d{6}(0[1-9]|1[0-6]|2[1-9]|[3-9]\d)\d{4}$/.test(d)) return true;  // No. KP
+      return false;
+    };
+    const iRuj = baris.findIndex(b => KATA_RUJ.test(b) && !/(recipient|penerima|beneficiary)/i.test(b));
+    const calonR = [];
+    baris.forEach((b, i) => {
+      if (/(co\.?\s*reg|registration|no\.?\s*syarikat|\(\d{6,}-?[a-z]?\))/i.test(b)) return;
+      if (/(rm|myr)\s*\d/i.test(b) || cariTarikh(b) || /\d{1,2}:\d{2}/.test(b)) return;
+      const m = b.match(/^[#:\s]*([A-Z0-9][A-Z0-9\-\/]{5,39})\s*$/i);
+      if (!m || !/\d/.test(m[1]) || bukanRuj(m[1])) return;
+      calonR.push({ t: m[1], i, jarak: iRuj >= 0 ? (i > iRuj ? i - iRuj : 100 + iRuj - i) : i });
+    });
+    calonR.sort((a, b) => a.jarak - b.jarak);
+    if (calonR.length) out.rujukan = calonR[0].t;
+  }
+  if (!out.rujukan) delete out.rujukan;
+
+  // --- Bank & kaedah
+  const semua = baris.join(' ');
+  // Bank pembayar = nama bank yang muncul paling awal (kepala resit). Abaikan baris akaun/bank penerima.
+  const LBL_TERIMA = /^(to|kepada|beneficiary|receiving|recipient|penerima|bank penerima|payee)\b/i;
+  let terbaik = null;
+  baris.forEach((b, i) => {
+    if (/\d{8,}/.test(b.replace(/[\s-]/g, '')) && !/(co\.?\s*reg)/i.test(b)) return;     // baris nombor akaun penerima
+    if (LBL_TERIMA.test(b) || (i > 0 && LBL_TERIMA.test(baris[i - 1]) && !KATA_JUM.test(b))) return;
+    if (/(receiving bank|bank penerima|beneficiary bank)/i.test(b)) return;
+    for (const [re, nama] of BANK_OCR_) {
+      if (re.test(b)) { if (!terbaik || i < terbaik.i) terbaik = { i, nama }; break; }
+    }
+  });
+  if (terbaik) out.bank = terbaik.nama;
+  else for (const [re, nama] of BANK_OCR_) { if (re.test(semua)) { out.bank = nama; break; } }
+  if (/(cash\s*deposit|\bcdm\b|deposit\s*tunai)/i.test(semua)) out.kaedah = 'Deposit tunai / CDM';
+  else if (/(cheque|\bcek\b)/i.test(semua)) out.kaedah = 'Cek';
+  else if (/(duitnow|\bfpx\b|\bibg\b|instant\s*transfer|interbank|fund\s*transfer|pindahan|transfer|jompay)/i.test(semua)) out.kaedah = 'Pindahan online / FPX';
+  return out;
+}
+
+/** OCR gambar/PDF (base64) melalui Google Drive; pulangkan teks. Fail Doc sementara dipadam. */
+function ocrTeks_(fail, o) {
+  o = o || {};
+  const mime = fail.mime === 'application/pdf' ? 'application/pdf' : 'image/jpeg';
+  let id = '';
+  try {
+    o.langkah = 'Drive API';
+    if (typeof Drive === 'undefined') throw new Error('Drive is not defined');
+    const blob = Utilities.newBlob(Utilities.base64Decode(fail.b64), mime, mime === 'application/pdf' ? 'ocr.pdf' : 'ocr.jpg');
+    o.langkah = 'OCR (tukar ke Google Docs)';
+    const f = Drive.Files.create({ name: 'OCR sementara Kelasku', mimeType: 'application/vnd.google-apps.document' },
+                                 blob, { ocrLanguage: 'en', fields: 'id' });
+    id = f.id;
+    o.langkah = 'baca teks OCR';
+    return eksportTeks_(id);
+  } finally {
+    if (id) { try { Drive.Files.remove(id); } catch (e) { try { Drive.Files.update({ trashed: true }, id); } catch (e2) {} } }
+  }
+}
+
+function eksportTeks_(id) {
+  const ralat = [];
+  try {
+    const r = Drive.Files.export(id, 'text/plain', { alt: 'media' });
+    if (typeof r === 'string' && r) return r;
+    if (r && typeof r.getDataAsString === 'function') return r.getDataAsString('UTF-8');
+    if (r && r.length) return Utilities.newBlob(r).getDataAsString('UTF-8');
+    ralat.push('Drive.Files.export: tiada teks');
+  } catch (e) {
+    const msg = String((e && e.message) || e);
+    const m = msg.match(/Response code:\s*200\.?\s*Message:\s*([\s\S]*)$/i);
+    if (m) return m[1].replace(/\.\s*$/, '');
+    ralat.push('Drive.Files.export: ' + msg.slice(0, 200));
+  }
+  try {
+    const res = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '/export?mimeType=text%2Fplain', {
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
+    });
+    if (res.getResponseCode() === 200) return res.getContentText('UTF-8');
+    ralat.push('eksport HTTP ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 160));
+  } catch (e) { ralat.push('UrlFetchApp: ' + String((e && e.message) || e).slice(0, 200)); }
+  throw new Error(ralat.join(' | '));
+}
+
+function petunjukOcr_(msg) {
+  if (/Drive is not defined|Drive.*undefined/i.test(msg))
+    return 'Drive API belum diaktifkan dalam projek Apps Script. Ganti appsscript.json dengan versi terkini (atau Services → + → Drive API v3), simpan, dan deploy versi baharu.';
+  if (/external_request|UrlFetchApp|permission|kebenaran|authoriz|not have permission|insufficient/i.test(msg))
+    return 'Kebenaran “perkhidmatan luar” belum diluluskan. Pastikan appsscript.json dalam projek sama dengan versi terkini (ada script.external_request), deploy versi baharu, buka app semula dan tekan Allow.';
+  if (/limit|quota|rate/i.test(msg)) return 'Had penggunaan Google Drive dicapai buat sementara — cuba lagi sebentar lagi.';
+  if (/convert|unsupported|ocr/i.test(msg)) return 'Google Drive tidak dapat menukar fail ini kepada teks. Cuba tangkapan skrin yang lebih jelas.';
+  return 'Isi borang secara manual. Jika berulang, hantar tangkapan skrin mesej ini kepada pembangun.';
+}
+
+function eh_(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function rmS_(n) { return 'RM ' + r2_(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+function tarikhBM_(s) {
+  const b = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '');
+  return m ? (+m[3]) + ' ' + b[+m[2] - 1] + ' ' + m[1] : (s || '');
+}
+
+/* ============================ Penyata dan resit PDF ============================ */
+/* PDF dijana atas permintaan dan dipulangkan kepada guru (muat turun / kongsi). Tiada fail atau pautan awam dicipta. */
+
+/** Kedudukan yuran seorang murid (formula sama dengan antara muka): {baris: [{y, caj, bayar, taja, baki}], caj, bayar, baki}. */
+function kira_(m, yuran, t, bayaran) {
+  const bayar = {};
+  bayaran.forEach(b => { bayar[b.kod] = r2_((bayar[b.kod] || 0) + b.amaun); });
+  const baris = yuran.filter(y => y.aktif || bayar[y.kod]).map(y => {
+    const c = caj_(m, y, t), b = bayar[y.kod] || 0, taja = ditaja_(m, y.kod);
+    return { y, caj: c, bayar: b, taja, baki: taja ? 0 : Math.max(0, r2_(c - b)) };
+  });
+  return { baris, caj: r2_(baris.filter(x => !x.taja).reduce((s, x) => s + x.caj, 0)),
+    bayar: r2_(baris.reduce((s, x) => s + x.bayar, 0)), baki: r2_(baris.reduce((s, x) => s + x.baki, 0)) };
+}
+function bayaranMurid_(kp) {
+  const db = baca_(SH_BAYARAN);
+  return db.rows.map(r => bayaranDariBaris_(db, r)).filter(b => b.kp === kp && !b.dipadam);
+}
+const KL_CSS_PDF = 'body{font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#1b1f24;margin:28px}h1{font-size:15pt;margin:0;color:#12386b}' +
+  'h2{font-size:12pt;margin:18px 0 6px;color:#12386b}.sub{color:#5f6670;font-size:10pt;margin:2px 0 14px}table{width:100%;border-collapse:collapse}' +
+  'th{background:#12386b;color:#fff;text-align:left;padding:6px 8px;font-size:10pt}td{padding:6px 8px;border-bottom:1px solid #cfd8e6;font-size:10.5pt}' +
+  '.k{text-align:right;white-space:nowrap}.j td{font-weight:bold;border-top:2px solid #12386b}.info td{border:0;padding:2px 8px 2px 0}.nota{color:#5f6670;font-size:9.5pt;margin-top:18px}';
+function pdf_(badan, nama) {
+  const html = '<html><head><meta charset="utf-8"><style>' + KL_CSS_PDF + '</style></head><body>' + badan + '</body></html>';
+  const bait = Utilities.newBlob(html, 'text/html', nama + '.html').getAs('application/pdf').getBytes();
+  return { nama: nama.replace(/[\\/:*?"<>|]/g, '') + '.pdf', b64: Utilities.base64Encode(bait) };
+}
+function infoMurid_(m) {
+  return '<table class="info"><tr><td>Nama murid</td><td><b>' + eh_(m.nama) + '</b></td></tr><tr><td>Kelas</td><td>' + eh_(m.kelas) + '</td></tr>' +
+    '<tr><td>No. KP</td><td>' + eh_(m.kp) + '</td></tr></table>';
+}
+
+/** Penyata yuran seorang murid untuk ibu bapa: {nama, b64} (PDF). */
+function penyataPdf(kp) {
+  const g = akses_();
+  const cm = cariMurid_(kp_(kp));
+  if (!cm) throw new Error('Murid tidak dijumpai.');
+  const m = cm.m, t = tetapan_(), bayaran = bayaranMurid_(m.kp), h = kira_(m, bacaYuran_(), t, bayaran);
+  const kini = Utilities.formatDate(new Date(), KL_TZ, 'yyyy-MM-dd');
+  const kumpulan = {};
+  bayaran.forEach(b => { const x = kumpulan[b.id] = kumpulan[b.id] || { tarikh: b.tarikh, rujukan: b.rujukan, item: [], jumlah: 0 }; x.item.push(b.kod); x.jumlah = r2_(x.jumlah + b.amaun); });
+  const namaY = kod => { const y = h.baris.find(x => x.y.kod === kod); return y ? y.y.nama : kod; };
+  const akaun = {};
+  h.baris.filter(x => x.baki > 0 && x.y.akaun).forEach(x => { const k = x.y.bank + ' ' + x.y.akaun + (x.y.namaAkaun ? ' (' + x.y.namaAkaun + ')' : ''); (akaun[k] = akaun[k] || []).push(x.y.nama); });
+  const badan = '<h1>' + eh_(t.namaSekolah) + '</h1><div class="sub">Penyata Yuran ' + eh_(t.tahun) + ' · setakat ' + eh_(tarikhBM_(kini)) + '</div>' + infoMurid_(m) +
+    (m.penaja ? '<p>Penaja: <b>' + eh_(m.penaja) + '</b></p>' : '') +
+    '<h2>Kedudukan yuran</h2><table><tr><th>Yuran</th><th class="k">Caj</th><th class="k">Dibayar</th><th class="k">Baki</th></tr>' +
+    h.baris.map(x => '<tr><td>' + eh_(x.y.nama) + (x.taja ? ' (ditaja)' : '') + '</td><td class="k">' + rmS_(x.caj) + '</td><td class="k">' + rmS_(x.bayar) + '</td><td class="k">' + (x.taja ? '-' : rmS_(x.baki)) + '</td></tr>').join('') +
+    '<tr class="j"><td>Jumlah</td><td class="k">' + rmS_(h.caj) + '</td><td class="k">' + rmS_(h.bayar) + '</td><td class="k">' + rmS_(h.baki) + '</td></tr></table>' +
+    '<h2>Bayaran diterima</h2>' + (Object.keys(kumpulan).length
+      ? '<table><tr><th>Tarikh</th><th>Butiran</th><th>No. rujukan</th><th class="k">Jumlah</th></tr>' +
+        Object.keys(kumpulan).map(id => kumpulan[id]).sort((a, b) => a.tarikh.localeCompare(b.tarikh)).map(x => '<tr><td>' + eh_(tarikhBM_(x.tarikh)) + '</td><td>' + eh_(x.item.map(namaY).join(', ')) + '</td><td>' + eh_(x.rujukan || '-') + '</td><td class="k">' + rmS_(x.jumlah) + '</td></tr>').join('') + '</table>'
+      : '<p>Belum ada bayaran direkodkan.</p>') +
+    (h.baki > 0 ? '<h2>Cara bayaran</h2>' + Object.keys(akaun).map(k => '<p><b>' + eh_(k) + '</b><br>' + eh_(akaun[k].join(', ')) + '</p>').join('') + (t.arahan ? '<p>' + eh_(t.arahan) + '</p>' : '') : '<p><b>Semua yuran telah selesai. Terima kasih.</b></p>') +
+    '<p class="nota">Disediakan oleh ' + eh_(g.nama) + ', guru kelas ' + eh_(m.kelas) + '. Penyata ini dijana oleh komputer melalui Kelasku MyKUSESS.</p>';
+  return pdf_(badan, 'Penyata Yuran ' + t.tahun + ' - ' + m.nama);
+}
+
+/** Resit rasmi bagi satu bayaran: {nama, b64} (PDF). */
+function resitPdf(id) {
+  const g = akses_();
+  const db = baca_(SH_BAYARAN);
+  const baris = db.rows.map(r => bayaranDariBaris_(db, r)).filter(b => b.id === teks_(id) && !b.dipadam);
+  if (!baris.length) throw new Error('Rekod bayaran tidak dijumpai.');
+  const cm = cariMurid_(baris[0].kp);
+  if (!cm) throw new Error('Murid tidak dijumpai.');
+  const m = cm.m, t = tetapan_(), yuran = bacaYuran_(), h = kira_(m, yuran, t, bayaranMurid_(m.kp)), b0 = baris[0];
+  const namaY = kod => { const y = yuran.find(x => x.kod === kod); return y ? y.nama : kod; };
+  const jumlah = r2_(baris.reduce((s, b) => s + b.amaun, 0));
+  const badan = '<h1>' + eh_(t.namaSekolah) + '</h1><div class="sub">Resit Bayaran Yuran ' + eh_(t.tahun) + '</div>' +
+    '<table class="info"><tr><td>No. resit</td><td><b>' + eh_(b0.id) + '</b></td></tr><tr><td>Tarikh bayar</td><td>' + eh_(tarikhBM_(b0.tarikh)) + '</td></tr></table>' +
+    '<h2>Diterima daripada</h2>' + infoMurid_(m) +
+    '<h2>Butiran bayaran</h2><table><tr><th>Yuran</th><th class="k">Amaun</th></tr>' +
+    baris.map(b => '<tr><td>' + eh_(namaY(b.kod)) + '</td><td class="k">' + rmS_(b.amaun) + '</td></tr>').join('') +
+    '<tr class="j"><td>Jumlah diterima</td><td class="k">' + rmS_(jumlah) + '</td></tr></table>' +
+    '<table class="info" style="margin-top:12px"><tr><td>Kaedah</td><td>' + eh_([b0.kaedah, b0.bank].filter(Boolean).join(' · ') || '-') + '</td></tr><tr><td>No. rujukan</td><td>' + eh_(b0.rujukan || '-') + '</td></tr>' +
+    '<tr><td>Baki yuran terkini</td><td><b>' + rmS_(h.baki) + '</b></td></tr></table>' +
+    '<p class="nota">Direkodkan oleh ' + eh_(g.nama) + ', guru kelas ' + eh_(m.kelas) + '. Resit ini dijana oleh komputer melalui Kelasku MyKUSESS dan tidak memerlukan tandatangan.</p>';
+  return pdf_(badan, 'Resit ' + b0.id + ' - ' + m.nama);
 }
 
 /* ============================ Log audit ============================ */

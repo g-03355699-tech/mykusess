@@ -162,7 +162,7 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   Senarai, Panduan, Tetapan. Acara dimuat mengikut tahun (`A.tahun`, `perluTahun`) dan disalin ke localStorage
   (`takwimku_v1`) untuk paparan segera dan luar talian. Minggu bermula Isnin (`TAKWIMKU_CFG.mingguMula`).
 
-## Kelasku: peraturan semasa (v3.0)
+## Kelasku: peraturan semasa (v3.1)
 - **Skrip pusat, satu ruang bagi setiap guru**: `sediaRuang` mencipta folder `Kelasku MyKUSESS/<nama guru>` dan satu Sheet
   dalam Drive akaun deploy, dikongsi (Editor, tanpa emel notis) kepada emel peribadi guru itu sahaja. Daftar dalam Script
   Properties (`KL_AKAR`, `KL_R_<id>`, `KL_E_<emel>`). **Semua bacaan dan tulisan rekod mesti melalui `ss_()`** (Sheet guru
@@ -178,8 +178,14 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **APDM**: `huraiMurid_` membaca tajuk gaya APDM (NAMA, NO. PENGENALAN, TAHUN / TINGKATAN, NAMA KELAS, STATUS PENGAJIAN,
   penjaga 1 / 2). Segerak hanya menambah murid dan mengisi medan kosong; tiada yang dipadam atau ditimpa.
 - **Setiap API tulis memulangkan `muat_()` penuh**; antara muka memanggil `terima(d)`. Tiada rekod dalam localStorage.
-- Peringkat 2 (belum dibuat): OCR resit, penyata PDF, peringatan pukal, cetak resit, ambilan dalam app, tahun baharu,
-  kelas dua guru.
+- **Ruang yang dibuka** ditentukan oleh `pilihRuang_`: id `ruang` daripada klien diterima hanya jika guru itu pemilik atau
+  rakan (`KL_K_<emel>` + `rakan` dalam ruang); selainnya ruang sendiri. Fungsi urusan ruang (`tukarKelas`, `importLama`,
+  `mulaTahunBaharu`, `tambahRakan`, `buangRakan`) mesti memanggil `wajibPemilik_`.
+- **PDF** (`penyataPdf`, `resitPdf`) dijana atas permintaan dan dipulangkan sebagai base64; jangan simpan dalam Drive atau
+  buat pautan awam. HTML PDF mesti melalui `eh_` (data murid) dan kiraan `kira_` (sama dengan `kira` di antara muka).
+- **OCR** (`bacaResit`) hanya mencadangkan: antara muka mengisi medan kosong sahaja dan guru menyemak. `huraiResit_`,
+  `ocrTeks_`, `eksportTeks_` disalin daripada Kelasku lama.
+- **Tahun baharu** menukar `ss` ruang kepada Sheet baharu dan menyimpan yang lama dalam `arkib`; arkib tidak dibaca oleh app.
 
 ## Gaya kod
 - Ikut gaya fail sedia ada: nama BM ringkas, fungsi pembantu `.gs` berakhir dengan `_`, tiada pustaka baharu tanpa sebab.

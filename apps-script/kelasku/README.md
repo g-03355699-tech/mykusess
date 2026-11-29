@@ -26,7 +26,7 @@ Kelasku MyKUSESS/                 folder akar (tidak dikongsi)
 |---|---|
 | Senarai guru | Sheet KusessApp `167l6bqv…`, tab **UsersGuru** (`KL_INDUK_ID`, `KL_GURU_TAB`) |
 | Senarai murid rasmi | Sheet yang sama, tab **APDM** (`KL_APDM_TAB`) |
-| Daftar ruang | Script Properties: `KL_AKAR` (folder akar), `KL_R_<id>` (ruang), `KL_E_<emel>` (emel → ruang) |
+| Daftar ruang | Script Properties: `KL_AKAR` (folder akar), `KL_R_<id>` (ruang), `KL_E_<emel>` (emel → ruang sendiri), `KL_K_<emel>` (emel → ruang yang dikongsi rakan) |
 
 ## Tab dalam Sheet guru (sama dengan Kelasku lama)
 `Murid`, `Yuran`, `Bayaran`, `Surat`, `Tetapan`, `ResitData`, `Log`. Lajur dipadankan **ikut tajuk** (`HDR`); jangan ubah
@@ -70,9 +70,28 @@ Selepas `clasp push` pertama (atau apabila skop berubah), buka editor skrip dan 
 memberi kebenaran (Sheets, Drive, permintaan luar). Ia mencipta folder akar dan melaporkan bilangan guru, kelas APDM dan
 bilangan ruang.
 
-## Belum dibuat (Peringkat 2)
-Bacaan resit automatik (OCR), penyata PDF untuk ibu bapa, peringatan pukal, cetak resit, urus ambilan dalam app, mula
-tahun baharu, dan satu kelas dikongsi dua guru.
+## Peringkat 2 (v3.1)
+- **Baca resit automatik** (`bacaResit`): gambar / PDF resit ditukar kepada teks oleh OCR Google Drive (fail Doc sementara
+  dipadam serta-merta), kemudian `huraiResit_` mencari jumlah, tarikh, no. rujukan, bank dan kaedah. Antara muka hanya
+  mengisi medan yang masih kosong dan guru menyemak sebelum simpan. No. akaun penerima dalam resit dipadankan dengan
+  akaun bayaran yuran (`yuranAkaun`) supaya amaun diagih kepada yuran yang betul.
+- **Resit PDF** (`resitPdf`) dan **penyata PDF untuk ibu bapa** (`penyataPdf`): dijana daripada HTML atas permintaan dan
+  dipulangkan kepada guru untuk dimuat turun atau dikongsi (Web Share pada telefon). **Tiada fail atau pautan awam
+  dicipta**, berbeza dengan Kelasku lama yang menyimpan penyata dalam Drive dengan pautan terbuka.
+- **Peringatan pukal**: senarai murid berbaki dengan butang WhatsApp setiap penjaga; setiap klik dicatat
+  (`tandaPeringatan` → lajur `Peringatan Terakhir` dan Log) dan murid itu dilangkau untuk beberapa hari.
+- **Ambilan** (`simpanAmbilan`): bilangan hari berbeza bagi yuran ikut kadar harian; disimpan dalam tetapan `AMBILAN`.
+- **Rakan guru** (`tambahRakan`, `buangRakan`): pemilik ruang menambah guru lain (mesti dalam `UsersGuru`, maksimum 3).
+  Folder dikongsi kepada emel rakan dan `KL_K_<emel>` menyenaraikan ruang yang dikongsi kepadanya. Rakan boleh merekod
+  bayaran, surat, murid dan yuran; **tukar kelas, import, tahun baharu dan urusan rakan hanya untuk pemilik**
+  (`wajibPemilik_`). Guru yang ada lebih daripada satu ruang memilihnya dalam Tetapan; antara muka menghantar `ruang`
+  (id) dengan setiap panggilan dan pelayan hanya menerimanya jika guru itu pemilik atau rakan ruang tersebut.
+- **Tahun baharu** (`mulaTahunBaharu`): Sheet semasa dinamakan semula sebagai arkib (kekal dalam folder guru, direkod
+  dalam `arkib` ruang) dan Sheet baharu dicipta dengan jenis yuran dan tetapan yang sama; murid kelas baharu disegerak
+  daripada APDM dan bayaran bermula kosong. Tunggakan tahun lama tidak dibawa.
+
+Belum dibuat: baca surat / MC secara automatik, cetak resit pukal, dan memaparkan arkib tahun lama di dalam app (buka
+Google Sheet arkib melalui pautan di Tetapan).
 
 ## Ujian
 `node tests/kelasku/uji-api.js` (API di atas Google tiruan) dan `node tests/kelasku/uji-ui.js` (pelayar).

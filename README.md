@@ -168,11 +168,11 @@ Versi Takwimku: `TAKWIMKU_CFG.versi` (`public/takwimku/config.js`) dan `VERSI` (
 
 | Tab | Kegunaan |
 |---|---|
-| Yuran | Ringkasan kutipan dan tertunggak; senarai murid dengan status; rekod bayaran (satu resit → beberapa yuran, lampiran resit), peringatan baki dan pengesahan bayaran melalui WhatsApp |
+| Yuran | Ringkasan kutipan dan tertunggak; senarai murid dengan status; rekod bayaran (satu resit → beberapa yuran, lampiran resit dibaca automatik), resit dan penyata PDF, peringatan baki (seorang atau pukal) dan pengesahan bayaran melalui WhatsApp |
 | Surat | Surat / MC ketidakhadiran mengikut bulan, dengan lampiran gambar atau PDF |
 | Murid | Senarai dan butiran murid (penjaga, pendapatan, penaja, kadar manual); segerak dari APDM |
 | Panduan | Cara guna |
-| Tetapan | Kelas saya, jenis yuran, kadar dan arahan bayaran, import Kelasku lama, Sampah, pautan Sheet dan folder |
+| Tetapan | Kelas saya, rakan guru, jenis yuran, kadar dan arahan bayaran, ambilan, tahun baharu, import Kelasku lama, Sampah, pautan Sheet dan folder |
 
 Rekod Kelasku lama (Apps Script) dibawa masuk melalui Tetapan → **Import Kelasku lama**. Struktur ruang, kiraan yuran,
 keselamatan, import dan cara pasang: `apps-script/kelasku/README.md`.

@@ -342,6 +342,84 @@ async function uji(nama, fn) {
     await tangkap(page, 'kelasku-12-panduan');
   });
 
+  console.log('\n== Peringkat 2 ==');
+  p.jam = null;     // jam sebenar: "peringatan terakhir" dibandingkan dengan tarikh peranti
+  await page.context().route(/wa\.me/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>WhatsApp tiruan</body></html>' }));
+  await uji('baca resit automatik (OCR): jumlah, rujukan dan bank diisi, amaun diagih', async () => {
+    p.teksOcr = 'Maybank2u\nSuccessful\nReference ID\n1234567890\nTransaction date\n01 Mar 2026 10:15:22\nAmount\nRM 448.00\nDuitNow Transfer';
+    await page.click('.tab-modul button[data-tab="Yuran"]');
+    await page.click('#yKelas button[data-kelas="3 INTAN"]');
+    await page.click('#ySenarai .org');
+    await page.click('#muIsi button:has-text("Rekod bayaran")');
+    await page.setInputFiles('#bFail', { name: 'resit.png', mimeType: 'image/png', buffer: PNG });
+    await page.waitForFunction(() => /Dibaca daripada resit/.test(document.getElementById('bOcr').textContent));
+    assert.deepStrictEqual([await page.inputValue('#bJumlah'), await page.inputValue('#bTarikh'), await page.inputValue('#bBank')], ['448.00', '2026-03-01', 'Maybank']);
+    assert.ok(/1234567890/.test(await page.inputValue('#bRujukan')));
+    assert.ok(/Jumlah diagih: RM 448\.00/.test(await teks(page, '#bJumlahItem')));
+    await tangkap(page, 'kelasku-15-ocr', true);
+    await page.click('#btnSimpanBayar');
+    await page.waitForSelector('#muIsi .bayar-kad');
+  });
+  await uji('resit PDF dan penyata PDF dijana untuk dimuat turun / dikongsi', async () => {
+    await page.click('#muIsi .bayar-kad button:has-text("Resit PDF")');
+    await page.waitForSelector('#modalLampiran:not(.tersembunyi) #pautanPdf');
+    assert.ok(/^Resit B\d+ - DANIA BINTI ISA\.pdf$/.test(await page.getAttribute('#pautanPdf', 'download')));
+    await tutup(page, 'modalLampiran');
+    await page.click('#muIsi button:has-text("Penyata PDF")');
+    await page.waitForFunction(() => /^Penyata Yuran/.test((document.getElementById('pautanPdf') || {}).download || ''));
+    const isi = await page.evaluate(async () => (await (await fetch(document.getElementById('pautanPdf').href)).text()));
+    assert.ok(/^%PDF/.test(isi) && /DANIA BINTI ISA/.test(isi) && /RM 448\.00/.test(isi));
+    await tangkap(page, 'kelasku-16-pdf');
+    await tutup(page, 'modalLampiran'); await tutup(page, 'modalMurid');
+  });
+  await uji('peringatan pukal: senarai murid berbaki, klik WhatsApp ditanda dan dilangkau selepas itu', async () => {
+    await page.click('#yKelas button[data-kelas=""]');
+    await page.click('#btnPukal');
+    await page.waitForSelector('#modalPukal:not(.tersembunyi) #pkIsi .bayar-kad');
+    const bil = await page.locator('#pkIsi .bayar-kad').count();
+    assert.ok(bil >= 4, 'bil ' + bil);
+    await tangkap(page, 'kelasku-17-pukal', true);
+    const kp = await page.locator('#pkIsi .bayar-kad').first().getAttribute('data-kp');
+    const [pop] = await Promise.all([page.waitForEvent('popup'), page.locator('#pkIsi .bayar-kad a.btn-ws').first().click()]);
+    await pop.close();
+    await page.waitForSelector('#pkIsi .bayar-kad[data-kp="' + kp + '"] .cip.selesai');
+    await page.waitForFunction((k) => !!D.ikutKp[k].ingat, kp);
+    const sh = buku(AMINAH).sheets.Murid, baris = sh.d.find((r) => String(r[0]) === kp);
+    assert.ok(baris[sh.d[0].indexOf('Peringatan Terakhir')] instanceof Date);
+    await tutup(page, 'modalPukal');
+    await page.click('#btnPukal');
+    assert.strictEqual(await page.locator('#pkIsi .bayar-kad').count(), bil - 1);
+    await tutup(page, 'modalPukal');
+  });
+  await uji('ambilan: tambah dalam Tetapan, pilih pada murid, caj berubah', async () => {
+    await page.click('.tab-modul button[data-tab="Tetapan"]');
+    await page.click('#tabTetapan button:has-text("Tambah ambilan")');
+    await page.fill('#tAmbilan [data-k="hari"]', '100');
+    await page.click('#btnSimpanAmbilan');
+    await page.waitForFunction(() => /Ambilan disimpan/.test(document.getElementById('mesej').textContent));
+    await page.click('.tab-modul button[data-tab="Murid"]');
+    await page.click('#mSenarai .org[data-kp="100707107777"]');
+    await page.selectOption('#oAmbilan', 'A2');
+    await page.click('#btnSimpanOrang');
+    await page.waitForSelector('#modalOrang.tersembunyi', { state: 'attached' });
+    await page.click('.tab-modul button[data-tab="Yuran"]');
+    await page.click('#ySenarai .org[data-kp="100707107777"]');
+    assert.ok(/× 100 hari/.test(await teks(page, '#muIsi')));
+    await tutup(page, 'modalMurid');
+  });
+  await uji('rakan guru: tambah dengan emel; emel luar ditolak', async () => {
+    await page.click('.tab-modul button[data-tab="Tetapan"]');
+    await page.fill('#tRakan', 'orang@gmail.com');
+    await page.click('#tabTetapan button:has-text("Tambah rakan guru")');
+    await page.waitForSelector('#mesej.ralat');
+    assert.ok(/tiada dalam senarai guru/.test(await teks(page, '#mesej')));
+    await page.fill('#tRakan', BADRUL);
+    await page.click('#tabTetapan button:has-text("Tambah rakan guru")');
+    await page.waitForFunction(() => /Rakan guru ditambah/.test(document.getElementById('mesej').textContent));
+    assert.ok(/BADRUL BIN HASSAN/.test(await teks(page, '#tabTetapan')));
+    await tangkap(page, 'kelasku-18-tetapan2', true);
+  });
+
   console.log('\n== Akaun lain ==');
   await uji('emel kusess guru yang sama membuka rekod yang sama', async () => {
     await page.click('#btnKeluar');
@@ -351,13 +429,30 @@ async function uji(nama, fn) {
     await page.waitForSelector('#vApp:not(.tersembunyi)');
     assert.ok(await page.locator('#ySenarai .org').count() >= 6);
   });
-  await uji('guru lain mendapat skrin sediakan sendiri, tiada rekod guru pertama', async () => {
+  await uji('rakan guru membuka kelas yang dikongsi; urusan ruang tidak ditawarkan kepadanya', async () => {
     await page.click('#btnKeluar');
     await page.waitForSelector('#vMasuk:not(.tersembunyi)');
     await logGoogle(page, BADRUL);
+    await page.waitForSelector('#vApp:not(.tersembunyi)');
+    assert.ok(await page.locator('#ySenarai .org').count() >= 6);
+    await page.click('.tab-modul button[data-tab="Tetapan"]');
+    const t = await teks(page, '#tabTetapan');
+    assert.ok(/Anda rakan guru bagi kelas ini/.test(t) && /AMINAH BINTI ALI/.test(t), t.slice(0, 300));
+    assert.deepStrictEqual([await page.locator('#btnTukarKelas').count(), await page.locator('#btnTahun').count(), await page.locator('#tRakan').count(), await page.locator('#tLama').count()], [0, 0, 0, 0]);
+  });
+  await uji('rakan guru menyediakan ruang sendiri dan boleh bertukar antara dua ruang', async () => {
+    await page.click('#tabTetapan button:has-text("Sediakan Kelasku saya sendiri")');
     await page.waitForSelector('#vSedia:not(.tersembunyi)');
-    assert.strictEqual(await page.locator('#ySenarai .org').count(), 0);
     assert.ok(/BADRUL BIN HASSAN/.test(await teks(page, '#sdSiapa')));
+    await page.click('#sdKelas button[data-k="4 BERLIAN"]');
+    await page.click('#btnSedia');
+    await page.waitForSelector('#vApp:not(.tersembunyi)');
+    assert.strictEqual(await page.locator('#ySenarai .org').count(), 1);
+    await page.click('.tab-modul button[data-tab="Tetapan"]');
+    assert.strictEqual(await page.locator('#tRuangPilih button').count(), 2);
+    await page.click('#tRuangPilih button:not(.on)');
+    await page.waitForFunction(() => document.querySelectorAll('#ySenarai .org').length >= 6);
+    assert.ok(/3 BERLIAN/.test(await teks(page, '#subTajuk')));
   });
 
   console.log('\n== Desktop ==');
@@ -370,6 +465,21 @@ async function uji(nama, fn) {
     await tangkap(d.page, 'kelasku-13-desktop');
     await d.page.click('.tab-modul button[data-tab="Tetapan"]');
     await tangkap(d.page, 'kelasku-14-tetapan', true);
+  });
+  await uji('mula tahun baharu: rekod diarkibkan, kelas baharu daripada APDM', async () => {
+    const ssLama = ruang(AMINAH).ss;
+    await d.page.click('#btnTahun');
+    await d.page.waitForSelector('#tTahunKelas button');
+    await d.page.click('#tTahunKelas button[data-k="4 BERLIAN"]');
+    await d.page.click('#tTahunBaharu button:has-text("Mula tahun 2027")');
+    await d.page.waitForSelector('#modalSah:not(.tersembunyi)');
+    await d.page.click('#sahOk');
+    await d.page.waitForFunction(() => /Tahun 2027 dimulakan/.test(document.getElementById('mesej').textContent));
+    assert.ok(/4 BERLIAN · 2027/.test(await d.page.locator('#subTajuk').innerText()));
+    assert.ok(/Arkib 2026/.test(await d.page.locator('#tabTetapan').innerText()));
+    assert.deepStrictEqual([ruang(AMINAH).ss !== ssLama, p.buku.get(ssLama).sheets.Bayaran.d.length > 3, buku(AMINAH).sheets.Bayaran.d.length], [true, true, 1]);
+    await d.page.click('.tab-modul button[data-tab="Yuran"]');
+    assert.strictEqual(await d.page.locator('#ySenarai .org').count(), 1);
   });
   await uji('tiada ralat JavaScript', async () => { assert.deepStrictEqual(ralat.concat(d.ralat), []); });
 

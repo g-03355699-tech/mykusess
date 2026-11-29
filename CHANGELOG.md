@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.16.0 — 29 Nov 2026
+- e-Relief v1.6.0: selepas borang dihantar, **guru hanya boleh menambah lampiran** (PDF / gambar pada ruang yang masih kosong, dan Jenis Dokumen jika kosong). Sebab, penganjur, tempat, relief dan nota kekal; lampiran sedia ada tidak boleh diganti oleh guru
+- **Hanya admin MyKUSESS** boleh mengemas kini butiran rekod, mengganti lampiran dan memadam rekod (dikuatkuasakan oleh pelayan)
+- Panduan dalam e-Relief, halaman Panduan MyKUSESS (bahagian e-Relief untuk guru) dan penerangan jubin e-Relief dikemas kini
+- Admin → Jubin: butang **Kemas kini penerangan** apabila penerangan jubin lalai lebih baharu daripada yang tersimpan dalam Firestore (`versiPenerangan`)
+- `README.md` dikemas kini; `CLAUDE.md` baharu (seni bina, perintah, aliran kerja, peraturan e-Relief)
+
 ## 1.15.0 — 29 Nov 2026
 - e-Relief v1.5.0: **Padam rekod** untuk admin MyKUSESS — butang dalam maklumat rekod, dengan pengesahan
 - Baris yang dipadam dipindahkan ke tab `e-Relief Dipadam` (masa dipadam + emel admin + baris asal); lampiran PDF / gambar rekod itu dialihkan ke Tong Sampah Drive

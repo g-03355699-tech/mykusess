@@ -26,7 +26,7 @@ Sama seperti app AppSheet sedia ada, dan dipadankan **ikut tajuk lajur** (susuna
 | Akaun | Hasil |
 |---|---|
 | Mana-mana emel pada baris guru dalam tab **UsersGuru** (semua lajur: ID DELIMa, emel @kusess.edu.my) | Guru: senarai, butiran, hantar borang (untuk diri sendiri atau bagi pihak guru lain), Rekod Saya, Analisis, Panduan |
-| Emel dalam `ER_ADMIN_EMEL` (admin MyKUSESS) | Semua di atas + tab **Tetapan** + buka semua lampiran |
+| Emel dalam `ER_ADMIN_EMEL` (admin MyKUSESS) | Semua di atas + tab **Tetapan** + buka semua lampiran + kemas kini dan padam rekod |
 | Lain-lain | Amaran "tiada dalam senarai guru"; tiada data dipulangkan |
 
 Lampiran hanya boleh dibuka oleh guru berkenaan, pengisi borang, atau admin. Fail di luar dua folder lampiran tidak dihidangkan.
@@ -54,11 +54,19 @@ Nama guru diisi secara automatik daripada UsersGuru mengikut emel log masuk. Pau
 mengisi bagi pihak guru lain (emel pengisi direkod). Admin yang tiada dalam UsersGuru mesti memilih nama guru.
 
 ## Kemas kini rekod
-`kemaskini(id, d, fail)` membenarkan guru berkenaan, orang yang mengisi borang itu, atau admin mengubah sebab, penganjur,
-tempat, relief, jenis dokumen, nota, dan menambah / mengganti lampiran (cth surat rasmi diterima kemudian). Nama, tarikh,
-emel pengisi dan Timestamp tidak boleh diubah kerana status lewat dikira daripadanya; untuk itu edit terus dalam Sheet.
-Hanya sel yang berubah ditulis. Lampiran lama tidak dipadam daripada Drive; sel menunjuk kepada fail baharu
-(`eRelief_<cap masa asal>_<nama>_k<cap masa kemas kini>`). Nilai lama di luar senarai pilihan semasa dikekalkan selagi tidak diubah.
+`kemaskini(id, d, fail)` berkelakuan mengikut siapa yang memanggil:
+
+| Pemanggil | Dibenarkan |
+|---|---|
+| Guru berkenaan / orang yang mengisi borang itu | **Menambah** lampiran PDF atau gambar pada ruang yang masih kosong (cth surat rasmi diterima kemudian), dan memilih Jenis Dokumen jika masih kosong. Mesti menyertakan sekurang-kurangnya satu fail. Sebarang perubahan lain, atau cubaan mengganti lampiran sedia ada, ditolak |
+| Admin MyKUSESS | Mengubah sebab, penganjur, tempat, relief, jenis dokumen, nota, dan mengganti lampiran |
+| Guru lain | Ditolak |
+
+Nama, tarikh, emel pengisi dan Timestamp tidak boleh diubah oleh sesiapa kerana status lewat dikira daripadanya; untuk
+itu edit terus dalam Sheet. Hanya sel yang berubah ditulis. Lampiran lama tidak dipadam daripada Drive; sel menunjuk
+kepada fail baharu (`eRelief_<cap masa asal>_<nama>_k<cap masa kemas kini>`). Nilai lama di luar senarai pilihan semasa
+dikekalkan selagi tidak diubah. Senarai menandakan setiap rekod dengan `bolehTambahLampiran` (guru), `bolehEdit` dan
+`bolehPadam` (admin).
 
 ## Padam rekod (admin sahaja)
 `padam(id)` hanya untuk emel dalam `ER_ADMIN_EMEL`. Baris disalin ke tab `e-Relief Dipadam` (lajur pertama: masa dipadam,
@@ -101,7 +109,7 @@ Perlu relief dan Jenis Dokumen. Medan baharu (lajur baharu) tidak boleh ditambah
 ## Pasang (sekali sahaja)
 Akaun yang deploy mesti boleh **edit** Sheet rekod dan dua folder lampiran, dan **lihat** sheet guru.
 1. `clasp create --type standalone --title "e-Relief MyKUSESS API"` (simpan `appsscript.json` folder ini dahulu),
-   `clasp push -f`, `clasp deploy -d "e-Relief API v1.5.0"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
+   `clasp push -f`, `clasp deploy -d "e-Relief API v1.6.0"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
    **Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone**.
 2. Dalam editor, jalankan fungsi **`ereliefUji`** → benarkan akses. Log memaparkan lajur yang dikesan, bilangan guru,
    jenis kunci lajur Nama, zon masa Sheet dan nama dua folder.

@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.15.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.16.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "29 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -67,7 +67,8 @@ const APPS_LALAI = [
     // e-Relief: dihoskan dalam portal ini (public/erelief/), hanya guru dalam tab UsersGuru
     id: "erelief", nama: "e-Relief", ikon: "calendar-user", warna: "#334155",
     ringkas: "Borang guru tidak hadir & senarai relief",
-    penerangan: "Untuk guru SM Sains Kuala Selangor.\n\n1. Isi borang jika anda tidak hadir ke sekolah (cuti, kursus, mesyuarat, urusan rasmi dan lain-lain).\n2. Lampirkan surat panggilan atau sijil cuti sakit jika ada.\n3. Semak senarai guru yang tiada di sekolah pada hari, minggu atau bulan semasa.\n\nBorang untuk cuti hari berikutnya perlu diisi sebelum 2:00 petang. Log masuk dengan akaun Google yang didaftarkan dalam senarai guru.",
+    penerangan: "Untuk guru SM Sains Kuala Selangor.\n\n1. Isi borang jika anda tidak hadir ke sekolah atau tidak dapat masuk kelas (cuti, kursus, mesyuarat, urusan rasmi dan lain-lain). Jika tiada untuk beberapa waktu sahaja, pilih waktu mula dan akhir.\n2. Semak senarai guru yang tiada pada hari, minggu atau bulan semasa.\n3. Rekod Saya: lihat rekod anda, tambah lampiran kemudian (surat panggilan, sijil cuti sakit) dan simpan sebagai PDF.\n4. Analisis: infografik ketidakhadiran mengikut bulan atau tahun.\n\nBorang untuk cuti hari berikutnya perlu diisi sebelum 2:00 petang. Selepas dihantar, guru hanya boleh menambah lampiran; perubahan lain dan pemadaman dibuat oleh admin.\n\nLog masuk dengan ID DELIMa atau emel @kusess.edu.my yang didaftarkan dalam senarai guru.",
+    versiPenerangan: 2,     // naikkan apabila ringkas/penerangan diubah: Admin → Jubin menawarkan "Kemas kini penerangan" untuk jubin dalam Firestore
     pengguna: "Guru", url: "erelief/", nota: "", susunan: 6, aktif: true, baru: true,
   },
   {

@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.5.0');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.6.0');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -482,23 +482,26 @@ console.log('\n== Paparan lalai minggu & kelajuan bacaan ==');
   });
 }
 
-console.log('\n== Kemas kini rekod ==');
+console.log('\n== Kemas kini rekod: guru hanya menambah lampiran; admin mengubah butiran ==');
 {
   const p = muatPelayan(); isiData(p); p.jam = '2026-11-29 10:00:00';
   const sh = p.ss.sheets['e-Relief'];
   const cari = (emel, nama) => p.panggil(tokenUji(emel), 'senarai', '2026-10-01', '2026-12-31').rekod.find((r) => r.nama === nama);
   const ID_HAMIDAH = () => cari(HAMIDAH, 'NOR HAMIDAH BINTI AHMAD').id, ID_SALIZA = () => cari(HAMIDAH, 'SALIZA BINTI ABDUL GHANI').id;
   const failAktif = () => [...p.drive.fail.values()].filter((f) => !f.dibuang);
+  const GURU_SAHAJA = /^TIADA_AKSES: Guru hanya boleh menambah lampiran\. Butiran lain rekod hanya boleh diubah oleh admin MyKUSESS/;
 
-  uji('senarai menandakan rekod yang boleh dikemas kini: rekod sendiri sahaja (admin: semua)', () => {
-    const lihat = (e) => p.panggil(tokenUji(e), 'senarai', '2026-11-01', '2026-11-30').rekod.map((r) => r.bolehEdit);
-    sama(lihat(HAMIDAH), [false, false, true]); sama(lihat(SALIZA), [false, true, false]); sama(lihat(ADMIN), [true, true, true]);
+  uji('senarai: guru boleh menambah lampiran pada rekod sendiri yang masih ada ruang kosong; hanya admin boleh mengubah (bolehEdit) & memadam', () => {
+    const lihat = (e) => p.panggil(tokenUji(e), 'senarai', '2026-11-01', '2026-11-30').rekod.map((r) => [r.bolehTambahLampiran, r.bolehEdit, r.bolehPadam]);
+    sama(lihat(HAMIDAH), [[false, false, false], [false, false, false], [true, false, false]]);      // Hazliza, Saliza, Hamidah (ada PDF, tiada gambar)
+    sama(lihat(SALIZA), [[false, false, false], [true, false, false], [false, false, false]]);
+    sama(lihat(ADMIN), [[false, true, true], [false, true, true], [false, true, true]]);
   });
-  uji('guru menambah lampiran kemudian (surat rasmi baru diterima): fail ke folder betul, sel dikemas kini, medan lain tidak disentuh', () => {
-    const asal = sh.d[2].slice();                 // baris Saliza: tiada PDF
+  uji('guru menambah lampiran kemudian (surat rasmi baru diterima): fail ke folder betul, sel dikemas kini, semua medan lain kekal', () => {
+    const asal = sh.d[2].slice();                 // baris Saliza: ada gambar, tiada PDF
     const h = p.panggil(tokenUji(SALIZA), 'kemaskini', ID_SALIZA(), { sebab: 'Appointment/time slip (APPO)', tempat: 'Hospital', nota: 'Temu janji', relief: 'Ya' }, { dokumen: { data: PDF_UJI } });
     sama(h.berubah, ['dokumen']);
-    assert.strictEqual(h.rekod.adaDokumen, true); assert.strictEqual(h.rekod.adaImej, true); assert.strictEqual(h.rekod.lewat, true);
+    sama([h.rekod.adaDokumen, h.rekod.adaImej, h.rekod.lewat, h.rekod.bolehTambahLampiran], [true, true, true, false]);     // kedua-dua ruang kini terisi
     const b = sh.d[2];
     assert.ok(/^e-Relief_Files_\/eRelief_20261124_164011_SALIZA_BINTI_ABDUL_GHANI_k20261129_100000\.pdf$/.test(b[11]), b[11]);
     sama(b.slice(0, 11).concat(b[12]), asal.slice(0, 11).concat(asal[12]));            // Timestamp, Nama, tarikh, emel dll tidak berubah
@@ -506,77 +509,99 @@ console.log('\n== Kemas kini rekod ==');
     assert.strictEqual(f.folder, ID_PDF);
     assert.strictEqual(p.panggil(tokenUji(SALIZA), 'lampiran', ID_SALIZA(), 'dokumen').nama, f.nama);
   });
-  uji('mengganti lampiran: sel menunjuk fail baharu; fail lama tidak dipadam', () => {
-    const lama = sh.d[1][11];
-    const h = p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), {}, { dokumen: { data: PDF_UJI }, imej: { data: PNG_UJI } });
-    sama(h.berubah.sort(), ['dokumen', 'imej']);
-    assert.notStrictEqual(sh.d[1][11], lama); assert.ok(/^e-Relief_Images\/eRelief_.*\.png$/.test(sh.d[1][12]));
-    assert.ok(failAktif().some((x) => x.nama === 'lama1.pdf'));
-    assert.strictEqual(failAktif().find((x) => x.nama === sh.d[1][12].split('/')[1]).folder, ID_IMEJ);
+  uji('guru boleh memilih Jenis Dokumen semasa menambah lampiran jika ia masih kosong; tidak boleh menukarnya jika sudah ada', () => {
+    const h = p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), { jenisDokumen: 'Surat Panggilan' }, { imej: { data: PNG_UJI } });      // sudah "Surat Panggilan": tiada perubahan
+    sama(h.berubah, ['imej']);
+    assert.ok(/^e-Relief_Images\/eRelief_.*\.png$/.test(sh.d[1][12]));
+    p.panggil(tokenUji(HAZLIZA), 'kemaskini', cari(HAZLIZA, 'HAZLIZA BINTI ABD HALIM').id, { jenisDokumen: 'jadual bertugas' }, { dokumen: { data: PDF_UJI } });
+    sama([sh.d[3][10], /\.pdf$/.test(sh.d[3][11])], ['Jadual Bertugas', true]);
+    tolak(() => p.panggil(tokenUji(HAZLIZA), 'kemaskini', cari(HAZLIZA, 'HAZLIZA BINTI ABD HALIM').id, { jenisDokumen: 'Sijil Cuti Sakit' }, { imej: { data: JPG_UJI } }), GURU_SAHAJA);
+    assert.strictEqual(sh.d[3][10], 'Jadual Bertugas'); assert.strictEqual(sh.d[3][12], '');
   });
-  uji('mengubah butiran: sebab, penganjur, tempat, relief, jenis dokumen & nota; pilihan dipadankan dengan senarai', () => {
-    const h = p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), { sebab: 'kursus (kursus)', penganjur: 'jpn', tempat: '  IAB   Genting ', relief: 'Tidak. Ada guru lain yang akan ganti suka sama suka (Jual beli kelas)', jenisDokumen: '', nota: 'Tukar kepada kursus' }, {});
+  uji('guru TIDAK boleh mengubah sebab, penganjur, tempat, relief atau nota, walaupun rekod sendiri dan walaupun disertakan lampiran', () => {
+    p.panggil(tokenUji(FAWAZ), 'hantar', borang({ nama: 'NOR FAWAZZAHIN BIN SHAARI', mula: '2026-12-09', hingga: '2026-12-09' }), {});
+    const id = cari(FAWAZ, 'NOR FAWAZZAHIN BIN SHAARI').id, asal = JSON.stringify(barisAkhir(p)), bil = failAktif().length;
+    [{ sebab: 'Cuti Sakit (MC)' }, { penganjur: 'KPM' }, { tempat: 'Tempat lain' }, { relief: 'Tidak. Ada guru lain yang akan ganti suka sama suka (Jual beli kelas)' }, { nota: 'nota baharu' }, { nota: '' }].forEach((d) => {
+      tolak(() => p.panggil(tokenUji(FAWAZ), 'kemaskini', id, d, {}), GURU_SAHAJA);
+      tolak(() => p.panggil(tokenUji(FAWAZ), 'kemaskini', id, d, { dokumen: { data: PDF_UJI } }), GURU_SAHAJA);
+    });
+    assert.strictEqual(JSON.stringify(barisAkhir(p)), asal); assert.strictEqual(failAktif().length, bil);       // tiada sel berubah, tiada fail tertinggal
+  });
+  uji('guru TIDAK boleh mengganti lampiran sedia ada, dan mesti menyertakan sekurang-kurangnya satu fail', () => {
+    const pdfLama = sh.d[1][11], imejLama = sh.d[1][12];
+    tolak(() => p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), {}, { dokumen: { data: PDF_UJI } }), /^TIADA_AKSES: Rekod ini sudah ada lampiran PDF\. Hanya admin MyKUSESS boleh menggantikannya/);
+    tolak(() => p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), {}, { imej: { data: JPG_UJI } }), /^TIADA_AKSES: Rekod ini sudah ada lampiran gambar/);
+    tolak(() => p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), {}, {}), /Pilih fail PDF atau gambar untuk ditambah/);
+    tolak(() => p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), { jenisDokumen: 'Surat Panggilan' }, {}), /Pilih fail PDF atau gambar untuk ditambah/);
+    sama([sh.d[1][11], sh.d[1][12]], [pdfLama, imejLama]);
+  });
+  uji('guru lain ditolak; orang yang mengisi borang bagi pihak guru lain boleh menambah lampiran', () => {
+    tolak(() => p.panggil(tokenUji(HAZLIZA), 'kemaskini', cari(FAWAZ, 'NOR FAWAZZAHIN BIN SHAARI').id, {}, { dokumen: { data: PDF_UJI } }), /^TIADA_AKSES: Lampiran hanya boleh ditambah oleh guru berkenaan/);
+    p.panggil(tokenUji(SALIZA), 'hantar', borang({ nama: 'HAZLIZA BINTI ABD HALIM', mula: '2026-12-10', hingga: '2026-12-10' }), {});
+    const id = p.panggil(tokenUji(SALIZA), 'senarai', '2026-12-10', '2026-12-10').rekod[0].id;
+    sama(p.panggil(tokenUji(SALIZA), 'kemaskini', id, {}, { dokumen: { data: PDF_UJI } }).berubah, ['dokumen']);        // pengisi
+    sama(p.panggil(tokenUji(HAZLIZA), 'kemaskini', id, {}, { imej: { data: JPG_UJI } }).berubah, ['imej']);             // guru berkenaan
+    assert.strictEqual(barisAkhir(p)[9], SALIZA);                                         // emel pengisi asal dikekalkan
+  });
+  uji('admin mengubah butiran: sebab, penganjur, tempat, relief, jenis dokumen & nota; pilihan dipadankan dengan senarai', () => {
+    const h = p.panggil(tokenUji(ADMIN), 'kemaskini', ID_HAMIDAH(), { sebab: 'kursus (kursus)', penganjur: 'jpn', tempat: '  IAB   Genting ', relief: 'Tidak. Ada guru lain yang akan ganti suka sama suka (Jual beli kelas)', jenisDokumen: '', nota: 'Tukar kepada kursus' }, {});
     sama(h.berubah.sort(), ['jenisDokumen', 'nota', 'penganjur', 'relief', 'sebab', 'tempat']);
     const b = sh.d[1];
     sama([b[2], b[5], b[6], b[7], b[8], b[10]], ['Kursus (KURSUS)', 'JPN', 'IAB Genting', 'Tukar kepada kursus', 'Tidak. Ada guru lain yang akan ganti suka sama suka (Jual beli kelas)', '']);
     assert.strictEqual(h.rekod.sebab, 'Kursus (KURSUS)'); assert.strictEqual(h.rekod.lewat, false);
-    sama(p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), { sebab: 'Kursus (KURSUS)', penganjur: 'JPN', tempat: 'IAB Genting' }, {}).berubah, []);   // tiada perubahan → tiada tulisan
+    sama(p.panggil(tokenUji(ADMIN), 'kemaskini', ID_HAMIDAH(), { sebab: 'Kursus (KURSUS)', penganjur: 'JPN', tempat: 'IAB Genting' }, {}).berubah, []);   // tiada perubahan → tiada tulisan
   });
-  uji('nama, tarikh, emel & Timestamp tidak boleh diubah melalui kemaskini', () => {
+  uji('admin mengganti lampiran: sel menunjuk fail baharu; fail lama tidak dipadam', () => {
+    const lama = sh.d[1][11];
+    sama(p.panggil(tokenUji(ADMIN), 'kemaskini', ID_HAMIDAH(), {}, { dokumen: { data: PDF_UJI } }).berubah, ['dokumen']);
+    assert.notStrictEqual(sh.d[1][11], lama);
+    assert.ok(failAktif().some((x) => x.nama === 'lama1.pdf')); assert.strictEqual(failAktif().find((x) => x.nama === sh.d[1][11].split('/')[1]).folder, ID_PDF);
+  });
+  uji('nama, tarikh, emel & Timestamp tidak boleh diubah melalui kemaskini, walaupun oleh admin', () => {
     const asal = sh.d[1].slice();
-    const h = p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), { nama: 'HAZLIZA BINTI ABD HALIM', mula: '2026-12-25', hingga: '2026-12-26', masa: '2026-01-01 00:00:00', emel: 'lain@x.my', nota: 'cuba ubah tarikh' }, {});
+    const h = p.panggil(tokenUji(ADMIN), 'kemaskini', ID_HAMIDAH(), { nama: 'HAZLIZA BINTI ABD HALIM', mula: '2026-12-25', hingga: '2026-12-26', masa: '2026-01-01 00:00:00', emel: 'lain@x.my', nota: 'cuba ubah tarikh' }, {});
     sama(h.berubah, ['nota']);
     sama([0, 1, 3, 4, 9].map((c) => sh.d[1][c]), [0, 1, 3, 4, 9].map((c) => asal[c]));
     assert.strictEqual(h.rekod.mula, '2026-11-25'); assert.strictEqual(h.rekod.nama, 'NOR HAMIDAH BINTI AHMAD');
   });
-  uji('guru lain ditolak; pengisi bagi pihak guru lain & admin dibenarkan', () => {
-    tolak(() => p.panggil(tokenUji(HAZLIZA), 'kemaskini', ID_HAMIDAH(), { nota: 'ceroboh' }, {}), /^TIADA_AKSES: Rekod hanya boleh dikemas kini/);
-    tolak(() => p.panggil(tokenUji(FAWAZ), 'kemaskini', ID_SALIZA(), {}, { dokumen: { data: PDF_UJI } }), /^TIADA_AKSES/);
-    assert.notStrictEqual(sh.d[1][7], 'ceroboh');
-    p.panggil(tokenUji(SALIZA), 'hantar', borang({ nama: 'NOR FAWAZZAHIN BIN SHAARI', mula: '2026-12-10', hingga: '2026-12-10' }), {});
-    const id = cari(SALIZA, 'NOR FAWAZZAHIN BIN SHAARI').id;
-    sama(p.panggil(tokenUji(SALIZA), 'kemaskini', id, { nota: 'oleh pengisi' }, {}).berubah, ['nota']);
-    sama(p.panggil(tokenUji(FAWAZ), 'kemaskini', id, { nota: 'oleh guru berkenaan' }, {}).berubah, ['nota']);
-    sama(p.panggil(tokenUji(ADMIN), 'kemaskini', id, { nota: 'oleh admin' }, {}).berubah, ['nota']);
-    assert.strictEqual(barisAkhir(p)[9], SALIZA);                                         // emel pengisi asal dikekalkan
-  });
-  uji('pengesahan: pilihan rekaan, sebab kosong, fail salah jenis, id tidak wujud, formula; tiada fail tertinggal', () => {
+  uji('pengesahan (admin): pilihan rekaan, sebab kosong, fail salah jenis, id tidak wujud, formula; tiada fail tertinggal', () => {
     const bil = failAktif().length, asal = JSON.stringify(sh.d[1]);
-    tolak(() => p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), { sebab: 'Bercuti ke Bali' }, {}), /Pilihan "Sebab" tidak sah/);
-    tolak(() => p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), { sebab: '' }, {}), /Sila isi "Sebab"/);
-    tolak(() => p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), { relief: '' }, {}), /Sila isi "Adakah perlu direlief\?"/);
-    tolak(() => p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), { penganjur: 'NASA' }, {}), /Pilihan "Penganjur" tidak sah/);
-    tolak(() => p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), { nota: 'ok' }, { dokumen: { data: JPG_UJI } }), /hanya fail PDF/);
-    tolak(() => p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), { penganjur: 'NASA' }, { dokumen: { data: PDF_UJI } }), /tidak sah/);
-    tolak(() => p.panggil(tokenUji(HAMIDAH), 'kemaskini', '2020-01-01 00:00:00|999', { nota: 'x' }, {}), /Rekod tidak dijumpai/);
-    tolak(() => p.panggil(tokenUji(HAMIDAH), 'kemaskini', '', { nota: 'x' }, {}), /Rekod tidak dijumpai/);
+    tolak(() => p.panggil(tokenUji(ADMIN), 'kemaskini', ID_HAMIDAH(), { sebab: 'Bercuti ke Bali' }, {}), /Pilihan "Sebab" tidak sah/);
+    tolak(() => p.panggil(tokenUji(ADMIN), 'kemaskini', ID_HAMIDAH(), { sebab: '' }, {}), /Sila isi "Sebab"/);
+    tolak(() => p.panggil(tokenUji(ADMIN), 'kemaskini', ID_HAMIDAH(), { relief: '' }, {}), /Sila isi "Adakah perlu direlief\?"/);
+    tolak(() => p.panggil(tokenUji(ADMIN), 'kemaskini', ID_HAMIDAH(), { penganjur: 'NASA' }, {}), /Pilihan "Penganjur" tidak sah/);
+    tolak(() => p.panggil(tokenUji(ADMIN), 'kemaskini', ID_HAMIDAH(), { nota: 'ok' }, { dokumen: { data: JPG_UJI } }), /hanya fail PDF/);
+    tolak(() => p.panggil(tokenUji(ADMIN), 'kemaskini', ID_HAMIDAH(), { penganjur: 'NASA' }, { dokumen: { data: PDF_UJI } }), /tidak sah/);
+    tolak(() => p.panggil(tokenUji(ADMIN), 'kemaskini', '2020-01-01 00:00:00|999', { nota: 'x' }, {}), /Rekod tidak dijumpai/);
+    tolak(() => p.panggil(tokenUji(HAMIDAH), 'kemaskini', '', {}, { imej: { data: JPG_UJI } }), /Rekod tidak dijumpai/);
+    tolak(() => p.panggil(tokenUji(SALIZA), 'kemaskini', ID_SALIZA(), {}, { dokumen: { data: JPG_UJI } }), /hanya fail PDF/);
     assert.strictEqual(JSON.stringify(sh.d[1]), asal); assert.strictEqual(failAktif().length, bil);
-    p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), { tempat: '=HYPERLINK("http://jahat")' }, {});
-    assert.strictEqual(sh.d[1][6], '=HYPERLINK("http://jahat")'.replace(/^/, ''));       // ditulis sebagai teks ('=…), bukan formula
+    p.panggil(tokenUji(ADMIN), 'kemaskini', ID_HAMIDAH(), { tempat: '=HYPERLINK("http://jahat")' }, {});
+    assert.strictEqual(sh.d[1][6], '=HYPERLINK("http://jahat")');       // ditulis sebagai teks ('=…), bukan formula
   });
-  uji('nilai lama di luar senarai pilihan semasa (rekod AppSheet) dikekalkan apabila medan lain dikemas kini', () => {
+  uji('nilai lama di luar senarai pilihan semasa (rekod AppSheet) dikekalkan apabila admin mengubah medan lain atau guru menambah lampiran', () => {
     sh.d.push(['11/26/2026 8:00:00', 'NOR HAMIDAH BINTI AHMAD', 'Sebab Lama AppSheet', '11/28/2026', '11/28/2026', 'PIBG', '', '', 'Mungkin', HAMIDAH, '', '', '']);
     const id = p.panggil(tokenUji(HAMIDAH), 'senarai', '2026-11-28', '2026-11-28').rekod[0].id;
-    const h = p.panggil(tokenUji(HAMIDAH), 'kemaskini', id, { sebab: 'Sebab Lama AppSheet', penganjur: 'PIBG', relief: 'Mungkin', nota: 'tambah nota' }, { imej: { data: JPG_UJI } });
-    sama(h.berubah.sort(), ['imej', 'nota']);
-    sama([barisAkhir(p)[2], barisAkhir(p)[5], barisAkhir(p)[8]], ['Sebab Lama AppSheet', 'PIBG', 'Mungkin']);
+    sama(p.panggil(tokenUji(HAMIDAH), 'kemaskini', id, { sebab: 'Sebab Lama AppSheet', penganjur: 'PIBG', relief: 'Mungkin', nota: '' }, { imej: { data: JPG_UJI } }).berubah, ['imej']);
+    sama(p.panggil(tokenUji(ADMIN), 'kemaskini', id, { sebab: 'Sebab Lama AppSheet', penganjur: 'PIBG', relief: 'Mungkin', nota: 'tambah nota' }, {}).berubah, ['nota']);
+    sama([barisAkhir(p)[2], barisAkhir(p)[5], barisAkhir(p)[8], barisAkhir(p)[7]], ['Sebab Lama AppSheet', 'PIBG', 'Mungkin', 'tambah nota']);
   });
-  uji('menukar sebab sehingga menjadi pendua rekod lain ditolak; baris yang beralih masih dijumpai melalui Timestamp', () => {
+  uji('admin menukar sebab sehingga menjadi pendua rekod lain ditolak; baris yang beralih masih dijumpai melalui Timestamp', () => {
     p.panggil(tokenUji(HAMIDAH), 'hantar', borang({ sebab: 'Bengkel (BENGKEL)', mula: '2026-12-15', hingga: '2026-12-15' }), {});
     p.jam = '2026-11-29 10:00:05';
     p.panggil(tokenUji(HAMIDAH), 'hantar', borang({ sebab: 'Taklimat (TAKLIMAT)', mula: '2026-12-15', hingga: '2026-12-15' }), {});
     const dua = p.panggil(tokenUji(HAMIDAH), 'senarai', '2026-12-15', '2026-12-15').rekod, taklimat = dua.find((r) => /TAKLIMAT/.test(r.sebab));
-    tolak(() => p.panggil(tokenUji(HAMIDAH), 'kemaskini', taklimat.id, { sebab: 'Bengkel (BENGKEL)' }, {}), /Rekod lain dengan tarikh dan sebab yang sama sudah wujud/);
+    tolak(() => p.panggil(tokenUji(ADMIN), 'kemaskini', taklimat.id, { sebab: 'Bengkel (BENGKEL)' }, {}), /Rekod lain dengan tarikh dan sebab yang sama sudah wujud/);
     sh.d.splice(2, 1);                                                                   // satu baris dipadam dalam Sheet: nombor baris beralih
-    sama(p.panggil(tokenUji(HAMIDAH), 'kemaskini', taklimat.id, { nota: 'selepas baris beralih' }, {}).berubah, ['nota']);
-    assert.strictEqual(barisAkhir(p)[7], 'selepas baris beralih'); assert.strictEqual(barisAkhir(p)[2], 'Taklimat (TAKLIMAT)');
+    sama(p.panggil(tokenUji(HAMIDAH), 'kemaskini', taklimat.id, {}, { dokumen: { data: PDF_UJI } }).berubah, ['dokumen']);
+    assert.ok(/\.pdf$/.test(barisAkhir(p)[11])); assert.strictEqual(barisAkhir(p)[2], 'Taklimat (TAKLIMAT)');
   });
   uji('medan yang disembunyikan admin tidak boleh diubah melalui kemaskini', () => {
     const t = p.panggil(tokenUji(ADMIN), 'muatAwal').tetapan;
     t.medan.tempat.papar = false; t.medan.imej.papar = false;
     p.panggil(tokenUji(ADMIN), 'simpanTetapan', t);
     const sebelum = [sh.d[1][6], sh.d[1][12]];
-    sama(p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), { tempat: 'Tempat baharu', nota: 'n2' }, { imej: { data: JPG_UJI } }).berubah, ['nota']);
+    sama(p.panggil(tokenUji(ADMIN), 'kemaskini', ID_HAMIDAH(), { tempat: 'Tempat baharu', nota: 'n2' }, { imej: { data: JPG_UJI } }).berubah, ['nota']);
     sama([sh.d[1][6], sh.d[1][12]], sebelum);
     p.panggil(tokenUji(ADMIN), 'simpanTetapan', null);
   });
@@ -607,12 +632,14 @@ console.log('\n== Log masuk dengan mana-mana emel pada baris guru (DELIMa atau @
   uji('Rekod Saya, lampiran & kemas kini berfungsi dengan mana-mana satu emel guru itu', () => {
     ['ibrahim.kadri@kusess.edu.my', 'g-03355699@moe-dl.edu.my'].forEach((e) => {
       const r = p.panggil(tokenUji(e), 'rekodSaya', 2026);
-      sama([r.dalamSenarai, r.nama, r.rekod.map((x) => [x.nama, x.mula, x.hari, x.bolehLampiran, x.bolehEdit])], [true, 'IBRAHIM BIN KADRI', [['IBRAHIM BIN KADRI', '2026-11-26', 2, true, true]]]);
+      const admin = e === 'ibrahim.kadri@kusess.edu.my';       // emel ini juga admin MyKUSESS: boleh mengubah; ID DELIMa: tambah lampiran sahaja
+      sama([r.dalamSenarai, r.nama, r.rekod.map((x) => [x.nama, x.mula, x.hari, x.bolehLampiran, x.bolehEdit, x.bolehTambahLampiran])],
+        [true, 'IBRAHIM BIN KADRI', [['IBRAHIM BIN KADRI', '2026-11-26', 2, true, admin, !admin]]]);
       assert.strictEqual(p.panggil(tokenUji(e), 'lampiran', r.rekod[0].id, 'dokumen').nama, 'lama1.pdf');
     });
     const id = p.panggil(tokenUji(HAMIDAH), 'senarai', '2026-11-26', '2026-11-26').rekod[0].id;
-    sama(p.panggil(tokenUji('hamidah.ahmad@kusess.edu.my'), 'kemaskini', p.panggil(tokenUji(HAMIDAH), 'rekodSaya', 2026).rekod[0].id, { nota: 'melalui emel sekolah' }, {}).berubah, ['nota']);
-    tolak(() => p.panggil(tokenUji('hamidah.ahmad@kusess.edu.my'), 'kemaskini', id, { nota: 'bukan rekod saya' }, {}), /^TIADA_AKSES/);
+    sama(p.panggil(tokenUji('hamidah.ahmad@kusess.edu.my'), 'kemaskini', p.panggil(tokenUji(HAMIDAH), 'rekodSaya', 2026).rekod[0].id, {}, { imej: { data: JPG_UJI } }).berubah, ['imej']);
+    tolak(() => p.panggil(tokenUji('hamidah.ahmad@kusess.edu.my'), 'kemaskini', id, {}, { imej: { data: JPG_UJI } }), /^TIADA_AKSES: Lampiran hanya boleh ditambah oleh guru berkenaan/);
   });
   uji('borang yang dihantar dengan emel sekolah direkod atas nama guru UsersGuru; emel pengisi = emel log masuk', () => {
     const h = p.panggil(tokenUji('ibrahim.kadri@kusess.edu.my'), 'hantar', borang({ nama: 'IBRAHIM BIN KADRI', mula: '2026-12-08', hingga: '2026-12-08' }), {});

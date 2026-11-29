@@ -27,13 +27,16 @@ butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
 apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/ = API setiap app)
 tests/                Ujian tempatan SiDIA, PBDku & e-Relief (API tiruan + pelayar)
 tools/                Skrip pembantu (jana ikon)
+CLAUDE.md             Panduan untuk pembantu AI (seni bina, perintah, konvensyen)
+CHANGELOG.md          Log perubahan setiap versi
 ```
 
 ## SiDIA (rekod disiplin murid)
 Dipindahkan daripada web app Apps Script ([g-03355699-tech/sidia](https://github.com/g-03355699-tech/sidia) v1.10.0) ke Firebase:
 - **Antara muka**: `public/sidia/` → https://mykusess.web.app/sidia/ (jubin **SiDIA**).
-- **Log masuk**: Firebase Authentication (Google) — akaun `@moe-dl.edu.my` atau `@kusess.edu.my` sahaja,
-  kemudian peranan + PIN (atau emel dalam tab PENGGUNA tanpa PIN).
+- **Log masuk**: Firebase Authentication (Google) — akaun `@moe-dl.edu.my` atau `@kusess.edu.my` sahaja.
+  Guru (emel dalam tab `UsersGuru`) terus masuk tanpa PIN dan memilih peranan; `g-…@moe-dl.edu.my` di luar
+  `UsersGuru` ditolak; murid (`m-…`) memilih Pengawas / Majlis Tertinggi dan memasukkan PIN.
 - **Data**: Google Sheet SiDIA yang sama, melalui API `apps-script/sidia/Sidia.gs`.
 
 Cara pasang, peraturan akses dan ujian: `apps-script/sidia/README.md`.
@@ -48,11 +51,32 @@ Dipindahkan daripada web app Apps Script ([g-03355699-tech/pbdku](https://github
 Cara pasang, peraturan akses dan ujian: `apps-script/pbdku/README.md`.
 
 ## e-Relief (borang ketidakhadiran guru)
-- **Antara muka**: `public/erelief/` → https://mykusess.web.app/erelief/ (jubin **e-Relief**). Tab Senarai (guru tiada di sekolah), Borang, Rekod Saya (rekod guru itu bagi tahun semasa, boleh dikemas kini dan disimpan sebagai PDF), Analisis (infografik ikut bulan/tahun, boleh disimpan sebagai PDF), Panduan, dan Tetapan (admin MyKUSESS).
-- **Log masuk**: Firebase Authentication (Google) — hanya emel dalam tab UsersGuru.
-- **Data**: tab `e-Relief` dalam Google Sheet sedia ada (lajur sama seperti AppSheet) dan dua folder Drive lampiran, melalui API `apps-script/erelief/Erelief.gs`.
+Menggantikan app AppSheet e-Relief; rekod kekal dalam Google Sheet dan folder Drive yang sama.
+- **Antara muka**: `public/erelief/` → https://mykusess.web.app/erelief/ (jubin **e-Relief**).
+- **Log masuk**: Firebase Authentication (Google). Emel log masuk dicari pada semua lajur tab `UsersGuru`
+  (ID DELIMa `@moe-dl.edu.my` atau `@kusess.edu.my`); nama pada baris itu digunakan untuk semua proses. Akaun lain ditolak.
+- **Data**: tab `e-Relief` dalam Google Sheet sedia ada (lajur sama seperti AppSheet) dan dua folder Drive lampiran,
+  melalui API `apps-script/erelief/Erelief.gs`.
 
-Lajur, peraturan lewat, cara kiraan analisis, tetapan dan cara pasang: `apps-script/erelief/README.md`.
+| Tab | Kegunaan |
+|---|---|
+| Senarai | Guru yang tiada di sekolah mengikut hari, minggu (lalai) atau bulan. Nama merah = borang diisi lewat |
+| Borang | Nama diisi automatik; sebab, tarikh, penganjur, tempat, relief, lampiran PDF / gambar, nota. Butang **Ya** memilih waktu (1–16) jika tidak sepanjang hari |
+| Rekod Saya | Rekod guru itu bagi tahun semasa; **Tambah lampiran**; **Simpan PDF** |
+| Analisis | Infografik mengikut bulan atau setahun; **Simpan PDF** |
+| Panduan | Cara guna setiap tab |
+| Tetapan | Admin sahaja: had masa lewat, label & medan borang, senarai pilihan |
+
+| Siapa | Boleh |
+|---|---|
+| Guru (emel dalam `UsersGuru`) | Isi borang (untuk diri sendiri atau, melalui **Tukar**, bagi pihak guru lain), lihat Senarai / Analisis, dan **menambah lampiran** pada rekod sendiri. Butiran lain rekod tidak boleh diubah selepas dihantar |
+| Admin MyKUSESS (`ER_ADMIN_EMEL` dalam `Erelief.gs`) | Semua di atas + Tetapan, **kemas kini** butiran rekod, ganti lampiran, dan **padam** rekod (baris dipindahkan ke tab `e-Relief Dipadam`, lampiran ke Tong Sampah Drive) |
+
+Peraturan lewat: borang untuk cuti hari berikutnya mesti diisi sebelum jam 2:00 petang (boleh diubah dalam Tetapan).
+Nama, tarikh dan Timestamp rekod tidak boleh diubah dari app; ubah terus dalam Sheet jika perlu.
+
+Lajur, kelajuan bacaan, cara kiraan analisis, PDF, tetapan dan cara pasang: `apps-script/erelief/README.md`.
+Versi e-Relief: `ERELIEF_CFG.versi` (`public/erelief/config.js`) dan `VERSI` (`Erelief.gs`). Jadual waktu: `ERELIEF_CFG.waktu`.
 
 ## Permohonan Ganti Kad
 Backend Apps Script dalam folder `apps-script/` — lihat `apps-script/README.md` untuk cara pasang.
@@ -70,9 +94,24 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 ## Kemaskini versi
 1. Naikkan `versi` & `tarikhVersi` dalam `public/config.js`
 2. Tukar `VERSI` dalam `public/sw.js` kepada nombor yang sama
-3. Catat dalam `CHANGELOG.md`
+3. Jika app (SiDIA / PBDku / e-Relief) berubah: naikkan versinya dalam `public/<app>/config.js` dan fail `.gs`
+4. Jika ringkasan / penerangan jubin lalai diubah: naikkan `versiPenerangan` jubin itu dalam `public/config.js`;
+   Admin → Jubin akan menawarkan **Kemas kini penerangan** (jubin sebenar disimpan dalam Firestore)
+5. Catat dalam `CHANGELOG.md`
+
+## Ujian
+```
+cd tests
+npm install            # sekali sahaja
+npm run api            # API SiDIA, PBDku, e-Relief (Google tiruan, tanpa internet)
+npm run ui             # pelayar hujung-ke-hujung (Edge / Chrome); tangkapan skrin ke tests/out/
+```
 
 ## Deploy
 ```
-firebase deploy
+firebase deploy --only hosting --project mykusess      # antara muka (public/)
+cd apps-script/erelief                                 # atau sidia / pbdku — hanya jika fail .gs berubah
+clasp push -f
+clasp deploy -i <ID deployment sedia ada> -d "<nama> API vX.Y.Z"
 ```
+ID deployment setiap API ada dalam `apps-script/<app>/README.md`. Gunakan `-i` supaya URL `/exec` tidak berubah.

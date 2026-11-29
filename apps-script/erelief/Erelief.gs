@@ -15,8 +15,9 @@
  *   - Hanya emel dalam tab UsersGuru (atau admin MyKUSESS dalam ER_ADMIN_EMEL) boleh menggunakan e-Relief.
  *   - Tetapan borang hanya boleh diubah oleh admin MyKUSESS.
  *   - Lampiran hanya boleh dibuka oleh guru berkenaan, orang yang mengisi borang itu, atau admin.
- *   - Rekod boleh dikemas kini (sebab, penganjur, tempat, relief, jenis dokumen, nota, lampiran) oleh orang yang sama.
- *     Nama, tarikh dan Timestamp tidak boleh diubah kerana status lewat dikira daripadanya.
+ *   - Guru (atau pengisi borang) hanya boleh MENAMBAH lampiran pada rekodnya; butiran lain kekal.
+ *   - Hanya admin MyKUSESS boleh mengubah butiran rekod (sebab, penganjur, tempat, relief, jenis dokumen, nota, ganti
+ *     lampiran) dan memadam rekod. Nama, tarikh dan Timestamp tidak boleh diubah kerana status lewat dikira daripadanya.
  *   - Rekod hanya boleh dipadam oleh admin MyKUSESS: baris dipindahkan ke tab "e-Relief Dipadam" (dengan masa dan
  *     emel admin) dan lampirannya dialihkan ke Tong Sampah Drive.
  *   - Rekod Saya: rekod guru yang log masuk sahaja. Analisis: ringkasan semua rekod (tanpa nota, tempat, emel
@@ -32,7 +33,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.5.0';
+const VERSI = '1.6.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -664,7 +665,9 @@ function rekodPapar_(r, i, g, saya, t) {
   return {
     id: r.masa + '|' + r.baris, masa: r.masa, nama: i === undefined ? r.namaAsal : g.nama[i], mula: r.mula, hingga: r.hingga,
     hari: bezaHari_(r.mula, r.hingga) + 1, sebab: r.sebab, penganjur: r.penganjur, tempat: r.tempat, nota: r.nota, relief: r.relief,
-    emel: r.emel, jenisDokumen: r.jenisDokumen, adaDokumen: !!r.dokumen, adaImej: !!r.imej, bolehLampiran: !!milik, bolehEdit: !!milik, bolehPadam: !!saya.admin,
+    emel: r.emel, jenisDokumen: r.jenisDokumen, adaDokumen: !!r.dokumen, adaImej: !!r.imej, bolehLampiran: !!milik,
+    // guru: hanya menambah lampiran pada ruang yang masih kosong; admin: mengubah butiran & memadam
+    bolehTambahLampiran: !saya.admin && !!milik && (!r.dokumen || !r.imej), bolehEdit: !!saya.admin, bolehPadam: !!saya.admin,
     lewat: lewat_(r.masa, r.mula, t.jamLewat)
   };
 }
@@ -897,8 +900,11 @@ function hantar(d, fail) {
 /* ============================ API: kemas kini rekod ============================ */
 
 /**
- * Kemas kini rekod sedia ada, cth menambah lampiran selepas surat rasmi diterima. Hanya guru berkenaan, orang yang
- * mengisi borang itu, atau admin. Nama, tarikh dan Timestamp TIDAK boleh diubah (status lewat dikira daripadanya).
+ * Kemas kini rekod sedia ada.
+ *   - GURU berkenaan / orang yang mengisi borang itu: hanya MENAMBAH lampiran PDF atau gambar pada ruang yang masih
+ *     kosong, cth selepas surat rasmi diterima (dan memilih Jenis Dokumen jika masih kosong). Semua yang lain kekal.
+ *   - ADMIN MyKUSESS: mengubah sebab, penganjur, tempat, relief, jenis dokumen, nota, dan mengganti lampiran.
+ * Nama, tarikh dan Timestamp TIDAK boleh diubah oleh sesiapa (status lewat dikira daripadanya).
  * Medan yang tidak dihantar (undefined) atau sama seperti sedia ada tidak disentuh; nilai lama di luar senarai pilihan
  * semasa dikekalkan selagi tidak diubah. Lampiran baharu menggantikan rujukan lama (fail lama kekal dalam Drive).
  * @param {string} id  id rekod daripada senarai ("masa|baris")
@@ -920,8 +926,19 @@ function kemaskini(id, d, fail) {
     const r = rekodIkutId_(id);
     if (!r) throw new Error('Rekod tidak dijumpai. Muat semula senarai.');
     const peta = petaGuru_(g, lajurKunci_(g)), i = peta[kecil_(r.namaAsal)];
-    if (!(saya.admin || r.emel === saya.emel || guruSama_(g, i, saya))) {
-      throw new Error('TIADA_AKSES: Rekod hanya boleh dikemas kini oleh guru berkenaan, orang yang mengisinya, atau admin.');
+    const admin = saya.admin, milik = r.emel === saya.emel || guruSama_(g, i, saya);
+    if (!admin && !milik) {
+      throw new Error('TIADA_AKSES: Lampiran hanya boleh ditambah oleh guru berkenaan atau orang yang mengisi borang itu; rekod hanya boleh diubah oleh admin MyKUSESS.');
+    }
+    if (!admin) {
+      // GURU: hanya MENAMBAH lampiran pada ruang yang masih kosong (dan Jenis Dokumen jika masih kosong). Semua yang lain kekal.
+      const diubah = k => d[k] !== undefined && kecil_(ruang_(d[k])) !== kecil_(ruang_(r[k]));
+      if (['sebab', 'penganjur', 'relief', 'tempat', 'nota'].some(diubah) || (ruang_(r.jenisDokumen) && diubah('jenisDokumen'))) {
+        throw new Error('TIADA_AKSES: Guru hanya boleh menambah lampiran. Butiran lain rekod hanya boleh diubah oleh admin MyKUSESS.');
+      }
+      if (fDok && r.dokumen) throw new Error('TIADA_AKSES: Rekod ini sudah ada lampiran PDF. Hanya admin MyKUSESS boleh menggantikannya.');
+      if (fImej && r.imej) throw new Error('TIADA_AKSES: Rekod ini sudah ada lampiran gambar. Hanya admin MyKUSESS boleh menggantikannya.');
+      if (!fDok && !fImej) throw new Error('Pilih fail PDF atau gambar untuk ditambah.');
     }
     const baharu = {};
     /** Medan pilihan: tidak dihantar / tidak berubah → kekal; berubah → mesti daripada senarai pilihan semasa. */
@@ -944,12 +961,14 @@ function kemaskini(id, d, fail) {
       if (!masuk && M[k].wajib) throw new Error('Sila isi "' + M[k].label + '".');
       baharu[k] = masuk;
     };
-    pilihan('sebab', t.pilihan.sebab, true);
-    pilihan('penganjur', t.pilihan.penganjur);
-    pilihan('relief', t.pilihan.relief);
+    if (admin) {
+      pilihan('sebab', t.pilihan.sebab, true);
+      pilihan('penganjur', t.pilihan.penganjur);
+      pilihan('relief', t.pilihan.relief);
+      teks('tempat', 200);
+      teks('nota', 500);
+    }
     pilihan('jenisDokumen', t.pilihan.jenisDokumen);
-    teks('tempat', 200);
-    teks('nota', 500);
 
     if (baharu.sebab !== undefined) {          // sebab ditukar: jangan sampai menjadi pendua rekod lain
       const sama = bacaRekod_(r.mula, r.hingga).rekod.some(x => x.baris !== r.baris && kecil_(x.namaAsal) === kecil_(r.namaAsal) &&

@@ -412,7 +412,7 @@
       <!-- Tab: Borang -->
       <div id="tabBorang" class="tersembunyi">
         <section class="kad">
-          <h2 style="margin-bottom:0"><span id="tajukBorang">Borang ketidakhadiran</span> <small><b style="color:var(--aksen)">*</b> wajib diisi</small></h2>
+          <h2 style="margin-bottom:0"><span id="tajukBorang">Borang ketidakhadiran</span> <small id="tajukWajib"><b style="color:var(--aksen)">*</b> wajib diisi</small></h2>
           <form id="borang" onsubmit="event.preventDefault(); hantarBorang()" novalidate>
             <div id="medanBorang"></div>
             <div class="banner lewat tersembunyi" id="bannerLewat" role="alert"><span data-ik="amaran"></span><div id="teksLewat"></div></div>
@@ -866,7 +866,10 @@ function bukaRekod(r) {
       ? `<div class="baris">${r.adaDokumen ? `<button class="btn garis" data-lamp="dokumen">${ik('pdf')}Lihat dokumen (PDF)</button>` : ''}${r.adaImej ? `<button class="btn garis" data-lamp="imej">${ik('kamera')}Lihat gambar</button>` : ''}</div><div id="mrPratonton"></div>`
       : `<div class="nota" style="margin-top:12px">${ik('kunci')} Ada lampiran. Lampiran hanya boleh dibuka oleh guru berkenaan dan admin.</div>`;
   }
-  if (r.bolehEdit) lamp += `<button class="btn garis" id="mrEdit">${ik('borang')}${r.adaDokumen || r.adaImej ? 'Kemas kini rekod' : 'Kemas kini / tambah lampiran'}</button>`;
+  // admin: kemas kini rekod; guru: tambah lampiran sahaja, jika masih ada ruang lampiran yang kosong
+  const bolehTambah = r.bolehTambahLampiran && ((guna('dokumen') && !r.adaDokumen) || (guna('imej') && !r.adaImej));
+  if (r.bolehEdit) lamp += `<button class="btn garis" id="mrEdit">${ik('borang')}Kemas kini rekod</button>`;
+  else if (bolehTambah) lamp += `<button class="btn garis" id="mrEdit">${ik('pdf')}Tambah lampiran</button>`;
   if (r.bolehPadam) lamp += `<button class="btn padam" id="mrPadam">${ik('tutup')}Padam rekod</button>`;
   $('mrLampiran').innerHTML = lamp;
   if ($('mrEdit')) $('mrEdit').onclick = () => mulaEdit(r);
@@ -912,31 +915,50 @@ function lukisBorang() {
     return `<div class="pilih-butang${senarai.length === 2 ? ' dua' : ''}" role="group" data-kumpulan="${k}">${senarai.map(x => `<button type="button" data-nilai="${esc(x)}" aria-pressed="${ruang(B[k]) === ruang(x)}" class="${ruang(B[k]) === ruang(x) ? 'on' : ''}">${esc(ruang(x))}</button>`).join('')}</div>`; };
   const sel = (kelas, isi) => `<div class="${kelas}">${isi}</div>`;
   const sendiri = D.dalamSenarai && B.nama === D.nama;
-  $('tajukBorang').textContent = E ? 'Kemas kini rekod' : 'Borang ketidakhadiran';
-  $('btnHantarTeks').textContent = E ? 'Simpan perubahan' : 'Hantar borang';
+  $('tajukBorang').textContent = !E ? 'Borang ketidakhadiran' : E.bolehEdit ? 'Kemas kini rekod' : 'Tambah lampiran';
+  $('btnHantarTeks').textContent = !E ? 'Hantar borang' : E.bolehEdit ? 'Simpan perubahan' : 'Simpan lampiran';
   $('btnBatalEdit').classList.toggle('tersembunyi', !E);
+  $('tajukWajib').classList.toggle('tersembunyi', !!E && !E.bolehEdit);
 
   // --- siapa: nama diisi automatik; dropdown hanya jika "Tukar" ditekan (atau akaun tiada dalam senarai guru) ---
   let h = `<div class="siapa"><span class="lg">${ik('pengguna')}</span><div class="sp"><b id="fNamaTeks">${esc(B.nama || 'Pilih nama guru di bawah')}</b>` +
     `<small id="fEmelTeks">${E ? 'Diisi ' + esc(masaPapar(E.masa) || '') + (E.lewat ? ' · lewat' : '') : sendiri ? esc(D.emel) : 'Diisi oleh ' + esc(D.emel)}</small></div>` +
     (D.dalamSenarai && !E ? `<button type="button" class="pautan" id="btnTukarNama">${B.pilihNama ? 'Guna nama saya' : 'Tukar'}</button>` : '') + '</div>';
-  h += '<div class="bg">';
-  if (B.pilihNama && !E) h += sel('penuh', lbl('nama', 'fNama') + `<select id="fNama">${pil(D.guru, B.nama, 'Pilih nama guru')}</select>`);
-  h += sel('penuh', lbl('sebab', 'fSebab') + `<select id="fSebab">${pil(T.pilihan.sebab, B.sebab, 'Pilih sebab')}</select>`);
-  h += sel('', lbl('mula', 'fMula') + `<input type="date" id="fMula" value="${esc(B.mula)}"${E ? ' disabled' : ''}>`);
-  h += sel('', lbl('hingga', 'fHingga').replace('</label>', '<span class="bil-hari"><b id="fHari"></b> hari</span></label>') + `<input type="date" id="fHingga" value="${esc(B.hingga)}"${E ? ' disabled' : ''}>`);
-  const duaLajur = (a, b) => (a && b ? sel('tindan', a) + sel('tindan', b) : a || b ? sel('penuh', a || b) : '');
-  h += duaLajur(guna('penganjur') ? lbl('penganjur', 'fPenganjur') + `<select id="fPenganjur">${pil(T.pilihan.penganjur, B.penganjur, '— Tiada —')}</select>` : '',
-    guna('tempat') ? lbl('tempat', 'fTempat') + `<input type="text" id="fTempat" maxlength="200" value="${esc(B.tempat)}" autocomplete="off">` : '');
-  if (guna('relief')) h += sel('penuh', lbl('relief') + butang('relief', T.pilihan.relief));
-  if (guna('jenisDokumen')) h += sel('penuh', lbl('jenisDokumen', 'fJenis') + `<select id="fJenis">${pil(T.pilihan.jenisDokumen, B.jenisDokumen, '— Tiada —')}</select>`);
-  const dok = guna('dokumen') ? lbl('dokumen') + `<div id="kotakDokumen"></div><input type="file" id="fDokumen" accept="application/pdf,.pdf" class="tersembunyi">` : '';
-  const imej = guna('imej') ? lbl('imej') + `<div id="kotakImej"></div><input type="file" id="fImej" accept="image/*" class="tersembunyi">` : '';
-  h += dok && imej ? sel('', dok) + sel('', imej) : dok || imej ? sel('penuh', dok || imej) : '';
-  if (guna('nota')) h += sel('penuh', `<div class="separa" id="separa"><span id="separaTeks"></span><button type="button" class="btn" id="btnSepara">Ya</button></div>` +
-    lbl('nota', 'fNota') + `<textarea id="fNota" maxlength="500" rows="2">${esc(B.nota)}</textarea>`);
-  h += '</div>';
-  if (E) h += `<div class="banner maklum">${ik('kunci')}<div>Nama dan tarikh tidak boleh diubah di sini. Lampiran baharu menggantikan lampiran sedia ada.</div></div>`;
+  // GURU hanya boleh MENAMBAH lampiran pada rekod sedia ada; butiran lain dipaparkan sahaja. ADMIN boleh mengubah butiran.
+  const hanyaLampiran = !!E && !E.bolehEdit;
+  if (hanyaLampiran) {
+    const M = T.medan, baris = [
+      [M.sebab.label, ruang(E.sebab)],
+      ['Tarikh cuti', tarikhPenuh(E.mula) + (E.hingga !== E.mula ? ' hingga ' + tarikhPenuh(E.hingga) : '') + ' (' + E.hari + ' hari)'],
+      [M.penganjur.label, E.penganjur], [M.tempat.label, E.tempat], [M.relief.label, E.relief],
+      [M.jenisDokumen.label, E.jenisDokumen], [M.nota.label.replace(/:\s*$/, ''), E.nota]
+    ].filter(x => x[1]);
+    h += `<dl class="butiran" id="ringkasEdit">${baris.map(x => `<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl><div class="bg">`;
+    if (guna('jenisDokumen') && !ruang(E.jenisDokumen)) h += sel('penuh', lbl('jenisDokumen', 'fJenis') + `<select id="fJenis">${pil(T.pilihan.jenisDokumen, B.jenisDokumen, '— Tiada —')}</select>`);
+    const sedia = (ikon, teks) => `<div class="fail-dipilih">${ik(ikon)}<div class="nf">${teks}</div></div>`;
+    const dok = guna('dokumen') ? lbl('dokumen') + (E.adaDokumen ? sedia('pdf', 'Sudah ada PDF') : `<div id="kotakDokumen"></div><input type="file" id="fDokumen" accept="application/pdf,.pdf" class="tersembunyi">`) : '';
+    const imej = guna('imej') ? lbl('imej') + (E.adaImej ? sedia('kamera', 'Sudah ada gambar') : `<div id="kotakImej"></div><input type="file" id="fImej" accept="image/*" class="tersembunyi">`) : '';
+    h += (dok && imej ? sel('', dok) + sel('', imej) : dok || imej ? sel('penuh', dok || imej) : '') + '</div>';
+    h += `<div class="banner maklum">${ik('kunci')}<div>Anda hanya boleh menambah lampiran. Untuk mengubah butiran lain atau mengganti lampiran sedia ada, hubungi admin MyKUSESS.</div></div>`;
+  } else {
+    h += '<div class="bg">';
+    if (B.pilihNama && !E) h += sel('penuh', lbl('nama', 'fNama') + `<select id="fNama">${pil(D.guru, B.nama, 'Pilih nama guru')}</select>`);
+    h += sel('penuh', lbl('sebab', 'fSebab') + `<select id="fSebab">${pil(T.pilihan.sebab, B.sebab, 'Pilih sebab')}</select>`);
+    h += sel('', lbl('mula', 'fMula') + `<input type="date" id="fMula" value="${esc(B.mula)}"${E ? ' disabled' : ''}>`);
+    h += sel('', lbl('hingga', 'fHingga').replace('</label>', '<span class="bil-hari"><b id="fHari"></b> hari</span></label>') + `<input type="date" id="fHingga" value="${esc(B.hingga)}"${E ? ' disabled' : ''}>`);
+    const duaLajur = (a, b) => (a && b ? sel('tindan', a) + sel('tindan', b) : a || b ? sel('penuh', a || b) : '');
+    h += duaLajur(guna('penganjur') ? lbl('penganjur', 'fPenganjur') + `<select id="fPenganjur">${pil(T.pilihan.penganjur, B.penganjur, '— Tiada —')}</select>` : '',
+      guna('tempat') ? lbl('tempat', 'fTempat') + `<input type="text" id="fTempat" maxlength="200" value="${esc(B.tempat)}" autocomplete="off">` : '');
+    if (guna('relief')) h += sel('penuh', lbl('relief') + butang('relief', T.pilihan.relief));
+    if (guna('jenisDokumen')) h += sel('penuh', lbl('jenisDokumen', 'fJenis') + `<select id="fJenis">${pil(T.pilihan.jenisDokumen, B.jenisDokumen, '— Tiada —')}</select>`);
+    const dok = guna('dokumen') ? lbl('dokumen') + `<div id="kotakDokumen"></div><input type="file" id="fDokumen" accept="application/pdf,.pdf" class="tersembunyi">` : '';
+    const imej = guna('imej') ? lbl('imej') + `<div id="kotakImej"></div><input type="file" id="fImej" accept="image/*" class="tersembunyi">` : '';
+    h += dok && imej ? sel('', dok) + sel('', imej) : dok || imej ? sel('penuh', dok || imej) : '';
+    if (guna('nota')) h += sel('penuh', `<div class="separa" id="separa"><span id="separaTeks"></span><button type="button" class="btn" id="btnSepara">Ya</button></div>` +
+      lbl('nota', 'fNota') + `<textarea id="fNota" maxlength="500" rows="2">${esc(B.nota)}</textarea>`);
+    h += '</div>';
+    if (E) h += `<div class="banner maklum">${ik('kunci')}<div>Nama dan tarikh tidak boleh diubah di sini. Lampiran baharu menggantikan lampiran sedia ada.</div></div>`;
+  }
   $('medanBorang').innerHTML = h;
 
   const ikat = (id, k, lepas) => { const el = $(id); if (el) el.addEventListener(el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input', () => { B[k] = el.value; if (lepas) lepas(); }); };
@@ -1071,9 +1093,15 @@ function tamatEdit() {
   tukarTab(tabSebelumEdit);
 }
 async function simpanEdit() {
-  if (!B.sebab) return mesej('Sila pilih "' + T.medan.sebab.label + '".', 'ralat');
-  const d = { sebab: B.sebab };
-  ['penganjur', 'tempat', 'relief', 'jenisDokumen', 'nota'].forEach(k => { if (guna(k)) d[k] = B[k]; });
+  const d = {};
+  if (B.edit.bolehEdit) {                 // admin: butiran rekod boleh diubah
+    if (!B.sebab) return mesej('Sila pilih "' + T.medan.sebab.label + '".', 'ralat');
+    d.sebab = B.sebab;
+    ['penganjur', 'tempat', 'relief', 'jenisDokumen', 'nota'].forEach(k => { if (guna(k)) d[k] = B[k]; });
+  } else {                                // guru: tambah lampiran sahaja (dan Jenis Dokumen jika masih kosong)
+    if (!B.dokumen && !B.imej) return mesej('Pilih fail PDF atau gambar untuk ditambah.', 'ralat');
+    if (guna('jenisDokumen') && !ruang(B.edit.jenisDokumen) && B.jenisDokumen) d.jenisDokumen = B.jenisDokumen;
+  }
   const fail = {};
   if (B.dokumen) fail.dokumen = { data: B.dokumen.data };
   if (B.imej) fail.imej = { data: B.imej.data };
@@ -1082,7 +1110,8 @@ async function simpanEdit() {
   kosongkanCache();
   tamatEdit();
   const lamp = h.berubah.filter(k => k === 'dokumen' || k === 'imej').length;
-  mesej(!h.berubah.length ? 'Tiada perubahan dibuat.' : 'Rekod dikemas kini' + (lamp ? ' dan ' + lamp + ' lampiran disimpan' : '') + '.');
+  const hanyaLamp = lamp && h.berubah.every(k => k === 'dokumen' || k === 'imej' || k === 'jenisDokumen');
+  mesej(!h.berubah.length ? 'Tiada perubahan dibuat.' : hanyaLamp ? lamp + ' lampiran ditambah pada rekod.' : 'Rekod dikemas kini' + (lamp ? ' dan ' + lamp + ' lampiran disimpan' : '') + '.');
 }
 
 function lukisFail() {
@@ -1136,9 +1165,9 @@ async function pilihImej(inp) {
 /** Lewat jika sekarang sudah melepasi jam had pada hari sebelum tarikh mula (kiraan sebenar dibuat oleh pelayan). */
 const lewatSekarang = mula => !!mula && kiniTeks() > tambahHari(mula, -1) + ' ' + dua(T.jamLewat) + ':00:00';
 function kemasLewat() {
-  if (!T || !$('fHari')) return;
+  if (!T || !B) return;
   const sah = /^\d{4}-\d{2}-\d{2}$/.test(B.mula) && /^\d{4}-\d{2}-\d{2}$/.test(B.hingga) && B.hingga >= B.mula;
-  $('fHari').textContent = sah ? String(bezaHari(B.mula, B.hingga) + 1) : '–';
+  if ($('fHari')) $('fHari').textContent = sah ? String(bezaHari(B.mula, B.hingga) + 1) : '–';      // tiada dalam mod tambah lampiran
   const lewat = !B.edit && /^\d{4}-\d{2}-\d{2}$/.test(B.mula) && lewatSekarang(B.mula);
   $('bannerLewat').classList.toggle('tersembunyi', !lewat);
   if (lewat) $('teksLewat').innerHTML = '<b>Amaran lewat.</b> ' + esc(T.amaranLewat.replace(/\{jam\}/g, jamPapar(T.jamLewat)));
@@ -1878,7 +1907,7 @@ function lukisPanduan() {
     bhg('soalan', 'Apa itu e-Relief?', `
       <p>e-Relief ialah borang ketidakhadiran guru ${esc(D.sekolah || '')}. Guru yang tidak hadir ke sekolah, atau tidak dapat masuk kelas kerana tugas rasmi, mengisi borang ini supaya pentadbir dapat menyusun guru ganti (relief).</p>
       <ul><li><b>Senarai</b>: guru yang tiada di sekolah mengikut hari, minggu atau bulan.</li><li><b>Borang</b>: isi ketidakhadiran anda.</li>
-      <li><b>Rekod Saya</b>: rekod anda sendiri bagi tahun semasa.</li><li><b>Analisis</b>: infografik ringkasan semua rekod mengikut bulan atau tahun.</li></ul>
+      <li><b>Rekod Saya</b>: rekod anda sendiri bagi tahun semasa; tambah lampiran dan simpan sebagai PDF.</li><li><b>Analisis</b>: infografik ringkasan semua rekod mengikut bulan atau tahun.</li></ul>
       <p>Rekod disimpan dalam Google Sheet sekolah dan lampiran dalam Google Drive sekolah.</p>`, true) +
     bhg('borang', 'Cara mengisi borang', `
       <ol><li>Buka tab <b>Borang</b>. Nama anda diisi secara automatik daripada senarai guru sekolah.</li>
@@ -1900,13 +1929,14 @@ function lukisPanduan() {
       <p>Rekod ketidakhadiran anda sendiri bagi tahun semasa: bilangan rekod, jumlah hari, bilangan borang lewat, serta pecahan mengikut bulan dan sebab. Gunakan anak panah untuk melihat tahun lain.</p>
       <p>Tekan mana-mana rekod untuk maklumat penuh dan lampiran. Rekod yang diisi oleh guru lain bagi pihak anda turut dipaparkan.</p>
       <p>Tekan <b>Simpan PDF</b> untuk menyimpan ringkasan dan senarai rekod tahun itu sebagai fail PDF.</p>`) +
-    bhg('borang', 'Mengemas kini rekod dan menambah lampiran', `
+    bhg('borang', 'Menambah lampiran selepas borang dihantar', `
       <p>Jika surat rasmi atau eviden hanya diterima selepas borang dihantar, anda boleh menambahnya kemudian:</p>
       <ol><li>Buka tab <b>Rekod Saya</b> (atau Senarai) dan tekan rekod berkenaan.</li>
-      <li>Tekan <b>Kemas kini rekod</b>.</li>
-      <li>Tambah atau ganti lampiran PDF / gambar, dan betulkan butiran lain jika perlu.</li>
-      <li>Tekan <b>Simpan perubahan</b>.</li></ol>
-      <p>Nama dan tarikh cuti tidak boleh diubah kerana status lewat dikira daripada masa borang asal diisi. Untuk menukar tarikh, hubungi admin MyKUSESS.</p>`) +
+      <li>Tekan <b>Tambah lampiran</b>.</li>
+      <li>Pilih fail PDF atau gambar${M.jenisDokumen.papar ? ', dan pilih “' + L('jenisDokumen') + '” jika masih kosong' : ''}.</li>
+      <li>Tekan <b>Simpan lampiran</b>.</li></ol>
+      <p>Guru hanya boleh <b>menambah</b> lampiran. Sebab, tarikh, penganjur, tempat, relief dan nota kekal seperti yang dihantar, dan lampiran yang sudah ada tidak boleh diganti. Butang Tambah lampiran hilang apabila rekod sudah ada PDF dan gambar.</p>
+      <p>Untuk membetulkan butiran lain, mengganti lampiran atau memadam rekod, hubungi admin MyKUSESS.</p>`) +
     bhg('carta', 'Tab Analisis', `
       <p>Infografik ringkasan semua rekod. Pilih bulan dan tahun, atau “Setahun” untuk sepanjang tahun.</p>
       <ul><li><b>Hari guru tiada</b>: jumlah hari semua guru tiada. Seorang guru yang tiada selama 3 hari dikira 3.</li>
@@ -1918,9 +1948,9 @@ function lukisPanduan() {
       <li>Tekan <b>Simpan PDF</b> untuk menyimpan infografik sebagai fail PDF (boleh dicetak atau dikongsi kemudian).</li></ul>`) +
     bhg('kunci', 'Lampiran dan privasi', `
       <p>Semua guru dalam senarai guru sekolah boleh melihat Senarai dan Analisis. Lampiran (PDF dan gambar) hanya boleh dibuka oleh guru berkenaan, orang yang mengisi borang itu, dan admin MyKUSESS.</p>
-      <p>Emel orang yang mengisi direkodkan pada setiap borang.</p>`) +
+      <p>Emel orang yang mengisi direkodkan pada setiap borang. Selepas dihantar, rekod hanya boleh diubah atau dipadam oleh admin MyKUSESS; guru hanya boleh menambah lampiran.</p>`) +
     bhg('soalan', 'Soalan lazim', `
-      <p><b>Saya tersilap isi borang.</b><br>Buka rekod itu dan tekan <b>Kemas kini rekod</b> untuk membetulkan sebab, penganjur, tempat, relief, nota atau lampiran. Nama dan tarikh tidak boleh diubah, dan hanya admin MyKUSESS boleh memadam rekod; untuk itu hubungi admin.</p>
+      <p><b>Saya tersilap isi borang.</b><br>Guru tidak boleh mengubah atau memadam rekod yang sudah dihantar; hanya lampiran boleh ditambah. Hubungi admin MyKUSESS untuk membetulkan butiran atau memadam rekod itu.</p>
       <p><b>Bolehkah saya mengisi untuk guru lain?</b><br>Boleh. Tekan <b>Tukar</b> di sebelah nama anda dalam borang dan pilih nama guru itu. Emel anda direkodkan sebagai pengisi.</p>
       <p><b>“Rekod yang sama sudah wujud”.</b><br>Borang dengan nama, tarikh dan sebab yang sama sudah dihantar. Semak tab Senarai atau Rekod Saya.</p>
       <p><b>“Akses ditolak”.</b><br>Akaun Google anda tiada dalam senarai guru sekolah. Log masuk dengan ID DELIMa atau akaun @kusess.edu.my yang didaftarkan, atau hubungi admin MyKUSESS.</p>
@@ -1929,6 +1959,7 @@ function lukisPanduan() {
       <ul><li><b>Tetapan umum</b>: had masa lewat, teks amaran lewat, dan paparan lalai tab Senarai.</li>
       <li><b>Medan borang</b>: tukar label, sembunyikan medan atau jadikan wajib. Nama, sebab dan tarikh sentiasa wajib.</li>
       <li><b>Pilihan dalam borang</b>: satu pilihan setiap baris. Rekod lama tidak berubah apabila pilihan dibuang.</li>
+      <li><b>Kemas kini rekod</b>: buka mana-mana rekod dalam Senarai dan tekan <b>Kemas kini rekod</b> untuk mengubah sebab, penganjur, tempat, relief, jenis dokumen, nota, atau mengganti lampiran. Nama dan tarikh tidak boleh diubah dalam app; ubah terus dalam Google Sheet jika perlu. Guru hanya boleh menambah lampiran.</li>
       <li><b>Padam rekod</b>: buka mana-mana rekod dalam Senarai dan tekan <b>Padam rekod</b>. Baris itu dipindahkan ke tab “e-Relief Dipadam” dalam Google Sheet (dengan masa dan emel anda) dan lampirannya dialihkan ke Tong Sampah Drive. Guru tidak nampak butang ini.</li></ul>
       <p>Menukar had masa lewat mengubah status lewat semua rekod, termasuk rekod lama, kerana status dikira daripada masa borang diisi. Medan atau lajur baharu tidak boleh ditambah dari app.</p>`) : '') +
     `<p class="kecil" style="margin:14px 2px 0">e-Relief v${esc(D.versi || ERELIEF_CFG.versi)} · MyKUSESS</p>`;

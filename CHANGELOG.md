@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.17.6 — 29 Nov 2026
+- e-Relief: petunjuk di bawah senarai dibetulkan — teksnya terpecah kepada tiga lajur pada telefon. Kini satu ayat yang jelas: “Nama berwarna merah bermaksud borang diisi lewat, iaitu selepas jam 2:00 petang pada hari sebelum cuti bermula.”
+- e-Booking: petunjuk yang sama gaya dikemas supaya tidak terpecah apabila teksnya panjang
+
 ## 1.17.5 — 29 Nov 2026
 - SiDIA: ikon app (favicon, ikon skrin utama 180 / 192 / 512) dikemas supaya sepadan dengan logo header baharu — perisai bertanda semak dengan lencana emas berbintang. `tools/jana-ikon-sidia.js` menjana semula PNG daripada `public/sidia/img/favicon.svg`
 

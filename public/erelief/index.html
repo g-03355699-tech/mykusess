@@ -230,8 +230,10 @@
     .rekod.lewat { border-left-color: var(--merah); }
     .rekod.lewat .nama, .rekod.lewat .hingga, .rekod.lewat .sebab { color: var(--merah); }
     .kosong { text-align: center; color: var(--kelabu); font-size: 13.5px; padding: 22px 8px; line-height: 1.6; }
-    .legenda { font-size: 12px; color: var(--kelabu); margin-top: 10px; display: flex; align-items: center; gap: 6px; }
-    .legenda i { width: 10px; height: 10px; border-radius: 3px; background: var(--merah); display: inline-block; }
+    /* petunjuk di bawah senarai: petak warna + SATU blok teks (teks dibalut <span> supaya tidak terpecah kepada lajur) */
+    .legenda { font-size: 12px; color: var(--kelabu); margin-top: 10px; display: flex; align-items: flex-start; gap: 7px; line-height: 1.5; }
+    .legenda i { width: 10px; height: 10px; border-radius: 3px; background: var(--merah); display: inline-block; flex-shrink: 0; margin-top: 4px; }
+    .legenda > span { min-width: 0; }
     @media (max-width: 560px) {
       .kepala-jadual { display: none; }
       .rekod { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nama hari" "sebab hingga"; gap: 2px 10px; }
@@ -405,7 +407,7 @@
         <section class="kad">
           <div class="kepala-jadual"><span>Nama</span><span>Hingga</span><span>Sebab</span><span>Bil hari</span></div>
           <div id="senarai"><div class="muat"><div class="putar"></div>Memuatkan…</div></div>
-          <div class="legenda"><i></i>Nama berwarna merah: borang diisi lewat (selepas <span id="legendaJam"></span> hari sebelum cuti).</div>
+          <div class="legenda"><i></i><span>Nama berwarna merah bermaksud borang diisi lewat, iaitu selepas jam <b id="legendaJam"></b> pada hari sebelum cuti bermula.</span></div>
         </section>
       </div>
 
@@ -442,7 +444,7 @@
         </section>
         <section class="kad">
           <div id="rsSenarai"><div class="muat"><div class="putar"></div>Memuatkan…</div></div>
-          <div class="legenda" id="rsLegenda"><i></i>Berwarna merah: borang diisi lewat.</div>
+          <div class="legenda" id="rsLegenda"><i></i><span>Berwarna merah: borang diisi lewat.</span></div>
         </section>
       </div>
 

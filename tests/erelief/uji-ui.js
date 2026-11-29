@@ -177,7 +177,8 @@ async function uji(nama, fn) {
     const warna = (i) => g.page.locator('#senarai .rekod .nama').nth(i).evaluate((el) => getComputedStyle(el).color);
     assert.strictEqual(await warna(0), MERAH);                    // Saliza: diisi 7:30 pagi hari cuti
     assert.notStrictEqual(await warna(1), MERAH); assert.notStrictEqual(await warna(2), MERAH);
-    assert.ok(/2:00 petang/.test(await g.page.textContent('.legenda')));
+    assert.strictEqual(await g.page.textContent('#tabSenarai .legenda'), 'Nama berwarna merah bermaksud borang diisi lewat, iaitu selepas jam 2:00 petang pada hari sebelum cuti bermula.');
+    assert.strictEqual(await g.page.locator('#tabSenarai .legenda > *').count(), 2);          // petak warna + satu blok teks (tidak terpecah kepada lajur)
     await tangkap(g.page, 'erelief-02-senarai');
   });
   await uji('tekan nama → maklumat penuh; lampiran guru lain tidak boleh dibuka', async () => {
@@ -799,6 +800,15 @@ async function uji(nama, fn) {
     assert.ok(await t.page.evaluate(() => [...document.querySelectorAll('#medanBorang select, #medanBorang input:not(.tersembunyi), #medanBorang button, #btnHantar')].every((el) => el.getBoundingClientRect().height >= 38)));
     await tangkap(t.page, 'erelief-08-telefon-borang', true);
     const tiadaLimpah = () => t.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    // petunjuk di bawah senarai (telefon): satu perenggan yang mengalir di sebelah petak merah, bukan beberapa lajur
+    await t.page.click('.tab-modul [data-tab="Senarai"]');
+    await t.page.waitForSelector('#tabSenarai .legenda');
+    const lg = await t.page.evaluate(() => {
+      const el = document.querySelector('#tabSenarai .legenda'), sp = el.querySelector('span').getBoundingClientRect();
+      return { anak: el.children.length, lebarTeks: sp.width, lebar: el.getBoundingClientRect().width };
+    });
+    assert.ok(lg.anak === 2 && lg.lebarTeks > lg.lebar * 0.85, JSON.stringify(lg));
+    await t.page.locator('#tabSenarai .legenda').screenshot({ path: path.join(OUT, 'erelief-26-telefon-petunjuk.png') });
     await t.page.click('.tab-modul [data-tab="RekodSaya"]');
     await t.page.waitForSelector('#rsSenarai .rs-baris');
     assert.strictEqual(await tiadaLimpah(), true);

@@ -631,6 +631,7 @@
       <label class="tajuk">Lampiran (gambar atau PDF, maksimum 6)</label>
       <div id="suFail"></div>
       <p class="kecil" id="suOcr" role="status"></p>
+      <div class="baris-ws" id="suWa"></div>
       <input type="file" id="suPilih" accept="image/*,application/pdf" multiple class="tersembunyi" onchange="pilihFailSurat(this)">
       <div class="baris lekat">
         <button class="btn sekunder" onclick="tutupModal('modalSurat')">Batal</button>
@@ -677,6 +678,22 @@
       <div class="baris lekat">
         <button class="btn sekunder" onclick="tutupModal('modalTampal')">Tutup</button>
         <button class="btn" id="btnTampal" onclick="hantarTampal(this)"><span data-ik="semak"></span>Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tetapkan ambilan pukal -->
+  <div class="modal tersembunyi" id="modalAmbilan">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="amTajuk">
+      <div class="tutup-apung"><button aria-label="Tutup" onclick="tutupModal('modalAmbilan')"><span data-ik="tutup"></span></button></div>
+      <h3 id="amTajuk">Tetapkan ambilan murid</h3>
+      <label class="tajuk" for="amPilih">Ambilan untuk murid yang ditanda</label>
+      <select id="amPilih"></select>
+      <div class="baris"><button class="btn garis" onclick="tandaAmbilan(true)">Tanda semua</button><button class="btn garis" onclick="tandaAmbilan(false)">Buang semua tanda</button></div>
+      <div id="amSenarai" style="margin-top:8px"></div>
+      <div class="baris lekat">
+        <button class="btn sekunder" onclick="tutupModal('modalAmbilan')">Batal</button>
+        <button class="btn" id="btnSimpanTetapAmbilan" onclick="simpanTetapAmbilan(this)"><span data-ik="semak"></span>Tetapkan</button>
       </div>
     </div>
   </div>
@@ -820,7 +837,7 @@ async function denganButang(btn, kerja, teks) {
 /* ---------- Kelasku ---------- */
 /* Popup dan butang Kembali telefon: setiap popup yang dibuka menambah satu langkah sejarah, jadi butang Kembali (Android)
  * atau leret balik menutup popup teratas dan bukannya meninggalkan Kelasku. */
-const MODAL = ['modalSah', 'modalLampiran', 'modalCetak', 'modalLog', 'modalTampal', 'modalBayar', 'modalSurat', 'modalOrang', 'modalMurid', 'modalPukal'];     // dari atas ke bawah
+const MODAL = ['modalSah', 'modalLampiran', 'modalCetak', 'modalLog', 'modalTampal', 'modalAmbilan', 'modalBayar', 'modalSurat', 'modalOrang', 'modalMurid', 'modalPukal'];     // dari atas ke bawah
 const terbuka = id => !$(id).classList.contains('tersembunyi');
 let abaiPop = 0, sedangPop = false, tolakTangguh = 0;
 function tolakSejarah() { try { history.pushState({ kelaskuModal: 1 }, ''); } catch (e) {} }
@@ -1334,19 +1351,65 @@ document.addEventListener('paste', async e => {
 
 /* ---------- Peringatan pukal ---------- */
 let PK_HARI = 3;     // langkau murid yang sudah diingatkan dalam tempoh ini (hari); 0 = semua
-function bukaPukal() { lukisPukal(); bukaModal('modalPukal'); }
-function lukisPukal() {
+let PK = null;       // giliran: {q: [{kp, no, label}], i, hantar, langkau, tanpa: [nama]}; null = paparan senarai
+let PK_SEMUA = false;     // giliran: hantar kepada kedua-dua penjaga (jika ada dua nombor) atau penjaga pertama sahaja
+function bukaPukal() { PK = null; lukisPukal(); bukaModal('modalPukal'); }
+/** Murid berbaki yang perlu diingatkan (ikut tapisan kelas dan tempoh langkau). */
+function calonPukal() {
   const calon = muridTapis().map(m => ({ m, h: kira(m) })).filter(x => x.h.baki > 0);
-  const perlu = calon.filter(x => PK_HARI === 0 || hariSejak(x.m.ingat) >= PK_HARI);
+  return { calon, perlu: calon.filter(x => PK_HARI === 0 || hariSejak(x.m.ingat) >= PK_HARI) };
+}
+function lukisPukal() {
+  if (PK) return lukisGiliran();
+  const { calon, perlu } = calonPukal(), adaTel = perlu.filter(x => senaraiTel(x.m).length).length;
+  $('pkTajuk').textContent = 'Peringatan pukal';
   $('pkIsi').innerHTML = `
-    <p class="kecil">${calon.length} murid masih berbaki${KELAS ? ' (' + esc(KELAS) + ')' : ''}. Tekan butang WhatsApp setiap murid; mesej peribadi sudah ditaip. Murid yang ditekan ditanda <b>Dihantar</b>.</p>
+    <p class="kecil">${calon.length} murid masih berbaki${KELAS ? ' (' + esc(KELAS) + ')' : ''}. Hantar satu demi satu dengan <b>Mula giliran</b>, atau tekan butang WhatsApp murid tertentu dalam senarai. Mesej peribadi sudah ditaip.</p>
     <label class="tajuk">Langkau murid yang sudah diingatkan dalam</label>
     <div class="pilih-butang" id="pkHari">${[[0, 'Tiada (semua)'], [3, '3 hari'], [7, '7 hari']].map(x => `<button type="button" class="${PK_HARI === x[0] ? 'on' : ''}" aria-pressed="${PK_HARI === x[0]}" onclick="PK_HARI = ${x[0]}; lukisPukal()">${x[1]}</button>`).join('')}</div>
+    ${adaTel ? `<label class="semak" style="margin-top:10px"><input type="checkbox" id="pkSemua"${PK_SEMUA ? ' checked' : ''} onchange="PK_SEMUA = this.checked">Hantar kepada kedua-dua penjaga (jika ada dua nombor)</label>
+      <button class="btn" id="btnGiliran" onclick="mulaGiliran()">${ik('whatsapp')}Mula giliran (${adaTel} murid)</button>` : ''}
     <div class="tajuk-kecil">${perlu.length} murid untuk diingatkan</div>
     ${perlu.length ? perlu.map(x => `<div class="bayar-kad" data-kp="${esc(x.m.kp)}"><div class="atas"><span>${esc(x.m.nama)}</span><span>${rm(x.h.baki)}</span></div>
       <div class="kecil">${esc(x.m.kelas)} · ${esc(teksIngat(x.m))}</div>
       <div class="baris-ws">${butangWa(x.m, teksPeringatan(x.m), 'Hantar', x.h.baki) || '<span class="kecil">Tiada no. telefon penjaga.</span>'}</div></div>`).join('')
       : '<div class="kosong">Tiada murid untuk diingatkan buat masa ini.</div>'}`;
+}
+/* Giliran: satu mesej pada satu masa. Tekan Hantar (WhatsApp dibuka), kembali ke sini, mesej seterusnya sudah sedia. */
+function mulaGiliran() {
+  const { perlu } = calonPukal(), q = [];
+  perlu.forEach(x => { const tel = senaraiTel(x.m); (PK_SEMUA ? tel : tel.slice(0, 1)).forEach(t => q.push({ kp: x.m.kp, no: t.no, label: t.label })); });
+  PK = { q, i: 0, hantar: 0, langkau: 0, tanpa: perlu.filter(x => !senaraiTel(x.m).length).map(x => x.m.nama) };
+  lukisGiliran();
+}
+function lukisGiliran() {
+  const n = PK.q.length;
+  if (PK.i >= n) return lukisGiliranSelesai();
+  const it = PK.q[PK.i], m = D.ikutKp[it.kp], h = kira(m), teks = teksPeringatan(m), next = PK.q[PK.i + 1];
+  $('pkTajuk').textContent = 'Mesej ' + (PK.i + 1) + ' / ' + n;
+  $('pkIsi').innerHTML = `<div class="giliran">
+    <div class="bar"><i style="width:${Math.round(PK.i / n * 100)}%"></i></div>
+    <p class="kecil" style="text-align:right">${PK.hantar} dihantar · ${PK.langkau} dilangkau</p>
+    <div class="bayar-kad"><div class="atas"><span>${esc(m.nama)}</span><span style="color:var(--merah)">${rm(h.baki)}</span></div>
+      <div class="kecil">${esc(m.kelas)} · ${esc(teksIngat(m))}</div>
+      <div class="kecil">Kepada: <b>${esc(it.label)}</b> · ${esc(it.no)}</div></div>
+    <details class="lipat"><summary>Pratonton mesej</summary><div style="white-space:pre-wrap;font-size:12.5px;line-height:1.5;padding:8px 2px">${esc(teks)}</div></details>
+    <a class="btn" id="pkHantar" style="background:#128c7e;text-decoration:none" target="_blank" rel="noopener" data-ingat="${esc(m.kp)}" data-kepada="${esc(it.label)}" data-baki="${h.baki}" href="${esc(pautanWa(it.no, teks))}" onclick="setTimeout(() => giliranMaju(true), 350)">${ik('whatsapp')}Hantar kepada ${esc(it.label.split(' / ')[0])}</a>
+    <div class="baris"><button class="btn sekunder" id="pkLangkau" onclick="giliranMaju(false)">Langkau</button><button class="btn sekunder" id="pkBerhenti" onclick="lukisGiliranSelesai()">Berhenti</button></div>
+    <p class="kecil" style="text-align:center">${next ? 'Seterusnya: ' + esc(D.ikutKp[next.kp].nama) + ' (' + esc(next.label.split(' / ')[0]) + ')' : 'Ini mesej terakhir.'}<br>Selepas menghantar dalam WhatsApp, kembali ke sini; mesej seterusnya sudah sedia.</p></div>`;
+}
+function giliranMaju(dihantar) {
+  if (!PK) return;
+  if (dihantar) PK.hantar++; else PK.langkau++;
+  PK.i++;
+  lukisGiliran();
+}
+function lukisGiliranSelesai() {
+  const baki = Math.max(0, PK.q.length - PK.i);
+  $('pkTajuk').textContent = 'Peringatan pukal';
+  $('pkIsi').innerHTML = `<div class="giliran"><div class="banner maklum">${ik('semak')}<div><b>${PK.hantar} mesej dihantar</b><br>${PK.langkau} dilangkau${baki ? ' · ' + baki + ' belum dihantar' : ''}</div></div>
+    ${PK.tanpa.length ? `<div class="banner lewat">${ik('amaran')}<div><b>${PK.tanpa.length} murid tiada no. telefon penjaga</b><br>${PK.tanpa.map(esc).join('<br>')}</div></div>` : ''}
+    <button class="btn sekunder" id="pkKeSenarai" onclick="PK = null; lukisPukal()">${ik('senarai')}Kembali ke senarai</button></div>`;
 }
 
 /* ---------- Rekod bayaran ---------- */
@@ -1499,10 +1562,14 @@ function bukaSurat(id, kp) {
   $('suCatatan').value = x ? x.catatan : '';
   $('btnPadamSurat').classList.toggle('tersembunyi', !x);
   $('suOcr').textContent = ''; buangTandaOcr('modalSurat');
+  // rekod sedia ada: maklumkan penjaga melalui WhatsApp bahawa surat telah diterima
+  const ms = x ? D.ikutKp[x.kp] : null;
+  $('suWa').innerHTML = ms ? senaraiTel(ms).map(t => `<a class="btn-ws" target="_blank" rel="noopener" href="${esc(pautanWa(t.no, teksSurat(ms, x)))}">${ik('whatsapp')}Maklum terima · ${esc(t.label.split(' / ')[0])}</a>`).join('') : '';
   $('btnCetakSurat').classList.toggle('tersembunyi', !x);
   lukisJenisSurat(); lukisFailSurat();
   bukaModal('modalSurat');
 }
+const teksSurat = (m, x) => `Assalamualaikum dan salam sejahtera,\n\n${x.jenis || 'Surat'} bagi *${m.nama}* (${m.kelas}) untuk ketidakhadiran pada ${tarikhPendek(x.mula)}${x.akhir !== x.mula ? ' hingga ' + tarikhPendek(x.akhir) : ''} telah diterima dan disimpan. Terima kasih.` + tandatangan(m);
 function lukisJenisSurat() {
   $('suJenis').innerHTML = [...new Set(JENIS_SURAT.concat(SU.jenis ? [SU.jenis] : []))].map(j =>
     `<button type="button" class="${j === SU.jenis ? 'on' : ''}" aria-pressed="${j === SU.jenis}" data-j="${esc(j)}" onclick="SU.jenis = this.dataset.j; SU.jenisDiubah = true; lukisJenisSurat()">${esc(j)}</button>`).join('');
@@ -1558,10 +1625,12 @@ async function simpanSurat(btn) {
   if (!mula) return mesejModal('modalSurat', 'Isi tarikh tidak hadir.');
   if (akhir < mula) return mesejModal('modalSurat', 'Tarikh "Hingga" mesti pada atau selepas tarikh mula.');
   const d = { id: SU.id, kp, mula, akhir, jenis: SU.jenis, catatan: $('suCatatan').value.trim(), buang: SU.buang, fail: SU.baharu.map(f => ({ b64: f.b64 })) };
-  if (!await tulis(btn, 'Menyimpan…', 'simpanSurat', d)) return;
+  const hasil = await tulis(btn, 'Menyimpan…', 'simpanSurat', d);
+  if (!hasil) return;
   BULAN_S = mula.slice(0, 7);
+  const baharu = !SU.id;
   tutupModal('modalSurat'); lukis();
-  mesej('Rekod surat disimpan.');
+  mesej('Rekod surat disimpan.' + (baharu && senaraiTel(D.ikutKp[kp] || {}).length ? ' Buka rekod itu untuk memaklumkan penjaga melalui WhatsApp.' : ''));
 }
 async function padamSurat(btn) {
   if (!await sahkan({ tajuk: 'Padam rekod surat ini?', isi: 'Rekod dibuang daripada senarai. Fail lampiran kekal dalam folder Google Drive anda.', ok: 'Padam', bahaya: true })) return;
@@ -1690,6 +1759,9 @@ function lukisPanduan() {
       <li><b>Cetak rekod surat</b>: buka sesuatu surat / MC dan tekan Cetak rekod surat untuk pratonton bersama lampirannya.</li>
       <li>Di komputer, gambar resit boleh ditampal terus (Ctrl+V) ke dalam borang Rekod bayaran.</li>
       <li><b>Surat dibaca automatik</b>: apabila gambar atau PDF surat dilampirkan pada rekod baharu, tarikh tidak hadir, jenis surat dan catatan diisi sendiri (berwarna); semak sebelum simpan.</li>
+      <li><b>Peringatan pukal</b> ada dua cara: <b>Mula giliran</b> (satu mesej pada satu masa, dengan Langkau dan Berhenti) atau senarai murid.</li>
+      <li><b>Maklum terima surat</b>: buka rekod surat yang sudah disimpan untuk menghantar makluman WhatsApp kepada penjaga.</li>
+      <li><b>Tetapkan ambilan murid (pukal)</b> di Tetapan → Ambilan: pilih ambilan dan tanda ramai murid sekali gus.</li>
       <li><b>Tambah pukal</b> dan <b>Telefon pukal</b> (tab Murid): tampal senarai daripada Google Sheets atau Excel untuk menambah ramai murid atau mengemas kini no. telefon penjaga sekali gus.</li>
       <li>Lampiran berformat PDF ditukar kepada gambar halaman dalam pratonton cetakan resit dan surat.</li></ul>`),
     bhg('kunci', 'Di mana rekod saya disimpan?', `<p>Dalam Google Sheet dan folder Google Drive khas anda (pautan di tab Tetapan). Lampiran berada dalam subfolder <b>Resit</b> dan <b>Surat</b>. Anda boleh membuka Sheet itu untuk mencetak atau membuat laporan, tetapi jangan ubah tajuk lajur.</p>
@@ -1742,6 +1814,7 @@ function lukisTetapan() {
       <p class="kecil">Untuk murid yang mendaftar lewat: yuran ikut kadar harian dikira dengan bilangan hari ambilan itu. Ambilan 1 ialah bilangan hari dalam Jenis yuran. Pilih ambilan murid di Butiran murid.</p>
       <div id="tAmbilan"></div>
       <div class="baris"><button class="btn garis" onclick="bacaAmbilanEdit(); AE.push({ id: '', nama: 'Ambilan ' + (AE.length + 2), hari: '' }); lukisAmbilanEdit()">${ik('tambah')}Tambah ambilan</button><button class="btn" id="btnSimpanAmbilan" onclick="simpanAmbilan(this)">${ik('semak')}Simpan ambilan</button></div>
+      ${(t.ambilan || []).length ? `<button class="btn sekunder" id="btnTetapAmbilan" onclick="bukaTetapAmbilan()">${ik('kumpulan')}Tetapkan ambilan murid (pukal)</button>` : ''}
     </section>
     ${milik ? `<section class="kad"><h2>Tahun baharu</h2>
       <p class="kecil">Rekod tahun ${esc(t.tahun)} diarkibkan (Google Sheet itu kekal dalam folder anda) dan Sheet baharu dimulakan dengan jenis yuran dan tetapan yang sama. Pastikan APDM sudah dikemas kini dengan kelas tahun baharu.</p>
@@ -1817,6 +1890,22 @@ function lukisAmbilanEdit() {
     <button class="ikon-btn" aria-label="Buang ambilan" onclick="bacaAmbilanEdit(); AE.splice(${i}, 1); lukisAmbilanEdit()">${ik('tutup')}</button></div>`).join('') : '<div class="kosong">Tiada ambilan tambahan.</div>';
 }
 async function simpanAmbilan(btn) { bacaAmbilanEdit(); if (await tulis(btn, 'Menyimpan…', 'simpanAmbilan', AE)) mesej('Ambilan disimpan.'); }
+/* Tetapkan ambilan untuk ramai murid sekali gus */
+function bukaTetapAmbilan() {
+  const namaAmbilan = id => { const a = (D.tetapan.ambilan || []).find(x => x.id === id); return a ? a.nama : 'Ambilan 1'; };
+  $('amPilih').innerHTML = '<option value="">Ambilan 1 (ikut jenis yuran)</option>' + D.tetapan.ambilan.map((a, i) => `<option value="${esc(a.id)}"${i === 0 ? ' selected' : ''}>${esc(a.nama)} · ${a.hari} hari</option>`).join('');
+  $('amSenarai').innerHTML = muridTapis().map(m => `<label class="semak" style="display:flex;padding:9px 0;border-bottom:1px solid var(--lencana)"><input type="checkbox" value="${esc(m.kp)}"><span style="flex:1">${esc(m.nama)}<small style="display:block;color:var(--kelabu)">${esc(m.kelas)} · kini ${esc(namaAmbilan(m.ambilan))}</small></span></label>`).join('') || '<div class="kosong">Tiada murid.</div>';
+  bukaModal('modalAmbilan');
+}
+function tandaAmbilan(v) { $('amSenarai').querySelectorAll('input').forEach(i => { i.checked = v; }); }
+async function simpanTetapAmbilan(btn) {
+  const kps = [...$('amSenarai').querySelectorAll('input:checked')].map(i => i.value);
+  if (!kps.length) return mesej('Tanda sekurang-kurangnya seorang murid.', 'ralat');
+  const d = await tulis(btn, 'Menetapkan…', 'tetapkanAmbilan', kps, $('amPilih').value);
+  if (!d) return;
+  tutupModal('modalAmbilan');
+  mesej(d.bilAmbilan + ' murid ditetapkan. Caj yuran ikut kadar harian dikira semula.');
+}
 /* Rakan guru & ruang */
 async function tambahRakan(btn) {
   const emel = $('tRakan').value.trim();

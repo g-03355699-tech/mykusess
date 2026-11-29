@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.5.0';
+const VERSI = '3.6.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -93,7 +93,7 @@ const KL_API = { muatAwal, sediaRuang, segerakMurid, tukarKelas, simpanBayaran, 
   simpanSurat, padamSurat, simpanMurid, padamMurid, simpanYuran, simpanTetapan, lihatLampiran,
   semakLama, importLama, senaraiRuang, senaraiKelas,
   tambahRakan, buangRakan, simpanAmbilan, tandaPeringatan, mulaTahunBaharu, bacaResit, penyataPdf, resitPdf, resitCetak,
-  suratCetak, suratPdf, padamKekalBayaran, bacaLog, bacaSurat, tambahMuridPukal, importTelefon };
+  suratCetak, suratPdf, padamKekalBayaran, bacaLog, bacaSurat, tambahMuridPukal, importTelefon, tetapkanAmbilan };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -1630,6 +1630,33 @@ function simpanAmbilan(senarai) {
   log_(g, 'TETAPAN_AMBILAN', null, baru.map(a => a.nama + ' ' + a.hari + ' hari').join('; ') || 'Tiada ambilan tambahan');
   SpreadsheetApp.flush();
   return muat_(g);
+}
+
+/** Tetapkan ambilan bagi ramai murid sekali gus. id kosong = Ambilan 1 (bilangan hari dalam Jenis yuran). */
+function tetapkanAmbilan(kps, id) {
+  const g = akses_();
+  id = teks_(id);
+  const a = id ? tetapan_().ambilan.find(x => x.id === id) : null;
+  if (id && !a) throw new Error('Ambilan tidak dijumpai.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const d = baca_(SH_MURID), set = {};
+    (Array.isArray(kps) ? kps : []).slice(0, 500).forEach(k => { set[kp_(k)] = 1; });
+    let bil = 0;
+    d.rows.forEach(r => {
+      if (!set[kp_(n_(d, r, 'No KP'))] || teks_(n_(d, r, 'Ambilan')) === id) return;
+      tulisBaris_(d, SH_MURID, r.baris, [barisBaru_(d, { 'Ambilan': id }, r.r)]);
+      bil++;
+    });
+    if (bil) log_(g, 'TETAPKAN_AMBILAN', null, bil + ' murid ditetapkan ke ' + (a ? a.nama + ' (' + a.hari + ' hari)' : 'Ambilan 1 (lalai)'));
+    SpreadsheetApp.flush();
+    const out = muat_(g);
+    out.bilAmbilan = bil;
+    return out;
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /** Catat bahawa peringatan baki telah dihantar melalui WhatsApp. Pulangkan masa 'yyyy-MM-dd HH:mm'. */

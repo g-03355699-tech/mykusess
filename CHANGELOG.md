@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.29.0 — 30 Nov 2026
+- **Kelasku 3.6.0**
+- **Peringatan pukal gaya giliran**: tekan Mula giliran untuk menghantar satu mesej pada satu masa, dengan Langkau dan Berhenti, pratonton mesej, pilihan hantar kepada kedua-dua penjaga, dan ringkasan di akhir (termasuk murid tanpa no. telefon). Senarai murid masih ada
+- **Maklum terima surat**: rekod surat / MC yang sudah disimpan ada butang WhatsApp untuk memaklumkan penjaga bahawa surat telah diterima
+- **Tetapkan ambilan murid (pukal)** di Tetapan → Ambilan: pilih ambilan dan tanda ramai murid sekali gus
+
 ## 1.28.0 — 30 Nov 2026
 - **Kelasku 3.5.0**
 - **Surat / MC dibaca automatik**: apabila gambar atau PDF surat dilampirkan pada rekod baharu, tarikh tidak hadir, jenis surat dan catatan (klinik, sebab) diisi sendiri dan berwarna; amaran dipaparkan jika nama murid tidak dijumpai dalam surat

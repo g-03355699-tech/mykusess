@@ -539,6 +539,55 @@ async function uji(nama, fn) {
     await tutup(page, 'modalTampal');
   });
 
+  await uji('peringatan pukal gaya giliran: langkau, hantar, berhenti dan ringkasan', async () => {
+    await page.click('.tab-modul button[data-tab="Yuran"]');
+    await page.click('#btnPukal');
+    await page.click('#btnGiliran');
+    await page.waitForSelector('#pkHantar');
+    const tajuk1 = await teks(page, '#pkTajuk'), n = Number(/\/ (\d+)/.exec(tajuk1)[1]);
+    assert.ok(/^Mesej 1 \/ \d+$/.test(tajuk1) && n >= 3, tajuk1);
+    assert.ok(/Jumlah baki/.test(await page.locator('#pkIsi details').evaluate((d) => d.textContent)));     // pratonton mesej peribadi
+    await tangkap(page, 'kelasku-23-giliran');
+    await page.click('#pkLangkau');
+    assert.ok(new RegExp('^Mesej 2 / ' + n + '$').test(await teks(page, '#pkTajuk')));
+    const kp = await page.getAttribute('#pkHantar', 'data-ingat');
+    assert.ok(/wa\.me\/60\d+\?text=/.test(await page.getAttribute('#pkHantar', 'href')));
+    const [pop] = await Promise.all([page.waitForEvent('popup'), page.click('#pkHantar')]);
+    await pop.close();
+    await page.waitForFunction((x) => /^Mesej 3 \//.test(document.getElementById('pkTajuk').textContent) && !!D.ikutKp[x].ingat, kp);
+    await page.click('#pkBerhenti');
+    const ringkas = await teks(page, '#pkIsi');
+    assert.ok(/1 mesej dihantar/.test(ringkas) && /1 dilangkau/.test(ringkas) && new RegExp((n - 2) + ' belum dihantar').test(ringkas), ringkas);
+    await page.click('#pkKeSenarai');
+    await page.waitForSelector('#btnGiliran');
+    await tutup(page, 'modalPukal');
+  });
+  await uji('rekod surat sedia ada: makluman terima kepada penjaga melalui WhatsApp', async () => {
+    await page.click('.tab-modul button[data-tab="Surat"]');
+    await page.click('#sSenarai .org:has-text("BALQIS BINTI AZMAN")');
+    await page.waitForSelector('#suWa a.btn-ws');
+    const wa = await page.locator('#suWa a.btn-ws').evaluateAll((a) => a.map((x) => x.textContent.trim() + '|' + decodeURIComponent(x.href)));
+    assert.ok(wa.length >= 1 && /^Maklum terima · Bapa\|https:\/\/wa\.me\/60/.test(wa[0]) && /Surat sakit \/ MC bagi \*BALQIS BINTI AZMAN\*/.test(wa[0]) && /3 Mac 2026 hingga 4 Mac 2026 telah diterima dan disimpan/.test(wa[0]), wa[0]);
+    await tutup(page, 'modalSurat');
+    await page.click('#tabSurat button:has-text("Rekod surat / MC")');
+    assert.strictEqual(await page.locator('#suWa a').count(), 0);     // rekod baharu belum ada apa-apa untuk dimaklumkan
+    await tutup(page, 'modalSurat');
+  });
+  await uji('tetapkan ambilan untuk beberapa murid sekali gus', async () => {
+    await page.click('.tab-modul button[data-tab="Tetapan"]');
+    await page.click('#btnTetapAmbilan');
+    await xBolehTekan(page, 'modalAmbilan');
+    await page.click('#btnSimpanTetapAmbilan');
+    await page.waitForSelector('#mesej.ralat');
+    await page.check('#amSenarai input[value="101212101212"]');
+    await page.check('#amSenarai input[value="101313101313"]');
+    assert.strictEqual(await page.inputValue('#amPilih'), 'A2');
+    await tangkap(page, 'kelasku-24-ambilan-pukal');
+    await page.click('#btnSimpanTetapAmbilan');
+    await page.waitForFunction(() => /2 murid ditetapkan/.test(document.getElementById('mesej').textContent));
+    assert.deepStrictEqual(await page.evaluate(() => [D.ikutKp['101212101212'].ambilan, D.ikutKp['101313101313'].ambilan, bilHari(D.ikutKp['101212101212'], D.yuran[0])]), ['A2', 'A2', 100]);
+  });
+
   await uji('butang Kembali telefon menutup popup teratas sahaja, tidak meninggalkan Kelasku', async () => {
     await page.click('.tab-modul button[data-tab="Yuran"]');
     await page.click('#ySenarai .org[data-kp="' + ADAM + '"]');

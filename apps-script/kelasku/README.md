@@ -108,9 +108,12 @@ dokumen bercetak: `resitCetak` / `suratCetak` memulangkan `pdf: {indeks: dataUrl
 halaman dengan PDF.js (`public/kelasku/pustaka/`, dimuat apabila perlu) dan menghantarnya semula kepada `resitPdf` /
 `suratPdf` sebagai `gambar`; `gambarSah_` hanya menerima data URL JPEG base64 yang sah.
 
-Belum dibuat (ada dalam Kelasku lama): import murid daripada fail APDM, tetapkan ambilan secara pukal, pautan penyata
-awam, mesej WhatsApp tentang surat, dan memaparkan arkib tahun lama di dalam app (buka Google Sheet arkib melalui
-pautan di Tetapan).
+v3.6: `tetapkanAmbilan(kps, id)` (ambilan untuk ramai murid). Peringatan pukal gaya giliran dan makluman WhatsApp
+tentang surat dibuat di antara muka sahaja (tiada API baharu; giliran memakai `tandaPeringatan`).
+
+Belum dibuat (ada dalam Kelasku lama): import murid daripada fail APDM (digantikan oleh Segerak dari APDM dan Tambah
+pukal), pautan penyata awam (sengaja digantikan oleh Penyata PDF), dan memaparkan arkib tahun lama di dalam app (buka
+Google Sheet arkib melalui pautan di Tetapan).
 
 ## Ujian
 `node tests/kelasku/uji-api.js` (API di atas Google tiruan) dan `node tests/kelasku/uji-ui.js` (pelayar).

@@ -657,5 +657,20 @@ console.log('\n== Baca surat (OCR), murid pukal, telefon pukal ==');
   });
 }
 
+console.log('\n== Tetapkan ambilan pukal ==');
+{
+  const p = sedia();
+  uji('ambilan ditetapkan untuk beberapa murid sekali gus; caj dalam Ringkasan berubah; boleh dikembalikan ke Ambilan 1', () => {
+    p.panggil(tA, 'simpanAmbilan', [{ nama: 'Ambilan 2', hari: 100 }]);
+    tolak(() => p.panggil(tA, 'tetapkanAmbilan', [KP1], 'A9'), /Ambilan tidak dijumpai/);
+    let d = p.panggil(tA, 'tetapkanAmbilan', [KP1, '100303-10-3333', '999'], 'A2');
+    sama([d.bilAmbilan, d.murid.map((m) => m.ambilan)], [2, ['A2', '', 'A2']]);
+    sama(buku(p, AMINAH).sheets.Ringkasan.d.slice(2).map((r) => r[5]), [100, 834, 100]);
+    assert.strictEqual(p.panggil(tA, 'tetapkanAmbilan', [KP1], 'A2').bilAmbilan, 0);
+    d = p.panggil(tA, 'tetapkanAmbilan', [KP1], '');
+    sama([d.bilAmbilan, d.murid[0].ambilan, /1 murid ditetapkan ke Ambilan 1/.test(buku(p, AMINAH).sheets.Log.d.slice(-1)[0][5])], [1, '', true]);
+  });
+}
+
 console.log('\n' + lulus + ' lulus, ' + gagalList.length + ' gagal');
 if (gagalList.length) { console.log('Gagal: ' + gagalList.join(' | ')); process.exit(1); }

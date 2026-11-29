@@ -5,7 +5,7 @@ Panduan untuk pembantu AI yang bekerja dalam repo ini. Baca fail ini dahulu, kem
 
 ## Projek
 **MyKUSESS** ialah portal aplikasi SM Sains Kuala Selangor (https://mykusess.web.app, projek Firebase `mykusess`,
-repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; lima app dihoskan di dalamnya:
+repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; enam app dihoskan di dalamnya:
 
 | App | Antara muka | API (Apps Script) | Data |
 |---|---|---|---|
@@ -14,6 +14,7 @@ repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; lima a
 | e-Relief (ketidakhadiran guru) | `public/erelief/` | `apps-script/erelief/Erelief.gs` | tab `e-Relief` + 2 folder Drive lampiran |
 | e-Booking (tempahan bilik khas) | `public/ebooking/` | `apps-script/ebooking/Ebooking.gs` | tab `DataBooking` (sheet guru; dikongsi dengan AppSheet) |
 | Wargaku (direktori guru & murid, guru sahaja) | `public/warga/` | `apps-script/warga/Warga.gs` | tab `UsersGuru`, `Users`, `APDM` (sheet guru) + folder gambar Drive |
+| Takwimku (takwim sekolah, untuk semua) | `public/takwimku/` | `apps-script/takwimku/Takwimku.gs` | Sheet Takwimku, tab `Takwim` + kalendar cuti Google (ICS) |
 
 ## Bahasa
 Pengguna (admin sekolah) berbahasa Melayu. Semua teks antara muka, dokumen, komen kod, nama fungsi / pemboleh ubah
@@ -32,7 +33,7 @@ baharu, mesej commit dan jawapan kepada pengguna ditulis dalam **Bahasa Melayu**
   dikongsi oleh e-Relief dan e-Booking) dan `public/warga/vendor/qrcode.js` (kod QR; dimuat bila perlu).
 - e-Booking dibina daripada e-Relief: CSS, ikon, utiliti, log masuk, carta dan alat PDF adalah salinan yang sama dengan
   warna tema ditukar. Pembetulan pada bahagian kongsi itu patut dibuat dalam kedua-dua fail.
-- Ujian e-Booking dan Wargaku menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip` dan
+- Ujian e-Booking, Wargaku dan Takwimku menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip` dan
   `satuSheet`); `tests/warga/mock-gas.js` menambah Drive REST dan titik akhir lakaran tiruan.
 
 ## Perintah
@@ -145,8 +146,23 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Antara muka**: tab Guru, Murid (pohon tingkatan → kelas → senarai; carian ≥ 2 huruf merentas tingkatan; butang APDM
   dalam butiran), Panduan, Admin. Paparan maklumat (`modalOrang`) ada butang tutup terapung (`.tutup-apung`, sticky). Dibina daripada e-Booking (CSS, ikon, utiliti, log masuk).
 
+## Takwimku: peraturan semasa (v1.0)
+- **Untuk semua**: `muatAwal` dan `senarai` terbuka (tiada token). Jangan letak data peribadi dalam takwim. Tulisan
+  (`simpan`, `padam`) hanya pentadbir dalam `TK_TETAPAN.pentadbir` dan `TK_ADMIN_EMEL`; tetapan dan `segerak` admin sahaja.
+- **Empat kalendar** tetap: `umum`, `akademik`, `hem`, `kokurikulum` (`TK_KALENDAR`; nama dan warna di `TAKWIMKU_CFG`).
+- **Sheet milik skrip**: tab `Takwim` dicipta dan lajur yang hilang ditambah (`tab_`); tarikh `yyyy-mm-dd` dan masa `HH:mm`
+  sebagai teks. Baris yang ditaip tangan dibaca dengan longgar (`tarikh_`, `masa_`).
+- **Kalendar Umum automatik** (`segerak_`): cuti umum daripada ICS kalendar cuti Malaysia Google (ditapis: seluruh negara
+  + `TK_NEGERI`), cuti persekolahan daripada `TK_KPM` (disalin daripada PDF rasmi KPM Kumpulan B; **tambah tahun baharu
+  dengan menyemak PDF rasmi, jangan guna laman pihak ketiga**). Lajur `Sumber` (`auto:` / `diubah:`) dan `TK_AUTO_PADAM`
+  memastikan suntingan dan pemadaman pentadbir tidak ditimpa. Pencetus mingguan `takwimSegerak` dipasang oleh `takwimkuUji`.
+- **Antara muka**: tab Kalendar (bulan / minggu, tapis kalendar, popup hari `modalHari`, `?t=yyyy-mm-dd` membuka hari itu),
+  Senarai, Panduan, Tetapan. Acara dimuat mengikut tahun (`A.tahun`, `perluTahun`) dan disalin ke localStorage
+  (`takwimku_v1`) untuk paparan segera dan luar talian. Minggu bermula Isnin (`TAKWIMKU_CFG.mingguMula`).
+
 ## Gaya kod
 - Ikut gaya fail sedia ada: nama BM ringkas, fungsi pembantu `.gs` berakhir dengan `_`, tiada pustaka baharu tanpa sebab.
 - Tema: portal merah / biru logo SMSKS, SiDIA `#B7791F`, PBDku indigo `#4338CA`, e-Relief slate `#334155` + aksen ambar,
-  e-Booking ungu plum `#86198F` + aksen sian `#0891B2`, Wargaku coklat bata `#9A3412` + aksen sian `#0E7490`.
+  e-Booking ungu plum `#86198F` + aksen sian `#0891B2`, Wargaku coklat bata `#9A3412` + aksen sian `#0E7490`,
+  Takwimku hijau teal `#0F766E` + aksen ambar `#B45309`.
 - Mesra telefon dahulu: sasaran sentuh ≥ 44 px, tiada tatal mendatar pada 360 px (ujian UI menyemaknya).

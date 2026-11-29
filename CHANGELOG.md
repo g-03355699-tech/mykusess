@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.22.0 — 29 Nov 2026
+- **Jubin baharu: Takwimku** (v1.0.0) — takwim sekolah untuk guru, murid dan ibu bapa (`/takwimku/`), dilihat tanpa log masuk
+- **Kalendar bulan** (lalai): nombor pada kotak hari ialah bilangan aktiviti; tekan hari untuk popup aktiviti, dengan anak panah ke hari sebelum dan berikutnya. **Kalendar minggu** dan tab **Senarai** (akan datang, bulan ini, tahun ini, carian)
+- Empat kalendar berwarna yang boleh ditapis: **Umum**, **Akademik**, **HEM**, **Kokurikulum**
+- Kalendar Umum diisi **secara automatik** setiap minggu: cuti umum seluruh negara dan Selangor (kalendar cuti Malaysia Google) dan cuti persekolahan Kumpulan B 2026–2027 (Kalendar Akademik KPM)
+- **Pentadbir** menambah, mengubah dan memadam aktiviti; **admin MyKUSESS** menetapkan senarai pentadbir, paparan lalai dan segerak cuti. Aktiviti yang dipadam disalin ke tab `Takwim Dipadam`
+- Ciri tambahan: jalur hari ini dan cuti akan datang, kongsi aktiviti (WhatsApp), simpan ke kalendar telefon (.ics), pautan terus ke sesuatu hari (`?t=tarikh`), dan salinan dalam peranti untuk paparan segera serta luar talian
+
 ## 1.21.0 — 29 Nov 2026
 - Jubin **Warga** dijenamakan semula kepada **Wargaku** (v1.2.1): nama jubin, tajuk dan header app, nama app apabila dipasang di telefon, Panduan, mesej, Panduan MyKUSESS, Dasar Privasi dan dokumen
 - Tab arkib dalam Google Sheet kini `Wargaku Dipadam`; tab `Warga Dipadam` sedia ada dinamakan semula secara automatik (rekodnya dikekalkan) apabila rekod seterusnya dipadam

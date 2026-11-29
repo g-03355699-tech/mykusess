@@ -19,6 +19,7 @@ public/
   erelief/            e-Relief (borang ketidakhadiran guru), lihat di bawah
   ebooking/           e-Booking (tempahan bilik khas), lihat di bawah
   warga/              Wargaku (direktori guru dan murid, guru sahaja), lihat di bawah
+  takwimku/           Takwimku (takwim sekolah untuk semua), lihat di bawah
   css/style.css       Gaya (tema logo SMSKS, selaras Wardenku)
   config.js           Versi, emel admin, jubin LALAI, teks Kongsi lalai
   firebase-config.js  firebaseConfig projek mykusess
@@ -26,8 +27,8 @@ public/
 firestore.rules       Baca: semua · Tulis: emel admin sahaja
 firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
-apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/ = API setiap app)
-tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking & Wargaku (API tiruan + pelayar)
+apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/ = API setiap app)
+tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku & Takwimku (API tiruan + pelayar)
 tools/                Skrip pembantu (jana ikon)
 CLAUDE.md             Panduan untuk pembantu AI (seni bina, perintah, konvensyen)
 CHANGELOG.md          Log perubahan setiap versi
@@ -136,6 +137,27 @@ dalam peranti.
 Lajur, padanan gambar dan APDM, serta cara pasang: `apps-script/warga/README.md`.
 Versi Wargaku: `WARGA_CFG.versi` (`public/warga/config.js`) dan `VERSI` (`Warga.gs`).
 
+## Takwimku (takwim sekolah untuk semua)
+- **Antara muka**: `public/takwimku/` → https://mykusess.web.app/takwimku/ (jubin **Takwimku**), tema hijau teal `#0F766E`.
+- **Akses**: guru, murid dan ibu bapa melihat tanpa log masuk. Pentadbir (emel yang ditetapkan admin) log masuk dengan
+  Google untuk menambah, mengubah dan memadam aktiviti.
+- **Data**: Google Sheet Takwimku, tab `Takwim` (dicipta oleh skrip), melalui API `apps-script/takwimku/Takwimku.gs`.
+
+| Tab | Kegunaan |
+|---|---|
+| Kalendar | Bulan (lalai): nombor pada kotak hari = bilangan aktiviti; tekan hari → popup aktiviti. Minggu: tujuh hari dengan aktivitinya. Empat kalendar boleh ditapis: Umum, Akademik, HEM, Kokurikulum |
+| Senarai | Aktiviti akan datang, bulan ini atau tahun ini, dengan carian |
+| Panduan | Cara guna untuk semua, pentadbir dan admin |
+| Tetapan | Admin sahaja: emel pentadbir, paparan lalai, cuti automatik, segerak cuti |
+
+Kalendar **Umum** diisi secara automatik setiap minggu: cuti umum (seluruh negara + Selangor) daripada kalendar cuti
+Malaysia Google, dan cuti persekolahan Kumpulan B daripada Kalendar Akademik KPM (jadual `TK_KPM` dalam skrip; tambah
+tahun baharu apabila diumumkan). Setiap aktiviti boleh dikongsi (WhatsApp) atau disimpan ke kalendar telefon (.ics).
+Salinan takwim disimpan dalam peranti supaya ia dibuka serta-merta dan boleh dilihat tanpa internet.
+
+Lajur, peranan, segerak cuti dan cara pasang: `apps-script/takwimku/README.md`.
+Versi Takwimku: `TAKWIMKU_CFG.versi` (`public/takwimku/config.js`) dan `VERSI` (`Takwimku.gs`).
+
 ## Permohonan Ganti Kad
 Backend Apps Script dalam folder `apps-script/` — lihat `apps-script/README.md` untuk cara pasang.
 
@@ -152,7 +174,7 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 ## Kemaskini versi
 1. Naikkan `versi` & `tarikhVersi` dalam `public/config.js`
 2. Tukar `VERSI` dalam `public/sw.js` kepada nombor yang sama
-3. Jika app (SiDIA / PBDku / e-Relief / e-Booking / Wargaku) berubah: naikkan versinya dalam `public/<app>/config.js` dan fail `.gs`
+3. Jika app (SiDIA / PBDku / e-Relief / e-Booking / Wargaku / Takwimku) berubah: naikkan versinya dalam `public/<app>/config.js` dan fail `.gs`
 4. Jika ringkasan / penerangan jubin lalai diubah: naikkan `versiPenerangan` jubin itu dalam `public/config.js`;
    Admin → Jubin akan menawarkan **Kemas kini penerangan** (jubin sebenar disimpan dalam Firestore)
 5. Catat dalam `CHANGELOG.md`
@@ -161,14 +183,14 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 ```
 cd tests
 npm install            # sekali sahaja
-npm run api            # API SiDIA, PBDku, e-Relief, e-Booking, Wargaku (Google tiruan, tanpa internet)
+npm run api            # API SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku (Google tiruan, tanpa internet)
 npm run ui             # pelayar hujung-ke-hujung (Edge / Chrome); tangkapan skrin ke tests/out/
 ```
 
 ## Deploy
 ```
 firebase deploy --only hosting --project mykusess      # antara muka (public/)
-cd apps-script/erelief                                 # atau sidia / pbdku / ebooking / warga — hanya jika fail .gs berubah
+cd apps-script/erelief                                 # atau sidia / pbdku / ebooking / warga / takwimku — hanya jika fail .gs berubah
 clasp push -f
 clasp deploy -i <ID deployment sedia ada> -d "<nama> API vX.Y.Z"
 ```

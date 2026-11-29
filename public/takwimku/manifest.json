@@ -1,0 +1,24 @@
+{
+  "name": "Takwimku — SM Sains Kuala Selangor",
+  "short_name": "Takwimku",
+  "description": "Takwim sekolah SM Sains Kuala Selangor: cuti, akademik, HEM dan kokurikulum",
+  "id": "/takwimku/",
+  "start_url": "/takwimku/",
+  "scope": "/takwimku/",
+  "display": "standalone",
+  "background_color": "#f1f6f5",
+  "theme_color": "#0f766e",
+  "lang": "ms",
+  "icons": [
+    {
+      "src": "ikon/ikon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "ikon/ikon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

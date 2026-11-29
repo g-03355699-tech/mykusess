@@ -163,7 +163,7 @@ function muatPelayan(opts) {
     SpreadsheetApp: {
       openById(id) {
         stat.dibuka.push(id);
-        const s = id === ID_REKOD ? ss : id === ID_GURU ? ssGuru : null;
+        const s = id === ID_REKOD || (opts.idSheet && id === opts.idSheet) ? ss : id === ID_GURU ? ssGuru : null;     // opts.idSheet: Sheet lain (cth Takwimku)
         if (!s || s.tiadaAkses) throw new Error('You do not have permission to access the requested document.');
         return s;
       },

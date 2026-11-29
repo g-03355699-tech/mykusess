@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.17.4 — 29 Nov 2026
+- SiDIA: logo header baharu sama gaya dengan modul lain — perisai bertanda semak dengan lencana emas berbintang
+
 ## 1.17.3 — 29 Nov 2026
 - PBDku: logo header baharu sama gaya dengan e-Relief dan e-Booking — glif dokumen putih dengan lencana kuning bertanda semak
 

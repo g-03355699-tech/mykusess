@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.19.2 — 29 Nov 2026
+- Warga v1.1.2: senarai guru kini mengikut **susunan baris dalam Google Sheet** (tab UsersGuru), tidak lagi disusun mengikut abjad. Carian dan rekod yang baru ditambah mengikut susunan yang sama
+
 ## 1.19.1 — 29 Nov 2026
 - Warga v1.1.1: **gambar guru** kini dipaparkan — folder gambar guru (`10uSAB9n…`) ditambah kepada folder gambar lalai, di samping folder gambar murid. Tetapan yang sudah disimpan sebelum ini menerima folder itu secara automatik
 - Warga: jika satu folder gambar tidak dapat dibuka, gambar daripada folder lain tetap dipaparkan; `wargaUji` melog bilangan fail gambar bagi setiap folder

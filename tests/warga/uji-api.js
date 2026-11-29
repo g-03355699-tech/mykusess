@@ -47,13 +47,14 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
   });
   uji('guru: senarai guru disertakan dalam muatAwal, TANPA lajur sulit (Password); tetapan penuh tidak dihantar', () => {
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
-    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.1.1']);
+    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.1.2']);
     sama(d.guru.tajuk.map((t) => t.tajuk), ['ID', 'Nama', 'Emel', 'Jawatan', 'No Telefon', 'Gambar']);
     assert.ok(!/rahsia/.test(JSON.stringify(d)));
     sama(d.tetapan, { adaApdm: true, ralatMurid: '' });
     sama(d.guru.peranan, { nama: 'Nama', sub: 'Jawatan', gambar: 'Gambar', emel: 'Emel' });
-    sama(d.guru.rekod.map((r) => r.id), ['6|CIKGU TANPA EMEL', '4|HAZLIZA BINTI ABD HALIM', '7|IBRAHIM BIN KADRI', '3|NOR HAMIDAH BINTI AHMAD', '5|SALIZA BINTI ABDUL GHANI']);
-    sama(objek({ tajuk: d.guru.tajuk, n: d.guru.rekod[3].n }), { ID: 'G001', Nama: 'NOR HAMIDAH BINTI AHMAD', Emel: 'g-10000001@moe-dl.edu.my', Jawatan: 'Guru Fizik', 'No Telefon': '0123456701', Gambar: 'UsersGuru_Images/hamidah.Gambar.090101.jpg' });
+    // susunan baris Google Sheet, bukan abjad
+    sama(d.guru.rekod.map((r) => r.id), ['3|NOR HAMIDAH BINTI AHMAD', '4|HAZLIZA BINTI ABD HALIM', '5|SALIZA BINTI ABDUL GHANI', '6|CIKGU TANPA EMEL', '7|IBRAHIM BIN KADRI']);
+    sama(objek({ tajuk: d.guru.tajuk, n: d.guru.rekod[0].n }), { ID: 'G001', Nama: 'NOR HAMIDAH BINTI AHMAD', Emel: 'g-10000001@moe-dl.edu.my', Jawatan: 'Guru Fizik', 'No Telefon': '0123456701', Gambar: 'UsersGuru_Images/hamidah.Gambar.090101.jpg' });
     sama(p.panggil(tokenUji(HAZLIZA), 'guru'), d.guru);
   });
   uji('admin: semua lajur termasuk yang disorok (ditanda), dan tetapan penuh', () => {

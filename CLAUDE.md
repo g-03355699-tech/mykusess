@@ -121,6 +121,8 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   ditukar admin (`WG_TETAPAN`). Struktur sebenar UsersGuru / Users / APDM belum disahkan: `wargaUji` melog lajur,
   peranan, padanan gambar dan padanan APDM — minta log itu daripada pengguna sebelum mengubah pola.
 - **ID rekod** `baris|nama` (`barisIkutId_`): baris disemak dengan nama; jika beralih, nama mesti unik.
+- **Susunan**: senarai guru mengikut baris Google Sheet (permintaan pengguna; jangan susun mengikut abjad). Senarai murid
+  disusun mengikut abjad di antara muka.
 - **Guru melihat sahaja. Admin**: `simpan` / `tambah` / `padam` (guru dan murid sahaja; APDM dibaca sahaja). Hanya sel
   yang dihantar ditulis (`tulisSel_`, `nilaiSel_` memaksa teks untuk No. KP / telefon / formula). Padam → tab
   `Warga Dipadam` (satu sel JSON). Jangan tambah lajur atau cipta tab data.

@@ -25,7 +25,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini dan LIHAT folder gambar.
  */
 
-const VERSI = '1.1.1';
+const VERSI = '1.1.2';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const WG_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
@@ -437,7 +437,10 @@ function muatAwal() {
   });
 }
 
-/** Semua guru: {tajuk: [{tajuk, sorok}], peranan: {nama, sub, emel, gambar}, rekod: [{id, n: [nilai ikut tajuk]}]}. */
+/**
+ * Semua guru: {tajuk: [{tajuk, sorok}], peranan: {nama, sub, emel, gambar}, rekod: [{id, n: [nilai ikut tajuk]}]}.
+ * Rekod mengikut susunan baris dalam Google Sheet (tidak disusun mengikut abjad).
+ */
 function senaraiGuru_(t, admin) {
   const jd = jadual_('guru'), tj = t.guru;
   if (tj.ralat) throw new Error(tj.ralat);
@@ -448,7 +451,6 @@ function senaraiGuru_(t, admin) {
     const nama = ruang_(r[iNama]);
     if (nama) rekod.push({ id: (jd.mula + n) + '|' + nama, n: lajur.map(l => String(r[l.i] == null ? '' : r[l.i]).trim()) });
   });
-  rekod.sort((a, b) => a.id.slice(a.id.indexOf('|') + 1).localeCompare(b.id.slice(b.id.indexOf('|') + 1)));
   return { tajuk: lajur.map(l => ({ tajuk: l.tajuk, sorok: l.sorok })), peranan: perananPapar_(tj, lajur), rekod };
 }
 /** Peranan yang lajurnya dihantar kepada pemanggil (lajur yang disorok tidak didedahkan sebagai peranan). */

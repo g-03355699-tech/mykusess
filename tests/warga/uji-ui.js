@@ -139,7 +139,8 @@ async function uji(nama, fn) {
     await logGoogle(g.page, HAZLIZA);
     await g.page.waitForSelector('#gSenarai .org');
     assert.strictEqual(await g.page.textContent('#gBil'), '5 guru');
-    assert.strictEqual(await g.page.locator('#gSenarai .org').count(), 5);
+    assert.deepStrictEqual(await g.page.$$eval('#gSenarai .org', (x) => x.map((b) => b.dataset.id)),
+      ['3|NOR HAMIDAH BINTI AHMAD', '4|HAZLIZA BINTI ABD HALIM', '5|SALIZA BINTI ABDUL GHANI', '6|CIKGU TANPA EMEL', '7|IBRAHIM BIN KADRI'], 'susunan baris Google Sheet, bukan abjad');
     assert.ok(/HAZLIZA BINTI ABD HALIM/.test(await g.page.textContent('#subTajuk')));
     for (const sel of ['#tabBtnAdmin', '#btnTambahGuru']) assert.ok(!(await nampak(g.page, sel)), sel);
     assert.ok(await nampak(g.page, '.sulit'));

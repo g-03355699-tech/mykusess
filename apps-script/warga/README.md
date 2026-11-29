@@ -30,6 +30,8 @@ Setiap lajur berada dalam satu daripada tiga keadaan (tab Admin):
   pautan imej kod QR quickchart.io).
 - Antara muka tidak menyimpan apa-apa dalam peranti (tiada localStorage); log keluar atau tukar akaun mengosongkan skrin.
 - Senarai guru dicache 10 minit (`wg_guru_v1`).
+- Tab Guru memaparkan guru mengikut **susunan baris dalam Sheet** (tidak disusun mengikut abjad). Murid dalam satu kelas
+  disusun mengikut abjad.
 
 ## Struktur lajur tidak ditetapkan
 Lajur setiap tab dibaca daripada **baris tajuk**: baris pertama dalam 10 baris teratas yang mengandungi sel bermula

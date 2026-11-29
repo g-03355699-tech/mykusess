@@ -86,6 +86,114 @@
     .tab-modul button { flex: 1; border: 0; background: none; border-radius: 10px; min-height: 44px; font-size: 13.5px; font-weight: 500; color: var(--kelabu);
       display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; }
     .tab-modul button.on { background: var(--utama); color: #fff; font-weight: 600; }
+    @media (max-width: 620px) {       /* 5–6 tab pada telefon: ikon di atas label */
+      .tab-modul { gap: 2px; padding: 5px; }
+      .tab-modul button { flex-direction: column; gap: 3px; font-size: 10.5px; min-height: 54px; padding: 6px 2px; line-height: 1.15; }
+    }
+
+    /* rekod saya */
+    .rs-baris { width: 100%; border: 0; text-align: left; background: var(--jubin); border-left: 4px solid var(--utama); border-radius: 4px 10px 10px 4px; padding: 10px 12px; margin-bottom: 6px;
+      cursor: pointer; color: var(--teks); font-size: 13.5px; min-height: 48px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; }
+    .rs-baris:hover { background: #e9edf2; }
+    .rs-baris .tk { font-weight: 600; }
+    .rs-baris .sb { grid-column: 1; font-size: 12.5px; color: #3b4350; overflow-wrap: anywhere; }
+    .rs-baris .hr { grid-column: 2; grid-row: 1 / span 2; text-align: right; font-size: 12px; white-space: nowrap; }
+    .rs-baris .hr b { display: block; font-size: 15px; }
+    .rs-baris.lewat { border-left-color: var(--merah); }
+    .rs-baris.lewat .tk, .rs-baris.lewat .sb { color: var(--merah); }
+    .tajuk-kecil { font-size: 12px; font-weight: 600; color: var(--kelabu); text-transform: uppercase; letter-spacing: .4px; margin: 16px 0 2px; }
+
+    /* analisis (infografik) */
+    .an-hero { background: linear-gradient(135deg, #0f172a 0%, #334155 62%, #475569 100%); color: #fff; border-radius: 18px; padding: 20px 18px 18px; margin-bottom: 12px; position: relative; overflow: hidden; }
+    .an-hero::before { content: ""; position: absolute; right: -46px; top: -46px; width: 170px; height: 170px; border-radius: 50%; background: rgba(217,119,6,.28); }
+    .an-hero::after { content: ""; position: absolute; right: 54px; top: 62px; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.08); }
+    .an-hero > * { position: relative; z-index: 1; }
+    .an-hero .kicker { font-size: 11px; letter-spacing: 1.3px; text-transform: uppercase; font-weight: 600; color: #fcd9a3; }
+    .an-hero h2 { margin: 2px 0; font-size: 27px; font-weight: 700; line-height: 1.2; }
+    .an-hero .sub { font-size: 12px; opacity: .85; line-height: 1.5; }
+    .an-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+    .an-kpi > div { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); border-radius: 14px; padding: 10px 12px; }
+    .an-kpi b { display: block; font-size: 27px; font-weight: 700; line-height: 1.15; }
+    .an-kpi b small { font-size: 13px; font-weight: 500; opacity: .8; }
+    .an-kpi span { display: block; font-size: 11.5px; opacity: .9; line-height: 1.35; }
+    .an-kpi em { display: inline-block; font-style: normal; font-size: 10.5px; margin-top: 5px; padding: 2px 7px; border-radius: 8px; background: rgba(255,255,255,.16); line-height: 1.35; }
+    .an-stat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .an-stat > div { background: var(--kad); border-radius: 14px; padding: 12px; box-shadow: 0 2px 10px rgba(27,31,36,.08); border-top: 4px solid var(--utama); }
+    .an-stat > div.merah { border-top-color: var(--merah); } .an-stat > div.aksen { border-top-color: var(--aksen); } .an-stat > div.hijau { border-top-color: var(--hijau); }
+    .an-stat b { display: block; font-size: 21px; line-height: 1.2; }
+    .an-stat b small { font-size: 12.5px; font-weight: 500; color: var(--kelabu); }
+    .an-stat span { font-size: 11.5px; color: var(--kelabu); line-height: 1.35; display: block; }
+    .an-grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+    .an-grid2 > .kad { margin-bottom: 12px; }
+    @media (max-width: 620px) { .an-kpi, .an-stat { grid-template-columns: repeat(2, minmax(0, 1fr)); } .an-grid2 { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+    .kad h2 small { font-size: 11.5px; font-weight: 400; color: var(--kelabu); margin-left: auto; text-align: right; }
+    .sorotan { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .sorotan li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.5; background: var(--jubin); border-radius: 12px; padding: 10px 12px; }
+    .sorotan li .ik { color: var(--aksen); margin-top: 1px; }
+    .lajur { display: flex; align-items: flex-end; gap: 2px; height: 150px; }
+    .lajur .l { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+    .lajur .l i { display: block; width: 100%; max-width: 38px; background: var(--utama); border-radius: 4px 4px 0 0; }
+    .lajur .l.hm i { background: #94a3b8; }
+    .lajur .l.kini i { background: var(--aksen); }
+    .lajur .l b { font-size: 10px; font-weight: 600; color: var(--kelabu); line-height: 1; margin-bottom: 3px; }
+    .lajur .l[data-klik] { cursor: pointer; }
+    .lajur .l[data-klik]:hover i { background: var(--aksen); }
+    .lajur.pendek { height: 96px; }
+    .lajur-label { display: flex; gap: 2px; margin-top: 4px; border-top: 1px solid var(--garis); padding-top: 4px; }
+    .lajur-label span { flex: 1; min-width: 0; text-align: center; font-size: 10px; color: var(--kelabu); white-space: nowrap; }
+    .lajur-label span.hm { color: #94a3b8; }
+    @media (max-width: 620px) { .lajur.padat .l b { font-size: 8.5px; } .lajur-label.padat span:not(.tunjuk) { visibility: hidden; } }
+    .bar-m { display: grid; gap: 10px; }
+    .bar-m .atas { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12.5px; }
+    .bar-m .atas > span:first-child { font-weight: 500; overflow-wrap: anywhere; }
+    .bar-m .atas > span:last-child { white-space: nowrap; color: var(--kelabu); }
+    .bar-m .atas .lw { color: var(--merah); }
+    .bar-m .trek { height: 9px; background: var(--jubin); border-radius: 999px; overflow: hidden; margin-top: 4px; }
+    .bar-m .trek i { display: block; height: 100%; background: var(--utama); border-radius: 999px; }
+    .bar-m .b.utama .trek i { background: var(--aksen); }
+    .bar-m .no { font-style: normal; display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 6px; background: var(--lencana); font-size: 11px; font-weight: 600; margin-right: 6px; padding: 0 4px; }
+    .donat-baris { display: flex; align-items: center; gap: 14px; }
+    .donat { width: 124px; height: 124px; flex-shrink: 0; }
+    .petunjuk { display: grid; gap: 6px; font-size: 12.5px; flex: 1; min-width: 0; }
+    .petunjuk div { display: flex; align-items: center; gap: 8px; line-height: 1.35; }
+    .petunjuk div i { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .petunjuk div span { min-width: 0; overflow-wrap: anywhere; }
+    .petunjuk div b { margin-left: auto; font-weight: 600; white-space: nowrap; padding-left: 6px; }
+    .timbun { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--jubin); margin-bottom: 12px; }
+    .timbun i { display: block; height: 100%; }
+    .haba { display: grid; grid-template-columns: 28px repeat(31, minmax(0, 1fr)); gap: 2px; align-items: center; }
+    .haba span { font-size: 10px; color: var(--kelabu); }
+    .haba span.hd { text-align: center; font-size: 8.5px; }
+    .haba i { display: block; aspect-ratio: 1; border-radius: 2px; background: #edf0f3; }
+    .haba i.t { background: none; }
+    .haba i.h1 { background: #cbd5e1; } .haba i.h2 { background: #94a3b8; } .haba i.h3 { background: #475569; } .haba i.h4 { background: #0f172a; }
+    .haba-petunjuk { display: flex; align-items: center; gap: 4px; justify-content: flex-end; font-size: 11px; color: var(--kelabu); margin-top: 8px; }
+    .haba-petunjuk i { width: 11px; height: 11px; border-radius: 2px; background: #edf0f3; }
+    .haba-petunjuk i.h1 { background: #cbd5e1; } .haba-petunjuk i.h2 { background: #94a3b8; } .haba-petunjuk i.h3 { background: #475569; } .haba-petunjuk i.h4 { background: #0f172a; }
+
+    /* panduan */
+    .panduan details { border-bottom: 1px solid #edf0f3; }
+    .panduan details:last-child { border-bottom: 0; }
+    .panduan summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 2px; font-weight: 600; font-size: 14.5px; min-height: 52px; }
+    .panduan summary::-webkit-details-marker { display: none; }
+    .panduan summary .lg { width: 32px; height: 32px; border-radius: 10px; background: var(--lencana); color: var(--utama); display: grid; place-items: center; flex-shrink: 0; }
+    .panduan summary::after { content: ""; margin-left: auto; margin-right: 6px; width: 8px; height: 8px; border-right: 2px solid var(--kelabu); border-bottom: 2px solid var(--kelabu); transform: rotate(45deg); flex-shrink: 0; }
+    .panduan details[open] summary::after { transform: rotate(-135deg); }
+    .panduan .isi { font-size: 13.5px; line-height: 1.65; color: #2b323b; padding: 0 2px 14px; }
+    .panduan .isi p { margin: 0 0 8px; }
+    .panduan .isi ol, .panduan .isi ul { margin: 0 0 8px; padding-left: 20px; }
+    .panduan .isi li { margin-bottom: 5px; }
+    .panduan .isi .contoh { background: var(--aksen-lembut); color: var(--aksen-teks); border-radius: 10px; padding: 9px 12px; margin: 8px 0; }
+
+    @media print {
+      header, footer, .tab-modul, .tanpa-cetak, #mesej { display: none !important; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: #fff; }
+      main { max-width: none; padding: 0; }
+      .kad, .an-stat > div { box-shadow: none; border: 1px solid var(--garis); break-inside: avoid; }
+      .an-stat > div { border-top-width: 4px; }
+      .an-hero { break-inside: avoid; }
+    }
 
     /* senarai */
     .segmen { display: flex; background: var(--jubin); border-radius: 12px; padding: 4px; gap: 4px; }
@@ -235,6 +343,9 @@
       <div class="tab-modul" role="tablist">
         <button data-tab="Senarai" class="on" onclick="tukarTab('Senarai')"><span data-ik="senarai"></span>Senarai</button>
         <button data-tab="Borang" onclick="tukarTab('Borang')"><span data-ik="borang"></span>Borang</button>
+        <button data-tab="RekodSaya" onclick="tukarTab('RekodSaya')"><span data-ik="rekodSaya"></span>Rekod Saya</button>
+        <button data-tab="Analisis" onclick="tukarTab('Analisis')"><span data-ik="carta"></span>Analisis</button>
+        <button data-tab="Panduan" onclick="tukarTab('Panduan')"><span data-ik="buku"></span>Panduan</button>
         <button data-tab="Tetapan" id="tabBtnTetapan" class="tersembunyi" onclick="tukarTab('Tetapan')"><span data-ik="tetapan"></span>Tetapan</button>
       </div>
 
@@ -273,6 +384,50 @@
             <button class="btn" type="submit" id="btnHantar"><span data-ik="hantar"></span>Hantar borang</button>
           </form>
         </section>
+      </div>
+
+      <!-- Tab: Rekod Saya -->
+      <div id="tabRekodSaya" class="tersembunyi">
+        <section class="kad">
+          <h2>Rekod Saya</h2>
+          <p class="kecil" id="rsNama" style="margin:-6px 0 0"></p>
+          <div class="nav-tempoh">
+            <button class="ikon-btn" onclick="anjakRS(-1)" title="Tahun sebelum" aria-label="Tahun sebelum"><span data-ik="kiri"></span></button>
+            <div class="label-t"><span id="rsTahun"></span><small id="rsTahunKecil"></small></div>
+            <button class="ikon-btn" onclick="anjakRS(1)" title="Tahun selepas" aria-label="Tahun selepas"><span data-ik="kanan"></span></button>
+          </div>
+          <div class="stat3" id="rsStat"></div>
+          <div id="rsCarta"></div>
+        </section>
+        <section class="kad tersembunyi" id="rsKadSebab">
+          <h2>Mengikut sebab</h2>
+          <div id="rsSebab"></div>
+        </section>
+        <section class="kad">
+          <div id="rsSenarai"><div class="muat"><div class="putar"></div>Memuatkan…</div></div>
+          <div class="legenda" id="rsLegenda"><i></i>Berwarna merah: borang diisi lewat.</div>
+        </section>
+      </div>
+
+      <!-- Tab: Analisis -->
+      <div id="tabAnalisis" class="tersembunyi">
+        <section class="kad tanpa-cetak">
+          <h2>Analisis ketidakhadiran guru</h2>
+          <p class="kecil" style="margin:-6px 0 10px">Pilih bulan dan tahun. Pilih “Setahun” untuk analisis sepanjang tahun.</p>
+          <div class="nav-tempoh" style="margin-top:0">
+            <button class="ikon-btn" onclick="anjakA(-1)" title="Sebelum" aria-label="Tempoh sebelum"><span data-ik="kiri"></span></button>
+            <select id="aBulan" aria-label="Bulan" onchange="pilihA()"></select>
+            <select id="aTahun" aria-label="Tahun" onchange="pilihA()"></select>
+            <button class="ikon-btn" onclick="anjakA(1)" title="Selepas" aria-label="Tempoh selepas"><span data-ik="kanan"></span></button>
+          </div>
+          <button class="btn garis" id="btnCetak" onclick="window.print()"><span data-ik="cetak"></span>Cetak / simpan PDF</button>
+        </section>
+        <div id="analisisIsi"><section class="kad"><div class="muat"><div class="putar"></div>Memuatkan…</div></section></div>
+      </div>
+
+      <!-- Tab: Panduan -->
+      <div id="tabPanduan" class="tersembunyi">
+        <section class="kad panduan" id="panduanIsi"></section>
       </div>
 
       <!-- Tab: Tetapan (admin MyKUSESS) -->
@@ -357,7 +512,17 @@ const IKON = {
   senarai: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   borang: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   hantar: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
-  mata: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
+  mata: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  rekodSaya: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 18a4.5 4.5 0 0 1 9 0"/>',
+  carta: '<path d="M3 21h18M6 21v-8M11 21V5M16 21v-11M21 21v-5"/>',
+  buku: '<path d="M2 5h7a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H2zM22 5h-7a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H22z"/>',
+  cetak: '<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/>',
+  naik: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+  tag: '<path d="M3 12V3h9l9 9-9 9z"/><path d="M7.5 7.5h.01"/>',
+  kalendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  jam: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  tukar: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+  soalan: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17v.01"/>'
 };
 const ik = n => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${IKON[n] || ''}</svg>`;
 function pasangIkon(akar) { (akar || document).querySelectorAll('[data-ik]').forEach(el => { el.outerHTML = ik(el.dataset.ik); }); }
@@ -473,7 +638,7 @@ function mulaAuth() {
     const uid = u ? u.uid : null;
     if (FB.sedia && uid === FB.uid) return;
     FB.sedia = true; FB.uid = uid;
-    D = null; S.cache = {}; B = borangKosong();
+    D = null; kosongkanCache(); R.tahun = 0; A.tahun = 0; B = borangKosong();
     ['modalRekod', 'modalSah'].forEach(tutupModal);
     mula();
   });
@@ -510,9 +675,12 @@ async function mula() {
   if (m) anjakanJam = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 8, +m[5], +m[6]) - Date.now();
   $('subTajuk').textContent = D.nama + (D.admin ? ' · Admin' : '') + ' · ' + (D.sekolah || '');
   $('tabBtnTetapan').classList.toggle('tersembunyi', !D.admin);
-  S.mod = T.tempoh; S.sauh = hariIni(); S.cache = {};
+  S.mod = T.tempoh; S.sauh = hariIni(); kosongkanCache();
+  if (!R.tahun) R.tahun = +hariIni().slice(0, 4);
+  if (!A.tahun) { A.tahun = +hariIni().slice(0, 4); A.bulan = +hariIni().slice(5, 7); }
   B = borangKosong();
   lukisBorang();
+  lukisPanduan();
   if (D.admin) lukisTetapan();
   paparan('vApp');
   tukarTab(tabSemasa === 'Tetapan' && !D.admin ? 'Senarai' : tabSemasa);
@@ -539,12 +707,16 @@ function tunjukTiada(d) {
 function tukarTab(t) {
   tabSemasa = t;
   document.querySelectorAll('.tab-modul button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  ['Senarai', 'Borang', 'Tetapan'].forEach(x => $('tab' + x).classList.toggle('tersembunyi', x !== t));
+  ['Senarai', 'Borang', 'RekodSaya', 'Analisis', 'Panduan', 'Tetapan'].forEach(x => $('tab' + x).classList.toggle('tersembunyi', x !== t));
   if (t === 'Senarai') muatSenarai();
   if (t === 'Borang') kemasLewat();
+  if (t === 'RekodSaya') muatRekodSaya();
+  if (t === 'Analisis') muatAnalisis();
   window.scrollTo({ top: 0 });
 }
-function segar() { S.cache = {}; mula(); }
+/** Buang semua data yang disimpan sementara (selepas borang dihantar, tetapan diubah, atau butang muat semula). */
+function kosongkanCache() { S.cache = {}; R.cache = {}; A.cache = {}; }
+function segar() { kosongkanCache(); mula(); }
 
 /* ======================= SENARAI ======================= */
 const S = { mod: 'bulan', sauh: '', cache: {}, data: null, kunci: '' };
@@ -609,11 +781,11 @@ function lukisSenarai() {
     <div class="kump-tajuk"><span>${esc(tarikhPenuh(t))}</span><span class="bil">${kump[t].length}</span>${t === kini ? '<span class="hari-ini">Hari ini</span>' : ''}</div>
     ${kump[t].map(r => `<button type="button" class="rekod${r.lewat ? ' lewat' : ''}" data-id="${esc(r.id)}" ${r.lewat ? 'title="Borang diisi lewat"' : ''}>
       <span class="nama">${esc(r.nama)}</span><span class="hingga">${esc(tarikhPendek(r.hingga))}</span><span class="sebab">${esc(r.sebab)}</span><span class="hari">${r.hari}</span></button>`).join('')}`).join('');
-  $('senarai').querySelectorAll('.rekod').forEach(b => { b.onclick = () => bukaRekod(b.dataset.id); });
+  $('senarai').querySelectorAll('.rekod').forEach(b => { b.onclick = () => bukaRekod(S.data.rekod.find(x => x.id === b.dataset.id)); });
 }
 
-function bukaRekod(id) {
-  const r = S.data.rekod.find(x => x.id === id); if (!r) return;
+function bukaRekod(r) {
+  if (!r) return;
   $('mrNama').textContent = r.nama;
   $('mrStatus').innerHTML = r.lewat ? `<span class="cip lewat">Lewat diisi</span>` : `<span class="cip ok">Diisi dalam tempoh</span>`;
   const M = T.medan;
@@ -782,12 +954,401 @@ async function hantarBorang() {
   if (B.imej) fail.imej = { data: B.imej.data };
   await denganButang($('btnHantar'), async () => {
     const r = await run('hantar', d, fail);
-    S.cache = {};
+    kosongkanCache();
     B = borangKosong(); lukisBorang();
     S.mod = 'bulan'; S.sauh = r.mula;
     tukarTab('Senarai');
     mesej(r.lewat ? 'Borang dihantar dan direkod sebagai LEWAT (' + r.nama + ', ' + tarikhPendek(r.mula) + ').' : 'Borang dihantar: ' + r.nama + ', ' + tarikhPendek(r.mula) + (r.hari > 1 ? ' (' + r.hari + ' hari)' : '') + '.', r.lewat ? 'ralat' : 'ok');
   }, 'Menghantar…');
+}
+
+/* ======================= CARTA (dilukis dengan HTML/SVG, tanpa pustaka luar) ======================= */
+const WARNA = { utama: '#334155', aksen: '#d97706', merah: '#c62828', merahTua: '#7f1d1d', hijau: '#1e7a3a', hijauMuda: '#7cc191', kelabu: '#94a3b8', muda: '#cbd5e1' };
+const peratus = (a, b) => (b ? Math.round(a / b * 100) : 0);
+const perpuluhan = n => n.toFixed(1).replace(/\.0$/, '');
+const makTarikh = (a, b) => (a > b ? a : b), minTarikh = (a, b) => (a < b ? a : b);
+
+/** Carta lajur. items: [{label, nilai, teks?, tajuk?, kelas?, kelasLabel?, klik?}] */
+function cartaLajur(items, opts) {
+  opts = opts || {};
+  const maks = Math.max(1e-9, ...items.map(x => x.nilai));
+  const kelas = (opts.padat ? ' padat' : '') + (opts.pendek ? ' pendek' : '');
+  return `<div class="lajur${kelas}">` + items.map(x =>
+    `<div class="l ${x.kelas || ''}"${x.klik ? ` data-klik="${esc(x.klik)}" tabindex="0" role="button"` : ''} title="${esc(x.tajuk || '')}">` +
+    `${x.nilai ? `<b>${esc(x.teks === undefined ? x.nilai : x.teks)}</b>` : ''}<i style="height:${x.nilai ? Math.max(3, x.nilai / maks * 86).toFixed(1) : 0}%"></i></div>`).join('') +
+    `</div><div class="lajur-label${opts.padat ? ' padat' : ''}">` + items.map(x => `<span class="${x.kelasLabel || ''}">${esc(x.label)}</span>`).join('') + '</div>';
+}
+/** Bar mendatar. items: [{nama, nilai, kanan (HTML)}] */
+function barMendatar(items, opts) {
+  opts = opts || {};
+  const maks = Math.max(1e-9, ...items.map(x => x.nilai));
+  return '<div class="bar-m">' + items.map((x, i) =>
+    `<div class="b${i === 0 && opts.tonjol ? ' utama' : ''}"><div class="atas"><span>${opts.nombor ? `<i class="no">${i + 1}</i>` : ''}${esc(x.nama)}</span><span>${x.kanan}</span></div>` +
+    `<div class="trek"><i style="width:${(x.nilai / maks * 100).toFixed(1)}%"></i></div></div>`).join('') + '</div>';
+}
+/** Carta donat. bahagian: [{nilai, warna}] */
+function donat(bahagian, tengah, bawah) {
+  const jumlah = bahagian.reduce((a, x) => a + x.nilai, 0), C = 2 * Math.PI * 46;
+  let mula = 0;
+  const seg = !jumlah ? '' : bahagian.filter(x => x.nilai).map(x => {
+    const p = x.nilai / jumlah * C;
+    const s = `<circle cx="60" cy="60" r="46" fill="none" stroke="${x.warna}" stroke-width="14" stroke-dasharray="${p.toFixed(2)} ${(C - p).toFixed(2)}" stroke-dashoffset="${(-mula).toFixed(2)}" transform="rotate(-90 60 60)"/>`;
+    mula += p; return s;
+  }).join('');
+  return `<svg class="donat" viewBox="0 0 120 120" role="img" aria-label="${esc(tengah + ' ' + bawah)}"><circle cx="60" cy="60" r="46" fill="none" stroke="#e3e8ee" stroke-width="14"/>${seg}` +
+    `<text x="60" y="62" text-anchor="middle" font-size="24" font-weight="700" fill="#1b1f24">${esc(tengah)}</text><text x="60" y="77" text-anchor="middle" font-size="9.5" fill="#5f6670">${esc(bawah)}</text></svg>`;
+}
+/** Petunjuk warna. items: [{warna, nama, nilai (HTML)}] */
+const petunjuk = items => '<div class="petunjuk">' + items.map(x => `<div><i style="background:${x.warna}"></i><span>${esc(x.nama)}</span><b>${x.nilai}</b></div>`).join('') + '</div>';
+
+/* ======================= REKOD SAYA ======================= */
+const R = { tahun: 0, cache: {}, data: null };
+
+function anjakRS(n) { R.tahun = Math.min(2100, Math.max(2000, R.tahun + n)); muatRekodSaya(); }
+
+async function muatRekodSaya() {
+  const y = R.tahun;
+  $('rsTahun').textContent = 'Tahun ' + y;
+  $('rsTahunKecil').textContent = y === +hariIni().slice(0, 4) ? 'Tahun semasa' : '';
+  $('rsNama').textContent = D.nama;
+  if (R.cache[y]) { R.data = R.cache[y]; return lukisRekodSaya(); }
+  $('rsSenarai').innerHTML = '<div class="muat"><div class="putar"></div>Memuatkan…</div>';
+  $('rsStat').innerHTML = ''; $('rsCarta').innerHTML = ''; $('rsKadSebab').classList.add('tersembunyi');
+  try {
+    const r = await run('rekodSaya', y);
+    R.cache[y] = r;
+    if (R.tahun !== y) return;          // pengguna sudah beralih ke tahun lain
+    R.data = r; lukisRekodSaya();
+  } catch (e) {
+    if (e.tiadaAkses) return mula();
+    if (R.tahun === y) $('rsSenarai').innerHTML = `<div class="kosong">${esc(e.message)}<br><button class="btn kecil-b sekunder" style="margin-top:10px" onclick="muatRekodSaya()">Cuba lagi</button></div>`;
+  }
+}
+
+function lukisRekodSaya() {
+  const d = R.data; if (!d) return;
+  const rekod = d.rekod, kini = hariIni();
+  // hari dikira dalam tahun ini sahaja; hari yang bertindih antara dua rekod dikira sekali
+  const hariSet = new Set(), sebab = {};
+  rekod.forEach(r => {
+    const a = makTarikh(r.mula, d.dari), b = minTarikh(r.hingga, d.hingga), n = bezaHari(a, b) + 1;
+    for (let k = 0; k < n; k++) hariSet.add(tambahHari(a, k));
+    const s = sebab[ruang(r.sebab)] = sebab[ruang(r.sebab)] || { nama: ruang(r.sebab) || '(Tiada sebab)', hari: 0, rekod: 0 };
+    s.hari += n; s.rekod++;
+  });
+  const bulan = new Array(12).fill(0);
+  hariSet.forEach(t => { bulan[+t.slice(5, 7) - 1]++; });
+  const lewat = rekod.filter(r => r.lewat).length;
+  $('rsStat').innerHTML = `<div><b>${rekod.length}</b><span>Rekod tahun ${d.tahun}</span></div><div class="aksen"><b>${hariSet.size}</b><span>Jumlah hari tiada</span></div>` +
+    `<div class="${lewat ? 'merah' : ''}"><b>${lewat}</b><span>Diisi lewat</span></div>`;
+  $('rsLegenda').classList.toggle('tersembunyi', !rekod.length);
+  $('rsKadSebab').classList.toggle('tersembunyi', !rekod.length);
+
+  if (!rekod.length) {
+    $('rsCarta').innerHTML = '';
+    $('rsSenarai').innerHTML = !d.dalamSenarai
+      ? '<div class="kosong">Akaun anda tiada dalam senarai guru sekolah, jadi tiada rekod peribadi untuk dipaparkan.</div>'
+      : `<div class="kosong">Tiada rekod ketidakhadiran anda untuk tahun ${d.tahun}.<br><button class="btn kecil-b sekunder" style="margin-top:10px" onclick="tukarTab('Borang')">${ik('borang')}Isi borang</button></div>`;
+    return;
+  }
+  const blnKini = kini.slice(0, 4) === String(d.tahun) ? +kini.slice(5, 7) - 1 : -1;
+  $('rsCarta').innerHTML = '<div class="tajuk-kecil">Hari tiada mengikut bulan</div>' +
+    cartaLajur(bulan.map((n, m) => ({ label: BLN[m], nilai: n, tajuk: BULAN[m] + ' ' + d.tahun + ': ' + n + ' hari', kelas: m === blnKini ? 'kini' : '' })), { pendek: true });
+  $('rsSebab').innerHTML = barMendatar(Object.keys(sebab).map(k => sebab[k]).sort((a, b) => b.hari - a.hari || b.rekod - a.rekod || a.nama.localeCompare(b.nama))
+    .map(s => ({ nama: s.nama, nilai: s.hari, kanan: `${s.hari} hari · ${s.rekod} rekod` })), { tonjol: true });
+
+  const kump = {};
+  rekod.forEach(r => { const b = makTarikh(r.mula, d.dari).slice(0, 7); (kump[b] = kump[b] || []).push(r); });
+  $('rsSenarai').innerHTML = Object.keys(kump).sort().reverse().map(b => `
+    <div class="kump-tajuk"><span>${BULAN[+b.slice(5, 7) - 1]} ${b.slice(0, 4)}</span><span class="bil">${kump[b].length}</span></div>
+    ${kump[b].map(r => `<button type="button" class="rs-baris${r.lewat ? ' lewat' : ''}" data-id="${esc(r.id)}">
+      <span class="tk">${esc(tarikhPendek(r.mula))}${r.hingga !== r.mula ? ' – ' + esc(tarikhPendek(r.hingga)) : ''}</span>
+      <span class="hr"><b>${r.hari}</b>hari</span>
+      <span class="sb">${esc(ruang(r.sebab))}${r.lewat ? ' · <span class="cip lewat">Lewat</span>' : ''}</span></button>`).join('')}`).join('');
+  $('rsSenarai').querySelectorAll('.rs-baris').forEach(b => { b.onclick = () => bukaRekod(rekod.find(x => x.id === b.dataset.id)); });
+}
+
+/* ======================= ANALISIS ======================= */
+const A = { bulan: 0 /* 0 = setahun, 1–12 = bulan */, tahun: 0, cache: {}, data: null, semuaGuru: false };
+
+/** Tempoh yang dipilih dan tempoh sebelumnya (untuk perbandingan). */
+function julatA() {
+  const y = A.tahun;
+  if (!A.bulan) return { dari: y + '-01-01', hingga: y + '-12-31', label: 'Tahun ' + y, dulu: { dari: (y - 1) + '-01-01', hingga: (y - 1) + '-12-31', label: String(y - 1) } };
+  const awalDulu = new Date(Date.UTC(y, A.bulan - 2, 1));
+  return {
+    dari: y + '-' + dua(A.bulan) + '-01', hingga: keTeks(new Date(Date.UTC(y, A.bulan, 0))), label: BULAN[A.bulan - 1] + ' ' + y,
+    dulu: { dari: keTeks(awalDulu), hingga: keTeks(new Date(Date.UTC(awalDulu.getUTCFullYear(), awalDulu.getUTCMonth() + 1, 0))), label: BLN[awalDulu.getUTCMonth()] + ' ' + awalDulu.getUTCFullYear() }
+  };
+}
+function anjakA(n) {
+  if (!A.bulan) A.tahun += n;
+  else { const d = new Date(Date.UTC(A.tahun, A.bulan - 1 + n, 1)); A.tahun = d.getUTCFullYear(); A.bulan = d.getUTCMonth() + 1; }
+  A.tahun = Math.min(2100, Math.max(2000, A.tahun));
+  muatAnalisis();
+}
+function pilihA() { A.bulan = +$('aBulan').value; A.tahun = +$('aTahun').value; muatAnalisis(); }
+
+function lukisPilihanA() {
+  $('aBulan').innerHTML = '<option value="0">Setahun</option>' + BULAN.map((b, i) => `<option value="${i + 1}">${b}</option>`).join('');
+  $('aBulan').value = String(A.bulan);
+  const kini = +hariIni().slice(0, 4), jt = (A.data && A.data.julatTahun) || [kini, kini];
+  const dari = Math.min(jt[0], kini - 1, A.tahun), hingga = Math.max(jt[1], kini, A.tahun);
+  let h = '';
+  for (let y = hingga; y >= dari; y--) h += `<option value="${y}">${y}</option>`;
+  $('aTahun').innerHTML = h; $('aTahun').value = String(A.tahun);
+}
+
+async function muatAnalisis() {
+  const y = A.tahun;
+  lukisPilihanA();
+  if (A.cache[y]) { A.data = A.cache[y]; lukisPilihanA(); return lukisAnalisis(); }
+  $('analisisIsi').innerHTML = '<section class="kad"><div class="muat"><div class="putar"></div>Mengira analisis…</div></section>';
+  try {
+    const r = await run('analisis', y);
+    A.cache[y] = r;
+    if (A.tahun !== y) return;          // pengguna sudah beralih ke tahun lain
+    A.data = r; lukisPilihanA(); lukisAnalisis();
+  } catch (e) {
+    if (e.tiadaAkses) return mula();
+    if (A.tahun === y) $('analisisIsi').innerHTML = `<section class="kad"><div class="kosong">${esc(e.message)}<br><button class="btn kecil-b sekunder" style="margin-top:10px" onclick="muatAnalisis()">Cuba lagi</button></div></section>`;
+  }
+}
+
+/**
+ * Kira analisis bagi rekod yang bertindih dengan [dari, hingga]. Hari dikira dalam tempoh itu sahaja (hari kalendar).
+ * d = jawapan API `analisis`; baris: [iGuru, iSebab, mula, hingga, lewat, awal, iRelief, iPenganjur, adaLampiran].
+ */
+function kiraAnalisis(d, dari, hingga, kini) {
+  const n = bezaHari(dari, hingga) + 1;
+  const set = Array.from({ length: n }, () => new Set());       // guru yang tiada pada setiap hari
+  const o = { dari, hingga, bilHari: n, rekod: 0, lewat: 0, lampiran: 0, perluRelief: 0, adaRelief: 0, awal: [0, 0, 0, 0, 0, 0], tempoh: [0, 0, 0, 0] };
+  const sebab = {}, guru = {}, relief = {}, penganjur = {};
+  d.baris.forEach(r => {
+    if (r[2] > hingga || r[3] < dari) return;
+    const a = makTarikh(r[2], dari), b = minTarikh(r[3], hingga), hari = bezaHari(a, b) + 1, k0 = bezaHari(dari, a);
+    o.rekod++; if (r[4]) o.lewat++; if (r[8]) o.lampiran++;
+    const s = sebab[r[1]] = sebab[r[1]] || { nama: d.sebab[r[1]] || '(Tiada sebab)', rekod: 0, hari: 0 };
+    s.rekod++; s.hari += hari;
+    const g = guru[r[0]] = guru[r[0]] || { nama: d.guru[r[0]], rekod: 0, hari: 0, lewat: 0 };
+    g.rekod++; if (r[4]) g.lewat++;
+    const rl = d.relief[r[6]] || '';
+    if (rl) { o.adaRelief++; (relief[r[6]] = relief[r[6]] || { nama: rl, rekod: 0 }).rekod++; if (/^ya\b/i.test(rl)) o.perluRelief++; }
+    const pg = d.penganjur[r[7]] || '';
+    if (pg) (penganjur[r[7]] = penganjur[r[7]] || { nama: pg, rekod: 0 }).rekod++;
+    // bila borang diisi: 0 = ≥2 hari awal, 1 = sehari sebelum (dalam had), 2 = lewat sehari sebelum, 3 = lewat pada hari cuti, 4 = lewat selepas cuti bermula, 5 = tiada cap masa
+    o.awal[r[5] === null ? 5 : !r[4] ? (r[5] >= 2 ? 0 : 1) : r[5] >= 1 ? 2 : r[5] === 0 ? 3 : 4]++;
+    const penuh = bezaHari(r[2], r[3]) + 1;
+    o.tempoh[penuh <= 1 ? 0 : penuh <= 3 ? 1 : penuh <= 7 ? 2 : 3]++;
+    for (let k = 0; k < hari; k++) set[k0 + k].add(r[0]);
+  });
+  o.sehari = set.map(x => x.size);
+  o.guruHari = o.sehari.reduce((a, x) => a + x, 0);
+  set.forEach(x => x.forEach(i => { guru[i].hari++; }));
+  o.guruTerlibat = Object.keys(guru).length;
+  const maks = Math.max(0, ...o.sehari);
+  o.puncak = { bil: maks, tarikh: maks ? o.sehari.map((x, k) => (x === maks ? tambahHari(dari, k) : '')).filter(Boolean) : [] };
+  // purata dikira hingga hari ini sahaja jika tempoh masih berjalan (hari akan datang belum lengkap rekodnya)
+  const had = kini >= dari && kini <= hingga ? kini : hingga, hadK = bezaHari(dari, had), w0 = (keUtc(dari).getUTCDay() + 6) % 7;   // 0 = Isnin
+  const dow = Array.from({ length: 7 }, () => [0, 0]);
+  let jumlahKerja = 0, bilKerja = 0;
+  for (let k = 0; k <= hadK; k++) {
+    const w = (w0 + k) % 7;
+    dow[w][0] += o.sehari[k]; dow[w][1]++;
+    if (w < 5) { jumlahKerja += o.sehari[k]; bilKerja++; }
+  }
+  o.dow = dow.map(x => (x[1] ? x[0] / x[1] : 0));
+  o.purataKerja = bilKerja ? jumlahKerja / bilKerja : 0;
+  o.setakat = had !== hingga;
+  o.bulan = new Array(12).fill(0);
+  o.sehari.forEach((x, k) => { if (x) o.bulan[+tambahHari(dari, k).slice(5, 7) - 1] += x; });
+  const senarai = (m, susun) => Object.keys(m).map(k => m[k]).sort(susun);
+  o.sebab = senarai(sebab, (a, b) => b.hari - a.hari || b.rekod - a.rekod || a.nama.localeCompare(b.nama));
+  o.guru = senarai(guru, (a, b) => b.hari - a.hari || b.rekod - a.rekod || a.nama.localeCompare(b.nama));
+  o.relief = senarai(relief, (a, b) => b.rekod - a.rekod);
+  o.penganjur = senarai(penganjur, (a, b) => b.rekod - a.rekod || a.nama.localeCompare(b.nama));
+  return o;
+}
+
+const HARI_ISNIN = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'], HR_ISNIN = ['Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab', 'Ahd'];
+
+function lukisAnalisis() {
+  const d = A.data; if (!d) return;
+  const j = julatA(), kini = hariIni(), setahun = !A.bulan;
+  const k = kiraAnalisis(d, j.dari, j.hingga, kini), dulu = kiraAnalisis(d, j.dulu.dari, j.dulu.hingga, kini);
+  const beza = (a, b) => { if (!b) return ''; const p = Math.round((a - b) / b * 100); return `<em>${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${Math.abs(p)}% berbanding ${esc(j.dulu.label)}</em>`; };
+  const pct = a => peratus(a, k.rekod);
+  const puncakTeks = k.puncak.bil ? tarikhPendek(k.puncak.tarikh[0]).replace(/ \d{4}$/, '') + (k.puncak.tarikh.length > 1 ? ' +' + (k.puncak.tarikh.length - 1) : '') : '';
+
+  let h = `<section class="an-hero"><div class="kicker">Analisis ketidakhadiran guru</div><h2 id="aTajuk">${esc(j.label)}</h2>
+    <div class="sub">${esc(D.sekolah || '')} · data setakat ${esc(masaPapar(kiniTeks()))}</div>
+    <div class="an-kpi">
+      <div><b id="aRekod">${k.rekod}</b><span>Rekod ketidakhadiran</span>${beza(k.rekod, dulu.rekod)}</div>
+      <div><b id="aGuruHari">${k.guruHari}</b><span>Hari guru tiada</span>${beza(k.guruHari, dulu.guruHari)}</div>
+      <div><b id="aGuru">${k.guruTerlibat}${d.bilGuru >= k.guruTerlibat ? `<small> / ${d.bilGuru}</small>` : ''}</b><span>Guru terlibat${d.bilGuru >= k.guruTerlibat ? ' (' + peratus(k.guruTerlibat, d.bilGuru) + '%)' : ''}</span></div>
+      <div><b id="aPuncak">${k.puncak.bil}</b><span>Kemuncak guru tiada sehari${puncakTeks ? ' (' + esc(puncakTeks) + ')' : ''}</span></div>
+    </div></section>`;
+
+  if (!k.rekod) {
+    $('analisisIsi').innerHTML = h + `<section class="kad"><div class="kosong">Tiada rekod ketidakhadiran dalam ${esc(j.label)}.</div></section>`;
+    return;
+  }
+
+  h += `<div class="an-stat">
+    <div class="merah"><b id="aLewat">${k.lewat} <small>(${pct(k.lewat)}%)</small></b><span>Borang diisi lewat</span></div>
+    <div class="aksen"><b id="aRelief">${k.perluRelief} <small>(${pct(k.perluRelief)}%)</small></b><span>Perlu guru ganti (relief)</span></div>
+    <div class="hijau"><b id="aLampiran">${k.lampiran} <small>(${pct(k.lampiran)}%)</small></b><span>Ada lampiran eviden</span></div>
+    <div><b id="aPurata">${perpuluhan(k.purataKerja)}</b><span>Purata guru tiada sehari, Isnin–Jumaat${k.setakat ? ' (setakat hari ini)' : ''}</span></div></div>`;
+
+  /* --- sorotan --- */
+  const s = [];
+  s.push(['naik', `Paling ramai guru tiada pada <b>${esc(tarikhPenuh(k.puncak.tarikh[0]))}</b>${k.puncak.tarikh.length > 1 ? ` dan ${k.puncak.tarikh.length - 1} hari lain` : ''}: <b>${k.puncak.bil} guru</b>${d.bilGuru >= k.puncak.bil ? ` (${peratus(k.puncak.bil, d.bilGuru)}% daripada semua guru)` : ''}.`]);
+  const jumlahHariSebab = k.sebab.reduce((a, x) => a + x.hari, 0);
+  s.push(['tag', `Sebab utama ialah <b>${esc(k.sebab[0].nama)}</b>: ${k.sebab[0].hari} hari (${peratus(k.sebab[0].hari, jumlahHariSebab)}% daripada semua hari tiada).`]);
+  if (setahun) { const m = k.bulan.indexOf(Math.max(...k.bulan)); s.push(['kalendar', `Bulan paling banyak ketidakhadiran ialah <b>${BULAN[m]}</b>: ${k.bulan[m]} hari guru tiada.`]); }
+  const wMaks = k.dow.indexOf(Math.max(...k.dow));
+  if (k.dow[wMaks] > 0) s.push(['kalendar', `Hari <b>${HARI_ISNIN[wMaks]}</b> mencatat purata tertinggi: ${perpuluhan(k.dow[wMaks])} guru tiada.`]);
+  if (!k.lewat) s.push(['jam', 'Semua borang diisi dalam tempoh yang ditetapkan.']);
+  else {
+    const p1 = pct(k.lewat), p0 = peratus(dulu.lewat, dulu.rekod);
+    s.push(['jam', `<b>${k.lewat} daripada ${k.rekod}</b> borang (${p1}%) diisi lewat` + (dulu.rekod ? `, ${p1 > p0 ? 'naik' : p1 < p0 ? 'turun' : 'sama'} berbanding ${p0}% pada ${esc(j.dulu.label)}` : '') + '.']);
+  }
+  if (k.adaRelief) s.push(['tukar', `<b>${k.perluRelief}</b> rekod (${pct(k.perluRelief)}%) memerlukan guru ganti (relief).`]);
+  h += `<section class="kad"><h2>Sorotan</h2><ul class="sorotan" id="aSorotan">${s.map(x => `<li>${ik(x[0])}<span>${x[1]}</span></li>`).join('')}</ul></section>`;
+
+  /* --- trend --- */
+  if (setahun) {
+    h += `<section class="kad"><h2>Hari guru tiada setiap bulan <small>tekan lajur untuk analisis bulan itu</small></h2><div id="aTrend">` +
+      cartaLajur(k.bulan.map((x, m) => ({ label: BLN[m], nilai: x, klik: String(m + 1), tajuk: BULAN[m] + ' ' + A.tahun + ': ' + x + ' hari guru tiada',
+        kelas: kini.slice(0, 7) === A.tahun + '-' + dua(m + 1) ? 'kini' : '' }))) + '</div></section>';
+  } else {
+    h += `<section class="kad"><h2>Guru tiada setiap hari <small>bilangan guru</small></h2><div id="aTrend">` +
+      cartaLajur(k.sehari.map((x, i) => { const t = tambahHari(j.dari, i), w = keUtc(t).getUTCDay(), hm = w === 0 || w === 6;
+        return { label: String(i + 1), nilai: x, tajuk: tarikhPenuh(t) + ': ' + x + ' guru tiada', kelas: (t === kini ? 'kini' : hm ? 'hm' : ''),
+          kelasLabel: (hm ? 'hm ' : '') + (i === 0 || (i + 1) % 5 === 0 ? 'tunjuk' : '') }; }), { padat: true }) +
+      `</div><div class="petunjuk" style="grid-auto-flow:column;justify-content:start;gap:14px;margin-top:10px"><div><i style="background:${WARNA.utama}"></i><span>Isnin–Jumaat</span></div><div><i style="background:${WARNA.kelabu}"></i><span>Sabtu & Ahad</span></div>${kini >= j.dari && kini <= j.hingga ? `<div><i style="background:${WARNA.aksen}"></i><span>Hari ini</span></div>` : ''}</div></section>`;
+  }
+
+  /* --- sebab --- */
+  const atas = k.sebab.slice(0, 8), lain = k.sebab.slice(8);
+  const barisSebab = atas.map(x => ({ nama: x.nama, nilai: x.hari, kanan: `${x.hari} hari · ${x.rekod} rekod` }));
+  if (lain.length) { const hr = lain.reduce((a, x) => a + x.hari, 0), rk = lain.reduce((a, x) => a + x.rekod, 0);
+    barisSebab.push({ nama: 'Lain-lain (' + lain.length + ' sebab)', nilai: hr, kanan: `${hr} hari · ${rk} rekod` }); }
+  h += `<section class="kad"><h2>Mengapa guru tiada <small>${k.sebab.length} sebab</small></h2><div id="aSebab">${barMendatar(barisSebab, { tonjol: true })}</div></section>`;
+
+  /* --- bila borang diisi & relief --- */
+  const jam = jamPapar(d.jamLewat);
+  const kat = [['2 hari atau lebih awal', WARNA.hijau], ['Sehari sebelum, sebelum ' + jam, WARNA.hijauMuda], ['Lewat: sehari sebelum, selepas ' + jam, WARNA.aksen],
+    ['Lewat: pada hari cuti bermula', WARNA.merah], ['Lewat: selepas cuti bermula', WARNA.merahTua], ['Tiada cap masa', WARNA.muda]];
+  const tepat = k.awal[0] + k.awal[1];
+  const warnaRelief = [WARNA.utama, WARNA.kelabu, '#64748b', '#1e293b'];
+  let bilLain = 0;
+  const rel = k.relief.map(x => ({ nama: x.nama, nilai: x.rekod, warna: /^ya\b/i.test(x.nama) ? WARNA.aksen : warnaRelief[bilLain++ % warnaRelief.length] }));
+  if (k.rekod - k.adaRelief) rel.push({ nama: 'Tidak dinyatakan', nilai: k.rekod - k.adaRelief, warna: WARNA.muda });
+  h += `<div class="an-grid2">
+    <section class="kad"><h2>Bila borang diisi</h2><div class="donat-baris" id="aBila">${donat(kat.map((x, i) => ({ nilai: k.awal[i], warna: x[1] })), peratus(tepat, k.rekod) + '%', 'dalam tempoh')}
+      ${petunjuk(kat.map((x, i) => ({ nama: x[0], warna: x[1], nilai: k.awal[i] })).filter(x => x.nilai))}</div></section>
+    <section class="kad"><h2>Keperluan relief</h2><div class="donat-baris" id="aDonatRelief">${donat(rel, pct(k.perluRelief) + '%', 'perlu relief')}
+      ${petunjuk(rel.map(x => ({ nama: x.nama, warna: x.warna, nilai: x.nilai })))}</div></section></div>`;
+
+  /* --- hari dalam minggu & tempoh --- */
+  const tp = [['1 hari', WARNA.muda], ['2–3 hari', WARNA.kelabu], ['4–7 hari', WARNA.utama], ['Lebih 7 hari', WARNA.aksen]];
+  h += `<div class="an-grid2">
+    <section class="kad"><h2>Purata guru tiada mengikut hari</h2><div id="aHari">${cartaLajur(k.dow.map((x, w) => ({ label: HR_ISNIN[w], nilai: x, teks: perpuluhan(x),
+      tajuk: HARI_ISNIN[w] + ': purata ' + perpuluhan(x) + ' guru tiada', kelas: w > 4 ? 'hm' : '', kelasLabel: w > 4 ? 'hm' : '' })), { pendek: true })}</div></section>
+    <section class="kad"><h2>Tempoh setiap ketidakhadiran</h2><div class="timbun">${tp.map((x, i) => `<i style="width:${(k.tempoh[i] / k.rekod * 100).toFixed(1)}%;background:${x[1]}" title="${x[0]}: ${k.tempoh[i]} rekod"></i>`).join('')}</div>
+      <div id="aTempoh">${petunjuk(tp.map((x, i) => ({ nama: x[0], warna: x[1], nilai: `${k.tempoh[i]} <span style="font-weight:400;color:var(--kelabu)">(${pct(k.tempoh[i])}%)</span>` })))}</div></section></div>`;
+
+  /* --- penganjur --- */
+  if (k.penganjur.length) h += `<section class="kad"><h2>Penganjur <small>rekod yang menyatakan penganjur</small></h2><div id="aPenganjur">${barMendatar(k.penganjur.map(x => ({ nama: x.nama, nilai: x.rekod, kanan: x.rekod + ' rekod' })))}</div></section>`;
+
+  /* --- kalendar haba (setahun) --- */
+  if (setahun) {
+    const tahap = x => (!x ? '' : x <= k.puncak.bil * 0.25 ? 'h1' : x <= k.puncak.bil * 0.5 ? 'h2' : x <= k.puncak.bil * 0.75 ? 'h3' : 'h4');
+    let g = '<span></span>' + Array.from({ length: 31 }, (_, i) => `<span class="hd">${i === 0 || (i + 1) % 5 === 0 ? i + 1 : ''}</span>`).join('');
+    let ke = 0;
+    for (let m = 0; m < 12; m++) {
+      const bil = new Date(Date.UTC(A.tahun, m + 1, 0)).getUTCDate();
+      g += `<span>${BLN[m]}</span>`;
+      for (let i = 0; i < 31; i++) {
+        if (i >= bil) { g += '<i class="t"></i>'; continue; }
+        const x = k.sehari[ke++];
+        g += `<i class="${tahap(x)}" title="${i + 1} ${BLN[m]} ${A.tahun}: ${x} guru tiada"></i>`;
+      }
+    }
+    h += `<section class="kad"><h2>Kalendar ${A.tahun} <small>lebih gelap = lebih ramai guru tiada</small></h2><div class="haba" id="aHaba">${g}</div>
+      <div class="haba-petunjuk">0<i></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i>${k.puncak.bil} guru</div></section>`;
+  }
+
+  /* --- guru --- */
+  const had = 10, guru = A.semuaGuru ? k.guru : k.guru.slice(0, had);
+  h += `<section class="kad"><h2>Guru mengikut hari tiada <small>${k.guru.length} guru</small></h2><div id="aGuruSenarai">${barMendatar(guru.map(x => ({ nama: x.nama, nilai: x.hari,
+    kanan: `${x.hari} hari · ${x.rekod} rekod${x.lewat ? ` · <span class="lw">${x.lewat} lewat</span>` : ''}` })), { nombor: true })}</div>
+    ${k.guru.length > had ? `<button class="btn sekunder tanpa-cetak" id="aSemuaGuru">${A.semuaGuru ? 'Papar ' + had + ' teratas sahaja' : 'Papar semua ' + k.guru.length + ' guru'}</button>` : ''}</section>`;
+
+  h += `<p class="kecil" style="padding:0 6px">Cara kiraan: hari dikira sebagai hari kalendar dalam tempoh yang dipilih (termasuk hujung minggu), sama seperti Bil Hari dalam borang. Seorang guru yang tiada pada satu hari dikira sekali walaupun ada lebih daripada satu rekod. Purata sehari tidak mengecualikan cuti umum dan cuti sekolah.</p>`;
+
+  $('analisisIsi').innerHTML = h;
+  $('analisisIsi').querySelectorAll('[data-klik]').forEach(el => {
+    const pergi = () => { A.bulan = +el.dataset.klik; muatAnalisis(); window.scrollTo({ top: 0 }); };
+    el.onclick = pergi; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pergi(); } };
+  });
+  if ($('aSemuaGuru')) $('aSemuaGuru').onclick = () => { A.semuaGuru = !A.semuaGuru; lukisAnalisis(); };
+}
+
+/* ======================= PANDUAN ======================= */
+function lukisPanduan() {
+  if (!T) return;
+  const M = T.medan, jam = jamPapar(T.jamLewat), L = k => esc(M[k].label.replace(/:\s*$/, ''));
+  const bhg = (ikon, tajuk, isi, buka) => `<details${buka ? ' open' : ''}><summary><span class="lg">${ik(ikon)}</span>${tajuk}</summary><div class="isi">${isi}</div></details>`;
+  $('panduanIsi').innerHTML = '<h2>Panduan e-Relief</h2>' +
+    bhg('soalan', 'Apa itu e-Relief?', `
+      <p>e-Relief ialah borang ketidakhadiran guru ${esc(D.sekolah || '')}. Guru yang tidak hadir ke sekolah, atau tidak dapat masuk kelas kerana tugas rasmi, mengisi borang ini supaya pentadbir dapat menyusun guru ganti (relief).</p>
+      <ul><li><b>Senarai</b>: guru yang tiada di sekolah mengikut hari, minggu atau bulan.</li><li><b>Borang</b>: isi ketidakhadiran anda.</li>
+      <li><b>Rekod Saya</b>: rekod anda sendiri bagi tahun semasa.</li><li><b>Analisis</b>: infografik ringkasan semua rekod mengikut bulan atau tahun.</li></ul>
+      <p>Rekod disimpan dalam Google Sheet sekolah dan lampiran dalam Google Drive sekolah.</p>`, true) +
+    bhg('borang', 'Cara mengisi borang', `
+      <ol><li>Buka tab <b>Borang</b>. Nama anda sudah dipilih pada “${L('nama')}”.</li>
+      <li>Pilih “${L('sebab')}”, kemudian “${L('mula')}” dan “${L('hingga')}”. Bil Hari dikira sendiri.</li>
+      ${M.penganjur.papar || M.tempat.papar ? `<li>Isi ${[M.penganjur.papar ? '“' + L('penganjur') + '”' : '', M.tempat.papar ? '“' + L('tempat') + '”' : ''].filter(Boolean).join(' dan ')} jika berkaitan (kursus, mesyuarat, tugas luar).</li>` : ''}
+      ${M.relief.papar ? `<li>Jawab “${L('relief')}”.</li>` : ''}
+      ${M.dokumen.papar || M.imej.papar ? `<li>Lampirkan eviden jika ada: ${[M.dokumen.papar ? 'fail PDF (maksimum 5 MB) pada “' + L('dokumen') + '”' : '', M.imej.papar ? 'gambar pada “' + L('imej') + '”' : ''].filter(Boolean).join(', atau ')}.</li>` : ''}
+      <li>Tekan <b>Hantar borang</b> dan sahkan. Rekod terus muncul dalam tab Senarai.</li></ol>
+      <p>Medan bertanda <b style="color:var(--aksen)">*</b> wajib diisi.</p>`) +
+    bhg('jam', 'Peraturan lewat', `
+      <p>Borang mesti diisi selewat-lewatnya <b>jam ${esc(jam)} pada hari sebelum cuti bermula</b>.</p>
+      <div class="contoh">Contoh: cuti bermula hari Rabu. Borang mesti diisi sebelum ${esc(jam)} hari Selasa.</div>
+      <p>Borang yang diisi selepas itu masih diterima tetapi direkod sebagai <b style="color:var(--merah)">LEWAT</b>: amaran dipaparkan semasa mengisi, dan nama anda berwarna merah dalam tab Senarai. Peraturan ini terpakai kepada semua sebab, termasuk cuti sakit dan kecemasan.</p>`) +
+    bhg('senarai', 'Tab Senarai', `
+      <p>Pilih <b>Hari</b>, <b>Minggu</b> atau <b>Bulan</b>, dan gunakan anak panah untuk ke tempoh sebelum atau selepas. Cuti berbilang hari muncul dalam setiap tempoh yang ditindihnya.</p>
+      <p>Tekan nama guru untuk melihat maklumat penuh. Gunakan kotak carian untuk mencari nama atau sebab.</p>`) +
+    bhg('rekodSaya', 'Tab Rekod Saya', `
+      <p>Rekod ketidakhadiran anda sendiri bagi tahun semasa: bilangan rekod, jumlah hari, bilangan borang lewat, serta pecahan mengikut bulan dan sebab. Gunakan anak panah untuk melihat tahun lain.</p>
+      <p>Tekan mana-mana rekod untuk maklumat penuh dan lampiran. Rekod yang diisi oleh guru lain bagi pihak anda turut dipaparkan.</p>`) +
+    bhg('carta', 'Tab Analisis', `
+      <p>Infografik ringkasan semua rekod. Pilih bulan dan tahun, atau “Setahun” untuk sepanjang tahun.</p>
+      <ul><li><b>Hari guru tiada</b>: jumlah hari semua guru tiada. Seorang guru yang tiada selama 3 hari dikira 3.</li>
+      <li><b>Kemuncak sehari</b>: bilangan guru paling ramai tiada pada hari yang sama.</li>
+      <li><b>▲ ▼</b>: perbandingan dengan bulan atau tahun sebelumnya.</li>
+      <li>Hari dikira sebagai hari kalendar (termasuk hujung minggu), sama seperti Bil Hari dalam borang.</li>
+      <li>Purata sehari dikira untuk Isnin hingga Jumaat; cuti umum dan cuti sekolah tidak dikecualikan.</li>
+      <li>Dalam paparan Setahun, tekan lajur bulan untuk terus ke analisis bulan itu.</li>
+      <li>Tekan <b>Cetak / simpan PDF</b> untuk mencetak infografik atau menyimpannya sebagai PDF.</li></ul>`) +
+    bhg('kunci', 'Lampiran dan privasi', `
+      <p>Semua guru dalam senarai guru sekolah boleh melihat Senarai dan Analisis. Lampiran (PDF dan gambar) hanya boleh dibuka oleh guru berkenaan, orang yang mengisi borang itu, dan admin MyKUSESS.</p>
+      <p>Emel orang yang mengisi direkodkan pada setiap borang.</p>`) +
+    bhg('soalan', 'Soalan lazim', `
+      <p><b>Saya tersilap isi borang.</b><br>Rekod tidak boleh diedit atau dipadam dari e-Relief. Hubungi pentadbir atau admin MyKUSESS untuk membetulkannya dalam Google Sheet.</p>
+      <p><b>Bolehkah saya mengisi untuk guru lain?</b><br>Boleh. Pilih nama guru itu pada “${L('nama')}”. Emel anda direkodkan sebagai pengisi.</p>
+      <p><b>“Rekod yang sama sudah wujud”.</b><br>Borang dengan nama, tarikh dan sebab yang sama sudah dihantar. Semak tab Senarai atau Rekod Saya.</p>
+      <p><b>“Akses ditolak”.</b><br>Akaun Google anda tiada dalam senarai guru sekolah. Log masuk dengan ID DELIMa atau akaun @kusess.edu.my yang didaftarkan, atau hubungi admin MyKUSESS.</p>
+      <p><b>Pasang e-Relief pada telefon.</b><br>Buka menu pelayar dan pilih “Tambah ke skrin utama” (Add to Home screen).</p>`) +
+    (D.admin ? bhg('tetapan', 'Untuk admin MyKUSESS: tab Tetapan', `
+      <ul><li><b>Tetapan umum</b>: had masa lewat, teks amaran lewat, dan paparan lalai tab Senarai.</li>
+      <li><b>Medan borang</b>: tukar label, sembunyikan medan atau jadikan wajib. Nama, sebab dan tarikh sentiasa wajib.</li>
+      <li><b>Pilihan dalam borang</b>: satu pilihan setiap baris. Rekod lama tidak berubah apabila pilihan dibuang.</li></ul>
+      <p>Menukar had masa lewat mengubah status lewat semua rekod, termasuk rekod lama, kerana status dikira daripada masa borang diisi. Medan atau lajur baharu tidak boleh ditambah dari app.</p>`) : '') +
+    `<p class="kecil" style="margin:14px 2px 0">e-Relief v${esc(D.versi || ERELIEF_CFG.versi)} · MyKUSESS</p>`;
 }
 
 /* ======================= TETAPAN (admin MyKUSESS) ======================= */
@@ -822,7 +1383,7 @@ function kumpulTetapan() {
   });
   return t;
 }
-function terimaTetapan(t) { T = D.tetapan = t; lukisTetapan(); lukisBorang(); S.cache = {}; }
+function terimaTetapan(t) { T = D.tetapan = t; lukisTetapan(); lukisBorang(); lukisPanduan(); kosongkanCache(); }
 async function simpanTetapan(btn) {
   const t = kumpulTetapan();
   const kosong = Object.keys(t.pilihan).find(k => !t.pilihan[k].length);

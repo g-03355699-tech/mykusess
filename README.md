@@ -48,11 +48,11 @@ Dipindahkan daripada web app Apps Script ([g-03355699-tech/pbdku](https://github
 Cara pasang, peraturan akses dan ujian: `apps-script/pbdku/README.md`.
 
 ## e-Relief (borang ketidakhadiran guru)
-- **Antara muka**: `public/erelief/` → https://mykusess.web.app/erelief/ (jubin **e-Relief**). Tab Senarai (guru tiada di sekolah), Borang, dan Tetapan (admin MyKUSESS).
+- **Antara muka**: `public/erelief/` → https://mykusess.web.app/erelief/ (jubin **e-Relief**). Tab Senarai (guru tiada di sekolah), Borang, Rekod Saya (rekod guru itu bagi tahun semasa), Analisis (infografik ikut bulan/tahun), Panduan, dan Tetapan (admin MyKUSESS).
 - **Log masuk**: Firebase Authentication (Google) — hanya emel dalam tab UsersGuru.
 - **Data**: tab `e-Relief` dalam Google Sheet sedia ada (lajur sama seperti AppSheet) dan dua folder Drive lampiran, melalui API `apps-script/erelief/Erelief.gs`.
 
-Lajur, peraturan lewat, tetapan dan cara pasang: `apps-script/erelief/README.md`.
+Lajur, peraturan lewat, cara kiraan analisis, tetapan dan cara pasang: `apps-script/erelief/README.md`.
 
 ## Permohonan Ganti Kad
 Backend Apps Script dalam folder `apps-script/` — lihat `apps-script/README.md` untuk cara pasang.

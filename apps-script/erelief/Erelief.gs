@@ -13,6 +13,8 @@
  *   - Hanya emel dalam tab UsersGuru (atau admin MyKUSESS dalam ER_ADMIN_EMEL) boleh menggunakan e-Relief.
  *   - Tetapan borang hanya boleh diubah oleh admin MyKUSESS.
  *   - Lampiran hanya boleh dibuka oleh guru berkenaan, orang yang mengisi borang itu, atau admin.
+ *   - Rekod Saya: rekod guru yang log masuk sahaja. Analisis: ringkasan semua rekod (tanpa nota, tempat, emel
+ *     atau lampiran) untuk semua guru dalam UsersGuru, sama seperti tab Senarai.
  *
  * LEWAT — borang untuk cuti yang bermula pada hari H dikira lewat jika diisi selepas jam `jamLewat` (lalai 14:00)
  * pada hari H-1. Status dikira daripada lajur Timestamp dan Tarikh cuti bermula (tiada lajur tambahan ditulis).
@@ -21,7 +23,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.0.0';
+const VERSI = '1.1.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -105,7 +107,7 @@ let SESI_ = null;
 let SS_ = null;
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
-const ER_API = { muatAwal, senarai, hantar, lampiran, simpanTetapan };
+const ER_API = { muatAwal, senarai, rekodSaya, analisis, hantar, lampiran, simpanTetapan };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -487,6 +489,31 @@ function muatAwal() {
   });
 }
 
+/** Dua baris UsersGuru merujuk guru yang sama? (seorang guru boleh ada lebih daripada satu baris/emel) */
+function guruSama_(g, i, saya) {
+  return !!saya.guru && i !== undefined && (i === saya.guru.indeks || kecil_(g.nama[i]) === kecil_(saya.guru.nama));
+}
+
+/** Rekod mentah → objek untuk antara muka. `i` = indeks guru dalam UsersGuru (undefined jika nama tidak dikenali). */
+function rekodPapar_(r, i, g, saya, t) {
+  const milik = saya.admin || r.emel === saya.emel || guruSama_(g, i, saya);
+  return {
+    id: r.masa + '|' + r.baris, masa: r.masa, nama: i === undefined ? r.namaAsal : g.nama[i], mula: r.mula, hingga: r.hingga,
+    hari: bezaHari_(r.mula, r.hingga) + 1, sebab: r.sebab, penganjur: r.penganjur, tempat: r.tempat, nota: r.nota, relief: r.relief,
+    emel: r.emel, jenisDokumen: r.jenisDokumen, adaDokumen: !!r.dokumen, adaImej: !!r.imej, bolehLampiran: !!milik,
+    lewat: lewat_(r.masa, r.mula, t.jamLewat)
+  };
+}
+/** Susunan: tarikh mula terkini dahulu, kemudian masa diisi terkini. */
+function susunTerkini_(a, b) {
+  return a.mula < b.mula ? 1 : a.mula > b.mula ? -1 : (a.masa < b.masa ? 1 : a.masa > b.masa ? -1 : 0);
+}
+function tahunSah_(tahun) {
+  const y = Number(tahun);
+  if (!(y >= 2000 && y <= 2100) || Math.floor(y) !== y) throw new Error('Tahun tidak sah.');
+  return y;
+}
+
 /**
  * Senarai guru yang tiada di sekolah: rekod yang tempoh cutinya bertindih dengan [dari, hingga].
  * Disusun ikut tarikh mula (terkini dahulu). Setiap rekod membawa butiran penuh untuk paparan maklumat.
@@ -497,18 +524,63 @@ function senarai(dari, hingga) {
   if (bezaHari_(dari, hingga) > 400) throw new Error('Tempoh senarai terlalu panjang.');
   const g = guru_(), semua = bacaRekod_(), t = tetapan_();
   const peta = petaGuru_(g, lajurKunci_(g, semua));
-  const rekod = semua.filter(r => r.mula <= hingga && r.hingga >= dari).map(r => {
-    const i = peta[kecil_(r.namaAsal)];
-    const nama = i === undefined ? r.namaAsal : g.nama[i];
-    const milik = saya.admin || r.emel === saya.emel || (saya.guru && i === saya.guru.indeks);
-    return {
-      id: r.masa + '|' + r.baris, masa: r.masa, nama, mula: r.mula, hingga: r.hingga, hari: bezaHari_(r.mula, r.hingga) + 1,
-      sebab: r.sebab, penganjur: r.penganjur, tempat: r.tempat, nota: r.nota, relief: r.relief, emel: r.emel,
-      jenisDokumen: r.jenisDokumen, adaDokumen: !!r.dokumen, adaImej: !!r.imej, bolehLampiran: !!milik,
-      lewat: lewat_(r.masa, r.mula, t.jamLewat)
-    };
-  }).sort((a, b) => (a.mula < b.mula ? 1 : a.mula > b.mula ? -1 : (a.masa < b.masa ? 1 : a.masa > b.masa ? -1 : 0)));
+  const rekod = semua.filter(r => r.mula <= hingga && r.hingga >= dari)
+    .map(r => rekodPapar_(r, peta[kecil_(r.namaAsal)], g, saya, t)).sort(susunTerkini_);
   return { dari, hingga, kini: masaKini_(), jamLewat: t.jamLewat, rekod };
+}
+
+/**
+ * Rekod Saya: semua rekod guru yang log masuk (sebagai guru yang tidak hadir) yang bertindih dengan tahun `tahun`.
+ * Admin yang tiada dalam UsersGuru tiada rekod peribadi (dalamSenarai: false).
+ */
+function rekodSaya(tahun) {
+  const saya = wajibGuru_(), y = tahunSah_(tahun);
+  const dari = y + '-01-01', hingga = y + '-12-31', t = tetapan_();
+  const asas = { tahun: y, dari, hingga, kini: masaKini_(), jamLewat: t.jamLewat, dalamSenarai: !!saya.guru, nama: saya.nama };
+  if (!saya.guru) return Object.assign(asas, { rekod: [] });
+  const g = guru_(), semua = bacaRekod_();
+  const peta = petaGuru_(g, lajurKunci_(g, semua));
+  const rekod = semua.filter(r => r.mula <= hingga && r.hingga >= dari && guruSama_(g, peta[kecil_(r.namaAsal)], saya))
+    .map(r => rekodPapar_(r, peta[kecil_(r.namaAsal)], g, saya, t)).sort(susunTerkini_);
+  return Object.assign(asas, { rekod });
+}
+
+/**
+ * Data analisis: rekod padat yang bertindih dengan tahun `tahun` DAN tahun sebelumnya (untuk perbandingan).
+ * Kiraan dibuat oleh antara muka supaya bulan/tahun boleh ditukar tanpa memanggil pelayan semula.
+ *   baris: [iGuru, iSebab, mula, hingga, lewat(0/1), awal, iRelief, iPenganjur, adaLampiran(0/1)]
+ *   awal = bilangan hari borang diisi sebelum cuti bermula (negatif = selepas cuti bermula; null = tiada cap masa)
+ * Nota, tempat, emel dan lampiran tidak dihantar.
+ */
+function analisis(tahun) {
+  wajibGuru_();
+  const y = tahunSah_(tahun);
+  const dari = (y - 1) + '-01-01', hingga = y + '-12-31';
+  const g = guru_(), semua = bacaRekod_(), t = tetapan_();
+  const peta = petaGuru_(g, lajurKunci_(g, semua));
+  const kamus = { guru: [], sebab: [], relief: [], penganjur: [] }, cari = { guru: {}, sebab: {}, relief: {}, penganjur: {} };
+  const kod = (k, v) => {
+    const n = kecil_(v);
+    if (cari[k][n] === undefined) { cari[k][n] = kamus[k].length; kamus[k].push(v); }
+    return cari[k][n];
+  };
+  const baris = [];
+  let tMin = y, tMaks = y;
+  semua.forEach(r => {
+    tMin = Math.min(tMin, +r.mula.slice(0, 4)); tMaks = Math.max(tMaks, +r.hingga.slice(0, 4));
+    if (r.mula > hingga || r.hingga < dari) return;
+    const i = peta[kecil_(r.namaAsal)];
+    baris.push([
+      kod('guru', i === undefined ? r.namaAsal : g.nama[i]), kod('sebab', ruang_(r.sebab)), r.mula, r.hingga,
+      lewat_(r.masa, r.mula, t.jamLewat) ? 1 : 0, r.masa ? bezaHari_(r.masa.slice(0, 10), r.mula) : null,
+      kod('relief', r.relief), kod('penganjur', r.penganjur), r.dokumen || r.imej ? 1 : 0
+    ]);
+  });
+  const bilGuru = g.nama.map(kecil_).filter((x, n, a) => a.indexOf(x) === n).length;
+  return {
+    tahun: y, dari, hingga, kini: masaKini_(), jamLewat: t.jamLewat, bilGuru, julatTahun: [Math.max(2000, tMin), Math.min(2100, tMaks)],
+    guru: kamus.guru, sebab: kamus.sebab, relief: kamus.relief, penganjur: kamus.penganjur, baris
+  };
 }
 
 /* ============================ API: hantar borang ============================ */
@@ -697,7 +769,7 @@ function lampiran(id, medan) {
   if (!r) throw new Error('Rekod tidak dijumpai. Muat semula senarai.');
   const g = guru_();
   const i = petaGuru_(g, lajurKunci_(g, semua))[kecil_(r.namaAsal)];
-  const milik = saya.admin || r.emel === saya.emel || (saya.guru && i === saya.guru.indeks);
+  const milik = saya.admin || r.emel === saya.emel || guruSama_(g, i, saya);
   if (!milik) throw new Error('TIADA_AKSES: Lampiran hanya boleh dibuka oleh guru berkenaan atau admin.');
   let f;
   try { f = failLampiran_(r[medan], medan === 'dokumen' ? ER_FOLDER_PDF : ER_FOLDER_IMEJ); }

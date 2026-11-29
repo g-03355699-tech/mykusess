@@ -82,7 +82,7 @@ async function uji(nama, fn) {
     const page = await ctx.newPage();
     page.setDefaultTimeout(9000);
     const ralat = [];
-    page.on('pageerror', (e) => ralat.push(String(e)));
+    page.on('pageerror', (e) => { ralat.push(String(e)); console.log('      [ralat halaman] ' + String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); });
     return { ctx, page, ralat };
   }
   const nampak = (page, sel) => page.locator(sel).isVisible();
@@ -268,6 +268,161 @@ async function uji(nama, fn) {
     assert.strictEqual(await baris.locator('.nama').evaluate((el) => getComputedStyle(el).color), MERAH);
     assert.strictEqual(await g.page.locator('#senarai .rekod.lewat').count(), 2);
   });
+  console.log('\n== Rekod Saya ==');
+  await uji('tab Rekod Saya: rekod guru yang log masuk untuk tahun semasa, jumlah hari & bilangan lewat', async () => {
+    await g.page.click('.tab-modul [data-tab="RekodSaya"]');
+    await g.page.waitForSelector('#rsSenarai .rs-baris');
+    assert.strictEqual(await g.page.textContent('#rsTahun'), 'Tahun 2026'); assert.strictEqual(await g.page.textContent('#rsTahunKecil'), 'Tahun semasa');
+    assert.strictEqual(await g.page.textContent('#rsNama'), 'NOR HAMIDAH BINTI AHMAD');
+    assert.deepStrictEqual((await g.page.locator('#rsStat b').allTextContents()).map(Number), [3, 5, 1]);
+    assert.deepStrictEqual((await g.page.locator('#rsSenarai .rs-baris .tk').allTextContents()).map((x) => x.trim()), ['17 Jun 2026 – 19 Jun 2026', '16 Jun 2026', '15 Jun 2026']);
+    assert.ok(/Jun 2026\s*3/.test((await g.page.textContent('#rsSenarai .kump-tajuk')).replace(/\s+/g, ' ')));
+    assert.strictEqual(await g.page.locator('#rsSenarai .rs-baris.lewat').count(), 1);
+    assert.strictEqual(await g.page.locator('#rsSenarai .rs-baris.lewat .tk').evaluate((el) => getComputedStyle(el).color), MERAH);
+    assert.deepStrictEqual(await g.page.locator('#rsCarta .lajur .l b').allTextContents(), ['5']);              // semua 5 hari dalam bulan Jun
+    assert.deepStrictEqual((await g.page.locator('#rsSebab .atas').allTextContents()).map((x) => x.replace(/\s+/g, ' ').trim()),
+      ['Kursus (KURSUS)3 hari · 1 rekod', 'Cuti Kecemasan (EL)1 hari · 1 rekod', 'Urusan Rasmi di Luar (EXT PROG)1 hari · 1 rekod']);
+    await tangkap(g.page, 'erelief-10-rekod-saya', true);
+  });
+  await uji('Rekod Saya: tekan rekod → maklumat penuh dengan lampiran sendiri; tahun lain kosong', async () => {
+    await g.page.locator('#rsSenarai .rs-baris').nth(0).click();
+    await g.page.waitForSelector('#modalRekod:not(.tersembunyi)');
+    assert.ok(/IPG Kampus Ipoh/.test(await g.page.textContent('#mrButiran')));
+    assert.strictEqual(await g.page.locator('#mrLampiran [data-lamp]').count(), 2);
+    await g.page.click('#modalRekod .btn.sekunder');
+    await g.page.click('#tabRekodSaya .nav-tempoh .ikon-btn >> nth=0');
+    await g.page.waitForFunction(() => /Tiada rekod ketidakhadiran anda untuk tahun 2025/.test(document.getElementById('rsSenarai').textContent));
+    assert.strictEqual(await g.page.textContent('#rsTahunKecil'), '');
+    assert.deepStrictEqual((await g.page.locator('#rsStat b').allTextContents()).map(Number), [0, 0, 0]);
+    await g.page.click('#tabRekodSaya .nav-tempoh .ikon-btn >> nth=1');
+    await g.page.waitForSelector('#rsSenarai .rs-baris');
+  });
+
+  console.log('\n== Analisis ==');
+  const teksA = async (sel) => (await g.page.textContent(sel)).replace(/\s+/g, ' ').trim();
+  const tajukA = (teks) => g.page.waitForFunction((t) => { const el = document.getElementById('aTajuk'); return !!el && el.textContent === t; }, teks);
+  await uji('tab Analisis: lalai bulan semasa; KPI dikira daripada rekod Sheet; perbandingan dengan bulan lepas', async () => {
+    await g.page.click('.tab-modul [data-tab="Analisis"]');
+    await g.page.waitForSelector('#analisisIsi .an-hero');
+    assert.strictEqual(await g.page.textContent('#aTajuk'), 'Jun 2026');
+    assert.strictEqual(await g.page.inputValue('#aBulan'), '6'); assert.strictEqual(await g.page.inputValue('#aTahun'), '2026');
+    assert.strictEqual(await teksA('#aRekod'), '5'); assert.strictEqual(await teksA('#aGuruHari'), '9');
+    assert.strictEqual(await teksA('#aGuru'), '3 / 4'); assert.strictEqual(await teksA('#aPuncak'), '2');
+    assert.strictEqual(await teksA('#aLewat'), '2 (40%)'); assert.strictEqual(await teksA('#aRelief'), '4 (80%)');
+    assert.strictEqual(await teksA('#aLampiran'), '3 (60%)'); assert.strictEqual(await teksA('#aPurata'), '0.5');   // 5 hari guru ÷ 11 hari Isnin–Jumaat (1–15 Jun)
+    const kpi = await teksA('.an-kpi');
+    assert.ok(/▲ 400% berbanding Mei 2026/.test(kpi) && /▲ 800% berbanding Mei 2026/.test(kpi) && /15 Jun/.test(kpi), kpi);
+    const sorotan = await teksA('#aSorotan');
+    assert.ok(/Isnin, 15 Jun 2026: 2 guru \(50% daripada semua guru\)/.test(sorotan), sorotan);
+    assert.ok(/Sebab utama ialah (Kursus \(KURSUS\)|Pengawas Peperiksaan Awam \(INVIGILATE\)): 3 hari \(33%/.test(sorotan), sorotan);
+    assert.ok(/2 daripada 5 borang \(40%\) diisi lewat, naik berbanding 0% pada Mei 2026/.test(sorotan), sorotan);
+    assert.ok(/4 rekod \(80%\) memerlukan guru ganti/.test(sorotan), sorotan);
+  });
+  await uji('Analisis bulan: carta harian 30 lajur, sebab, bila borang diisi, relief, hari minggu, tempoh, penganjur & guru', async () => {
+    assert.strictEqual(await g.page.locator('#aTrend .lajur .l').count(), 30);
+    assert.deepStrictEqual(await g.page.locator('#aTrend .lajur .l b').allTextContents(), ['1', '1', '1', '2', '1', '1', '1', '1']);
+    assert.strictEqual(await g.page.locator('#aTrend .lajur .l.kini').count(), 1);
+    assert.strictEqual(await g.page.locator('#aTrend .lajur .l.hm').count(), 8);                                  // 4 Sabtu + 4 Ahad dalam Jun 2026
+    assert.strictEqual(await g.page.locator('#aSebab .b').count(), 5);
+    const bila = await teksA('#aBila');
+    assert.ok(/60%\s*dalam tempoh/.test(bila) && /2 hari atau lebih awal3/.test(bila) && /Lewat: sehari sebelum, selepas 2:00 petang1/.test(bila) && /Lewat: pada hari cuti bermula1/.test(bila), bila);
+    assert.ok(/80%\s*perlu relief/.test(await teksA('#aDonatRelief')));
+    assert.deepStrictEqual(await g.page.locator('#aHari .lajur-label span').allTextContents(), ['Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab', 'Ahd']);
+    assert.ok(/1 hari3 \(60%\)/.test(await teksA('#aTempoh')) && /2–3 hari2 \(40%\)/.test(await teksA('#aTempoh')));
+    assert.deepStrictEqual((await g.page.locator('#aPenganjur .atas').allTextContents()).map((x) => x.replace(/\s+/g, ' ').trim()).sort(), ['JPN1 rekod', 'KPM1 rekod', 'PPD1 rekod']);
+    assert.deepStrictEqual((await g.page.locator('#aGuruSenarai .atas').allTextContents()).map((x) => x.replace(/\s+/g, ' ').trim()),
+      ['1NOR HAMIDAH BINTI AHMAD5 hari · 3 rekod · 1 lewat', '2HAZLIZA BINTI ABD HALIM3 hari · 1 rekod', '3SALIZA BINTI ABDUL GHANI1 hari · 1 rekod · 1 lewat']);
+    assert.strictEqual(await g.page.locator('#aHaba').count(), 0);
+  });
+  await uji('Analisis: pilih Setahun → lajur bulan & kalendar haba; tekan lajur Mei → analisis Mei; anak panah & pilihan tahun', async () => {
+    const sebelum = panggilan.filter((x) => x === 'analisis').length;
+    await g.page.selectOption('#aBulan', '0');
+    await tajukA('Tahun 2026');
+    assert.strictEqual(await teksA('#aRekod'), '6'); assert.strictEqual(await teksA('#aGuruHari'), '10'); assert.strictEqual(await teksA('#aGuru'), '4 / 4');
+    assert.strictEqual(await g.page.locator('#aTrend .lajur .l').count(), 12);
+    assert.deepStrictEqual(await g.page.locator('#aTrend .lajur .l b').allTextContents(), ['1', '9']);
+    assert.strictEqual(await g.page.locator('#aHaba i:not(.t)').count(), 365);
+    assert.strictEqual(await g.page.locator('#aHaba i.h4').count(), 1);                                           // 15 Jun: 2 guru
+    assert.ok(/Bulan paling banyak ketidakhadiran ialah Jun: 9 hari guru tiada/.test(await teksA('#aSorotan')));
+    await g.page.locator('#aTrend .lajur .l').nth(4).click();
+    await tajukA('Mei 2026');
+    assert.strictEqual(await teksA('#aRekod'), '1'); assert.strictEqual(await g.page.inputValue('#aBulan'), '5');
+    assert.strictEqual(panggilan.filter((x) => x === 'analisis').length, sebelum);                                // tukar bulan/tahun yang sama: tiada panggilan pelayan baharu
+    await g.page.click('#tabAnalisis .nav-tempoh .ikon-btn >> nth=0');
+    await tajukA('April 2026');
+    assert.ok(/Tiada rekod ketidakhadiran dalam April 2026/.test(await teksA('#analisisIsi')));
+    assert.ok((await g.page.locator('#aTahun option').allTextContents()).includes('2025'));
+    await g.page.selectOption('#aTahun', '2025');
+    await tajukA('April 2025');
+    assert.strictEqual(panggilan.filter((x) => x === 'analisis').length, sebelum + 1);
+    await g.page.selectOption('#aTahun', '2026'); await g.page.selectOption('#aBulan', '6');
+    await tajukA('Jun 2026');
+  });
+
+  /* data contoh yang lebih banyak (20 guru, setahun) supaya infografik boleh diperiksa secara visual */
+  await uji('Analisis dengan data setahun (20 guru): bulan & setahun dilukis tanpa ralat; cetak menyembunyikan menu', async () => {
+    const guruTab = p.ssGuru.sheets.UsersGuru;
+    const namaTambah = ['AHMAD FAUZI BIN ISMAIL', 'SITI NURHALIZA BINTI RAZAK', 'TAN MEI LING', 'RAJESWARI A/P MUTHU', 'MOHD HAFIZ BIN ZAINAL', 'NURUL AIN BINTI KAMAL', 'LIM CHEE KEONG',
+      'ZURAIDAH BINTI OSMAN', 'KHAIRUL ANUAR BIN SALLEH', 'FARAH NADIA BINTI YUSOF', 'ROSLAN BIN HASHIM', 'AMINAH BINTI DAUD', 'SYED AZMAN BIN SYED ALI', 'NORLIZA BINTI MAT ISA', 'WONG SIEW FUN', 'HASNAH BINTI IBRAHIM'];
+    namaTambah.forEach((n, i) => guruTab.d.push(['G1' + ('0' + i).slice(-2), n, 'g-2000' + ('000' + i).slice(-4) + '@moe-dl.edu.my', 'Guru']));
+    p.cache.delete('er_guru_v1');
+    const semuaNama = ['NOR HAMIDAH BINTI AHMAD', 'HAZLIZA BINTI ABD HALIM', 'SALIZA BINTI ABDUL GHANI', 'NOR FAWAZZAHIN BIN SHAARI'].concat(namaTambah);
+    const sebabList = ['Kursus (KURSUS)', 'Kursus (KURSUS)', 'Cuti Sakit (MC)', 'Cuti Sakit (MC)', 'Cuti Sakit (MC)', 'Mesyuarat Di Luar (MEETING EXT)', 'Guru Pengiring Pelajar (IRING)', 'Guru Pengiring Pelajar (IRING)',
+      'Cuti Rehat Khas (CRK)', 'Bengkel (BENGKEL)', 'Taklimat (TAKLIMAT)', 'Urusan Rasmi di Luar (EXT PROG)', 'Appointment/time slip (APPO)', 'Cuti Kecemasan  (EL)', 'Pengawas Peperiksaan Awam (INVIGILATE)', 'Lawatan Penandaarasan (VISIT)'];
+    const penganjurList = ['KPM', 'JPN', 'JPN', 'PPD', 'PPD', 'SEKOLAH', 'LAIN-LAIN AGENSI KERAJAAN', ''];
+    let benih = 20260615;
+    const rawak = (n) => { benih = (benih * 1103515245 + 12345) % 2147483648; return Math.floor(benih / 2147483648 * n); };
+    const dua = (n) => ('0' + n).slice(-2);
+    for (let i = 0; i < 230; i++) {
+      const hariKe = rawak(165) + (rawak(4) === 0 ? rawak(30) : 0);                                           // 1 Jan – pertengahan Jun 2026
+      const mula = new Date(Date.UTC(2026, 0, 1 + hariKe)), tempoh = [1, 1, 1, 1, 2, 2, 3, 5][rawak(8)];
+      const hingga = new Date(mula.getTime() + (tempoh - 1) * 86400000);
+      const awal = [0, 0, 1, 1, 1, 2, 3, 5, 7][rawak(9)], jamIsi = awal === 1 ? [9, 11, 13, 15, 16][rawak(5)] : 7 + rawak(9);
+      const isi = new Date(mula.getTime() - awal * 86400000);
+      const sebab = sebabList[rawak(sebabList.length)], rasmi = /KURSUS|MEETING|IRING|BENGKEL|TAKLIMAT|PROG|INVIGILATE|VISIT/.test(sebab);
+      const tk = (d) => (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '/' + d.getUTCFullYear();
+      sh.d.push([tk(isi) + ' ' + jamIsi + ':' + dua(rawak(60)) + ':' + dua(i % 60), semuaNama[rawak(rawak(3) ? 20 : 8)], sebab, tk(mula), tk(hingga), rasmi ? penganjurList[rawak(penganjurList.length)] : '', '', '',
+        rawak(5) ? 'Ya' : 'Tidak. Ada guru lain yang akan ganti suka sama suka (Jual beli kelas)', HAMIDAH, '', rawak(3) ? 'e-Relief_Files_/x.pdf' : '', '']);
+    }
+    await g.page.click('#btnSegar');
+    await g.page.waitForSelector('#analisisIsi .an-stat');
+    assert.strictEqual(await g.page.textContent('#aTajuk'), 'Jun 2026');                                         // butang muat semula mengekalkan tempoh yang dipilih
+    assert.ok(Number(await teksA('#aRekod')) > 20);
+    assert.ok(/ \/ 20$/.test(await teksA('#aGuru')));
+    assert.strictEqual(await g.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    await tangkap(g.page, 'erelief-11-analisis-bulan', true);
+    await g.page.selectOption('#aBulan', '0');
+    await g.page.waitForSelector('#aHaba');
+    assert.ok(Number(await teksA('#aRekod')) > 200);
+    assert.strictEqual(await g.page.locator('#aSebab .b').count(), 9);                                           // 8 teratas + Lain-lain
+    assert.ok(/Lain-lain \(\d+ sebab\)/.test(await teksA('#aSebab')));
+    assert.strictEqual(await g.page.locator('#aGuruSenarai .b').count(), 10);
+    await g.page.click('#aSemuaGuru');
+    assert.strictEqual(await g.page.locator('#aGuruSenarai .b').count(), 20);
+    await g.page.click('#aSemuaGuru');
+    await tangkap(g.page, 'erelief-12-analisis-tahun', true);
+    await g.page.emulateMedia({ media: 'print' });
+    assert.ok(!(await nampak(g.page, 'header')) && !(await nampak(g.page, '.tab-modul')) && !(await nampak(g.page, '#btnCetak')) && !(await nampak(g.page, '#aSemuaGuru')));
+    assert.ok(await nampak(g.page, '.an-hero') && await nampak(g.page, '#aHaba'));
+    await g.page.pdf({ path: path.join(OUT, 'erelief-analisis-tahun.pdf'), format: 'A4', printBackground: true, margin: { top: '10mm', bottom: '10mm', left: '10mm', right: '10mm' } });
+    assert.ok(fs.statSync(path.join(OUT, 'erelief-analisis-tahun.pdf')).size > 20000);
+    await g.page.emulateMedia({ media: 'screen' });
+  });
+
+  console.log('\n== Panduan ==');
+  await uji('tab Panduan: bahagian boleh dibuka; had masa lewat mengikut tetapan; tiada bahagian admin untuk guru', async () => {
+    await g.page.click('.tab-modul [data-tab="Panduan"]');
+    assert.strictEqual(await g.page.locator('#panduanIsi details').count(), 8);
+    assert.strictEqual(await g.page.locator('#panduanIsi details[open]').count(), 1);
+    assert.ok(!/Untuk admin MyKUSESS/.test(await g.page.textContent('#panduanIsi')));
+    await g.page.locator('#panduanIsi summary', { hasText: 'Peraturan lewat' }).click();
+    const lewat = g.page.locator('#panduanIsi details', { hasText: 'Peraturan lewat' }).locator('.isi');
+    assert.ok(await lewat.isVisible());
+    assert.ok(/jam 2:00 petang pada hari sebelum cuti bermula/.test(await lewat.textContent()));
+    await g.page.locator('#panduanIsi summary', { hasText: 'Cara mengisi borang' }).click();
+    assert.ok(/“Adakah perlu direlief\?”/.test(await g.page.textContent('#panduanIsi')));
+    await tangkap(g.page, 'erelief-13-panduan', true);
+  });
   await uji('tiada ralat JavaScript (guru)', async () => assert.deepStrictEqual(g.ralat, []));
   await g.ctx.close();
 
@@ -310,6 +465,20 @@ async function uji(nama, fn) {
     await a.page.click('.tab-modul [data-tab="Senarai"]');
     assert.ok(/12:00 tengah hari/.test(await a.page.textContent('.legenda')));
   });
+  await uji('admin: Panduan menunjukkan had masa & label baharu serta bahagian admin; 6 tab muat pada skrin telefon', async () => {
+    await a.page.click('.tab-modul [data-tab="Panduan"]');
+    const teks = await a.page.textContent('#panduanIsi');
+    assert.ok(/jam 12:00 tengah hari pada hari sebelum cuti bermula/.test(teks) && /“Sebab tidak hadir”/.test(teks) && /Untuk admin MyKUSESS: tab Tetapan/.test(teks));
+    assert.strictEqual(await a.page.locator('#panduanIsi details').count(), 9);
+    await a.page.setViewportSize({ width: 360, height: 780 });
+    assert.strictEqual(await a.page.locator('.tab-modul button:visible').count(), 6);
+    assert.strictEqual(await a.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    assert.ok(await a.page.evaluate(() => [...document.querySelectorAll('.tab-modul button')].every((b) => b.scrollWidth <= b.clientWidth + 1)));
+    await tangkap(a.page, 'erelief-14-admin-6-tab-telefon');
+    await a.page.click('.tab-modul [data-tab="RekodSaya"]');
+    await a.page.waitForFunction(() => /tiada dalam senarai guru sekolah/.test(document.getElementById('rsSenarai').textContent));
+    await a.page.setViewportSize({ width: 1000, height: 1000 });
+  });
   await uji('senarai pilihan kosong ditolak; pulih lalai mengembalikan tetapan asal', async () => {
     await a.page.click('#tabBtnTetapan');
     await a.page.fill('#tPilRelief', '  \n ');
@@ -341,6 +510,22 @@ async function uji(nama, fn) {
     await t.page.click('.tab-modul [data-tab="Borang"]');
     assert.strictEqual(await t.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     await tangkap(t.page, 'erelief-08-telefon-borang');
+    const tiadaLimpah = () => t.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    await t.page.click('.tab-modul [data-tab="RekodSaya"]');
+    await t.page.waitForSelector('#rsSenarai .rs-baris');
+    assert.strictEqual(await tiadaLimpah(), true);
+    await tangkap(t.page, 'erelief-15-telefon-rekod-saya', true);
+    await t.page.click('.tab-modul [data-tab="Analisis"]');
+    await t.page.waitForSelector('#analisisIsi .an-stat');
+    assert.strictEqual(await tiadaLimpah(), true);
+    await tangkap(t.page, 'erelief-16-telefon-analisis-bulan', true);
+    await t.page.selectOption('#aBulan', '0');
+    await t.page.waitForSelector('#aHaba');
+    assert.strictEqual(await tiadaLimpah(), true);
+    await tangkap(t.page, 'erelief-17-telefon-analisis-tahun', true);
+    await t.page.click('.tab-modul [data-tab="Panduan"]');
+    assert.strictEqual(await tiadaLimpah(), true);
+    await tangkap(t.page, 'erelief-18-telefon-panduan');
     await t.page.click('#btnKeluar');
     await t.page.waitForSelector('#vMasuk:not(.tersembunyi)');
   });

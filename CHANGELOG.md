@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.11.0 — 29 Nov 2026
+- e-Relief v1.1.0: tab **Analisis** — infografik mengikut bulan atau setahun daripada rekod Google Sheet: bilangan rekod, hari guru tiada, guru terlibat, kemuncak sehari, sorotan, carta harian/bulanan, sebab, bila borang diisi (lewat), keperluan relief, purata mengikut hari, tempoh, penganjur, kalendar haba (setahun) dan senarai guru; perbandingan dengan bulan/tahun sebelumnya; butang cetak / simpan PDF
+- Tab **Rekod Saya**: rekod guru yang log masuk bagi tahun semasa (jumlah hari, bilangan lewat, pecahan bulan & sebab); tekan rekod untuk maklumat dan lampiran
+- Tab **Panduan**: cara mengisi borang, peraturan lewat (mengikut had masa semasa), penerangan setiap tab, privasi lampiran dan soalan lazim
+- API: fungsi baharu `rekodSaya` dan `analisis`; guru dengan lebih daripada satu baris/emel dalam UsersGuru kini dikenali sebagai guru yang sama
+- Butang muat semula mengekalkan bulan/tahun yang dipilih dalam Analisis dan Rekod Saya
+
 ## 1.10.0 — 29 Nov 2026
 - Jubin & app baharu **e-Relief** (`mykusess.web.app/erelief/`): guru mengisi borang jika tidak hadir ke sekolah; rekod ke tab `e-Relief` Google Sheet sedia ada, lampiran PDF & gambar ke folder Drive masing-masing
 - Tab **Senarai**: guru tiada di sekolah ikut hari / minggu / bulan (lalai ditetapkan admin), dikumpul ikut tarikh; tekan nama untuk maklumat penuh

@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.0.0');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.1.0');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -51,6 +51,8 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
       tolak(() => p.panggil(tokenUji(e), 'hantar', borang(), {}), /^TIADA_AKSES/);
       tolak(() => p.panggil(tokenUji(e), 'lampiran', '2026-11-23 09:15:02|2', 'dokumen'), /^TIADA_AKSES/);
       tolak(() => p.panggil(tokenUji(e), 'simpanTetapan', { jamLewat: 23 }), /^TIADA_AKSES/);
+      tolak(() => p.panggil(tokenUji(e), 'rekodSaya', 2026), /^TIADA_AKSES/);
+      tolak(() => p.panggil(tokenUji(e), 'analisis', 2026), /^TIADA_AKSES/);
     });
     assert.strictEqual(p.ss.sheets['e-Relief'].d.length, 5);
   });
@@ -317,6 +319,82 @@ console.log('\n== Keserasian Sheet: kunci Ref, susunan lajur, tab tiada, zon mas
     assert.strictEqual(p.ss.sheets['e-Relief'].d.length, sebelum);
     assert.strictEqual([...p.drive.fail.values()].filter((f) => !f.dibuang && /^eRelief_/.test(f.nama)).length, 0);
     assert.strictEqual(p.panggil(tokenUji(HAMIDAH), 'hantar', borang(), {}).ok, true);
+  });
+}
+
+console.log('\n== Rekod Saya & Analisis ==');
+{
+  const p = muatPelayan(); isiData(p); p.jam = '2026-11-29 10:00:00';
+  const sh = p.ss.sheets['e-Relief'];
+  // diisi oleh Saliza bagi pihak Hamidah; merentas tahun 2025 → 2026
+  sh.d.push(['12/29/2025 9:00:00', 'NOR HAMIDAH BINTI AHMAD', 'Kursus (KURSUS)', '12/30/2025', '1/2/2026', 'JPN', 'Shah Alam', 'nota rahsia', 'Ya', SALIZA, '', '', '']);
+  // guru yang sudah tiada dalam UsersGuru; tiada cap masa
+  sh.d.push(['', 'CIKGU LAMA SUDAH PINDAH', 'Cuti Sakit (MC)', '3/3/2025', '3/4/2025', '', '', '', '', '', '', '', '']);
+
+  uji('rekodSaya: hanya rekod guru yang log masuk (termasuk yang diisi orang lain bagi pihaknya), ikut tahun, terkini dahulu', () => {
+    const r = p.panggil(tokenUji(HAMIDAH), 'rekodSaya', 2026);
+    sama(r.rekod.map((x) => [x.nama, x.mula, x.hingga, x.hari, x.lewat, x.bolehLampiran]), [
+      ['NOR HAMIDAH BINTI AHMAD', '2026-11-25', '2026-11-25', 1, false, true],
+      ['NOR HAMIDAH BINTI AHMAD', '2025-12-30', '2026-01-02', 4, false, true]]);
+    sama([r.tahun, r.dari, r.hingga, r.dalamSenarai, r.nama, r.jamLewat], [2026, '2026-01-01', '2026-12-31', true, 'NOR HAMIDAH BINTI AHMAD', 14]);
+    assert.strictEqual(r.rekod[0].adaDokumen, true); assert.strictEqual(r.rekod[1].emel, SALIZA);
+    sama(p.panggil(tokenUji(HAMIDAH), 'rekodSaya', 2025).rekod.map((x) => x.mula), ['2025-12-30']);
+    sama(p.panggil(tokenUji(HAMIDAH), 'rekodSaya', 2024).rekod, []);
+    sama(p.panggil(tokenUji(HAMIDAH), 'rekodSaya', '2026').rekod.length, 2);                 // nombor sebagai teks diterima
+  });
+  uji('rekodSaya: guru lain hanya nampak rekod sendiri; pengisi bagi pihak orang lain tidak mendapat rekod itu', () => {
+    sama(p.panggil(tokenUji(SALIZA), 'rekodSaya', 2026).rekod.map((x) => [x.nama, x.mula, x.lewat]), [['SALIZA BINTI ABDUL GHANI', '2026-11-25', true]]);
+    sama(p.panggil(tokenUji(SALIZA), 'rekodSaya', 2025).rekod, []);
+    sama(p.panggil(tokenUji(HAZLIZA), 'rekodSaya', 2026).rekod.map((x) => [x.mula, x.hingga, x.hari]), [['2026-11-30', '2026-12-03', 4]]);
+  });
+  uji('rekodSaya: admin di luar UsersGuru tiada rekod peribadi; tahun tidak sah ditolak', () => {
+    const a = p.panggil(tokenUji(ADMIN), 'rekodSaya', 2026);
+    assert.strictEqual(a.dalamSenarai, false); sama(a.rekod, []);
+    [1999, 2101, 2026.5, 'abc', null, undefined, {}].forEach((y) => tolak(() => p.panggil(tokenUji(HAMIDAH), 'rekodSaya', y), /Tahun tidak sah/));
+  });
+  uji('analisis: baris padat bagi tahun dipilih + tahun sebelumnya; kamus guru/sebab/relief/penganjur', () => {
+    const a = p.panggil(tokenUji(HAZLIZA), 'analisis', 2026);
+    sama([a.tahun, a.dari, a.hingga, a.bilGuru, a.jamLewat, a.julatTahun], [2026, '2025-01-01', '2026-12-31', 4, 14, [2025, 2026]]);
+    const baca = a.baris.map((b) => [a.guru[b[0]], a.sebab[b[1]], b[2], b[3], b[4], b[5], a.relief[b[6]], a.penganjur[b[7]], b[8]]);
+    sama(baca, [
+      ['NOR HAMIDAH BINTI AHMAD', 'Urusan Rasmi di Luar (EXT PROG)', '2026-11-25', '2026-11-25', 0, 2, 'Ya', 'PPD', 1],
+      ['SALIZA BINTI ABDUL GHANI', 'Appointment/time slip (APPO)', '2026-11-25', '2026-11-25', 1, 1, 'Ya', '', 1],        // lewat: sehari sebelum, selepas 2 petang
+      ['HAZLIZA BINTI ABD HALIM', 'Pengawas Peperiksaan Awam (INVIGILATE)', '2026-11-30', '2026-12-03', 0, 3, 'Ya', 'KPM', 0],
+      ['NOR FAWAZZAHIN BIN SHAARI', 'Cuti Kecemasan (EL)', '2026-10-05', '2026-10-05', 1, 0, 'Ya', '', 0],                // lewat: pada hari cuti; ruang berganda dikemaskan
+      ['NOR HAMIDAH BINTI AHMAD', 'Kursus (KURSUS)', '2025-12-30', '2026-01-02', 0, 1, 'Ya', 'JPN', 0],
+      ['CIKGU LAMA SUDAH PINDAH', 'Cuti Sakit (MC)', '2025-03-03', '2025-03-04', 0, null, '', '', 0]]);
+    assert.strictEqual(a.guru.length, 5);
+  });
+  uji('analisis: tiada nota, tempat, emel atau nama fail lampiran dihantar', () => {
+    const teks = JSON.stringify(p.panggil(tokenUji(HAZLIZA), 'analisis', 2026));
+    ['nota rahsia', 'Shah Alam', 'PPD Kuala Selangor', 'Hospital', 'moe-dl.edu.my', 'kusess.edu.my', 'lama1.pdf', 'lama2.jpg'].forEach((x) => assert.ok(!teks.includes(x), x + ' bocor'));
+  });
+  uji('analisis: tahun lain hanya membawa rekod yang bertindih; julatTahun menunjukkan tahun yang ada rekod; tahun tidak sah ditolak', () => {
+    const a = p.panggil(tokenUji(HAMIDAH), 'analisis', 2027);
+    sama(a.baris.map((b) => b[2]), ['2026-11-25', '2026-11-25', '2026-11-30', '2026-10-05', '2025-12-30']);
+    sama(a.julatTahun, [2025, 2027]);
+    sama(p.panggil(tokenUji(HAMIDAH), 'analisis', 2029).baris, []);
+    sama(p.panggil(tokenUji(HAMIDAH), 'analisis', 2024).baris, []);
+    [1999, 2101, '20x6', null].forEach((y) => tolak(() => p.panggil(tokenUji(HAMIDAH), 'analisis', y), /Tahun tidak sah/));
+  });
+  uji('analisis & rekodSaya mengikut had masa lewat semasa (tetapan admin)', () => {
+    p.panggil(tokenUji(ADMIN), 'simpanTetapan', { jamLewat: 8 });
+    const a = p.panggil(tokenUji(HAMIDAH), 'analisis', 2026);
+    sama(a.baris.map((b) => b[4]), [0, 1, 0, 1, 1, 0]);          // kursus diisi 29 Dis 9:00 pagi untuk 30 Dis → lewat apabila had = 8 pagi
+    assert.strictEqual(a.jamLewat, 8);
+    assert.strictEqual(p.panggil(tokenUji(HAMIDAH), 'rekodSaya', 2025).rekod[0].lewat, true);
+    p.panggil(tokenUji(ADMIN), 'simpanTetapan', null);
+  });
+}
+{
+  const p = muatPelayan(); isiData(p, { kunci: 'id' }); p.jam = '2026-11-29 10:00:00';
+  p.ssGuru.sheets.UsersGuru.d.push(['G006', 'NOR HAMIDAH BINTI AHMAD', 'hamidah@kusess.edu.my', 'Guru']);     // guru yang sama, emel kedua
+  uji('guru dengan dua baris/emel dalam UsersGuru (kunci ID): Rekod Saya & lampiran berfungsi dengan emel kedua', () => {
+    const r = p.panggil(tokenUji('hamidah@kusess.edu.my'), 'rekodSaya', 2026);
+    sama(r.rekod.map((x) => [x.nama, x.mula, x.bolehLampiran]), [['NOR HAMIDAH BINTI AHMAD', '2026-11-25', true]]);
+    assert.strictEqual(p.panggil(tokenUji('hamidah@kusess.edu.my'), 'lampiran', r.rekod[0].id, 'dokumen').nama, 'lama1.pdf');
+    assert.strictEqual(p.panggil(tokenUji(HAMIDAH), 'analisis', 2026).bilGuru, 4);
+    sama(p.panggil(tokenUji(HAMIDAH), 'analisis', 2026).guru.sort(), ['HAZLIZA BINTI ABD HALIM', 'NOR FAWAZZAHIN BIN SHAARI', 'NOR HAMIDAH BINTI AHMAD', 'SALIZA BINTI ABDUL GHANI']);
   });
 }
 

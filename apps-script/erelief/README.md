@@ -25,7 +25,7 @@ Sama seperti app AppSheet sedia ada, dan dipadankan **ikut tajuk lajur** (susuna
 ## Akses
 | Akaun | Hasil |
 |---|---|
-| Emel dalam tab **UsersGuru** | Guru: senarai, butiran, hantar borang (untuk diri sendiri atau bagi pihak guru lain) |
+| Emel dalam tab **UsersGuru** | Guru: senarai, butiran, hantar borang (untuk diri sendiri atau bagi pihak guru lain), Rekod Saya, Analisis, Panduan |
 | Emel dalam `ER_ADMIN_EMEL` (admin MyKUSESS) | Semua di atas + tab **Tetapan** + buka semua lampiran |
 | Lain-lain | Amaran "tiada dalam senarai guru"; tiada data dipulangkan |
 
@@ -34,6 +34,19 @@ Lampiran hanya boleh dibuka oleh guru berkenaan, pengisi borang, atau admin. Fai
 ## Peraturan lewat
 Borang untuk cuti bermula hari H dikira **lewat** jika diisi selepas jam `jamLewat` (lalai 14:00) pada hari H-1.
 Guru melihat amaran sebelum menghantar, dan namanya berwarna merah dalam senarai. Had masa boleh diubah dalam Tetapan.
+
+## Rekod Saya
+`rekodSaya(tahun)` memulangkan rekod guru yang log masuk (sebagai guru yang tidak hadir, termasuk yang diisi oleh orang lain
+bagi pihaknya) yang bertindih dengan tahun itu. Lalai tahun semasa; anak panah menukar tahun.
+
+## Analisis (infografik)
+`analisis(tahun)` memulangkan rekod padat bagi tahun itu dan tahun sebelumnya (nama guru, sebab, tarikh, status lewat,
+relief, penganjur, ada lampiran; tanpa nota, tempat, emel atau fail). Antara muka mengira sendiri untuk bulan atau
+setahun yang dipilih, jadi menukar bulan tidak memanggil pelayan semula. Semua guru UsersGuru boleh melihatnya.
+
+Cara kiraan: hari = hari kalendar dalam tempoh yang dipilih (termasuk hujung minggu, sama seperti Bil Hari); seorang guru
+dikira sekali sehari walaupun ada dua rekod; purata sehari = Isnin–Jumaat, hingga hari ini jika tempoh masih berjalan,
+tanpa mengecualikan cuti umum/cuti sekolah; perbandingan ▲▼ = bulan atau tahun sebelumnya.
 
 ## Tetapan (admin MyKUSESS)
 Disimpan dalam Script Properties (`ER_TETAPAN`): had masa lewat, teks amaran, paparan lalai senarai (hari/minggu/bulan),
@@ -47,7 +60,7 @@ Perlu relief dan Jenis Dokumen. Medan baharu (lajur baharu) tidak boleh ditambah
 ## Pasang (sekali sahaja)
 Akaun yang deploy mesti boleh **edit** Sheet rekod dan dua folder lampiran, dan **lihat** sheet guru.
 1. `clasp create --type standalone --title "e-Relief MyKUSESS API"` (simpan `appsscript.json` folder ini dahulu),
-   `clasp push -f`, `clasp deploy -d "e-Relief API v1.0.0"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
+   `clasp push -f`, `clasp deploy -d "e-Relief API v1.1.0"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
    **Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone**.
 2. Dalam editor, jalankan fungsi **`ereliefUji`** → benarkan akses. Log memaparkan lajur yang dikesan, bilangan guru,
    jenis kunci lajur Nama, zon masa Sheet dan nama dua folder.
@@ -60,5 +73,5 @@ Kemas kini skrip: `clasp push -f` → `clasp deploy -i <deploymentId> -d "…"` 
 ```
 cd tests && npm install
 node erelief/uji-api.js   # API, kebenaran, peraturan lewat, keserasian lajur/kunci/zon masa
-node erelief/uji-ui.js    # pelayar hujung-ke-hujung (senarai, borang, lampiran, tetapan)
+node erelief/uji-ui.js    # pelayar hujung-ke-hujung (senarai, borang, lampiran, rekod saya, analisis, panduan, tetapan)
 ```

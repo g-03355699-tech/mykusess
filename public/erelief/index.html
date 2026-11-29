@@ -254,16 +254,35 @@
     .medan input[type=search] { padding-left: 40px; }
     .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
     .grid2 label.tajuk { margin-top: 14px; }
-    .pilih-butang { display: flex; flex-direction: column; gap: 6px; }
-    .pilih-butang button { border: 1.5px solid var(--garis); background: #fff; border-radius: 12px; min-height: 46px; padding: 9px 12px; font-size: 14px; color: var(--teks); cursor: pointer; text-align: center; line-height: 1.35; }
+    .pilih-butang { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pilih-butang.dua { flex-wrap: nowrap; }         /* dua pilihan (cth Ya / Tidak…) duduk sebaris */
+    .pilih-butang.dua button { min-width: 76px; }
+    .pilih-butang button { flex: 1 1 auto; border: 1.5px solid var(--garis); background: #fff; border-radius: 12px; min-height: 46px; padding: 7px 12px; font-size: 13.5px; color: var(--teks); cursor: pointer; text-align: center; line-height: 1.3; }
     .pilih-butang button:hover { background: var(--jubin); }
     .pilih-butang button.on { background: var(--utama); border-color: var(--utama); color: #fff; font-weight: 600; }
-    .zon-fail { border: 1.5px dashed var(--garis); border-radius: 12px; min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 12px;
-      background: #fff; color: var(--kelabu); cursor: pointer; font-size: 13.5px; width: 100%; }
+    .zon-fail { border: 1.5px dashed var(--garis); border-radius: 12px; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px;
+      background: #fff; color: var(--kelabu); cursor: pointer; font-size: 13px; width: 100%; line-height: 1.3; text-align: left; }
     .zon-fail:hover { background: var(--jubin); }
-    .fail-dipilih { display: flex; align-items: center; gap: 10px; background: var(--jubin); border-radius: 12px; padding: 8px 10px; font-size: 13px; }
-    .fail-dipilih img { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
-    .fail-dipilih .nf { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .fail-dipilih { display: flex; align-items: center; gap: 8px; background: var(--jubin); border-radius: 12px; padding: 5px 6px 5px 8px; font-size: 12.5px; min-height: 52px; }
+    .fail-dipilih img { width: 40px; height: 40px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+    .fail-dipilih .nf { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fail-dipilih .ikon-btn { width: 38px; height: 38px; border-radius: 10px; }
+    /* borang padat: grid dua lajur; .penuh merentas kedua-duanya; .tindan merentas pada telefon sahaja */
+    .bg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; }
+    .bg > .penuh { grid-column: 1 / -1; }
+    @media (max-width: 560px) { .bg > .tindan { grid-column: 1 / -1; } }
+    .bg label.tajuk { margin: 10px 0 4px; }
+    .bg input[type=text], .bg input[type=date], .bg select { min-height: 46px; padding-top: 8px; padding-bottom: 8px; }
+    .bg textarea { min-height: 62px; }
+    .bil-hari { float: right; font-size: 12px; font-weight: 400; color: var(--kelabu); background: var(--lencana); border-radius: 999px; padding: 0 8px; }
+    .bil-hari b { color: var(--teks); font-weight: 600; }
+    .siapa { display: flex; align-items: center; gap: 10px; background: var(--jubin); border-radius: 12px; padding: 8px 10px; margin-top: 10px; }
+    .siapa .lg { width: 36px; height: 36px; border-radius: 10px; background: var(--lencana); color: var(--utama); display: grid; place-items: center; flex-shrink: 0; }
+    .siapa .sp { flex: 1; min-width: 0; line-height: 1.3; }
+    .siapa .sp b { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+    .siapa .sp small { display: block; font-size: 11.5px; color: var(--kelabu); overflow-wrap: anywhere; }
+    .pautan { border: 0; background: none; color: var(--utama); font-size: 12.5px; font-weight: 600; text-decoration: underline; cursor: pointer; min-height: 44px; padding: 0 6px; flex-shrink: 0; }
+    @media (max-width: 560px) { header .sek { display: none; } }
     .fail-dipilih .nf small { display: block; color: var(--kelabu); }
     .banner { display: flex; gap: 10px; border-radius: 12px; padding: 11px 13px; font-size: 13.5px; line-height: 1.5; margin-top: 14px; }
     .banner .ik { margin-top: 1px; }
@@ -376,8 +395,7 @@
       <!-- Tab: Borang -->
       <div id="tabBorang" class="tersembunyi">
         <section class="kad">
-          <h2>Borang ketidakhadiran</h2>
-          <p class="kecil" style="margin:-6px 0 0">Isi borang ini jika anda tidak hadir ke sekolah. Medan bertanda <b style="color:var(--aksen)">*</b> wajib diisi.</p>
+          <h2 style="margin-bottom:0">Borang ketidakhadiran <small><b style="color:var(--aksen)">*</b> wajib diisi</small></h2>
           <form id="borang" onsubmit="event.preventDefault(); hantarBorang()" novalidate>
             <div id="medanBorang"></div>
             <div class="banner lewat tersembunyi" id="bannerLewat" role="alert"><span data-ik="amaran"></span><div id="teksLewat"></div></div>
@@ -673,9 +691,11 @@ async function mula() {
   T = D.tetapan;
   const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(D.kini || '');
   if (m) anjakanJam = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 8, +m[5], +m[6]) - Date.now();
-  $('subTajuk').textContent = D.nama + (D.admin ? ' · Admin' : '') + ' · ' + (D.sekolah || '');
+  $('subTajuk').innerHTML = esc(D.nama) + (D.admin ? ' · Admin' : '') + '<span class="sek"> · ' + esc(D.sekolah || '') + '</span>';
   $('tabBtnTetapan').classList.toggle('tersembunyi', !D.admin);
   S.mod = T.tempoh; S.sauh = hariIni(); kosongkanCache();
+  // senarai tempoh lalai tiba bersama muatAwal: tab Senarai dipaparkan tanpa panggilan kedua ke pelayan
+  if (D.senaraiAwal) S.cache[D.senaraiAwal.dari + '|' + D.senaraiAwal.hingga] = D.senaraiAwal;
   if (!R.tahun) R.tahun = +hariIni().slice(0, 4);
   if (!A.tahun) { A.tahun = +hariIni().slice(0, 4); A.bulan = +hariIni().slice(5, 7); }
   B = borangKosong();
@@ -719,7 +739,7 @@ function kosongkanCache() { S.cache = {}; R.cache = {}; A.cache = {}; }
 function segar() { kosongkanCache(); mula(); }
 
 /* ======================= SENARAI ======================= */
-const S = { mod: 'bulan', sauh: '', cache: {}, data: null, kunci: '' };
+const S = { mod: 'minggu', sauh: '', cache: {}, data: null, kunci: '' };
 
 function julat() {
   const d = keUtc(S.sauh);
@@ -829,31 +849,51 @@ async function bukaLampiran(btn, id, medan) {
 let B = null;
 function borangKosong() {
   const esok = FB.sedia && D ? tambahHari(hariIni(), 1) : '';
-  return { nama: D && D.dalamSenarai ? D.nama : '', sebab: '', mula: esok, hingga: esok, penganjur: '', tempat: '', relief: '', jenisDokumen: '', nota: '', dokumen: null, imej: null };
+  // nama diisi secara automatik daripada senarai guru (UsersGuru); pilihNama = guru menekan "Tukar" untuk mengisi bagi pihak guru lain
+  return { nama: D && D.dalamSenarai ? D.nama : '', pilihNama: !(D && D.dalamSenarai), sebab: '', mula: esok, hingga: esok, penganjur: '', tempat: '', relief: '', jenisDokumen: '', nota: '', dokumen: null, imej: null };
 }
 const lbl = (k, untuk) => `<label class="tajuk"${untuk ? ` for="${untuk}"` : ''}>${esc(T.medan[k].label)}${T.medan[k].wajib ? '<span class="wajib" title="Wajib diisi">*</span>' : ''}</label>`;
 const guna = k => T.medan[k].papar;
 
 function lukisBorang() {
-  const M = T.medan, pil = (senarai, nilai, kosong) => `<option value="">${kosong}</option>` + senarai.map(x => `<option value="${esc(x)}"${ruang(x) === ruang(nilai) ? ' selected' : ''}>${esc(ruang(x))}</option>`).join('');
-  const butang = (k, senarai) => `<div class="pilih-butang" role="group" data-kumpulan="${k}">${senarai.map(x => `<button type="button" data-nilai="${esc(x)}" aria-pressed="${ruang(B[k]) === ruang(x)}" class="${ruang(B[k]) === ruang(x) ? 'on' : ''}">${esc(ruang(x))}</button>`).join('')}</div>`;
-  let h = '';
-  h += lbl('nama', 'fNama') + `<select id="fNama">${pil(D.guru, B.nama, 'Pilih nama guru')}</select>`;
-  h += lbl('sebab', 'fSebab') + `<select id="fSebab">${pil(T.pilihan.sebab, B.sebab, 'Pilih sebab')}</select>`;
-  h += `<div class="grid2"><div>${lbl('mula', 'fMula')}<input type="date" id="fMula" value="${esc(B.mula)}"></div><div>${lbl('hingga', 'fHingga')}<input type="date" id="fHingga" value="${esc(B.hingga)}"></div></div>`;
-  h += `<label class="tajuk" for="fHari">Bil Hari</label><input type="text" id="fHari" readonly tabindex="-1">`;
-  if (guna('penganjur')) h += lbl('penganjur') + butang('penganjur', T.pilihan.penganjur);
-  if (guna('tempat')) h += lbl('tempat', 'fTempat') + `<input type="text" id="fTempat" maxlength="200" value="${esc(B.tempat)}" autocomplete="off">`;
-  if (guna('relief')) h += lbl('relief') + butang('relief', T.pilihan.relief);
-  if (guna('jenisDokumen')) h += lbl('jenisDokumen', 'fJenis') + `<select id="fJenis">${pil(T.pilihan.jenisDokumen, B.jenisDokumen, '— Tiada —')}</select>`;
-  if (guna('dokumen')) h += lbl('dokumen') + `<div id="kotakDokumen"></div><input type="file" id="fDokumen" accept="application/pdf,.pdf" class="tersembunyi">`;
-  if (guna('imej')) h += lbl('imej') + `<div id="kotakImej"></div><input type="file" id="fImej" accept="image/*" class="tersembunyi">`;
-  if (guna('nota')) h += lbl('nota', 'fNota') + `<textarea id="fNota" maxlength="500">${esc(B.nota)}</textarea>`;
-  h += `<label class="tajuk" for="fEmel">Alamat e-mail<span class="wajib">*</span></label><input type="text" id="fEmel" readonly tabindex="-1" value="${esc(D.emel)}">`;
+  const pil = (senarai, nilai, kosong) => `<option value="">${kosong}</option>` + senarai.map(x => `<option value="${esc(x)}"${ruang(x) === ruang(nilai) ? ' selected' : ''}>${esc(ruang(x))}</option>`).join('');
+  const butang = (k, senarai) => `<div class="pilih-butang${senarai.length === 2 ? ' dua' : ''}" role="group" data-kumpulan="${k}">${senarai.map(x => `<button type="button" data-nilai="${esc(x)}" aria-pressed="${ruang(B[k]) === ruang(x)}" class="${ruang(B[k]) === ruang(x) ? 'on' : ''}">${esc(ruang(x))}</button>`).join('')}</div>`;
+  const sel = (kelas, isi) => `<div class="${kelas}">${isi}</div>`;
+  const sendiri = D.dalamSenarai && B.nama === D.nama;
+
+  // --- siapa: nama diisi automatik; dropdown hanya jika "Tukar" ditekan (atau akaun tiada dalam senarai guru) ---
+  let h = `<div class="siapa"><span class="lg">${ik('pengguna')}</span><div class="sp"><b id="fNamaTeks">${esc(B.nama || 'Pilih nama guru di bawah')}</b>` +
+    `<small id="fEmelTeks">${sendiri ? esc(D.emel) : 'Diisi oleh ' + esc(D.emel)}</small></div>` +
+    (D.dalamSenarai ? `<button type="button" class="pautan" id="btnTukarNama">${B.pilihNama ? 'Guna nama saya' : 'Tukar'}</button>` : '') + '</div>';
+  h += '<div class="bg">';
+  if (B.pilihNama) h += sel('penuh', lbl('nama', 'fNama') + `<select id="fNama">${pil(D.guru, B.nama, 'Pilih nama guru')}</select>`);
+  h += sel('penuh', lbl('sebab', 'fSebab') + `<select id="fSebab">${pil(T.pilihan.sebab, B.sebab, 'Pilih sebab')}</select>`);
+  h += sel('', lbl('mula', 'fMula') + `<input type="date" id="fMula" value="${esc(B.mula)}">`);
+  h += sel('', lbl('hingga', 'fHingga').replace('</label>', '<span class="bil-hari"><b id="fHari"></b> hari</span></label>') + `<input type="date" id="fHingga" value="${esc(B.hingga)}">`);
+  const duaLajur = (a, b) => (a && b ? sel('tindan', a) + sel('tindan', b) : a || b ? sel('penuh', a || b) : '');
+  h += duaLajur(guna('penganjur') ? lbl('penganjur', 'fPenganjur') + `<select id="fPenganjur">${pil(T.pilihan.penganjur, B.penganjur, '— Tiada —')}</select>` : '',
+    guna('tempat') ? lbl('tempat', 'fTempat') + `<input type="text" id="fTempat" maxlength="200" value="${esc(B.tempat)}" autocomplete="off">` : '');
+  if (guna('relief')) h += sel('penuh', lbl('relief') + butang('relief', T.pilihan.relief));
+  if (guna('jenisDokumen')) h += sel('penuh', lbl('jenisDokumen', 'fJenis') + `<select id="fJenis">${pil(T.pilihan.jenisDokumen, B.jenisDokumen, '— Tiada —')}</select>`);
+  const dok = guna('dokumen') ? lbl('dokumen') + `<div id="kotakDokumen"></div><input type="file" id="fDokumen" accept="application/pdf,.pdf" class="tersembunyi">` : '';
+  const imej = guna('imej') ? lbl('imej') + `<div id="kotakImej"></div><input type="file" id="fImej" accept="image/*" class="tersembunyi">` : '';
+  h += dok && imej ? sel('', dok) + sel('', imej) : dok || imej ? sel('penuh', dok || imej) : '';
+  if (guna('nota')) h += sel('penuh', lbl('nota', 'fNota') + `<textarea id="fNota" maxlength="500" rows="2">${esc(B.nota)}</textarea>`);
+  h += '</div>';
   $('medanBorang').innerHTML = h;
 
   const ikat = (id, k, lepas) => { const el = $(id); if (el) el.addEventListener(el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input', () => { B[k] = el.value; if (lepas) lepas(); }); };
-  ikat('fNama', 'nama'); ikat('fSebab', 'sebab'); ikat('fTempat', 'tempat'); ikat('fJenis', 'jenisDokumen'); ikat('fNota', 'nota');
+  ikat('fSebab', 'sebab'); ikat('fPenganjur', 'penganjur'); ikat('fTempat', 'tempat'); ikat('fJenis', 'jenisDokumen'); ikat('fNota', 'nota');
+  ikat('fNama', 'nama', () => {
+    $('fNamaTeks').textContent = B.nama || 'Pilih nama guru di bawah';
+    $('fEmelTeks').textContent = D.dalamSenarai && B.nama === D.nama ? D.emel : 'Diisi oleh ' + D.emel;
+  });
+  if ($('btnTukarNama')) $('btnTukarNama').onclick = () => {
+    B.pilihNama = !B.pilihNama;
+    if (!B.pilihNama) B.nama = D.nama;                    // kembali kepada nama sendiri
+    lukisBorang();
+    if (B.pilihNama) $('fNama').focus();
+  };
   ikat('fMula', 'mula', () => { if (B.mula && (!B.hingga || B.hingga < B.mula)) { B.hingga = B.mula; $('fHingga').value = B.mula; } kemasLewat(); });
   ikat('fHingga', 'hingga', kemasLewat);
   $('medanBorang').querySelectorAll('.pilih-butang').forEach(g => g.querySelectorAll('button').forEach(b => {
@@ -873,14 +913,14 @@ function lukisFail() {
   if ($('kotakDokumen')) {
     $('kotakDokumen').innerHTML = B.dokumen
       ? `<div class="fail-dipilih">${ik('pdf')}<div class="nf">${esc(B.dokumen.nama)}<small>${kb(B.dokumen.saiz)}</small></div><button type="button" class="ikon-btn" id="buangDokumen" aria-label="Buang dokumen">${ik('tutup')}</button></div>`
-      : `<button type="button" class="zon-fail" id="pilihDokumenBtn">${ik('pdf')}<span>Pilih fail PDF (maksimum 5 MB)</span></button>`;
+      : `<button type="button" class="zon-fail" id="pilihDokumenBtn">${ik('pdf')}<span>Pilih PDF<br><small>maksimum 5 MB</small></span></button>`;
     if (B.dokumen) $('buangDokumen').onclick = () => { B.dokumen = null; $('fDokumen').value = ''; lukisFail(); };
     else $('pilihDokumenBtn').onclick = () => $('fDokumen').click();
   }
   if ($('kotakImej')) {
     $('kotakImej').innerHTML = B.imej
       ? `<div class="fail-dipilih"><img alt="" src="${B.imej.pratonton}"><div class="nf">${esc(B.imej.nama)}<small>${kb(B.imej.saiz)}</small></div><button type="button" class="ikon-btn" id="buangImej" aria-label="Buang gambar">${ik('tutup')}</button></div>`
-      : `<button type="button" class="zon-fail" id="pilihImejBtn">${ik('kamera')}<span>Ambil atau pilih gambar</span></button>`;
+      : `<button type="button" class="zon-fail" id="pilihImejBtn">${ik('kamera')}<span>Ambil / pilih gambar</span></button>`;
     if (B.imej) $('buangImej').onclick = () => { B.imej = null; $('fImej').value = ''; lukisFail(); };
     else $('pilihImejBtn').onclick = () => $('fImej').click();
   }
@@ -921,7 +961,7 @@ const lewatSekarang = mula => !!mula && kiniTeks() > tambahHari(mula, -1) + ' ' 
 function kemasLewat() {
   if (!T || !$('fHari')) return;
   const sah = /^\d{4}-\d{2}-\d{2}$/.test(B.mula) && /^\d{4}-\d{2}-\d{2}$/.test(B.hingga) && B.hingga >= B.mula;
-  $('fHari').value = sah ? String(bezaHari(B.mula, B.hingga) + 1) : '';
+  $('fHari').textContent = sah ? String(bezaHari(B.mula, B.hingga) + 1) : '–';
   const lewat = /^\d{4}-\d{2}-\d{2}$/.test(B.mula) && lewatSekarang(B.mula);
   $('bannerLewat').classList.toggle('tersembunyi', !lewat);
   if (lewat) $('teksLewat').innerHTML = '<b>Amaran lewat.</b> ' + esc(T.amaranLewat.replace(/\{jam\}/g, jamPapar(T.jamLewat)));
@@ -931,7 +971,7 @@ setInterval(() => { if (tabSemasa === 'Borang' && D && D.peranan === 'GURU') kem
 async function hantarBorang() {
   const M = T.medan;
   const perlu = (k, kosong) => guna(k) && M[k].wajib && kosong;
-  const ralat = !B.nama ? 'Sila pilih "' + M.nama.label + '".'
+  const ralat = !B.nama ? 'Sila pilih nama guru pada "' + M.nama.label + '".'
     : !B.sebab ? 'Sila pilih "' + M.sebab.label + '".'
     : !/^\d{4}-\d{2}-\d{2}$/.test(B.mula) ? 'Sila isi "' + M.mula.label + '".'
     : !/^\d{4}-\d{2}-\d{2}$/.test(B.hingga) ? 'Sila isi "' + M.hingga.label + '".'
@@ -956,7 +996,7 @@ async function hantarBorang() {
     const r = await run('hantar', d, fail);
     kosongkanCache();
     B = borangKosong(); lukisBorang();
-    S.mod = 'bulan'; S.sauh = r.mula;
+    S.mod = T.tempoh; S.sauh = r.mula;
     tukarTab('Senarai');
     mesej(r.lewat ? 'Borang dihantar dan direkod sebagai LEWAT (' + r.nama + ', ' + tarikhPendek(r.mula) + ').' : 'Borang dihantar: ' + r.nama + ', ' + tarikhPendek(r.mula) + (r.hari > 1 ? ' (' + r.hari + ' hari)' : '') + '.', r.lewat ? 'ralat' : 'ok');
   }, 'Menghantar…');
@@ -1308,7 +1348,7 @@ function lukisPanduan() {
       <li><b>Rekod Saya</b>: rekod anda sendiri bagi tahun semasa.</li><li><b>Analisis</b>: infografik ringkasan semua rekod mengikut bulan atau tahun.</li></ul>
       <p>Rekod disimpan dalam Google Sheet sekolah dan lampiran dalam Google Drive sekolah.</p>`, true) +
     bhg('borang', 'Cara mengisi borang', `
-      <ol><li>Buka tab <b>Borang</b>. Nama anda sudah dipilih pada “${L('nama')}”.</li>
+      <ol><li>Buka tab <b>Borang</b>. Nama anda diisi secara automatik daripada senarai guru sekolah.</li>
       <li>Pilih “${L('sebab')}”, kemudian “${L('mula')}” dan “${L('hingga')}”. Bil Hari dikira sendiri.</li>
       ${M.penganjur.papar || M.tempat.papar ? `<li>Isi ${[M.penganjur.papar ? '“' + L('penganjur') + '”' : '', M.tempat.papar ? '“' + L('tempat') + '”' : ''].filter(Boolean).join(' dan ')} jika berkaitan (kursus, mesyuarat, tugas luar).</li>` : ''}
       ${M.relief.papar ? `<li>Jawab “${L('relief')}”.</li>` : ''}
@@ -1320,7 +1360,7 @@ function lukisPanduan() {
       <div class="contoh">Contoh: cuti bermula hari Rabu. Borang mesti diisi sebelum ${esc(jam)} hari Selasa.</div>
       <p>Borang yang diisi selepas itu masih diterima tetapi direkod sebagai <b style="color:var(--merah)">LEWAT</b>: amaran dipaparkan semasa mengisi, dan nama anda berwarna merah dalam tab Senarai. Peraturan ini terpakai kepada semua sebab, termasuk cuti sakit dan kecemasan.</p>`) +
     bhg('senarai', 'Tab Senarai', `
-      <p>Pilih <b>Hari</b>, <b>Minggu</b> atau <b>Bulan</b>, dan gunakan anak panah untuk ke tempoh sebelum atau selepas. Cuti berbilang hari muncul dalam setiap tempoh yang ditindihnya.</p>
+      <p>Paparan lalai ialah minggu semasa. Pilih <b>Hari</b>, <b>Minggu</b> atau <b>Bulan</b>, dan gunakan anak panah untuk ke tempoh sebelum atau selepas. Cuti berbilang hari muncul dalam setiap tempoh yang ditindihnya.</p>
       <p>Tekan nama guru untuk melihat maklumat penuh. Gunakan kotak carian untuk mencari nama atau sebab.</p>`) +
     bhg('rekodSaya', 'Tab Rekod Saya', `
       <p>Rekod ketidakhadiran anda sendiri bagi tahun semasa: bilangan rekod, jumlah hari, bilangan borang lewat, serta pecahan mengikut bulan dan sebab. Gunakan anak panah untuk melihat tahun lain.</p>
@@ -1339,7 +1379,7 @@ function lukisPanduan() {
       <p>Emel orang yang mengisi direkodkan pada setiap borang.</p>`) +
     bhg('soalan', 'Soalan lazim', `
       <p><b>Saya tersilap isi borang.</b><br>Rekod tidak boleh diedit atau dipadam dari e-Relief. Hubungi pentadbir atau admin MyKUSESS untuk membetulkannya dalam Google Sheet.</p>
-      <p><b>Bolehkah saya mengisi untuk guru lain?</b><br>Boleh. Pilih nama guru itu pada “${L('nama')}”. Emel anda direkodkan sebagai pengisi.</p>
+      <p><b>Bolehkah saya mengisi untuk guru lain?</b><br>Boleh. Tekan <b>Tukar</b> di sebelah nama anda dalam borang dan pilih nama guru itu. Emel anda direkodkan sebagai pengisi.</p>
       <p><b>“Rekod yang sama sudah wujud”.</b><br>Borang dengan nama, tarikh dan sebab yang sama sudah dihantar. Semak tab Senarai atau Rekod Saya.</p>
       <p><b>“Akses ditolak”.</b><br>Akaun Google anda tiada dalam senarai guru sekolah. Log masuk dengan ID DELIMa atau akaun @kusess.edu.my yang didaftarkan, atau hubungi admin MyKUSESS.</p>
       <p><b>Pasang e-Relief pada telefon.</b><br>Buka menu pelayar dan pilih “Tambah ke skrin utama” (Add to Home screen).</p>`) +

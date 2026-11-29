@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.1.0');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.2.0');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -215,13 +215,13 @@ console.log('\n== Tetapan borang (admin MyKUSESS) ==');
   });
   uji('admin mengubah label, pilihan, medan dipapar/wajib, jam lewat & tempoh lalai → terus berkuat kuasa untuk guru', () => {
     const t = p.panggil(tokenUji(ADMIN), 'muatAwal').tetapan;
-    t.jamLewat = 12; t.tempoh = 'minggu'; t.amaranLewat = 'Lewat! Isi sebelum {jam}.';
+    t.jamLewat = 12; t.tempoh = 'bulan'; t.amaranLewat = 'Lewat! Isi sebelum {jam}.';
     t.medan.sebab.label = 'Sebab tidak hadir'; t.medan.penganjur.papar = false; t.medan.relief.wajib = false; t.medan.tempat.wajib = true;
     t.pilihan.sebab = t.pilihan.sebab.concat(['Program Sekolah (PROG)', '  ', 'kursus (kursus)']);     // kosong & pendua dibuang
     t.pilihan.jenisDokumen = ['Surat Panggilan', 'Memo'];
     t.rahsia = 'x'; t.medan.baharu = { label: 'Medan rekaan', wajib: true, papar: true };
     const s = p.panggil(tokenUji(ADMIN), 'simpanTetapan', t);
-    assert.strictEqual(s.jamLewat, 12); assert.strictEqual(s.tempoh, 'minggu'); assert.strictEqual(s.pilihan.sebab.length, 24);
+    assert.strictEqual(s.jamLewat, 12); assert.strictEqual(s.tempoh, 'bulan'); assert.strictEqual(s.pilihan.sebab.length, 24);
     assert.strictEqual(s.rahsia, undefined); assert.strictEqual(s.medan.baharu, undefined);
     const g = p.panggil(tokenUji(HAMIDAH), 'muatAwal').tetapan;
     assert.strictEqual(g.medan.sebab.label, 'Sebab tidak hadir'); assert.strictEqual(g.medan.penganjur.papar, false); sama(g.pilihan.jenisDokumen, ['Surat Panggilan', 'Memo']);
@@ -239,7 +239,7 @@ console.log('\n== Tetapan borang (admin MyKUSESS) ==');
     const t = p.panggil(tokenUji(ADMIN), 'muatAwal').tetapan;
     t.medan.nama.papar = false; t.medan.mula.wajib = false; t.jamLewat = 99; t.tempoh = 'abad';
     const s = p.panggil(tokenUji(ADMIN), 'simpanTetapan', t);
-    assert.strictEqual(s.medan.nama.papar, true); assert.strictEqual(s.medan.mula.wajib, true); assert.strictEqual(s.jamLewat, 14); assert.strictEqual(s.tempoh, 'bulan');
+    assert.strictEqual(s.medan.nama.papar, true); assert.strictEqual(s.medan.mula.wajib, true); assert.strictEqual(s.jamLewat, 14); assert.strictEqual(s.tempoh, 'minggu');
     tolak(() => p.panggil(tokenUji(ADMIN), 'simpanTetapan', { pilihan: { sebab: [] } }), /tidak boleh kosong/);
     tolak(() => p.panggil(tokenUji(ADMIN), 'simpanTetapan', { pilihan: { relief: ['  '] } }), /tidak boleh kosong/);
     tolak(() => p.panggil(tokenUji(ADMIN), 'simpanTetapan', 'teks'), /tidak sah/);
@@ -395,6 +395,88 @@ console.log('\n== Rekod Saya & Analisis ==');
     assert.strictEqual(p.panggil(tokenUji('hamidah@kusess.edu.my'), 'lampiran', r.rekod[0].id, 'dokumen').nama, 'lama1.pdf');
     assert.strictEqual(p.panggil(tokenUji(HAMIDAH), 'analisis', 2026).bilGuru, 4);
     sama(p.panggil(tokenUji(HAMIDAH), 'analisis', 2026).guru.sort(), ['HAZLIZA BINTI ABD HALIM', 'NOR FAWAZZAHIN BIN SHAARI', 'NOR HAMIDAH BINTI AHMAD', 'SALIZA BINTI ABDUL GHANI']);
+  });
+}
+
+console.log('\n== Paparan lalai minggu & kelajuan bacaan ==');
+{
+  const p = muatPelayan(); isiData(p); p.jam = '2026-11-25 08:00:00';       // Rabu; minggu ini = Isnin 23 – Ahad 29 Nov
+  uji('paparan lalai = minggu; muatAwal membawa senarai minggu semasa (tiada panggilan kedua diperlukan)', () => {
+    const d = p.panggil(tokenUji(HAMIDAH), 'muatAwal');
+    assert.strictEqual(d.tetapan.tempoh, 'minggu');
+    sama([d.senaraiAwal.dari, d.senaraiAwal.hingga], ['2026-11-23', '2026-11-29']);
+    sama(d.senaraiAwal.rekod.map((r) => [r.nama, r.mula]), [['SALIZA BINTI ABDUL GHANI', '2026-11-25'], ['NOR HAMIDAH BINTI AHMAD', '2026-11-25']]);
+    sama(d.senaraiAwal.rekod, p.panggil(tokenUji(HAMIDAH), 'senarai', '2026-11-23', '2026-11-29').rekod);
+    assert.strictEqual(p.panggil(tokenUji(LUAR), 'muatAwal').senaraiAwal, undefined);       // bukan guru: tiada rekod dihantar
+  });
+  uji('julat lalai: hari, minggu (Isnin–Ahad, merentas bulan/tahun) dan bulan', () => {
+    const j = p.nilai('julatLalai_');
+    sama(j('hari', '2026-11-25'), { dari: '2026-11-25', hingga: '2026-11-25' });
+    sama(j('minggu', '2026-11-29'), { dari: '2026-11-23', hingga: '2026-11-29' });          // Ahad masih dalam minggu yang sama
+    sama(j('minggu', '2026-11-30'), { dari: '2026-11-30', hingga: '2026-12-06' });
+    sama(j('minggu', '2027-01-01'), { dari: '2026-12-28', hingga: '2027-01-03' });
+    sama(j('bulan', '2028-02-10'), { dari: '2028-02-01', hingga: '2028-02-29' });
+  });
+  uji('tetapan yang disimpan sebelum v1.2 (lalai lama "bulan") kini memaparkan minggu; pilihan admin selepas itu dihormati', () => {
+    p.props.set('ER_TETAPAN', JSON.stringify({ jamLewat: 13, tempoh: 'bulan', dikemasKini: '2026-11-20 08:00:00', oleh: ADMIN }));
+    const t = p.panggil(tokenUji(HAMIDAH), 'muatAwal').tetapan;
+    assert.strictEqual(t.tempoh, 'minggu'); assert.strictEqual(t.jamLewat, 13);
+    assert.strictEqual(p.panggil(tokenUji(ADMIN), 'simpanTetapan', Object.assign(t, { tempoh: 'bulan' })).tempoh, 'bulan');
+    const d = p.panggil(tokenUji(HAMIDAH), 'muatAwal');
+    assert.strictEqual(d.tetapan.tempoh, 'bulan'); sama([d.senaraiAwal.dari, d.senaraiAwal.hingga], ['2026-11-01', '2026-11-30']);
+    p.panggil(tokenUji(ADMIN), 'simpanTetapan', null);
+    assert.strictEqual(p.panggil(tokenUji(HAMIDAH), 'muatAwal').tetapan.tempoh, 'minggu');
+  });
+}
+{
+  const p = muatPelayan(); isiData(p, { rekod: false }); p.jam = '2026-11-25 08:00:00';
+  const sh = p.ss.sheets['e-Relief'];
+  // cuti panjang yang diisi lama dahulu (baris 2) dan masih berjalan minggu ini
+  sh.d.push([p.sel('2026-09-01 09:00:00'), 'HAZLIZA BINTI ABD HALIM', 'Cuti Bersalin (MATERNITY)', p.sel('2026-09-10 00:00:00'), p.sel('2026-12-08 00:00:00'), '', '', '', 'Ya', HAZLIZA, '', '', '']);
+  const nama = ['NOR HAMIDAH BINTI AHMAD', 'SALIZA BINTI ABDUL GHANI', 'NOR FAWAZZAHIN BIN SHAARI'];
+  for (let i = 0; i < 3000; i++) {                                           // 3000 rekod lama: 2018–Ogos 2026
+    const hari = new Date(Date.UTC(2018, 0, 1 + i));
+    const teks = hari.getUTCFullYear() + '-' + ('0' + (hari.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + hari.getUTCDate()).slice(-2);
+    sh.d.push([p.sel(teks + ' 07:00:00'), nama[i % 3], 'Kursus (KURSUS)', p.sel(teks + ' 00:00:00'), p.sel(teks + ' 00:00:00'), 'JPN', 'Tempat ' + i, '', 'Ya', HAMIDAH, '', '', '']);
+  }
+  sh.d.push([p.sel('2026-11-23 09:00:00'), 'NOR HAMIDAH BINTI AHMAD', 'Cuti Sakit (MC)', p.sel('2026-11-24 00:00:00'), p.sel('2026-11-24 00:00:00'), '', '', '', 'Ya', HAMIDAH, '', '', '']);
+  const kira = (fn) => { sh.selDibaca = 0; sh.bilBacaan = 0; const hasil = fn(); return { hasil, sel: sh.selDibaca, bacaan: sh.bilBacaan }; };
+  const penuh = 3002 * 13;
+
+  uji('senarai minggu daripada 3002 rekod: hanya lajur Nama & tarikh + baris yang sepadan dibaca (bukan keseluruhan rekod)', () => {
+    const k = kira(() => p.panggil(tokenUji(HAMIDAH), 'senarai', '2026-11-23', '2026-11-29'));
+    sama(k.hasil.rekod.map((r) => [r.nama, r.mula, r.hingga, r.sebab]), [
+      ['NOR HAMIDAH BINTI AHMAD', '2026-11-24', '2026-11-24', 'Cuti Sakit (MC)'],
+      ['HAZLIZA BINTI ABD HALIM', '2026-09-10', '2026-12-08', 'Cuti Bersalin (MATERNITY)']]);    // cuti panjang di baris pertama tetap dijumpai
+    assert.ok(k.sel < penuh * 0.4, k.sel + ' sel dibaca daripada ' + penuh);
+    assert.ok(k.bacaan <= 6, k.bacaan + ' panggilan bacaan');
+  });
+  uji('senarai hari & bulan: bilangan sel yang dibaca hampir sama (bergantung pada tempoh, bukan saiz Sheet)', () => {
+    const h = kira(() => p.panggil(tokenUji(HAMIDAH), 'senarai', '2026-11-24', '2026-11-24'));
+    assert.strictEqual(h.hasil.rekod.length, 2); assert.ok(h.sel < penuh * 0.4);
+    const b = kira(() => p.panggil(tokenUji(HAMIDAH), 'senarai', '2026-02-01', '2026-02-28'));
+    assert.strictEqual(b.hasil.rekod.length, 28); assert.ok(b.hasil.rekod.every((r) => r.mula <= '2026-02-28' && r.hingga >= '2026-02-01'));
+    assert.ok(b.sel < penuh * 0.45, b.sel + ' sel');
+    assert.strictEqual(kira(() => p.panggil(tokenUji(HAMIDAH), 'senarai', '2030-01-01', '2030-01-31')).hasil.rekod.length, 0);
+  });
+  uji('muatAwal, hantar & lampiran juga tidak membaca keseluruhan rekod', () => {
+    const m = kira(() => p.panggil(tokenUji(HAMIDAH), 'muatAwal'));
+    assert.strictEqual(m.hasil.senaraiAwal.rekod.length, 2); assert.ok(m.sel < penuh * 0.45, m.sel + ' sel');
+    const s = kira(() => p.panggil(tokenUji(HAMIDAH), 'hantar', borang({ mula: '2026-11-27', hingga: '2026-11-27' }), {}));
+    assert.strictEqual(s.hasil.ok, true); assert.ok(s.sel < penuh * 0.45, s.sel + ' sel');
+    tolak(() => p.panggil(tokenUji(HAMIDAH), 'hantar', borang({ mula: '2026-11-27', hingga: '2026-11-27' }), {}), /Rekod yang sama sudah wujud/);
+    const id = p.panggil(tokenUji(HAMIDAH), 'senarai', '2026-11-27', '2026-11-27').rekod.find((r) => r.sebab === 'Kursus (KURSUS)').id;
+    const l = kira(() => { try { return p.panggil(tokenUji(HAMIDAH), 'lampiran', id, 'dokumen'); } catch (e) { return e.message; } });
+    assert.ok(/tidak dijumpai dalam folder/.test(l.hasil) && l.sel < 400, l.hasil + ' / ' + l.sel + ' sel');     // rekod tanpa lampiran: baris itu sahaja dibaca
+  });
+  uji('Rekod Saya & Analisis memberi jawapan yang sama seperti bacaan penuh', () => {
+    const r = p.panggil(tokenUji(HAZLIZA), 'rekodSaya', 2026);
+    sama(r.rekod.map((x) => [x.mula, x.hingga, x.hari]), [['2026-09-10', '2026-12-08', 90]]);
+    const a = p.panggil(tokenUji(HAMIDAH), 'analisis', 2026);
+    sama(a.julatTahun, [2018, 2026]);
+    const jangka = sh.d.slice(1).filter((b) => p.nilai('teksTarikh_')(b[4]) >= '2025-01-01' && p.nilai('teksTarikh_')(b[3]) <= '2026-12-31').length;
+    assert.strictEqual(a.baris.length, jangka);
+    assert.strictEqual(p.panggil(tokenUji(HAMIDAH), 'rekodSaya', 2020).rekod.length, 122);        // 366 hari ÷ 3 guru
   });
 }
 

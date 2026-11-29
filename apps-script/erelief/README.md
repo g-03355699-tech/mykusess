@@ -35,6 +35,20 @@ Lampiran hanya boleh dibuka oleh guru berkenaan, pengisi borang, atau admin. Fai
 Borang untuk cuti bermula hari H dikira **lewat** jika diisi selepas jam `jamLewat` (lalai 14:00) pada hari H-1.
 Guru melihat amaran sebelum menghantar, dan namanya berwarna merah dalam senarai. Had masa boleh diubah dalam Tetapan.
 
+## Kelajuan bacaan
+Tiada fungsi yang membaca keseluruhan tab. Untuk mana-mana tempoh (hari / minggu / bulan / tahun):
+1. lajur Nama dan dua lajur tarikh sahaja dibaca untuk mencari baris yang tempohnya bertindih (cuti panjang yang diisi
+   lama dahulu tetap dijumpai);
+2. baris yang sepadan sahaja dibaca penuh.
+
+Zon masa dan lokaliti Sheet ditanya sekali bagi setiap panggilan. `muatAwal` turut membawa senarai tempoh lalai, jadi app
+hanya memanggil pelayan sekali semasa dibuka. Setiap jawapan membawa `ms` (masa pemprosesan pelayan), dan `ereliefUji`
+melogkan masa bacaan semua rekod berbanding minggu ini.
+
+## Borang
+Nama guru diisi secara automatik daripada UsersGuru mengikut emel log masuk. Pautan **Tukar** membuka senarai guru untuk
+mengisi bagi pihak guru lain (emel pengisi direkod). Admin yang tiada dalam UsersGuru mesti memilih nama guru.
+
 ## Rekod Saya
 `rekodSaya(tahun)` memulangkan rekod guru yang log masuk (sebagai guru yang tidak hadir, termasuk yang diisi oleh orang lain
 bagi pihaknya) yang bertindih dengan tahun itu. Lalai tahun semasa; anak panah menukar tahun.
@@ -49,7 +63,7 @@ dikira sekali sehari walaupun ada dua rekod; purata sehari = Isnin–Jumaat, hin
 tanpa mengecualikan cuti umum/cuti sekolah; perbandingan ▲▼ = bulan atau tahun sebelumnya.
 
 ## Tetapan (admin MyKUSESS)
-Disimpan dalam Script Properties (`ER_TETAPAN`): had masa lewat, teks amaran, paparan lalai senarai (hari/minggu/bulan),
+Disimpan dalam Script Properties (`ER_TETAPAN`): had masa lewat, teks amaran, paparan lalai senarai (hari/minggu/bulan; lalai minggu),
 label setiap medan, medan dipapar/wajib (Nama, Sebab dan tarikh sentiasa wajib), dan senarai pilihan Sebab, Penganjur,
 Perlu relief dan Jenis Dokumen. Medan baharu (lajur baharu) tidak boleh ditambah dari Tetapan.
 
@@ -60,7 +74,7 @@ Perlu relief dan Jenis Dokumen. Medan baharu (lajur baharu) tidak boleh ditambah
 ## Pasang (sekali sahaja)
 Akaun yang deploy mesti boleh **edit** Sheet rekod dan dua folder lampiran, dan **lihat** sheet guru.
 1. `clasp create --type standalone --title "e-Relief MyKUSESS API"` (simpan `appsscript.json` folder ini dahulu),
-   `clasp push -f`, `clasp deploy -d "e-Relief API v1.1.0"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
+   `clasp push -f`, `clasp deploy -d "e-Relief API v1.2.0"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
    **Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone**.
 2. Dalam editor, jalankan fungsi **`ereliefUji`** → benarkan akses. Log memaparkan lajur yang dikesan, bilangan guru,
    jenis kunci lajur Nama, zon masa Sheet dan nama dua folder.

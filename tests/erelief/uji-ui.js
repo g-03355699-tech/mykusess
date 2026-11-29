@@ -113,12 +113,20 @@ async function uji(nama, fn) {
     assert.deepStrictEqual(panggilan, ['muatAwal']);
     await tangkap(g.page, 'erelief-01-amaran-bukan-guru');
   });
-  await uji('guru UsersGuru: paparan lalai = tab Senarai bulan semasa, dikumpul ikut tarikh mula', async () => {
+  await uji('guru UsersGuru: paparan lalai = tab Senarai MINGGU semasa, tanpa panggilan kedua ke pelayan', async () => {
     await logGoogle(g.page, HAMIDAH, '#vTiada .btn');
     await g.page.waitForSelector('#vApp:not(.tersembunyi)');
     await g.page.waitForSelector('#senarai .rekod');
     assert.ok(await nampak(g.page, '#tabSenarai')); assert.ok(!(await nampak(g.page, '#tabBtnTetapan')));
+    assert.strictEqual(await g.page.textContent('#labelTempoh'), '15 Jun – 21 Jun 2026'); assert.strictEqual(await g.page.textContent('#labelTempohKecil'), 'Minggu ini');
+    assert.ok(await g.page.locator('#segTempoh [data-mod="minggu"]').evaluate((b) => b.classList.contains('on')));
+    assert.deepStrictEqual(await g.page.locator('#senarai .rekod .nama').allTextContents(), ['SALIZA BINTI ABDUL GHANI', 'NOR HAMIDAH BINTI AHMAD']);
+    assert.deepStrictEqual((await g.page.locator('#statSenarai b').allTextContents()).map(Number), [2, 2, 1]);
+    assert.deepStrictEqual(panggilan, ['muatAwal', 'muatAwal']);                       // senarai minggu tiba bersama muatAwal
+    await g.page.click('#segTempoh [data-mod="bulan"]');
+    await g.page.waitForFunction(() => document.querySelectorAll('#senarai .rekod').length === 3);
     assert.strictEqual(await g.page.textContent('#labelTempoh'), 'Jun 2026'); assert.strictEqual(await g.page.textContent('#labelTempohKecil'), 'Bulan ini');
+    assert.deepStrictEqual(panggilan, ['muatAwal', 'muatAwal', 'senarai']);
     const tajuk = await g.page.locator('#senarai .kump-tajuk').allTextContents();
     assert.strictEqual(tajuk.length, 2);
     assert.ok(/Isnin, 15 Jun 2026\s*2\s*Hari ini/.test(tajuk[0].replace(/\s+/g, ' ')), tajuk[0]);
@@ -177,14 +185,16 @@ async function uji(nama, fn) {
   });
 
   console.log('\n== Borang ==');
-  await uji('tab Borang: nama sendiri dipilih, tarikh lalai esok, Bil Hari dikira, tiada amaran sebelum 2 petang', async () => {
+  await uji('tab Borang: nama diisi AUTOMATIK daripada UsersGuru (tiada dropdown), tarikh lalai esok, Bil Hari dikira', async () => {
     await g.page.click('.tab-modul [data-tab="Borang"]');
-    assert.strictEqual(await g.page.inputValue('#fNama'), 'NOR HAMIDAH BINTI AHMAD');
+    assert.strictEqual(await g.page.textContent('#fNamaTeks'), 'NOR HAMIDAH BINTI AHMAD');
+    assert.strictEqual(await g.page.locator('#fNama').count(), 0);
+    assert.strictEqual(await g.page.textContent('#btnTukarNama'), 'Tukar');
     assert.strictEqual(await g.page.inputValue('#fMula'), '2026-06-16'); assert.strictEqual(await g.page.inputValue('#fHingga'), '2026-06-16');
-    assert.strictEqual(await g.page.inputValue('#fHari'), '1');
-    assert.strictEqual(await g.page.inputValue('#fEmel'), HAMIDAH);
+    assert.strictEqual(await g.page.textContent('#fHari'), '1');
+    assert.strictEqual(await g.page.textContent('#fEmelTeks'), HAMIDAH);
     assert.strictEqual(await g.page.locator('#fSebab option').count(), 24);
-    assert.deepStrictEqual(await g.page.locator('[data-kumpulan="penganjur"] button').allTextContents(),
+    assert.deepStrictEqual((await g.page.locator('#fPenganjur option').allTextContents()).slice(1),
       ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
     assert.deepStrictEqual(await g.page.locator('[data-kumpulan="relief"] button').allTextContents(), ['Ya', 'Tidak. Ada guru lain yang akan ganti suka sama suka (Jual beli kelas)']);
     assert.deepStrictEqual((await g.page.locator('#fJenis option').allTextContents()).slice(1), ['Surat Panggilan', 'Sijil Cuti Sakit', 'Tangkap Layar Permohonan', 'Jadual Bertugas', 'Lain-lain eviden']);
@@ -198,7 +208,7 @@ async function uji(nama, fn) {
     assert.ok(!(await nampak(g.page, '#bannerLewat')));
     assert.strictEqual(await g.page.inputValue('#fHingga'), '2026-06-17');
     await g.page.fill('#fHingga', '2026-06-19'); await g.page.dispatchEvent('#fHingga', 'change');
-    assert.strictEqual(await g.page.inputValue('#fHari'), '3');
+    assert.strictEqual(await g.page.textContent('#fHari'), '3');
   });
   await uji('medan wajib kosong → mesej ralat, tiada apa-apa dihantar', async () => {
     const sebelum = sh.d.length;
@@ -211,7 +221,7 @@ async function uji(nama, fn) {
     assert.strictEqual(sh.d.length, sebelum);
   });
   await uji('isi & hantar dengan PDF + gambar → baris baharu dalam Sheet, fail dalam folder yang betul, kembali ke Senarai', async () => {
-    await g.page.click('[data-kumpulan="penganjur"] button >> text=JPN');
+    await g.page.selectOption('#fPenganjur', 'JPN');
     await g.page.fill('#fTempat', 'IPG Kampus Ipoh');
     await g.page.click('[data-kumpulan="relief"] button >> nth=0');
     await g.page.selectOption('#fJenis', 'Surat Panggilan');
@@ -235,7 +245,8 @@ async function uji(nama, fn) {
     assert.strictEqual(pdf.folder, ID_PDF); assert.strictEqual(imej.folder, ID_IMEJ);
     assert.ok(/\.jpg$/.test(imej.nama)); assert.strictEqual(imej.bait[0] & 255, 0xFF); assert.strictEqual(imej.bait[1] & 255, 0xD8);   // PNG ditukar kepada JPEG dalam pelayar
     assert.ok(await nampak(g.page, '#tabSenarai'));
-    await g.page.waitForFunction(() => document.querySelectorAll('#senarai .rekod').length === 4);
+    await g.page.waitForFunction(() => document.querySelectorAll('#senarai .rekod').length === 3);      // minggu 15–21 Jun
+    assert.strictEqual(await g.page.textContent('#labelTempoh'), '15 Jun – 21 Jun 2026');
     assert.ok(/Rabu, 17 Jun 2026/.test(await g.page.locator('#senarai .kump-tajuk').first().textContent()));
     assert.strictEqual(await g.page.locator('#senarai .rekod.lewat').count(), 1);
   });
@@ -263,11 +274,36 @@ async function uji(nama, fn) {
     await g.page.waitForFunction(() => /direkod sebagai LEWAT/.test(document.getElementById('mesej').textContent));
     const b = barisAkhir();
     assert.strictEqual(b[2], 'Cuti Kecemasan  (EL)'); assert.strictEqual(b[8], 'Tidak. Ada guru lain yang akan ganti suka sama suka (Jual beli kelas)');
-    await g.page.waitForFunction(() => document.querySelectorAll('#senarai .rekod').length === 5);
+    await g.page.waitForFunction(() => document.querySelectorAll('#senarai .rekod').length === 4);
     const baris = g.page.locator('#senarai .rekod', { hasText: 'Cuti Kecemasan' });
     assert.strictEqual(await baris.locator('.nama').evaluate((el) => getComputedStyle(el).color), MERAH);
     assert.strictEqual(await g.page.locator('#senarai .rekod.lewat').count(), 2);
   });
+  await uji('“Tukar” → pilih guru lain → dihantar atas nama guru itu, emel pengisi direkod; “Guna nama saya” memulihkan nama sendiri', async () => {
+    await g.page.click('.tab-modul [data-tab="Borang"]');
+    await g.page.click('#btnTukarNama');
+    assert.strictEqual(await g.page.inputValue('#fNama'), 'NOR HAMIDAH BINTI AHMAD');
+    await g.page.selectOption('#fNama', 'NOR FAWAZZAHIN BIN SHAARI');
+    assert.strictEqual(await g.page.textContent('#fNamaTeks'), 'NOR FAWAZZAHIN BIN SHAARI');
+    assert.strictEqual(await g.page.textContent('#fEmelTeks'), 'Diisi oleh ' + HAMIDAH);
+    await g.page.click('#btnTukarNama');
+    assert.strictEqual(await g.page.textContent('#fNamaTeks'), 'NOR HAMIDAH BINTI AHMAD'); assert.strictEqual(await g.page.locator('#fNama').count(), 0);
+    await g.page.click('#btnTukarNama');
+    await g.page.selectOption('#fNama', 'NOR FAWAZZAHIN BIN SHAARI');
+    await g.page.selectOption('#fSebab', 'Cuti Sakit (MC)');
+    await g.page.fill('#fMula', '2027-01-04'); await g.page.dispatchEvent('#fMula', 'change');      // tahun lain: tidak mengganggu angka ujian Analisis 2026
+    await g.page.click('[data-kumpulan="relief"] button >> nth=0');
+    await g.page.click('#btnHantar');
+    await g.page.waitForSelector('#modalSah:not(.tersembunyi)');
+    assert.ok(/NOR FAWAZZAHIN BIN SHAARI/.test(await g.page.textContent('#sahIsi')));
+    await g.page.click('#sahOk');
+    await g.page.waitForFunction(() => /NOR FAWAZZAHIN BIN SHAARI, 4 Jan 2027/.test(document.getElementById('mesej').textContent));
+    const b = barisAkhir();
+    assert.strictEqual(b[1], 'NOR FAWAZZAHIN BIN SHAARI'); assert.strictEqual(b[9], HAMIDAH);
+    await g.page.click('.tab-modul [data-tab="Borang"]');
+    assert.strictEqual(await g.page.textContent('#fNamaTeks'), 'NOR HAMIDAH BINTI AHMAD'); assert.strictEqual(await g.page.locator('#fNama').count(), 0);   // borang baharu kembali kepada nama sendiri
+  });
+
   console.log('\n== Rekod Saya ==');
   await uji('tab Rekod Saya: rekod guru yang log masuk untuk tahun semasa, jumlah hari & bilangan lewat', async () => {
     await g.page.click('.tab-modul [data-tab="RekodSaya"]');
@@ -436,7 +472,7 @@ async function uji(nama, fn) {
     await a.page.waitForSelector('#vApp:not(.tersembunyi)');
     assert.ok(await nampak(a.page, '#tabBtnTetapan'));
     await a.page.click('#tabBtnTetapan');
-    assert.strictEqual(await a.page.inputValue('#tJam'), '14'); assert.strictEqual(await a.page.inputValue('#tTempoh'), 'bulan');
+    assert.strictEqual(await a.page.inputValue('#tJam'), '14'); assert.strictEqual(await a.page.inputValue('#tTempoh'), 'minggu');
     assert.strictEqual((await a.page.inputValue('#tPilSebab')).split('\n').length, 23);
     assert.strictEqual(await a.page.locator('#tMedan .baris-medan').count(), 11);
     assert.ok(await a.page.locator('#tMedan [data-medan="nama"] [data-jenis="wajib"]').isDisabled());
@@ -444,7 +480,7 @@ async function uji(nama, fn) {
   });
   await uji('ubah had masa, label, pilihan & sembunyikan medan → disimpan dan borang terus berubah', async () => {
     await a.page.selectOption('#tJam', '12');
-    await a.page.selectOption('#tTempoh', 'minggu');
+    await a.page.selectOption('#tTempoh', 'bulan');
     await a.page.fill('#tMedan [data-medan="sebab"] input[type=text]', 'Sebab tidak hadir');
     await a.page.uncheck('#tMedan [data-medan="penganjur"] [data-jenis="papar"]');
     await a.page.check('#tMedan [data-medan="tempat"] [data-jenis="wajib"]');
@@ -453,11 +489,13 @@ async function uji(nama, fn) {
     await a.page.click('#btnSimpanTetapan');
     await a.page.waitForFunction(() => /Tetapan disimpan/.test(document.getElementById('mesej').textContent));
     const t = JSON.parse(p.props.get('ER_TETAPAN'));
-    assert.strictEqual(t.jamLewat, 12); assert.strictEqual(t.tempoh, 'minggu'); assert.strictEqual(t.pilihan.sebab.length, 24);
+    assert.strictEqual(t.jamLewat, 12); assert.strictEqual(t.tempoh, 'bulan'); assert.strictEqual(t.pilihan.sebab.length, 24);
     assert.strictEqual(t.medan.penganjur.papar, false); assert.strictEqual(t.medan.tempat.wajib, true); assert.strictEqual(t.oleh, ADMIN);
     assert.ok(/Kali terakhir disimpan/.test(await a.page.textContent('#tMaklumat')));
     await a.page.click('.tab-modul [data-tab="Borang"]');
-    assert.strictEqual(await a.page.locator('[data-kumpulan="penganjur"]').count(), 0);
+    assert.strictEqual(await a.page.locator('#fPenganjur').count(), 0);
+    assert.strictEqual(await a.page.locator('#fNama').count(), 1); assert.strictEqual(await a.page.locator('#btnTukarNama').count(), 0);   // admin di luar UsersGuru: mesti memilih nama guru
+    assert.strictEqual(await a.page.textContent('#fNamaTeks'), 'Pilih nama guru di bawah');
     assert.ok(/Sebab tidak hadir\*/.test(await a.page.locator('label[for="fSebab"]').textContent()));
     assert.ok(/Tempat\*/.test(await a.page.locator('label[for="fTempat"]').textContent()));
     assert.ok((await a.page.locator('#fSebab option').allTextContents()).includes('Program Sekolah (PROG)'));
@@ -509,7 +547,12 @@ async function uji(nama, fn) {
     await tangkap(t.page, 'erelief-07-telefon-senarai');
     await t.page.click('.tab-modul [data-tab="Borang"]');
     assert.strictEqual(await t.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-    await tangkap(t.page, 'erelief-08-telefon-borang');
+    const tinggiBorang = await t.page.evaluate(() => document.getElementById('tabBorang').getBoundingClientRect().height);
+    console.log('      tinggi borang pada telefon 390 px (dengan amaran lewat): ' + Math.round(tinggiBorang) + ' px');
+    await tangkap(t.page, 'erelief-08-telefon-borang', true);
+    assert.ok(tinggiBorang < 1000, 'borang masih panjang: ' + tinggiBorang);       // termasuk amaran lewat (±125 px)
+    assert.ok(await t.page.evaluate(() => [...document.querySelectorAll('#medanBorang select, #medanBorang input:not(.tersembunyi), #medanBorang button, #btnHantar')].every((el) => el.getBoundingClientRect().height >= 38)));
+    await tangkap(t.page, 'erelief-08-telefon-borang', true);
     const tiadaLimpah = () => t.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     await t.page.click('.tab-modul [data-tab="RekodSaya"]');
     await t.page.waitForSelector('#rsSenarai .rs-baris');

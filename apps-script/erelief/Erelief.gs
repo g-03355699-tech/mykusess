@@ -16,6 +16,9 @@
  *   - Rekod Saya: rekod guru yang log masuk sahaja. Analisis: ringkasan semua rekod (tanpa nota, tempat, emel
  *     atau lampiran) untuk semua guru dalam UsersGuru, sama seperti tab Senarai.
  *
+ * KELAJUAN — hanya rekod dalam tempoh yang diminta dibaca penuh: lajur Nama & tarikh dibaca dahulu untuk mencari
+ * baris yang berkenaan, kemudian baris itu sahaja dibaca. Senarai tempoh lalai dihantar bersama muatAwal.
+ *
  * LEWAT — borang untuk cuti yang bermula pada hari H dikira lewat jika diisi selepas jam `jamLewat` (lalai 14:00)
  * pada hari H-1. Status dikira daripada lajur Timestamp dan Tarikh cuti bermula (tiada lajur tambahan ditulis).
  *
@@ -23,7 +26,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.1.0';
+const VERSI = '1.2.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -70,7 +73,7 @@ const ER_LAJUR = [
  *  Nilai pilihan mesti sama tepat dengan data sedia ada dalam Sheet (cth "Cuti Kecemasan  (EL)" ada dua ruang). */
 const ER_TETAPAN_LALAI = {
   jamLewat: 14,
-  tempoh: 'bulan',
+  tempoh: 'minggu',
   amaranLewat: 'Borang untuk cuti hari berikutnya perlu diisi sebelum jam {jam}. Permohonan ini direkod sebagai LEWAT.',
   medan: {
     nama: { label: 'Nama', wajib: true, papar: true },
@@ -112,7 +115,9 @@ const ER_API = { muatAwal, senarai, rekodSaya, analisis, hantar, lampiran, simpa
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
   let out;
+  const t0 = Date.now();
   try {
+    SS_ = null; TAB_ = null; TZ_ = null; BULAN_DAHULU_ = null; SESI_ = null;     // tiada keadaan dibawa dari panggilan lain
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const fn = String(req.fn || '');
     if (!Object.prototype.hasOwnProperty.call(ER_API, fn)) throw new Error('Fungsi tidak dikenali: ' + fn);
@@ -122,6 +127,7 @@ function doPost(e) {
   } catch (err) {
     out = { ok: false, error: String((err && err.message) || err) };
   }
+  out.ms = Date.now() - t0;            // masa pemprosesan pelayan
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -201,7 +207,7 @@ function adminTetap_(emel) { return ER_ADMIN_EMEL.map(kecil_).indexOf(kecil_(eme
 
 /**
  * Baca tab UsersGuru: {baris: [[sel…]], nama: [...], emel: [...], lajurNama, ralat}. Setiap baris guru mesti ada
- * nama dan sekurang-kurangnya satu emel (mana-mana lajur). Dicache 5 minit (ralat 2 minit).
+ * nama dan sekurang-kurangnya satu emel (mana-mana lajur). Dicache 10 minit (ralat 2 minit).
  */
 function guru_() {
   const cache = CacheService.getScriptCache(), kunci = 'er_guru_v1';
@@ -233,7 +239,7 @@ function guru_() {
   } catch (err) {
     out.ralat = String((err && err.message) || err);
   }
-  try { cache.put(kunci, JSON.stringify(out), out.ralat ? 120 : 300); } catch (e) {}
+  try { cache.put(kunci, JSON.stringify(out), out.ralat ? 120 : 600); } catch (e) {}
   return out;
 }
 
@@ -305,6 +311,7 @@ function tetapan_() {
   let simpan = null;
   try { simpan = JSON.parse(PropertiesService.getScriptProperties().getProperty('ER_TETAPAN') || 'null'); } catch (e) {}
   const t = kemasTetapan_(simpan);
+  if (simpan && simpan.skema !== 2) t.tempoh = ER_TETAPAN_LALAI.tempoh;     // disimpan sebelum v1.2: paparan lalai kini minggu
   if (simpan && simpan.dikemasKini) { t.dikemasKini = String(simpan.dikemasKini); t.oleh = String(simpan.oleh || ''); }
   return t;
 }
@@ -323,6 +330,7 @@ function simpanTetapan(t) {
   const kemas = kemasTetapan_(t);
   kemas.dikemasKini = masaKini_();
   kemas.oleh = saya.emel;
+  kemas.skema = 2;
   const teks = JSON.stringify(kemas);
   if (teks.length > 9000) throw new Error('Tetapan terlalu panjang. Kurangkan bilangan atau panjang pilihan.');
   p.setProperty('ER_TETAPAN', teks);
@@ -333,11 +341,21 @@ function simpanTetapan(t) {
 
 function dua_(n) { return ('0' + n).slice(-2); }
 function masaKini_() { return Utilities.formatDate(new Date(), ER_TZ, 'yyyy-MM-dd HH:mm:ss'); }
-function tzSheet_() { try { return ss_().getSpreadsheetTimeZone() || ER_TZ; } catch (e) { return ER_TZ; } }
+/** Zon masa & lokaliti Sheet ditanya sekali sahaja bagi setiap panggilan (dahulu: sekali bagi setiap sel tarikh). */
+let TZ_ = null, BULAN_DAHULU_ = null;
+function tzSheet_() {
+  if (TZ_ === null) { try { TZ_ = ss_().getSpreadsheetTimeZone() || ER_TZ; } catch (e) { TZ_ = ER_TZ; } }
+  return TZ_;
+}
 /** Lokaliti Sheet menentukan sama ada teks "1/2/2026" bermaksud bulan/hari (en_US) atau hari/bulan. */
 function bulanDahulu_() {
-  try { return /^en_(US|PH|CA)?$|^en$/i.test(String(ss_().getSpreadsheetLocale() || '')); } catch (e) { return false; }
+  if (BULAN_DAHULU_ === null) {
+    try { BULAN_DAHULU_ = /^en_(US|PH|CA)?$|^en$/i.test(String(ss_().getSpreadsheetLocale() || '')); } catch (e) { BULAN_DAHULU_ = false; }
+  }
+  return BULAN_DAHULU_;
 }
+/** Zon masa tetap UTC+8 (tiada waktu jimat siang): tarikh boleh dikira terus tanpa Utilities.formatDate. */
+const ZON_UTC8 = { 'Asia/Kuala_Lumpur': 1, 'Asia/Kuching': 1, 'Asia/Singapore': 1 };
 function tarikhSah_(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
   if (!m) return false;
@@ -359,7 +377,12 @@ function bezaHari_(a, b) {
  * Sel boleh berupa Date (sel tarikh sebenar) atau teks yang ditulis oleh AppSheet / Google Forms.
  */
 function teksMasa_(v) {
-  if (v instanceof Date) return isNaN(v) ? '' : Utilities.formatDate(v, tzSheet_(), 'yyyy-MM-dd HH:mm:ss');
+  if (v instanceof Date) {
+    if (isNaN(v)) return '';
+    if (!ZON_UTC8[tzSheet_()]) return Utilities.formatDate(v, tzSheet_(), 'yyyy-MM-dd HH:mm:ss');
+    const d = new Date(v.getTime() + 8 * 3600000);
+    return d.getUTCFullYear() + '-' + dua_(d.getUTCMonth() + 1) + '-' + dua_(d.getUTCDate()) + ' ' + dua_(d.getUTCHours()) + ':' + dua_(d.getUTCMinutes()) + ':' + dua_(d.getUTCSeconds());
+  }
   const s = String(v == null ? '' : v).trim();
   if (!s) return '';
   let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
@@ -390,8 +413,11 @@ function lewat_(masa, mula, jam) {
 
 /* ============================ Tab e-Relief ============================ */
 
+let TAB_ = null;
+
 /** Tab rekod + peta lajur {kunci: indeks}. Tab dicipta jika tiada; lajur yang tiada ditambah di hujung apabila `tulis`. */
 function tabRekod_(tulis) {
+  if (TAB_ && TAB_.sh && (!tulis || TAB_.lengkap)) return TAB_;
   const ss = ss_();
   let sh = ss.getSheetByName(ER_TAB);
   if (!sh) sh = ss.getSheets().find(x => x.getSheetId() === ER_TAB_GID) || null;
@@ -411,58 +437,160 @@ function tabRekod_(tulis) {
     const i = kepala.findIndex((h, n) => h && diguna.indexOf(n) < 0 && l[2].test(h));
     if (i >= 0) peta[l[0]] = i;
   });
-  if (tulis) {
+  let lengkap = !ER_LAJUR.some(l => peta[l[0]] === undefined);
+  if (tulis && !lengkap) {
     const tiada = ER_LAJUR.filter(l => peta[l[0]] === undefined);
-    if (tiada.length) {
-      const mulaLajur = kepala.filter(String).length ? lebar + 1 : 1;
-      sh.getRange(1, mulaLajur, 1, tiada.length).setValues([tiada.map(l => l[1])]).setFontWeight('bold');
-      tiada.forEach((l, n) => { peta[l[0]] = mulaLajur - 1 + n; });
-      lebar = mulaLajur - 1 + tiada.length;
-    }
+    const mulaLajur = kepala.filter(String).length ? lebar + 1 : 1;
+    sh.getRange(1, mulaLajur, 1, tiada.length).setValues([tiada.map(l => l[1])]).setFontWeight('bold');
+    tiada.forEach((l, n) => { peta[l[0]] = mulaLajur - 1 + n; });
+    lebar = mulaLajur - 1 + tiada.length;
+    lengkap = true;
   }
-  return { sh, peta, lebar };
+  TAB_ = { sh, peta, lebar, lengkap };
+  return TAB_;
 }
 
-/** Semua rekod sebagai objek mentah (nilai sel) + nombor baris. */
-function bacaRekod_() {
-  const t = tabRekod_(false);
-  if (!t.sh || t.sh.getLastRow() < 2 || t.peta.mula === undefined) return [];
-  const v = t.sh.getRange(2, 1, t.sh.getLastRow() - 1, t.lebar).getValues();
-  const ambil = (r, k) => (t.peta[k] === undefined ? '' : r[t.peta[k]]);
-  const out = [];
-  v.forEach((r, i) => {
-    const mula = teksTarikh_(ambil(r, 'mula'));
-    const namaAsal = ruang_(ambil(r, 'nama'));
-    if (!mula || !namaAsal) return;
-    let hingga = teksTarikh_(ambil(r, 'hingga'));
-    if (!hingga || hingga < mula) hingga = mula;
-    out.push({
-      baris: i + 2, masa: teksMasa_(ambil(r, 'masa')), namaAsal, mula, hingga,
-      sebab: String(ambil(r, 'sebab') || '').trim(), penganjur: ruang_(ambil(r, 'penganjur')), tempat: ruang_(ambil(r, 'tempat')),
-      nota: String(ambil(r, 'nota') || '').trim(), relief: ruang_(ambil(r, 'relief')), emel: kecil_(ambil(r, 'emel')),
-      jenisDokumen: ruang_(ambil(r, 'jenisDokumen')), dokumen: String(ambil(r, 'dokumen') || '').trim(), imej: String(ambil(r, 'imej') || '').trim()
-    });
-  });
+/** Bilangan baris data (tanpa baris tajuk). */
+function bilBaris_(t) { return t.sh ? Math.max(0, t.sh.getLastRow() - 1) : 0; }
+
+/**
+ * Baca beberapa LAJUR sahaja bagi `bil` baris bermula dari baris `dari` → {kunci: [nilai…]}.
+ * Lajur yang berdekatan dibaca dalam satu panggilan; lajur yang tiada dalam tab → senarai kosong.
+ */
+function bacaLajur_(t, kunci, dari, bil) {
+  const out = {};
+  kunci.forEach(k => { out[k] = new Array(bil).fill(''); });
+  const ada = kunci.filter(k => t.peta[k] !== undefined);
+  if (!ada.length || bil < 1) return out;
+  const idx = ada.map(k => t.peta[k]), kiri = Math.min.apply(null, idx), kanan = Math.max.apply(null, idx);
+  if (kanan - kiri + 1 <= ada.length + 3) {
+    const v = t.sh.getRange(dari, kiri + 1, bil, kanan - kiri + 1).getValues();
+    ada.forEach(k => { const c = t.peta[k] - kiri; for (let i = 0; i < bil; i++) out[k][i] = v[i][c]; });
+  } else {
+    ada.forEach(k => { const v = t.sh.getRange(dari, t.peta[k] + 1, bil, 1).getValues(); for (let i = 0; i < bil; i++) out[k][i] = v[i][0]; });
+  }
   return out;
 }
 
 /**
- * Lajur "Nama" dalam AppSheet ialah Ref ke jadual guru: nilai yang disimpan ialah KUNCI jadual itu (mungkin nama,
- * emel atau ID). Teka lajur kunci dengan memadankan nilai Nama sedia ada dengan setiap lajur UsersGuru.
- * Pulangkan indeks lajur kunci (lalai: lajur Nama).
+ * Langkah 1 — cari nombor baris yang tempoh cutinya bertindih dengan [dari, hingga] dengan membaca lajur Nama dan
+ * dua lajur tarikh SAHAJA. `tapisNama(nama)` (pilihan) menapis lagi mengikut nilai lajur Nama.
+ * Pulangkan {baris: [nombor baris menaik], tMin, tMaks} (tMin/tMaks = tahun terawal/terakhir semua rekod).
  */
-function lajurKunci_(g, rekod) {
-  const sampel = rekod.slice(-300).map(r => kecil_(r.namaAsal)).filter(String);
-  if (!sampel.length || !g.baris.length) return g.lajurNama;
-  let terbaik = g.lajurNama, markah = -1;
+function cariBaris_(t, dari, hingga, tapisNama) {
+  const out = { baris: [], tMin: null, tMaks: null };
+  const n = bilBaris_(t);
+  if (n < 1 || t.peta.mula === undefined) return out;
+  const L = bacaLajur_(t, ['nama', 'mula', 'hingga'], 2, n);
+  for (let i = 0; i < n; i++) {
+    const mula = teksTarikh_(L.mula[i]);
+    if (!mula) continue;
+    const nama = ruang_(L.nama[i]);
+    if (!nama) continue;
+    let akhir = teksTarikh_(L.hingga[i]);
+    if (!akhir || akhir < mula) akhir = mula;
+    const y1 = +mula.slice(0, 4), y2 = +akhir.slice(0, 4);
+    if (out.tMin === null || y1 < out.tMin) out.tMin = y1;
+    if (out.tMaks === null || y2 > out.tMaks) out.tMaks = y2;
+    if (mula > hingga || akhir < dari) continue;
+    if (tapisNama && !tapisNama(nama)) continue;
+    out.baris.push(i + 2);
+  }
+  return out;
+}
+
+/**
+ * Langkah 2 — baca baris penuh bagi nombor baris yang diberi sahaja (menaik) → {nomborBaris: [sel…]}.
+ * Baris yang berdekatan dibaca dalam satu panggilan; jika terlalu berselerak, satu blok dari baris pertama ke terakhir.
+ */
+function bacaBaris_(t, baris) {
+  const out = {};
+  if (!baris.length) return out;
+  let larian = [];
+  baris.forEach(b => {
+    const akhir = larian[larian.length - 1];
+    if (akhir && b - akhir[1] <= 25) akhir[1] = b; else larian.push([b, b]);
+  });
+  if (larian.length > 6) larian = [[baris[0], baris[baris.length - 1]]];
+  larian.forEach(x => {
+    const v = t.sh.getRange(x[0], 1, x[1] - x[0] + 1, t.lebar).getValues();
+    for (let i = 0; i < v.length; i++) out[x[0] + i] = v[i];
+  });
+  return out;
+}
+
+/** Satu baris Sheet → objek rekod mentah, atau null jika baris itu bukan rekod (tiada nama / tarikh mula). */
+function rekodBaris_(t, r, baris) {
+  if (!r) return null;
+  const ambil = k => (t.peta[k] === undefined ? '' : r[t.peta[k]]);
+  const mula = teksTarikh_(ambil('mula')), namaAsal = ruang_(ambil('nama'));
+  if (!mula || !namaAsal) return null;
+  let hingga = teksTarikh_(ambil('hingga'));
+  if (!hingga || hingga < mula) hingga = mula;
+  return {
+    baris, masa: teksMasa_(ambil('masa')), namaAsal, mula, hingga,
+    sebab: String(ambil('sebab') || '').trim(), penganjur: ruang_(ambil('penganjur')), tempat: ruang_(ambil('tempat')),
+    nota: String(ambil('nota') || '').trim(), relief: ruang_(ambil('relief')), emel: kecil_(ambil('emel')),
+    jenisDokumen: ruang_(ambil('jenisDokumen')), dokumen: String(ambil('dokumen') || '').trim(), imej: String(ambil('imej') || '').trim()
+  };
+}
+
+/**
+ * Rekod yang tempoh cutinya bertindih dengan [dari, hingga] SAHAJA (baris lain tidak dibaca penuh).
+ * Pulangkan {rekod: [...], tMin, tMaks}.
+ */
+function bacaRekod_(dari, hingga, tapisNama) {
+  const t = tabRekod_(false);
+  const c = cariBaris_(t, dari, hingga, tapisNama);
+  const mentah = bacaBaris_(t, c.baris), rekod = [];
+  c.baris.forEach(b => {
+    const r = rekodBaris_(t, mentah[b], b);
+    if (r && r.mula <= hingga && r.hingga >= dari) rekod.push(r);
+  });
+  return { rekod, tMin: c.tMin, tMaks: c.tMaks };
+}
+
+/** Satu rekod mengikut id "masa|baris": baris itu dibaca terus; jika baris sudah beralih, dicari melalui Timestamp. */
+function rekodIkutId_(id) {
+  const bahagian = String(id || '').split('|'), masa = bahagian[0], baris = Number(bahagian[1]);
+  const t = tabRekod_(false), n = bilBaris_(t);
+  if (!n || !masa) return null;
+  if (baris >= 2 && baris <= n + 1 && Math.floor(baris) === baris) {
+    const r = rekodBaris_(t, t.sh.getRange(baris, 1, 1, t.lebar).getValues()[0], baris);
+    if (r && r.masa === masa) return r;
+  }
+  const lajurMasa = bacaLajur_(t, ['masa'], 2, n).masa;
+  for (let i = 0; i < n; i++) {
+    if (teksMasa_(lajurMasa[i]) === masa) return rekodBaris_(t, t.sh.getRange(i + 2, 1, 1, t.lebar).getValues()[0], i + 2);
+  }
+  return null;
+}
+
+/**
+ * Lajur "Nama" dalam AppSheet ialah Ref ke jadual guru: nilai yang disimpan ialah KUNCI jadual itu (mungkin nama,
+ * emel atau ID). Teka lajur kunci dengan memadankan nilai Nama 300 baris terakhir dengan setiap lajur UsersGuru.
+ * Pulangkan indeks lajur kunci (lalai: lajur Nama). Jawapan dicache sejam.
+ */
+function lajurKunci_(g) {
+  if (!g.baris.length) return g.lajurNama;
   const bilLajur = Math.max.apply(null, g.baris.map(b => b.length));
+  const cache = CacheService.getScriptCache(), kunciCache = 'er_kunci_v2_' + g.lajurNama + '_' + bilLajur + '_' + g.baris.length;
+  const simpan = cache.get(kunciCache);
+  if (simpan !== null && /^\d+$/.test(simpan) && +simpan < bilLajur) return +simpan;
+  const t = tabRekod_(false), n = bilBaris_(t), ambil = Math.min(300, n);
+  if (!ambil || t.peta.nama === undefined) return g.lajurNama;
+  const sampel = bacaLajur_(t, ['nama'], n - ambil + 2, ambil).nama.map(x => kecil_(ruang_(x))).filter(String);
+  if (!sampel.length) return g.lajurNama;
+  let terbaik = g.lajurNama, markah = -1;
   for (let c = 0; c < bilLajur; c++) {
     const set = {};
     g.baris.forEach(b => { const v = kecil_(ruang_(b[c])); if (v) set[v] = 1; });
-    const n = sampel.filter(s => set[s]).length + (c === g.lajurNama ? 0.5 : 0);   // seri → utamakan lajur Nama
-    if (n > markah) { markah = n; terbaik = c; }
+    const m = sampel.filter(s => set[s]).length + (c === g.lajurNama ? 0.5 : 0);   // seri → utamakan lajur Nama
+    if (m > markah) { markah = m; terbaik = c; }
   }
-  return markah >= Math.max(1, sampel.length * 0.5) ? terbaik : g.lajurNama;
+  const hasil = markah >= Math.max(1, sampel.length * 0.5) ? terbaik : g.lajurNama;
+  try { cache.put(kunciCache, String(hasil), 3600); } catch (e) {}
+  return hasil;
 }
 
 /** Peta nilai lajur Nama (kunci / nama / emel) → indeks guru, untuk memaparkan nama sebenar. */
@@ -482,11 +610,26 @@ function muatAwal() {
   const asas = { emel, versi: VERSI, sekolah: NAMA_SEKOLAH, url: ER_URL };
   if (!saya && !admin) return Object.assign(asas, { peranan: 'TIADA', sebab: g.ralat ? 'SEMAK_GAGAL' : 'BUKAN_GURU' });
   const nama = g.nama.filter((x, i, a) => a.indexOf(x) === i).sort((a, b) => a.localeCompare(b));
+  const t = tetapan_(), kini = masaKini_();
+  // senarai bagi tempoh lalai dihantar sekali, supaya app tidak perlu memanggil pelayan kali kedua semasa dibuka
+  let senaraiAwal = null;
+  try { const j = julatLalai_(t.tempoh, kini.slice(0, 10)); senaraiAwal = senarai(j.dari, j.hingga); } catch (e) {}
   return Object.assign(asas, {
     peranan: 'GURU', admin, nama: saya ? saya.nama : (SESI_.nama || emel), dalamSenarai: !!saya,
-    guru: nama, tetapan: tetapan_(), kini: masaKini_(),
+    guru: nama, tetapan: t, kini, senaraiAwal,
     amaranGuru: g.ralat ? 'Senarai guru tidak dapat dibaca: ' + g.ralat : ''
   });
+}
+
+/** Tempoh lalai tab Senarai: hari ini, minggu ini (Isnin–Ahad) atau bulan ini. */
+function julatLalai_(tempoh, hariIni) {
+  if (tempoh === 'hari') return { dari: hariIni, hingga: hariIni };
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(hariIni), y = +m[1], b = +m[2] - 1;
+  if (tempoh === 'minggu') {
+    const isnin = tambahHari_(hariIni, -((new Date(Date.UTC(y, b, +m[3])).getUTCDay() + 6) % 7));
+    return { dari: isnin, hingga: tambahHari_(isnin, 6) };
+  }
+  return { dari: m[1] + '-' + m[2] + '-01', hingga: m[1] + '-' + m[2] + '-' + dua_(new Date(Date.UTC(y, b + 1, 0)).getUTCDate()) };
 }
 
 /** Dua baris UsersGuru merujuk guru yang sama? (seorang guru boleh ada lebih daripada satu baris/emel) */
@@ -522,10 +665,8 @@ function senarai(dari, hingga) {
   const saya = wajibGuru_();
   if (!tarikhSah_(dari) || !tarikhSah_(hingga) || hingga < dari) throw new Error('Tempoh senarai tidak sah.');
   if (bezaHari_(dari, hingga) > 400) throw new Error('Tempoh senarai terlalu panjang.');
-  const g = guru_(), semua = bacaRekod_(), t = tetapan_();
-  const peta = petaGuru_(g, lajurKunci_(g, semua));
-  const rekod = semua.filter(r => r.mula <= hingga && r.hingga >= dari)
-    .map(r => rekodPapar_(r, peta[kecil_(r.namaAsal)], g, saya, t)).sort(susunTerkini_);
+  const g = guru_(), t = tetapan_(), peta = petaGuru_(g, lajurKunci_(g));
+  const rekod = bacaRekod_(dari, hingga).rekod.map(r => rekodPapar_(r, peta[kecil_(r.namaAsal)], g, saya, t)).sort(susunTerkini_);
   return { dari, hingga, kini: masaKini_(), jamLewat: t.jamLewat, rekod };
 }
 
@@ -538,9 +679,8 @@ function rekodSaya(tahun) {
   const dari = y + '-01-01', hingga = y + '-12-31', t = tetapan_();
   const asas = { tahun: y, dari, hingga, kini: masaKini_(), jamLewat: t.jamLewat, dalamSenarai: !!saya.guru, nama: saya.nama };
   if (!saya.guru) return Object.assign(asas, { rekod: [] });
-  const g = guru_(), semua = bacaRekod_();
-  const peta = petaGuru_(g, lajurKunci_(g, semua));
-  const rekod = semua.filter(r => r.mula <= hingga && r.hingga >= dari && guruSama_(g, peta[kecil_(r.namaAsal)], saya))
+  const g = guru_(), peta = petaGuru_(g, lajurKunci_(g));
+  const rekod = bacaRekod_(dari, hingga, nama => guruSama_(g, peta[kecil_(nama)], saya)).rekod
     .map(r => rekodPapar_(r, peta[kecil_(r.namaAsal)], g, saya, t)).sort(susunTerkini_);
   return Object.assign(asas, { rekod });
 }
@@ -556,8 +696,8 @@ function analisis(tahun) {
   wajibGuru_();
   const y = tahunSah_(tahun);
   const dari = (y - 1) + '-01-01', hingga = y + '-12-31';
-  const g = guru_(), semua = bacaRekod_(), t = tetapan_();
-  const peta = petaGuru_(g, lajurKunci_(g, semua));
+  const g = guru_(), t = tetapan_(), peta = petaGuru_(g, lajurKunci_(g));
+  const dibaca = bacaRekod_(dari, hingga);
   const kamus = { guru: [], sebab: [], relief: [], penganjur: [] }, cari = { guru: {}, sebab: {}, relief: {}, penganjur: {} };
   const kod = (k, v) => {
     const n = kecil_(v);
@@ -565,10 +705,8 @@ function analisis(tahun) {
     return cari[k][n];
   };
   const baris = [];
-  let tMin = y, tMaks = y;
-  semua.forEach(r => {
-    tMin = Math.min(tMin, +r.mula.slice(0, 4)); tMaks = Math.max(tMaks, +r.hingga.slice(0, 4));
-    if (r.mula > hingga || r.hingga < dari) return;
+  const tMin = Math.min(y, dibaca.tMin === null ? y : dibaca.tMin), tMaks = Math.max(y, dibaca.tMaks === null ? y : dibaca.tMaks);
+  dibaca.rekod.forEach(r => {
     const i = peta[kecil_(r.namaAsal)];
     baris.push([
       kod('guru', i === undefined ? r.namaAsal : g.nama[i]), kod('sebab', ruang_(r.sebab)), r.mula, r.hingga,
@@ -683,16 +821,16 @@ function hantar(d, fail) {
   kunci.waitLock(30000);
   const dicipta = [];
   try {
-    const sedia = bacaRekod_();
-    const lajurKunci = lajurKunci_(g, sedia);
+    const lajurKunci = lajurKunci_(g);
     const peta = petaGuru_(g, lajurKunci);
+    const sedia = bacaRekod_(mula, hingga).rekod;          // rekod yang sama mesti bertindih dengan tempoh ini
     if (sedia.some(r => peta[kecil_(r.namaAsal)] === iGuru && r.mula === mula && r.hingga === hingga && kecil_(ruang_(r.sebab)) === kecil_(ruang_(sebab)))) {
       throw new Error('Rekod yang sama sudah wujud untuk ' + namaGuru + ' (' + mula + (hingga !== mula ? ' hingga ' + hingga : '') + ', ' + ruang_(sebab) + ').');
     }
     // Timestamp ialah kunci jadual dalam AppSheet: mesti unik hingga ke saat
     let masa = masaKini_();
-    const digunakan = {};
-    sedia.forEach(r => { digunakan[r.masa] = 1; });
+    const digunakan = {}, tabLama = tabRekod_(false), bilLama = bilBaris_(tabLama), bilSemak = Math.min(60, bilLama);
+    if (bilSemak) bacaLajur_(tabLama, ['masa'], bilLama - bilSemak + 2, bilSemak).masa.forEach(v => { digunakan[teksMasa_(v)] = 1; });   // baris terbaharu sahaja
     while (digunakan[masa]) {
       const dt = new Date(Utilities.parseDate(masa, ER_TZ, 'yyyy-MM-dd HH:mm:ss').getTime() + 1000);
       masa = Utilities.formatDate(dt, ER_TZ, 'yyyy-MM-dd HH:mm:ss');
@@ -763,12 +901,10 @@ function failLampiran_(nilai, idFolder) {
 function lampiran(id, medan) {
   const saya = wajibGuru_();
   if (medan !== 'dokumen' && medan !== 'imej') throw new Error('Jenis lampiran tidak sah.');
-  const bahagian = String(id || '').split('|'), masa = bahagian[0], baris = Number(bahagian[1]);
-  const semua = bacaRekod_();
-  const r = semua.find(x => x.baris === baris && x.masa === masa) || semua.find(x => masa && x.masa === masa);
+  const r = rekodIkutId_(id);
   if (!r) throw new Error('Rekod tidak dijumpai. Muat semula senarai.');
   const g = guru_();
-  const i = petaGuru_(g, lajurKunci_(g, semua))[kecil_(r.namaAsal)];
+  const i = petaGuru_(g, lajurKunci_(g))[kecil_(r.namaAsal)];
   const milik = saya.admin || r.emel === saya.emel || guruSama_(g, i, saya);
   if (!milik) throw new Error('TIADA_AKSES: Lampiran hanya boleh dibuka oleh guru berkenaan atau admin.');
   let f;
@@ -792,10 +928,13 @@ function ereliefUji() {
       tiada.length ? ' | TIADA (akan ditambah di hujung): ' + tiada.join(', ') : '');
   }
   CacheService.getScriptCache().remove('er_guru_v1');
-  const g = guru_(), rekod = bacaRekod_();
+  const g = guru_(), t1 = Date.now(), rekod = bacaRekod_('0000-01-01', '9999-12-31').rekod, t2 = Date.now();
+  const mingguIni = julatLalai_('minggu', masaKini_().slice(0, 10));
+  const bilMinggu = bacaRekod_(mingguIni.dari, mingguIni.hingga).rekod.length;
+  Logger.log('Masa bacaan: semua rekod %s ms | minggu ini (%s rekod) %s ms', t2 - t1, bilMinggu, Date.now() - t2);
   Logger.log('Guru (tab %s): %s orang%s', ER_GURU_TAB, g.baris.length, g.ralat ? ' | RALAT: ' + g.ralat : '');
   if (g.baris.length) {
-    const lk = lajurKunci_(g, rekod), peta = petaGuru_(g, lk);
+    const lk = lajurKunci_(g), peta = petaGuru_(g, lk);
     const kenal = rekod.filter(r => peta[kecil_(r.namaAsal)] !== undefined).length;
     Logger.log('Rekod dibaca: %s | lajur Nama menyimpan nilai lajur ke-%s UsersGuru (%s) | nama dikenali: %s/%s',
       rekod.length, lk + 1, lk === g.lajurNama ? 'nama guru' : 'kunci lain', kenal, rekod.length);

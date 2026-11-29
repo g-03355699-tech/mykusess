@@ -12,7 +12,7 @@ const ID_IMEJ = '1h4j1MOtU8x2MOG8UoqT07FSOQCV_Cna0';
 const KEPALA = ['Timestamp', 'Nama', 'Mengapa tidak hadir', 'Tarikh cuti bermula', 'Tarikh cuti berakhir', 'Penganjur', 'Tempat', 'Nota:',
   'Adakah perlu direlief?', 'Alamat e-mail', 'Jenis Dokumen', 'Muat Naik Dokumen', 'Muat Naik Imej'];
 
-function MockSheet(name, gid) { this.name = name; this.d = []; this.id = gid || Math.floor(Math.random() * 1e6); }
+function MockSheet(name, gid) { this.name = name; this.d = []; this.id = gid || Math.floor(Math.random() * 1e6); this.selDibaca = 0; this.bilBacaan = 0; }
 MockSheet.prototype = {
   getLastRow() { return this.d.length; },
   getLastColumn() { return Math.max(0, ...this.d.map((r) => r.length)); },
@@ -24,6 +24,7 @@ MockSheet.prototype = {
     const pad = (n) => ('0' + n).slice(-2);
     const rg = {
       getValues() {
+        sh.selDibaca += nr * nc; sh.bilBacaan++;          // ujian kelajuan: berapa sel & berapa panggilan
         const o = [];
         for (let i = 0; i < nr; i++) {
           const row = [];

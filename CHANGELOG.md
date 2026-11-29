@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.12.0 — 29 Nov 2026
+- e-Relief v1.2.0: paparan lalai tab Senarai kini **minggu semasa** (admin masih boleh menukarnya dalam Tetapan)
+- **Lebih pantas**: senarai minggu tiba bersama panggilan pertama (satu pusingan ke pelayan, bukan dua); zon masa Sheet ditanya sekali bagi setiap panggilan, bukan sekali bagi setiap sel tarikh
+- Rekod **hanya dibaca mengikut tempoh yang dipilih**: lajur Nama & tarikh dibaca untuk mencari baris, kemudian baris itu sahaja dibaca penuh (juga untuk hantar borang, lampiran, Rekod Saya dan Analisis)
+- Borang **lebih padat dan mesra telefon**: Penganjur menjadi dropdown, tarikh / lampiran sebaris, Bil hari dalam label, medan e-mel digabung dengan nama
+- **Nama guru diisi automatik** daripada UsersGuru; pautan Tukar untuk mengisi bagi pihak guru lain
+
 ## 1.11.0 — 29 Nov 2026
 - e-Relief v1.1.0: tab **Analisis** — infografik mengikut bulan atau setahun daripada rekod Google Sheet: bilangan rekod, hari guru tiada, guru terlibat, kemuncak sehari, sorotan, carta harian/bulanan, sebab, bila borang diisi (lewat), keperluan relief, purata mengikut hari, tempoh, penganjur, kalendar haba (setahun) dan senarai guru; perbandingan dengan bulan/tahun sebelumnya; butang cetak / simpan PDF
 - Tab **Rekod Saya**: rekod guru yang log masuk bagi tahun semasa (jumlah hari, bilangan lewat, pecahan bulan & sebab); tekan rekod untuk maklumat dan lampiran

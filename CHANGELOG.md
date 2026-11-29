@@ -1,5 +1,17 @@
 # Log Perubahan MyKUSESS
 
+## 1.18.0 — 29 Nov 2026
+- **Jubin baharu: Warga** (v1.0.0) — direktori guru dan murid untuk **guru sahaja** (`/warga/`). Tanpa log masuk hanya amaran dipaparkan; akaun yang tiada dalam tab UsersGuru (murid, ibu bapa, guru sekolah lain) ditolak tanpa sebarang data
+- Tab **Guru**: senarai guru daripada tab UsersGuru, carian, tekan nama untuk maklumat penuh dan gambar
+- Tab **Murid**: senarai tingkatan → tekan untuk kelas → tekan kelas untuk senarai murid dengan gambar kecil di kiri nama. Tekan murid untuk maklumat daripada tab Users dan gambar yang lebih besar; butang **APDM** mengembangkan butiran daripada tab APDM. Carian merentas tingkatan dan paparan **Semua**
+- Tab **Panduan** untuk guru; tab **Admin** untuk admin MyKUSESS: lajur yang dipaparkan kepada guru, peranan lajur dan folder gambar
+- Hanya admin boleh **menambah, mengubah dan memadam** rekod guru dan murid. Rekod yang dipadam disalin ke tab `Warga Dipadam`; tab APDM dibaca sahaja
+- Lajur sulit (kata laluan, PIN, token, ID kad) disorok secara lalai dan tidak dihantar kepada guru; tiada data disimpan dalam peranti
+- Gambar dibaca daripada folder Drive sekolah (termasuk subfolder), dipadankan melalui lajur gambar, ID DELIMa, No. KP atau nama, dan dimuat apabila baris kelihatan
+- Panduan MyKUSESS dan Dasar Privasi dikemas kini dengan modul Warga
+- `tools/jana-ikon-app.js`: tidak lagi tergantung pada Edge baharu (viewport tetap, GPU dimatikan)
+- Ujian pelayar: `tests/pelindung.js` mengabaikan ralat dalaman Playwright yang menamatkan ujian muat turun pada Edge 158
+
 ## 1.17.7 — 29 Nov 2026
 - e-Relief: dalam tab Senarai, rekod pengguna sendiri dipaparkan dalam kotak berlatar kuning dengan tanda **Saya** (seperti e-Booking); rekod yang lewat kekal bernama merah. Petunjuk kedua di bawah senarai menerangkannya
 

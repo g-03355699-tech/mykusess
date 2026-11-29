@@ -1,6 +1,7 @@
 /* Ujian hujung-ke-hujung SiDIA edisi Firebase: pelayar sebenar (Edge/Chrome) + antara muka sebenar
  * (public/sidia/index.html) + API sebenar (Sidia.gs) di atas Google Sheet & Firebase Auth tiruan.
  * Guna: cd tests && npm install && node sidia/uji-ui.js */
+require('../pelindung');
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');

@@ -1,6 +1,7 @@
 /* Ujian hujung-ke-hujung PBDku edisi Firebase: pelayar sebenar (Edge/Chrome) + antara muka sebenar
  * (public/pbdku/index.html, pdf.js & pdf-lib sebenar) + API sebenar (Pbdku.gs) di atas Google Sheet,
  * Drive & Firebase Auth tiruan. Guna: cd tests && npm install && node pbdku/uji-ui.js */
+require('../pelindung');
 const assert = require('assert');
 const fs = require('fs');
 const http = require('http');

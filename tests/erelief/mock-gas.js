@@ -49,6 +49,8 @@ MockSheet.prototype = {
         }
         return rg;
       },
+      getDisplayValue() { return rg.getDisplayValues()[0][0]; },
+      getValue() { return rg.getValues()[0][0]; },
       setFontWeight() { return rg; },
     };
     return rg;
@@ -124,12 +126,15 @@ function muatPelayan(opts) {
     const f = {
       id, nama, tiadaAkses: false,
       getId: () => id, getName: () => nama,
+      getFiles() { const j = [...drive.fail.values()].filter((x) => x.folder === id && !x.dibuang); let i = 0; return { hasNext: () => i < j.length, next: () => j[i++] }; },
+      getFolders() { const j = (f.sub || []).map((s) => drive.folder.get(s)); let i = 0; return { hasNext: () => i < j.length, next: () => j[i++] }; },
       getFilesByName(n) { const j = [...drive.fail.values()].filter((x) => x.folder === id && x.nama === n && !x.dibuang); let i = 0; return { hasNext: () => i < j.length, next: () => j[i++] }; },
       createFile(blob) {
         const fid = 'fail' + (++drive.bil) + crypto.randomBytes(12).toString('hex');
         const fail = {
           id: fid, nama: blob.getName(), bait: blob.getBytes(), jenis: blob.getContentType(), folder: id, dibuang: false,
-          getId: () => fid, getName: () => fail.nama,
+          getId: () => fid, getName: () => fail.nama, getSize: () => fail.bait.length, getMimeType: () => fail.jenis,
+          getThumbnail: () => (fail.tanpaLakaran ? null : { getBytes: () => fail.bait.slice(0, 40), getName: () => fail.nama, getContentType: () => 'image/png' }),
           getBlob: () => ({ getBytes: () => fail.bait, getName: () => fail.nama, getContentType: () => fail.jenis }),
           getParents() { let i = 0; return { hasNext: () => i < 1, next: () => { i++; return drive.folder.get(fail.folder); } }; },
           setTrashed(v) { if (fail.terkunci) throw new Error('Access denied: DriveApp.'); fail.dibuang = !!v; return fail; },     // terkunci = fail milik akaun lain
@@ -177,6 +182,8 @@ function muatPelayan(opts) {
         return {
           get(k) { const e = cacheData.get(k); if (!e) return null; if (e.t < DateAsli.now()) { cacheData.delete(k); return null; } return e.v; },
           put(k, v, s) { cacheData.set(k, { v: String(v), t: DateAsli.now() + (s || 600) * 1000 }); },
+          getAll(ks) { const o = {}; ks.forEach((k) => { const v = this.get(k); if (v !== null) o[k] = v; }); return o; },
+          putAll(d, s) { Object.keys(d).forEach((k) => this.put(k, d[k], s)); },
           remove(k) { cacheData.delete(k); },
         };
       },
@@ -198,8 +205,11 @@ function muatPelayan(opts) {
       formatDate: (d, tz, f) => format(d, tz, f),
       parseDate: (teks, tz) => hurai(teks, tz),
     },
+    ScriptApp: { getOAuthToken: () => 'token-oauth-uji' },
     UrlFetchApp: {
+      fetchAll(senarai) { stat.fetchAll = (stat.fetchAll || 0) + 1; return senarai.map((r) => sandbox.UrlFetchApp.fetch(r.url, r)); },
       fetch(url, o) {
+        if (p.ambilUrl) { const r = p.ambilUrl(url, o || {}); if (r) return r; }          // cangkuk ujian (cth Drive REST, lakaran)
         if (/identitytoolkit/.test(url)) {
           const t = JSON.parse(o.payload).idToken, b = String(t).split('.');
           if (b[2] !== 'sah') return resp(400, { error: { message: 'INVALID_ID_TOKEN' } });
@@ -220,7 +230,7 @@ function muatPelayan(opts) {
     if (!j.ok) { const e = new Error(j.error); e.api = true; throw e; }
     return j.data;
   }
-  return Object.assign(p, { sandbox, ss, ssGuru, drive, props, cache: cacheData, stat, panggil,
+  return Object.assign(p, { sandbox, ss, ssGuru, drive, buatFolder, props, cache: cacheData, stat, panggil,
     doPostMentah: (badan) => sandbox.doPost({ postData: { contents: badan } }).teks,
     nilai: (ungkapan) => vm.runInContext(ungkapan, sandbox), sel: (teks) => hurai(teks, ss.tz) });
 }

@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.17.7",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.18.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "29 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -80,22 +80,30 @@ const APPS_LALAI = [
     pengguna: "Guru", url: "ebooking/", nota: "", susunan: 7, aktif: true, baru: true,
   },
   {
+    // Warga: dihoskan dalam portal ini (public/warga/), hanya guru dalam tab UsersGuru (maklumat sulit)
+    id: "warga", nama: "Warga", ikon: "users-group", warna: "#9A3412",
+    ringkas: "Direktori guru & murid (guru sahaja)",
+    penerangan: "Untuk guru SM Sains Kuala Selangor sahaja. Modul ini mengandungi maklumat sulit dan peribadi.\n\n1. Guru: senarai guru dan maklumat perhubungan.\n2. Murid: pilih tingkatan, kemudian kelas, untuk senarai murid bergambar. Tekan nama untuk maklumat murid.\n3. APDM: butang dalam paparan murid yang mengembangkan maklumat terperinci daripada rekod APDM.\n\nGunakan maklumat ini untuk urusan rasmi sekolah sahaja.\n\nLog masuk dengan ID DELIMa atau emel @kusess.edu.my yang didaftarkan dalam senarai guru. Akaun lain tidak dapat melihat sebarang maklumat.",
+    versiPenerangan: 1,
+    pengguna: "Guru", url: "warga/", nota: "", susunan: 8, aktif: true, baru: true,
+  },
+  {
     id: "gantikad", nama: "Ganti Kad", ikon: "id-badge-2", warna: "#E07B00",
     ringkas: "Permohonan penggantian kad MyKUSESS",
     penerangan: "Mohon kad MyKUSESS baharu jika kad hilang atau rosak.\n\n1. Masukkan ID DELIMa murid — maklumat murid diisi automatik.\n2. Isi maklumat pemohon dan sebab.\n3. Bayar RM10 dan muat naik resit.\n\nKad baharu akan dimaklumkan apabila siap.",
-    pengguna: "Murid, Ibu Bapa", url: "#kad", nota: "", susunan: 8, aktif: true, baru: true,
+    pengguna: "Murid, Ibu Bapa", url: "#kad", nota: "", susunan: 9, aktif: true, baru: true,
   },
   {
     id: "enrolmen", nama: "Enrolmen", ikon: "chart-pie", warna: "#1B3A9E",
     ringkas: "Infografik enrolmen murid",
     penerangan: "Statistik terkini murid SM Sains Kuala Selangor: jumlah murid, jantina, asrama, DLP, dan taburan mengikut tingkatan serta kelas.\n\nSumber data: APDM.",
-    pengguna: "Semua", url: "#enrolmen", nota: "", susunan: 9, aktif: true, baru: true,
+    pengguna: "Semua", url: "#enrolmen", nota: "", susunan: 10, aktif: true, baru: true,
   },
   {
     id: "hubungi", nama: "Hubungi Kami", ikon: "address-book", warna: "#0D9488",
     ringkas: "Alamat, peta, telefon & media sosial sekolah",
     penerangan: "Maklumat perhubungan SM Sains Kuala Selangor: alamat, peta lokasi, e-mel, laman web, telefon, faks dan media sosial rasmi sekolah.",
-    pengguna: "Semua", url: "#hubungi", nota: "", susunan: 10, aktif: true, baru: true,
+    pengguna: "Semua", url: "#hubungi", nota: "", susunan: 11, aktif: true, baru: true,
   },
 ];
 

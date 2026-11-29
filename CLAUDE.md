@@ -5,7 +5,7 @@ Panduan untuk pembantu AI yang bekerja dalam repo ini. Baca fail ini dahulu, kem
 
 ## Projek
 **MyKUSESS** ialah portal aplikasi SM Sains Kuala Selangor (https://mykusess.web.app, projek Firebase `mykusess`,
-repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; empat app dihoskan di dalamnya:
+repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; lima app dihoskan di dalamnya:
 
 | App | Antara muka | API (Apps Script) | Data |
 |---|---|---|---|
@@ -13,6 +13,7 @@ repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; empat 
 | PBDku (laporan PBD) | `public/pbdku/` | `apps-script/pbdku/Pbdku.gs` | Sheet PBDku + folder Drive PDF |
 | e-Relief (ketidakhadiran guru) | `public/erelief/` | `apps-script/erelief/Erelief.gs` | tab `e-Relief` + 2 folder Drive lampiran |
 | e-Booking (tempahan bilik khas) | `public/ebooking/` | `apps-script/ebooking/Ebooking.gs` | tab `DataBooking` (sheet guru; dikongsi dengan AppSheet) |
+| Warga (direktori guru & murid, guru sahaja) | `public/warga/` | `apps-script/warga/Warga.gs` | tab `UsersGuru`, `Users`, `APDM` (sheet guru) + folder gambar Drive |
 
 ## Bahasa
 Pengguna (admin sekolah) berbahasa Melayu. Semua teks antara muka, dokumen, komen kod, nama fungsi / pemboleh ubah
@@ -31,7 +32,8 @@ baharu, mesej commit dan jawapan kepada pengguna ditulis dalam **Bahasa Melayu**
   dikongsi oleh e-Relief dan e-Booking).
 - e-Booking dibina daripada e-Relief: CSS, ikon, utiliti, log masuk, carta dan alat PDF adalah salinan yang sama dengan
   warna tema ditukar. Pembetulan pada bahagian kongsi itu patut dibuat dalam kedua-dua fail.
-- Ujian e-Booking menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip` dan `satuSheet`).
+- Ujian e-Booking dan Warga menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip` dan
+  `satuSheet`); `tests/warga/mock-gas.js` menambah Drive REST dan titik akhir lakaran tiruan.
 
 ## Perintah
 ```
@@ -44,7 +46,8 @@ firebase deploy --only hosting --project mykusess
 cd apps-script/<app> && clasp push -f && clasp deploy -i <ID deployment> -d "<app> API vX.Y.Z"
 ```
 ID deployment ada dalam `apps-script/<app>/README.md`; sentiasa guna `-i` supaya URL `/exec` kekal.
-Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup.
+Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-ui.js` memuat `tests/pelindung.js`
+(Edge 158+ dengan playwright-core 1.49: `TargetClosedError` dalaman semasa muat turun diabaikan).
 
 ## Aliran kerja selepas setiap perubahan
 1. Kemas kini / tambah ujian (`tests/<app>/uji-api.js`, `uji-ui.js`) dan pastikan semuanya lulus.
@@ -102,8 +105,28 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup.
   Rekod Saya (semasa / minggu / bulan / tahun; lalai minggu), Analisis, Panduan, Admin. `halangan()` dalam borang
   mencerminkan peraturan pelayan supaya amaran muncul sebelum hantar.
 
+## Warga: peraturan semasa (v1.0)
+- **Data sulit**: hanya guru `UsersGuru` (dan `WG_ADMIN_EMEL`) menerima data. Bukan guru: `muatAwal` → `peranan: TIADA`
+  tanpa data, fungsi lain `TIADA_AKSES:`. Tanpa log masuk antara muka hanya memaparkan amaran dan tidak memanggil API.
+- **Lajur disorok tidak dihantar kepada guru** (`lajurPapar_`; lalai `WG_SOROK`). Jangan tapis di antara muka sahaja.
+  Setiap fungsi baharu yang memulangkan data mesti melalui `wajibGuru_` dan `lajurPapar_`, dengan ujian API.
+- **Tiada data dalam peranti**: tiada localStorage / cache klien; `kosongkanData()` dipanggil apabila akaun bertukar.
+- **Struktur tidak ditetapkan**: lajur dibaca daripada baris tajuk (`jadual_`), peranan dikesan (`WG_POLA`) dan boleh
+  ditukar admin (`WG_TETAPAN`). Struktur sebenar UsersGuru / Users / APDM belum disahkan: `wargaUji` melog lajur,
+  peranan, padanan gambar dan padanan APDM — minta log itu daripada pengguna sebelum mengubah pola.
+- **ID rekod** `baris|nama` (`barisIkutId_`): baris disemak dengan nama; jika beralih, nama mesti unik.
+- **Guru melihat sahaja. Admin**: `simpan` / `tambah` / `padam` (guru dan murid sahaja; APDM dibaca sahaja). Hanya sel
+  yang dihantar ditulis (`tulisSel_`, `nilaiSel_` memaksa teks untuk No. KP / telefon / formula). Padam → tab
+  `Warga Dipadam` (satu sel JSON). Jangan tambah lajur atau cipta tab data.
+- **UsersGuru dikongsi** dengan log masuk e-Relief, e-Booking dan SiDIA: perubahan di sini mengubah akses modul itu.
+- **Gambar**: `petaFail_` (Drive REST → `DriveApp`, subfolder 2 aras, cache 6 jam) → `failRekod_` (lajur gambar, emel,
+  No. KP, nama) → `lakaran_` (160 / 480 px, data URL, cache 6 jam). Antara muka meminta gambar apabila baris kelihatan
+  (`IntersectionObserver`), 12 sekali, 3 permintaan serentak.
+- **Antara muka**: tab Guru, Murid (pohon tingkatan → kelas → senarai; carian ≥ 2 huruf merentas tingkatan; butang APDM
+  dalam butiran), Panduan, Admin. Dibina daripada e-Booking (CSS, ikon, utiliti, log masuk).
+
 ## Gaya kod
 - Ikut gaya fail sedia ada: nama BM ringkas, fungsi pembantu `.gs` berakhir dengan `_`, tiada pustaka baharu tanpa sebab.
 - Tema: portal merah / biru logo SMSKS, SiDIA `#B7791F`, PBDku indigo `#4338CA`, e-Relief slate `#334155` + aksen ambar,
-  e-Booking ungu plum `#86198F` + aksen sian `#0891B2`.
+  e-Booking ungu plum `#86198F` + aksen sian `#0891B2`, Warga coklat bata `#9A3412` + aksen sian `#0E7490`.
 - Mesra telefon dahulu: sasaran sentuh ≥ 44 px, tiada tatal mendatar pada 360 px (ujian UI menyemaknya).

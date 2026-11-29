@@ -1,6 +1,7 @@
 /* Ujian hujung-ke-hujung e-Relief: pelayar sebenar (Edge/Chrome) + antara muka sebenar (public/erelief/index.html)
  * + API sebenar (Erelief.gs) di atas Google Sheet, Drive & Firebase Auth tiruan. Jam pelayan ditetapkan supaya
  * peraturan LEWAT boleh diuji. Guna: cd tests && npm install && node erelief/uji-ui.js */
+require('../pelindung');
 const assert = require('assert');
 const fs = require('fs');
 const http = require('http');

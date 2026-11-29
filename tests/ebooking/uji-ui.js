@@ -1,6 +1,7 @@
 /* Ujian hujung-ke-hujung e-Booking: pelayar sebenar (Edge/Chrome) + antara muka sebenar (public/ebooking/index.html)
  * + API sebenar (Ebooking.gs) di atas Google Sheet & Firebase Auth tiruan. Jam pelayan ditetapkan (Isnin 16 Nov 2026,
  * 10:00 pagi) supaya had tarikh boleh diuji. Guna: cd tests && npm install && node ebooking/uji-ui.js */
+require('../pelindung');
 const assert = require('assert');
 const fs = require('fs');
 const http = require('http');

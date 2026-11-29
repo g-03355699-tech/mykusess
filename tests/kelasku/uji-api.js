@@ -429,10 +429,17 @@ console.log('\n== Peringkat 2: ambilan, peringatan, OCR, PDF ==');
   });
   uji('resit: lampiran PDF dan lampiran dalam ResitData; guru lain tidak boleh menjana', () => {
     p.panggil(tA, 'simpanBayaran', { id: idBayar, kp: KP2, tarikh: '2026-03-01', kaedah: 'Tunai', item: [{ kod: 'PIBG_SUMB', amaun: 100 }], resit: { b64: PDF_UJI } });
-    assert.ok(/Resit asal dalam format PDF/.test(p.panggil(tA, 'resitCetak', idBayar).html));
+    const cp = p.panggil(tA, 'resitCetak', idBayar);
+    assert.ok(/Lampiran asal dalam format PDF/.test(cp.html) && /data-lampiran="0"/.test(cp.html));
+    sama(cp.pdf, { 0: 'data:application/pdf;base64,' + PDF_UJI });     // pelayar menukar PDF ini kepada gambar halaman
+    // gambar halaman yang dihantar pelayar dibenamkan dalam PDF; data yang bukan JPEG base64 sah dibuang
+    const hal = 'data:image/jpeg;base64,' + JPG_UJI;
+    const hp = Buffer.from(p.panggil(tA, 'resitPdf', idBayar, { 0: [hal, hal, 'data:image/svg+xml;base64,AAAA', 'javascript:alert(1)', hal + '" onerror="x'] }).b64, 'base64').toString('utf8');
+    sama([hp.split('<img src="' + hal + '"').length - 1, /svg|javascript|onerror/.test(hp), /Lampiran asal dalam format PDF/.test(hp)], [2, false, false]);
+    sama(p.nilai('gambarSah_({a:["x"], 0:"bukan senarai", 12:["data:image/jpeg;base64,AAAA"]})'), {});
     const sh = buku(p, AMINAH).sheets.Bayaran, brs = sh.d.find((x) => x[0] === idBayar);
     brs[sh.d[0].indexOf('Resit ID')] = 'fail-guru-lain';     // ID yang bukan dalam folder ruang ini
-    assert.ok(/Resit pembayaran tidak dapat dimuatkan/.test(p.panggil(tA, 'resitCetak', idBayar).html));
+    assert.ok(/Lampiran tidak dapat dimuatkan/.test(p.panggil(tA, 'resitCetak', idBayar).html));
     tolak(() => p.panggil(tA, 'resitCetak', 'B999'), /tidak dijumpai/);
     p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
     tolak(() => p.panggil(tB, 'resitPdf', idBayar), /tidak dijumpai/);
@@ -592,7 +599,10 @@ console.log('\n== Cetak surat, padam kekal, log ==');
     const c = p.panggil(tA, 'suratCetak', id), r = p.panggil(tA, 'suratPdf', id);
     assert.ok(c.nama === 'Surat MC 2026-03-01 - BALQIS BINTI AZMAN' && r.nama === c.nama + '.pdf' && pdf(r).indexOf(c.html) > 0);
     assert.ok(/REKOD SURAT \/ MC KETIDAKHADIRAN/.test(c.html) && /1 Mac 2026 hingga 3 Mac 2026<\/b> \(3 hari\)/.test(c.html) && /Demam &lt;kuat&gt;/.test(c.html) && /No\. KP 100202-••-••22/.test(c.html), c.html.slice(0, 900));
-    assert.ok(c.html.indexOf('<img src="data:image/jpeg;base64,' + JPG_UJI + '"') > 0 && /Lampiran 2: Surat \/ MC/.test(c.html) && /Surat asal dalam format PDF/.test(c.html));
+    assert.ok(c.html.indexOf('<img src="data:image/jpeg;base64,' + JPG_UJI + '"') > 0 && /Lampiran 2: Surat \/ MC/.test(c.html) && /Lampiran asal dalam format PDF/.test(c.html));
+    sama(Object.keys(c.pdf), ['1']);
+    const sp = pdf(p.panggil(tA, 'suratPdf', id, { 1: ['data:image/jpeg;base64,' + JPG_UJI] }));
+    sama([sp.split('<img src="data:image/jpeg;base64,' + JPG_UJI + '"').length - 1, /Lampiran asal dalam format PDF/.test(sp)], [2, false]);
     p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
     tolak(() => p.panggil(tB, 'suratCetak', id), /tidak dijumpai/);
     p.panggil(tA, 'padamSurat', id);
@@ -614,6 +624,36 @@ console.log('\n== Cetak surat, padam kekal, log ==');
     const semua = p.panggil(tA, 'bacaLog'), adam = p.panggil(tA, 'bacaLog', KP1);
     sama([semua[0].tindakan, adam.map((x) => x.tindakan), adam[0].oleh, adam.every((x) => x.kp === KP1)], ['PADAM_KEKAL_BAYARAN', ['PADAM_KEKAL_BAYARAN', 'PADAM_BAYARAN', 'TAMBAH_BAYARAN'], 'AMINAH BINTI ALI', true]);
     assert.ok(semua.length > adam.length && /^2026-03-02 10:00$/.test(adam[0].masa) && /YMA RM50\.00/.test(adam[2].butiran));
+  });
+}
+
+console.log('\n== Baca surat (OCR), murid pukal, telefon pukal ==');
+{
+  const p = sedia();
+  uji('baca surat / MC: tarikh, bilangan hari, jenis, klinik dan padanan nama murid', () => {
+    p.teksOcr = 'KLINIK KESIHATAN KUALA SELANGOR\nSIJIL CUTI SAKIT\nNama: BALQIS BINTI AZMAN\nDisahkan tidak sihat dan diberi cuti sakit selama 2 hari\ndari 03/03/2026 hingga 04/03/2026\nDiagnosis: demam selesema\nDr. Ahmad';
+    const r = p.panggil(tA, 'bacaSurat', { b64: JPG_UJI, mime: 'image/jpeg' }, KP2);
+    assert.strictEqual(r.ok, true, JSON.stringify(r));
+    sama([r.isi.mula, r.isi.akhir, r.isi.jenis, r.isi.namaPadan, /KLINIK KESIHATAN/i.test(r.isi.klinik || ''), /demam/i.test(r.isi.sebab || '')], ['2026-03-03', '2026-03-04', 'Surat sakit / MC', 'ya', true, true]);
+    assert.strictEqual(p.panggil(tA, 'bacaSurat', { b64: JPG_UJI }, KP1).isi.namaPadan, 'tidak');
+    p.tiadaDriveLanjutan = true;
+    sama(p.panggil(tA, 'bacaSurat', { b64: JPG_UJI }, KP2).ok, false);
+    p.tiadaDriveLanjutan = false;
+  });
+  uji('tambah murid pukal: tampal dari Sheets (tab) atau koma; pendua dan No KP tidak sah dilangkau', () => {
+    const teks = 'Bil\tNama\tNo KP\tJantina\n1\thana binti idris\t100909-10-9999\tP\tMERAH\tY\tT\t2000\t1500\n2\tIman Bin Ali\t101010101010\tL\n3\tADAM BIN ZAKI\t' + KP1 + '\tL\n4\tKP PENDEK\t12345\n\nJoko Bin Wi, 100111101112, L';
+    const d = p.panggil(tA, 'tambahMuridPukal', '3 berlian', teks);
+    sama(d.pukal, { tambah: 3, langkau: ['ADAM BIN ZAKI (sudah wujud)', 'KP PENDEK (No KP tidak sah)'] });
+    const m = d.murid.find((x) => x.kp === '100909109999');
+    sama([m.nama, m.kelas, m.jantina, m.rumah, m.suntikan, m.photo, m.pendBapa, m.pendIbu, d.murid.length, !!d.murid.find((x) => x.nama === 'JOKO BIN WI')], ['HANA BINTI IDRIS', '3 BERLIAN', 'P', 'MERAH', 'Y', 'T', 2000, 1500, 6, true]);
+    tolak(() => p.panggil(tA, 'tambahMuridPukal', '', teks), /pilih kelas/);
+    assert.strictEqual(buku(p, AMINAH).sheets.Ringkasan.d.length, 8);     // tab Ringkasan turut dikemas kini
+  });
+  uji('no. telefon pukal: ikut No KP atau nama; sifar di depan dipulihkan', () => {
+    const d = p.panggil(tA, 'importTelefon', 'No KP\tTel 1\tTel 2\n' + KP1 + '\t012-345 6789\t198887777\nbalqis binti azman, 0131110000\n999999999999\t0123\nCHONG WEI\t\t');
+    sama(d.importTel, { kemas: 2, langkau: ['999999999999 (tidak dijumpai)', 'CHONG WEI (tiada nombor)'] });
+    const m = (kp) => d.murid.find((x) => x.kp === kp);
+    sama([m(KP1).tel, m(KP1).tel2, m(KP2).tel, m(KP2).tel2], ['0123456789', '0198887777', '0131110000', '0142223333']);
   });
 }
 

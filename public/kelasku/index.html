@@ -405,7 +405,8 @@
     .amaun-baris small { display: block; color: var(--kelabu); font-size: 11.5px; }
     .amaun-baris input { text-align: right; }
     /* Medan yang diisi daripada bacaan resit (OCR): berwarna sehingga guru mengubahnya sendiri */
-    #modalBayar input.dari-ocr, #modalBayar select.dari-ocr { background: var(--aksen-lembut); border-color: var(--aksen); }
+    .modal input.dari-ocr, .modal select.dari-ocr, .modal textarea.dari-ocr { background: var(--aksen-lembut); border-color: var(--aksen); }
+    .pilih-butang button.dari-ocr.on { box-shadow: 0 0 0 3px var(--aksen); }
     .petunjuk-ocr { display: inline-block; width: 12px; height: 12px; border-radius: 4px; background: var(--aksen-lembut); border: 1.5px solid var(--aksen); vertical-align: -1px; margin-right: 4px; }
     .tajuk-kecil { font-size: 12px; font-weight: 600; color: var(--kelabu); text-transform: uppercase; letter-spacing: .04em; margin: 16px 0 4px; }
     .yuran-edit { border: 1.5px solid var(--garis); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
@@ -555,6 +556,10 @@
             <button class="btn sekunder" onclick="segerakMurid(this)"><span data-ik="tukar"></span>Segerak dari APDM</button>
             <button class="btn garis" onclick="bukaOrang()"><span data-ik="tambah"></span>Tambah murid</button>
           </div>
+          <div class="baris">
+            <button class="btn garis" id="btnPukalMurid" onclick="bukaTampal('murid')"><span data-ik="senarai"></span>Tambah pukal</button>
+            <button class="btn garis" id="btnPukalTel" onclick="bukaTampal('tel')"><span data-ik="telefon"></span>Telefon pukal</button>
+          </div>
           <div id="mSenarai" style="margin-top:10px"></div>
         </section>
       </div>
@@ -616,8 +621,8 @@
       <label class="tajuk" for="suMurid">Murid <span class="wajib">*</span></label>
       <select id="suMurid"></select>
       <div class="grid2">
-        <div><label class="tajuk" for="suMula">Tidak hadir dari <span class="wajib">*</span></label><input type="date" id="suMula" onchange="if (!$('suAkhir').value || $('suAkhir').value < this.value) $('suAkhir').value = this.value"></div>
-        <div><label class="tajuk" for="suAkhir">Hingga</label><input type="date" id="suAkhir"></div>
+        <div><label class="tajuk" for="suMula">Tidak hadir dari <span class="wajib">*</span></label><input type="date" id="suMula" onchange="if (!$('suAkhir').value || $('suAkhir').value < this.value) $('suAkhir').value = this.value; if (SU) SU.tarikhDiubah = true"></div>
+        <div><label class="tajuk" for="suAkhir">Hingga</label><input type="date" id="suAkhir" onchange="if (SU) SU.tarikhDiubah = true"></div>
       </div>
       <label class="tajuk">Jenis surat <span class="wajib">*</span></label>
       <div class="pilih-butang dua" id="suJenis"></div>
@@ -625,6 +630,7 @@
       <textarea id="suCatatan" rows="2" maxlength="1000"></textarea>
       <label class="tajuk">Lampiran (gambar atau PDF, maksimum 6)</label>
       <div id="suFail"></div>
+      <p class="kecil" id="suOcr" role="status"></p>
       <input type="file" id="suPilih" accept="image/*,application/pdf" multiple class="tersembunyi" onchange="pilihFailSurat(this)">
       <div class="baris lekat">
         <button class="btn sekunder" onclick="tutupModal('modalSurat')">Batal</button>
@@ -658,6 +664,23 @@
     </div>
   </div>
 
+  <!-- Tampal teks: tambah murid pukal / no. telefon pukal -->
+  <div class="modal tersembunyi" id="modalTampal">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="tpTajuk">
+      <div class="tutup-apung"><button aria-label="Tutup" onclick="tutupModal('modalTampal')"><span data-ik="tutup"></span></button></div>
+      <h3 id="tpTajuk"></h3>
+      <p class="kecil" id="tpNota"></p>
+      <div id="tpKelasBhg"><label class="tajuk" for="tpKelas">Kelas murid-murid ini</label><select id="tpKelas"></select></div>
+      <label class="tajuk" for="tpTeks">Tampal di sini</label>
+      <textarea id="tpTeks" rows="8" spellcheck="false" autocomplete="off"></textarea>
+      <div id="tpHasil"></div>
+      <div class="baris lekat">
+        <button class="btn sekunder" onclick="tutupModal('modalTampal')">Tutup</button>
+        <button class="btn" id="btnTampal" onclick="hantarTampal(this)"><span data-ik="semak"></span>Simpan</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Log perubahan -->
   <div class="modal tersembunyi" id="modalLog" onclick="if (event.target === this) tutupModal('modalLog')">
     <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="lgTajuk">
@@ -675,9 +698,9 @@
       <div id="kertasResit" class="kertas"></div>
       <div class="baris tiada-cetak">
         <button class="btn" id="btnCetakResit" onclick="window.print()"><span data-ik="cetak"></span>Cetak</button>
-        <button class="btn sekunder" id="btnPdfResit" onclick="janaPdf(this, CETAK.pdf, CETAK.id)"><span data-ik="pdf"></span>Muat turun PDF</button>
+        <button class="btn sekunder" id="btnPdfResit" onclick="janaPdf(this, CETAK.pdf, CETAK.id, CETAK.gambar)"><span data-ik="pdf"></span>Muat turun PDF</button>
       </div>
-      <p class="kecil tiada-cetak" style="text-align:center">Di telefon: jika tiada pencetak, tekan Muat turun PDF untuk berkongsi atau menyimpan resit ini.</p>
+      <p class="kecil tiada-cetak" style="text-align:center">Di telefon: jika tiada pencetak, tekan Muat turun PDF untuk berkongsi atau menyimpan dokumen ini.</p>
     </div>
   </div>
 
@@ -797,7 +820,7 @@ async function denganButang(btn, kerja, teks) {
 /* ---------- Kelasku ---------- */
 /* Popup dan butang Kembali telefon: setiap popup yang dibuka menambah satu langkah sejarah, jadi butang Kembali (Android)
  * atau leret balik menutup popup teratas dan bukannya meninggalkan Kelasku. */
-const MODAL = ['modalSah', 'modalLampiran', 'modalCetak', 'modalLog', 'modalBayar', 'modalSurat', 'modalOrang', 'modalMurid', 'modalPukal'];     // dari atas ke bawah
+const MODAL = ['modalSah', 'modalLampiran', 'modalCetak', 'modalLog', 'modalTampal', 'modalBayar', 'modalSurat', 'modalOrang', 'modalMurid', 'modalPukal'];     // dari atas ke bawah
 const terbuka = id => !$(id).classList.contains('tersembunyi');
 let abaiPop = 0, sedangPop = false, tolakTangguh = 0;
 function tolakSejarah() { try { history.pushState({ kelaskuModal: 1 }, ''); } catch (e) {} }
@@ -1202,9 +1225,9 @@ async function lihatLampiran(btn) {
 /* ---------- Penyata / resit PDF ---------- */
 let PDF = null;
 /** Jana PDF di pelayan, kemudian tawarkan Kongsi (telefon) dan Muat turun. Tiada pautan awam dicipta. */
-async function janaPdf(btn, fn, arg) {
+async function janaPdf(btn, fn, ...arg) {
   await denganButang(btn, async () => {
-    const r = await run(fn, arg), bait = atob(r.b64), a = new Uint8Array(bait.length);
+    const r = await run(fn, ...arg), bait = atob(r.b64), a = new Uint8Array(bait.length);
     for (let i = 0; i < bait.length; i++) a[i] = bait.charCodeAt(i);
     PDF = new File([a], r.nama, { type: 'application/pdf' });
     let bolehKongsi = false;
@@ -1222,17 +1245,63 @@ async function kongsiPdf() {
 }
 
 /* ---------- Pratonton resit untuk dicetak ---------- */
-let CETAK = { pdf: 'resitPdf', id: '' };
+let CETAK = { pdf: 'resitPdf', id: '', gambar: {} };     // gambar: halaman lampiran PDF yang sudah ditukar kepada gambar, ikut indeks lampiran
 /** Resit penerimaan (dengan lampiran resit pembayaran) dijana di pelayan dan dipaparkan untuk dicetak atau dimuat turun sebagai PDF. */
 async function cetakDokumen(btn, fnHtml, fnPdf, id, tajuk) {
   await denganButang(btn, async () => {
     const r = await run(fnHtml, id);
-    CETAK = { pdf: fnPdf, id };
+    const sesi = CETAK = { pdf: fnPdf, id, gambar: {} };
+    delete $('kertasResit').dataset.siap;
     $('ctTajuk').textContent = tajuk;
     $('kertasResit').innerHTML = r.html;     // HTML daripada pelayan sendiri; semua data sudah di-escape (eh_)
     $('kertasResit').scrollTop = 0;
     bukaModal('modalCetak');
+    lampiranPdfKeGambar(r.pdf || {}, sesi);     // tidak ditunggu: pratonton dipaparkan dahulu
   }, 'Menyediakan…');
+}
+/* Lampiran PDF → gambar halaman (PDF.js dimuatkan hanya apabila diperlukan). Gambar itu dipaparkan dalam pratonton, dicetak,
+ * dan dihantar semula kepada pelayan supaya PDF yang dimuat turun juga mengandunginya. */
+let janjiPdfJs = null;
+function muatPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (!janjiPdfJs) janjiPdfJs = new Promise((ok, gagal) => {
+    const sk = document.createElement('script');
+    sk.src = '/kelasku/pustaka/pdf.min.js';
+    sk.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/kelasku/pustaka/pdf.worker.min.js'; ok(window.pdfjsLib); };
+    sk.onerror = () => { janjiPdfJs = null; gagal(new Error('Pemapar PDF tidak dapat dimuatkan.')); };
+    document.head.appendChild(sk);
+  });
+  return janjiPdfJs;
+}
+/** Tukar PDF (data URL) kepada gambar JPEG bagi sehingga 4 halaman pertama. */
+async function pdfKeGambar(dataUrl) {
+  const lib = await muatPdfJs(), bait = atob(dataUrl.split(',')[1]), a = new Uint8Array(bait.length);
+  for (let i = 0; i < bait.length; i++) a[i] = bait.charCodeAt(i);
+  const pdf = await lib.getDocument({ data: a }).promise, gambar = [];
+  for (let n = 1; n <= Math.min(pdf.numPages, 4); n++) {
+    const hal = await pdf.getPage(n), asas = hal.getViewport({ scale: 1 });
+    const vp = hal.getViewport({ scale: Math.min(2.2, 1200 / asas.width) }), cv = document.createElement('canvas');
+    cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+    const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+    await hal.render({ canvasContext: c, viewport: vp }).promise;
+    gambar.push(cv.toDataURL('image/jpeg', 0.8));
+  }
+  return gambar;
+}
+async function lampiranPdfKeGambar(peta, sesi) {
+  for (const i of Object.keys(peta)) {
+    const kotak = () => (CETAK === sesi ? document.querySelector('#kertasResit [data-lampiran="' + i + '"]') : null);
+    if (kotak()) kotak().innerHTML = '<div style="font-size:10pt;color:#5f6670">Menukar lampiran PDF kepada gambar…</div>';
+    try {
+      const gambar = await pdfKeGambar(peta[i]);
+      if (!gambar.length) throw new Error('kosong');
+      sesi.gambar[i] = gambar;
+      if (kotak()) kotak().innerHTML = gambar.map(s => `<div style="text-align:center;margin-bottom:8px;page-break-inside:avoid;break-inside:avoid"><img src="${s}" alt="Lampiran" style="max-width:100%;max-height:${gambar.length > 1 ? 230 : 160}mm;border:1px solid #c9ced6;border-radius:6px"></div>`).join('');
+    } catch (e) {
+      if (kotak()) kotak().innerHTML = '<div style="font-size:10pt;color:#5f6670">Lampiran asal dalam format PDF dan tidak dapat ditukar kepada gambar. Rujuk fail yang disimpan bersama rekod ini.</div>';
+    }
+  }
+  if (CETAK === sesi) $('kertasResit').dataset.siap = '1';
 }
 const cetakResit = (btn, id) => cetakDokumen(btn, 'resitCetak', 'resitPdf', id, 'Pratonton resit');
 /* Kelas cetak-resit hanya semasa pratonton resit terbuka, supaya cetakan lain tidak terjejas */
@@ -1349,7 +1418,7 @@ async function pilihResit(inp) {
   bacaResitAuto();
 }
 const tandaOcr = el => { if (el) el.classList.add('dari-ocr'); };
-const buangTandaOcr = () => document.querySelectorAll('#modalBayar .dari-ocr').forEach(el => el.classList.remove('dari-ocr'));
+const buangTandaOcr = (id = 'modalBayar') => document.querySelectorAll('#' + id + ' .dari-ocr').forEach(el => el.classList.remove('dari-ocr'));
 ['input', 'change'].forEach(jenis => document.addEventListener(jenis, e => {     // guru mengubah medan itu sendiri → warna dibuang
   if (e.isTrusted && e.target.classList && e.target.classList.contains('dari-ocr')) e.target.classList.remove('dari-ocr');
 }));
@@ -1429,13 +1498,14 @@ function bukaSurat(id, kp) {
   $('suAkhir').value = x ? x.akhir : hariIni();
   $('suCatatan').value = x ? x.catatan : '';
   $('btnPadamSurat').classList.toggle('tersembunyi', !x);
+  $('suOcr').textContent = ''; buangTandaOcr('modalSurat');
   $('btnCetakSurat').classList.toggle('tersembunyi', !x);
   lukisJenisSurat(); lukisFailSurat();
   bukaModal('modalSurat');
 }
 function lukisJenisSurat() {
   $('suJenis').innerHTML = [...new Set(JENIS_SURAT.concat(SU.jenis ? [SU.jenis] : []))].map(j =>
-    `<button type="button" class="${j === SU.jenis ? 'on' : ''}" aria-pressed="${j === SU.jenis}" data-j="${esc(j)}" onclick="SU.jenis = this.dataset.j; lukisJenisSurat()">${esc(j)}</button>`).join('');
+    `<button type="button" class="${j === SU.jenis ? 'on' : ''}" aria-pressed="${j === SU.jenis}" data-j="${esc(j)}" onclick="SU.jenis = this.dataset.j; SU.jenisDiubah = true; lukisJenisSurat()">${esc(j)}</button>`).join('');
 }
 function lukisFailSurat() {
   const lama = SU.lama.filter(f => SU.buang.indexOf(f.id) < 0);
@@ -1454,6 +1524,33 @@ async function pilihFailSurat(inp) {
     }
   } catch (e) { mesejModal('modalSurat', e.message); }
   lukisFailSurat();
+  if (!SU.id && !SU.ocr && SU.baharu.length) bacaSuratAuto(SU.baharu[0]);     // rekod baharu: baca surat pertama secara automatik
+}
+/** Baca surat / MC secara automatik (OCR di pelayan): tarikh tidak hadir, jenis surat dan catatan. Guru menyemak sebelum simpan. */
+async function bacaSuratAuto(f) {
+  const sesi = SU, gagal = 'Surat tidak dapat dibaca secara automatik. Isi borang secara manual.';
+  SU.ocr = true;
+  $('suOcr').innerHTML = '<span class="putar kecil" style="display:inline-block;vertical-align:middle"></span> Membaca surat…';
+  try {
+    const r = await run('bacaSurat', { b64: f.b64, mime: f.mime }, $('suMurid').value);
+    if (SU !== sesi) return;
+    if (!r.ok) { $('suOcr').textContent = gagal; return; }
+    const isi = r.isi || {}, diisi = [], tarikhSah = t => /^\d{4}-\d{2}-\d{2}$/.test(t || '');
+    buangTandaOcr('modalSurat');
+    if (tarikhSah(isi.mula) && !SU.tarikhDiubah) {
+      const akhir = tarikhSah(isi.akhir) && isi.akhir >= isi.mula ? isi.akhir : isi.mula;
+      $('suMula').value = isi.mula; $('suAkhir').value = akhir; tandaOcr($('suMula')); tandaOcr($('suAkhir'));
+      diisi.push('tarikh ' + tarikhPendek(isi.mula) + (akhir !== isi.mula ? ' hingga ' + tarikhPendek(akhir) : ''));
+    }
+    if (isi.jenis && JENIS_SURAT.indexOf(isi.jenis) >= 0 && !SU.jenisDiubah) {
+      SU.jenis = isi.jenis; lukisJenisSurat(); tandaOcr($('suJenis').querySelector('button.on')); diisi.push('jenis surat');
+    }
+    const catatan = [isi.klinik, isi.sebab].filter(Boolean).join(' · ');
+    if (catatan && !$('suCatatan').value.trim()) { $('suCatatan').value = catatan.slice(0, 300); tandaOcr($('suCatatan')); diisi.push('catatan'); }
+    const nama = isi.namaPadan === 'tidak' ? ' Nama murid yang dipilih tidak dijumpai dalam surat ini; pastikan murid betul.' : '';
+    if (diisi.length) $('suOcr').innerHTML = '<span class="petunjuk-ocr"></span>Dibaca daripada surat: ' + esc(diisi.join(', ')) + '. Medan berwarna diisi secara automatik; semak sebelum simpan.' + (nama ? '<b>' + nama + '</b>' : '');
+    else $('suOcr').textContent = 'Tiada maklumat dapat dibaca daripada surat ini.' + nama;
+  } catch (e) { if (SU === sesi) $('suOcr').textContent = gagal; }
 }
 async function simpanSurat(btn) {
   const kp = $('suMurid').value, mula = $('suMula').value, akhir = $('suAkhir').value || mula;
@@ -1487,6 +1584,32 @@ async function segerakMurid(btn) {
   if (!d) return;
   const s = d.segerak;
   mesej(`Segerak APDM selesai: ${s.tambah} murid baharu, ${s.kemas} dikemas kini` + (s.tiada ? `, ${s.tiada} murid di sini tiada dalam APDM kelas anda (tidak dipadam).` : '.'));
+}
+/* Tambah murid pukal / no. telefon pukal: tampal baris daripada Google Sheets, Excel atau teks */
+let TP = 'murid';
+function bukaTampal(mod) {
+  TP = mod;
+  const murid = mod === 'murid';
+  $('tpTajuk').textContent = murid ? 'Tambah murid pukal' : 'No. telefon pukal';
+  $('tpNota').innerHTML = murid
+    ? 'Salin baris daripada Google Sheets atau Excel dan tampal di bawah. Setiap baris: <b>Nama, No. KP</b>, kemudian (pilihan) Jantina, Rumah, Suntikan Y/T, Gambar Y/T, Pendapatan bapa, Pendapatan ibu. Lajur Bil dan baris tajuk diabaikan.'
+    : 'Setiap baris: <b>No. KP</b> (atau nama penuh murid), <b>no. tel bapa / penjaga 1</b>, kemudian (pilihan) no. tel ibu / penjaga 2. Nombor yang kosong tidak mengubah nombor sedia ada.';
+  $('tpKelasBhg').classList.toggle('tersembunyi', !murid);
+  $('tpKelas').innerHTML = [...new Set(D.ruang.kelas.concat(D.kelasAda))].map(k => `<option${k === (KELAS || D.ruang.kelas[0]) ? ' selected' : ''}>${esc(k)}</option>`).join('');
+  $('tpTeks').value = ''; $('tpHasil').innerHTML = '';
+  $('tpTeks').placeholder = murid ? 'AHMAD BIN ALI\t100101101234\tL\nSITI BINTI ABU\t100202105678\tP' : '100101101234\t0123456789\t0198765432\nSITI BINTI ABU\t0131112222';
+  bukaModal('modalTampal');
+}
+async function hantarTampal(btn) {
+  const teks = $('tpTeks').value;
+  if (!teks.trim()) return mesej('Tampal senarai itu dahulu.', 'ralat');
+  const d = TP === 'murid' ? await tulis(btn, 'Menambah…', 'tambahMuridPukal', $('tpKelas').value, teks) : await tulis(btn, 'Mengemas kini…', 'importTelefon', teks);
+  if (!d) return;
+  const h = TP === 'murid' ? d.pukal : d.importTel, bil = TP === 'murid' ? h.tambah : h.kemas;
+  $('tpHasil').innerHTML = `<div class="banner ${bil ? 'maklum' : 'lewat'}">${ik(bil ? 'semak' : 'amaran')}<div><b>${bil} murid ${TP === 'murid' ? 'ditambah' : 'dikemas kini'}</b>` +
+    (h.langkau.length ? `<br>${h.langkau.length} baris dilangkau:<br>${h.langkau.map(esc).join('<br>')}` : '') + '</div></div>';
+  if (bil && !h.langkau.length) $('tpTeks').value = '';
+  mesej(bil + ' murid ' + (TP === 'murid' ? 'ditambah.' : 'dikemas kini.') + (h.langkau.length ? ' ' + h.langkau.length + ' baris dilangkau.' : ''), bil ? 'ok' : 'ralat');
 }
 let kpEdit = '';
 const medanTeks = (id, label, nilai, lain) => `<div><label class="tajuk" for="${id}">${label}</label><input type="text" id="${id}" value="${esc(nilai == null ? '' : nilai)}" autocomplete="off" ${lain || ''}></div>`;
@@ -1565,7 +1688,10 @@ function lukisPanduan() {
     bhg('jam', 'Log, Sampah dan cetakan surat', `<ul><li><b>Log perubahan</b> (Tetapan, atau butang Log dalam butiran murid) menunjukkan siapa merekod, mengubah atau memadam sesuatu dan bila.</li>
       <li><b>Sampah</b> (Tetapan): bayaran yang dipadam boleh dipulihkan, atau dipadam kekal oleh guru kelas.</li>
       <li><b>Cetak rekod surat</b>: buka sesuatu surat / MC dan tekan Cetak rekod surat untuk pratonton bersama lampirannya.</li>
-      <li>Di komputer, gambar resit boleh ditampal terus (Ctrl+V) ke dalam borang Rekod bayaran.</li></ul>`),
+      <li>Di komputer, gambar resit boleh ditampal terus (Ctrl+V) ke dalam borang Rekod bayaran.</li>
+      <li><b>Surat dibaca automatik</b>: apabila gambar atau PDF surat dilampirkan pada rekod baharu, tarikh tidak hadir, jenis surat dan catatan diisi sendiri (berwarna); semak sebelum simpan.</li>
+      <li><b>Tambah pukal</b> dan <b>Telefon pukal</b> (tab Murid): tampal senarai daripada Google Sheets atau Excel untuk menambah ramai murid atau mengemas kini no. telefon penjaga sekali gus.</li>
+      <li>Lampiran berformat PDF ditukar kepada gambar halaman dalam pratonton cetakan resit dan surat.</li></ul>`),
     bhg('kunci', 'Di mana rekod saya disimpan?', `<p>Dalam Google Sheet dan folder Google Drive khas anda (pautan di tab Tetapan). Lampiran berada dalam subfolder <b>Resit</b> dan <b>Surat</b>. Anda boleh membuka Sheet itu untuk mencetak atau membuat laporan, tetapi jangan ubah tajuk lajur.</p>
       <p>Tab <b>Ringkasan</b> dalam Sheet itu menyenaraikan setiap murid dengan caj, bayaran dan tarikh bayar bagi setiap jenis yuran, baki ibu bapa, baki penaja dan status. Ia dikemas kini sendiri setiap kali rekod diubah di sini; jangan taip di dalamnya kerana ia ditulis semula.</p>`)
   ].join('');

@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.28.0 — 30 Nov 2026
+- **Kelasku 3.5.0**
+- **Surat / MC dibaca automatik**: apabila gambar atau PDF surat dilampirkan pada rekod baharu, tarikh tidak hadir, jenis surat dan catatan (klinik, sebab) diisi sendiri dan berwarna; amaran dipaparkan jika nama murid tidak dijumpai dalam surat
+- **Tambah pukal** dan **Telefon pukal** (tab Murid): tampal senarai daripada Google Sheets atau Excel untuk menambah ramai murid, atau mengemas kini no. telefon penjaga, sekali gus; baris yang dilangkau disenaraikan
+- **Lampiran PDF sebagai gambar**: dalam pratonton cetakan resit dan surat, lampiran berformat PDF kini ditukar kepada gambar halaman (sehingga 4 halaman) dan turut masuk ke dalam PDF yang dimuat turun
+
 ## 1.27.0 — 30 Nov 2026
 - **Kelasku 3.4.0**, selepas semakan semula dengan Kelasku lama
 - Fungsi yang ditambah: **Log perubahan** (Tetapan, dan butang Log dalam butiran murid), **Padam kekal** dari Sampah (guru kelas sahaja), **Cetak rekod surat / MC** (pratonton dengan lampiran, cetak atau PDF), dan **tampal gambar resit** (Ctrl+V) dalam borang bayaran

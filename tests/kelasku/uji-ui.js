@@ -9,6 +9,7 @@ const path = require('path');
 const { chromium } = require('playwright-core');
 const { muatPelayan, isiInduk, isiLama, PDF_UJI } = require('./mock-gas');
 const { FIREBASE_TIRUAN } = require('../sidia/pelayan');
+const { PDFDocument, StandardFonts } = require('pdf-lib');
 
 const AKAR = path.join(__dirname, '..', '..', 'public');
 const OUT = path.join(__dirname, '..', 'out');
@@ -485,6 +486,57 @@ async function uji(nama, fn) {
     await page.waitForFunction(() => /Rakan guru ditambah/.test(document.getElementById('mesej').textContent));
     assert.ok(/BADRUL BIN HASSAN/.test(await teks(page, '#tabTetapan')));
     await tangkap(page, 'kelasku-18-tetapan2', true);
+  });
+
+  await uji('surat dibaca automatik (OCR): tarikh, jenis dan catatan diisi dan berwarna', async () => {
+    p.teksOcr = 'KLINIK KESIHATAN KUALA SELANGOR\nSIJIL CUTI SAKIT\nNama: BALQIS BINTI AZMAN\ndiberi cuti sakit selama 2 hari\ndari 03/03/2026 hingga 04/03/2026\nDiagnosis: demam selesema\nDr. Ahmad';
+    const dok = await PDFDocument.create(), hal = dok.addPage([300, 200]);
+    hal.drawText('SIJIL CUTI SAKIT', { x: 30, y: 150, size: 18, font: await dok.embedFont(StandardFonts.Helvetica) });
+    const pdfSebenar = Buffer.from(await dok.save());
+    await page.click('.tab-modul button[data-tab="Surat"]');
+    await page.click('#tabSurat button:has-text("Rekod surat / MC")');
+    await page.selectOption('#suMurid', BALQIS);
+    await page.setInputFiles('#suPilih', [{ name: 'mc.png', mimeType: 'image/png', buffer: PNG }, { name: 'mc.pdf', mimeType: 'application/pdf', buffer: pdfSebenar }]);
+    await page.waitForFunction(() => /Dibaca daripada surat/.test(document.getElementById('suOcr').textContent));
+    assert.deepStrictEqual([await page.inputValue('#suMula'), await page.inputValue('#suAkhir'), (await teks(page, '#suJenis button.on')).trim()], ['2026-03-03', '2026-03-04', 'Surat sakit / MC']);
+    assert.ok(/KLINIK KESIHATAN/i.test(await page.inputValue('#suCatatan')) && !/tidak dijumpai/.test(await teks(page, '#suOcr')));
+    assert.deepStrictEqual(await page.locator('#modalSurat .dari-ocr').evaluateAll((e) => e.map((x) => x.id || x.dataset.j).sort()), ['Surat sakit / MC', 'suAkhir', 'suCatatan', 'suMula']);
+    await tangkap(page, 'kelasku-20-ocr-surat');
+    await page.click('#btnSimpanSurat');
+    await page.waitForSelector('#modalSurat.tersembunyi', { state: 'attached' });
+  });
+  await uji('lampiran PDF ditukar kepada gambar halaman dalam pratonton cetakan dan dalam PDF yang dimuat turun', async () => {
+    await page.click('#sSenarai .org:has-text("BALQIS BINTI AZMAN")');
+    await page.click('#btnCetakSurat');
+    await page.waitForSelector('#kertasResit[data-siap="1"]', { timeout: 20000 });
+    const src = await page.locator('#kertasResit [data-lampiran] img').evaluateAll((g) => g.map((x) => x.src.slice(0, 22) + '|' + (x.naturalWidth > 200)));
+    assert.deepStrictEqual(src, ['data:image/jpeg;base64|false', 'data:image/jpeg;base64|true']);     // gambar asal 1 px; halaman PDF dilukis sebagai gambar
+    await tangkap(page, 'kelasku-21-pdf-jadi-gambar');
+    await page.click('#btnPdfResit');
+    await page.waitForFunction(() => /^Surat MC/.test((document.getElementById('pautanPdf') || {}).download || ''));
+    const isi = await page.evaluate(async () => (await (await fetch(document.getElementById('pautanPdf').href)).text()));
+    assert.deepStrictEqual([isi.split('<img ').length - 1, /Lampiran asal dalam format PDF/.test(isi)], [2, false]);
+    await tutup(page, 'modalLampiran'); await tutup(page, 'modalCetak'); await tutup(page, 'modalSurat');
+  });
+  await uji('tambah murid pukal dan no. telefon pukal dengan menampal teks', async () => {
+    await page.click('.tab-modul button[data-tab="Murid"]');
+    const asal = await page.locator('#mSenarai .org').count();
+    await page.click('#btnPukalMurid');
+    await xBolehTekan(page, 'modalTampal');
+    await page.fill('#tpTeks', 'Bil\tNama\tNo KP\n1\tkamal bin lokman\t101212101212\tL\n2\tADAM BIN ZAKI\t' + ADAM + '\tL\n3\tlina binti musa\t101313-10-1313\tP');
+    await page.click('#btnTampal');
+    await page.waitForFunction(() => /2 murid ditambah/.test(document.getElementById('tpHasil').textContent));
+    assert.ok(/ADAM BIN ZAKI \(sudah wujud\)/.test(await teks(page, '#tpHasil')));
+    await tangkap(page, 'kelasku-22-pukal-murid');
+    await tutup(page, 'modalTampal');
+    assert.strictEqual(await page.locator('#mSenarai .org').count(), asal + 2);
+    await page.click('#btnPukalTel');
+    assert.strictEqual(await nampak(page, '#tpKelasBhg'), false);
+    await page.fill('#tpTeks', '101212101212\t012-777 8888\nLINA BINTI MUSA, 0139990000, 149990000');
+    await page.click('#btnTampal');
+    await page.waitForFunction(() => /2 murid dikemas kini/.test(document.getElementById('tpHasil').textContent));
+    assert.deepStrictEqual(await page.evaluate(() => [D.ikutKp['101212101212'].tel, D.ikutKp['101313101313'].tel, D.ikutKp['101313101313'].tel2]), ['0127778888', '0139990000', '0149990000']);
+    await tutup(page, 'modalTampal');
   });
 
   await uji('butang Kembali telefon menutup popup teratas sahaja, tidak meninggalkan Kelasku', async () => {

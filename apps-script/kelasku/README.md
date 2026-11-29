@@ -102,8 +102,13 @@ bilangan ruang.
 v3.4: `bacaLog` (log perubahan, 300 terbaharu, boleh ditapis ikut murid), `padamKekalBayaran` (dari Sampah, pemilik
 sahaja, lampiran dibuang), `suratCetak` / `suratPdf` (rekod surat dengan lampiran untuk dicetak).
 
-Belum dibuat (ada dalam Kelasku lama): baca surat / MC secara automatik (OCR), tambah murid pukal dan kemas kini no.
-telefon pukal dengan menampal teks, import murid daripada fail APDM, tetapkan ambilan secara pukal, pautan penyata
+v3.5: `bacaSurat` (OCR surat: `huraiSurat_` mencari tarikh, bilangan hari, jenis, klinik, sebab dan memadankan nama
+murid), `tambahMuridPukal` dan `importTelefon` (tampal teks; baris dilangkau dipulangkan), dan lampiran PDF dalam
+dokumen bercetak: `resitCetak` / `suratCetak` memulangkan `pdf: {indeks: dataUrl}`, pelayar menukarnya kepada gambar
+halaman dengan PDF.js (`public/kelasku/pustaka/`, dimuat apabila perlu) dan menghantarnya semula kepada `resitPdf` /
+`suratPdf` sebagai `gambar`; `gambarSah_` hanya menerima data URL JPEG base64 yang sah.
+
+Belum dibuat (ada dalam Kelasku lama): import murid daripada fail APDM, tetapkan ambilan secara pukal, pautan penyata
 awam, mesej WhatsApp tentang surat, dan memaparkan arkib tahun lama di dalam app (buka Google Sheet arkib melalui
 pautan di Tetapan).
 

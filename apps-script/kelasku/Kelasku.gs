@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.4.0';
+const VERSI = '3.5.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -93,7 +93,7 @@ const KL_API = { muatAwal, sediaRuang, segerakMurid, tukarKelas, simpanBayaran, 
   simpanSurat, padamSurat, simpanMurid, padamMurid, simpanYuran, simpanTetapan, lihatLampiran,
   semakLama, importLama, senaraiRuang, senaraiKelas,
   tambahRakan, buangRakan, simpanAmbilan, tandaPeringatan, mulaTahunBaharu, bacaResit, penyataPdf, resitPdf, resitCetak,
-  suratCetak, suratPdf, padamKekalBayaran, bacaLog };
+  suratCetak, suratPdf, padamKekalBayaran, bacaLog, bacaSurat, tambahMuridPukal, importTelefon };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -1907,6 +1907,191 @@ function tarikhBM_(s) {
   return m ? (+m[3]) + ' ' + b[+m[2] - 1] + ' ' + m[1] : (s || '');
 }
 
+/* ============================ Baca surat / MC automatik (OCR) ============================ */
+
+/** Baca gambar / PDF surat: {ok, isi: {mula, akhir, hari, jenis, klinik, sebab, namaPadan}} atau {ok:false, ralat, petunjuk}. Fail tidak disimpan. */
+function bacaSurat(fail, kp) {
+  akses_();
+  if (!fail || !fail.b64) return { ok: false, ralat: 'Tiada fail.' };
+  if (String(fail.b64).length > KL_MAKS_FAIL_B64) return { ok: false, ralat: 'Fail terlalu besar untuk dibaca.' };
+  const o = { langkah: 'Drive API' };
+  try {
+    const teks = ocrTeks_(fail, o), c = kp ? cariMurid_(kp_(kp)) : null;
+    return { ok: true, isi: huraiSurat_(teks, c ? c.m.nama : '') };
+  } catch (e) {
+    const msg = String((e && e.message) || e);
+    console.error('bacaSurat gagal di langkah "' + o.langkah + '": ' + msg);
+    return { ok: false, ralat: o.langkah + ': ' + msg.slice(0, 200), petunjuk: petunjukOcr_(msg) };
+  }
+}
+
+function semuaTarikh_(teks) {
+  const kini = new Date(), hasil = [];
+  const sah = (y, mo, d) => {
+    if (y < 100) y += 2000;
+    const t = new Date(y, mo - 1, d);
+    if (t.getFullYear() !== y || t.getMonth() !== mo - 1 || t.getDate() !== d) return null;
+    const hari = (kini - t) / 86400000;
+    if (hari < -180 || hari > 730) return null;
+    return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  };
+  const bln = x => BULAN_OCR_[String(x).slice(0, 3).toLowerCase()];
+  const corak = [
+    [/\b(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/g, m => sah(+m[1], +m[2], +m[3])],
+    [/\b(\d{1,2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{4}|\d{2})\b/g, m => sah(+m[3], +m[2], +m[1])],
+    [/\b(\d{1,2})(?:st|nd|rd|th)?\s*[-\/ ]?\s*([A-Za-z]{3,9})\.?\s*[-\/ ,]?\s*(\d{4})\b/g, m => bln(m[2]) ? sah(+m[3], bln(m[2]), +m[1]) : null],
+    [/\b([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})\b/g, m => bln(m[1]) ? sah(+m[3], bln(m[1]), +m[2]) : null]
+  ];
+  corak.forEach(([re, f]) => {
+    let m;
+    while ((m = re.exec(teks))) {
+      const t = f(m);
+      if (t && !hasil.some(h => m.index < h.j && m.index + m[0].length > h.i)) hasil.push({ t, i: m.index, j: m.index + m[0].length });
+    }
+  });
+  return hasil.sort((a, b) => a.i - b.i);
+}
+
+const NOMBOR_KATA_ = { satu: 1, one: 1, dua: 2, two: 2, tiga: 3, three: 3, empat: 4, four: 4, lima: 5, five: 5, enam: 6, six: 6,
+  tujuh: 7, seven: 7, lapan: 8, eight: 8, sembilan: 9, nine: 9, sepuluh: 10, ten: 10 };
+
+function huraiSurat_(teks, namaMurid) {
+  const asal = String(teks || '').replace(/\r/g, '');
+  const baris = asal.split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const rata = baris.join(' ');
+  const out = {};
+  const tambahHari = (t, n) => new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10) + n)).toISOString().slice(0, 10);
+
+  // --- Bilangan hari, cth. "2 hari", "dua (2) hari", "2 day(s)", "selama 3 hari"
+  let m = rata.match(/\b(\d{1,2})\s*\)?\s*(?:hari|days?\b|day\(s\))/i);
+  if (m && +m[1] > 0 && +m[1] <= 60) out.hari = +m[1];
+  else {
+    m = rata.match(/\b(satu|dua|tiga|empat|lima|enam|tujuh|lapan|sembilan|sepuluh|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:hari|days?)\b/i);
+    if (m) out.hari = NOMBOR_KATA_[m[1].toLowerCase()];
+  }
+
+  // --- Tarikh: julat "dari A hingga B" / "from A to B" / "A - B", jika tidak tarikh mula + bil. hari
+  const tarikh = semuaTarikh_(rata);
+  for (let k = 0; k + 1 < tarikh.length && !out.mula; k++) {
+    const antara = rata.slice(tarikh[k].j, tarikh[k + 1].i);
+    if (/^\s*(?:hingga|sehingga|sampai|ke|to|till|until|-|–|—|&|dan)\s*$/i.test(antara) && tarikh[k + 1].t >= tarikh[k].t) {
+      out.mula = tarikh[k].t; out.akhir = tarikh[k + 1].t;
+    }
+  }
+  if (!out.mula && tarikh.length) {
+    // utamakan tarikh selepas kata "dari/from/mulai/pada/on/bermula"
+    const lepasKata = tarikh.filter(x => /(?:dari|daripada|from|mulai|bermula|pada|on|tarikh)\s*:?\s*$/i.test(rata.slice(Math.max(0, x.i - 25), x.i)));
+    out.mula = (lepasKata[0] || tarikh[0]).t;
+    out.akhir = out.hari ? tambahHari(out.mula, out.hari - 1) : out.mula;
+  }
+  if (out.mula && (!out.hari || out.akhir !== tambahHari(out.mula, out.hari - 1))) out.hari = Math.round((Date.parse(out.akhir) - Date.parse(out.mula)) / 86400000) + 1;
+
+  // --- Jenis surat
+  if (/(cuti\s*sakit|sijil\s*(cuti\s*)?sakit|medical\s*cert|\bM\.?C\b|unfit|tidak\s*sihat|klinik|clinic|hospital|poliklinik|doktor|doctor|\bDr\.?\s)/i.test(rata)) out.jenis = 'Surat sakit / MC';
+  else if (/(pertandingan|kejohanan|perkhemahan|lawatan|program|jabatan|pejabat\s*pendidikan|\bPPD\b|\bJPN\b|\bKPM\b|rasmi|wakil)/i.test(rata)) out.jenis = 'Surat rasmi / pertandingan';
+  else if (/(anak\s*saya|bapa|ibu|penjaga|waris|ayah|emak)/i.test(rata)) out.jenis = 'Surat ibu bapa';
+
+  // --- Klinik / hospital (baris awal yang mengandungi nama premis)
+  const calonPremis = baris.filter(b => /(klinik|clinic|poliklinik|hospital|pusat\s*kesihatan|medical\s*cent(?:re|er)|surgery|dispensary)/i.test(b) && b.length <= 90 &&
+    !/(sijil|certificate|cuti\s*sakit|email|@)/i.test(b));
+  const premis = calonPremis.find(b => b.split(/\s+/).length >= 3) || calonPremis[0];
+  if (premis) out.klinik = premis.replace(/\s*(tel|no\.?\s*tel|phone|fax)\b.*$/i, '').replace(/\s*\(\s*[\dA-Z\-]{6,}\s*\)\s*$/i, '').trim();
+
+  // --- Sebab (surat ibu bapa / diagnosis)
+  m = rata.match(/(?:suffering\s+from|diagnosed\s+(?:with|as)|treatment\s+for|(?:men)?gh?idap(?:i)?|didapati\s+(?:men)?gh?idap(?:i)?|diagnosis|diagnos[ae]|penyakit|keadaan|kerana|disebabkan|atas\s*sebab|sebab|reason)\s*:?\s*([^.\n]{3,90})/i);
+  if (m) out.sebab = m[1].replace(/\s+(?:dan|and)\s+(?:tidak|tak)\b.*$/i, '').replace(/\s+I\s+consider\b.*$/i, '').replace(/[\s,;:]+$/, '').trim();
+
+  // --- Semak nama murid dalam surat
+  if (namaMurid) {
+    const abai = /^(BIN|BINTI|BT|BTE|B|A\/L|A\/P|AL|AP|ANAK|BINTE|MOHD|MUHAMMAD|MUHAMAD|NUR|NURUL|SITI|AHMAD)$/;
+    const huruf = rata.toUpperCase();
+    const token = String(namaMurid).toUpperCase().split(/\s+/).filter(t => t.length >= 3 && !abai.test(t));
+    const jumpa = token.filter(t => new RegExp('\\b' + t.replace(/[^A-Z0-9]/g, '') + '\\b').test(huruf)).length;
+    out.namaPadan = token.length ? (jumpa >= Math.min(2, token.length) ? 'ya' : (jumpa ? 'separa' : 'tidak')) : '';
+  }
+  return out;
+}
+
+/* ============================ Murid pukal dan no. telefon pukal (tampal teks) ============================ */
+
+/**
+ * Tambah ramai murid dengan menampal teks. Setiap baris: [Bil], Nama, No KP, [Jantina], [Rumah], [Suntikan Y/T],
+ * [Gambar Y/T], [Pend Bapa], [Pend Ibu]; lajur dipisah tab (salin dari Sheets / Excel), koma atau dua ruang.
+ */
+function tambahMuridPukal(kelas, teks) {
+  const g = akses_();
+  kelas = normKelas_(kelas).slice(0, 40);
+  if (!kelas) throw new Error('Sila pilih kelas.');
+  if (String(teks || '').length > 60000) throw new Error('Teks terlalu panjang. Tampal sehingga 300 murid sekali.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const d = baca_(SH_MURID), ada = {}, data = [], langkau = [];
+    d.rows.forEach(r => { ada[kp_(n_(d, r, 'No KP'))] = 1; });
+    String(teks || '').split(/\r?\n/).forEach(baris => {
+      let c = baris.split('\t').map(s => s.trim());
+      if (c.length < 2) c = baris.split(/\s{2,}|,/).map(s => s.trim());
+      if (!/\d{6}/.test(baris) && c.some(x => /^(nama|no\.? ?kp)\b/i.test(x))) return;     // baris tajuk
+      if (/^\d{1,4}$/.test(c[0] || '')) c.shift();          // buang lajur Bil
+      const nama = ruang_(c[0] || '').toUpperCase().slice(0, 120), kp = kp_(c[1]);
+      if (!nama || !kp) return;     // baris kosong
+      if (!/^\d{12}$/.test(kp)) { langkau.push(nama + ' (No KP tidak sah)'); return; }
+      if (ada[kp]) { langkau.push(nama + ' (sudah wujud)'); return; }
+      if (data.length >= 300) { langkau.push(nama + ' (melebihi 300 murid)'); return; }
+      ada[kp] = 1;
+      data.push(barisBaru_(d, {
+        'No KP': kp, 'Nama': nama, 'Kelas': kelas, 'Jantina': (c[2] || '').toUpperCase().charAt(0), 'Rumah': (c[3] || '').slice(0, 40),
+        'Kebenaran Suntikan': yt_(c[4]), 'Kebenaran Photo': yt_(c[5]), 'Pend Bapa': num_(c[6]), 'Pend Ibu': num_(c[7])
+      }));
+    });
+    tambahBaris_(d, SH_MURID, data);
+    if (data.length) log_(g, 'IMPORT_MURID', null, data.length + ' murid ditambah ke kelas ' + kelas + (langkau.length ? ' · ' + langkau.length + ' dilangkau' : ''));
+    SpreadsheetApp.flush();
+    const out = muat_(g);
+    out.pukal = { tambah: data.length, langkau: langkau.slice(0, 50) };
+    return out;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Kemas kini no. telefon penjaga secara pukal. Setiap baris: No KP (atau nama penuh), tel bapa / penjaga 1, [tel ibu / penjaga 2]. */
+function importTelefon(teks) {
+  const g = akses_();
+  if (String(teks || '').length > 60000) throw new Error('Teks terlalu panjang.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const d = baca_(SH_MURID), ikutKp = {}, ikutNama = {}, langkau = [];
+    d.rows.forEach(r => { const m = muridDariBaris_(d, r); ikutKp[m.kp] = r; ikutNama[m.nama] = r; });
+    let kemas = 0;
+    String(teks || '').split(/\r?\n/).forEach(baris => {
+      let c = baris.split('\t').map(x => x.trim());
+      if (c.length < 2) c = baris.split(/,|;/).map(x => x.trim());
+      if (/^\d{1,4}$/.test(c[0] || '') && c.length > 2) c.shift();       // buang lajur Bil
+      const kunci = c[0] || '';
+      if (!kunci || /^(NO\.? ?KP|NAMA)\b/i.test(kunci)) return;
+      const row = ikutKp[kp_(kunci)] || ikutNama[ruang_(kunci).toUpperCase()];
+      if (!row) { langkau.push(kunci.slice(0, 60) + ' (tidak dijumpai)'); return; }
+      const t1 = telBersih_(c[1]), t2 = telBersih_(c[2]);
+      if (!t1 && !t2) { langkau.push(teks_(n_(d, row, 'Nama')) + ' (tiada nombor)'); return; }
+      const obj = {};
+      if (t1) obj['No Tel Penjaga'] = t1;
+      if (t2) obj['No Tel Penjaga 2'] = t2;
+      row.r = barisBaru_(d, obj, row.r);
+      tulisBaris_(d, SH_MURID, row.baris, [row.r]);
+      kemas++;
+    });
+    if (kemas) log_(g, 'IMPORT_TELEFON', null, kemas + ' murid dikemas kini' + (langkau.length ? ' · ' + langkau.length + ' dilangkau' : ''));
+    SpreadsheetApp.flush();
+    const out = muat_(g);
+    out.importTel = { kemas, langkau: langkau.slice(0, 50) };
+    return out;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /* ============================ Penyata dan resit PDF ============================ */
 /* PDF dijana atas permintaan dan dipulangkan kepada guru (muat turun / kongsi). Tiada fail atau pautan awam dicipta. */
 
@@ -2005,6 +2190,37 @@ function dataLampiran_(id) {
   return bait.length > KL_MAKS_PAPAR ? '' : 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(bait);
 }
 
+/**
+ * Gambar halaman lampiran PDF yang dijana oleh pelayar (PDF.js) untuk dibenamkan dalam PDF: {indeks: [dataUrl JPEG...]}.
+ * Hanya data URL JPEG base64 yang sah diterima (≤ 4 halaman setiap lampiran, ≤ 1.5 MB setiap gambar); selainnya dibuang.
+ */
+function gambarSah_(g) {
+  const out = {};
+  if (!g || typeof g !== 'object') return out;
+  Object.keys(g).slice(0, KL_MAKS_FAIL_SURAT).forEach(k => {
+    if (!/^\d$/.test(k) || !Array.isArray(g[k])) return;
+    const sah = g[k].filter(s => typeof s === 'string' && s.length <= 2000000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/.test(s)).slice(0, 4);
+    if (sah.length) out[k] = sah;
+  });
+  return out;
+}
+/** Kandungan satu lampiran dalam dokumen bercetak: gambar terus, gambar halaman PDF (jika dibekalkan), atau nota. */
+function htmlLampiran_(src, indeks, gambar, alt, tinggi) {
+  const img = (s, t) => '<div style="text-align:center;margin-bottom:8px;page-break-inside:avoid;break-inside:avoid"><img src="' + s + '" alt="' + alt + '" style="max-width:100%;max-height:' + t + 'mm;border:1px solid #c9ced6;border-radius:6px"></div>';
+  const hal = gambar && gambar[indeks];
+  let isi;
+  if (/^data:image\//.test(src)) isi = img(src, tinggi);
+  else if (hal) isi = hal.map(s => img(s, hal.length > 1 ? 230 : tinggi)).join('');
+  else isi = '<div style="font-size:10pt;color:#5f6670">' + (src ? 'Lampiran asal dalam format PDF. Rujuk fail yang disimpan bersama rekod ini.' : 'Lampiran tidak dapat dimuatkan.') + '</div>';
+  return '<div data-lampiran="' + indeks + '">' + isi + '</div>';
+}
+/** Lampiran berformat PDF bagi pratonton: {indeks: dataUrl} supaya pelayar boleh menukarnya kepada gambar. */
+function petaPdf_(senarai) {
+  const out = {};
+  senarai.forEach((s, i) => { if (/^data:application\/pdf/.test(s || '')) out[i] = s; });
+  return out;
+}
+
 /** Butiran satu bayaran (semua baris dengan ID itu) bersama murid, tetapan dan baki terkini. */
 function resit_(id) {
   const db = baca_(SH_BAYARAN);
@@ -2020,7 +2236,7 @@ function resit_(id) {
 }
 
 /** HTML resit penerimaan (gaya sebaris supaya sama dalam pratonton, cetakan dan PDF). Semua data melalui eh_. */
-function htmlResit_(x, g) {
+function htmlResit_(x, g, gambar) {
   const b = x.b, m = x.m, t = x.t;
   const namaY = kod => { const y = x.yuran.find(v => v.kod === kod); return y ? y.nama : kod; };
   const td = 'padding:5px 8px;border-bottom:1px solid #e3e8ef;font-size:10.5pt';
@@ -2028,7 +2244,6 @@ function htmlResit_(x, g) {
   const val = 'padding:3px 0;font-size:10.5pt;vertical-align:top';
   const baris = (label, nilai) => '<tr><td style="' + lbl + '">' + label + '</td><td style="' + val + '">' + nilai + '</td></tr>';
   const penaja = /tajaan|penaja/i.test(b.kaedah || '') && m.penaja;
-  const gambar = /^data:image\//.test(x.lampiran);
   return '<div class="resit-cetak" style="font-family:Arial,Helvetica,sans-serif;color:#1b1f24;max-width:600px;margin:0 auto;background:#fff">' +
     '<div style="text-align:center;border-bottom:3px solid #12386b;padding-bottom:10px">' +
       '<div style="font-size:15pt;font-weight:bold">' + eh_(t.namaSekolah) + '</div>' +
@@ -2055,8 +2270,7 @@ function htmlResit_(x, g) {
     '<div style="font-size:10pt;margin-top:8px"><span style="color:#5f6670">Baki yuran terkini:</span> <b>' + rmS_(x.baki) + '</b></div>' +
     (b.resitId ? '<div style="margin-top:16px;page-break-inside:avoid;break-inside:avoid">' +
       '<div style="font-size:10.5pt;font-weight:bold;color:#12386b;border-bottom:1px solid #12386b;padding-bottom:4px;margin-bottom:8px">Lampiran: Resit pembayaran</div>' +
-      (gambar ? '<div style="text-align:center"><img src="' + x.lampiran + '" alt="Resit pembayaran" style="max-width:100%;max-height:150mm;border:1px solid #c9ced6;border-radius:6px"></div>'
-        : '<div style="font-size:10pt;color:#5f6670">' + (x.lampiran ? 'Resit asal dalam format PDF. Rujuk fail resit yang disimpan bersama rekod ini.' : 'Resit pembayaran tidak dapat dimuatkan.') + '</div>') + '</div>' : '') +
+      htmlLampiran_(x.lampiran, 0, gambar, 'Resit pembayaran', 150) + '</div>' : '') +
     '<div style="font-size:9pt;color:#5f6670;margin-top:16px">Direkodkan oleh ' + eh_(String(b.oleh || g.nama).replace(/\s*<.*>$/, '')) + '. Resit ini dijana oleh komputer melalui Kelasku MyKUSESS dan tidak memerlukan tandatangan.</div></div>';
 }
 function namaResit_(x) { return 'Resit ' + x.b.id + ' - ' + x.m.nama; }
@@ -2064,13 +2278,13 @@ function namaResit_(x) { return 'Resit ' + x.b.id + ' - ' + x.m.nama; }
 /** Pratonton resit untuk dicetak: {nama, html}. */
 function resitCetak(id) {
   const g = akses_(), x = resit_(id);
-  return { nama: namaResit_(x), html: htmlResit_(x, g) };
+  return { nama: namaResit_(x), html: htmlResit_(x, g), pdf: petaPdf_([x.lampiran]) };
 }
 
 /** Resit yang sama sebagai PDF: {nama, b64}. */
-function resitPdf(id) {
+function resitPdf(id, gambar) {
   const g = akses_(), x = resit_(id);
-  return pdf_(htmlResit_(x, g), namaResit_(x), true);
+  return pdf_(htmlResit_(x, g, gambarSah_(gambar)), namaResit_(x), true);
 }
 
 /* ---------- Rekod surat / MC untuk dicetak (pratonton + PDF), dengan lampiran ---------- */
@@ -2085,7 +2299,7 @@ function surat_(id) {
   x.lampiran = x.fail.slice(0, KL_MAKS_FAIL_SURAT).map(f => { try { return dataLampiran_(f.id); } catch (e) { return ''; } });
   return x;
 }
-function htmlSurat_(x) {
+function htmlSurat_(x, gambar) {
   const lbl = 'padding:4px 12px 4px 0;color:#5f6670;font-size:10pt;white-space:nowrap;vertical-align:top';
   const val = 'padding:4px 0;font-size:10.5pt;vertical-align:top';
   const baris = (label, nilai) => '<tr><td style="' + lbl + '">' + label + '</td><td style="' + val + '">' + nilai + '</td></tr>';
@@ -2102,15 +2316,14 @@ function htmlSurat_(x) {
       const src = x.lampiran[i] || '';
       return '<div style="margin-top:16px;page-break-inside:avoid;break-inside:avoid"><div style="font-size:10.5pt;font-weight:bold;color:#12386b;border-bottom:1px solid #12386b;padding-bottom:4px;margin-bottom:8px">Lampiran' +
         (x.fail.length > 1 ? ' ' + (i + 1) : '') + ': Surat / MC</div>' +
-        (/^data:image\//.test(src) ? '<div style="text-align:center"><img src="' + src + '" alt="Surat / MC" style="max-width:100%;max-height:170mm;border:1px solid #c9ced6;border-radius:6px"></div>'
-          : '<div style="font-size:10pt;color:#5f6670">' + (src ? 'Surat asal dalam format PDF. Rujuk fail yang disimpan bersama rekod ini.' : 'Lampiran tidak dapat dimuatkan.') + '</div>') + '</div>';
+        htmlLampiran_(src, i, gambar, 'Surat / MC', 170) + '</div>';
     }).join('') : '<div style="font-size:10pt;color:#5f6670;margin-top:14px">Tiada fail surat dilampirkan.</div>') + '</div>';
 }
 function namaSurat_(x) { return 'Surat MC ' + x.mula + ' - ' + x.m.nama; }
 /** Pratonton rekod surat untuk dicetak: {nama, html}. */
-function suratCetak(id) { akses_(); const x = surat_(id); return { nama: namaSurat_(x), html: htmlSurat_(x) }; }
+function suratCetak(id) { akses_(); const x = surat_(id); return { nama: namaSurat_(x), html: htmlSurat_(x), pdf: petaPdf_(x.lampiran) }; }
 /** Rekod surat yang sama sebagai PDF: {nama, b64}. */
-function suratPdf(id) { akses_(); const x = surat_(id); return pdf_(htmlSurat_(x), namaSurat_(x), true); }
+function suratPdf(id, gambar) { akses_(); const x = surat_(id); return pdf_(htmlSurat_(x, gambarSah_(gambar)), namaSurat_(x), true); }
 
 /* ---------- Sampah: padam kekal; log audit ---------- */
 

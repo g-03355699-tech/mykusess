@@ -185,8 +185,11 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   `mulaTahunBaharu`, `tambahRakan`, `buangRakan`) mesti memanggil `wajibPemilik_`.
 - **PDF** (`penyataPdf`, `resitPdf`) dijana atas permintaan dan dipulangkan sebagai base64; jangan simpan dalam Drive atau
   buat pautan awam. HTML PDF mesti melalui `eh_` (data murid) dan kiraan `kira_` (sama dengan `kira` di antara muka).
-- **OCR** (`bacaResit`) hanya mencadangkan: antara muka mengisi medan kosong sahaja dan guru menyemak. `huraiResit_`,
+- **OCR** (`bacaResit`, `bacaSurat`) hanya mencadangkan: antara muka mengisi medan kosong sahaja dan guru menyemak. `huraiResit_`,
   `ocrTeks_`, `eksportTeks_` disalin daripada Kelasku lama.
+- **Dokumen bercetak** (`htmlResit_`, `htmlSurat_`) dijana di pelayan dengan gaya sebaris dan `eh_`; pratonton, cetakan dan
+  PDF memakai HTML yang sama. Lampiran PDF ditukar kepada gambar di pelayar (PDF.js dalam `public/kelasku/pustaka/`) dan
+  dihantar semula melalui `gambar`; pelayan mesti menapisnya dengan `gambarSah_`.
 - **Tahun baharu** menukar `ss` ruang kepada Sheet baharu dan menyimpan yang lama dalam `arkib`; arkib tidak dibaca oleh app.
 
 ## Gaya kod

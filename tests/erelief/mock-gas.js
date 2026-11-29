@@ -110,7 +110,9 @@ function hurai(teks, tz) {
 
 function muatPelayan(opts) {
   opts = opts || {};
-  const ss = buatSpreadsheet('KusessApp', opts.tz, opts.lokaliti), ssGuru = buatSpreadsheet('Sheet Guru');
+  // opts.satuSheet: rekod dan UsersGuru dalam Google Sheet yang sama (e-Booking)
+  const ssGuru = buatSpreadsheet(opts.satuSheet ? 'KusessApp' : 'Sheet Guru', opts.satuSheet ? opts.tz : undefined, opts.satuSheet ? opts.lokaliti : undefined);
+  const ss = opts.satuSheet ? ssGuru : buatSpreadsheet('KusessApp', opts.tz, opts.lokaliti);
   const cacheData = new Map(), props = new Map();
   const stat = { dibuka: [], failDibaca: [] };
   const resp = (code, body) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(body || {}) });
@@ -192,6 +194,7 @@ function muatPelayan(opts) {
         return { getBytes: () => bytes, getName: () => nama, getContentType: () => jenis,
           getDataAsString: () => Buffer.from(Uint8Array.from(bytes.map((b) => b & 255))).toString('utf8') };
       },
+      getUuid: () => crypto.randomUUID(),
       formatDate: (d, tz, f) => format(d, tz, f),
       parseDate: (teks, tz) => hurai(teks, tz),
     },
@@ -209,7 +212,8 @@ function muatPelayan(opts) {
     },
   };
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'apps-script', 'erelief', 'Erelief.gs'), 'utf8'), sandbox, { filename: 'Erelief.gs' });
+  const skrip = opts.skrip || path.join(__dirname, '..', '..', 'apps-script', 'erelief', 'Erelief.gs');     // opts.skrip: API app lain (cth Ebooking.gs)
+  vm.runInContext(fs.readFileSync(skrip, 'utf8'), sandbox, { filename: path.basename(skrip) });
 
   function panggil(token, fn, ...args) {
     const j = JSON.parse(sandbox.doPost({ postData: { contents: JSON.stringify({ fn, args, idToken: token }) } }).teks);

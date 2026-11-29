@@ -5,13 +5,14 @@ Panduan untuk pembantu AI yang bekerja dalam repo ini. Baca fail ini dahulu, kem
 
 ## Projek
 **MyKUSESS** ialah portal aplikasi SM Sains Kuala Selangor (https://mykusess.web.app, projek Firebase `mykusess`,
-repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; tiga app dihoskan di dalamnya:
+repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; empat app dihoskan di dalamnya:
 
 | App | Antara muka | API (Apps Script) | Data |
 |---|---|---|---|
 | SiDIA (disiplin murid) | `public/sidia/` | `apps-script/sidia/Sidia.gs` | Google Sheet SiDIA |
 | PBDku (laporan PBD) | `public/pbdku/` | `apps-script/pbdku/Pbdku.gs` | Sheet PBDku + folder Drive PDF |
 | e-Relief (ketidakhadiran guru) | `public/erelief/` | `apps-script/erelief/Erelief.gs` | tab `e-Relief` + 2 folder Drive lampiran |
+| e-Booking (tempahan bilik khas) | `public/ebooking/` | `apps-script/ebooking/Ebooking.gs` | tab `DataBooking` (sheet guru; dikongsi dengan AppSheet) |
 
 ## Bahasa
 Pengguna (admin sekolah) berbahasa Melayu. Semua teks antara muka, dokumen, komen kod, nama fungsi / pemboleh ubah
@@ -26,7 +27,11 @@ baharu, mesej commit dan jawapan kepada pengguna ditulis dalam **Bahasa Melayu**
   jadual API (cth `ER_API`) boleh dipanggil. Ralat berkod: `SESI_TAMAT:`, `AKSES_DITOLAK:`, `TIADA_AKSES:`.
 - **Data kekal dalam Google Sheet / Drive pengguna**; Firestore hanya untuk portal (jubin `apps`, makluman, tetapan).
 - **Kebenaran dikuatkuasakan di pelayan** (`.gs`), bukan di antara muka. Setiap peraturan akses mesti ada ujian API.
-- Tiada pustaka luar dalam antara muka, kecuali `public/erelief/vendor/jspdf.umd.min.js` (PDF; dimuat bila perlu).
+- Tiada pustaka luar dalam antara muka, kecuali `public/erelief/vendor/jspdf.umd.min.js` (PDF; dimuat bila perlu;
+  dikongsi oleh e-Relief dan e-Booking).
+- e-Booking dibina daripada e-Relief: CSS, ikon, utiliti, log masuk, carta dan alat PDF adalah salinan yang sama dengan
+  warna tema ditukar. Pembetulan pada bahagian kongsi itu patut dibuat dalam kedua-dua fail.
+- Ujian e-Booking menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip` dan `satuSheet`).
 
 ## Perintah
 ```
@@ -75,7 +80,25 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup.
   `ERELIEF_CFG.waktu`.
 - **PDF**: dijana dalam pelayar (`alatPdf`, `pdfRekodSaya`, `pdfAnalisis`); jangan guna `window.print()`.
 
+## e-Booking: peraturan semasa (v1.0)
+- **Akses**: sama seperti e-Relief (UsersGuru; admin = `EB_ADMIN_EMEL`). Pemilikan tempahan ditentukan oleh lajur `Nama`
+  (tiada lajur emel dalam DataBooking).
+- **Tab dikongsi dengan AppSheet**: jangan cipta tab, jangan tambah lajur, tulis hanya lajur yang dikenali
+  (`tulisBaris_`), `KeyID` 8 heks dengan huruf a–d / f. Tarikh sebagai tarikh sebenar, masa sebagai teks `HH:mm:ss`.
+- **Masa dibaca daripada teks paparan** (`getDisplayValues`, `minitSel_`): AM/PM, 24 jam, PG/PTG. Jangan guna nilai Date
+  masa (1899) kerana ofset zon masa lama tidak tepat.
+- **Peraturan** (pelayan): bertindih ditolak untuk semua (`tindih_`); guru: `maksMinit` (lalai 120), `hariAwal` (lalai 2
+  hari kalendar), tiada tarikh lalu, bilik aktif sahaja. Admin dikecualikan daripada had guru, bukan daripada bertindih.
+- **Guru**: tempah / ubah / padam tempahan sendiri. **Admin**: tempah bagi pihak guru lain (**Tukar**), ubah / padam
+  mana-mana tempahan, tab Admin. Padam → salinan ke tab `DataBooking Dipadam`.
+- **Tetapan**: Script Properties `EB_TETAPAN`. Sebelum disimpan (`auto`), bilik dan pilihan dijana daripada rekod
+  (`nilaiData_`, cache 6 jam) + senarai lalai, kerana senarai sebenar AppSheet tidak diketahui.
+- **Antara muka**: tab Bilik (senarai bilik → tempahan), Tempah (pemilih waktu `EBOOKING_CFG.waktu` + masa ditaip),
+  Rekod Saya (semasa / minggu / bulan / tahun; lalai minggu), Analisis, Panduan, Admin. `halangan()` dalam borang
+  mencerminkan peraturan pelayan supaya amaran muncul sebelum hantar.
+
 ## Gaya kod
 - Ikut gaya fail sedia ada: nama BM ringkas, fungsi pembantu `.gs` berakhir dengan `_`, tiada pustaka baharu tanpa sebab.
-- Tema: portal merah / biru logo SMSKS, SiDIA `#B7791F`, PBDku indigo `#4338CA`, e-Relief slate `#334155` + aksen ambar.
+- Tema: portal merah / biru logo SMSKS, SiDIA `#B7791F`, PBDku indigo `#4338CA`, e-Relief slate `#334155` + aksen ambar,
+  e-Booking ungu plum `#86198F` + aksen sian `#0891B2`.
 - Mesra telefon dahulu: sasaran sentuh ≥ 44 px, tiada tatal mendatar pada 360 px (ujian UI menyemaknya).

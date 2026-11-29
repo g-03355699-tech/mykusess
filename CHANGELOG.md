@@ -1,5 +1,14 @@
 # Log Perubahan MyKUSESS
 
+## 1.17.0 — 29 Nov 2026
+- **e-Booking v1.0.0** (jubin baharu): tempahan bilik khas untuk guru, berkongsi tab `DataBooking` dengan app AppSheet
+- Tab **Bilik**: senarai bilik dengan bilangan tempahan mengikut hari, minggu (lalai) atau bulan; tekan bilik untuk melihat nama guru, masa mula dan masa tamat mengikut tarikh
+- Tab **Tempah**: borang padat untuk telefon; nama diisi automatik daripada UsersGuru; pemilih masa waktu ke-1 hingga ke-16 (waktu yang sudah ditempah berjalur) atau masa ditaip sendiri; slot sedia ada dipaparkan
+- Peraturan dikuatkuasakan oleh pelayan: tempahan bertindih ditolak dengan amaran; maksimum 2 jam dan seawal 2 hari sebelum penggunaan untuk guru (admin dikecualikan; kedua-duanya boleh diubah)
+- Guru mengubah dan memadam tempahan sendiri; admin MyKUSESS mengurus semua tempahan dan menempah bagi pihak guru lain
+- Tab **Rekod Saya** (semasa, minggu, bulan, tahun) dan **Analisis** (infografik bulan / setahun), kedua-duanya dengan **Simpan PDF**; tab **Panduan**; tab **Admin** (had, senarai bilik, pilihan borang)
+- Tema ungu plum; halaman Panduan MyKUSESS, `README.md` dan `CLAUDE.md` dikemas kini
+
 ## 1.16.1 — 29 Nov 2026
 - SiDIA dan PBDku: **ikon rumah di header** untuk kembali ke MyKUSESS (sama seperti e-Relief). SiDIA: di kiri cip akaun; PBDku: butang pertama dalam kumpulan butang header
 

@@ -913,9 +913,9 @@ async function segarEnr(){
   await muatKadCfg(); await muatEnrData(true);
   showToast(state.enrRalat ? 'Gagal: ' + state.enrRalat : 'Data enrolmen dikemas kini.'); render();
 }
-// Aplikasi yang dihoskan dalam MyKUSESS sendiri (sidia/, pbdku/, erelief/).
+// Aplikasi yang dihoskan dalam MyKUSESS sendiri (sidia/, pbdku/, erelief/, ebooking/).
 // Jubin lama dalam Firestore mungkin masih menghala ke web app Apps Script.
-const APP_FIREBASE = ['sidia', 'pbdku', 'erelief'];
+const APP_FIREBASE = ['sidia', 'pbdku', 'erelief', 'ebooking'];
 const jubinLama = id => { const a = state.apps.find(x => x.id === id); return state.sumberJubin === 'firestore' && !!a && /script\.google\.com/i.test(a.url || ''); };
 async function tukarJubinFirebase(id){
   const lalai = APPS_LALAI.find(x => x.id === id), a = state.apps.find(x => x.id === id); if (!lalai || !a) return;

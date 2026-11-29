@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>e-Booking — SM Sains Kuala Selangor</title>
+  <meta name="description" content="e-Booking — tempahan bilik khas SM Sains Kuala Selangor">
+  <meta name="theme-color" content="#86198f">
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="/ebooking/manifest.json">
+  <link rel="icon" href="/ebooking/ikon/ikon.svg" type="image/svg+xml">
+  <link rel="icon" href="/ebooking/ikon/ikon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/ebooking/ikon/ikon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="e-Booking">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Tema e-Booking: ungu plum + aksen sian. Modul lain: SiDIA hijau teal, PBDku indigo, Wardenku biru, e-Relief kelabu batu. */
+    :root {
+      --utama: #86198f; --utama-gelap: #701a75; --aksen: #0891b2; --aksen-lembut: #e0f7fa; --aksen-teks: #0b5a6e;
+      --latar: #f5f1f6; --kad: #fff; --teks: #1b1f24; --kelabu: #5f6670; --garis: #d6cbdb; --jubin: #f7f3f8; --lencana: #eddff0;
+      --merah: #c62828; --merah-lembut: #fde8e6; --merah-garis: #f3b2ab; --hijau: #1e7a3a; --hijau-lembut: #e6f4ea;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--teks); background: var(--latar);
+      background-image: radial-gradient(circle at 15% 20%, rgba(134,25,143,.05) 0 120px, transparent 121px), radial-gradient(circle at 85% 75%, rgba(134,25,143,.05) 0 160px, transparent 161px);
+      min-height: 100vh; -webkit-text-size-adjust: 100%;
+    }
+    .tersembunyi { display: none !important; }
+    button, input, select, textarea { font-family: inherit; }
+    :focus-visible { outline: 3px solid var(--aksen); outline-offset: 2px; }
+
+    header { background: var(--utama); color: #fff; padding: 14px 16px; }
+    header .dalam { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+    header .logo { width: 44px; height: 44px; flex-shrink: 0; }
+    header h1 { margin: 0; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    header .versi { font-size: 10.5px; font-weight: 500; background: rgba(255,255,255,.16); padding: 2px 8px; border-radius: 999px; }
+    header .sub { font-size: 12px; opacity: .88; margin-top: 2px; overflow-wrap: anywhere; }
+    header .kanan-h { margin-left: auto; display: flex; gap: 8px; }
+    .btn-h { width: 40px; height: 40px; border-radius: 11px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff;
+      display: grid; place-items: center; cursor: pointer; text-decoration: none; }
+    .btn-h:hover { background: rgba(255,255,255,.22); }
+    .ik { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    main { max-width: 760px; margin: 0 auto; padding: 12px 12px 40px; }
+    .kad { background: var(--kad); border-radius: 16px; padding: 18px 16px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(27,31,36,.08); }
+    .kad h2 { margin: 0 0 12px; font-size: 16.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .kecil { font-size: 12.5px; color: var(--kelabu); line-height: 1.5; }
+    .mesej { display: none; padding: 11px 14px; border-radius: 12px; margin-bottom: 12px; font-size: 13.5px; background: var(--hijau-lembut); color: var(--hijau); }
+    .mesej.ok, .mesej.ralat { display: block; }
+    .mesej.ralat { background: var(--merah-lembut); color: var(--merah); }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1.5px solid transparent; border-radius: 12px; background: var(--utama); color: #fff;
+      font-weight: 600; font-size: 14.5px; padding: 11px 16px; min-height: 48px; cursor: pointer; text-decoration: none; width: 100%; margin-top: 10px; }
+    .btn:hover { background: var(--utama-gelap); }
+    .btn:disabled { opacity: .55; cursor: default; }
+    .btn.sekunder { background: var(--lencana); color: var(--teks); font-weight: 500; }
+    .btn.sekunder:hover { background: #e0cde5; }
+    .btn.garis { background: #fff; color: var(--utama); border-color: var(--garis); font-weight: 500; }
+    .btn.merah { background: var(--merah); }
+    .btn.padam { background: #fff; color: var(--merah); border-color: var(--merah-garis); font-weight: 500; }
+    .btn.padam:hover { background: var(--merah-lembut); }
+    .btn.kecil-b { width: auto; min-height: 40px; padding: 8px 12px; font-size: 13px; margin: 0; }
+    .baris { display: flex; gap: 8px; }
+    .baris > * { flex: 1; }
+
+    .hero { text-align: center; padding: 26px 18px; }
+    .hero .ikon-hero { width: 64px; height: 64px; border-radius: 18px; background: var(--lencana); color: var(--utama); display: grid; place-items: center; margin: 0 auto 12px; }
+    .hero .ikon-hero .ik { width: 30px; height: 30px; }
+    .hero .ikon-hero.amaran { background: var(--merah-lembut); color: var(--merah); }
+    .hero h2 { justify-content: center; font-size: 18px; }
+    .hero p { margin: 0 0 6px; font-size: 13.5px; color: var(--kelabu); line-height: 1.6; }
+    .emel-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--jubin); border-radius: 999px; padding: 6px 12px; font-size: 13px; margin: 8px 0 4px; overflow-wrap: anywhere; }
+    .amaran-kotak { background: var(--merah-lembut); border: 1px solid var(--merah-garis); color: var(--merah); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; line-height: 1.55; text-align: left; margin: 12px 0 4px; }
+
+    .muat { text-align: center; color: var(--kelabu); font-size: 13.5px; padding: 26px 0; }
+    .putar { width: 28px; height: 28px; border: 3px solid rgba(134,25,143,.2); border-top-color: var(--utama); border-radius: 50%; margin: 0 auto 10px; animation: putar .8s linear infinite; }
+    .putar.kecil { width: 16px; height: 16px; border-width: 2px; margin: 0; display: inline-block; }
+    .putar.putih { border-color: rgba(255,255,255,.35); border-top-color: #fff; }
+    @keyframes putar { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .putar { animation-duration: 2.5s; } }
+
+    /* tab */
+    .tab-modul { display: flex; gap: 6px; background: var(--kad); border-radius: 14px; padding: 6px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(27,31,36,.08); }
+    .tab-modul button { flex: 1; border: 0; background: none; border-radius: 10px; min-height: 44px; font-size: 13.5px; font-weight: 500; color: var(--kelabu);
+      display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; }
+    .tab-modul button.on { background: var(--utama); color: #fff; font-weight: 600; }
+    @media (max-width: 620px) {       /* 5–6 tab pada telefon: ikon di atas label */
+      .tab-modul { gap: 2px; padding: 5px; }
+      .tab-modul button { flex-direction: column; gap: 3px; font-size: 10.5px; min-height: 54px; padding: 6px 2px; line-height: 1.15; }
+    }
+
+    /* rekod saya */
+    .rs-baris { width: 100%; border: 0; text-align: left; background: var(--jubin); border-left: 4px solid var(--utama); border-radius: 4px 10px 10px 4px; padding: 10px 12px; margin-bottom: 6px;
+      cursor: pointer; color: var(--teks); font-size: 13.5px; min-height: 48px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; }
+    .rs-baris:hover { background: #efe6f2; }
+    .rs-baris .tk { font-weight: 600; }
+    .rs-baris .sb { grid-column: 1; font-size: 12.5px; color: #3b4350; overflow-wrap: anywhere; }
+    .rs-baris .hr { grid-column: 2; grid-row: 1 / span 2; text-align: right; font-size: 12px; white-space: nowrap; }
+    .rs-baris .hr b { display: block; font-size: 15px; }
+    .rs-baris.lewat { border-left-color: var(--merah); }
+    .rs-baris.lewat .tk, .rs-baris.lewat .sb { color: var(--merah); }
+    .tajuk-kecil { font-size: 12px; font-weight: 600; color: var(--kelabu); text-transform: uppercase; letter-spacing: .4px; margin: 16px 0 2px; }
+
+    /* analisis (infografik) */
+    .an-hero { background: linear-gradient(135deg, #4a044e 0%, #86198f 62%, #a21caf 100%); color: #fff; border-radius: 18px; padding: 20px 18px 18px; margin-bottom: 12px; position: relative; overflow: hidden; }
+    .an-hero::before { content: ""; position: absolute; right: -46px; top: -46px; width: 170px; height: 170px; border-radius: 50%; background: rgba(8,145,178,.4); }
+    .an-hero::after { content: ""; position: absolute; right: 54px; top: 62px; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.08); }
+    .an-hero > * { position: relative; z-index: 1; }
+    .an-hero .kicker { font-size: 11px; letter-spacing: 1.3px; text-transform: uppercase; font-weight: 600; color: #a5f3fc; }
+    .an-hero h2 { margin: 2px 0; font-size: 27px; font-weight: 700; line-height: 1.2; }
+    .an-hero .sub { font-size: 12px; opacity: .85; line-height: 1.5; }
+    .an-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+    .an-kpi > div { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); border-radius: 14px; padding: 10px 12px; }
+    .an-kpi b { display: block; font-size: 27px; font-weight: 700; line-height: 1.15; }
+    .an-kpi b small { font-size: 13px; font-weight: 500; opacity: .8; }
+    .an-kpi span { display: block; font-size: 11.5px; opacity: .9; line-height: 1.35; }
+    .an-kpi em { display: inline-block; font-style: normal; font-size: 10.5px; margin-top: 5px; padding: 2px 7px; border-radius: 8px; background: rgba(255,255,255,.16); line-height: 1.35; }
+    .an-stat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .an-stat > div { background: var(--kad); border-radius: 14px; padding: 12px; box-shadow: 0 2px 10px rgba(27,31,36,.08); border-top: 4px solid var(--utama); }
+    .an-stat > div.merah { border-top-color: var(--merah); } .an-stat > div.aksen { border-top-color: var(--aksen); } .an-stat > div.hijau { border-top-color: var(--hijau); }
+    .an-stat b { display: block; font-size: 21px; line-height: 1.2; }
+    .an-stat b small { font-size: 12.5px; font-weight: 500; color: var(--kelabu); }
+    .an-stat span { font-size: 11.5px; color: var(--kelabu); line-height: 1.35; display: block; }
+    .an-grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+    .an-grid2 > .kad { margin-bottom: 12px; }
+    @media (max-width: 620px) { .an-kpi, .an-stat { grid-template-columns: repeat(2, minmax(0, 1fr)); } .an-grid2 { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+    .kad h2 small { font-size: 11.5px; font-weight: 400; color: var(--kelabu); margin-left: auto; text-align: right; }
+    .sorotan { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .sorotan li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.5; background: var(--jubin); border-radius: 12px; padding: 10px 12px; }
+    .sorotan li .ik { color: var(--aksen); margin-top: 1px; }
+    .lajur { display: flex; align-items: flex-end; gap: 2px; height: 150px; }
+    .lajur .l { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+    .lajur .l i { display: block; width: 100%; max-width: 38px; background: var(--utama); border-radius: 4px 4px 0 0; }
+    .lajur .l.hm i { background: #94a3b8; }
+    .lajur .l.kini i { background: var(--aksen); }
+    .lajur .l b { font-size: 10px; font-weight: 600; color: var(--kelabu); line-height: 1; margin-bottom: 3px; }
+    .lajur .l[data-klik] { cursor: pointer; }
+    .lajur .l[data-klik]:hover i { background: var(--aksen); }
+    .lajur.pendek { height: 96px; }
+    .lajur-label { display: flex; gap: 2px; margin-top: 4px; border-top: 1px solid var(--garis); padding-top: 4px; }
+    .lajur-label span { flex: 1; min-width: 0; text-align: center; font-size: 10px; color: var(--kelabu); white-space: nowrap; }
+    .lajur-label span.hm { color: #94a3b8; }
+    @media (max-width: 620px) { .lajur.padat .l b { font-size: 8.5px; } .lajur-label.padat span:not(.tunjuk) { visibility: hidden; } }
+    .bar-m { display: grid; gap: 10px; }
+    .bar-m .atas { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12.5px; }
+    .bar-m .atas > span:first-child { font-weight: 500; overflow-wrap: anywhere; }
+    .bar-m .atas > span:last-child { white-space: nowrap; color: var(--kelabu); }
+    .bar-m .atas .lw { color: var(--merah); }
+    .bar-m .trek { height: 9px; background: var(--jubin); border-radius: 999px; overflow: hidden; margin-top: 4px; }
+    .bar-m .trek i { display: block; height: 100%; background: var(--utama); border-radius: 999px; }
+    .bar-m .b.utama .trek i { background: var(--aksen); }
+    .bar-m .no { font-style: normal; display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 6px; background: var(--lencana); font-size: 11px; font-weight: 600; margin-right: 6px; padding: 0 4px; }
+    .donat-baris { display: flex; align-items: center; gap: 14px; }
+    .donat { width: 124px; height: 124px; flex-shrink: 0; }
+    .petunjuk { display: grid; gap: 6px; font-size: 12.5px; flex: 1; min-width: 0; }
+    .petunjuk div { display: flex; align-items: center; gap: 8px; line-height: 1.35; }
+    .petunjuk div i { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .petunjuk div span { min-width: 0; overflow-wrap: anywhere; }
+    .petunjuk div b { margin-left: auto; font-weight: 600; white-space: nowrap; padding-left: 6px; }
+    .timbun { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--jubin); margin-bottom: 12px; }
+    .timbun i { display: block; height: 100%; }
+    .haba { display: grid; grid-template-columns: 28px repeat(31, minmax(0, 1fr)); gap: 2px; align-items: center; }
+    .haba span { font-size: 10px; color: var(--kelabu); }
+    .haba span.hd { text-align: center; font-size: 8.5px; }
+    .haba i { display: block; aspect-ratio: 1; border-radius: 2px; background: #edf0f3; }
+    .haba i.t { background: none; }
+    .haba i.h1 { background: #f0abfc; } .haba i.h2 { background: #c026d3; } .haba i.h3 { background: #86198f; } .haba i.h4 { background: #4a044e; }
+    .haba-petunjuk { display: flex; align-items: center; gap: 4px; justify-content: flex-end; font-size: 11px; color: var(--kelabu); margin-top: 8px; }
+    .haba-petunjuk i { width: 11px; height: 11px; border-radius: 2px; background: #edf0f3; }
+    .haba-petunjuk i.h1 { background: #f0abfc; } .haba-petunjuk i.h2 { background: #c026d3; } .haba-petunjuk i.h3 { background: #86198f; } .haba-petunjuk i.h4 { background: #4a044e; }
+
+    /* panduan */
+    .panduan details { border-bottom: 1px solid #edf0f3; }
+    .panduan details:last-child { border-bottom: 0; }
+    .panduan summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 2px; font-weight: 600; font-size: 14.5px; min-height: 52px; }
+    .panduan summary::-webkit-details-marker { display: none; }
+    .panduan summary .lg { width: 32px; height: 32px; border-radius: 10px; background: var(--lencana); color: var(--utama); display: grid; place-items: center; flex-shrink: 0; }
+    .panduan summary::after { content: ""; margin-left: auto; margin-right: 6px; width: 8px; height: 8px; border-right: 2px solid var(--kelabu); border-bottom: 2px solid var(--kelabu); transform: rotate(45deg); flex-shrink: 0; }
+    .panduan details[open] summary::after { transform: rotate(-135deg); }
+    .panduan .isi { font-size: 13.5px; line-height: 1.65; color: #2b323b; padding: 0 2px 14px; }
+    .panduan .isi p { margin: 0 0 8px; }
+    .panduan .isi ol, .panduan .isi ul { margin: 0 0 8px; padding-left: 20px; }
+    .panduan .isi li { margin-bottom: 5px; }
+    .panduan .isi .contoh { background: var(--aksen-lembut); color: var(--aksen-teks); border-radius: 10px; padding: 9px 12px; margin: 8px 0; }
+
+    @media print {
+      header, footer, .tab-modul, .tanpa-cetak, #mesej { display: none !important; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: #fff; }
+      main { max-width: none; padding: 0; }
+      .kad, .an-stat > div { box-shadow: none; border: 1px solid var(--garis); break-inside: avoid; }
+      .an-stat > div { border-top-width: 4px; }
+      .an-hero { break-inside: avoid; }
+    }
+
+    /* senarai */
+    .segmen { display: flex; background: var(--jubin); border-radius: 12px; padding: 4px; gap: 4px; }
+    .segmen button { flex: 1; border: 0; background: none; border-radius: 9px; min-height: 40px; font-size: 13px; font-weight: 500; color: var(--kelabu); cursor: pointer; }
+    .segmen button.on { background: #fff; color: var(--teks); font-weight: 600; box-shadow: 0 1px 4px rgba(27,31,36,.14); }
+    .nav-tempoh { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+    .nav-tempoh .label-t { flex: 1; text-align: center; font-weight: 600; font-size: 15px; }
+    .nav-tempoh .label-t small { display: block; font-weight: 400; font-size: 12px; color: var(--kelabu); }
+    .ikon-btn { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--garis); background: #fff; color: var(--utama); display: grid; place-items: center; cursor: pointer; flex-shrink: 0; }
+    .ikon-btn:hover { background: var(--jubin); }
+    .medan { position: relative; margin-top: 10px; }
+    .medan .ik { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--kelabu); }
+    .stat3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .stat3 div { background: var(--jubin); border-radius: 12px; padding: 9px 10px; }
+    .stat3 b { display: block; font-size: 19px; line-height: 1.2; }
+    .stat3 span { font-size: 11.5px; color: var(--kelabu); }
+    .stat3 .merah b { color: var(--merah); }
+    .stat3 .aksen b { color: var(--aksen-teks); }
+
+    .kump-tajuk { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; padding: 12px 4px 6px; }
+    .kump-tajuk .bil { background: var(--lencana); border-radius: 999px; font-size: 11.5px; font-weight: 600; padding: 1px 8px; }
+    .kump-tajuk .hari-ini { background: var(--aksen-lembut); color: var(--aksen-teks); border-radius: 999px; font-size: 11px; font-weight: 600; padding: 1px 8px; }
+    .kepala-jadual, .rekod { display: grid; grid-template-columns: minmax(0, 1.5fr) 96px minmax(0, 1.3fr) 60px; gap: 10px; align-items: center; }
+    .kepala-jadual { font-size: 11.5px; color: var(--kelabu); font-weight: 600; padding: 0 12px 6px; text-transform: uppercase; letter-spacing: .3px; }
+    .kepala-jadual span:last-child, .rekod .hari { text-align: center; }
+    .rekod { width: 100%; border: 0; text-align: left; background: var(--jubin); border-left: 4px solid var(--utama); border-radius: 4px 10px 10px 4px; padding: 10px 12px; margin-bottom: 6px;
+      cursor: pointer; color: var(--teks); font-size: 13.5px; min-height: 48px; }
+    .rekod:hover { background: #efe6f2; }
+    .rekod .nama { font-weight: 600; overflow-wrap: anywhere; }
+    .rekod .sebab { overflow-wrap: anywhere; }
+    .rekod .hingga, .rekod .sebab { color: #3b4350; }
+    .rekod.lewat { border-left-color: var(--merah); }
+    .rekod.lewat .nama, .rekod.lewat .hingga, .rekod.lewat .sebab { color: var(--merah); }
+    .kosong { text-align: center; color: var(--kelabu); font-size: 13.5px; padding: 22px 8px; line-height: 1.6; }
+    .legenda { font-size: 12px; color: var(--kelabu); margin-top: 10px; display: flex; align-items: center; gap: 6px; }
+    .legenda i { width: 10px; height: 10px; border-radius: 3px; background: var(--merah); display: inline-block; }
+    @media (max-width: 560px) {
+      .kepala-jadual { display: none; }
+      .rekod { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nama hari" "sebab hingga"; gap: 2px 10px; }
+      .rekod .nama { grid-area: nama; } .rekod .sebab { grid-area: sebab; font-size: 12.5px; }
+      .rekod .hingga { grid-area: hingga; font-size: 12px; text-align: right; white-space: nowrap; }
+      .rekod .hari { grid-area: hari; text-align: right; font-size: 12px; white-space: nowrap; }
+      .rekod .hingga::before { content: "hingga "; }
+      .rekod .hari::after { content: " hari"; }
+    }
+
+    /* borang */
+    label.tajuk { display: block; font-size: 13px; font-weight: 500; margin: 14px 0 6px; }
+    label.tajuk .wajib { color: var(--aksen); font-weight: 700; margin-left: 2px; }
+    input[type=text], input[type=date], input[type=time], input[type=search], input[type=number], select, textarea {
+      width: 100%; min-height: 48px; border: 1.5px solid var(--garis); border-radius: 12px; padding: 10px 12px; font-size: 16px; background: #fff; color: var(--teks);
+      -webkit-appearance: none; appearance: none; min-width: 0; }
+    textarea { min-height: 84px; resize: vertical; line-height: 1.5; }
+    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b4350' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 12px center; background-size: 18px; padding-right: 38px; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--utama); box-shadow: 0 0 0 3px rgba(134,25,143,.15); }
+    input[readonly] { background: var(--jubin); color: var(--kelabu); }
+    .medan input[type=search] { padding-left: 40px; }
+    .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .grid2 label.tajuk { margin-top: 14px; }
+    .pilih-butang { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pilih-butang.dua { flex-wrap: nowrap; }         /* dua pilihan (cth Ya / Tidak…) duduk sebaris */
+    .pilih-butang.dua button { min-width: 76px; }
+    .pilih-butang button { flex: 1 1 auto; border: 1.5px solid var(--garis); background: #fff; border-radius: 12px; min-height: 46px; padding: 7px 12px; font-size: 13.5px; color: var(--teks); cursor: pointer; text-align: center; line-height: 1.3; }
+    .pilih-butang button:hover { background: var(--jubin); }
+    .pilih-butang button.on { background: var(--utama); border-color: var(--utama); color: #fff; font-weight: 600; }
+    .zon-fail { border: 1.5px dashed var(--garis); border-radius: 12px; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px;
+      background: #fff; color: var(--kelabu); cursor: pointer; font-size: 13px; width: 100%; line-height: 1.3; text-align: left; }
+    .zon-fail:hover { background: var(--jubin); }
+    .fail-dipilih { display: flex; align-items: center; gap: 8px; background: var(--jubin); border-radius: 12px; padding: 5px 6px 5px 8px; font-size: 12.5px; min-height: 52px; }
+    .fail-dipilih img { width: 40px; height: 40px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+    .fail-dipilih .nf { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fail-dipilih .ikon-btn { width: 38px; height: 38px; border-radius: 10px; }
+    /* borang padat: grid dua lajur; .penuh merentas kedua-duanya; .tindan merentas pada telefon sahaja */
+    .bg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; }
+    .bg > .penuh { grid-column: 1 / -1; }
+    @media (max-width: 560px) { .bg > .tindan { grid-column: 1 / -1; } }
+    .bg label.tajuk { margin: 10px 0 4px; }
+    .bg input[type=text], .bg input[type=date], .bg select { min-height: 46px; padding-top: 8px; padding-bottom: 8px; }
+    .bg textarea { min-height: 62px; }
+    .bil-hari { float: right; font-size: 12px; font-weight: 400; color: var(--kelabu); background: var(--lencana); border-radius: 999px; padding: 0 8px; }
+    .bil-hari b { color: var(--teks); font-weight: 600; }
+    .siapa { display: flex; align-items: center; gap: 10px; background: var(--jubin); border-radius: 12px; padding: 8px 10px; margin-top: 10px; }
+    .siapa .lg { width: 36px; height: 36px; border-radius: 10px; background: var(--lencana); color: var(--utama); display: grid; place-items: center; flex-shrink: 0; }
+    .siapa .sp { flex: 1; min-width: 0; line-height: 1.3; }
+    .siapa .sp b { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+    .siapa .sp small { display: block; font-size: 11.5px; color: var(--kelabu); overflow-wrap: anywhere; }
+    .pautan { border: 0; background: none; color: var(--utama); font-size: 12.5px; font-weight: 600; text-decoration: underline; cursor: pointer; min-height: 44px; padding: 0 6px; flex-shrink: 0; }
+    @media (max-width: 560px) { header .sek { display: none; } }
+    .fail-dipilih .nf small { display: block; color: var(--kelabu); }
+    .banner { display: flex; gap: 10px; border-radius: 12px; padding: 11px 13px; font-size: 13.5px; line-height: 1.5; margin-top: 14px; }
+    .banner .ik { margin-top: 1px; }
+    .banner.lewat { background: var(--merah-lembut); border: 1px solid var(--merah-garis); color: var(--merah); }
+    .banner.maklum { background: var(--aksen-lembut); color: var(--aksen-teks); }
+    /* tidak sepanjang hari: baris di atas Nota + pemilih waktu */
+    .separa { display: flex; align-items: center; gap: 10px; background: var(--aksen-lembut); color: var(--aksen-teks); border-radius: 12px; padding: 6px 6px 6px 12px; margin-top: 12px; font-size: 13px; line-height: 1.4; }
+    .separa span { flex: 1; min-width: 0; }
+    .separa.ada { background: var(--lencana); color: var(--teks); font-weight: 500; }
+    .separa .btn { width: auto; min-width: 68px; min-height: 44px; margin: 0; padding: 8px 14px; font-size: 14px; flex-shrink: 0; }
+    .grid-waktu { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+    .grid-waktu button { border: 1.5px solid var(--garis); background: #fff; border-radius: 12px; min-height: 58px; padding: 5px 2px; cursor: pointer; color: var(--teks); line-height: 1.2; touch-action: manipulation; }
+    .grid-waktu button b { display: block; font-size: 18px; font-weight: 600; }
+    .grid-waktu button small { display: block; font-size: 10.5px; color: var(--kelabu); white-space: nowrap; }
+    .grid-waktu button:hover { background: var(--jubin); }
+    .grid-waktu button.dalam { background: var(--lencana); border-color: #c58bcc; }
+    .grid-waktu button.hujung { background: var(--utama); border-color: var(--utama); color: #fff; }
+    .grid-waktu button.hujung small { color: #f3d9f7; }
+    .w-ringkas { background: var(--jubin); border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 13.5px; line-height: 1.45; min-height: 44px; }
+    .w-ringkas b { font-weight: 600; }
+
+    /* tetapan */
+    .baris-medan { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid #edf0f3; }
+    .baris-medan:last-child { border-bottom: 0; }
+    .baris-medan .asal { grid-column: 1 / -1; font-size: 11.5px; color: var(--kelabu); margin-bottom: -4px; }
+    .semak { display: flex; align-items: center; gap: 6px; font-size: 13px; min-height: 44px; white-space: nowrap; }
+    .semak input { width: 20px; height: 20px; accent-color: var(--utama); }
+    .nota { font-size: 12px; color: var(--kelabu); margin-top: 6px; line-height: 1.5; }
+
+    /* modal */
+    .modal { position: fixed; inset: 0; background: rgba(40,8,45,.55); display: flex; align-items: flex-end; justify-content: center; z-index: 50; padding: 0; }
+    .modal .kotak { background: #fff; border-radius: 18px 18px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; }
+    @media (min-width: 600px) { .modal { align-items: center; padding: 20px; } .modal .kotak { border-radius: 18px; } }
+    .modal h3 { margin: 0 0 4px; font-size: 17px; overflow-wrap: anywhere; }
+    .butiran { margin: 12px 0 0; }
+    .butiran div { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-bottom: 1px solid #edf0f3; font-size: 13.5px; }
+    .butiran dt { color: var(--kelabu); margin: 0; }
+    .butiran dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .cip { display: inline-block; border-radius: 999px; font-size: 11.5px; font-weight: 600; padding: 2px 9px; }
+    .cip.lewat { background: var(--merah-lembut); color: var(--merah); }
+    .cip.ok { background: var(--hijau-lembut); color: var(--hijau); }
+    .pratonton-imej { max-width: 100%; border-radius: 12px; margin-top: 12px; display: block; }
+    footer { text-align: center; font-size: 12px; color: var(--kelabu); padding: 0 12px 26px; }
+    footer a { color: var(--utama); }
+
+    /* ===== e-Booking ===== */
+    /* senarai bilik (lokasi) */
+    .bilik-baris { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; background: var(--jubin); border-radius: 12px; padding: 9px 10px 9px 12px; margin-bottom: 6px;
+      min-height: 54px; cursor: pointer; text-align: left; color: var(--teks); font-size: 14px; }
+    .bilik-baris:hover { background: #efe6f2; }
+    .bilik-baris .lg { width: 34px; height: 34px; border-radius: 10px; background: var(--lencana); color: var(--utama); display: grid; place-items: center; flex-shrink: 0; }
+    .bilik-baris .nm { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; line-height: 1.3; }
+    .bilik-baris .nm small { display: block; font-weight: 400; font-size: 12px; color: var(--kelabu); }
+    .bilik-baris .bil { background: var(--utama); color: #fff; border-radius: 999px; font-size: 12.5px; font-weight: 600; min-width: 32px; text-align: center; padding: 3px 9px; flex-shrink: 0; }
+    .bilik-baris.tiada .bil { background: var(--lencana); color: var(--kelabu); }
+    .bilik-baris.tiada .nm { font-weight: 500; }
+    .bilik-baris > .ik { color: var(--kelabu); width: 18px; height: 18px; }
+    .bilik-baris.semua { background: var(--utama); color: #fff; }
+    .bilik-baris.semua:hover { background: var(--utama-gelap); }
+    .bilik-baris.semua .lg { background: rgba(255,255,255,.16); color: #fff; }
+    .bilik-baris.semua .nm small, .bilik-baris.semua > .ik { color: rgba(255,255,255,.82); }
+    .bilik-baris.semua .bil { background: #fff; color: var(--utama); }
+    .bilik-kepala { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+    .bilik-kepala .tj { flex: 1; min-width: 0; line-height: 1.3; }
+    .bilik-kepala .tj b { display: block; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+    .bilik-kepala .tj small { font-size: 12px; color: var(--kelabu); }
+    /* baris tempahan */
+    .tp { width: 100%; border: 0; text-align: left; background: var(--jubin); border-left: 4px solid var(--utama); border-radius: 4px 10px 10px 4px; padding: 9px 12px; margin-bottom: 6px;
+      cursor: pointer; color: var(--teks); font-size: 13.5px; min-height: 52px; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 1px 10px; align-items: center; }
+    .tp:hover { background: #efe6f2; }
+    .tp .ms { grid-row: 1 / span 2; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.3; }
+    .tp .ms small { display: block; font-weight: 400; font-size: 11.5px; color: var(--kelabu); }
+    .tp .nm { font-weight: 600; overflow-wrap: anywhere; line-height: 1.3; }
+    .tp .bt { font-size: 12.5px; color: #4b3b50; overflow-wrap: anywhere; line-height: 1.35; }
+    .tp.milik { border-left-color: var(--aksen); background: var(--aksen-lembut); }
+    .tp.milik:hover { background: #cdeff5; }
+    .cip.saya { background: var(--aksen); color: #fff; margin-left: 6px; vertical-align: 1px; }
+    .cip.maklum { background: var(--lencana); color: var(--utama-gelap); }
+    .legenda i.saya { background: var(--aksen); }
+    /* borang tempahan */
+    .zon-masa { width: 100%; min-height: 46px; border: 1.5px solid var(--garis); border-radius: 12px; background: #fff; padding: 6px 12px; display: flex; align-items: center; gap: 8px;
+      font-size: 15.5px; cursor: pointer; color: var(--teks); text-align: left; font-variant-numeric: tabular-nums; }
+    .zon-masa:hover { background: var(--jubin); }
+    .zon-masa .ik { color: var(--utama); }
+    .zon-masa.belum { color: var(--kelabu); font-size: 14px; }
+    .zon-masa small { margin-left: auto; font-size: 12px; color: var(--kelabu); white-space: nowrap; }
+    .pilih-butang.rapat button { flex: 1 1 0; min-width: 44px; padding: 6px 4px; }
+    .pilih-butang.tarikh button { flex: 1 1 0; min-width: 0; padding: 5px 4px; line-height: 1.25; }
+    .pilih-butang.tarikh button b { display: block; font-size: 13.5px; font-weight: 600; }
+    .pilih-butang.tarikh button small { display: block; font-size: 11.5px; opacity: .8; }
+    .sedia { font-size: 12.5px; background: var(--jubin); border-radius: 12px; padding: 8px 12px; margin-top: 8px; line-height: 1.7; color: #3b4350; }
+    .sedia .slot { display: inline-block; background: #fff; border: 1px solid var(--garis); border-radius: 8px; padding: 0 7px; margin: 2px 4px 2px 0; }
+    .sedia .slot b { font-variant-numeric: tabular-nums; }
+    .sedia.lapang { background: var(--hijau-lembut); color: var(--hijau); }
+    .banner.had { background: var(--merah-lembut); border: 1px solid var(--merah-garis); color: var(--merah); }
+    /* pemilih masa */
+    .grid-waktu button.penuh { background: repeating-linear-gradient(135deg, #f3ecf5 0 6px, #e7dbeb 6px 12px); border-color: #e0d3e5; color: #8b7a90; cursor: not-allowed; }
+    .grid-waktu button.penuh b { text-decoration: line-through; font-weight: 500; }
+    .grid-waktu button.penuh small { color: #8b7a90; }
+    .masa-manual { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; margin-top: 4px; }
+    .masa-manual label.tajuk { margin: 8px 0 4px; }
+    .w-ringkas.ralat { background: var(--merah-lembut); color: var(--merah); }
+    .w-petunjuk { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--kelabu); margin-top: 8px; }
+    .w-petunjuk span { display: inline-flex; align-items: center; gap: 5px; }
+    .w-petunjuk i { width: 12px; height: 12px; border-radius: 4px; border: 1px solid var(--garis); display: inline-block; }
+    .w-petunjuk i.p1 { background: var(--utama); border-color: var(--utama); }
+    .w-petunjuk i.p2 { background: repeating-linear-gradient(135deg, #f3ecf5 0 3px, #d9c8de 3px 6px); }
+    /* tetapan: senarai bilik */
+    .tb-baris { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .tb-baris .ikon-btn { width: 40px; height: 44px; border-radius: 10px; }
+    .tb-baris .semak { min-height: 44px; font-size: 12.5px; padding: 0 4px; }
+    .tb-baris.mati input[type=text] { color: var(--kelabu); text-decoration: line-through; background: var(--jubin); }
+    @media (max-width: 560px) {
+      .tb-baris { grid-template-columns: minmax(0, 1fr) auto auto auto; padding-bottom: 8px; border-bottom: 1px solid #efe9f2; }
+      .tb-baris input[type=text] { grid-column: 1 / -1; }
+      .tb-baris .semak { justify-self: start; }
+    }
+    .cip-btn { border: 1.5px dashed var(--garis); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; color: var(--utama); min-height: 36px; margin: 4px 6px 0 0; }
+    .cip-btn:hover { background: var(--jubin); }
+    .stat3 .utama b { color: var(--utama); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="dalam">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 55h34"/><path d="M13 55V12a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v19"/><path d="M33 31v.01" stroke-width="3.4"/>
+        <circle cx="46" cy="45" r="12" fill="#0891b2" stroke="#86198f" stroke-width="2.4"/><path d="M46 38.5V45l4.5 3" stroke="#fff"/>
+      </svg>
+      <div style="min-width:0">
+        <h1>e-Booking <span class="versi" id="versi"></span></h1>
+        <div class="sub" id="subTajuk">Tempahan bilik khas</div>
+      </div>
+      <div class="kanan-h">
+        <a class="btn-h" href="/" title="MyKUSESS" aria-label="Kembali ke MyKUSESS"><span data-ik="rumah"></span></a>
+        <button class="btn-h tersembunyi" id="btnSegar" title="Muat semula" aria-label="Muat semula" onclick="segar()"><span data-ik="muatSemula"></span></button>
+        <button class="btn-h tersembunyi" id="btnKeluar" title="Log keluar / tukar akaun" aria-label="Log keluar atau tukar akaun" onclick="logKeluar()"><span data-ik="keluar"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="mesej" class="mesej" role="status"></div>
+
+    <section id="vMuat" class="kad"><div class="muat"><div class="putar"></div><span id="muatTeks">Menyemak log masuk…</span></div></section>
+
+    <!-- Log masuk -->
+    <section id="vMasuk" class="kad hero tersembunyi">
+      <div class="ikon-hero"><span data-ik="kunci"></span></div>
+      <h2>Log masuk e-Booking</h2>
+      <p>Untuk guru SM Sains Kuala Selangor sahaja. Log masuk dengan akaun Google yang didaftarkan dalam senarai guru sekolah (ID DELIMa atau @kusess.edu.my).</p>
+      <button class="btn" id="btnLogMasuk" onclick="logMasukGoogle()"><span data-ik="pengguna"></span>Log masuk dengan Google</button>
+    </section>
+
+    <!-- Bukan guru dalam senarai -->
+    <section id="vTiada" class="kad hero tersembunyi">
+      <div class="ikon-hero amaran"><span data-ik="amaran"></span></div>
+      <h2 id="tiadaTajuk">Akses ditolak</h2>
+      <div class="emel-chip" id="tiadaEmel"></div>
+      <div class="amaran-kotak" id="tiadaTeks" role="alert"></div>
+      <button class="btn" onclick="logMasukGoogle()"><span data-ik="pengguna"></span>Tukar akaun Google</button>
+      <button class="btn sekunder" id="btnCubaLagi" onclick="mula()"><span data-ik="muatSemula"></span>Cuba lagi</button>
+    </section>
+
+    <!-- App -->
+    <div id="vApp" class="tersembunyi">
+      <div class="tab-modul" role="tablist">
+        <button data-tab="Senarai" class="on" onclick="tukarTab('Senarai')"><span data-ik="pintu"></span>Bilik</button>
+        <button data-tab="Tempah" onclick="tukarTab('Tempah')"><span data-ik="tempah"></span>Tempah</button>
+        <button data-tab="RekodSaya" onclick="tukarTab('RekodSaya')"><span data-ik="rekodSaya"></span>Rekod Saya</button>
+        <button data-tab="Analisis" onclick="tukarTab('Analisis')"><span data-ik="carta"></span>Analisis</button>
+        <button data-tab="Panduan" onclick="tukarTab('Panduan')"><span data-ik="buku"></span>Panduan</button>
+        <button data-tab="Admin" id="tabBtnAdmin" class="tersembunyi" onclick="tukarTab('Admin')"><span data-ik="tetapan"></span>Admin</button>
+      </div>
+
+      <!-- Tab: Bilik (senarai lokasi → tempahan) -->
+      <div id="tabSenarai">
+        <section class="kad">
+          <h2>Tempahan bilik khas</h2>
+          <div class="segmen" id="segTempoh">
+            <button data-mod="hari" onclick="setMod('hari')">Hari</button>
+            <button data-mod="minggu" onclick="setMod('minggu')">Minggu</button>
+            <button data-mod="bulan" onclick="setMod('bulan')">Bulan</button>
+          </div>
+          <div class="nav-tempoh">
+            <button class="ikon-btn" onclick="anjak(-1)" title="Sebelum" aria-label="Tempoh sebelum"><span data-ik="kiri"></span></button>
+            <div class="label-t"><span id="labelTempoh"></span><small id="labelTempohKecil"></small></div>
+            <button class="ikon-btn" onclick="anjak(1)" title="Selepas" aria-label="Tempoh selepas"><span data-ik="kanan"></span></button>
+          </div>
+          <div class="stat3" id="statSenarai"></div>
+        </section>
+        <section class="kad">
+          <div id="senarai"><div class="muat"><div class="putar"></div>Memuatkan…</div></div>
+        </section>
+      </div>
+
+      <!-- Tab: Tempah -->
+      <div id="tabTempah" class="tersembunyi">
+        <section class="kad">
+          <h2 style="margin-bottom:0"><span id="tajukBorang">Tempah bilik</span> <small id="tajukWajib"><b style="color:var(--aksen)">*</b> wajib diisi</small></h2>
+          <form id="borang" onsubmit="event.preventDefault(); hantarBorang()" novalidate>
+            <div id="medanBorang"></div>
+            <div class="banner had tersembunyi" id="bannerHad" role="alert"><span data-ik="amaran"></span><div id="teksHad"></div></div>
+            <button class="btn" type="submit" id="btnHantar"><span data-ik="semak"></span><span id="btnHantarTeks">Tempah bilik</span></button>
+            <button class="btn sekunder tersembunyi" type="button" id="btnBatalEdit" onclick="tamatEdit()">Batal</button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Tab: Rekod Saya -->
+      <div id="tabRekodSaya" class="tersembunyi">
+        <section class="kad">
+          <h2>Rekod Saya</h2>
+          <p class="kecil" id="rsNama" style="margin:-6px 0 10px"></p>
+          <div class="segmen" id="segRekod">
+            <button data-mod="semasa" onclick="setModR('semasa')">Semasa</button>
+            <button data-mod="minggu" onclick="setModR('minggu')">Minggu</button>
+            <button data-mod="bulan" onclick="setModR('bulan')">Bulan</button>
+            <button data-mod="tahun" onclick="setModR('tahun')">Tahun</button>
+          </div>
+          <div class="nav-tempoh">
+            <button class="ikon-btn" id="rsKiri" onclick="anjakR(-1)" title="Sebelum" aria-label="Tempoh sebelum"><span data-ik="kiri"></span></button>
+            <div class="label-t"><span id="rsLabel"></span><small id="rsLabelKecil"></small></div>
+            <button class="ikon-btn" id="rsKanan" onclick="anjakR(1)" title="Selepas" aria-label="Tempoh selepas"><span data-ik="kanan"></span></button>
+          </div>
+          <div class="stat3" id="rsStat"></div>
+          <div id="rsCarta"></div>
+          <button class="btn garis" id="btnPdfRekod" onclick="pdfRekodSaya(this)"><span data-ik="pdf"></span>Simpan PDF</button>
+        </section>
+        <section class="kad">
+          <div id="rsSenarai"><div class="muat"><div class="putar"></div>Memuatkan…</div></div>
+        </section>
+      </div>
+
+      <!-- Tab: Analisis -->
+      <div id="tabAnalisis" class="tersembunyi">
+        <section class="kad tanpa-cetak">
+          <h2>Analisis tempahan bilik</h2>
+          <p class="kecil" style="margin:-6px 0 10px">Pilih bulan dan tahun. Pilih “Setahun” untuk analisis sepanjang tahun.</p>
+          <div class="nav-tempoh" style="margin-top:0">
+            <button class="ikon-btn" onclick="anjakA(-1)" title="Sebelum" aria-label="Tempoh sebelum"><span data-ik="kiri"></span></button>
+            <select id="aBulan" aria-label="Bulan" onchange="pilihA()"></select>
+            <select id="aTahun" aria-label="Tahun" onchange="pilihA()"></select>
+            <button class="ikon-btn" onclick="anjakA(1)" title="Selepas" aria-label="Tempoh selepas"><span data-ik="kanan"></span></button>
+          </div>
+          <button class="btn garis" id="btnPdfAnalisis" onclick="pdfAnalisis(this)"><span data-ik="pdf"></span>Simpan PDF</button>
+        </section>
+        <div id="analisisIsi"><section class="kad"><div class="muat"><div class="putar"></div>Memuatkan…</div></section></div>
+      </div>
+
+      <!-- Tab: Panduan -->
+      <div id="tabPanduan" class="tersembunyi">
+        <section class="kad panduan" id="panduanIsi"></section>
+      </div>
+
+      <!-- Tab: Admin (admin MyKUSESS) -->
+      <div id="tabAdmin" class="tersembunyi">
+        <section class="kad">
+          <h2>Peraturan tempahan</h2>
+          <p class="kecil" style="margin:-6px 0 0">Had di bawah dikenakan kepada guru. Admin MyKUSESS dikecualikan, tetapi tempahan yang bertindih tetap ditolak untuk semua.</p>
+          <div class="grid2">
+            <div><label class="tajuk" for="tMaks">Tempoh maksimum satu tempahan</label><select id="tMaks"></select></div>
+            <div><label class="tajuk" for="tAwal">Tempah seawal (hari sebelum penggunaan)</label><input type="number" id="tAwal" min="0" max="365" step="1" inputmode="numeric"></div>
+          </div>
+          <div class="nota" id="tAwalNota"></div>
+          <label class="tajuk" for="tTempoh">Paparan lalai tab Bilik</label>
+          <select id="tTempoh"><option value="hari">Hari ini</option><option value="minggu">Minggu semasa</option><option value="bulan">Bulan semasa</option></select>
+        </section>
+        <section class="kad">
+          <h2>Bilik <small id="tBilikBil"></small></h2>
+          <p class="kecil" style="margin:-6px 0 10px">Susunan di sini ialah susunan dalam borang dan senarai. Buang tanda <b>Aktif</b> untuk menutup bilik daripada tempahan guru buat sementara. Menukar nama bilik tidak mengubah rekod lama.</p>
+          <div id="tBilik"></div>
+          <button class="btn garis" type="button" id="btnTambahBilik" onclick="tambahBilik()" style="margin-top:4px"><span data-ik="tambah"></span>Tambah bilik</button>
+          <div class="nota tersembunyi" id="tBilikLain"></div>
+        </section>
+        <section class="kad">
+          <h2>Pilihan dalam borang</h2>
+          <p class="kecil" style="margin:-6px 0 0">Satu pilihan setiap baris, mengikut susunan yang dipaparkan. Rekod lama tidak berubah apabila pilihan dibuang.</p>
+          <div class="grid2">
+            <div><label class="tajuk" for="tPilTingkatan">Tingkatan</label><textarea id="tPilTingkatan" rows="6" spellcheck="false"></textarea></div>
+            <div><label class="tajuk" for="tPilKelas">Kelas</label><textarea id="tPilKelas" rows="6" spellcheck="false"></textarea></div>
+          </div>
+          <label class="tajuk" for="tPilSubjek">Subjek</label><textarea id="tPilSubjek" rows="9" spellcheck="false"></textarea>
+          <label class="tajuk" for="tPilTujuan">Tujuan</label><textarea id="tPilTujuan" rows="3" spellcheck="false"></textarea>
+        </section>
+        <section class="kad">
+          <button class="btn" id="btnSimpanTetapan" onclick="simpanTetapan(this)" style="margin-top:0"><span data-ik="semak"></span>Simpan tetapan</button>
+          <button class="btn sekunder" id="btnPulihLalai" onclick="pulihLalai(this)"><span data-ik="muatSemula"></span>Pulih tetapan lalai</button>
+          <div class="nota" id="tMaklumat"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer><a href="/">MyKUSESS</a> · e-Booking · Google Sheets + Firebase</footer>
+
+  <!-- Modal maklumat tempahan -->
+  <div class="modal tersembunyi" id="modalRekod" onclick="if (event.target === this) tutupModal('modalRekod')">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="mrNama">
+      <h3 id="mrNama"></h3>
+      <div id="mrStatus"></div>
+      <dl class="butiran" id="mrButiran"></dl>
+      <div id="mrTindakan"></div>
+      <button class="btn sekunder" onclick="tutupModal('modalRekod')">Tutup</button>
+    </div>
+  </div>
+
+  <!-- Modal pemilih masa: waktu ke X hingga Y, atau masa ditaip sendiri -->
+  <div class="modal tersembunyi" id="modalWaktu" onclick="if (event.target === this) tutupModal('modalWaktu')">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="wTajuk">
+      <h3 id="wTajuk">Masa tempahan</h3>
+      <div class="kecil" id="wSub" style="margin-top:2px"></div>
+      <div class="kecil" style="margin-top:6px">Tekan waktu <b>mula</b>, kemudian waktu <b>akhir</b>. Untuk satu waktu sahaja, tekan sekali.</div>
+      <div class="grid-waktu" id="wGrid"></div>
+      <div class="w-petunjuk"><span><i class="p1"></i>Pilihan anda</span><span><i class="p2"></i>Sudah ditempah</span></div>
+      <div class="masa-manual">
+        <div><label class="tajuk" for="wMula">Masa mula</label><input type="time" id="wMula" step="300" oninput="taipMasa()"></div>
+        <div><label class="tajuk" for="wTamat">Masa tamat</label><input type="time" id="wTamat" step="300" oninput="taipMasa()"></div>
+      </div>
+      <div class="kecil" style="margin-top:4px">Penggunaan di luar waktu PdPc? Taip masa mula dan masa tamat sendiri.</div>
+      <div class="w-ringkas" id="wRingkas" aria-live="polite"></div>
+      <div class="baris"><button class="btn sekunder" type="button" onclick="tutupModal('modalWaktu')">Batal</button><button class="btn" type="button" id="wOk" onclick="gunaMasa()">Guna masa ini</button></div>
+    </div>
+  </div>
+
+  <!-- Modal PDF sedia (telefon): muat turun, kongsi atau buka -->
+  <div class="modal tersembunyi" id="modalPdf" onclick="if (event.target === this) tutupModal('modalPdf')">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="pdfTajuk">
+      <h3 id="pdfTajuk">PDF sudah sedia</h3>
+      <div class="kecil" id="pdfNama" style="margin-top:4px;overflow-wrap:anywhere"></div>
+      <button class="btn" id="btnPdfMuatTurun" onclick="muatTurunPdf()"><span data-ik="pdf"></span>Muat turun</button>
+      <button class="btn garis tersembunyi" id="btnPdfKongsi" onclick="kongsiPdf()"><span data-ik="hantar"></span>Kongsi / simpan ke aplikasi lain</button>
+      <a class="btn garis" id="pdfBuka" target="_blank" rel="noopener"><span data-ik="mata"></span>Buka PDF</a>
+      <button class="btn sekunder" onclick="tutupModal('modalPdf')">Tutup</button>
+    </div>
+  </div>
+
+  <!-- Modal pengesahan -->
+  <div class="modal tersembunyi" id="modalSah">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="sahTajuk">
+      <h3 id="sahTajuk"></h3>
+      <div id="sahIsi" style="font-size:13.5px;line-height:1.6;margin-top:8px"></div>
+      <div class="baris"><button class="btn sekunder" id="sahBatal">Batal</button><button class="btn" id="sahOk">Teruskan</button></div>
+    </div>
+  </div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="/firebase-config.js"></script>
+<script src="/ebooking/config.js"></script>
+<script>
+/* e-Booking (MyKUSESS) — kod app. Data, kebenaran dan peraturan tempahan dikuatkuasakan oleh API (apps-script/ebooking/Ebooking.gs). */
+/* ---------- Ikon ---------- */
+const IKON = {
+  cari: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  tetapan: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  muatSemula: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+  pengguna: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  kunci: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  semak: '<path d="M5 12l5 5 9-10"/>',
+  amaran: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/>',
+  pdf: '<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/>',
+  kamera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  tutup: '<path d="M6 6l12 12M18 6L6 18"/>',
+  keluar: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  rumah: '<path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  kiri: '<path d="M15 6l-6 6 6 6"/>',
+  kanan: '<path d="M9 6l6 6-6 6"/>',
+  senarai: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  borang: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  hantar: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
+  mata: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  rekodSaya: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 18a4.5 4.5 0 0 1 9 0"/>',
+  carta: '<path d="M3 21h18M6 21v-8M11 21V5M16 21v-11M21 21v-5"/>',
+  buku: '<path d="M2 5h7a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H2zM22 5h-7a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H22z"/>',
+  cetak: '<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/>',
+  naik: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+  tag: '<path d="M3 12V3h9l9 9-9 9z"/><path d="M7.5 7.5h.01"/>',
+  kalendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  jam: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  tukar: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+  soalan: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17v.01"/>',
+  pintu: '<path d="M3 21h18M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M14.5 12.5v.01"/>',
+  tempah: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>',
+  tambah: '<path d="M12 5v14M5 12h14"/>',
+  padam: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  atas: '<path d="M6 15l6-6 6 6"/>',
+  bawah: '<path d="M6 9l6 6 6-6"/>',
+  bintang: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>'
+};
+const ik = n => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${IKON[n] || ''}</svg>`;
+function pasangIkon(akar) { (akar || document).querySelectorAll('[data-ik]').forEach(el => { el.outerHTML = ik(el.dataset.ik); }); }
+
+/* ---------- Utiliti ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dua = n => ('0' + n).slice(-2);
+const BULAN = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+const BLN = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+const HARI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+/* Tarikh diurus sebagai teks "yyyy-mm-dd" (waktu Malaysia); kiraan dibuat dalam UTC supaya tidak terjejas oleh zon peranti. */
+const keUtc = t => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t); return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); };
+const keTeks = d => d.getUTCFullYear() + '-' + dua(d.getUTCMonth() + 1) + '-' + dua(d.getUTCDate());
+const tambahHari = (t, n) => { const d = keUtc(t); d.setUTCDate(d.getUTCDate() + n); return keTeks(d); };
+const bezaHari = (a, b) => Math.round((keUtc(b) - keUtc(a)) / 86400000);
+const tarikhPendek = t => { const d = keUtc(t); return d.getUTCDate() + ' ' + BLN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+const tarikhPenuh = t => { const d = keUtc(t); return HARI[d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + BLN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+const jamPapar = j => { const h = j % 12 === 0 ? 12 : j % 12; return h + ':00 ' + (j === 0 ? 'tengah malam' : j < 12 ? 'pagi' : j === 12 ? 'tengah hari' : j < 19 ? 'petang' : 'malam'); };
+const masaPapar = m => { const x = /^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})/.exec(m || ''); if (!x) return ''; const j = +x[2];
+  return tarikhPendek(x[1]) + ', ' + (j % 12 === 0 ? 12 : j % 12) + ':' + x[3] + (j < 12 ? ' pagi' : j < 19 ? ' petang' : ' malam'); };
+const ruang = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+
+let pemasaMesej;
+function mesej(teks, jenis) {
+  const m = $('mesej'); m.textContent = teks; m.className = 'mesej ' + (jenis || 'ok');
+  clearTimeout(pemasaMesej); pemasaMesej = setTimeout(() => { m.className = 'mesej'; }, jenis === 'ralat' ? 9000 : 4500);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function tutupModal(id) { $(id).classList.add('tersembunyi'); document.body.style.overflow = ''; }
+function bukaModal(id) { $(id).classList.remove('tersembunyi'); document.body.style.overflow = 'hidden'; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') ['modalRekod', 'modalPdf', 'modalWaktu'].forEach(id => { if (!$(id).classList.contains('tersembunyi')) tutupModal(id); }); });
+function sahkan({ tajuk, isi, ok = 'Teruskan', bahaya = false }) {
+  return new Promise(selesai => {
+    $('sahTajuk').textContent = tajuk; $('sahIsi').innerHTML = isi || '';
+    $('sahOk').textContent = ok; $('sahOk').className = 'btn' + (bahaya ? ' merah' : '');
+    bukaModal('modalSah');
+    const tamat = v => { tutupModal('modalSah'); selesai(v); };
+    $('sahOk').onclick = () => tamat(true); $('sahBatal').onclick = () => tamat(false);
+  });
+}
+async function denganButang(btn, kerja, teks) {
+  const asal = btn.innerHTML; btn.disabled = true;
+  btn.innerHTML = `<span class="putar kecil putih"></span><span>${teks || 'Menyimpan…'}</span>`;
+  try { return await kerja(); } catch (e) { mesej(e.message, 'ralat'); } finally { btn.disabled = false; btn.innerHTML = asal; }
+}
+function paparan(id) {
+  ['vMuat', 'vMasuk', 'vTiada', 'vApp'].forEach(v => $(v).classList.toggle('tersembunyi', v !== id));
+  const masuk = !!(FB.auth && FB.auth.currentUser);
+  $('btnKeluar').classList.toggle('tersembunyi', !masuk);
+  $('btnSegar').classList.toggle('tersembunyi', id !== 'vApp');
+}
+
+/* ---------- Firebase (log masuk Google) ---------- */
+const FB = { auth: null, uid: null, sedia: false, ralat: '' };
+try { firebase.initializeApp(FIREBASE_CONFIG); FB.auth = firebase.auth(); } catch (e) { FB.ralat = String((e && e.message) || e); }
+const tanpaKod = t => String(t || '').replace(/^Error:\s*/, '').replace(/^[A-Z_]+:\s*/, '');
+
+/* ---------- API ----------
+ * Setiap panggilan dihantar bersama token ID Firebase; pelayan mengesahkannya dan menyemak emel dalam tab UsersGuru. */
+async function run(fn, ...arg) {
+  const u = FB.auth && FB.auth.currentUser;
+  if (!u) throw new Error('Sila log masuk dahulu.');
+  if (!EBOOKING_CFG.apiUrl) throw new Error('Pelayan e-Booking belum disambung (apiUrl kosong dalam ebooking/config.js).');
+  const panggil = async paksa => {
+    let tok;
+    try { tok = await u.getIdToken(!!paksa); }
+    catch (e) { throw new Error(/network/i.test(String((e && (e.code || e.message)) || '')) ? 'Tiada sambungan internet. Cuba lagi.' : 'SESI_TAMAT: Sesi log masuk tamat.'); }
+    let r;
+    try {
+      r = await fetch(EBOOKING_CFG.apiUrl, { method: 'POST', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // elak preflight CORS (Apps Script)
+        body: JSON.stringify({ fn, args: arg, idToken: tok }) });
+    } catch (e) { throw new Error('Tiada sambungan ke pelayan e-Booking. Semak internet anda dan cuba lagi.'); }
+    if (r.status === 401 || r.status === 403) throw new Error('Pelayan e-Booking belum dibenarkan (HTTP ' + r.status + '). Admin MyKUSESS perlu menjalankan fungsi ebookingUji sekali dalam editor skrip untuk memberi kebenaran.');
+    if (!r.ok) throw new Error('Pelayan e-Booking sibuk (HTTP ' + r.status + '). Cuba lagi.');
+    let j;
+    try { j = JSON.parse(await r.text()); } catch (e) { throw new Error('Jawapan pelayan e-Booking tidak sah. Cuba lagi sebentar.'); }
+    if (!j || !j.ok) throw new Error((j && j.error) || 'Ralat pelayan.');
+    return j.data;
+  };
+  try {
+    try { return await panggil(false); }
+    catch (e) { if (!/^SESI_TAMAT/.test(e.message)) throw e; return await panggil(true); }
+  } catch (e) {
+    if (/^SESI_TAMAT/.test(e.message) && FB.auth.currentUser) FB.auth.signOut();
+    const err = new Error(tanpaKod(e.message)); err.tiadaAkses = /^TIADA_AKSES/.test(e.message);
+    throw err;
+  }
+}
+
+async function logMasukGoogle() {
+  if (!FB.auth) return mula();
+  const p = new firebase.auth.GoogleAuthProvider();
+  p.setCustomParameters({ prompt: 'select_account' });
+  const uidLama = FB.auth.currentUser ? FB.auth.currentUser.uid : null;
+  try {
+    const r = await FB.auth.signInWithPopup(p);
+    if (r && r.user && r.user.uid === uidLama) mula();
+  } catch (e) {
+    const kod = String((e && e.code) || '');
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].indexOf(kod) >= 0) return FB.auth.signInWithRedirect(p);
+    if (kod === 'auth/popup-closed-by-user') return;
+    mesej(kod === 'auth/network-request-failed' ? 'Tiada sambungan internet. Cuba lagi.' : 'Log masuk gagal: ' + (kod || tanpaKod(e && e.message)), 'ralat');
+  }
+}
+function logKeluar() { if (FB.auth) FB.auth.signOut(); }
+function mulaAuth() {
+  $('versi').textContent = 'v' + EBOOKING_CFG.versi;
+  if (!FB.auth) return mula();
+  paparan('vMuat');
+  FB.auth.getRedirectResult().catch(e => mesej('Log masuk gagal: ' + String((e && (e.code || e.message)) || e), 'ralat'));
+  FB.auth.onAuthStateChanged(u => {
+    const uid = u ? u.uid : null;
+    if (FB.sedia && uid === FB.uid) return;
+    FB.sedia = true; FB.uid = uid;
+    D = null; kosongkanCache(); S.bilik = null; R.mod = 'minggu'; R.sauh = ''; A.tahun = 0; B = null; tabSemasa = 'Senarai';
+    ['modalRekod', 'modalSah', 'modalPdf', 'modalWaktu'].forEach(tutupModal);
+    mula();
+  });
+}
+
+/* ---------- Mula ---------- */
+let D = null;              // jawapan muatAwal
+let T = null;              // tetapan (daripada pelayan): had, bilik, pilihan
+let anjakanJam = 0;        // (jam pelayan − jam peranti) supaya "hari ini" mengikut waktu Malaysia pelayan
+let tabSemasa = 'Senarai';
+
+/** Waktu Malaysia sekarang sebagai teks "yyyy-mm-dd HH:mm:ss". */
+function kiniTeks() {
+  const d = new Date(Date.now() + anjakanJam + 8 * 3600000);
+  return keTeks(d) + ' ' + dua(d.getUTCHours()) + ':' + dua(d.getUTCMinutes()) + ':' + dua(d.getUTCSeconds());
+}
+const hariIni = () => kiniTeks().slice(0, 10);
+
+/* Masa diurus sebagai minit dari tengah malam; teks "HH:mm" hanya untuk paparan dan API. */
+const keMinit = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const keJam = m => dua(Math.floor(m / 60)) + ':' + dua(m % 60);
+const tempohTeks = m => { const j = Math.floor(m / 60), b = m % 60; return (j ? j + ' jam' : '') + (j && b ? ' ' : '') + (b || !j ? b + ' minit' : ''); };
+const jamBil = m => perpuluhan(m / 60);                       // 90 minit → "1.5"
+const kunciBilik = s => ruang(s).toLowerCase();
+/** Jadual waktu sekolah dalam minit: [[mula, tamat], …] bagi waktu ke-1 hingga ke-16. */
+const WAKTU = (EBOOKING_CFG.waktu || []).map(w => [keMinit(w[0]), keMinit(w[1])]);
+const kelasTeks = r => [ruang(r.tingkatan + ' ' + r.kelas), r.subjek].filter(Boolean).join(' · ');
+
+async function mula() {
+  if (!FB.auth) { return tunjukTiada({ sebab: 'RALAT', ralat: 'Firebase gagal dimuatkan' + (FB.ralat ? ': ' + FB.ralat : '') + '. Semak sambungan internet dan muat semula halaman.' }); }
+  if (!FB.auth.currentUser) { $('subTajuk').textContent = 'Tempahan bilik khas'; return paparan('vMasuk'); }
+  $('muatTeks').textContent = 'Menyemak senarai guru…';
+  paparan('vMuat');
+  try {
+    D = await run('muatAwal');
+  } catch (e) {
+    if (!FB.auth.currentUser) return;                    // sesi tamat: onAuthStateChanged akan memaparkan log masuk
+    return tunjukTiada({ sebab: 'RALAT', ralat: e.message, emel: FB.auth.currentUser.email });
+  }
+  $('versi').textContent = 'v' + D.versi;
+  if (D.peranan !== 'GURU') return tunjukTiada(D);
+  T = D.tetapan;
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(D.kini || '');
+  if (m) anjakanJam = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 8, +m[5], +m[6]) - Date.now();
+  $('subTajuk').innerHTML = esc(D.nama) + (D.admin ? ' · Admin' : '') + '<span class="sek"> · ' + esc(D.sekolah || '') + '</span>';
+  $('tabBtnAdmin').classList.toggle('tersembunyi', !D.admin);
+  S.mod = T.tempoh; S.sauh = hariIni(); kosongkanCache();
+  // senarai tempoh lalai tiba bersama muatAwal: tab Bilik dipaparkan tanpa panggilan kedua ke pelayan
+  if (D.senaraiAwal) S.cache[D.senaraiAwal.dari + '|' + D.senaraiAwal.hingga] = D.senaraiAwal;
+  if (!R.sauh) R.sauh = hariIni();
+  if (!A.tahun) { A.tahun = +hariIni().slice(0, 4); A.bulan = +hariIni().slice(5, 7); }
+  if (!B || !B.edit) B = borangKosong();
+  lukisBorang();
+  lukisPanduan();
+  if (D.admin) lukisTetapan();
+  paparan('vApp');
+  tukarTab(tabSemasa === 'Admin' && !D.admin ? 'Senarai' : tabSemasa);
+  if (D.amaranGuru) mesej(D.amaranGuru, 'ralat');
+}
+
+/** Amaran untuk pengguna yang bukan guru dalam tab UsersGuru (atau ralat permulaan). */
+function tunjukTiada(d) {
+  const sekolah = (d && d.sekolah) || 'SM Sains Kuala Selangor';
+  const peta = {
+    BUKAN_GURU: ['Akses ditolak', 'AMARAN: Akaun ini tiada dalam senarai guru ' + sekolah + '. e-Booking hanya untuk kegunaan guru sekolah ini. Jika anda guru ' + sekolah + ', log masuk dengan akaun yang didaftarkan atau hubungi admin MyKUSESS untuk didaftarkan dalam senarai guru.'],
+    SEMAK_GAGAL: ['Senarai guru tidak dapat disemak', 'Senarai guru ' + sekolah + ' tidak dapat dibaca buat masa ini, jadi akaun anda tidak dapat disahkan. Cuba lagi sebentar atau hubungi admin MyKUSESS.'],
+    RALAT: ['e-Booking tidak dapat dibuka', (d && d.ralat) || 'Ralat tidak diketahui.']
+  }[d && d.sebab] || ['Akses ditolak', ''];
+  $('tiadaTajuk').textContent = peta[0];
+  $('tiadaTeks').textContent = peta[1];
+  $('tiadaEmel').classList.toggle('tersembunyi', !(d && d.emel));
+  $('tiadaEmel').textContent = (d && d.emel) || '';
+  $('btnCubaLagi').classList.toggle('tersembunyi', d && d.sebab === 'BUKAN_GURU');
+  $('subTajuk').textContent = 'Tempahan bilik khas';
+  paparan('vTiada');
+}
+
+function tukarTab(t) {
+  tabSemasa = t;
+  document.querySelectorAll('.tab-modul button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  ['Senarai', 'Tempah', 'RekodSaya', 'Analisis', 'Panduan', 'Admin'].forEach(x => $('tab' + x).classList.toggle('tersembunyi', x !== t));
+  if (t === 'Senarai') muatSenarai();
+  if (t === 'Tempah') { lukisBorang(); muatHari(B.tarikh); }
+  if (t === 'RekodSaya') muatRekodSaya();
+  if (t === 'Analisis') muatAnalisis();
+  if (t === 'RekodSaya' || t === 'Analisis') muatJsPdf().catch(() => {});      // sediakan penjana PDF lebih awal (dimuat sekali sahaja)
+  window.scrollTo({ top: 0 });
+}
+/** Buang semua data yang disimpan sementara (selepas tempahan dibuat / diubah / dipadam, tetapan diubah, atau butang muat semula). */
+function kosongkanCache() { S.cache = {}; R.cache = {}; A.cache = {}; H.cache = {}; }
+function segar() { kosongkanCache(); mula(); }
+
+/* ======================= BILIK: senarai lokasi → tempahan ======================= */
+/** bilik: null = senarai bilik; '' = semua tempahan; selainnya kunci bilik yang dibuka. */
+const S = { mod: 'minggu', sauh: '', cache: {}, data: null, kunci: '', bilik: null };
+
+function julatTempoh(mod, sauh) {
+  const d = keUtc(sauh), kini = hariIni();
+  if (mod === 'hari') return { dari: sauh, hingga: sauh, label: tarikhPenuh(sauh), kecil: sauh === kini ? 'Hari ini' : '' };
+  if (mod === 'minggu') {
+    const isnin = tambahHari(sauh, -((d.getUTCDay() + 6) % 7)), ahad = tambahHari(isnin, 6);
+    return { dari: isnin, hingga: ahad, label: tarikhPendek(isnin).replace(/ \d{4}$/, '') + ' – ' + tarikhPendek(ahad), kecil: kini >= isnin && kini <= ahad ? 'Minggu ini' : 'Isnin hingga Ahad' };
+  }
+  if (mod === 'tahun') { const y = d.getUTCFullYear(); return { dari: y + '-01-01', hingga: y + '-12-31', label: 'Tahun ' + y, kecil: kini.slice(0, 4) === String(y) ? 'Tahun ini' : '' }; }
+  const awal = keTeks(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1))), akhir = keTeks(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)));
+  return { dari: awal, hingga: akhir, label: BULAN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(), kecil: kini.slice(0, 7) === awal.slice(0, 7) ? 'Bulan ini' : '' };
+}
+function anjakSauh(mod, sauh, n) {
+  const d = keUtc(sauh);
+  if (mod === 'hari') return tambahHari(sauh, n);
+  if (mod === 'minggu') return tambahHari(sauh, 7 * n);
+  if (mod === 'tahun') return keTeks(new Date(Date.UTC(d.getUTCFullYear() + n, 0, 1)));
+  return keTeks(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1)));
+}
+const julat = () => julatTempoh(S.mod, S.sauh);
+function setMod(m) { S.mod = m; S.sauh = hariIni(); muatSenarai(); }
+function anjak(n) { S.sauh = anjakSauh(S.mod, S.sauh, n); muatSenarai(); }
+
+async function muatSenarai() {
+  const j = julat(), kunci = j.dari + '|' + j.hingga;
+  S.kunci = kunci;
+  document.querySelectorAll('#segTempoh button').forEach(b => b.classList.toggle('on', b.dataset.mod === S.mod));
+  $('labelTempoh').textContent = j.label; $('labelTempohKecil').textContent = j.kecil;
+  if (S.cache[kunci]) { S.data = S.cache[kunci]; return lukisSenarai(); }
+  $('senarai').innerHTML = '<div class="muat"><div class="putar"></div>Memuatkan…</div>';
+  $('statSenarai').innerHTML = '';
+  try {
+    const r = await run('senarai', j.dari, j.hingga);
+    S.cache[kunci] = r;
+    if (S.kunci !== kunci) return;          // pengguna sudah beralih ke tempoh lain
+    S.data = r; lukisSenarai();
+  } catch (e) {
+    if (e.tiadaAkses) return mula();
+    if (S.kunci === kunci) $('senarai').innerHTML = `<div class="kosong">${esc(e.message)}<br><button class="btn kecil-b sekunder" style="margin-top:10px" onclick="muatSenarai()">Cuba lagi</button></div>`;
+  }
+}
+
+/** Bilik untuk dipaparkan: senarai admin (aktif dahulu), kemudian bilik lain yang ada tempahan dalam data. */
+function senaraiBilik(rekod) {
+  const peta = {}, out = [];
+  T.bilik.forEach(b => { const k = kunciBilik(b.nama); if (!peta[k]) { peta[k] = { kunci: k, nama: b.nama, aktif: b.aktif, dalamSenarai: true, rekod: [] }; out.push(peta[k]); } });
+  (rekod || []).forEach(r => {
+    const k = kunciBilik(r.bilik);
+    if (!peta[k]) { peta[k] = { kunci: k, nama: r.bilik, aktif: false, dalamSenarai: false, rekod: [] }; out.push(peta[k]); }
+    peta[k].rekod.push(r);
+  });
+  return out;
+}
+/** Kumpulan tempahan mengikut tarikh (menaik) sebagai HTML. `denganBilik`: papar nama bilik pada setiap baris. */
+function htmlTempahan(rekod, denganBilik, tanpaNama) {
+  const kini = hariIni(), kump = {};
+  rekod.forEach(r => { (kump[r.tarikh] = kump[r.tarikh] || []).push(r); });
+  return Object.keys(kump).sort().map(t => `
+    <div class="kump-tajuk"><span>${esc(tarikhPenuh(t))}</span><span class="bil">${kump[t].length}</span>${t === kini ? '<span class="hari-ini">Hari ini</span>' : ''}</div>
+    ${kump[t].map(r => `<button type="button" class="tp${r.milik ? ' milik' : ''}" data-id="${esc(r.id)}">
+      <span class="ms">${r.mula ? esc(r.mula) + '–' + esc(r.tamat) : 'Masa?'}<small>${r.minit ? esc(tempohTeks(r.minit)) : 'semak masa'}</small></span>
+      <span class="nm">${esc(tanpaNama ? r.bilik : r.nama)}${r.milik && !tanpaNama ? '<span class="cip saya">Saya</span>' : ''}</span>
+      <span class="bt">${esc([denganBilik ? r.bilik : '', kelasTeks(r)].filter(Boolean).join(' · ') || r.tujuan)}</span></button>`).join('')}`).join('');
+}
+function pasangTempahan(akar, rekod) {
+  akar.querySelectorAll('.tp').forEach(b => { b.onclick = () => bukaRekod(rekod.find(x => x.id === b.dataset.id)); });
+}
+
+function lukisSenarai() {
+  if (!S.data) return;
+  const semua = S.data.rekod, bilik = senaraiBilik(semua), kini = hariIni(), j = julat();
+  const minit = semua.reduce((a, r) => a + r.minit, 0);
+  $('statSenarai').innerHTML =
+    `<div class="utama"><b id="stTempahan">${semua.length}</b><span>Tempahan</span></div>` +
+    `<div><b id="stBilik">${bilik.filter(b => b.rekod.length).length}</b><span>Bilik digunakan</span></div>` +
+    (kini >= j.dari && kini <= j.hingga ? `<div class="aksen"><b id="stHariIni">${semua.filter(r => r.tarikh === kini).length}</b><span>Tempahan hari ini</span></div>` : `<div><b id="stJam">${jamBil(minit)}</b><span>Jam ditempah</span></div>`);
+  const el = $('senarai');
+  if (S.bilik === null) {
+    el.innerHTML = `<button type="button" class="bilik-baris semua" data-bilik=""><span class="lg">${ik('senarai')}</span><span class="nm">Semua<small>Semua tempahan dalam tempoh ini</small></span><span class="bil">${semua.length}</span>${ik('kanan')}</button>` +
+      bilik.filter(b => b.dalamSenarai || b.rekod.length).map(b => {
+        const hari = new Set(b.rekod.map(r => r.tarikh)).size, m = b.rekod.reduce((a, r) => a + r.minit, 0);
+        const kecil = b.rekod.length ? hari + ' hari · ' + jamBil(m) + ' jam' : (b.dalamSenarai && !b.aktif ? 'Ditutup untuk tempahan' : 'Tiada tempahan');
+        return `<button type="button" class="bilik-baris${b.rekod.length ? '' : ' tiada'}" data-bilik="${esc(b.kunci)}"><span class="lg">${ik('pintu')}</span>` +
+          `<span class="nm">${esc(b.nama)}<small>${esc(kecil)}${b.rekod.length && b.dalamSenarai && !b.aktif ? ' · ditutup' : ''}</small></span><span class="bil">${b.rekod.length}</span>${ik('kanan')}</button>`;
+      }).join('') +
+      `<div class="legenda" style="margin-top:12px">Tekan nama bilik untuk melihat siapa yang menempahnya.</div>`;
+    el.querySelectorAll('.bilik-baris').forEach(b => { b.onclick = () => { S.bilik = b.dataset.bilik; lukisSenarai(); window.scrollTo({ top: 0 }); }; });
+    return;
+  }
+  const b = S.bilik ? bilik.find(x => x.kunci === S.bilik) : null;
+  const rekod = S.bilik ? (b ? b.rekod : []) : semua, nama = S.bilik ? (b ? b.nama : S.bilik.toUpperCase()) : 'Semua bilik';
+  const bolehTempah = !!b && b.dalamSenarai && (b.aktif || D.admin);
+  el.innerHTML = `<div class="bilik-kepala"><button type="button" class="ikon-btn" id="btnKembaliBilik" title="Senarai bilik" aria-label="Kembali ke senarai bilik">${ik('kiri')}</button>
+      <div class="tj"><b id="namaBilik">${esc(nama)}</b><small>${rekod.length} tempahan · ${esc(j.label)}</small></div>
+      ${bolehTempah ? `<button type="button" class="btn kecil-b" id="btnTempahBilik">${ik('tambah')}Tempah</button>` : ''}</div>` +
+    (rekod.length ? htmlTempahan(rekod, !S.bilik) + `<div class="legenda"><i class="saya"></i>Berwarna biru: tempahan anda. Tekan baris untuk maklumat penuh.</div>`
+      : `<div class="kosong">Tiada tempahan ${S.bilik ? 'untuk bilik ini ' : ''}dalam tempoh ini.</div>`);
+  $('btnKembaliBilik').onclick = () => { S.bilik = null; lukisSenarai(); };
+  if ($('btnTempahBilik')) $('btnTempahBilik').onclick = () => { if (!B || B.edit) B = borangKosong(); B.bilik = b.nama; B.mula = B.tamat = null; tukarTab('Tempah'); };
+  pasangTempahan(el, rekod);
+}
+
+function bukaRekod(r) {
+  if (!r) return;
+  $('mrNama').textContent = r.bilik;
+  $('mrStatus').innerHTML = `<span class="cip maklum">${esc(tarikhPenuh(r.tarikh))}</span>${r.milik ? ' <span class="cip saya" style="margin-left:0">Tempahan saya</span>' : ''}`;
+  const baris = [['Ditempah oleh', r.nama], ['Masa', r.mula ? r.mula + ' – ' + r.tamat + (r.minit ? ' (' + tempohTeks(r.minit) + ')' : ' (masa dalam rekod perlu disemak)') : 'Tidak dapat dibaca'],
+    ['Tingkatan / kelas', ruang(r.tingkatan + ' ' + r.kelas)], ['Subjek', r.subjek], ['Tujuan', r.tujuan], ['Nota', r.nota], ['Direkod pada', masaPapar(r.masa)]];
+  $('mrButiran').innerHTML = baris.filter(x => x[1]).map(x => `<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>`).join('');
+  $('mrTindakan').innerHTML = (r.bolehEdit ? `<button class="btn" type="button" id="btnUbah">${ik('borang')}Ubah tempahan</button>` : '') +
+    (r.bolehPadam ? `<button class="btn padam" type="button" id="btnPadam">${ik('padam')}Padam tempahan</button>` : '');
+  if ($('btnUbah')) $('btnUbah').onclick = () => { tutupModal('modalRekod'); mulaEdit(r); };
+  if ($('btnPadam')) $('btnPadam').onclick = () => padamRekod(r);
+  bukaModal('modalRekod');
+}
+
+/* ---------- Padam tempahan (pemilik atau admin; pelayan menguatkuasakannya) ---------- */
+async function padamRekod(r) {
+  tutupModal('modalRekod');
+  const ya = await sahkan({ tajuk: 'Padam tempahan ini?', ok: 'Padam', bahaya: true,
+    isi: `<b>${esc(r.bilik)}</b><br>${esc(tarikhPenuh(r.tarikh))}${r.mula ? ', ' + esc(r.mula) + '–' + esc(r.tamat) : ''}<br>${esc(r.nama)}<br><br>Slot ini akan dibuka semula untuk guru lain.` });
+  if (!ya) return;
+  $('mesej').className = 'mesej';
+  try {
+    const h = await run('padam', r.id);
+    kosongkanCache();
+    mesej('Tempahan dipadam: ' + h.bilik + ', ' + tarikhPendek(h.tarikh) + (h.mula ? ', ' + h.mula + '–' + h.tamat : '') + '.');
+    tukarTab(tabSemasa === 'Tempah' ? 'Senarai' : tabSemasa);
+  } catch (e) {
+    if (e.tiadaAkses && !/tempahan anda sendiri/.test(e.message)) return mula();
+    mesej(e.message, 'ralat');
+  }
+}
+
+/* ======================= TEMPAH (borang) ======================= */
+let B = null;
+function borangKosong() {
+  return { nama: '', bilik: '', tarikh: hariIni(), mula: null, tamat: null, tingkatan: '', kelas: '', subjek: '', tujuan: '', nota: '', edit: null, tukarNama: false,
+    cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 10) };
+}
+/** Tempahan sehari (semua bilik), untuk menunjukkan slot yang sudah ditempah dalam borang dan pemilih masa. */
+const H = { cache: {}, menunggu: {} };
+function tempahanHari(tarikh) {
+  if (H.cache[tarikh]) return H.cache[tarikh];
+  const k = Object.keys(S.cache).find(x => { const p = x.split('|'); return tarikh >= p[0] && tarikh <= p[1]; });
+  if (k) H.cache[tarikh] = S.cache[k].rekod.filter(r => r.tarikh === tarikh);
+  return H.cache[tarikh] || null;
+}
+async function muatHari(tarikh) {
+  if (!tarikh || tempahanHari(tarikh) || H.menunggu[tarikh]) return kemasSedia();
+  H.menunggu[tarikh] = true; kemasSedia();
+  try { H.cache[tarikh] = (await run('senarai', tarikh, tarikh)).rekod; }
+  catch (e) { if (e.tiadaAkses) return mula(); }
+  delete H.menunggu[tarikh];
+  kemasSedia();
+  if (!$('modalWaktu').classList.contains('tersembunyi')) lukisWaktu();
+}
+/** Tempahan LAIN pada bilik & tarikh borang (tanpa tempahan yang sedang diubah), disusun ikut masa. */
+function tempahanLain(bilik, tarikh) {
+  const semua = tempahanHari(tarikh);
+  if (!semua || !bilik) return semua ? [] : null;
+  const k = kunciBilik(bilik), idEdit = B && B.edit ? B.edit.id : '';
+  return semua.filter(r => kunciBilik(r.bilik) === k && r.id !== idEdit && r.minit > 0).sort((a, b) => keMinit(a.mula) - keMinit(b.mula));
+}
+const tindih = (lain, mula, tamat) => (lain || []).find(r => mula < keMinit(r.tamat) && tamat > keMinit(r.mula)) || null;
+/** Tarikh yang boleh ditempah oleh guru sekarang: hari ini hingga `hariAwal` hari akan datang. */
+const tarikhAkhir = () => tambahHari(hariIni(), T.hariAwal);
+
+function lukisBorang() {
+  if (!T || !B) return;
+  const E = B.edit, kini = hariIni();
+  $('tajukBorang').textContent = E ? 'Ubah tempahan' : 'Tempah bilik';
+  $('btnHantarTeks').textContent = E ? 'Simpan perubahan' : 'Tempah bilik';
+  $('btnBatalEdit').classList.toggle('tersembunyi', !E);
+  const namaPapar = E ? E.nama : (B.nama || D.nama);
+  const bolehTukar = D.admin && !E && D.guru.length;
+  let h = `<div class="siapa"><span class="lg">${ik('pengguna')}</span><span class="sp"><b id="fNamaPapar">${esc(D.dalamSenarai || B.nama || E ? namaPapar : 'Pilih nama guru')}</b>` +
+    `<small>${E ? 'Penempah tidak boleh ditukar' : B.nama && B.nama !== D.nama ? 'Ditempah oleh admin bagi pihak guru ini' : esc(D.emel)}</small></span>` +
+    (bolehTukar ? `<button type="button" class="pautan" id="btnTukarNama">${B.tukarNama ? 'Tutup' : 'Tukar'}</button>` : '') + '</div>';
+  if (bolehTukar && (B.tukarNama || !D.dalamSenarai)) {
+    h += `<label class="tajuk" for="fNama">Tempah bagi pihak guru</label><select id="fNama"><option value="">${D.dalamSenarai ? esc(D.nama) + ' (saya)' : '— pilih guru —'}</option>` +
+      D.guru.filter(n => n !== D.nama).map(n => `<option${n === B.nama ? ' selected' : ''}>${esc(n)}</option>`).join('') + '</select>';
+  }
+  // bilik: aktif untuk guru; admin juga melihat bilik yang ditutup; bilik asal tempahan yang diubah sentiasa disertakan
+  const bilik = T.bilik.filter(b => b.aktif || D.admin).map(b => ({ nama: b.nama, label: b.nama + (b.aktif ? '' : ' (ditutup)') }));
+  if (B.bilik && !bilik.some(b => kunciBilik(b.nama) === kunciBilik(B.bilik))) bilik.unshift({ nama: B.bilik, label: B.bilik });
+  h += `<div class="bg"><div class="penuh"><label class="tajuk" for="fBilik">Bilik <span class="wajib">*</span></label><select id="fBilik"><option value="">— pilih bilik —</option>` +
+    bilik.map(b => `<option value="${esc(b.nama)}"${kunciBilik(b.nama) === kunciBilik(B.bilik) ? ' selected' : ''}>${esc(b.label)}</option>`).join('') + '</select></div>';
+  // tarikh: guru dengan tetingkap pendek memilih daripada butang hari; selainnya kalendar
+  const akhir = tarikhAkhir(), butangHari = !D.admin && T.hariAwal <= 6 && B.tarikh >= kini && B.tarikh <= akhir;
+  if (butangHari) {
+    h += `<div class="penuh"><label class="tajuk">Tarikh <span class="wajib">*</span></label><div class="pilih-butang tarikh" id="fTarikhButang">` +
+      Array.from({ length: T.hariAwal + 1 }, (_, i) => { const t = tambahHari(kini, i), d = keUtc(t);
+        return `<button type="button" data-tarikh="${t}" class="${t === B.tarikh ? 'on' : ''}"><b>${i === 0 ? 'Hari ini' : i === 1 ? 'Esok' : HARI[d.getUTCDay()]}</b><small>${d.getUTCDate()} ${BLN[d.getUTCMonth()]}</small></button>`; }).join('') + '</div></div>';
+  } else {
+    h += `<div class="tindan"><label class="tajuk" for="fTarikh">Tarikh <span class="wajib">*</span></label><input type="date" id="fTarikh" value="${esc(B.tarikh)}"${D.admin ? '' : ` min="${kini}" max="${akhir}"`}></div>`;
+  }
+  h += `<div class="${butangHari ? 'penuh' : 'tindan'}"><label class="tajuk" for="fMasa">Masa <span class="wajib">*</span></label>` +
+    `<button type="button" class="zon-masa${B.mula === null ? ' belum' : ''}" id="fMasa">${ik('jam')}<span id="fMasaTeks">${B.mula === null ? 'Pilih masa' : keJam(B.mula) + ' – ' + keJam(B.tamat)}</span>` +
+    `<small id="fMasaTempoh">${B.mula === null ? '' : esc(tempohTeks(B.tamat - B.mula))}</small></button></div>`;
+  h += `<div class="penuh"><div id="fSedia"></div></div>`;
+  const butang = (k, kelas) => `<div class="pilih-butang ${kelas}" id="f_${k}">` + senaraiPilihan(k).map(v => `<button type="button" data-v="${esc(v)}" class="${v.toLowerCase() === String(B[k]).toLowerCase() ? 'on' : ''}">${esc(v)}</button>`).join('') + '</div>';
+  h += `<div class="penuh"><label class="tajuk">Tingkatan <span class="wajib">*</span></label>${butang('tingkatan', 'rapat')}</div>`;
+  h += `<div class="penuh"><label class="tajuk">Kelas <span class="wajib">*</span></label>${butang('kelas', '')}</div>`;
+  h += `<div class="tindan"><label class="tajuk" for="fSubjek">Subjek <span class="wajib">*</span></label><select id="fSubjek"><option value="">— pilih subjek —</option>` +
+    senaraiPilihan('subjek').map(v => `<option${v.toLowerCase() === B.subjek.toLowerCase() ? ' selected' : ''}>${esc(v)}</option>`).join('') + '</select></div>';
+  h += `<div class="tindan"><label class="tajuk">Tujuan <span class="wajib">*</span></label>${butang('tujuan', T.pilihan.tujuan.length <= 2 ? 'dua' : '')}</div>`;
+  h += `<div class="penuh"><label class="tajuk" for="fNota">Nota</label><input type="text" id="fNota" maxlength="300" placeholder="Pilihan, cth nama program" value="${esc(B.nota)}" autocomplete="off"></div></div>`;
+  $('medanBorang').innerHTML = h;
+
+  if ($('btnTukarNama')) $('btnTukarNama').onclick = () => { B.tukarNama = !B.tukarNama; if (!B.tukarNama) B.nama = ''; lukisBorang(); };
+  if ($('fNama')) $('fNama').onchange = e => { B.nama = e.target.value; $('fNamaPapar').textContent = B.nama || (D.dalamSenarai ? D.nama : 'Pilih nama guru'); };
+  $('fBilik').onchange = e => { B.bilik = e.target.value; kemasSedia(); };
+  if ($('fTarikh')) $('fTarikh').onchange = e => { B.tarikh = e.target.value; muatHari(B.tarikh); };
+  if ($('fTarikhButang')) $('fTarikhButang').querySelectorAll('button').forEach(b => { b.onclick = () => {
+    B.tarikh = b.dataset.tarikh; $('fTarikhButang').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); muatHari(B.tarikh); }; });
+  $('fMasa').onclick = bukaWaktu;
+  ['tingkatan', 'kelas', 'tujuan'].forEach(k => $('f_' + k).querySelectorAll('button').forEach(b => { b.onclick = () => {
+    B[k] = B[k].toLowerCase() === b.dataset.v.toLowerCase() ? '' : b.dataset.v;
+    $('f_' + k).querySelectorAll('button').forEach(x => x.classList.toggle('on', !!B[k] && x === b)); }; }));
+  $('fSubjek').onchange = e => { B.subjek = e.target.value; };
+  $('fNota').oninput = e => { B.nota = e.target.value; };
+  kemasSedia();
+}
+/** Pilihan borang; nilai asal tempahan yang diubah disertakan walaupun sudah dibuang daripada senarai. */
+function senaraiPilihan(k) {
+  const s = T.pilihan[k].slice(), v = B && B.edit ? ruang(B.edit[k]) : '';
+  if (v && !s.some(x => x.toLowerCase() === v.toLowerCase())) s.push(v);
+  return s;
+}
+
+/** Sebab tempahan ini akan ditolak oleh pelayan (had tarikh, had tempoh, bertindih), atau ''.
+ *  Semasa mengubah tempahan, had hanya disemak jika bilik / tarikh / masa berubah (sama seperti pelayan). */
+function halangan(mula, tamat) {
+  const kini = hariIni();
+  if (mula !== null && tamat !== null && tamat <= mula) return 'Masa tamat mesti selepas masa mula.';
+  const berubah = !B.edit || kunciBilik(B.bilik) !== kunciBilik(B.edit.bilik) || B.tarikh !== B.edit.tarikh || mula !== keMinit(B.edit.mula) || tamat !== keMinit(B.edit.tamat);
+  if (!berubah) return '';
+  if (!D.admin) {
+    if (B.tarikh && B.tarikh < kini) return 'Tarikh ' + tarikhPendek(B.tarikh) + ' sudah berlalu. Pilih hari ini atau tarikh akan datang.';
+    if (B.tarikh && B.tarikh > tarikhAkhir()) return 'Tempahan hanya boleh dibuat seawal ' + T.hariAwal + ' hari sebelum tarikh penggunaan. Tempahan untuk ' + tarikhPendek(B.tarikh) + ' dibuka mulai ' + tarikhPendek(tambahHari(B.tarikh, -T.hariAwal)) + '.';
+    if (mula !== null && tamat !== null && tamat - mula > T.maksMinit) return 'Tempoh tempahan terlalu lama (' + tempohTeks(tamat - mula) + '). Maksimum satu tempahan ialah ' + tempohTeks(T.maksMinit) + ' sahaja.';
+  }
+  if (mula !== null && tamat !== null) {
+    const x = tindih(tempahanLain(B.bilik, B.tarikh), mula, tamat);
+    if (x) return B.bilik + ' sudah ditempah oleh ' + x.nama + ' pada ' + x.mula + '–' + x.tamat + '. Pilih masa atau bilik lain.';
+  }
+  return '';
+}
+/** Slot yang sudah ditempah bagi bilik & tarikh borang + amaran had. */
+function kemasSedia() {
+  if (!$('fSedia') || !B) return;
+  const lain = tempahanLain(B.bilik, B.tarikh), el = $('fSedia');
+  if (!B.bilik || !B.tarikh) { el.className = ''; el.innerHTML = ''; }
+  else if (lain === null) { el.className = 'sedia'; el.innerHTML = H.menunggu[B.tarikh] ? 'Menyemak tempahan sedia ada…' : 'Tempahan sedia ada tidak dapat disemak. Pelayan tetap menolak tempahan yang bertindih.'; }
+  else if (!lain.length) { el.className = 'sedia lapang'; el.innerHTML = `Belum ada tempahan lain untuk ${esc(B.bilik)} pada ${esc(tarikhPendek(B.tarikh))}.`; }
+  else { el.className = 'sedia'; el.innerHTML = `Sudah ditempah pada ${esc(tarikhPendek(B.tarikh))}:<br>` + lain.map(r => `<span class="slot"><b>${esc(r.mula)}–${esc(r.tamat)}</b> ${esc(r.nama)}</span>`).join(''); }
+  const sebab = halangan(B.mula, B.tamat);
+  $('bannerHad').classList.toggle('tersembunyi', !sebab);
+  $('teksHad').textContent = sebab;
+}
+
+/* ---------- Pemilih masa: waktu ke X hingga Y (jadual waktu sekolah) atau masa ditaip sendiri ---------- */
+let W = { mula: null, tamat: null, langkah: 0, x: 0 };      // langkah: 0 = belum pilih, 1 = waktu mula dipilih, 2 = julat lengkap
+function bukaWaktu() {
+  W = { mula: B.mula, tamat: B.tamat, langkah: B.mula === null ? 0 : 2, x: 0 };
+  $('wSub').textContent = [B.bilik || 'Bilik belum dipilih', B.tarikh ? tarikhPenuh(B.tarikh) : ''].filter(Boolean).join(' · ');
+  $('wMula').value = W.mula === null ? '' : keJam(W.mula); $('wTamat').value = W.tamat === null ? '' : keJam(W.tamat);
+  lukisWaktu();
+  bukaModal('modalWaktu');
+  muatHari(B.tarikh);
+}
+function pilihWaktu(n) {
+  if (W.langkah !== 1) { W.x = n; W.mula = WAKTU[n - 1][0]; W.tamat = WAKTU[n - 1][1]; W.langkah = 1; }
+  else { const a = Math.min(W.x, n), b = Math.max(W.x, n); W.mula = WAKTU[a - 1][0]; W.tamat = WAKTU[b - 1][1]; W.langkah = 2; }
+  $('wMula').value = keJam(W.mula); $('wTamat').value = keJam(W.tamat);
+  lukisWaktu();
+}
+function taipMasa() {
+  W.mula = keMinit($('wMula').value); W.tamat = keMinit($('wTamat').value); W.langkah = W.mula === null || W.tamat === null ? 0 : 2;
+  lukisWaktu();
+}
+function lukisWaktu() {
+  const lain = tempahanLain(B.bilik, B.tarikh) || [], sah = W.mula !== null && W.tamat !== null && W.tamat > W.mula;
+  $('wGrid').innerHTML = WAKTU.map((w, i) => {
+    const penuh = !!tindih(lain, w[0], w[1]), dalam = sah && w[0] >= W.mula && w[1] <= W.tamat, hujung = dalam && (w[0] === W.mula || w[1] === W.tamat);
+    const siapa = penuh ? tindih(lain, w[0], w[1]).nama : '';
+    return `<button type="button" data-w="${i + 1}" class="${penuh ? 'penuh' : hujung ? 'hujung' : dalam ? 'dalam' : ''}"${penuh ? ` aria-disabled="true" title="Sudah ditempah: ${esc(siapa)}"` : ''}>` +
+      `<b>${i + 1}</b><small>${keJam(w[0])}–${keJam(w[1])}</small></button>`;
+  }).join('');
+  $('wGrid').querySelectorAll('button').forEach(b => { b.onclick = () => {
+    if (b.classList.contains('penuh')) { const x = tindih(lain, WAKTU[b.dataset.w - 1][0], WAKTU[b.dataset.w - 1][1]); $('wRingkas').className = 'w-ringkas ralat';
+      $('wRingkas').innerHTML = `Waktu ke-${b.dataset.w} sudah ditempah oleh <b>${esc(x.nama)}</b> (${esc(x.mula)}–${esc(x.tamat)}).`; return; }
+    pilihWaktu(+b.dataset.w); }; });
+  const el = $('wRingkas');
+  let sebab = '';
+  if (W.mula === null || W.tamat === null) { el.className = 'w-ringkas'; el.innerHTML = W.mula === null && W.tamat === null ? 'Belum ada masa dipilih.' : 'Isi masa mula dan masa tamat.'; }
+  else {
+    sebab = halangan(W.mula, W.tamat);
+    const a = WAKTU.findIndex(w => w[0] === W.mula), b = WAKTU.findIndex(w => w[1] === W.tamat);
+    const waktu = a >= 0 && b >= a ? (a === b ? 'Waktu ke-' + (a + 1) : 'Waktu ke-' + (a + 1) + ' hingga ke-' + (b + 1)) + ' · ' : '';
+    el.className = 'w-ringkas' + (sebab ? ' ralat' : '');
+    el.innerHTML = sebab ? esc(sebab) : `${waktu}<b>${keJam(W.mula)} – ${keJam(W.tamat)}</b> · ${esc(tempohTeks(W.tamat - W.mula))}` +
+      (W.langkah === 1 ? '<br><span class="kecil">Tekan waktu akhir, atau terus tekan “Guna masa ini”.</span>' : '') +
+      (D.admin && W.tamat - W.mula > T.maksMinit ? '<br><span class="kecil">Melebihi had guru (' + esc(tempohTeks(T.maksMinit)) + '); dibenarkan untuk admin.</span>' : '');
+  }
+  $('wOk').disabled = W.mula === null || W.tamat === null || !!sebab;
+}
+function gunaMasa() {
+  if (W.mula === null || W.tamat === null || W.tamat <= W.mula) return;
+  B.mula = W.mula; B.tamat = W.tamat;
+  tutupModal('modalWaktu');
+  $('fMasa').classList.remove('belum');
+  $('fMasaTeks').textContent = keJam(B.mula) + ' – ' + keJam(B.tamat);
+  $('fMasaTempoh').textContent = tempohTeks(B.tamat - B.mula);
+  kemasSedia();
+}
+
+/* ---------- Ubah tempahan sedia ada (borang yang sama; penempah dikunci) ---------- */
+let B_DRAF = null, tabSebelumEdit = 'Senarai';
+function mulaEdit(r) {
+  if (!B.edit) { B_DRAF = B; tabSebelumEdit = tabSemasa === 'Tempah' ? 'Senarai' : tabSemasa; }
+  B = { nama: r.nama, bilik: r.bilik, tarikh: r.tarikh, mula: r.minit ? keMinit(r.mula) : null, tamat: r.minit ? keMinit(r.tamat) : null,
+    tingkatan: r.tingkatan, kelas: r.kelas, subjek: r.subjek, tujuan: r.tujuan, nota: r.nota, edit: r, tukarNama: false, cid: '' };
+  $('mesej').className = 'mesej';
+  tukarTab('Tempah');
+}
+function tamatEdit() {
+  B = B_DRAF || borangKosong(); B_DRAF = null;
+  lukisBorang();
+  tukarTab(tabSebelumEdit);
+}
+
+async function hantarBorang() {
+  const E = B.edit;
+  const ralat = t => { mesej(t, 'ralat'); };
+  if (!E && !D.dalamSenarai && !B.nama) return ralat('Pilih nama guru untuk tempahan ini.');
+  if (!B.bilik) return ralat('Pilih bilik.');
+  if (!B.tarikh) return ralat('Pilih tarikh penggunaan.');
+  if (B.mula === null || B.tamat === null) return ralat('Pilih masa tempahan.');
+  for (const k of ['tingkatan', 'kelas', 'subjek', 'tujuan']) if (!B[k]) return ralat('Pilih ' + { tingkatan: 'Tingkatan', kelas: 'Kelas', subjek: 'Subjek', tujuan: 'Tujuan' }[k] + '.');
+  const sebab = halangan(B.mula, B.tamat);
+  if (sebab) return ralat(sebab);
+  const d = { bilik: B.bilik, tarikh: B.tarikh, mula: keJam(B.mula), tamat: keJam(B.tamat), tingkatan: B.tingkatan, kelas: B.kelas, subjek: B.subjek, tujuan: B.tujuan, nota: B.nota };
+  if (!E) { d.cid = B.cid; if (B.nama && B.nama !== D.nama) d.nama = B.nama; }
+  const btn = $('btnHantar'), asal = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '<span class="putar kecil putih"></span><span>Menyimpan…</span>';
+  $('mesej').className = 'mesej';
+  let h;
+  try {
+    h = E ? await run('kemaskini', E.id, d) : await run('tempah', d);
+  } catch (e) {
+    if (e.tiadaAkses && !/tempahan anda sendiri|untuk diri sendiri/.test(e.message)) return mula();
+    H.cache = {}; S.cache = {};               // mungkin ada tempahan baharu oleh guru lain: muat semula slot
+    muatHari(B.tarikh);
+    return mesej(e.message, 'ralat');
+  } finally {
+    btn.disabled = false; btn.innerHTML = asal;          // sebelum borang dilukis semula (butang mengandungi #btnHantarTeks)
+  }
+  kosongkanCache();
+  const teks = h.bilik + ', ' + tarikhPendek(h.tarikh) + ', ' + h.mula + '–' + h.tamat;
+  B = borangKosong(); B_DRAF = null;
+  lukisBorang();
+  // tunjukkan tempahan itu dalam senarai bilik berkenaan (atau kembali ke Rekod Saya jika diubah dari situ)
+  S.bilik = kunciBilik(h.bilik); S.sauh = h.tarikh;
+  tukarTab(E && tabSebelumEdit === 'RekodSaya' ? 'RekodSaya' : 'Senarai');
+  mesej(E ? (h.berubah ? 'Tempahan dikemas kini: ' + teks + '.' : 'Tiada perubahan pada tempahan.') : 'Tempahan berjaya: ' + teks + (h.nama !== D.nama ? ' (' + h.nama + ')' : '') + '.');
+}
+/* ======================= CARTA (dilukis dengan HTML/SVG, tanpa pustaka luar) ======================= */
+const WARNA = { utama: '#86198f', aksen: '#0891b2', merah: '#c62828', merahTua: '#7f1d1d', hijau: '#1e7a3a', hijauMuda: '#7cc191', kelabu: '#94a3b8', muda: '#cbd5e1' };
+const peratus = (a, b) => (b ? Math.round(a / b * 100) : 0);
+const perpuluhan = n => n.toFixed(1).replace(/\.0$/, '');
+const makTarikh = (a, b) => (a > b ? a : b), minTarikh = (a, b) => (a < b ? a : b);
+
+/** Carta lajur. items: [{label, nilai, teks?, tajuk?, kelas?, kelasLabel?, klik?}] */
+function cartaLajur(items, opts) {
+  opts = opts || {};
+  const maks = Math.max(1e-9, ...items.map(x => x.nilai));
+  const kelas = (opts.padat ? ' padat' : '') + (opts.pendek ? ' pendek' : '');
+  return `<div class="lajur${kelas}">` + items.map(x =>
+    `<div class="l ${x.kelas || ''}"${x.klik ? ` data-klik="${esc(x.klik)}" tabindex="0" role="button"` : ''} title="${esc(x.tajuk || '')}">` +
+    `${x.nilai ? `<b>${esc(x.teks === undefined ? x.nilai : x.teks)}</b>` : ''}<i style="height:${x.nilai ? Math.max(3, x.nilai / maks * 86).toFixed(1) : 0}%"></i></div>`).join('') +
+    `</div><div class="lajur-label${opts.padat ? ' padat' : ''}">` + items.map(x => `<span class="${x.kelasLabel || ''}">${esc(x.label)}</span>`).join('') + '</div>';
+}
+/** Bar mendatar. items: [{nama, nilai, kanan (HTML)}] */
+function barMendatar(items, opts) {
+  opts = opts || {};
+  const maks = Math.max(1e-9, ...items.map(x => x.nilai));
+  return '<div class="bar-m">' + items.map((x, i) =>
+    `<div class="b${i === 0 && opts.tonjol ? ' utama' : ''}"><div class="atas"><span>${opts.nombor ? `<i class="no">${i + 1}</i>` : ''}${esc(x.nama)}</span><span>${x.kanan}</span></div>` +
+    `<div class="trek"><i style="width:${(x.nilai / maks * 100).toFixed(1)}%"></i></div></div>`).join('') + '</div>';
+}
+/** Carta donat. bahagian: [{nilai, warna}] */
+function donat(bahagian, tengah, bawah) {
+  const jumlah = bahagian.reduce((a, x) => a + x.nilai, 0), C = 2 * Math.PI * 46;
+  let mula = 0;
+  const seg = !jumlah ? '' : bahagian.filter(x => x.nilai).map(x => {
+    const p = x.nilai / jumlah * C;
+    const s = `<circle cx="60" cy="60" r="46" fill="none" stroke="${x.warna}" stroke-width="14" stroke-dasharray="${p.toFixed(2)} ${(C - p).toFixed(2)}" stroke-dashoffset="${(-mula).toFixed(2)}" transform="rotate(-90 60 60)"/>`;
+    mula += p; return s;
+  }).join('');
+  return `<svg class="donat" viewBox="0 0 120 120" role="img" aria-label="${esc(tengah + ' ' + bawah)}"><circle cx="60" cy="60" r="46" fill="none" stroke="#e3e8ee" stroke-width="14"/>${seg}` +
+    `<text x="60" y="62" text-anchor="middle" font-size="24" font-weight="700" fill="#1b1f24">${esc(tengah)}</text><text x="60" y="77" text-anchor="middle" font-size="9.5" fill="#5f6670">${esc(bawah)}</text></svg>`;
+}
+/** Petunjuk warna. items: [{warna, nama, nilai (HTML)}] */
+const petunjuk = items => '<div class="petunjuk">' + items.map(x => `<div><i style="background:${x.warna}"></i><span>${esc(x.nama)}</span><b>${x.nilai}</b></div>`).join('') + '</div>';
+
+
+/* ======================= REKOD SAYA ======================= */
+/** mod: semasa (hari ini dan akan datang) | minggu | bulan | tahun. */
+const R = { mod: 'minggu', sauh: '', cache: {}, data: null, kunci: '' };
+const HARI_SEMASA = 60;
+function julatR() {
+  if (R.mod === 'semasa') { const kini = hariIni(); return { dari: kini, hingga: tambahHari(kini, HARI_SEMASA), label: 'Tempahan semasa', kecil: 'Hari ini dan akan datang' }; }
+  return julatTempoh(R.mod, R.sauh);
+}
+function setModR(m) { R.mod = m; R.sauh = hariIni(); muatRekodSaya(); }
+function anjakR(n) { if (R.mod === 'semasa') return; R.sauh = anjakSauh(R.mod, R.sauh, n); muatRekodSaya(); }
+
+async function muatRekodSaya() {
+  if (!R.sauh) R.sauh = hariIni();
+  const j = julatR(), kunci = j.dari + '|' + j.hingga;
+  R.kunci = kunci;
+  document.querySelectorAll('#segRekod button').forEach(b => b.classList.toggle('on', b.dataset.mod === R.mod));
+  $('rsLabel').textContent = j.label; $('rsLabelKecil').textContent = j.kecil;
+  ['rsKiri', 'rsKanan'].forEach(id => { $(id).style.visibility = R.mod === 'semasa' ? 'hidden' : ''; });
+  $('rsNama').textContent = D.nama;
+  if (R.cache[kunci]) { R.data = R.cache[kunci]; return lukisRekodSaya(); }
+  $('rsSenarai').innerHTML = '<div class="muat"><div class="putar"></div>Memuatkan…</div>';
+  $('rsStat').innerHTML = ''; $('rsCarta').innerHTML = '';
+  try {
+    const r = await run('rekodSaya', j.dari, j.hingga);
+    R.cache[kunci] = r;
+    if (R.kunci !== kunci) return;
+    R.data = r; lukisRekodSaya();
+  } catch (e) {
+    if (e.tiadaAkses) return mula();
+    if (R.kunci === kunci) $('rsSenarai').innerHTML = `<div class="kosong">${esc(e.message)}<br><button class="btn kecil-b sekunder" style="margin-top:10px" onclick="muatRekodSaya()">Cuba lagi</button></div>`;
+  }
+}
+
+function lukisRekodSaya() {
+  const d = R.data; if (!d) return;
+  const rekod = d.rekod, j = julatR(), minit = rekod.reduce((a, r) => a + r.minit, 0);
+  $('rsStat').innerHTML = `<div class="utama"><b id="rsBil">${rekod.length}</b><span>Tempahan</span></div><div><b id="rsJam">${jamBil(minit)}</b><span>Jam ditempah</span></div>` +
+    `<div><b id="rsBilik">${new Set(rekod.map(r => kunciBilik(r.bilik))).size}</b><span>Bilik</span></div>`;
+  $('rsCarta').innerHTML = '';
+  if (R.mod === 'tahun' && rekod.length) {
+    const bulan = Array(12).fill(0);
+    rekod.forEach(r => { bulan[+r.tarikh.slice(5, 7) - 1]++; });
+    $('rsCarta').innerHTML = '<div class="tajuk-kecil">Tempahan setiap bulan</div>' + cartaLajur(bulan.map((x, m) => ({ label: BLN[m], nilai: x, tajuk: BULAN[m] + ': ' + x + ' tempahan' })), { pendek: true });
+  }
+  $('btnPdfRekod').disabled = !rekod.length;
+  if (!d.dalamSenarai) { $('rsSenarai').innerHTML = '<div class="kosong">Akaun admin ini tiada dalam senarai guru, jadi tiada rekod peribadi. Lihat semua tempahan dalam tab Bilik.</div>'; return; }
+  if (!rekod.length) {
+    $('rsSenarai').innerHTML = `<div class="kosong">${R.mod === 'semasa' ? 'Anda tiada tempahan untuk hari ini atau akan datang.' : 'Anda tiada tempahan dalam ' + esc(j.label) + '.'}` +
+      `<br><button class="btn kecil-b" style="margin-top:10px" onclick="tukarTab('Tempah')">${ik('tambah')}Tempah bilik</button></div>`;
+    return;
+  }
+  $('rsSenarai').innerHTML = htmlTempahan(rekod, false, true) + '<div class="legenda">Tekan tempahan untuk mengubah atau memadamnya.</div>';
+  pasangTempahan($('rsSenarai'), rekod);
+}
+
+/* ======================= ANALISIS ======================= */
+const A = { bulan: 0 /* 0 = setahun, 1–12 = bulan */, tahun: 0, cache: {}, data: null, lap: null, semuaGuru: false };
+const PALET = ['#86198f', '#0891b2', '#c026d3', '#f59e0b', '#1e7a3a', '#64748b', '#e879f9', '#155e75', '#be123c', '#94a3b8'];
+const HARI_ISNIN = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'], HR_ISNIN = ['Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab', 'Aha'];
+const TEMPOH_KAT = [['30 minit atau kurang', 30, '#f0abfc'], ['Hingga 1 jam', 60, '#c026d3'], ['Hingga 1½ jam', 90, '#86198f'], ['Hingga 2 jam', 120, '#4a044e'], ['Lebih 2 jam', Infinity, '#0891b2']];
+
+function julatA() {
+  const y = A.tahun;
+  if (!A.bulan) return { dari: y + '-01-01', hingga: y + '-12-31', label: 'Tahun ' + y, dulu: { dari: (y - 1) + '-01-01', hingga: (y - 1) + '-12-31', label: String(y - 1) } };
+  const akhir = (yy, m) => yy + '-' + dua(m) + '-' + dua(new Date(Date.UTC(yy, m, 0)).getUTCDate());
+  const mLepas = A.bulan === 1 ? 12 : A.bulan - 1, yLepas = A.bulan === 1 ? y - 1 : y;
+  return { dari: y + '-' + dua(A.bulan) + '-01', hingga: akhir(y, A.bulan), label: BULAN[A.bulan - 1] + ' ' + y,
+    dulu: { dari: yLepas + '-' + dua(mLepas) + '-01', hingga: akhir(yLepas, mLepas), label: BLN[mLepas - 1] + ' ' + yLepas } };
+}
+function anjakA(n) {
+  if (!A.bulan) A.tahun += n;
+  else { let m = A.bulan + n; if (m < 1) { m = 12; A.tahun--; } else if (m > 12) { m = 1; A.tahun++; } A.bulan = m; }
+  A.tahun = Math.min(2100, Math.max(2000, A.tahun));
+  muatAnalisis();
+}
+function pilihA() { A.bulan = +$('aBulan').value; A.tahun = +$('aTahun').value; muatAnalisis(); }
+function lukisPilihanA() {
+  $('aBulan').innerHTML = '<option value="0">Setahun</option>' + BULAN.map((b, i) => `<option value="${i + 1}">${b}</option>`).join('');
+  $('aBulan').value = String(A.bulan);
+  const kini = +hariIni().slice(0, 4), j = A.data && A.data.julatTahun ? A.data.julatTahun : [kini, kini];
+  const dari = Math.min(j[0], A.tahun, kini - 1), hingga = Math.max(j[1], A.tahun, kini);
+  let h = '';
+  for (let y = hingga; y >= dari; y--) h += `<option value="${y}">${y}</option>`;
+  $('aTahun').innerHTML = h; $('aTahun').value = String(A.tahun);
+}
+
+async function muatAnalisis() {
+  lukisPilihanA();
+  const tahun = A.tahun;
+  if (A.cache[tahun]) { A.data = A.cache[tahun]; lukisPilihanA(); return lukisAnalisis(); }
+  $('analisisIsi').innerHTML = '<section class="kad"><div class="muat"><div class="putar"></div>Menganalisis rekod…</div></section>';
+  A.lap = null;
+  try {
+    const r = await run('analisis', tahun);
+    A.cache[tahun] = r;
+    if (A.tahun !== tahun) return;
+    A.data = r; lukisPilihanA(); lukisAnalisis();
+  } catch (e) {
+    if (e.tiadaAkses) return mula();
+    if (A.tahun === tahun) $('analisisIsi').innerHTML = `<section class="kad"><div class="kosong">${esc(e.message)}<br><button class="btn kecil-b sekunder" style="margin-top:10px" onclick="muatAnalisis()">Cuba lagi</button></div></section>`;
+  }
+}
+
+/** Kiraan analisis bagi tempahan dalam [dari, hingga]. Baris: [iBilik, iGuru, tarikh, mula, tamat, iTingkatan, iKelas, iSubjek, iTujuan]. */
+function kiraAnalisis(d, dari, hingga) {
+  const k = { tempahan: 0, minit: 0, bermasa: 0, dow: Array(7).fill(0), waktu: WAKTU.map(() => 0), luarWaktu: 0, bulan: Array(12).fill(0), tempoh: TEMPOH_KAT.map(() => 0), hari: {} };
+  const kira = {}, tambah = (kump, nama, minit) => { const p = kira[kump] = kira[kump] || {}; const x = p[nama] = p[nama] || { nama, bil: 0, minit: 0 }; x.bil++; x.minit += minit; };
+  d.baris.forEach(b => {
+    const t = b[2];
+    if (t < dari || t > hingga) return;
+    const sah = b[3] >= 0 && b[4] > b[3], minit = sah ? b[4] - b[3] : 0;
+    k.tempahan++; k.minit += minit;
+    k.hari[t] = (k.hari[t] || 0) + 1;
+    k.dow[(keUtc(t).getUTCDay() + 6) % 7]++;
+    k.bulan[+t.slice(5, 7) - 1]++;
+    tambah('bilik', d.bilik[b[0]], minit); tambah('guru', d.guru[b[1]], minit);
+    tambah('tingkatan', d.tingkatan[b[5]] || 'Tidak dinyatakan', minit); tambah('subjek', d.subjek[b[7]] || 'Tidak dinyatakan', minit);
+    tambah('tujuan', d.tujuan[b[8]] || 'Tidak dinyatakan', minit);
+    tambah('kelas', ruang((d.tingkatan[b[5]] || '') + ' ' + (d.kelas[b[6]] || '')) || 'Tidak dinyatakan', minit);
+    if (sah) {
+      k.bermasa++;
+      let dalam = false;
+      WAKTU.forEach((w, i) => { if (b[3] < w[1] && b[4] > w[0]) { k.waktu[i]++; dalam = true; } });
+      if (!dalam) k.luarWaktu++;
+      k.tempoh[TEMPOH_KAT.findIndex(x => minit <= x[1])]++;
+    }
+  });
+  const susun = kump => Object.keys(kira[kump] || {}).map(n => kira[kump][n]).sort((a, b) => b.bil - a.bil || b.minit - a.minit || a.nama.localeCompare(b.nama));
+  ['bilik', 'guru', 'tingkatan', 'subjek', 'tujuan', 'kelas'].forEach(x => { k[x] = susun(x); });
+  const tarikh = Object.keys(k.hari);
+  k.hariAda = tarikh.length;
+  k.puncak = { bil: tarikh.reduce((a, t) => Math.max(a, k.hari[t]), 0) };
+  k.puncak.tarikh = tarikh.filter(t => k.hari[t] === k.puncak.bil).sort();
+  k.purataTempoh = k.bermasa ? Math.round(k.minit / k.bermasa) : 0;
+  return k;
+}
+
+function lukisAnalisis() {
+  const d = A.data; if (!d) return;
+  const j = julatA(), kini = hariIni(), setahun = !A.bulan;
+  const k = kiraAnalisis(d, j.dari, j.hingga), dulu = kiraAnalisis(d, j.dulu.dari, j.dulu.hingga);
+  const beza = (a, b) => { if (!b) return ''; const p = Math.round((a - b) / b * 100); return `<em>${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${Math.abs(p)}% berbanding ${esc(j.dulu.label)}</em>`; };
+  const pct = a => peratus(a, k.tempahan);
+
+  let h = `<section class="an-hero"><div class="kicker">Analisis tempahan bilik khas</div><h2 id="aTajuk">${esc(j.label)}</h2>
+    <div class="sub">${esc(D.sekolah || '')} · data setakat ${esc(masaPapar(kiniTeks()))}</div>
+    <div class="an-kpi">
+      <div><b id="aTempahan">${k.tempahan}</b><span>Tempahan</span>${beza(k.tempahan, dulu.tempahan)}</div>
+      <div><b id="aJam">${jamBil(k.minit)}</b><span>Jam ditempah</span>${beza(k.minit, dulu.minit)}</div>
+      <div><b id="aBilik">${k.bilik.length}${d.bilBilik >= k.bilik.length ? `<small> / ${d.bilBilik}</small>` : ''}</b><span>Bilik digunakan</span></div>
+      <div><b id="aGuru">${k.guru.length}${d.bilGuru >= k.guru.length ? `<small> / ${d.bilGuru}</small>` : ''}</b><span>Guru menempah${d.bilGuru >= k.guru.length ? ' (' + peratus(k.guru.length, d.bilGuru) + '%)' : ''}</span></div>
+    </div></section>`;
+
+  A.lap = { j, k, dulu, setahun, sorotan: [] };
+  if (!k.tempahan) {
+    $('analisisIsi').innerHTML = h + `<section class="kad"><div class="kosong">Tiada tempahan dalam ${esc(j.label)}.</div></section>`;
+    return;
+  }
+
+  const puncakTeks = tarikhPendek(k.puncak.tarikh[0]).replace(/ \d{4}$/, '') + (k.puncak.tarikh.length > 1 ? ' +' + (k.puncak.tarikh.length - 1) : '');
+  const tujuanUtama = k.tujuan[0];
+  h += `<div class="an-stat">
+    <div><b id="aPurata">${perpuluhan(k.tempahan / k.hariAda)}</b><span>Purata tempahan sehari (${k.hariAda} hari ada tempahan)</span></div>
+    <div class="aksen"><b id="aPurataTempoh">${k.purataTempoh} <small>minit</small></b><span>Purata tempoh satu tempahan</span></div>
+    <div class="merah"><b id="aPuncak">${k.puncak.bil}</b><span>Tempahan paling banyak sehari (${esc(puncakTeks)})</span></div>
+    <div class="hijau"><b id="aTujuanUtama">${pct(tujuanUtama.bil)}<small>%</small></b><span>${esc(tujuanUtama.nama)}</span></div></div>`;
+
+  /* --- sorotan --- */
+  const s = [];
+  s.push(['pintu', `Bilik paling kerap ditempah ialah <b>${esc(k.bilik[0].nama)}</b>: ${k.bilik[0].bil} tempahan (${pct(k.bilik[0].bil)}%), ${jamBil(k.bilik[0].minit)} jam.`]);
+  const wMaks = k.waktu.indexOf(Math.max(...k.waktu));
+  if (k.waktu[wMaks] > 0) s.push(['jam', `Waktu paling sibuk ialah <b>waktu ke-${wMaks + 1}</b> (${keJam(WAKTU[wMaks][0])}–${keJam(WAKTU[wMaks][1])}): ${k.waktu[wMaks]} tempahan meliputi waktu ini.`]);
+  const hMaks = k.dow.indexOf(Math.max(...k.dow));
+  s.push(['kalendar', `Hari <b>${HARI_ISNIN[hMaks]}</b> paling banyak tempahan: ${k.dow[hMaks]} (${pct(k.dow[hMaks])}%).`]);
+  if (setahun) { const m = k.bulan.indexOf(Math.max(...k.bulan)); s.push(['naik', `Bulan paling sibuk ialah <b>${BULAN[m]}</b>: ${k.bulan[m]} tempahan.`]); }
+  else s.push(['naik', `Paling banyak tempahan pada <b>${esc(tarikhPenuh(k.puncak.tarikh[0]))}</b>${k.puncak.tarikh.length > 1 ? ` dan ${k.puncak.tarikh.length - 1} hari lain` : ''}: <b>${k.puncak.bil} tempahan</b>.`]);
+  s.push(['pengguna', `Guru paling aktif ialah <b>${esc(k.guru[0].nama)}</b>: ${k.guru[0].bil} tempahan, ${jamBil(k.guru[0].minit)} jam.`]);
+  if (k.subjek.length && k.subjek[0].nama !== 'Tidak dinyatakan') s.push(['buku', `Subjek paling kerap ialah <b>${esc(k.subjek[0].nama)}</b>: ${k.subjek[0].bil} tempahan (${pct(k.subjek[0].bil)}%).`]);
+  if (k.luarWaktu) s.push(['bintang', `<b>${k.luarWaktu}</b> tempahan (${pct(k.luarWaktu)}%) di luar waktu PdPc (${keJam(WAKTU[0][0])}–${keJam(WAKTU[WAKTU.length - 1][1])}).`]);
+  h += `<section class="kad"><h2>Sorotan</h2><ul class="sorotan" id="aSorotan">${s.map(x => `<li>${ik(x[0])}<span>${x[1]}</span></li>`).join('')}</ul></section>`;
+
+  /* --- trend --- */
+  let sehari = [];
+  if (setahun) {
+    h += `<section class="kad"><h2>Tempahan setiap bulan <small>tekan lajur untuk analisis bulan itu</small></h2><div id="aTrend">` +
+      cartaLajur(k.bulan.map((x, m) => ({ label: BLN[m], nilai: x, klik: String(m + 1), tajuk: BULAN[m] + ' ' + A.tahun + ': ' + x + ' tempahan',
+        kelas: kini.slice(0, 7) === A.tahun + '-' + dua(m + 1) ? 'kini' : '' }))) + '</div></section>';
+  } else {
+    const bil = bezaHari(j.dari, j.hingga) + 1;
+    sehari = Array.from({ length: bil }, (_, i) => k.hari[tambahHari(j.dari, i)] || 0);
+    h += `<section class="kad"><h2>Tempahan setiap hari <small>bilangan tempahan</small></h2><div id="aTrend">` +
+      cartaLajur(sehari.map((x, i) => { const t = tambahHari(j.dari, i), w = keUtc(t).getUTCDay(), hm = w === 0 || w === 6;
+        return { label: String(i + 1), nilai: x, tajuk: tarikhPenuh(t) + ': ' + x + ' tempahan', kelas: (t === kini ? 'kini' : hm ? 'hm' : ''),
+          kelasLabel: (hm ? 'hm ' : '') + (i === 0 || (i + 1) % 5 === 0 ? 'tunjuk' : '') }; }), { padat: true }) +
+      `</div><div class="petunjuk" style="grid-auto-flow:column;justify-content:start;gap:14px;margin-top:10px"><div><i style="background:${WARNA.utama}"></i><span>Isnin–Jumaat</span></div><div><i style="background:${WARNA.kelabu}"></i><span>Sabtu & Ahad</span></div>${kini >= j.dari && kini <= j.hingga ? `<div><i style="background:${WARNA.aksen}"></i><span>Hari ini</span></div>` : ''}</div></section>`;
+  }
+
+  /* --- bilik --- */
+  const tanpaTempahan = T.bilik.filter(b => b.aktif && !k.bilik.some(x => kunciBilik(x.nama) === kunciBilik(b.nama))).map(b => b.nama);
+  h += `<section class="kad"><h2>Penggunaan mengikut bilik <small>${k.bilik.length} bilik</small></h2><div id="aBilikSenarai">${barMendatar(k.bilik.map(x => ({ nama: x.nama, nilai: x.bil,
+    kanan: `${x.bil} tempahan · ${jamBil(x.minit)} jam` })), { nombor: true, tonjol: true })}</div>
+    ${tanpaTempahan.length ? `<p class="kecil" id="aBilikKosong" style="margin:12px 0 0"><b>Tiada tempahan:</b> ${esc(tanpaTempahan.join(', '))}</p>` : ''}</section>`;
+
+  /* --- waktu & hari --- */
+  h += `<div class="an-grid2">
+    <section class="kad"><h2>Waktu paling sibuk <small>waktu ke-1 hingga ke-${WAKTU.length}</small></h2><div id="aWaktu">${cartaLajur(k.waktu.map((x, i) => ({ label: String(i + 1), nilai: x,
+      tajuk: 'Waktu ke-' + (i + 1) + ' (' + keJam(WAKTU[i][0]) + '–' + keJam(WAKTU[i][1]) + '): ' + x + ' tempahan', kelas: i === wMaks && x ? 'kini' : '' })), { pendek: true })}</div>
+      <p class="kecil" style="margin:8px 0 0">Satu tempahan dikira pada setiap waktu yang diliputinya.</p></section>
+    <section class="kad"><h2>Tempahan mengikut hari</h2><div id="aHari">${cartaLajur(k.dow.map((x, w) => ({ label: HR_ISNIN[w], nilai: x,
+      tajuk: HARI_ISNIN[w] + ': ' + x + ' tempahan', kelas: w > 4 ? 'hm' : '', kelasLabel: w > 4 ? 'hm' : '' })), { pendek: true })}</div></section></div>`;
+
+  /* --- tujuan & tingkatan --- */
+  const bahagi = (senarai, maks) => { const atas = senarai.slice(0, maks), lain = senarai.slice(maks);
+    const out = atas.map((x, i) => ({ nama: x.nama, nilai: x.bil, warna: PALET[i % PALET.length] }));
+    if (lain.length) out.push({ nama: 'Lain-lain (' + lain.length + ')', nilai: lain.reduce((a, x) => a + x.bil, 0), warna: '#cbd5e1' });
+    return out; };
+  const tj = bahagi(k.tujuan, 5), tg = bahagi(k.tingkatan, 7);
+  const denganPct = senarai => senarai.map(x => ({ nama: x.nama, warna: x.warna, nilai: `${x.nilai} <span style="font-weight:400;color:var(--kelabu)">(${pct(x.nilai)}%)</span>` }));
+  h += `<div class="an-grid2">
+    <section class="kad"><h2>Tujuan penggunaan</h2><div class="donat-baris" id="aTujuan">${donat(tj, pct(tj[0].nilai) + '%', tj[0].nama.length > 16 ? 'tujuan utama' : tj[0].nama.toLowerCase())}${petunjuk(denganPct(tj))}</div></section>
+    <section class="kad"><h2>Mengikut tingkatan</h2><div class="donat-baris" id="aTingkatan">${donat(tg, String(k.tingkatan.length), 'tingkatan')}${petunjuk(denganPct(tg))}</div></section></div>`;
+
+  /* --- subjek & kelas --- */
+  const atas8 = senarai => { const atas = senarai.slice(0, 8), lain = senarai.slice(8);
+    const out = atas.map(x => ({ nama: x.nama, nilai: x.bil, kanan: `${x.bil} · ${jamBil(x.minit)} jam` }));
+    if (lain.length) out.push({ nama: 'Lain-lain (' + lain.length + ')', nilai: lain.reduce((a, x) => a + x.bil, 0), kanan: lain.reduce((a, x) => a + x.bil, 0) + ' · ' + jamBil(lain.reduce((a, x) => a + x.minit, 0)) + ' jam' });
+    return out; };
+  h += `<div class="an-grid2">
+    <section class="kad"><h2>Subjek <small>${k.subjek.length} subjek</small></h2><div id="aSubjek">${barMendatar(atas8(k.subjek), { tonjol: true })}</div></section>
+    <section class="kad"><h2>Kelas <small>${k.kelas.length} kelas</small></h2><div id="aKelas">${barMendatar(atas8(k.kelas), { tonjol: true })}</div></section></div>`;
+
+  /* --- tempoh --- */
+  if (k.bermasa) h += `<section class="kad"><h2>Tempoh setiap tempahan <small>purata ${k.purataTempoh} minit</small></h2>
+    <div class="timbun">${TEMPOH_KAT.map((x, i) => `<i style="width:${(k.tempoh[i] / k.bermasa * 100).toFixed(1)}%;background:${x[2]}" title="${x[0]}: ${k.tempoh[i]} tempahan"></i>`).join('')}</div>
+    <div id="aTempoh">${petunjuk(TEMPOH_KAT.map((x, i) => ({ nama: x[0], warna: x[2], nilai: `${k.tempoh[i]} <span style="font-weight:400;color:var(--kelabu)">(${peratus(k.tempoh[i], k.bermasa)}%)</span>` })))}</div></section>`;
+
+  /* --- kalendar haba (setahun) --- */
+  if (setahun) {
+    const tahap = x => (!x ? '' : x <= k.puncak.bil * 0.25 ? 'h1' : x <= k.puncak.bil * 0.5 ? 'h2' : x <= k.puncak.bil * 0.75 ? 'h3' : 'h4');
+    let g = '<span></span>' + Array.from({ length: 31 }, (_, i) => `<span class="hd">${i === 0 || (i + 1) % 5 === 0 ? i + 1 : ''}</span>`).join('');
+    for (let m = 0; m < 12; m++) {
+      const bil = new Date(Date.UTC(A.tahun, m + 1, 0)).getUTCDate();
+      g += `<span>${BLN[m]}</span>`;
+      for (let i = 0; i < 31; i++) {
+        if (i >= bil) { g += '<i class="t"></i>'; continue; }
+        const x = k.hari[A.tahun + '-' + dua(m + 1) + '-' + dua(i + 1)] || 0;
+        g += `<i class="${tahap(x)}" title="${i + 1} ${BLN[m]} ${A.tahun}: ${x} tempahan"></i>`;
+      }
+    }
+    h += `<section class="kad"><h2>Kalendar ${A.tahun} <small>lebih gelap = lebih banyak tempahan</small></h2><div class="haba" id="aHaba">${g}</div>
+      <div class="haba-petunjuk">0<i></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i>${k.puncak.bil} tempahan</div></section>`;
+  }
+
+  /* --- guru --- */
+  const had = 10, guru = A.semuaGuru ? k.guru : k.guru.slice(0, had);
+  h += `<section class="kad"><h2>Guru mengikut tempahan <small>${k.guru.length} guru</small></h2><div id="aGuruSenarai">${barMendatar(guru.map(x => ({ nama: x.nama, nilai: x.bil,
+    kanan: `${x.bil} tempahan · ${jamBil(x.minit)} jam` })), { nombor: true })}</div>
+    ${k.guru.length > had ? `<button class="btn sekunder tanpa-cetak" id="aSemuaGuru">${A.semuaGuru ? 'Papar ' + had + ' teratas sahaja' : 'Papar semua ' + k.guru.length + ' guru'}</button>` : ''}</section>`;
+
+  h += `<p class="kecil" style="padding:0 6px">Cara kiraan: setiap baris dalam DataBooking ialah satu tempahan. Jam ditempah dikira daripada masa mula dan masa tamat${k.tempahan - k.bermasa ? '; ' + (k.tempahan - k.bermasa) + ' tempahan yang masanya tidak lengkap atau tamat sebelum mula dikira 0 jam' : ''}. Jadual waktu: waktu ke-1 bermula ${keJam(WAKTU[0][0])}, waktu ke-${WAKTU.length} tamat ${keJam(WAKTU[WAKTU.length - 1][1])}.</p>`;
+
+  A.lap = { j, k, dulu, setahun, sorotan: s, tj, tg, sehari, wMaks, tanpaTempahan };
+  $('analisisIsi').innerHTML = h;
+  $('analisisIsi').querySelectorAll('[data-klik]').forEach(el => {
+    const pergi = () => { A.bulan = +el.dataset.klik; muatAnalisis(); window.scrollTo({ top: 0 }); };
+    el.onclick = pergi; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pergi(); } };
+  });
+  if ($('aSemuaGuru')) $('aSemuaGuru').onclick = () => { A.semuaGuru = !A.semuaGuru; lukisAnalisis(); };
+}
+/* ======================= PDF (dijana dalam pelayar; tidak bergantung pada fungsi cetak telefon) ======================= */
+let janjiJsPdf = null;
+/** Pustaka jsPDF dimuat hanya apabila diperlukan (tab Rekod Saya / Analisis). */
+function muatJsPdf() {
+  if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+  if (!janjiJsPdf) janjiJsPdf = new Promise((ok, gagal) => {
+    const s = document.createElement('script');
+    s.src = '/erelief/vendor/jspdf.umd.min.js';
+    s.onload = () => (window.jspdf && window.jspdf.jsPDF ? ok(window.jspdf.jsPDF) : gagal(new Error('Penjana PDF gagal dimuatkan.')));
+    s.onerror = () => { janjiJsPdf = null; gagal(new Error('Penjana PDF tidak dapat dimuat turun. Semak sambungan internet dan cuba lagi.')); };
+    document.head.appendChild(s);
+  });
+  return janjiJsPdf;
+}
+/** Fon PDF terbina dalam (Helvetica) hanya menyokong aksara Latin-1. */
+const teksPdf = s => String(s == null ? '' : s).replace(/[\u2013\u2014]/g, '-').replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'")
+  .replace(/\u00B7/g, '-').replace(/\u2026/g, '...').replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+const teksBiasa = html => { const el = document.createElement('div'); el.innerHTML = html; return el.textContent; };
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+
+/** Alat melukis halaman A4 (unit mm). P.y = kedudukan menegak semasa. */
+function alatPdf(JsPDF) {
+  const doc = new JsPDF({ unit: 'mm', format: 'a4', compress: true });
+  const P = { doc, kiri: 14, lebar: 182, y: 14, bawah: 281 };
+  const tinggiBaris = saiz => saiz * 0.3528 * 1.32;
+  P.fon = (saiz, tebal) => { doc.setFont('helvetica', tebal ? 'bold' : 'normal'); doc.setFontSize(saiz); };
+  P.teks = (s, x, y, o) => { o = o || {}; P.fon(o.saiz || 9, o.tebal); doc.setTextColor(...rgb(o.warna || '#1b1f24')); doc.text(teksPdf(s), x, y, { align: o.jajar || 'left' }); };
+  P.pecah = (s, w, saiz, tebal) => { P.fon(saiz, tebal); return doc.splitTextToSize(teksPdf(s), w); };
+  /** Teks berbilang baris dalam lebar w; pulangkan tinggi yang digunakan. */
+  P.perenggan = (s, x, y, w, o) => {
+    o = o || {};
+    const baris = P.pecah(s, w, o.saiz || 9, o.tebal), t = tinggiBaris(o.saiz || 9);
+    doc.setTextColor(...rgb(o.warna || '#1b1f24'));
+    baris.forEach((b, i) => doc.text(b, x, y + i * t));
+    return baris.length * t;
+  };
+  /** Teks satu baris yang dipendekkan dengan "..." jika melebihi lebar w. */
+  P.muat = (s, w, saiz, tebal) => {
+    P.fon(saiz, tebal);
+    let t = teksPdf(s);
+    if (doc.getTextWidth(t) <= w) return t;
+    while (t.length > 1 && doc.getTextWidth(t + '...') > w) t = t.slice(0, -1);
+    return t.trim() + '...';
+  };
+  P.kotak = (x, y, w, h, warna, jejari) => { doc.setFillColor(...rgb(warna)); if (jejari) doc.roundedRect(x, y, w, h, jejari, jejari, 'F'); else doc.rect(x, y, w, h, 'F'); };
+  P.perlu = h => { if (P.y + h > P.bawah) { doc.addPage(); P.y = 16; return true; } return false; };
+  P.tajuk = (s, kanan, o) => {
+    o = o || {};
+    const x = o.x === undefined ? P.kiri : o.x, w = o.w || P.lebar;
+    if (o.x === undefined) { P.perlu(o.perlu || 18); P.y += 3; }
+    const y = o.y === undefined ? P.y : o.y;
+    P.teks(s, x, y + 4, { saiz: 10.5, tebal: true });
+    if (kanan) P.teks(kanan, x + w, y + 4, { saiz: 7.5, warna: '#5f6670', jajar: 'right' });
+    if (o.x === undefined) P.y += 8;
+  };
+  P.kepala = (kicker, tajuk, sub) => {
+    P.kotak(0, 0, 210, 37, '#701a75'); P.kotak(0, 37, 210, 1.3, '#0891b2');
+    P.teks(kicker.toUpperCase(), 14, 12, { saiz: 8, tebal: true, warna: '#a5f3fc' });
+    let saiz = 19;
+    P.fon(saiz, true);
+    while (saiz > 10 && doc.getTextWidth(teksPdf(tajuk)) > 148) { saiz -= 0.5; P.fon(saiz, true); }
+    P.teks(tajuk, 14, 23, { saiz, tebal: true, warna: '#ffffff' });
+    P.teks(sub, 14, 30.5, { saiz: 8.5, warna: '#f3d9f7' });
+    P.teks('e-Booking', 196, 14, { saiz: 13, tebal: true, warna: '#ffffff', jajar: 'right' });
+    P.teks('MyKUSESS', 196, 19, { saiz: 7.5, warna: '#f3d9f7', jajar: 'right' });
+    P.y = 44;
+  };
+  /** Baris kotak angka. items: [{nilai, kecil?, label, warna?, nota?}] */
+  P.statistik = (items, o) => {
+    o = o || {};
+    const jarak = 3, w = (P.lebar - jarak * (items.length - 1)) / items.length, h = o.tinggi || 19;
+    items.forEach((it, i) => {
+      const x = P.kiri + i * (w + jarak);
+      P.kotak(x, P.y, w, h, o.latar || '#f1f3f6', 1.6);
+      if (it.warna) P.kotak(x + 1.2, P.y, w - 2.4, 1.1, it.warna);
+      P.teks(String(it.nilai), x + 3, P.y + 8.8, { saiz: 15, tebal: true, warna: o.teks || '#1b1f24' });
+      if (it.kecil) { P.fon(15, true); const lw = doc.getTextWidth(teksPdf(String(it.nilai))); P.teks(it.kecil, x + 3 + lw + 1.3, P.y + 8.8, { saiz: 8, warna: o.kelabu || '#5f6670' }); }
+      P.perenggan(it.label, x + 3, P.y + 13, w - 6, { saiz: 7, warna: o.kelabu || '#5f6670' });
+      if (it.nota) P.teks(P.muat(it.nota, w - 6, 6.5), x + 3, P.y + h - 2.2, { saiz: 6.5, tebal: true, warna: o.notaWarna || '#5f6670' });
+    });
+    P.y += h + 4;
+  };
+  /** Carta lajur. items: [{label, nilai, teks?, warna?, warnaLabel?}] */
+  P.lajur = (items, o) => {
+    o = o || {};
+    const x0 = o.x === undefined ? P.kiri : o.x, w = o.w || P.lebar, h = o.h || 32, y0 = o.y === undefined ? P.y : o.y;
+    const maks = Math.max(1e-9, ...items.map(i => i.nilai)), langkah = w / items.length, lebarBar = Math.min(langkah * 0.78, 12);
+    doc.setDrawColor(...rgb('#cfd5dd')); doc.setLineWidth(0.2); doc.line(x0, y0 + h, x0 + w, y0 + h);
+    items.forEach((it, i) => {
+      const cx = x0 + langkah * (i + 0.5), bh = it.nilai ? Math.max(0.6, it.nilai / maks * (h - 5)) : 0;
+      if (bh) {
+        P.kotak(cx - lebarBar / 2, y0 + h - bh, lebarBar, bh, it.warna || '#86198f');
+        P.teks(it.teks === undefined ? String(it.nilai) : it.teks, cx, y0 + h - bh - 1, { saiz: o.saizNilai || 6.5, tebal: true, warna: '#5f6670', jajar: 'center' });
+      }
+      P.teks(it.label, cx, y0 + h + 3.3, { saiz: o.saizLabel || 6.5, warna: it.warnaLabel || '#5f6670', jajar: 'center' });
+    });
+    if (o.y === undefined) P.y += h + 7;
+  };
+  /** Bar mendatar. items: [{nama, nilai, kanan, warna?}] */
+  P.bar = (items, o) => {
+    o = o || {};
+    const maks = Math.max(1e-9, ...items.map(i => i.nilai));
+    items.forEach((it, i) => {
+      P.perlu(9);
+      P.fon(7.5, false);
+      const lk = doc.getTextWidth(teksPdf(it.kanan));
+      P.teks(P.muat((o.nombor ? (i + 1) + '.  ' : '') + it.nama, P.lebar - lk - 4, 8, true), P.kiri, P.y + 3, { saiz: 8, tebal: true });
+      P.teks(it.kanan, P.kiri + P.lebar, P.y + 3, { saiz: 7.5, warna: '#5f6670', jajar: 'right' });
+      P.kotak(P.kiri, P.y + 4.4, P.lebar, 1.8, '#edf0f3', 0.9);
+      if (it.nilai) P.kotak(P.kiri, P.y + 4.4, Math.max(1.8, P.lebar * it.nilai / maks), 1.8, it.warna || (i === 0 && o.tonjol ? '#0891b2' : '#86198f'), 0.9);
+      P.y += 8.3;
+    });
+  };
+  /** Carta donat. bahagian: [{nilai, warna}] */
+  P.donat = (cx, cy, r, bahagian, tengah, bawah) => {
+    const jumlah = bahagian.reduce((a, b) => a + b.nilai, 0);
+    doc.setFillColor(...rgb('#e3e8ee')); doc.circle(cx, cy, r, 'F');
+    let a = -Math.PI / 2;
+    if (jumlah) bahagian.filter(b => b.nilai).forEach(b => {
+      const a1 = a + b.nilai / jumlah * 2 * Math.PI, n = Math.max(2, Math.ceil((a1 - a) / (Math.PI / 60))), titik = [[cx, cy]];
+      for (let i = 0; i <= n; i++) { const t = a + (a1 - a) * i / n; titik.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); }
+      doc.setFillColor(...rgb(b.warna));
+      doc.lines(titik.slice(1).map((p, i) => [p[0] - titik[i][0], p[1] - titik[i][1]]), cx, cy, [1, 1], 'F', true);
+      a = a1;
+    });
+    doc.setFillColor(255, 255, 255); doc.circle(cx, cy, r * 0.64, 'F');
+    P.teks(tengah, cx, cy + 1.3, { saiz: 12.5, tebal: true, jajar: 'center' });
+    P.teks(bawah, cx, cy + 5, { saiz: 6, warna: '#5f6670', jajar: 'center' });
+  };
+  /** Petunjuk warna dalam lebar w; pulangkan tinggi. items: [{warna, nama, nilai}] */
+  P.petunjuk = (items, x, y, w) => {
+    let yy = y;
+    items.forEach(it => {
+      const baris = P.pecah(it.nama, w - 18, 7.5);
+      P.kotak(x, yy - 2.3, 2.5, 2.5, it.warna, 0.5);
+      doc.setTextColor(...rgb('#1b1f24'));
+      baris.forEach((b, i) => doc.text(b, x + 4.2, yy + i * 3.4));
+      P.teks(String(it.nilai), x + w, yy, { saiz: 7.5, tebal: true, jajar: 'right' });
+      yy += baris.length * 3.4 + 1.7;
+    });
+    return yy - y;
+  };
+  /** Jadual dengan tajuk yang diulang pada setiap halaman. lajur: [{tajuk, w, jajar?, merah?}], baris: [{sel: [teks…], merah?}] */
+  P.jadual = (lajur, baris) => {
+    const kepala = () => {
+      P.kotak(P.kiri, P.y, P.lebar, 6.6, '#86198f');
+      let x = P.kiri;
+      lajur.forEach(l => { P.teks(l.tajuk, l.jajar === 'right' ? x + l.w - 1.6 : x + 1.6, P.y + 4.4, { saiz: 7, tebal: true, warna: '#ffffff', jajar: l.jajar || 'left' }); x += l.w; });
+      P.y += 6.6;
+    };
+    kepala();
+    baris.forEach((b, n) => {
+      const sel = b.sel.map((s, i) => P.pecah(s, lajur[i].w - 3.2, 7)), tinggi = Math.max(...sel.map(s => s.length)) * 3.15 + 2.7;
+      if (P.y + tinggi > P.bawah) { doc.addPage(); P.y = 16; kepala(); }
+      if (n % 2) P.kotak(P.kiri, P.y, P.lebar, tinggi, '#f4f6f8');
+      let x = P.kiri;
+      sel.forEach((s, i) => {
+        const merah = b.merah && lajur[i].merah;
+        P.fon(7, !!merah); doc.setTextColor(...rgb(merah ? '#c62828' : '#1b1f24'));
+        s.forEach((t, k) => doc.text(t, lajur[i].jajar === 'right' ? x + lajur[i].w - 1.6 : x + 1.6, P.y + 3.7 + k * 3.15, { align: lajur[i].jajar || 'left' }));
+        x += lajur[i].w;
+      });
+      P.y += tinggi;
+    });
+    P.y += 3;
+  };
+  /** Kaki setiap halaman: teks kiri + nombor halaman. Panggil selepas semua kandungan dilukis. */
+  P.kaki = teks => {
+    const n = doc.getNumberOfPages();
+    for (let i = 1; i <= n; i++) {
+      doc.setPage(i);
+      doc.setDrawColor(...rgb('#cfd5dd')); doc.setLineWidth(0.2); doc.line(14, 286.5, 196, 286.5);
+      P.teks(teks, 14, 290.5, { saiz: 7, warna: '#5f6670' });
+      P.teks('Halaman ' + i + ' / ' + n, 196, 290.5, { saiz: 7, warna: '#5f6670', jajar: 'right' });
+    }
+  };
+  return P;
+}
+
+/* ---------- serah PDF: komputer → muat turun terus; telefon → pilihan muat turun / kongsi / buka ---------- */
+let pdfSedia = null;
+/** Telefon / tablet? Di situ muat turun terus kadang-kadang tidak memberi sebarang tanda, jadi pilihan dipaparkan. */
+function perantiSentuh() {
+  const mm = q => !!(window.matchMedia && matchMedia(q).matches);
+  return mm('(pointer: coarse)') || (navigator.maxTouchPoints > 0 && mm('(max-width: 820px)')) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+}
+function serahPdf(doc, nama) {
+  const blob = doc.output('blob');
+  if (pdfSedia) URL.revokeObjectURL(pdfSedia.url);
+  pdfSedia = { nama, blob, url: URL.createObjectURL(blob), fail: null };
+  try { pdfSedia.fail = new File([blob], nama, { type: 'application/pdf' }); } catch (e) {}
+  if (!perantiSentuh()) { muatTurunPdf(); return; }
+  $('pdfNama').textContent = nama + ' · ' + Math.max(1, Math.round(blob.size / 1024)) + ' KB';
+  $('pdfBuka').href = pdfSedia.url;
+  let bolehKongsi = false;
+  try { bolehKongsi = !!(pdfSedia.fail && navigator.canShare && navigator.canShare({ files: [pdfSedia.fail] })); } catch (e) {}
+  $('btnPdfKongsi').classList.toggle('tersembunyi', !bolehKongsi);
+  bukaModal('modalPdf');
+}
+function muatTurunPdf() {
+  if (!pdfSedia) return;
+  const a = document.createElement('a');
+  a.href = pdfSedia.url; a.download = pdfSedia.nama;
+  document.body.appendChild(a); a.click(); a.remove();
+  mesej('PDF disimpan: ' + pdfSedia.nama);
+}
+async function kongsiPdf() {
+  if (!pdfSedia || !pdfSedia.fail) return;
+  try { await navigator.share({ files: [pdfSedia.fail], title: pdfSedia.nama }); }
+  catch (e) { if (!e || e.name !== 'AbortError') mesej('Perkongsian tidak berjaya. Cuba butang Muat turun atau Buka PDF.', 'ralat'); }
+}
+const namaFailPdf = s => String(s || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
+
+
+/* ---------- PDF: Rekod Saya ---------- */
+async function pdfRekodSaya(btn) {
+  await denganButang(btn, async () => {
+    const d = R.data, j = julatR();
+    if (!d || R.kunci !== j.dari + '|' + j.hingga) throw new Error('Rekod belum selesai dimuatkan. Cuba lagi sebentar.');
+    const P = alatPdf(await muatJsPdf()), rekod = d.rekod, minit = rekod.reduce((a, r) => a + r.minit, 0);
+    const tempoh = R.mod === 'semasa' ? 'Hari ini dan akan datang (' + tarikhPendek(j.dari) + ' - ' + tarikhPendek(j.hingga) + ')' : j.label;
+    P.kepala('Rekod tempahan bilik khas', d.nama, tempoh + ' - ' + (D.sekolah || ''));
+    P.statistik([{ nilai: rekod.length, label: 'Tempahan', warna: '#86198f' }, { nilai: jamBil(minit), kecil: 'jam', label: 'Jumlah masa ditempah', warna: '#0891b2' },
+      { nilai: new Set(rekod.map(r => kunciBilik(r.bilik))).size, label: 'Bilik digunakan', warna: '#1e7a3a' }]);
+    if (!rekod.length) {
+      P.perenggan('Tiada tempahan dalam tempoh ini.', P.kiri, P.y + 6, P.lebar, { saiz: 10, warna: '#5f6670' });
+    } else {
+      P.tajuk('Senarai tempahan', rekod.length + ' tempahan');
+      P.jadual([{ tajuk: 'Tarikh', w: 31 }, { tajuk: 'Masa', w: 23 }, { tajuk: 'Tempoh', w: 20 }, { tajuk: 'Bilik', w: 40 }, { tajuk: 'Kelas', w: 24 }, { tajuk: 'Subjek / tujuan', w: 44 }],
+        rekod.map(r => ({ sel: [HARI[keUtc(r.tarikh).getUTCDay()].slice(0, 3) + ', ' + tarikhPendek(r.tarikh), r.mula ? r.mula + '-' + r.tamat : '-', r.minit ? tempohTeks(r.minit).replace(' minit', ' min') : '-',
+          r.bilik, ruang(r.tingkatan + ' ' + r.kelas) || '-', [r.subjek, r.tujuan, r.nota].filter(Boolean).join(' / ') || '-'] })));
+    }
+    P.kaki('Dijana daripada e-Booking MyKUSESS pada ' + masaPapar(kiniTeks()));
+    const tanda = R.mod === 'semasa' ? 'Semasa-' + j.dari : R.mod === 'tahun' ? j.dari.slice(0, 4) : R.mod === 'bulan' ? j.dari.slice(0, 7) : j.dari + '-hingga-' + j.hingga;
+    serahPdf(P.doc, 'Tempahan-Saya-' + tanda + '-' + namaFailPdf(d.nama) + '.pdf');
+  }, 'Menjana PDF…');
+}
+
+/* ---------- PDF: Analisis ---------- */
+async function pdfAnalisis(btn) {
+  await denganButang(btn, async () => {
+    const L = A.lap, d = A.data;
+    if (!L || !d || d.tahun !== A.tahun) throw new Error('Analisis belum selesai dimuatkan. Cuba lagi sebentar.');
+    const P = alatPdf(await muatJsPdf()), doc = P.doc, j = L.j, k = L.k, dulu = L.dulu, kini = hariIni(), pct = a => peratus(a, k.tempahan);
+    const beza = (a, b) => { if (!b) return ''; const p = Math.round((a - b) / b * 100); return (p > 0 ? 'naik ' : p < 0 ? 'turun ' : 'sama, ') + Math.abs(p) + '% berbanding ' + j.dulu.label; };
+    P.kepala('Analisis tempahan bilik khas', j.label, (D.sekolah || '') + ' - data setakat ' + masaPapar(kiniTeks()));
+    P.statistik([
+      { nilai: k.tempahan, label: 'Tempahan', nota: beza(k.tempahan, dulu.tempahan) },
+      { nilai: jamBil(k.minit), kecil: 'jam', label: 'Jam ditempah', nota: beza(k.minit, dulu.minit) },
+      { nilai: k.bilik.length, kecil: d.bilBilik >= k.bilik.length ? '/ ' + d.bilBilik : '', label: 'Bilik digunakan' },
+      { nilai: k.guru.length, kecil: d.bilGuru >= k.guru.length ? '/ ' + d.bilGuru : '', label: 'Guru menempah' + (d.bilGuru >= k.guru.length ? ' (' + peratus(k.guru.length, d.bilGuru) + '%)' : '') }
+    ], { latar: '#86198f', teks: '#ffffff', kelabu: '#f3d9f7', notaWarna: '#a5f3fc', tinggi: 23 });
+
+    if (!k.tempahan) {
+      P.perenggan('Tiada tempahan dalam ' + j.label + '.', P.kiri, P.y + 6, P.lebar, { saiz: 10, warna: '#5f6670' });
+    } else {
+      P.statistik([
+        { nilai: perpuluhan(k.tempahan / k.hariAda), label: 'Purata tempahan sehari (' + k.hariAda + ' hari ada tempahan)', warna: '#86198f' },
+        { nilai: k.purataTempoh, kecil: 'minit', label: 'Purata tempoh satu tempahan', warna: '#0891b2' },
+        { nilai: k.puncak.bil, label: 'Tempahan paling banyak sehari (' + tarikhPendek(k.puncak.tarikh[0]).replace(/ \d{4}$/, '') + (k.puncak.tarikh.length > 1 ? ' +' + (k.puncak.tarikh.length - 1) : '') + ')', warna: '#c62828' },
+        { nilai: pct(k.tujuan[0].bil), kecil: '%', label: k.tujuan[0].nama, warna: '#1e7a3a' }
+      ]);
+
+      P.tajuk('Sorotan');
+      L.sorotan.forEach(x => {
+        const baris = P.pecah(teksBiasa(x[1]), P.lebar - 6, 8.5);
+        P.perlu(baris.length * 4 + 2);
+        doc.setFillColor(...rgb('#0891b2')); doc.circle(P.kiri + 1.4, P.y + 1.6, 0.9, 'F');
+        doc.setTextColor(...rgb('#1b1f24'));
+        baris.forEach((b, i) => doc.text(b, P.kiri + 5, P.y + 2.7 + i * 4));
+        P.y += baris.length * 4 + 1.6;
+      });
+      P.y += 2;
+
+      if (L.setahun) {
+        P.tajuk('Tempahan setiap bulan', 'bilangan tempahan', { perlu: 52 });
+        P.lajur(k.bulan.map((x, m) => ({ label: BLN[m], nilai: x, warna: kini.slice(0, 7) === A.tahun + '-' + dua(m + 1) ? '#0891b2' : '#86198f' })), { h: 34 });
+      } else {
+        P.tajuk('Tempahan setiap hari', 'bilangan tempahan', { perlu: 52 });
+        P.lajur(L.sehari.map((x, i) => { const t = tambahHari(j.dari, i), w = keUtc(t).getUTCDay(), hm = w === 0 || w === 6;
+          return { label: i === 0 || (i + 1) % 5 === 0 ? String(i + 1) : '', nilai: x, warna: t === kini ? '#0891b2' : hm ? '#94a3b8' : '#86198f' }; }), { h: 34, saizNilai: 5.5 });
+      }
+
+      P.tajuk('Penggunaan mengikut bilik', k.bilik.length + ' bilik', { perlu: 30 });
+      P.bar(k.bilik.map(x => ({ nama: x.nama, nilai: x.bil, kanan: x.bil + ' tempahan - ' + jamBil(x.minit) + ' jam' })), { nombor: true, tonjol: true });
+      if (L.tanpaTempahan.length) { P.perlu(10); P.y += P.perenggan('Tiada tempahan: ' + L.tanpaTempahan.join(', '), P.kiri, P.y + 2.5, P.lebar, { saiz: 7.5, warna: '#5f6670' }) + 3; }
+
+      // waktu & hari, bersebelahan
+      P.perlu(56); P.y += 3;
+      const separuh = (P.lebar - 8) / 2, x2 = P.kiri + separuh + 8;
+      P.tajuk('Waktu paling sibuk', 'waktu ke-1 hingga ke-' + WAKTU.length, { x: P.kiri, w: separuh, y: P.y });
+      P.tajuk('Tempahan mengikut hari', '', { x: x2, w: separuh, y: P.y });
+      P.lajur(k.waktu.map((x, i) => ({ label: String(i + 1), nilai: x, warna: i === L.wMaks && x ? '#0891b2' : '#86198f' })), { x: P.kiri, w: separuh, y: P.y + 9, h: 30, saizNilai: 5.5, saizLabel: 6 });
+      P.lajur(k.dow.map((x, w) => ({ label: HR_ISNIN[w], nilai: x, warna: w > 4 ? '#94a3b8' : '#86198f' })), { x: x2, w: separuh, y: P.y + 9, h: 30 });
+      P.y += 48;
+
+      // tujuan & tingkatan, bersebelahan
+      const tinggiDonat = Math.max(34, Math.max(L.tj.length, L.tg.length) * 5.4 + 14);
+      P.perlu(tinggiDonat + 4); P.y += 2;
+      P.tajuk('Tujuan penggunaan', '', { x: P.kiri, w: separuh, y: P.y });
+      P.tajuk('Mengikut tingkatan', '', { x: x2, w: separuh, y: P.y });
+      const yDonat = P.y + 23;
+      P.donat(P.kiri + 13, yDonat, 12, L.tj, pct(L.tj[0].nilai) + '%', 'tujuan utama');
+      P.petunjuk(L.tj.map(x => ({ warna: x.warna, nama: x.nama, nilai: x.nilai + ' (' + pct(x.nilai) + '%)' })), P.kiri + 30, P.y + 13, separuh - 30);
+      P.donat(x2 + 13, yDonat, 12, L.tg, String(k.tingkatan.length), 'tingkatan');
+      P.petunjuk(L.tg.map(x => ({ warna: x.warna, nama: x.nama, nilai: x.nilai + ' (' + pct(x.nilai) + '%)' })), x2 + 30, P.y + 13, separuh - 30);
+      P.y += tinggiDonat;
+
+      P.tajuk('Subjek', k.subjek.length + ' subjek', { perlu: 30 });
+      P.bar(k.subjek.slice(0, 10).map(x => ({ nama: x.nama, nilai: x.bil, kanan: x.bil + ' tempahan - ' + jamBil(x.minit) + ' jam' })), { tonjol: true });
+      P.tajuk('Kelas', k.kelas.length + ' kelas', { perlu: 30 });
+      P.bar(k.kelas.slice(0, 10).map(x => ({ nama: x.nama, nilai: x.bil, kanan: x.bil + ' tempahan - ' + jamBil(x.minit) + ' jam' })), { tonjol: true });
+
+      if (k.bermasa) {
+        P.tajuk('Tempoh setiap tempahan', 'purata ' + k.purataTempoh + ' minit', { perlu: 26 });
+        let x = P.kiri;
+        TEMPOH_KAT.forEach((t, i) => { const w = P.lebar * k.tempoh[i] / k.bermasa; if (w > 0) { P.kotak(x, P.y, w, 3.6, t[2]); x += w; } });
+        P.y += 8;
+        P.y += P.petunjuk(TEMPOH_KAT.map((t, i) => ({ warna: t[2], nama: t[0].replace('½', '.5'), nilai: k.tempoh[i] + ' (' + peratus(k.tempoh[i], k.bermasa) + '%)' })), P.kiri, P.y, 90) + 2;
+      }
+
+      P.tajuk('Guru mengikut tempahan', k.guru.length + ' guru', { perlu: 30 });
+      P.jadual([{ tajuk: 'Bil', w: 10 }, { tajuk: 'Nama guru', w: 112 }, { tajuk: 'Tempahan', w: 30, jajar: 'right' }, { tajuk: 'Jam', w: 30, jajar: 'right' }],
+        k.guru.map((x, i) => ({ sel: [String(i + 1), x.nama, String(x.bil), jamBil(x.minit)] })));
+      const nota = 'Cara kiraan: setiap baris dalam DataBooking ialah satu tempahan. Jam ditempah dikira daripada masa mula dan masa tamat; tempahan yang masanya tidak lengkap dikira 0 jam. Pada carta waktu, satu tempahan dikira pada setiap waktu yang diliputinya.';
+      P.perlu(14);
+      P.perenggan(nota, P.kiri, P.y + 2, P.lebar, { saiz: 7, warna: '#5f6670' });
+    }
+    P.kaki('Dijana daripada e-Booking MyKUSESS pada ' + masaPapar(kiniTeks()));
+    serahPdf(doc, 'Analisis-e-Booking-' + (L.setahun ? A.tahun : A.tahun + '-' + dua(A.bulan)) + '.pdf');
+  }, 'Menjana PDF…');
+}
+
+/* ======================= PANDUAN ======================= */
+function lukisPanduan() {
+  if (!T) return;
+  const maks = esc(tempohTeks(T.maksMinit)), awal = T.hariAwal;
+  const bhg = (ikon, tajuk, isi, buka) => `<details${buka ? ' open' : ''}><summary><span class="lg">${ik(ikon)}</span>${tajuk}</summary><div class="isi">${isi}</div></details>`;
+  $('panduanIsi').innerHTML = '<h2>Panduan e-Booking</h2>' +
+    bhg('soalan', 'Apa itu e-Booking?', `
+      <p>e-Booking ialah sistem tempahan bilik khas ${esc(D.sekolah || '')} (makmal komputer, bilik kuliah, pusat media, dewan dan lain-lain). Guru menempah bilik supaya penggunaannya tidak bertembung.</p>
+      <ul><li><b>Bilik</b>: senarai bilik dan bilangan tempahan mengikut hari, minggu atau bulan. Tekan nama bilik untuk melihat siapa yang menempahnya.</li>
+      <li><b>Tempah</b>: borang tempahan.</li><li><b>Rekod Saya</b>: tempahan anda sendiri; ubah, padam atau simpan sebagai PDF.</li>
+      <li><b>Analisis</b>: infografik penggunaan bilik mengikut bulan atau tahun.</li></ul>
+      <p>Rekod disimpan dalam Google Sheet sekolah (tab DataBooking), sama seperti app AppSheet sedia ada. Tempahan yang dibuat di sini muncul di AppSheet, dan sebaliknya.</p>`, true) +
+    bhg('tempah', 'Cara menempah bilik', `
+      <ol><li>Buka tab <b>Tempah</b>. Nama anda diisi secara automatik daripada senarai guru sekolah.</li>
+      <li>Pilih <b>Bilik</b> dan <b>Tarikh</b>. Slot yang sudah ditempah pada hari itu dipaparkan di bawahnya.</li>
+      <li>Tekan <b>Masa</b>. Tekan waktu mula, kemudian waktu akhir (waktu ke-1 hingga ke-${WAKTU.length}). Untuk satu waktu sahaja, tekan sekali. Waktu yang berjalur sudah ditempah.</li>
+      <li>Jika penggunaan di luar waktu PdPc (cth petang atau malam), taip <b>Masa mula</b> dan <b>Masa tamat</b> sendiri, kemudian tekan <b>Guna masa ini</b>.</li>
+      <li>Pilih Tingkatan, Kelas, Subjek dan Tujuan. Tulis Nota jika perlu.</li>
+      <li>Tekan <b>Tempah bilik</b>. Tempahan anda dipaparkan dalam senarai bilik itu, berwarna biru.</li></ol>
+      <div class="contoh">Contoh: Makmal Komputer, esok, waktu ke-3 hingga ke-4 (${WAKTU.length > 3 ? keJam(WAKTU[2][0]) + '–' + keJam(WAKTU[3][1]) : ''}), 4 NILAM, Sains Komputer, Kelas formal PdPc.</div>`) +
+    bhg('amaran', 'Peraturan tempahan', `
+      <ul><li><b>Tiada pertindihan</b>: bilik yang sudah ditempah tidak boleh ditempah lagi pada masa yang bertindih. Sistem memberi amaran dan menolak tempahan itu.</li>
+      <li><b>Tempoh maksimum</b>: satu tempahan tidak melebihi <b>${maks}</b>.</li>
+      <li><b>Bila boleh menempah</b>: seawal <b>${awal} hari</b> sebelum tarikh penggunaan${awal ? ', iaitu untuk hari ini hingga ' + awal + ' hari akan datang' : ', iaitu untuk hari ini sahaja'}. Hari dikira sebagai hari kalendar, termasuk Sabtu dan Ahad.</li>
+      <li>Tarikh yang sudah berlalu tidak boleh ditempah.</li></ul>
+      <p>Had tempoh dan had hari ditetapkan oleh admin MyKUSESS dan tidak dikenakan kepada admin.</p>`) +
+    bhg('pintu', 'Melihat tempahan bilik', `
+      <p>Tab <b>Bilik</b> menyenaraikan semua bilik dengan bilangan tempahan dalam tempoh yang dipilih (lalai: minggu ini). Tukar tempoh dengan butang Hari / Minggu / Bulan dan anak panah.</p>
+      <p>Tekan nama bilik untuk melihat tempahan mengikut tarikh: nama guru, masa mula dan masa tamat. Tekan <b>Semua</b> untuk semua bilik sekali gus. Tekan satu tempahan untuk maklumat penuh.</p>`) +
+    bhg('borang', 'Mengubah atau memadam tempahan', `
+      <p>Buka tempahan anda (dalam tab Bilik atau Rekod Saya) dan tekan <b>Ubah tempahan</b> atau <b>Padam tempahan</b>. Anda hanya boleh mengubah dan memadam tempahan anda sendiri.</p>
+      <ul><li>Jika bilik, tarikh atau masa ditukar, peraturan tempahan disemak semula.</li>
+      <li>Tempahan yang dipadam membuka semula slot itu untuk guru lain.</li>
+      <li>Tidak jadi menggunakan bilik? Padam tempahan supaya guru lain boleh menggunakannya.</li></ul>`) +
+    bhg('rekodSaya', 'Rekod Saya dan PDF', `
+      <p>Tab <b>Rekod Saya</b> memaparkan tempahan anda: <b>Semasa</b> (hari ini dan akan datang), <b>Minggu</b> (lalai), <b>Bulan</b> atau <b>Tahun</b>.</p>
+      <p>Tekan <b>Simpan PDF</b> untuk menyimpan senarai tempahan bagi tempoh yang dipaparkan. Pada telefon, pilih Muat turun, Kongsi atau Buka PDF.</p>`) +
+    bhg('carta', 'Analisis', `
+      <p>Tab <b>Analisis</b> merumuskan semua tempahan: jumlah tempahan dan jam, bilik paling kerap digunakan, waktu dan hari paling sibuk, tujuan, tingkatan, subjek, kelas dan guru paling aktif.</p>
+      <p>Pilih bulan dan tahun, atau <b>Setahun</b>. Dalam paparan setahun, tekan lajur bulan untuk terus ke bulan itu. Tekan <b>Simpan PDF</b> untuk laporan.</p>`) +
+    (D.admin ? bhg('tetapan', 'Untuk admin MyKUSESS', `
+      <ul><li>Tab <b>Admin</b>: ubah tempoh maksimum, bilangan hari awal, senarai bilik (tambah, tukar nama, susun, tutup sementara, buang) dan pilihan Tingkatan / Kelas / Subjek / Tujuan.</li>
+      <li>Admin boleh menempah bagi pihak guru lain (tekan <b>Tukar</b> pada nama dalam borang), serta mengubah dan memadam mana-mana tempahan.</li>
+      <li>Admin tidak tertakluk kepada had tempoh dan had hari, tetapi tempahan bertindih tetap ditolak. Padam tempahan asal dahulu jika bilik itu perlu digunakan.</li>
+      <li>Tempahan yang dipadam disalin ke tab <b>DataBooking Dipadam</b> dalam Google Sheet (dengan masa dan emel pemadam).</li></ul>`) : '') +
+    bhg('kunci', 'Akaun dan akses', `
+      <p>e-Booking hanya untuk guru dalam senarai guru sekolah. Log masuk dengan <b>ID DELIMa</b> atau emel <b>@kusess.edu.my</b> anda. Jika akaun anda ditolak, hubungi admin MyKUSESS untuk menyemak senarai guru.</p>
+      <p><b>Pasang pada telefon:</b> buka menu pelayar dan pilih “Tambah ke skrin utama” (Add to Home screen).</p>`);
+}
+
+/* ======================= ADMIN: tetapan (admin MyKUSESS) ======================= */
+const PILIHAN_MAKS = [30, 60, 90, 120, 150, 180, 240, 300, 360, 480, 720];
+let TB = [];           // salinan senarai bilik yang sedang diedit: [{nama, aktif}]
+const pilTeks = { tingkatan: 'tPilTingkatan', kelas: 'tPilKelas', subjek: 'tPilSubjek', tujuan: 'tPilTujuan' };
+
+function lukisTetapan() {
+  if (!T || !D.admin) return;
+  const maks = PILIHAN_MAKS.indexOf(T.maksMinit) < 0 ? PILIHAN_MAKS.concat(T.maksMinit).sort((a, b) => a - b) : PILIHAN_MAKS;
+  $('tMaks').innerHTML = maks.map(m => `<option value="${m}">${esc(tempohTeks(m))}</option>`).join(''); $('tMaks').value = String(T.maksMinit);
+  $('tAwal').value = T.hariAwal; $('tAwal').oninput = notaAwal; notaAwal();
+  $('tTempoh').value = T.tempoh;
+  TB = T.bilik.map(b => ({ nama: b.nama, aktif: b.aktif }));
+  lukisBilikTetapan();
+  Object.keys(pilTeks).forEach(k => { $(pilTeks[k]).value = T.pilihan[k].join('\n'); });
+  $('tMaklumat').textContent = T.auto
+    ? 'Tetapan belum pernah disimpan. Senarai bilik dan pilihan di atas dijana automatik daripada rekod DataBooking sedia ada dan senarai lalai. Semak, kemudian tekan Simpan tetapan.'
+    : 'Kali terakhir disimpan: ' + masaPapar(T.dikemasKini) + (T.oleh ? ' oleh ' + T.oleh : '') + '.';
+}
+function notaAwal() {
+  const n = Math.floor(Number($('tAwal').value));
+  $('tAwalNota').textContent = !(n >= 0 && n <= 365) ? 'Masukkan nombor antara 0 dan 365.'
+    : n === 0 ? 'Guru hanya boleh menempah untuk hari yang sama.'
+      : 'Hari ini (' + tarikhPendek(hariIni()) + '), guru boleh menempah untuk tarikh hingga ' + tarikhPendek(tambahHari(hariIni(), n)) + '. Hari kalendar, termasuk Sabtu dan Ahad.';
+}
+function bacaBilikTetapan() { document.querySelectorAll('#tBilik .tb-baris').forEach((el, i) => { TB[i].nama = el.querySelector('input[type=text]').value; TB[i].aktif = el.querySelector('input[type=checkbox]').checked; }); }
+function lukisBilikTetapan() {
+  $('tBilikBil').textContent = TB.length + ' bilik · ' + TB.filter(b => b.aktif).length + ' aktif';
+  $('tBilik').innerHTML = TB.map((b, i) => `<div class="tb-baris${b.aktif ? '' : ' mati'}" data-i="${i}">
+    <input type="text" value="${esc(b.nama)}" maxlength="60" placeholder="Nama bilik" aria-label="Nama bilik ${i + 1}" autocomplete="off">
+    <label class="semak"><input type="checkbox"${b.aktif ? ' checked' : ''}>Aktif</label>
+    <button type="button" class="ikon-btn" data-aksi="atas" title="Naik" aria-label="Naikkan ${esc(b.nama)}"${i === 0 ? ' disabled' : ''}>${ik('atas')}</button>
+    <button type="button" class="ikon-btn" data-aksi="bawah" title="Turun" aria-label="Turunkan ${esc(b.nama)}"${i === TB.length - 1 ? ' disabled' : ''}>${ik('bawah')}</button>
+    <button type="button" class="ikon-btn" data-aksi="buang" title="Buang" aria-label="Buang ${esc(b.nama)}" style="color:var(--merah)">${ik('padam')}</button></div>`).join('');
+  document.querySelectorAll('#tBilik .tb-baris').forEach(el => {
+    const i = +el.dataset.i;
+    el.querySelector('input[type=checkbox]').onchange = () => { bacaBilikTetapan(); lukisBilikTetapan(); };
+    el.querySelectorAll('button').forEach(btn => { btn.onclick = () => {
+      bacaBilikTetapan();
+      const a = btn.dataset.aksi;
+      if (a === 'buang') TB.splice(i, 1);
+      else { const k = a === 'atas' ? i - 1 : i + 1; if (k < 0 || k >= TB.length) return; const x = TB[i]; TB[i] = TB[k]; TB[k] = x; }
+      lukisBilikTetapan();
+    }; });
+  });
+  const ada = TB.map(b => kunciBilik(b.nama)), lain = (T.bilikLain || []).filter(n => ada.indexOf(kunciBilik(n)) < 0);
+  $('tBilikLain').classList.toggle('tersembunyi', !lain.length);
+  $('tBilikLain').innerHTML = lain.length ? 'Ada dalam rekod tetapi tiada dalam senarai (tekan untuk menambah):<br>' + lain.map(n => `<button type="button" class="cip-btn" data-nama="${esc(n)}">+ ${esc(n)}</button>`).join('') : '';
+  $('tBilikLain').querySelectorAll('button').forEach(b => { b.onclick = () => { bacaBilikTetapan(); TB.push({ nama: b.dataset.nama, aktif: true }); lukisBilikTetapan(); }; });
+}
+function tambahBilik() {
+  bacaBilikTetapan();
+  TB.push({ nama: '', aktif: true });
+  lukisBilikTetapan();
+  const semua = document.querySelectorAll('#tBilik .tb-baris input[type=text]');
+  semua[semua.length - 1].focus();
+}
+function kumpulTetapan() {
+  bacaBilikTetapan();
+  const baris = id => $(id).value.split('\n').map(ruang).filter(Boolean);
+  const pilihan = {};
+  Object.keys(pilTeks).forEach(k => { pilihan[k] = baris(pilTeks[k]); });
+  return { maksMinit: +$('tMaks').value, hariAwal: Math.floor(Number($('tAwal').value)), tempoh: $('tTempoh').value,
+    bilik: TB.map(b => ({ nama: ruang(b.nama), aktif: b.aktif })).filter(b => b.nama), pilihan };
+}
+function terimaTetapan(t) { T = D.tetapan = t; lukisTetapan(); B = borangKosong(); lukisBorang(); lukisPanduan(); kosongkanCache(); }
+async function simpanTetapan(btn) {
+  await denganButang(btn, async () => {
+    const t = kumpulTetapan();
+    if ($('tAwal').value === '' || !(t.hariAwal >= 0 && t.hariAwal <= 365)) throw new Error('Bilangan hari awal mesti antara 0 dan 365.');
+    terimaTetapan(await run('simpanTetapan', t));
+    mesej('Tetapan disimpan.');
+  });
+}
+async function pulihLalai(btn) {
+  const ya = await sahkan({ tajuk: 'Pulih tetapan lalai?', ok: 'Pulih lalai', bahaya: true,
+    isi: 'Had tempoh kembali kepada 2 jam dan hari awal kepada 2 hari. Senarai bilik dan pilihan dijana semula secara automatik daripada rekod DataBooking. Tempahan sedia ada tidak berubah.' });
+  if (!ya) return;
+  await denganButang(btn, async () => { terimaTetapan(await run('simpanTetapan', null)); mesej('Tetapan lalai dipulihkan.'); });
+}
+
+pasangIkon();
+mulaAuth();
+</script>
+</body>
+</html>

@@ -17,6 +17,7 @@ public/
   sidia/              SiDIA (rekod disiplin murid) — edisi Firebase, lihat di bawah
   pbdku/              PBDku (laporan PBD untuk ibu bapa) — edisi Firebase, lihat di bawah
   erelief/            e-Relief (borang ketidakhadiran guru), lihat di bawah
+  ebooking/           e-Booking (tempahan bilik khas), lihat di bawah
   css/style.css       Gaya (tema logo SMSKS, selaras Wardenku)
   config.js           Versi, emel admin, jubin LALAI, teks Kongsi lalai
   firebase-config.js  firebaseConfig projek mykusess
@@ -24,8 +25,8 @@ public/
 firestore.rules       Baca: semua · Tulis: emel admin sahaja
 firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
-apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/ = API setiap app)
-tests/                Ujian tempatan SiDIA, PBDku & e-Relief (API tiruan + pelayar)
+apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/ = API setiap app)
+tests/                Ujian tempatan SiDIA, PBDku, e-Relief & e-Booking (API tiruan + pelayar)
 tools/                Skrip pembantu (jana ikon)
 CLAUDE.md             Panduan untuk pembantu AI (seni bina, perintah, konvensyen)
 CHANGELOG.md          Log perubahan setiap versi
@@ -78,6 +79,34 @@ Nama, tarikh dan Timestamp rekod tidak boleh diubah dari app; ubah terus dalam S
 Lajur, kelajuan bacaan, cara kiraan analisis, PDF, tetapan dan cara pasang: `apps-script/erelief/README.md`.
 Versi e-Relief: `ERELIEF_CFG.versi` (`public/erelief/config.js`) dan `VERSI` (`Erelief.gs`). Jadual waktu: `ERELIEF_CFG.waktu`.
 
+## e-Booking (tempahan bilik khas)
+Berjalan seiring dengan app AppSheet sedia ada; tempahan kekal dalam tab `DataBooking` Google Sheet yang sama.
+- **Antara muka**: `public/ebooking/` → https://mykusess.web.app/ebooking/ (jubin **e-Booking**), tema ungu plum `#86198F`.
+- **Log masuk**: sama seperti e-Relief — emel log masuk dicari pada semua lajur tab `UsersGuru`; akaun lain ditolak.
+- **Data**: tab `DataBooking` (lajur sama seperti AppSheet, dipadankan ikut tajuk; tiada lajur ditambah) melalui API
+  `apps-script/ebooking/Ebooking.gs`.
+
+| Tab | Kegunaan |
+|---|---|
+| Bilik | Senarai bilik dengan bilangan tempahan mengikut hari, minggu (lalai) atau bulan. Tekan bilik → nama guru, masa mula dan masa tamat mengikut tarikh |
+| Tempah | Nama diisi automatik; bilik, tarikh, masa (pemilih waktu ke-1 hingga ke-16 atau masa ditaip sendiri), tingkatan, kelas, subjek, tujuan, nota |
+| Rekod Saya | Tempahan guru itu: semasa, minggu (lalai), bulan atau tahun; ubah, padam, **Simpan PDF** |
+| Analisis | Infografik mengikut bulan atau setahun; **Simpan PDF** |
+| Panduan | Cara guna setiap tab dan peraturan semasa |
+| Admin | Admin sahaja: tempoh maksimum, hari awal, senarai bilik, pilihan borang |
+
+| Siapa | Boleh |
+|---|---|
+| Guru (emel dalam `UsersGuru`) | Menempah untuk diri sendiri; mengubah dan memadam tempahan **sendiri** |
+| Admin MyKUSESS (`EB_ADMIN_EMEL` dalam `Ebooking.gs`) | Menempah bagi pihak guru lain; mengubah dan memadam **mana-mana** tempahan; Tetapan; dikecualikan daripada had tempoh dan had hari |
+
+Peraturan (dikuatkuasakan oleh pelayan): tempahan yang bertindih ditolak untuk semua; satu tempahan maksimum 2 jam dan
+hanya boleh dibuat seawal 2 hari sebelum tarikh penggunaan (kedua-duanya boleh diubah dalam tab Admin; admin dikecualikan).
+Tempahan yang dipadam disalin ke tab `DataBooking Dipadam`.
+
+Lajur, peraturan, tetapan automatik dan cara pasang: `apps-script/ebooking/README.md`.
+Versi e-Booking: `EBOOKING_CFG.versi` (`public/ebooking/config.js`) dan `VERSI` (`Ebooking.gs`). Jadual waktu: `EBOOKING_CFG.waktu`.
+
 ## Permohonan Ganti Kad
 Backend Apps Script dalam folder `apps-script/` — lihat `apps-script/README.md` untuk cara pasang.
 
@@ -94,7 +123,7 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 ## Kemaskini versi
 1. Naikkan `versi` & `tarikhVersi` dalam `public/config.js`
 2. Tukar `VERSI` dalam `public/sw.js` kepada nombor yang sama
-3. Jika app (SiDIA / PBDku / e-Relief) berubah: naikkan versinya dalam `public/<app>/config.js` dan fail `.gs`
+3. Jika app (SiDIA / PBDku / e-Relief / e-Booking) berubah: naikkan versinya dalam `public/<app>/config.js` dan fail `.gs`
 4. Jika ringkasan / penerangan jubin lalai diubah: naikkan `versiPenerangan` jubin itu dalam `public/config.js`;
    Admin → Jubin akan menawarkan **Kemas kini penerangan** (jubin sebenar disimpan dalam Firestore)
 5. Catat dalam `CHANGELOG.md`
@@ -103,14 +132,14 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 ```
 cd tests
 npm install            # sekali sahaja
-npm run api            # API SiDIA, PBDku, e-Relief (Google tiruan, tanpa internet)
+npm run api            # API SiDIA, PBDku, e-Relief, e-Booking (Google tiruan, tanpa internet)
 npm run ui             # pelayar hujung-ke-hujung (Edge / Chrome); tangkapan skrin ke tests/out/
 ```
 
 ## Deploy
 ```
 firebase deploy --only hosting --project mykusess      # antara muka (public/)
-cd apps-script/erelief                                 # atau sidia / pbdku — hanya jika fail .gs berubah
+cd apps-script/erelief                                 # atau sidia / pbdku / ebooking — hanya jika fail .gs berubah
 clasp push -f
 clasp deploy -i <ID deployment sedia ada> -d "<nama> API vX.Y.Z"
 ```

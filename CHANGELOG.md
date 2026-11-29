@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.26.1 — 30 Nov 2026
+- Kelasku, kad rekod bayaran: butang lihat resit, cetak, edit dan padam kini ikon sahaja (tanpa teks), dan butang WhatsApp dipendekkan kepada logo WhatsApp + Bapa / Ibu, supaya semuanya muat dalam satu baris
+
 ## 1.26.0 — 30 Nov 2026
 - **Kelasku 3.3.0: tab Ringkasan** dalam Google Sheet setiap guru, seperti Kelasku lama: satu baris bagi setiap murid dengan `<KOD> Dikenakan`, `<KOD> Dibayar` dan `<KOD> Tarikh` bagi setiap jenis yuran, Jumlah Baki, Baki Ibu Bapa, Baki Penaja dan Status (berwarna)
 - Tab itu **dikemas kini sendiri** setiap kali bayaran, murid, jenis yuran, kadar, ambilan atau kelas diubah dalam Kelasku. Perubahan yang ditaip terus dalam Sheet dikesan apabila Kelasku dibuka semula

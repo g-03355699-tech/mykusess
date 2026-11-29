@@ -397,7 +397,10 @@
     details.bayar-kad > summary::after { content: ''; position: absolute; right: 4px; top: 4px; width: 8px; height: 8px; border-right: 2px solid var(--kelabu); border-bottom: 2px solid var(--kelabu); transform: rotate(45deg); }
     details.bayar-kad[open] > summary::after { transform: rotate(-135deg); top: 9px; }
     details.bayar-kad .butang .btn.kecil-b, details.bayar-kad .butang a.btn-ws { min-height: 36px; padding: 5px 10px; font-size: 12.5px; margin: 0; width: auto; gap: 5px; }
-    details.bayar-kad .butang .ik { width: 16px; height: 16px; }
+    details.bayar-kad .butang .ik { width: 17px; height: 17px; }
+    /* butang ikon sahaja (lihat resit, cetak, edit, padam): segi empat sama, nama pada aria-label dan title */
+    details.bayar-kad .butang .btn.ikon-sahaja { width: 38px; min-width: 38px; padding: 0; justify-content: center; overflow: hidden; }
+    details.bayar-kad .butang .btn.ikon-sahaja:disabled > span:not(.putar) { display: none; }
     .amaun-baris { display: grid; grid-template-columns: 1fr 120px; gap: 8px; align-items: center; margin-top: 6px; font-size: 13px; }
     .amaun-baris small { display: block; color: var(--kelabu); font-size: 11.5px; }
     .amaun-baris input { text-align: right; }
@@ -1083,11 +1086,11 @@ function bukaMurid(kp, idBuka) {
           <div class="kecil">${esc([g.kaedah, g.bank, g.rujukan && 'Ruj ' + g.rujukan, g.catatan].filter(Boolean).join(' · '))}</div>
         </summary>
         <div class="butang">
-          ${g.resitId ? `<button class="btn kecil-b sekunder" data-fail="${esc(g.resitId)}" data-url="${esc(g.resitUrl)}" onclick="lihatLampiran(this)">${ik('mata')}Resit</button>` : ''}
-          <button class="btn kecil-b sekunder" title="Pratonton resit untuk dicetak atau dimuat turun" onclick="cetakResit(this, '${esc(g.id)}')">${ik('cetak')}Cetak</button>
-          <button class="btn kecil-b sekunder" onclick="bukaBayar('${esc(g.id)}')">${ik('borang')}Edit</button>
-          <button class="btn kecil-b padam" onclick="padamBayaran(this, '${esc(g.id)}')">${ik('padam')}Padam</button>
-          ${senaraiTel(m).map(t => `<a class="btn-ws" target="_blank" rel="noopener" title="Hantar pengesahan terima kepada ${esc(t.label)}" href="${esc(pautanWa(t.no, teksTerima(m, g)))}">${ik('whatsapp')}Sahkan · ${esc(t.label.split(' / ')[0])}</a>`).join('')}
+          ${g.resitId ? `<button class="btn kecil-b sekunder ikon-sahaja" data-fail="${esc(g.resitId)}" data-url="${esc(g.resitUrl)}" aria-label="Lihat resit" title="Lihat resit yang dilampirkan" onclick="lihatLampiran(this)">${ik('mata')}</button>` : ''}
+          <button class="btn kecil-b sekunder ikon-sahaja" aria-label="Cetak resit" title="Cetak resit (pratonton, cetak atau muat turun PDF)" onclick="cetakResit(this, '${esc(g.id)}')">${ik('cetak')}</button>
+          <button class="btn kecil-b sekunder ikon-sahaja" aria-label="Edit bayaran" title="Edit bayaran" onclick="bukaBayar('${esc(g.id)}')">${ik('borang')}</button>
+          <button class="btn kecil-b padam ikon-sahaja" aria-label="Padam bayaran" title="Padam bayaran" onclick="padamBayaran(this, '${esc(g.id)}')">${ik('padam')}</button>
+          ${senaraiTel(m).map(t => `<a class="btn-ws" target="_blank" rel="noopener" aria-label="Sahkan terima melalui WhatsApp kepada ${esc(t.label)}" title="Hantar pengesahan terima kepada ${esc(t.label)}" href="${esc(pautanWa(t.no, teksTerima(m, g)))}">${ik('whatsapp')}${esc(t.label.split(' / ')[0])}</a>`).join('')}
         </div>
       </details>`).join('') : '<div class="kosong">Belum ada bayaran direkodkan.</div>'}
     <button class="btn garis" onclick="bukaOrang('${esc(m.kp)}')">${ik('pengguna')}Butiran murid</button>`;

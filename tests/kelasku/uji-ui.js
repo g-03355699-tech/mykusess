@@ -161,11 +161,16 @@ async function uji(nama, fn) {
     await tangkap(page, 'kelasku-05-murid', true);
   });
   await uji('resit dipapar dalam app; pengesahan WhatsApp sedia', async () => {
-    await page.click('#muIsi .bayar-kad button:has-text("Resit")');
+    await page.click('#muIsi .bayar-kad button[aria-label="Lihat resit"]');
     await page.waitForSelector('#modalLampiran:not(.tersembunyi) #lIsi img');
     await tutup(page, 'modalLampiran');
     assert.strictEqual(await page.locator('#muIsi .bayar-kad[open]').count(), 1);     // bayaran yang baru disimpan dibuka terus
-    assert.ok(/^Sahkan · Bapa$/.test((await page.locator('#muIsi .bayar-kad a.btn-ws').first().innerText()).trim()));
+    // butang tindakan ikon sahaja (tanpa teks) tetapi bernama untuk pembaca skrin; semuanya sebaris
+    assert.deepStrictEqual(await page.locator('#muIsi .bayar-kad[open] .butang button').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label') + '|' + x.textContent.trim())),
+      ['Lihat resit|', 'Cetak resit|', 'Edit bayaran|', 'Padam bayaran|']);
+    const atas = await page.locator('#muIsi .bayar-kad[open] .butang > *').evaluateAll((e) => e.map((x) => Math.round(x.getBoundingClientRect().top)));
+    assert.strictEqual(new Set(atas).size, 1, 'butang mesti satu baris: ' + atas.join(','));
+    assert.ok(/^Bapa$/.test((await page.locator('#muIsi .bayar-kad a.btn-ws').first().innerText()).trim()));
     const wa = decodeURIComponent(await page.locator('#muIsi .bayar-kad a.btn-ws').first().getAttribute('href'));
     assert.ok(/telah diterima/.test(wa) && /Jumlah: RM 500\.00/.test(wa) && /Baki terkini: RM 198\.00/.test(wa), wa);
   });
@@ -186,13 +191,13 @@ async function uji(nama, fn) {
     assert.strictEqual(buku(AMINAH).sheets.Bayaran.d.length, 5);
   });
   await uji('edit bayaran menggantikan amaun; padam ke Sampah', async () => {
-    await page.click('#muIsi .bayar-kad button:has-text("Edit")');
+    await page.click('#muIsi .bayar-kad button[aria-label="Edit bayaran"]');
     await page.waitForSelector('#modalBayar:not(.tersembunyi)');
     assert.strictEqual(await page.inputValue('#bA_PIBG_SUMB'), '170.00');
     await page.fill('#bA_PIBG_SUMB', '100');
     await page.click('#btnSimpanBayar');
     await page.waitForFunction(() => /RM 100\.00/.test(document.querySelector('#muIsi .bayar-kad').textContent));
-    await page.click('#muIsi .bayar-kad button:has-text("Padam")');
+    await page.click('#muIsi .bayar-kad button[aria-label="Padam bayaran"]');
     await page.click('#sahOk');
     await page.waitForFunction(() => !document.querySelector('#muIsi .bayar-kad'));
     await tutup(page, 'modalMurid');
@@ -333,10 +338,10 @@ async function uji(nama, fn) {
     assert.ok(/Penaja: ZAKAT/.test(t) && /RUJ001/.test(t) && /Yuran Koperasi/.test(t), t);
     // kad bayaran dilipat: butang hanya muncul selepas kad ditekan
     const kadLama = page.locator('#muIsi .bayar-kad:has-text("RUJ001")');
-    assert.strictEqual(await kadLama.locator('button:has-text("Edit")').isVisible(), false);
+    assert.strictEqual(await kadLama.locator('button[aria-label="Edit bayaran"]').isVisible(), false);
     await kadLama.locator('summary').click();
     assert.strictEqual(await kadLama.locator('a.btn-ws').first().isVisible(), true);
-    await page.click('#muIsi .bayar-kad:has-text("RUJ001") button:has-text("Resit")');
+    await page.click('#muIsi .bayar-kad:has-text("RUJ001") button[aria-label="Lihat resit"]');
     await page.waitForSelector('#modalLampiran:not(.tersembunyi) #lIsi img');
     await tutup(page, 'modalLampiran'); await tutup(page, 'modalMurid');
   });
@@ -385,7 +390,7 @@ async function uji(nama, fn) {
   });
   await uji('resit PDF dan penyata PDF dijana untuk dimuat turun / dikongsi', async () => {
     // butang Cetak → pratonton resit penerimaan dengan lampiran resit pembayaran
-    await page.click('#muIsi .bayar-kad button:has-text("Cetak")');
+    await page.click('#muIsi .bayar-kad button[aria-label="Cetak resit"]');
     await page.waitForSelector('#modalCetak:not(.tersembunyi) #kertasResit .resit-cetak');
     const kertas = await teks(page, '#kertasResit');
     assert.ok(/RESIT PENERIMAAN BAYARAN YURAN 2026/.test(kertas) && /DANIA BINTI ISA/.test(kertas) && /Ringgit Malaysia empat ratus empat puluh lapan sahaja/.test(kertas) && /Lampiran: Resit pembayaran/.test(kertas), kertas);

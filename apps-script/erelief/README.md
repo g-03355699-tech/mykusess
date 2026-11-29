@@ -1,0 +1,64 @@
+# API e-Relief (Apps Script)
+
+e-Relief ialah borang ketidakhadiran guru dalam MyKUSESS: antara muka di `public/erelief/`
+(https://mykusess.web.app/erelief/), log masuk melalui **Firebase Authentication (Google)**, dan `Erelief.gs`
+sebagai API JSON nipis ke Google Sheet & Drive.
+
+| Data | Lokasi | Pemalar |
+|---|---|---|
+| Rekod | Google Sheet `1XU3BRvK…`, tab **e-Relief** | `ER_SPREADSHEET_ID`, `ER_TAB` |
+| Lampiran PDF | Folder Drive `1pTDfgWY…` | `ER_FOLDER_PDF` |
+| Lampiran gambar | Folder Drive `1h4j1MOt…` | `ER_FOLDER_IMEJ` |
+| Senarai guru | Sheet guru `167l6bqv…`, tab **UsersGuru** | `ER_GURU_SPREADSHEET_ID`, `ER_GURU_TAB` |
+
+## Lajur tab e-Relief
+Sama seperti app AppSheet sedia ada, dan dipadankan **ikut tajuk lajur** (susunan tidak penting):
+`Timestamp`, `Nama`, `Mengapa tidak hadir`, `Tarikh cuti bermula`, `Tarikh cuti berakhir`, `Penganjur`, `Tempat`, `Nota:`,
+`Adakah perlu direlief?`, `Alamat e-mail`, `Jenis Dokumen`, `Muat Naik Dokumen`, `Muat Naik Imej`.
+- Lajur yang tiada ditambah di hujung apabila borang pertama dihantar; lajur lain dalam tab tidak disentuh.
+- `Timestamp` (kunci AppSheet) sentiasa unik hingga ke saat dan ditulis dalam waktu Malaysia.
+- `Nama` dalam AppSheet ialah Ref ke jadual guru. Skrip meneka lajur kunci UsersGuru daripada rekod sedia ada
+  (nama, emel atau ID) dan menulis nilai yang sama jenis; paparan sentiasa menunjukkan nama guru.
+- Lampiran disimpan sebagai `NamaFolder/namafail` (format AppSheet). Tiada lajur baharu untuk Bil Hari / status lewat:
+  kedua-duanya dikira daripada tarikh dan Timestamp.
+
+## Akses
+| Akaun | Hasil |
+|---|---|
+| Emel dalam tab **UsersGuru** | Guru: senarai, butiran, hantar borang (untuk diri sendiri atau bagi pihak guru lain) |
+| Emel dalam `ER_ADMIN_EMEL` (admin MyKUSESS) | Semua di atas + tab **Tetapan** + buka semua lampiran |
+| Lain-lain | Amaran "tiada dalam senarai guru"; tiada data dipulangkan |
+
+Lampiran hanya boleh dibuka oleh guru berkenaan, pengisi borang, atau admin. Fail di luar dua folder lampiran tidak dihidangkan.
+
+## Peraturan lewat
+Borang untuk cuti bermula hari H dikira **lewat** jika diisi selepas jam `jamLewat` (lalai 14:00) pada hari H-1.
+Guru melihat amaran sebelum menghantar, dan namanya berwarna merah dalam senarai. Had masa boleh diubah dalam Tetapan.
+
+## Tetapan (admin MyKUSESS)
+Disimpan dalam Script Properties (`ER_TETAPAN`): had masa lewat, teks amaran, paparan lalai senarai (hari/minggu/bulan),
+label setiap medan, medan dipapar/wajib (Nama, Sebab dan tarikh sentiasa wajib), dan senarai pilihan Sebab, Penganjur,
+Perlu relief dan Jenis Dokumen. Medan baharu (lajur baharu) tidak boleh ditambah dari Tetapan.
+
+## Projek semasa
+- Editor: https://script.google.com/d/1QEeHDe-Xj7JbliYABXMWI0X_G0VhYeoHyC0ve5AHrPMKHxy8EboqVJQY/edit (akaun `g-03355699@moe-dl.edu.my`, `.clasp.json`)
+- Web app: deployment `AKfycbxPN0sRvqdoR07z-WuDYooy_LScaPl-Q8trbCOW9k338zic58Ux3sTv4DcwtF8esIEF_g` (sudah dalam `public/erelief/config.js`)
+
+## Pasang (sekali sahaja)
+Akaun yang deploy mesti boleh **edit** Sheet rekod dan dua folder lampiran, dan **lihat** sheet guru.
+1. `clasp create --type standalone --title "e-Relief MyKUSESS API"` (simpan `appsscript.json` folder ini dahulu),
+   `clasp push -f`, `clasp deploy -d "e-Relief API v1.0.0"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
+   **Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone**.
+2. Dalam editor, jalankan fungsi **`ereliefUji`** → benarkan akses. Log memaparkan lajur yang dikesan, bilangan guru,
+   jenis kunci lajur Nama, zon masa Sheet dan nama dua folder.
+3. Salin URL `/exec` ke `public/erelief/config.js` (`ERELIEF_CFG.apiUrl`) → `firebase deploy --only hosting`.
+4. MyKUSESS → **Admin → Jubin → Tambah jubin e-Relief**.
+
+Kemas kini skrip: `clasp push -f` → `clasp deploy -i <deploymentId> -d "…"` (URL kekal sama).
+
+## Ujian tempatan
+```
+cd tests && npm install
+node erelief/uji-api.js   # API, kebenaran, peraturan lewat, keserasian lajur/kunci/zon masa
+node erelief/uji-ui.js    # pelayar hujung-ke-hujung (senarai, borang, lampiran, tetapan)
+```

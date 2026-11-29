@@ -1,11 +1,11 @@
 {
   "name": "mykusess-tests",
   "private": true,
-  "description": "Ujian tempatan MyKUSESS: SiDIA & PBDku (API Apps Script tiruan + pelayar)",
+  "description": "Ujian tempatan MyKUSESS: SiDIA, PBDku & e-Relief (API Apps Script tiruan + pelayar)",
   "scripts": {
-    "test": "node sidia/uji-api.js && node pbdku/uji-api.js && node sidia/uji-ui.js && node pbdku/uji-ui.js",
-    "api": "node sidia/uji-api.js && node pbdku/uji-api.js",
-    "ui": "node sidia/uji-ui.js && node pbdku/uji-ui.js"
+    "test": "node sidia/uji-api.js && node pbdku/uji-api.js && node erelief/uji-api.js && node sidia/uji-ui.js && node pbdku/uji-ui.js && node erelief/uji-ui.js",
+    "api": "node sidia/uji-api.js && node pbdku/uji-api.js && node erelief/uji-api.js",
+    "ui": "node sidia/uji-ui.js && node pbdku/uji-ui.js && node erelief/uji-ui.js"
   },
   "devDependencies": {
     "pdf-lib": "1.17.1",

@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.10.0 — 29 Nov 2026
+- Jubin & app baharu **e-Relief** (`mykusess.web.app/erelief/`): guru mengisi borang jika tidak hadir ke sekolah; rekod ke tab `e-Relief` Google Sheet sedia ada, lampiran PDF & gambar ke folder Drive masing-masing
+- Tab **Senarai**: guru tiada di sekolah ikut hari / minggu / bulan (lalai ditetapkan admin), dikumpul ikut tarikh; tekan nama untuk maklumat penuh
+- Hanya emel dalam tab UsersGuru boleh masuk; pengguna lain melihat amaran
+- Borang untuk cuti hari berikutnya yang diisi selepas 2:00 petang: amaran lewat dan nama berwarna merah dalam senarai
+- Tab **Tetapan** (admin MyKUSESS): had masa lewat, label & medan borang, senarai pilihan
+- API `apps-script/erelief/Erelief.gs` + ujian dalam `tests/erelief/`
+
 ## 1.9.1 — 29 Nov 2026
 - PBDku v2.1.0: **tema indigo** (`#4338CA`) menggantikan hijau teal, supaya berbeza daripada SiDIA (hijau) dan Wardenku (biru); ikon app dijana semula
 - Jubin PBDku lalai kini indigo

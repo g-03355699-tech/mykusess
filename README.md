@@ -16,6 +16,7 @@ public/
   index.html          Aplikasi portal
   sidia/              SiDIA (rekod disiplin murid) — edisi Firebase, lihat di bawah
   pbdku/              PBDku (laporan PBD untuk ibu bapa) — edisi Firebase, lihat di bawah
+  erelief/            e-Relief (borang ketidakhadiran guru), lihat di bawah
   css/style.css       Gaya (tema logo SMSKS, selaras Wardenku)
   config.js           Versi, emel admin, jubin LALAI, teks Kongsi lalai
   firebase-config.js  firebaseConfig projek mykusess
@@ -23,8 +24,9 @@ public/
 firestore.rules       Baca: semua · Tulis: emel admin sahaja
 firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
-apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/ = API SiDIA, pbdku/ = API PBDku)
-tests/                Ujian tempatan SiDIA & PBDku (API tiruan + pelayar)
+apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/ = API setiap app)
+tests/                Ujian tempatan SiDIA, PBDku & e-Relief (API tiruan + pelayar)
+tools/                Skrip pembantu (jana ikon)
 ```
 
 ## SiDIA (rekod disiplin murid)
@@ -44,6 +46,13 @@ Dipindahkan daripada web app Apps Script ([g-03355699-tech/pbdku](https://github
 - **Data**: Google Sheet PBDku, tab `users` sheet guru dan folder Drive PDF yang sama, melalui API `apps-script/pbdku/Pbdku.gs`.
 
 Cara pasang, peraturan akses dan ujian: `apps-script/pbdku/README.md`.
+
+## e-Relief (borang ketidakhadiran guru)
+- **Antara muka**: `public/erelief/` → https://mykusess.web.app/erelief/ (jubin **e-Relief**). Tab Senarai (guru tiada di sekolah), Borang, dan Tetapan (admin MyKUSESS).
+- **Log masuk**: Firebase Authentication (Google) — hanya emel dalam tab UsersGuru.
+- **Data**: tab `e-Relief` dalam Google Sheet sedia ada (lajur sama seperti AppSheet) dan dua folder Drive lampiran, melalui API `apps-script/erelief/Erelief.gs`.
+
+Lajur, peraturan lewat, tetapan dan cara pasang: `apps-script/erelief/README.md`.
 
 ## Permohonan Ganti Kad
 Backend Apps Script dalam folder `apps-script/` — lihat `apps-script/README.md` untuk cara pasang.

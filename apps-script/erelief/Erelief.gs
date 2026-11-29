@@ -1,0 +1,740 @@
+/**
+ * e-Relief MyKUSESS — API borang ketidakhadiran guru (Apps Script Web App)
+ *
+ * Antara muka e-Relief dihoskan di Firebase (https://mykusess.web.app/erelief/) dan guru log masuk dengan
+ * akaun Google melalui Firebase Authentication (projek "mykusess"). Skrip ini ialah API JSON nipis ke:
+ *   - Rekod:     Google Sheet ER_SPREADSHEET_ID, tab "e-Relief" (lajur sama seperti app AppSheet sedia ada:
+ *                Timestamp, Nama, Mengapa tidak hadir, Tarikh cuti bermula, Tarikh cuti berakhir, Penganjur,
+ *                Tempat, Nota:, Adakah perlu direlief?, Alamat e-mail, Jenis Dokumen, Muat Naik Dokumen, Muat Naik Imej)
+ *   - Lampiran:  PDF → folder ER_FOLDER_PDF, gambar → folder ER_FOLDER_IMEJ (private)
+ *   - Guru:      tab UsersGuru dalam sheet guru (ER_GURU_SPREADSHEET_ID)
+ *
+ * AKSES — setiap panggilan mesti membawa token ID Firebase yang disahkan dengan Google (accounts:lookup).
+ *   - Hanya emel dalam tab UsersGuru (atau admin MyKUSESS dalam ER_ADMIN_EMEL) boleh menggunakan e-Relief.
+ *   - Tetapan borang hanya boleh diubah oleh admin MyKUSESS.
+ *   - Lampiran hanya boleh dibuka oleh guru berkenaan, orang yang mengisi borang itu, atau admin.
+ *
+ * LEWAT — borang untuk cuti yang bermula pada hari H dikira lewat jika diisi selepas jam `jamLewat` (lalai 14:00)
+ * pada hari H-1. Status dikira daripada lajur Timestamp dan Tarikh cuti bermula (tiada lajur tambahan ditulis).
+ *
+ * Deploy: Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone.
+ * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
+ */
+
+const VERSI = '1.0.0';
+const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
+/** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
+const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
+const ER_TAB = 'e-Relief';
+const ER_TAB_GID = 620543778;
+/** Folder Google Drive untuk lampiran. */
+const ER_FOLDER_PDF = '1pTDfgWYmVX2eDPTkSZH_v3-BBUr0A4P_';
+const ER_FOLDER_IMEJ = '1h4j1MOtU8x2MOG8UoqT07FSOQCV_Cna0';
+/** Sheet guru: hanya emel dalam tab ini boleh menggunakan e-Relief. */
+const ER_GURU_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
+const ER_GURU_TAB = 'UsersGuru';
+const ER_GURU_TAB_GID = 92582127;
+/** Admin MyKUSESS: boleh mengubah tetapan borang. Samakan dengan firestore.rules & public/config.js. */
+const ER_ADMIN_EMEL = ['ibrahim.kadri@kusess.edu.my'];
+const ER_URL = 'https://mykusess.web.app/erelief/';
+/** Firebase: projek yang mengeluarkan token & kunci web (awam; sama dengan public/firebase-config.js). */
+const ER_FIREBASE_PROJECT = 'mykusess';
+const ER_FIREBASE_API_KEY = 'AIzaSyD-blyJvW1bBWnxuHGyyE0kVIvEcD9G4Ew';
+/** Semua masa direkod dan dibandingkan dalam waktu Malaysia. */
+const ER_TZ = 'Asia/Kuala_Lumpur';
+/** Saiz maksimum lampiran (bait). */
+const ER_MAKS_PDF = 5 * 1024 * 1024;
+const ER_MAKS_IMEJ = 5 * 1024 * 1024;
+const ER_MAKS_HARI = 366;
+
+/** Lajur tab e-Relief: [kunci, tajuk lajur dalam Sheet, pola pengesanan jika tajuk sedikit berbeza]. */
+const ER_LAJUR = [
+  ['masa', 'Timestamp', /^(timestamp|cap masa|masa keyin)$/],
+  ['nama', 'Nama', /^nama( guru)?$/],
+  ['sebab', 'Mengapa tidak hadir', /^mengapa tidak hadir|^sebab/],
+  ['mula', 'Tarikh cuti bermula', /bermula|^tarikh mula/],
+  ['hingga', 'Tarikh cuti berakhir', /berakhir|^hingga|^tarikh akhir/],
+  ['penganjur', 'Penganjur', /^penganjur/],
+  ['tempat', 'Tempat', /^tempat/],
+  ['nota', 'Nota:', /^nota/],
+  ['relief', 'Adakah perlu direlief?', /direlief|perlu.*relief/],
+  ['emel', 'Alamat e-mail', /^alamat e-?m|^e-?mail|^e-?mel/],
+  ['jenisDokumen', 'Jenis Dokumen', /^jenis dokumen/],
+  ['dokumen', 'Muat Naik Dokumen', /^muat naik dokumen/],
+  ['imej', 'Muat Naik Imej', /^muat naik (imej|gambar)/]
+];
+
+/** Tetapan lalai borang. Admin MyKUSESS boleh mengubahnya dalam tab Tetapan (disimpan dalam Script Properties).
+ *  Nilai pilihan mesti sama tepat dengan data sedia ada dalam Sheet (cth "Cuti Kecemasan  (EL)" ada dua ruang). */
+const ER_TETAPAN_LALAI = {
+  jamLewat: 14,
+  tempoh: 'bulan',
+  amaranLewat: 'Borang untuk cuti hari berikutnya perlu diisi sebelum jam {jam}. Permohonan ini direkod sebagai LEWAT.',
+  medan: {
+    nama: { label: 'Nama', wajib: true, papar: true },
+    sebab: { label: 'Sebab', wajib: true, papar: true },
+    mula: { label: 'Tarikh cuti bermula', wajib: true, papar: true },
+    hingga: { label: 'Hingga', wajib: true, papar: true },
+    penganjur: { label: 'Penganjur', wajib: false, papar: true },
+    tempat: { label: 'Tempat', wajib: false, papar: true },
+    relief: { label: 'Adakah perlu direlief?', wajib: true, papar: true },
+    jenisDokumen: { label: 'Jenis Dokumen', wajib: false, papar: true },
+    dokumen: { label: 'Muat Naik Dokumen', wajib: false, papar: true },
+    imej: { label: 'Muat Naik Imej', wajib: false, papar: true },
+    nota: { label: 'Nota:', wajib: false, papar: true }
+  },
+  pilihan: {
+    sebab: ['Cuti Sakit (MC)', 'Cuti Rehat Khas (CRK)', 'Guru Pengiring Pelajar (IRING)', 'Mesyuarat Dalaman (MEETING INT)',
+      'Mesyuarat Di Luar (MEETING EXT)', 'Kursus (KURSUS)', 'Bengkel (BENGKEL)', 'Taklimat (TAKLIMAT)', 'Guru Bertugas Pagi (GB1)',
+      'Guru Bertugas Petang (GB2)', 'Urusan Rasmi Dalaman (INT PROG)', 'Urusan Rasmi di Luar (EXT PROG)', 'Appointment/time slip (APPO)',
+      'Cuti Tanpa Rekod (CTR)', 'Cuti Tanpa Gaji (CTG)', 'Cuti Bersalin (MATERNITY)', 'Pindah Sekolah (PINDAH)',
+      'Pengawas Peperiksaan Awam (INVIGILATE)', 'Lawatan Penandaarasan (VISIT)', 'Cuti Kecemasan  (EL)', 'Cuti Kuarantin (KUARANTIN)',
+      'Umrah/Haji (UH)', 'Alasan Tidak Diketahui (UNKNOWN)'],
+    penganjur: ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU'],
+    relief: ['Ya', 'Tidak. Ada guru lain yang akan ganti suka sama suka (Jual beli kelas)'],
+    jenisDokumen: ['Surat Panggilan', 'Sijil Cuti Sakit', 'Tangkap Layar Permohonan', 'Jadual Bertugas', 'Lain-lain eviden']
+  }
+};
+/** Medan teras: sentiasa dipapar dan wajib (hanya label boleh diubah). */
+const ER_MEDAN_TERAS = ['nama', 'sebab', 'mula', 'hingga'];
+const ER_TEMPOH = ['hari', 'minggu', 'bulan'];
+
+/* ============================ Web app (API JSON) ============================ */
+
+let SESI_ = null;
+let SS_ = null;
+
+/** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
+const ER_API = { muatAwal, senarai, hantar, lampiran, simpanTetapan };
+
+/** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
+function doPost(e) {
+  let out;
+  try {
+    const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const fn = String(req.fn || '');
+    if (!Object.prototype.hasOwnProperty.call(ER_API, fn)) throw new Error('Fungsi tidak dikenali: ' + fn);
+    SESI_ = sahToken_(req.idToken);
+    const hasil = ER_API[fn].apply(null, Array.isArray(req.args) ? req.args : []);
+    out = { ok: true, data: hasil === undefined ? null : hasil };
+  } catch (err) {
+    out = { ok: false, error: String((err && err.message) || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet() {
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, app: 'e-Relief MyKUSESS API', versi: VERSI }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function ss_() {
+  if (!SS_) SS_ = SpreadsheetApp.openById(ER_SPREADSHEET_ID);
+  return SS_;
+}
+
+/* ============================ Pengesahan token Firebase ============================ */
+
+function b64Json_(part) {
+  let s = String(part);
+  while (s.length % 4) s += '=';
+  return JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(s)).getDataAsString());
+}
+
+function hex_(bytes) { return bytes.map(b => ('0' + (b & 255).toString(16)).slice(-2)).join(''); }
+
+/**
+ * Sahkan token ID Firebase dan pulangkan sesi {email, nama, exp}. Token disahkan oleh Google sendiri
+ * (accounts:lookup); jika kunci API disekat, Firestore REST digunakan sebagai sandaran. Dicache ≤10 minit.
+ */
+function sahToken_(idToken) {
+  const t = String(idToken || ''), parts = t.split('.');
+  if (parts.length !== 3 || t.length > 8192) throw new Error('SESI_TAMAT: Sila log masuk dengan akaun Google anda.');
+  const cache = CacheService.getScriptCache();
+  const kunci = 'er_tok_' + hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t));
+  const kini = Date.now();
+  const simpan = cache.get(kunci);
+  if (simpan) { try { const c = JSON.parse(simpan); if (c && c.exp * 1000 > kini) return c; } catch (e) {} }
+
+  let p;
+  try { p = b64Json_(parts[1]); } catch (e) { throw new Error('SESI_TAMAT: Token log masuk tidak sah. Log masuk semula.'); }
+  if (!p || p.aud !== ER_FIREBASE_PROJECT || p.iss !== 'https://securetoken.google.com/' + ER_FIREBASE_PROJECT || !p.sub)
+    throw new Error('AKSES_DITOLAK: Token bukan untuk MyKUSESS.');
+  if (!p.exp || p.exp * 1000 <= kini) throw new Error('SESI_TAMAT: Sesi log masuk tamat. Cuba lagi.');
+
+  let email = '', disahkan = false;
+  const res = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + ER_FIREBASE_API_KEY, {
+    method: 'post', contentType: 'application/json', payload: JSON.stringify({ idToken: t }), muteHttpExceptions: true
+  });
+  const kod = res.getResponseCode();
+  if (kod === 200) {
+    const u = (JSON.parse(res.getContentText()).users || [])[0];
+    if (!u || u.localId !== p.sub) throw new Error('SESI_TAMAT: Sesi log masuk tidak sah. Log masuk semula.');
+    if (u.disabled) throw new Error('AKSES_DITOLAK: Akaun ini telah dinyahaktifkan.');
+    email = u.email; disahkan = u.emailVerified === true;
+  } else if (kod === 400) {
+    throw new Error('SESI_TAMAT: Sesi log masuk tidak sah atau tamat. Log masuk semula.');
+  } else {
+    const kod2 = UrlFetchApp.fetch('https://firestore.googleapis.com/v1/projects/' + ER_FIREBASE_PROJECT + '/databases/(default)/documents/settings/umum', {
+      muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + t }
+    }).getResponseCode();
+    if (kod2 !== 200 && kod2 !== 404) throw new Error('SESI_TAMAT: Sesi log masuk tidak dapat disahkan (' + kod + '/' + kod2 + '). Cuba lagi.');
+    email = p.email; disahkan = p.email_verified === true;
+  }
+
+  email = kecil_(email);
+  if (!email || !disahkan) throw new Error('AKSES_DITOLAK: Emel akaun ini belum disahkan.');
+  if (!p.firebase || p.firebase.sign_in_provider !== 'google.com') throw new Error('AKSES_DITOLAK: Sila log masuk dengan akaun Google.');
+  const sesi = { email, nama: String(p.name || '').trim().slice(0, 80), exp: p.exp };
+  try { cache.put(kunci, JSON.stringify(sesi), Math.max(1, Math.min(600, Math.floor(p.exp - kini / 1000)))); } catch (e) {}
+  return sesi;
+}
+
+/* ============================ Guru (tab UsersGuru) & akses ============================ */
+
+function kecil_(x) { return String(x == null ? '' : x).trim().toLowerCase(); }
+function ruang_(x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); }
+function adalahEmel_(x) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(x || '').trim()); }
+function adminTetap_(emel) { return ER_ADMIN_EMEL.map(kecil_).indexOf(kecil_(emel)) >= 0; }
+
+/**
+ * Baca tab UsersGuru: {baris: [[sel…]], nama: [...], emel: [...], lajurNama, ralat}. Setiap baris guru mesti ada
+ * nama dan sekurang-kurangnya satu emel (mana-mana lajur). Dicache 5 minit (ralat 2 minit).
+ */
+function guru_() {
+  const cache = CacheService.getScriptCache(), kunci = 'er_guru_v1';
+  const simpan = cache.get(kunci);
+  if (simpan) { try { return JSON.parse(simpan); } catch (e) {} }
+  const out = { baris: [], nama: [], emel: [], lajurNama: -1, ralat: '' };
+  try {
+    const ss = SpreadsheetApp.openById(ER_GURU_SPREADSHEET_ID);
+    let sh = ss.getSheetByName(ER_GURU_TAB);
+    if (!sh) sh = ss.getSheets().find(x => x.getSheetId() === ER_GURU_TAB_GID) || null;
+    if (!sh) throw new Error('Tab "' + ER_GURU_TAB + '" tidak dijumpai dalam sheet guru.');
+    const v = sh.getDataRange().getDisplayValues();
+    let kepala = -1;
+    for (let i = 0; i < Math.min(10, v.length) && kepala < 0; i++) {
+      const j = v[i].findIndex(x => /^nama\b/.test(kecil_(x)));
+      if (j >= 0) { kepala = i; out.lajurNama = j; }
+    }
+    if (kepala < 0) throw new Error('Lajur "Nama" tidak dijumpai dalam tab ' + ER_GURU_TAB + '.');
+    const lajurEmel = v[kepala].findIndex(x => /e-?mel|e-?mail/.test(kecil_(x)));
+    for (let r = kepala + 1; r < v.length; r++) {
+      const sel = v[r].slice(0, 20).map(x => String(x).trim());
+      const nama = ruang_(sel[out.lajurNama]);
+      let emel = lajurEmel >= 0 && adalahEmel_(sel[lajurEmel]) ? sel[lajurEmel] : (sel.find(adalahEmel_) || '');
+      if (!nama || !emel) continue;
+      out.baris.push(sel);            // sel mentah: nilai kunci ditulis tepat seperti dalam Sheet
+      out.nama.push(nama);
+      out.emel.push(kecil_(emel));
+    }
+  } catch (err) {
+    out.ralat = String((err && err.message) || err);
+  }
+  try { cache.put(kunci, JSON.stringify(out), out.ralat ? 120 : 300); } catch (e) {}
+  return out;
+}
+
+/** Guru bagi emel ini: {nama, indeks} atau null. */
+function guruIkutEmel_(g, emel) {
+  const i = g.emel.indexOf(kecil_(emel));
+  return i < 0 ? null : { nama: g.nama[i], indeks: i };
+}
+
+/** Pengguna semasa mesti guru dalam UsersGuru atau admin MyKUSESS. Pulangkan {emel, nama, admin, guru}. */
+function wajibGuru_() {
+  if (!SESI_ || !SESI_.email) throw new Error('SESI_TAMAT: Sila log masuk dengan akaun Google anda.');
+  const emel = SESI_.email, g = guru_(), saya = guruIkutEmel_(g, emel), admin = adminTetap_(emel);
+  if (!saya && !admin) {
+    throw new Error(g.ralat
+      ? 'TIADA_AKSES: Senarai guru tidak dapat disemak buat masa ini. Cuba lagi sebentar atau hubungi admin MyKUSESS.'
+      : 'TIADA_AKSES: Akaun ' + emel + ' tiada dalam senarai guru ' + NAMA_SEKOLAH + '. e-Relief hanya untuk guru sekolah ini.');
+  }
+  return { emel, nama: saya ? saya.nama : (SESI_.nama || emel), admin, guru: saya };
+}
+
+function wajibAdmin_() {
+  const saya = wajibGuru_();
+  if (!saya.admin) throw new Error('TIADA_AKSES: Hanya admin MyKUSESS boleh mengubah tetapan e-Relief.');
+  return saya;
+}
+
+/* ============================ Tetapan borang ============================ */
+
+function salin_(o) { return JSON.parse(JSON.stringify(o)); }
+
+/** Bersihkan tetapan yang dihantar admin (atau yang disimpan): hanya kunci yang dikenali, jenis & had yang sah. */
+function kemasTetapan_(t) {
+  const out = salin_(ER_TETAPAN_LALAI);
+  t = t && typeof t === 'object' ? t : {};
+  const jam = Number(t.jamLewat);
+  if (isFinite(jam) && jam >= 0 && jam <= 23) out.jamLewat = Math.floor(jam);
+  if (ER_TEMPOH.indexOf(t.tempoh) >= 0) out.tempoh = t.tempoh;
+  const amaran = ruang_(t.amaranLewat).slice(0, 300);
+  if (amaran) out.amaranLewat = amaran;
+  const medan = t.medan && typeof t.medan === 'object' ? t.medan : {};
+  Object.keys(out.medan).forEach(k => {
+    const m = medan[k] && typeof medan[k] === 'object' ? medan[k] : {};
+    const label = ruang_(m.label).slice(0, 60);
+    if (label) out.medan[k].label = label;
+    if (ER_MEDAN_TERAS.indexOf(k) < 0) {
+      if (typeof m.papar === 'boolean') out.medan[k].papar = m.papar;
+      if (typeof m.wajib === 'boolean') out.medan[k].wajib = m.wajib;
+      if (!out.medan[k].papar) out.medan[k].wajib = false;
+    }
+  });
+  const pilihan = t.pilihan && typeof t.pilihan === 'object' ? t.pilihan : {};
+  Object.keys(out.pilihan).forEach(k => {
+    if (!Array.isArray(pilihan[k])) return;
+    const ada = {}, senarai = [];
+    pilihan[k].forEach(x => {
+      // ruang berganda dikekalkan (cth "Cuti Kecemasan  (EL)") supaya sepadan dengan rekod sedia ada
+      const v = String(x == null ? '' : x).replace(/[\r\n\t]+/g, ' ').trim().slice(0, 120);
+      const n = kecil_(ruang_(v));
+      if (!v || ada[n]) return;
+      ada[n] = 1; senarai.push(v);
+    });
+    if (senarai.length && senarai.length <= 60) out.pilihan[k] = senarai;
+  });
+  return out;
+}
+
+function tetapan_() {
+  let simpan = null;
+  try { simpan = JSON.parse(PropertiesService.getScriptProperties().getProperty('ER_TETAPAN') || 'null'); } catch (e) {}
+  const t = kemasTetapan_(simpan);
+  if (simpan && simpan.dikemasKini) { t.dikemasKini = String(simpan.dikemasKini); t.oleh = String(simpan.oleh || ''); }
+  return t;
+}
+
+/** ADMIN: simpan tetapan borang. Hantar null untuk kembali kepada tetapan lalai. */
+function simpanTetapan(t) {
+  const saya = wajibAdmin_();
+  const p = PropertiesService.getScriptProperties();
+  if (t === null || t === undefined) { p.deleteProperty('ER_TETAPAN'); return tetapan_(); }
+  if (typeof t !== 'object') throw new Error('Tetapan tidak sah.');
+  ['sebab', 'penganjur', 'relief', 'jenisDokumen'].forEach(k => {
+    const s = t.pilihan && t.pilihan[k];
+    if (s !== undefined && (!Array.isArray(s) || !s.filter(x => ruang_(x)).length)) throw new Error('Senarai pilihan "' + k + '" tidak boleh kosong.');
+    if (Array.isArray(s) && s.length > 60) throw new Error('Terlalu banyak pilihan "' + k + '" (maksimum 60).');
+  });
+  const kemas = kemasTetapan_(t);
+  kemas.dikemasKini = masaKini_();
+  kemas.oleh = saya.emel;
+  const teks = JSON.stringify(kemas);
+  if (teks.length > 9000) throw new Error('Tetapan terlalu panjang. Kurangkan bilangan atau panjang pilihan.');
+  p.setProperty('ER_TETAPAN', teks);
+  return tetapan_();
+}
+
+/* ============================ Tarikh & masa (waktu Malaysia) ============================ */
+
+function dua_(n) { return ('0' + n).slice(-2); }
+function masaKini_() { return Utilities.formatDate(new Date(), ER_TZ, 'yyyy-MM-dd HH:mm:ss'); }
+function tzSheet_() { try { return ss_().getSpreadsheetTimeZone() || ER_TZ; } catch (e) { return ER_TZ; } }
+/** Lokaliti Sheet menentukan sama ada teks "1/2/2026" bermaksud bulan/hari (en_US) atau hari/bulan. */
+function bulanDahulu_() {
+  try { return /^en_(US|PH|CA)?$|^en$/i.test(String(ss_().getSpreadsheetLocale() || '')); } catch (e) { return false; }
+}
+function tarikhSah_(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+}
+function tambahHari_(s, n) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + n));
+  return d.getUTCFullYear() + '-' + dua_(d.getUTCMonth() + 1) + '-' + dua_(d.getUTCDate());
+}
+function bezaHari_(a, b) {
+  const x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(a), y = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b);
+  return Math.round((Date.UTC(+y[1], +y[2] - 1, +y[3]) - Date.UTC(+x[1], +x[2] - 1, +x[3])) / 86400000);
+}
+
+/**
+ * Nilai sel tarikh/masa → teks "yyyy-MM-dd HH:mm:ss" (waktu seperti yang dipaparkan dalam Sheet).
+ * Sel boleh berupa Date (sel tarikh sebenar) atau teks yang ditulis oleh AppSheet / Google Forms.
+ */
+function teksMasa_(v) {
+  if (v instanceof Date) return isNaN(v) ? '' : Utilities.formatDate(v, tzSheet_(), 'yyyy-MM-dd HH:mm:ss');
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return '';
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
+  if (m) return m[1] + '-' + dua_(m[2]) + '-' + dua_(m[3]) + ' ' + dua_(m[4] || 0) + ':' + dua_(m[5] || 0) + ':' + dua_(m[6] || 0);
+  m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})(?:[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp])?[Mm]?)?/.exec(s);
+  if (!m) return '';
+  let a = +m[1], b = +m[2], hari, bulan;
+  if (a > 12) { hari = a; bulan = b; } else if (b > 12) { bulan = a; hari = b; } else if (bulanDahulu_()) { bulan = a; hari = b; } else { hari = a; bulan = b; }
+  let jam = +(m[4] || 0);
+  if (m[7]) { const pm = /p/i.test(m[7]); if (pm && jam < 12) jam += 12; if (!pm && jam === 12) jam = 0; }
+  const t = m[3] + '-' + dua_(bulan) + '-' + dua_(hari);
+  return tarikhSah_(t) ? t + ' ' + dua_(jam) + ':' + dua_(m[5] || 0) + ':' + dua_(m[6] || 0) : '';
+}
+function teksTarikh_(v) { return teksMasa_(v).slice(0, 10); }
+
+/** Teks waktu Malaysia → Date yang dipaparkan dengan waktu yang sama dalam Sheet (walaupun zon Sheet berbeza). */
+function keSel_(teks) { return Utilities.parseDate(teks, tzSheet_(), 'yyyy-MM-dd HH:mm:ss'); }
+
+/**
+ * Lewat? Borang untuk cuti bermula pada `mula` mesti diisi selewat-lewatnya jam `jam`:00 pada hari sebelumnya.
+ * @param {string} masa  "yyyy-MM-dd HH:mm:ss" masa borang diisi
+ * @param {string} mula  "yyyy-MM-dd" tarikh cuti bermula
+ */
+function lewat_(masa, mula, jam) {
+  if (!masa || !tarikhSah_(mula)) return false;
+  return masa > tambahHari_(mula, -1) + ' ' + dua_(jam) + ':00:00';
+}
+
+/* ============================ Tab e-Relief ============================ */
+
+/** Tab rekod + peta lajur {kunci: indeks}. Tab dicipta jika tiada; lajur yang tiada ditambah di hujung apabila `tulis`. */
+function tabRekod_(tulis) {
+  const ss = ss_();
+  let sh = ss.getSheetByName(ER_TAB);
+  if (!sh) sh = ss.getSheets().find(x => x.getSheetId() === ER_TAB_GID) || null;
+  if (!sh) {
+    if (!tulis) return { sh: null, peta: {}, lebar: 0 };
+    sh = ss.insertSheet(ER_TAB);
+    sh.getRange(1, 1, 1, ER_LAJUR.length).setValues([ER_LAJUR.map(x => x[1])]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  let lebar = Math.max(1, sh.getLastColumn());
+  const kepala = sh.getRange(1, 1, 1, lebar).getValues()[0].map(x => kecil_(ruang_(x)));
+  const peta = {};
+  ER_LAJUR.forEach(l => { const i = kepala.indexOf(kecil_(l[1])); if (i >= 0) peta[l[0]] = i; });
+  ER_LAJUR.forEach(l => {
+    if (peta[l[0]] !== undefined) return;
+    const diguna = Object.keys(peta).map(k => peta[k]);
+    const i = kepala.findIndex((h, n) => h && diguna.indexOf(n) < 0 && l[2].test(h));
+    if (i >= 0) peta[l[0]] = i;
+  });
+  if (tulis) {
+    const tiada = ER_LAJUR.filter(l => peta[l[0]] === undefined);
+    if (tiada.length) {
+      const mulaLajur = kepala.filter(String).length ? lebar + 1 : 1;
+      sh.getRange(1, mulaLajur, 1, tiada.length).setValues([tiada.map(l => l[1])]).setFontWeight('bold');
+      tiada.forEach((l, n) => { peta[l[0]] = mulaLajur - 1 + n; });
+      lebar = mulaLajur - 1 + tiada.length;
+    }
+  }
+  return { sh, peta, lebar };
+}
+
+/** Semua rekod sebagai objek mentah (nilai sel) + nombor baris. */
+function bacaRekod_() {
+  const t = tabRekod_(false);
+  if (!t.sh || t.sh.getLastRow() < 2 || t.peta.mula === undefined) return [];
+  const v = t.sh.getRange(2, 1, t.sh.getLastRow() - 1, t.lebar).getValues();
+  const ambil = (r, k) => (t.peta[k] === undefined ? '' : r[t.peta[k]]);
+  const out = [];
+  v.forEach((r, i) => {
+    const mula = teksTarikh_(ambil(r, 'mula'));
+    const namaAsal = ruang_(ambil(r, 'nama'));
+    if (!mula || !namaAsal) return;
+    let hingga = teksTarikh_(ambil(r, 'hingga'));
+    if (!hingga || hingga < mula) hingga = mula;
+    out.push({
+      baris: i + 2, masa: teksMasa_(ambil(r, 'masa')), namaAsal, mula, hingga,
+      sebab: String(ambil(r, 'sebab') || '').trim(), penganjur: ruang_(ambil(r, 'penganjur')), tempat: ruang_(ambil(r, 'tempat')),
+      nota: String(ambil(r, 'nota') || '').trim(), relief: ruang_(ambil(r, 'relief')), emel: kecil_(ambil(r, 'emel')),
+      jenisDokumen: ruang_(ambil(r, 'jenisDokumen')), dokumen: String(ambil(r, 'dokumen') || '').trim(), imej: String(ambil(r, 'imej') || '').trim()
+    });
+  });
+  return out;
+}
+
+/**
+ * Lajur "Nama" dalam AppSheet ialah Ref ke jadual guru: nilai yang disimpan ialah KUNCI jadual itu (mungkin nama,
+ * emel atau ID). Teka lajur kunci dengan memadankan nilai Nama sedia ada dengan setiap lajur UsersGuru.
+ * Pulangkan indeks lajur kunci (lalai: lajur Nama).
+ */
+function lajurKunci_(g, rekod) {
+  const sampel = rekod.slice(-300).map(r => kecil_(r.namaAsal)).filter(String);
+  if (!sampel.length || !g.baris.length) return g.lajurNama;
+  let terbaik = g.lajurNama, markah = -1;
+  const bilLajur = Math.max.apply(null, g.baris.map(b => b.length));
+  for (let c = 0; c < bilLajur; c++) {
+    const set = {};
+    g.baris.forEach(b => { const v = kecil_(ruang_(b[c])); if (v) set[v] = 1; });
+    const n = sampel.filter(s => set[s]).length + (c === g.lajurNama ? 0.5 : 0);   // seri → utamakan lajur Nama
+    if (n > markah) { markah = n; terbaik = c; }
+  }
+  return markah >= Math.max(1, sampel.length * 0.5) ? terbaik : g.lajurNama;
+}
+
+/** Peta nilai lajur Nama (kunci / nama / emel) → indeks guru, untuk memaparkan nama sebenar. */
+function petaGuru_(g, lajurKunci) {
+  const peta = {};
+  g.baris.forEach((b, i) => {
+    [kecil_(ruang_(b[lajurKunci])), kecil_(g.nama[i]), g.emel[i]].forEach(k => { if (k && peta[k] === undefined) peta[k] = i; });
+  });
+  return peta;
+}
+
+/* ============================ API: mula, senarai ============================ */
+
+/** Panggilan pertama: kenal pasti pengguna. Bukan guru UsersGuru → peranan TIADA (amaran di antara muka). */
+function muatAwal() {
+  const emel = SESI_.email, g = guru_(), saya = guruIkutEmel_(g, emel), admin = adminTetap_(emel);
+  const asas = { emel, versi: VERSI, sekolah: NAMA_SEKOLAH, url: ER_URL };
+  if (!saya && !admin) return Object.assign(asas, { peranan: 'TIADA', sebab: g.ralat ? 'SEMAK_GAGAL' : 'BUKAN_GURU' });
+  const nama = g.nama.filter((x, i, a) => a.indexOf(x) === i).sort((a, b) => a.localeCompare(b));
+  return Object.assign(asas, {
+    peranan: 'GURU', admin, nama: saya ? saya.nama : (SESI_.nama || emel), dalamSenarai: !!saya,
+    guru: nama, tetapan: tetapan_(), kini: masaKini_(),
+    amaranGuru: g.ralat ? 'Senarai guru tidak dapat dibaca: ' + g.ralat : ''
+  });
+}
+
+/**
+ * Senarai guru yang tiada di sekolah: rekod yang tempoh cutinya bertindih dengan [dari, hingga].
+ * Disusun ikut tarikh mula (terkini dahulu). Setiap rekod membawa butiran penuh untuk paparan maklumat.
+ */
+function senarai(dari, hingga) {
+  const saya = wajibGuru_();
+  if (!tarikhSah_(dari) || !tarikhSah_(hingga) || hingga < dari) throw new Error('Tempoh senarai tidak sah.');
+  if (bezaHari_(dari, hingga) > 400) throw new Error('Tempoh senarai terlalu panjang.');
+  const g = guru_(), semua = bacaRekod_(), t = tetapan_();
+  const peta = petaGuru_(g, lajurKunci_(g, semua));
+  const rekod = semua.filter(r => r.mula <= hingga && r.hingga >= dari).map(r => {
+    const i = peta[kecil_(r.namaAsal)];
+    const nama = i === undefined ? r.namaAsal : g.nama[i];
+    const milik = saya.admin || r.emel === saya.emel || (saya.guru && i === saya.guru.indeks);
+    return {
+      id: r.masa + '|' + r.baris, masa: r.masa, nama, mula: r.mula, hingga: r.hingga, hari: bezaHari_(r.mula, r.hingga) + 1,
+      sebab: r.sebab, penganjur: r.penganjur, tempat: r.tempat, nota: r.nota, relief: r.relief, emel: r.emel,
+      jenisDokumen: r.jenisDokumen, adaDokumen: !!r.dokumen, adaImej: !!r.imej, bolehLampiran: !!milik,
+      lewat: lewat_(r.masa, r.mula, t.jamLewat)
+    };
+  }).sort((a, b) => (a.mula < b.mula ? 1 : a.mula > b.mula ? -1 : (a.masa < b.masa ? 1 : a.masa > b.masa ? -1 : 0)));
+  return { dari, hingga, kini: masaKini_(), jamLewat: t.jamLewat, rekod };
+}
+
+/* ============================ API: hantar borang ============================ */
+
+/** Teks bebas: satu baris, had panjang, dan tidak boleh ditafsir sebagai formula oleh Sheet. */
+function teksBebas_(v, maks) {
+  const s = ruang_(v).slice(0, maks);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
+function pilih_(senarai, v) {
+  const n = kecil_(ruang_(v));
+  return n ? (senarai.find(x => kecil_(ruang_(x)) === n) || null) : null;
+}
+function namaFail_(s) { return String(s || '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 60); }
+
+/** Sahkan lampiran {data: base64} dan pulangkan {bait, jenis, ext} atau null jika tiada. */
+function semakFail_(f, medan, label) {
+  if (!f || !f.data) return null;
+  let bait;
+  try { bait = Utilities.base64Decode(String(f.data)); } catch (e) { throw new Error(label + ': fail tidak dapat dibaca.'); }
+  const b = n => bait[n] & 255;
+  if (medan === 'dokumen') {
+    if (bait.length > ER_MAKS_PDF) throw new Error(label + ': fail PDF melebihi ' + Math.round(ER_MAKS_PDF / 1048576) + ' MB.');
+    if (bait.length < 5 || String.fromCharCode(b(0), b(1), b(2), b(3)) !== '%PDF') throw new Error(label + ': hanya fail PDF dibenarkan.');
+    return { bait, jenis: 'application/pdf', ext: 'pdf' };
+  }
+  if (bait.length > ER_MAKS_IMEJ) throw new Error(label + ': gambar melebihi ' + Math.round(ER_MAKS_IMEJ / 1048576) + ' MB.');
+  if (bait.length > 3 && b(0) === 0xFF && b(1) === 0xD8 && b(2) === 0xFF) return { bait, jenis: 'image/jpeg', ext: 'jpg' };
+  if (bait.length > 8 && b(0) === 0x89 && b(1) === 0x50 && b(2) === 0x4E && b(3) === 0x47) return { bait, jenis: 'image/png', ext: 'png' };
+  throw new Error(label + ': hanya gambar JPG atau PNG dibenarkan.');
+}
+
+/**
+ * Simpan satu borang ketidakhadiran.
+ * @param {{nama,sebab,mula,hingga,penganjur,tempat,relief,jenisDokumen,nota,cid}} d
+ * @param {{dokumen?:{data}, imej?:{data}}} fail  lampiran base64 (PDF / gambar)
+ */
+function hantar(d, fail) {
+  const saya = wajibGuru_();
+  d = d && typeof d === 'object' ? d : {};
+  fail = fail && typeof fail === 'object' ? fail : {};
+  const t = tetapan_(), g = guru_(), M = t.medan;
+  const guna = k => M[k].papar;
+  const wajib = (k, kosong) => { if (guna(k) && M[k].wajib && kosong) throw new Error('Sila isi "' + M[k].label + '".'); };
+
+  // --- guru ---
+  const namaMasuk = kecil_(ruang_(d.nama));
+  const iGuru = g.nama.findIndex(n => kecil_(n) === namaMasuk);
+  if (!namaMasuk) throw new Error('Sila pilih "' + M.nama.label + '".');
+  if (iGuru < 0) throw new Error('Nama guru tiada dalam senarai guru. Pilih nama daripada senarai.');
+  const namaGuru = g.nama[iGuru];
+
+  // --- sebab & tarikh ---
+  const sebab = pilih_(t.pilihan.sebab, d.sebab);
+  if (!sebab) throw new Error('Sila pilih "' + M.sebab.label + '" daripada senarai.');
+  const mula = String(d.mula || ''), hingga = String(d.hingga || '');
+  if (!tarikhSah_(mula)) throw new Error('"' + M.mula.label + '" tidak sah.');
+  if (!tarikhSah_(hingga)) throw new Error('"' + M.hingga.label + '" tidak sah.');
+  if (hingga < mula) throw new Error('"' + M.hingga.label + '" tidak boleh lebih awal daripada "' + M.mula.label + '".');
+  const hari = bezaHari_(mula, hingga) + 1;
+  if (hari > ER_MAKS_HARI) throw new Error('Tempoh cuti terlalu panjang (maksimum ' + ER_MAKS_HARI + ' hari bagi satu borang).');
+  const kini = masaKini_();
+  if (Math.abs(bezaHari_(kini.slice(0, 10), mula)) > 400) throw new Error('"' + M.mula.label + '" terlalu jauh daripada tarikh hari ini.');
+
+  // --- medan pilihan ---
+  let penganjur = '', relief = '', jenisDokumen = '';
+  if (guna('penganjur') && ruang_(d.penganjur)) {
+    penganjur = pilih_(t.pilihan.penganjur, d.penganjur);
+    if (!penganjur) throw new Error('Pilihan "' + M.penganjur.label + '" tidak sah.');
+  }
+  wajib('penganjur', !penganjur);
+  if (guna('relief') && ruang_(d.relief)) {
+    relief = pilih_(t.pilihan.relief, d.relief);
+    if (!relief) throw new Error('Pilihan "' + M.relief.label + '" tidak sah.');
+  }
+  wajib('relief', !relief);
+  if (guna('jenisDokumen') && ruang_(d.jenisDokumen)) {
+    jenisDokumen = pilih_(t.pilihan.jenisDokumen, d.jenisDokumen);
+    if (!jenisDokumen) throw new Error('Pilihan "' + M.jenisDokumen.label + '" tidak sah.');
+  }
+  wajib('jenisDokumen', !jenisDokumen);
+  const tempat = guna('tempat') ? teksBebas_(d.tempat, 200) : '';
+  wajib('tempat', !tempat);
+  const nota = guna('nota') ? teksBebas_(d.nota, 500) : '';
+  wajib('nota', !nota);
+  const fDok = guna('dokumen') ? semakFail_(fail.dokumen, 'dokumen', M.dokumen.label) : null;
+  wajib('dokumen', !fDok);
+  const fImej = guna('imej') ? semakFail_(fail.imej, 'imej', M.imej.label) : null;
+  wajib('imej', !fImej);
+
+  // --- hantar semula permintaan yang sama (talian lemah): jangan tulis dua kali ---
+  const cid = /^[a-z0-9]{8,32}$/.test(String(d.cid || '')) ? String(d.cid) : '';
+  const cache = CacheService.getScriptCache();
+  if (cid) {
+    const dulu = cache.get('er_cid_' + cid);
+    if (dulu) { try { return Object.assign(JSON.parse(dulu), { sudahDiterima: true }); } catch (e) {} }
+  }
+
+  const kunci = LockService.getScriptLock();
+  kunci.waitLock(30000);
+  const dicipta = [];
+  try {
+    const sedia = bacaRekod_();
+    const lajurKunci = lajurKunci_(g, sedia);
+    const peta = petaGuru_(g, lajurKunci);
+    if (sedia.some(r => peta[kecil_(r.namaAsal)] === iGuru && r.mula === mula && r.hingga === hingga && kecil_(ruang_(r.sebab)) === kecil_(ruang_(sebab)))) {
+      throw new Error('Rekod yang sama sudah wujud untuk ' + namaGuru + ' (' + mula + (hingga !== mula ? ' hingga ' + hingga : '') + ', ' + ruang_(sebab) + ').');
+    }
+    // Timestamp ialah kunci jadual dalam AppSheet: mesti unik hingga ke saat
+    let masa = masaKini_();
+    const digunakan = {};
+    sedia.forEach(r => { digunakan[r.masa] = 1; });
+    while (digunakan[masa]) {
+      const dt = new Date(Utilities.parseDate(masa, ER_TZ, 'yyyy-MM-dd HH:mm:ss').getTime() + 1000);
+      masa = Utilities.formatDate(dt, ER_TZ, 'yyyy-MM-dd HH:mm:ss');
+    }
+
+    // lampiran: disimpan sebagai laluan "NamaFolder/fail" (format yang sama digunakan oleh AppSheet)
+    const asasNama = 'eRelief_' + masa.replace(/[-:]/g, '').replace(' ', '_') + '_' + namaFail_(namaGuru);
+    const simpanFail = (f, idFolder) => {
+      if (!f) return '';
+      let folder;
+      try { folder = DriveApp.getFolderById(idFolder); }
+      catch (e) { throw new Error('Folder lampiran tidak dapat dibuka. Hubungi admin MyKUSESS.'); }
+      const fail1 = folder.createFile(Utilities.newBlob(f.bait, f.jenis, asasNama + '.' + f.ext));
+      dicipta.push(fail1);
+      return folder.getName() + '/' + fail1.getName();
+    };
+    const laluanDok = simpanFail(fDok, ER_FOLDER_PDF);
+    const laluanImej = simpanFail(fImej, ER_FOLDER_IMEJ);
+
+    const tab = tabRekod_(true);
+    const nilai = {
+      masa: keSel_(masa), nama: g.baris[iGuru][lajurKunci] || namaGuru, sebab,
+      mula: keSel_(mula + ' 00:00:00'), hingga: keSel_(hingga + ' 00:00:00'),
+      penganjur, tempat, nota, relief, emel: saya.emel, jenisDokumen, dokumen: laluanDok, imej: laluanImej
+    };
+    const baris = new Array(tab.lebar).fill('');
+    Object.keys(nilai).forEach(k => { baris[tab.peta[k]] = nilai[k]; });
+    tab.sh.getRange(tab.sh.getLastRow() + 1, 1, 1, tab.lebar).setValues([baris]);
+    SpreadsheetApp.flush();
+
+    const lewat = lewat_(masa, mula, t.jamLewat);
+    const hasil = { ok: true, masa, nama: namaGuru, mula, hingga, hari, lewat, jamLewat: t.jamLewat };
+    if (cid) { try { cache.put('er_cid_' + cid, JSON.stringify(hasil), 900); } catch (e) {} }
+    return hasil;
+  } catch (err) {
+    dicipta.forEach(f => { try { f.setTrashed(true); } catch (e) {} });
+    throw err;
+  } finally {
+    kunci.releaseLock();
+  }
+}
+
+/* ============================ API: lampiran ============================ */
+
+/** Cari fail lampiran daripada nilai sel: "Folder/nama.ext" (AppSheet / e-Relief), nama fail, atau pautan Drive. */
+function failLampiran_(nilai, idFolder) {
+  const s = String(nilai || '').trim();
+  if (!s) return null;
+  const folder = DriveApp.getFolderById(idFolder);
+  const id = (/[?&]id=([A-Za-z0-9_-]{20,})/.exec(s) || /\/d\/([A-Za-z0-9_-]{20,})/.exec(s) || [])[1];
+  if (id) {
+    let f;
+    try { f = DriveApp.getFileById(id); } catch (e) { return null; }
+    const induk = f.getParents();
+    while (induk.hasNext()) { if (induk.next().getId() === idFolder) return f; }
+    return null;                       // fail di luar folder lampiran e-Relief tidak dihidangkan
+  }
+  const nama = s.split('/').pop();
+  const it = folder.getFilesByName(nama);
+  return it.hasNext() ? it.next() : null;
+}
+
+/**
+ * Buka lampiran satu rekod (base64). Hanya guru berkenaan, pengisi borang, atau admin.
+ * @param {string} id     id rekod daripada senarai ("masa|baris")
+ * @param {string} medan  'dokumen' atau 'imej'
+ */
+function lampiran(id, medan) {
+  const saya = wajibGuru_();
+  if (medan !== 'dokumen' && medan !== 'imej') throw new Error('Jenis lampiran tidak sah.');
+  const bahagian = String(id || '').split('|'), masa = bahagian[0], baris = Number(bahagian[1]);
+  const semua = bacaRekod_();
+  const r = semua.find(x => x.baris === baris && x.masa === masa) || semua.find(x => masa && x.masa === masa);
+  if (!r) throw new Error('Rekod tidak dijumpai. Muat semula senarai.');
+  const g = guru_();
+  const i = petaGuru_(g, lajurKunci_(g, semua))[kecil_(r.namaAsal)];
+  const milik = saya.admin || r.emel === saya.emel || (saya.guru && i === saya.guru.indeks);
+  if (!milik) throw new Error('TIADA_AKSES: Lampiran hanya boleh dibuka oleh guru berkenaan atau admin.');
+  let f;
+  try { f = failLampiran_(r[medan], medan === 'dokumen' ? ER_FOLDER_PDF : ER_FOLDER_IMEJ); }
+  catch (e) { throw new Error('Folder lampiran tidak dapat dibuka. Hubungi admin MyKUSESS.'); }
+  if (!f) throw new Error('Fail lampiran tidak dijumpai dalam folder e-Relief.');
+  const blob = f.getBlob();
+  return { nama: f.getName(), jenis: blob.getContentType() || (medan === 'dokumen' ? 'application/pdf' : 'image/jpeg'), data: Utilities.base64Encode(blob.getBytes()) };
+}
+
+/* ============================ Ujian (Run dari editor — juga meminta kebenaran) ============================ */
+
+function ereliefUji() {
+  Logger.log('Sheet rekod: %s | zon masa: %s | lokaliti: %s', ss_().getName(), tzSheet_(), ss_().getSpreadsheetLocale());
+  const t = tabRekod_(false);
+  if (!t.sh) Logger.log('AMARAN: tab "%s" belum wujud — akan dicipta apabila borang pertama dihantar.', ER_TAB);
+  else {
+    const tiada = ER_LAJUR.filter(l => t.peta[l[0]] === undefined).map(l => l[1]);
+    Logger.log('Tab %s: %s baris | lajur dikesan: %s%s', t.sh.getName(), Math.max(0, t.sh.getLastRow() - 1),
+      ER_LAJUR.filter(l => t.peta[l[0]] !== undefined).map(l => l[1] + '=' + String.fromCharCode(65 + t.peta[l[0]])).join(', '),
+      tiada.length ? ' | TIADA (akan ditambah di hujung): ' + tiada.join(', ') : '');
+  }
+  CacheService.getScriptCache().remove('er_guru_v1');
+  const g = guru_(), rekod = bacaRekod_();
+  Logger.log('Guru (tab %s): %s orang%s', ER_GURU_TAB, g.baris.length, g.ralat ? ' | RALAT: ' + g.ralat : '');
+  if (g.baris.length) {
+    const lk = lajurKunci_(g, rekod), peta = petaGuru_(g, lk);
+    const kenal = rekod.filter(r => peta[kecil_(r.namaAsal)] !== undefined).length;
+    Logger.log('Rekod dibaca: %s | lajur Nama menyimpan nilai lajur ke-%s UsersGuru (%s) | nama dikenali: %s/%s',
+      rekod.length, lk + 1, lk === g.lajurNama ? 'nama guru' : 'kunci lain', kenal, rekod.length);
+    if (rekod.length) Logger.log('Contoh rekod terakhir: %s', JSON.stringify(rekod[rekod.length - 1]));
+  }
+  [['PDF', ER_FOLDER_PDF], ['gambar', ER_FOLDER_IMEJ]].forEach(x => {
+    try { Logger.log('Folder %s: %s', x[0], DriveApp.getFolderById(x[1]).getName()); }
+    catch (e) { Logger.log('RALAT folder %s: %s', x[0], e.message); }
+  });
+  const kod = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + ER_FIREBASE_API_KEY, {
+    method: 'post', contentType: 'application/json', payload: JSON.stringify({ idToken: 'a.b.c' }), muteHttpExceptions: true
+  }).getResponseCode();
+  Logger.log('Semakan token Firebase: %s (400 = kunci API berfungsi)', kod);
+}

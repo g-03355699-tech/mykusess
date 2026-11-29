@@ -321,6 +321,16 @@
     /* borang ubah / tambah */
     .borang-rekod label.tajuk { margin: 10px 0 4px; }
     .borang-rekod input[type=text] { min-height: 44px; padding-top: 7px; padding-bottom: 7px; }
+    /* Medan gambar dalam borang admin: pratonton + Kamera / Galeri */
+    .medan-gambar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .medan-gambar .av { width: 74px; height: 92px; border-radius: 12px; font-size: 22px; }
+    .medan-gambar .av.baharu { outline: 3px solid var(--aksen, #0e7490); outline-offset: 1px; }
+    .medan-gambar .mg-kanan { flex: 1 1 auto; min-width: 0; }
+    .medan-gambar .mg-butang { display: flex; flex-wrap: wrap; gap: 8px; }
+    .medan-gambar .mg-butang .btn { flex: 1 1 110px; min-height: 44px; margin: 0; padding: 8px 10px; font-size: 13.5px; }
+    .medan-gambar .mg-nota { font-size: 12px; color: var(--kelabu); margin-top: 6px; line-height: 1.4; }
+    .medan-gambar .mg-nota.sedia { color: #0b5f56; font-weight: 500; }
+    .medan-gambar .mg-nota button { border: 0; background: none; padding: 0 0 0 4px; color: var(--utama); font: inherit; text-decoration: underline; cursor: pointer; }
     /* admin */
     .semak-lajur { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 12px; margin-top: 4px; }
     .semak-lajur .semak { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
@@ -497,6 +507,7 @@ const IKON = {
   amaran: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/>',
   pdf: '<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/>',
   kamera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  galeri: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-8 8"/>',
   tutup: '<path d="M6 6l12 12M18 6L6 18"/>',
   keluar: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   rumah: '<path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
@@ -1010,13 +1021,16 @@ async function bukaApdm(id) {
 }
 
 /* ======================= ADMIN: tambah, ubah, padam rekod ======================= */
-let BORANG = null;         // {jenis, id (null = tambah), tajuk: [{tajuk, sorok}], asal: {tajuk: nilai}}
+let BORANG = null;         // {jenis, id (null = tambah), tajuk: [{tajuk, sorok}], asal: {tajuk: nilai}, iGambar, gambarBaharu}
 function bukaBorang(jenis, orang) {
   if (!D.admin) return;
   const tajuk = orang ? orang.b.tajuk : (jenis === 'guru' ? G.data.tajuk : T.murid.tajuk.filter(h => !(T.murid.buang || []).some(x => kunciTeks(x) === kunciTeks(h))).map(h => ({ tajuk: h, sorok: T.murid.sorok.some(x => kunciTeks(x) === kunciTeks(h)) })));
   const asal = {};
   tajuk.forEach((t, i) => { asal[t.tajuk] = orang ? String(orang.b.n[i]) : ''; });
-  BORANG = { jenis, id: orang ? orang.id : null, tajuk, asal };
+  // lajur gambar (cth GambarID, IDgambar): medan khas dengan butang Kamera / Galeri
+  const lajurGambar = orang ? orang.b.peranan.gambar : jenis === 'guru' ? G.data.peranan.gambar : T.murid.peranan.gambar;
+  const iGambar = lajurGambar ? tajuk.findIndex(t => kunciTeks(t.tajuk) === kunciTeks(lajurGambar)) : -1;
+  BORANG = { jenis, id: orang ? orang.id : null, tajuk, asal, iGambar, gambarBaharu: null };
   $('bTajuk').textContent = (orang ? 'Ubah ' : 'Tambah ') + (jenis === 'guru' ? 'guru' : 'murid');
   $('bNota').textContent = orang ? 'Hanya medan yang diubah ditulis ke Google Sheet (tab ' + (jenis === 'guru' ? 'UsersGuru' : 'Users') + ').'
     : 'Rekod baharu ditambah di hujung tab ' + (jenis === 'guru' ? 'UsersGuru. Guru itu boleh log masuk dengan emel yang diisi.' : 'Users.');
@@ -1025,22 +1039,98 @@ function bukaBorang(jenis, orang) {
   $('bMedan').innerHTML = tajuk.map((t, i) => {
     const c = cadangan[kunciTeks(t.tajuk)];
     return `<label class="tajuk" for="bm${i}">${esc(t.tajuk)}${t.sorok ? '<span class="cip sorok">disorok</span>' : ''}</label>` +
+      (i === iGambar ? `<div class="medan-gambar"><span class="av" id="bPratonton"></span><div class="mg-kanan">
+          <div class="mg-butang"><button type="button" class="btn garis" id="btnKamera">${ik('kamera')}Kamera</button><button type="button" class="btn garis" id="btnGaleri">${ik('galeri')}Galeri</button></div>
+          <div class="mg-nota" id="bGambarNota"></div></div>
+          <input type="file" id="bFailKamera" accept="image/*" capture="environment" hidden><input type="file" id="bFailGaleri" accept="image/*" hidden></div>` : '') +
       `<input type="text" id="bm${i}" data-i="${i}" maxlength="500" autocomplete="off" value="${esc(asal[t.tajuk])}"${c ? ` list="bl${i}"` : ''}>` +
       (c ? `<datalist id="bl${i}">${c.slice().sort().map(v => `<option value="${esc(v)}">`).join('')}</datalist>` : '');
   }).join('');
+  if (iGambar >= 0) {
+    $('btnKamera').onclick = () => $('bFailKamera').click();
+    $('btnGaleri').onclick = () => $('bFailGaleri').click();
+    ['bFailKamera', 'bFailGaleri'].forEach(id => { $(id).onchange = e => { const f = e.target.files[0]; e.target.value = ''; pilihGambar(f); }; });
+    lukisMedanGambar();
+  }
   tutupModal('modalOrang');
   bukaModal('modalBorang');
 }
+/** Pratonton medan gambar: gambar baharu yang dipilih, selainnya gambar semasa (atau huruf pangkal nama). */
+function lukisMedanGambar() {
+  const B = BORANG, el = $('bPratonton'), nota = $('bGambarNota'), inp = $('bm' + B.iGambar);
+  if (!el) return;
+  const semasa = B.id ? (FOTO.besar[kunciFoto(B.jenis, B.id)] || FOTO.kecil[kunciFoto(B.jenis, B.id)] || '') : '';
+  el.classList.toggle('baharu', !!B.gambarBaharu);
+  el.innerHTML = `<b>${esc(B.id ? pangkal(namaId(B.id)) : '+')}</b>`;
+  isiAv(el, B.gambarBaharu ? B.gambarBaharu.url : semasa);
+  inp.disabled = !!B.gambarBaharu;
+  nota.classList.toggle('sedia', !!B.gambarBaharu);
+  nota.innerHTML = B.gambarBaharu
+    ? 'Gambar baharu dipilih. Ia dimuat naik ke Google Drive dan medan ini dikemas kini apabila <b>Simpan</b> ditekan.<button type="button" id="btnBuangGambar">Buang pilihan</button>'
+    : 'Ambil gambar dengan kamera atau pilih daripada galeri. Gambar potret (menegak) paling sesuai.';
+  if ($('btnBuangGambar')) $('btnBuangGambar').onclick = () => { B.gambarBaharu = null; lukisMedanGambar(); };
+}
+/** Kecilkan gambar yang dipilih kepada JPEG (sisi terpanjang 1000 px, ±300 KB) supaya muat naik pantas dan jimat data. */
+async function sediaGambar(fail) {
+  let sumber = null;
+  try { sumber = await createImageBitmap(fail, { imageOrientation: 'from-image' }); } catch (e) {}
+  if (!sumber) sumber = await new Promise((ok, gagal) => {
+    const im = new Image(), u = URL.createObjectURL(fail);
+    im.onload = () => { URL.revokeObjectURL(u); ok(im); };
+    im.onerror = () => { URL.revokeObjectURL(u); gagal(new Error('Gambar ini tidak dapat dibaca. Cuba gambar JPG atau PNG.')); };
+    im.src = u;
+  });
+  const l = sumber.width, t = sumber.height;
+  if (!l || !t) throw new Error('Gambar ini tidak dapat dibaca. Cuba gambar JPG atau PNG.');
+  const skala = Math.min(1, 1000 / Math.max(l, t)), cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(l * skala)); cv.height = Math.max(1, Math.round(t * skala));
+  const c = cv.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+  c.drawImage(sumber, 0, 0, cv.width, cv.height);
+  if (sumber.close) sumber.close();
+  let url = '';
+  for (const q of [0.86, 0.76, 0.66, 0.55, 0.45]) { url = cv.toDataURL('image/jpeg', q); if (url.length < 420000) break; }
+  if (!/^data:image\/jpeg;base64,/.test(url) || url.length > 650000) throw new Error('Gambar ini terlalu besar untuk dimuat naik. Cuba gambar lain.');
+  return { url, b64: url.slice(url.indexOf(',') + 1), lebar: cv.width, tinggi: cv.height };
+}
+async function pilihGambar(fail) {
+  if (!fail || !BORANG) return;
+  const B = BORANG;
+  $('bGambarNota').textContent = 'Menyediakan gambar…';
+  try {
+    if (fail.type && !/^image\//.test(fail.type)) throw new Error('Pilih fail gambar (JPG atau PNG).');
+    const g = await sediaGambar(fail);
+    if (BORANG !== B) return;
+    B.gambarBaharu = g;
+  } catch (e) { if (BORANG === B) { lukisMedanGambar(); $('bGambarNota').textContent = e.message; } return; }
+  lukisMedanGambar();
+}
 async function simpanBorang() {
-  const B = BORANG, nilai = {};
-  document.querySelectorAll('#bMedan input').forEach(inp => { const t = B.tajuk[+inp.dataset.i].tajuk, v = ruang(inp.value); if (B.id ? v !== ruang(B.asal[t]) : v !== '') nilai[t] = v; });
-  if (B.id && !Object.keys(nilai).length) { tutupModal('modalBorang'); return mesej('Tiada perubahan.'); }
+  const B = BORANG, nilai = {}, g = B.gambarBaharu;
+  document.querySelectorAll('#bMedan input[data-i]').forEach(inp => {
+    if (g && +inp.dataset.i === B.iGambar) return;          // lajur gambar ditulis oleh pelayan selepas muat naik
+    const t = B.tajuk[+inp.dataset.i].tajuk, v = ruang(inp.value);
+    if (B.id ? v !== ruang(B.asal[t]) : v !== '') nilai[t] = v;
+  });
+  const adaNilai = Object.keys(nilai).length > 0;
+  if (B.id && !adaNilai && !g) { tutupModal('modalBorang'); return mesej('Tiada perubahan.'); }
   await denganButang($('btnSimpanRekod'), async () => {
-    const h = B.id ? await run('simpan', B.jenis, B.id, nilai) : await run('tambah', B.jenis, nilai);
+    // rekod dahulu (nama yang ditukar mengubah id), kemudian gambar
+    let h = !B.id ? await run('tambah', B.jenis, nilai) : adaNilai ? await run('simpan', B.jenis, B.id, nilai) : null;
+    let gagalGambar = '';
+    if (g) {
+      try {
+        const hg = await run('simpanGambar', B.jenis, h ? h.id : B.id, { data: g.b64 });
+        const k = kunciFoto(B.jenis, hg.id);
+        FOTO.kecil[k] = FOTO.besar[k] = g.url;
+        h = h || hg;
+      } catch (e) { if (!h) throw e; gagalGambar = e.message; }
+    }
     tutupModal('modalBorang');
     await muatSemulaData(B.jenis);
-    mesej(B.id ? 'Rekod dikemas kini: ' + h.nama + '.' : 'Rekod ditambah: ' + h.nama + '.');
-  });
+    if (gagalGambar) return mesej('Rekod disimpan (' + h.nama + '), tetapi gambar gagal dimuat naik: ' + gagalGambar, 'ralat');
+    mesej((B.id ? 'Rekod dikemas kini: ' : 'Rekod ditambah: ') + h.nama + (g ? ' (gambar baharu disimpan).' : '.'));
+  }, g ? 'Memuat naik…' : undefined);
 }
 async function padamRekod(o) {
   tutupModal('modalOrang');
@@ -1089,6 +1179,7 @@ function lukisPanduan() {
       <p>Gambar diambil daripada folder Google Drive sekolah dan dimuat apabila baris kelihatan di skrin, jadi senarai yang panjang tetap pantas. Jika gambar tiada, huruf pangkal nama dipaparkan.</p>`) +
     (D.admin ? bhg('tetapan', 'Untuk admin MyKUSESS', `
       <ul><li><b>Tambah, ubah, padam</b>: hanya admin. Butang <b>Tambah</b> berada di atas setiap senarai; <b>Ubah</b> dan <b>Padam</b> berada dalam paparan maklumat. Hanya medan yang diubah ditulis ke Google Sheet.</li>
+      <li><b>Kemas kini gambar</b>: tekan <b>Ubah</b>, kemudian pada medan gambar tekan <b>Kamera</b> (ambil gambar terus) atau <b>Galeri</b> (pilih gambar sedia ada), dan tekan <b>Simpan</b>. Gambar dikecilkan, disimpan dalam folder Google Drive gambar guru atau murid, dan medan gambar rekod itu dikemas kini. Gambar lama kekal dalam Drive.</li>
       <li>Rekod yang dipadam disalin ke tab <b>Warga Dipadam</b> dahulu. Tab APDM dibaca sahaja.</li>
       <li><b>Berhati-hati dengan tab UsersGuru</b>: ia juga senarai log masuk untuk e-Relief, e-Booking dan SiDIA. Memadam guru atau mengubah emelnya mengubah akses guru itu.</li>
       <li>Tab <b>Admin</b>: bagi setiap lajur pilih <b>Semua guru</b>, <b>Admin sahaja</b> (lalai untuk kata laluan, PIN dan IDmykusess) atau <b>Tidak dipaparkan</b> (lalai untuk pautan imej kod QR); peranan lajur, termasuk lajur yang dijadikan kod QR; dan folder gambar.</li>

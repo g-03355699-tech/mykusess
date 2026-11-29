@@ -126,7 +126,7 @@ Mengandungi maklumat sulit dan peribadi: hanya guru dalam tab `UsersGuru` meneri
 | Siapa | Boleh |
 |---|---|
 | Guru (emel dalam `UsersGuru`) | Melihat sahaja; lajur **Admin sahaja** (lalai: kata laluan, PIN, token, IDmykusess, ID kad) tidak dihantar kepadanya |
-| Admin MyKUSESS (`WG_ADMIN_EMEL` dalam `Warga.gs`) | Melihat semua lajur; **menambah, mengubah dan memadam** rekod guru dan murid; Tetapan |
+| Admin MyKUSESS (`WG_ADMIN_EMEL` dalam `Warga.gs`) | Melihat semua lajur; **menambah, mengubah dan memadam** rekod guru dan murid; **mengemas kini gambar** (kamera atau galeri → folder gambar Drive); Tetapan |
 
 Lajur pautan imej kod QR (`QRcodeImgLink`, `QRmykusess`) tidak dipaparkan kepada sesiapa; kod QR dijana dalam pelayar
 daripada `IDmykusess`. Rekod yang dipadam disalin ke tab `Warga Dipadam`. Tab `APDM` dibaca sahaja. Tiada data disimpan

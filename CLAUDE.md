@@ -126,6 +126,10 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Guru melihat sahaja. Admin**: `simpan` / `tambah` / `padam` (guru dan murid sahaja; APDM dibaca sahaja). Hanya sel
   yang dihantar ditulis (`tulisSel_`, `nilaiSel_` memaksa teks untuk No. KP / telefon / formula). Padam → tab
   `Warga Dipadam` (satu sel JSON). Jangan tambah lajur atau cipta tab data.
+- **Kemas kini gambar** (`simpanGambar`, admin): antara muka mengecilkan gambar (`sediaGambar`: 1000 px, JPEG ±300 KB) dan
+  menghantarnya selepas `simpan` / `tambah`. Pelayan memilih folder mengikut awalan lajur gambar (`sasaranGambar_`:
+  nama folder Drive = awalan AppSheet, selainnya `WG_FOLDER_SIMPAN`), menamakan fail cara AppSheet dan menulis
+  `<folder>/<fail>`. Fail lama tidak dipadam. Skop `drive` penuh: perubahan skop memerlukan `wargaUji` dijalankan semula.
 - **UsersGuru dikongsi** dengan log masuk e-Relief, e-Booking dan SiDIA: perubahan di sini mengubah akses modul itu.
 - **Gambar**: dua folder lalai (`WG_FOLDER_GAMBAR`: murid, guru) digabung menjadi satu peta nama fail. `petaFail_` (Drive REST → `DriveApp`, subfolder 2 aras, cache 6 jam) → `failRekod_` (lajur gambar, emel,
   No. KP, nama) → `lakaran_` (160 / 480 px, data URL, cache 6 jam). Antara muka meminta gambar apabila baris kelihatan

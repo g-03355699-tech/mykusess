@@ -47,7 +47,7 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
   });
   uji('guru: senarai guru disertakan dalam muatAwal, TANPA lajur sulit (Password); tetapan penuh tidak dihantar', () => {
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
-    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.1.2']);
+    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.2.0']);
     sama(d.guru.tajuk.map((t) => t.tajuk), ['ID', 'Nama', 'Emel', 'Jawatan', 'No Telefon', 'Gambar']);
     assert.ok(!/rahsia/.test(JSON.stringify(d)));
     sama(d.tetapan, { adaApdm: true, ralatMurid: '' });
@@ -253,6 +253,85 @@ console.log('\n== Tambah, ubah, padam (admin sahaja) ==');
     p.panggil(ta, 'padam', 'guru', '4|HAZLIZA BINTI ABD HALIM');
     assert.strictEqual(p.panggil(tokenUji(HAZLIZA), 'muatAwal').peranan, 'TIADA');
     assert.strictEqual(arkib.length, 3); assert.strictEqual(arkib[2][2], 'UsersGuru');
+  });
+}
+
+console.log('\n== Kemas kini gambar (admin sahaja) ==');
+{
+  const ID_M = '11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou', ID_G = '10uSAB9nfOqKum2Jo6lyvi5rK4g1rwcII';
+  // JPEG tiruan: pengepala FF D8 FF + isi; antara muka sebenar menghantar JPEG yang sudah dikecilkan
+  const jpeg = (n) => Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(n || 400, 7), Buffer.from([0xFF, 0xD9])]).toString('base64');
+  const failDalam = (p, id) => [...p.drive.fail.values()].filter((f) => f.folder === id && !f.dibuang).map((f) => f.nama);
+  const p = baharu(), tg = tokenUji(HAMIDAH), ta = tokenUji(ADMIN), HAZ = '4|HAZLIZA BINTI ABD HALIM';
+  uji('guru tidak boleh mengemas kini gambar; tiada fail dicipta dan rekod tidak berubah', () => {
+    const sebelum = JSON.stringify([tab(p, 'Users').d, failDalam(p, ID_M)]);
+    tolak(() => p.panggil(tg, 'simpanGambar', 'murid', AHMAD, { data: jpeg() }), /^TIADA_AKSES: Hanya admin MyKUSESS boleh mengemas kini gambar/);
+    tolak(() => p.panggil(tokenUji(MURID), 'simpanGambar', 'murid', AHMAD, { data: jpeg() }), /^TIADA_AKSES/);
+    assert.strictEqual(JSON.stringify([tab(p, 'Users').d, failDalam(p, ID_M)]), sebelum);
+  });
+  uji('admin, murid: fail baharu dalam folder gambar murid, lajur gambar ditulis cara AppSheet, sel lain dan fail lama kekal', () => {
+    const asal = tab(p, 'Users').d[1].slice();
+    const h = p.panggil(ta, 'simpanGambar', 'murid', AHMAD, { data: 'data:image/jpeg;base64,' + jpeg() });
+    sama([h.id, h.nama, h.nilai, h.folder], [AHMAD, 'AHMAD BIN ALI', 'Users_Images/m-1000001@moe-dl.edu.my.Gambar.100000.jpg', 'Users_Images']);
+    const kini = tab(p, 'Users').d[1];
+    assert.strictEqual(kini[7], h.nilai);
+    sama(kini.map((v, i) => (i === 7 ? asal[7] : v)), asal);
+    const fail = failDalam(p, ID_M);
+    assert.ok(fail.includes('m-1000001@moe-dl.edu.my.Gambar.100000.jpg') && fail.includes('ahmad.Gambar.101010.jpg'), fail.join());
+    const baru = [...p.drive.fail.values()].find((f) => f.nama === 'm-1000001@moe-dl.edu.my.Gambar.100000.jpg');
+    sama([baru.jenis, baru.bait.length], ['image/jpeg', 406]);
+    assert.strictEqual(failDalam(p, ID_G).length, 2, 'folder guru tidak disentuh');
+  });
+  uji('gambar baharu terus dipaparkan: peta fail yang dicache dikemas kini tanpa membaca semula folder', () => {
+    const q = baharu();
+    q.panggil(tg, 'gambar', 'murid', [AHMAD], 'kecil');                          // peta fail kini dalam cache
+    q.url.length = 0;
+    const h = q.panggil(ta, 'simpanGambar', 'murid', RAJ, { data: jpeg() });       // Raj tiada gambar sebelum ini
+    assert.strictEqual(h.nilai, 'Users_Images/m-1000005@moe-dl.edu.my.Gambar.100000.jpg');
+    const g = q.panggil(tg, 'gambar', 'murid', [RAJ], 'kecil');
+    assert.ok(/^data:image\//.test(g[RAJ]));
+    assert.ok(!q.url.includes('rest'), 'folder tidak dibaca semula: ' + q.url.join());
+  });
+  uji('nama fail yang sama (saat yang sama) tidak ditimpa: akhiran -2, -3', () => {
+    const h2 = p.panggil(ta, 'simpanGambar', 'murid', AHMAD, { data: jpeg(500) });
+    const h3 = p.panggil(ta, 'simpanGambar', 'murid', AHMAD, { data: jpeg(600) });
+    sama([h2.nilai, h3.nilai], ['Users_Images/m-1000001@moe-dl.edu.my.Gambar.100000-2.jpg', 'Users_Images/m-1000001@moe-dl.edu.my.Gambar.100000-3.jpg']);
+    assert.strictEqual(tab(p, 'Users').d[1][7], h3.nilai);
+  });
+  uji('admin, guru: fail masuk ke folder gambar GURU; guru tanpa nilai gambar mengikut awalan baris lain; tanpa emel → nama', () => {
+    const h = p.panggil(ta, 'simpanGambar', 'guru', HAZ, { data: jpeg() });
+    sama([h.nilai, h.folder], ['UsersGuru_Images/hazliza@kusess.edu.my.Gambar.100000.jpg', 'UsersGuru_Images']);
+    assert.strictEqual(tab(p, 'UsersGuru').d[3][5], h.nilai);
+    assert.ok(failDalam(p, ID_G).includes('hazliza@kusess.edu.my.Gambar.100000.jpg'));
+    assert.ok(!failDalam(p, ID_M).some((n) => /hazliza/.test(n)));
+    const t2 = p.panggil(ta, 'simpanGambar', 'guru', '6|CIKGU TANPA EMEL', { data: jpeg() });
+    assert.strictEqual(t2.nilai, 'UsersGuru_Images/CIKGU_TANPA_EMEL.Gambar.100000.jpg');
+    assert.ok(/^data:image\//.test(p.panggil(tg, 'gambar', 'guru', [HAZ], 'kecil')[HAZ]));
+    assert.ok(p.panggil(tg, 'muatAwal').guru.rekod.length === 5, 'guru masih boleh log masuk selepas UsersGuru ditulis');
+  });
+  uji('tiada awalan folder dalam lajur (semua kosong / pautan Drive) → folder lalai jenis itu dan nama foldernya', () => {
+    const q = baharu();
+    tab(q, 'Users').d.slice(1).forEach((r) => { if (!/^https:/.test(r[7])) r[7] = ''; });
+    const h = q.panggil(ta, 'simpanGambar', 'murid', SITI, { data: jpeg() });
+    sama([h.nilai, h.folder], ['Users_Images/m-1000002@moe-dl.edu.my.Gambar.100000.jpg', 'Users_Images']);
+    tab(q, 'UsersGuru').d.slice(2).forEach((r) => { r[5] = ''; });
+    assert.strictEqual(q.panggil(ta, 'simpanGambar', 'guru', HAZ, { data: jpeg() }).nilai, 'UsersGuru_Images/hazliza@kusess.edu.my.Gambar.100000.jpg');
+  });
+  uji('ditolak: bukan JPEG, kosong, terlalu besar, jenis / id salah, tiada lajur gambar, folder tidak dapat dibuka — tiada fail atau sel ditulis', () => {
+    const sebelum = JSON.stringify([tab(p, 'Users').d, tab(p, 'UsersGuru').d, failDalam(p, ID_M), failDalam(p, ID_G)]);
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47]), Buffer.alloc(300, 1)]).toString('base64');
+    tolak(() => p.panggil(ta, 'simpanGambar', 'murid', AHMAD, { data: png }), /Gambar tidak sah \(mesti JPEG\)/);
+    tolak(() => p.panggil(ta, 'simpanGambar', 'murid', AHMAD, { data: '' }), /Tiada gambar diterima/);
+    tolak(() => p.panggil(ta, 'simpanGambar', 'murid', AHMAD, null), /Tiada gambar diterima/);
+    tolak(() => p.panggil(ta, 'simpanGambar', 'murid', AHMAD, { data: jpeg(600000) }), /Gambar terlalu besar/);
+    tolak(() => p.panggil(ta, 'simpanGambar', 'apdm', AHMAD, { data: jpeg() }), /Tab APDM dibaca sahaja/);
+    tolak(() => p.panggil(ta, 'simpanGambar', 'murid', '2|TIADA ORANG', { data: jpeg() }), /Rekod tidak dijumpai/);
+    assert.strictEqual(JSON.stringify([tab(p, 'Users').d, tab(p, 'UsersGuru').d, failDalam(p, ID_M), failDalam(p, ID_G)]), sebelum);
+    const q = baharu({ kepalaMurid: ['Nama', 'Tahap/Tgkt', 'Kelas', 'Emel'] });
+    tolak(() => q.panggil(ta, 'simpanGambar', 'murid', AHMAD, { data: jpeg() }), /Lajur gambar belum ditetapkan untuk tab Users/);
+    const r = baharu(); r.drive.folder.get(ID_G).tiadaAkses = true; tab(r, 'UsersGuru').d.slice(2).forEach((x) => { x[5] = ''; });
+    tolak(() => r.panggil(ta, 'simpanGambar', 'guru', HAZ, { data: jpeg() }), /Folder gambar guru tidak dapat dibuka/);
+    assert.strictEqual(tab(r, 'UsersGuru').d[3][5], '');
   });
 }
 

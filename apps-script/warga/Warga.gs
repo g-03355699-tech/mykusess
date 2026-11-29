@@ -11,7 +11,8 @@
  *   - Hanya emel dalam tab UsersGuru (atau admin MyKUSESS dalam WG_ADMIN_EMEL) menerima apa-apa data. Murid, ibu bapa
  *     dan orang awam ditolak walaupun log masuk.
  *   - Lajur yang disorok (lalai: kata laluan, PIN, token, ID kad; admin boleh mengubahnya) TIDAK dihantar kepada guru.
- *   - Hanya admin MyKUSESS boleh menambah, mengubah dan memadam rekod guru / murid, dan mengubah tetapan.
+ *   - Hanya admin MyKUSESS boleh menambah, mengubah dan memadam rekod guru / murid, mengemas kini gambar (fail baharu
+ *     dalam folder gambar Drive), dan mengubah tetapan.
  *     Baris yang dipadam disalin ke tab "Warga Dipadam" dahulu. Tab APDM dibaca sahaja.
  *
  * STRUKTUR TIDAK DITETAPKAN — lajur setiap tab dibaca daripada baris tajuk (baris pertama yang mengandungi "Nama").
@@ -22,10 +23,10 @@
  * Senarai fail gambar dicache 6 jam; lakaran dicache 6 jam.
  *
  * Deploy: Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone.
- * Akaun yang deploy mesti boleh EDIT Sheet ini dan LIHAT folder gambar.
+ * Akaun yang deploy mesti boleh EDIT Sheet ini dan EDIT folder gambar (gambar baharu disimpan di situ).
  */
 
-const VERSI = '1.1.2';
+const VERSI = '1.2.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const WG_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
@@ -38,6 +39,9 @@ const WG_TAB_DIPADAM = 'Warga Dipadam';
 /** Folder Drive gambar (lalai): gambar murid, gambar guru. Semua folder dibaca sebagai satu peta nama fail; admin boleh
  *  menambah atau membuang folder dalam tab Admin. */
 const WG_FOLDER_GAMBAR = ['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou', '10uSAB9nfOqKum2Jo6lyvi5rK4g1rwcII'];
+/** Folder untuk gambar BAHARU (simpanGambar) apabila nilai sedia ada dalam lajur gambar tidak menamakan folder. */
+const WG_FOLDER_SIMPAN = { murid: '11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou', guru: '10uSAB9nfOqKum2Jo6lyvi5rK4g1rwcII' };
+const WG_MAKS_GAMBAR_B64 = 700000;   // aksara base64 gambar yang dimuat naik (antara muka mengecilkannya kepada ±300 KB)
 /** Versi bentuk tetapan yang disimpan. < 2: disimpan sebelum folder gambar guru wujud dalam senarai lalai. */
 const WG_VERSI_TETAPAN = 2;
 
@@ -64,7 +68,7 @@ let SS_ = null;
 let JADUAL_ = {};
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
-const WG_API = { muatAwal, guru, murid, butiran, apdm, gambar, simpan, tambah, padam, simpanTetapan };
+const WG_API = { muatAwal, guru, murid, butiran, apdm, gambar, simpan, tambah, padam, simpanGambar, simpanTetapan };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -811,6 +815,81 @@ function padam(jenis, id) {
   }
 }
 
+/* ============================ API: kemas kini gambar (admin MyKUSESS) ============================ */
+
+/** Tambah satu fail ke dalam peta fail yang dicache, supaya gambar baharu dijumpai tanpa membaca semula semua folder. */
+function petaTambah_(folder, namaFail, idFail) {
+  const sedia = cacheBesarAmbil_('wg_fail_v1');
+  if (!sedia) return;
+  try {
+    const j = JSON.parse(sedia);
+    if (j.folder !== folder.join(',')) return;
+    const k = kunciFail_(namaFail);
+    if (j.peta[k] === undefined) j.bil++;
+    j.peta[k] = idFail;
+    cacheBesarLetak_('wg_fail_v1', JSON.stringify(j), 21600);
+  } catch (e) {}
+}
+
+/**
+ * Folder Drive dan awalan laluan untuk gambar baharu. AppSheet menulis lajur gambar sebagai "<nama folder>/<nama fail>"
+ * (cth "Users_Images/…jpg"), jadi awalan sedia ada (baris ini, selainnya baris lain) menentukan folder: folder gambar
+ * yang NAMANYA sama dengan awalan itu. Tiada awalan / tiada folder senama → WG_FOLDER_SIMPAN[jenis] dan nama foldernya.
+ * → {folder (objek DriveApp), dir}
+ */
+function sasaranGambar_(jenis, t, jd, iGambar, nilaiSemasa) {
+  const awalan = v => { const m = /^([^\/\\]+)[\/\\][^\/\\]+$/.exec(ruang_(v)); return m ? ruang_(m[1]) : ''; };
+  let dir = awalan(nilaiSemasa);
+  if (!dir) { const semua = lajur_(jd, iGambar); for (let i = 0; i < semua.length && !dir; i++) dir = awalan(semua[i]); }
+  const buka = {};
+  const folder = id => { if (buka[id] === undefined) { try { buka[id] = DriveApp.getFolderById(id); } catch (e) { buka[id] = null; } } return buka[id]; };
+  let id = dir ? t.folder.filter(f => folder(f) && kecil_(folder(f).getName()) === kecil_(dir))[0] || '' : '';
+  if (!id) {
+    id = t.folder.indexOf(WG_FOLDER_SIMPAN[jenis]) >= 0 ? WG_FOLDER_SIMPAN[jenis] : t.folder[0];
+    if (!folder(id)) throw new Error('Folder gambar ' + WG_LABEL[jenis] + ' tidak dapat dibuka. Semak folder gambar dalam tab Admin dan kebenaran akaun yang deploy.');
+    dir = ruang_(folder(id).getName());
+  }
+  return { folder: folder(id), dir };
+}
+
+/**
+ * ADMIN: gambar baharu untuk seorang guru / murid. g = {data: JPEG base64 (antara muka sudah mengecilkannya)}.
+ * Fail disimpan dalam folder gambar yang berkenaan dengan nama cara AppSheet "<emel atau nama>.<lajur>.<HHmmss>.jpg",
+ * kemudian lajur gambar baris itu ditulis "<nama folder>/<nama fail>". Fail lama TIDAK dipadam.
+ */
+function simpanGambar(jenis, id, g) {
+  wajibAdmin_('mengemas kini gambar');
+  jenisTulis_(jenis);
+  const b64 = String((g && g.data) || '').replace(/^data:image\/jpeg;base64,/, '').replace(/\s+/g, '');
+  if (!b64) throw new Error('Tiada gambar diterima.');
+  if (b64.length > WG_MAKS_GAMBAR_B64) throw new Error('Gambar terlalu besar. Cuba ambil semula atau pilih gambar lain.');
+  let bait = null;
+  try { bait = Utilities.base64Decode(b64); } catch (e) {}
+  if (!bait || bait.length < 100 || (bait[0] & 255) !== 0xFF || (bait[1] & 255) !== 0xD8 || (bait[2] & 255) !== 0xFF) throw new Error('Gambar tidak sah (mesti JPEG).');
+  const kunci = LockService.getScriptLock();
+  kunci.waitLock(30000);
+  try {
+    const t = tetapan_(), tj = t[jenis], jd = jadual_(jenis), baris = barisIkutId_(jd, tj, id);
+    if (!baris) throw new Error('Rekod tidak dijumpai. Muat semula senarai.');
+    const iGambar = indeks_(jd, tj.peranan.gambar);
+    if (iGambar < 0) throw new Error('Lajur gambar belum ditetapkan untuk tab ' + WG_TAB[jenis] + ' (tab Admin → Peranan lajur).');
+    const r = baris_(jd, baris), nama = ruang_(r[indeks_(jd, tj.peranan.nama)]), iEmel = indeks_(jd, tj.peranan.emel);
+    const s = sasaranGambar_(jenis, t, jd, iGambar, r[iGambar]);
+    const asas = ((iEmel >= 0 && emelDalam_(r[iEmel])[0]) || nama).replace(/[^A-Za-z0-9@._-]+/g, '_').slice(0, 80);
+    const lajur = jd.tajuk[iGambar].replace(/[^A-Za-z0-9_-]+/g, '') || 'Gambar';
+    let namaFail = asas + '.' + lajur + '.' + Utilities.formatDate(new Date(), WG_TZ, 'HHmmss') + '.jpg';
+    for (let n = 2; s.folder.getFilesByName(namaFail).hasNext() && n < 50; n++) namaFail = namaFail.replace(/(-\d+)?\.jpg$/, '-' + n + '.jpg');
+    const fail = s.folder.createFile(Utilities.newBlob(bait, 'image/jpeg', namaFail));
+    const nilai = s.dir + '/' + namaFail;
+    try { tulisSel_(jd, baris, [[iGambar, nilai]]); selepasTulis_(jenis); }
+    catch (e) { try { fail.setTrashed(true); } catch (e2) {} throw e; }     // rekod gagal ditulis: jangan tinggalkan fail yatim
+    petaTambah_(t.folder, namaFail, fail.getId());
+    return { ok: true, id: baris + '|' + nama, nama, nilai, folder: s.dir };
+  } finally {
+    kunci.releaseLock();
+  }
+}
+
 /* ============================ Ujian (Run dari editor — juga meminta kebenaran) ============================ */
 
 function wargaUji() {
@@ -831,7 +910,18 @@ function wargaUji() {
   WG_ADMIN_EMEL.forEach(e => { const x = guruIkutEmel_(g, e); Logger.log('Admin %s → %s', e, x ? 'guru "' + x.nama + '"' : 'TIADA pada mana-mana baris UsersGuru'); });
   const pf = petaFail_(t.folder), namaFail = Object.keys(pf.peta);
   Logger.log('Folder gambar: %s fail gambar (cara: %s)%s | contoh nama fail: %s', pf.bil, pf.cara || '-', pf.ralat ? ' | RALAT: ' + pf.ralat : '', namaFail.slice(0, 5).join(', '));
-  t.folder.forEach(id => Logger.log('  folder %s: %s', id, typeof pf.setiap[id] === 'number' ? pf.setiap[id] + ' fail gambar' : pf.setiap[id] || 'tidak dibaca'));
+  t.folder.forEach(id => {
+    let nama = '?';
+    try { nama = DriveApp.getFolderById(id).getName(); } catch (e) { nama = 'TIDAK DAPAT DIBUKA'; }
+    Logger.log('  folder %s "%s": %s', id, nama, typeof pf.setiap[id] === 'number' ? pf.setiap[id] + ' fail gambar' : pf.setiap[id] || 'tidak dibaca');
+  });
+  ['murid', 'guru'].forEach(j => {
+    if (t[j].ralat) return;
+    const jd = jadual_(j), iG = indeks_(jd, t[j].peranan.gambar);
+    if (iG < 0) { Logger.log('Gambar baharu %s: tiada lajur gambar (kemas kini gambar tidak tersedia)', WG_LABEL[j]); return; }
+    try { const s = sasaranGambar_(j, t, jd, iG, ''); Logger.log('Gambar baharu %s → folder "%s", lajur "%s" ditulis "%s/<nama fail>"', WG_LABEL[j], s.folder.getName(), jd.tajuk[iG], s.dir); }
+    catch (e) { Logger.log('Gambar baharu %s: RALAT %s', WG_LABEL[j], e.message); }
+  });
   ['murid', 'guru'].forEach(j => {
     if (t[j].ralat) return;
     const jd = jadual_(j), tj = t[j], ambil = Math.min(60, jd.n);

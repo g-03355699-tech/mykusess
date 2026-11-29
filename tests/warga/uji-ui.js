@@ -353,6 +353,73 @@ async function uji(nama, fn) {
     assert.strictEqual(JSON.stringify(kini.map((v, i) => (i === 3 ? 'Guru Fizik' : v))), asal, 'sel lain tidak berubah');
     assert.ok(/Ketua Panitia Fizik/.test(await g.page.textContent(org('#gSenarai', '3|NOR HAMIDAH BINTI AHMAD'))));
   });
+  await uji('admin kemas kini gambar guru: Kamera / Galeri dalam borang Ubah → fail baharu dalam folder gambar guru, lajur gambar dikemas kini', async () => {
+    const ID_G = '10uSAB9nfOqKum2Jo6lyvi5rK4g1rwcII', HAZ = '4|HAZLIZA BINTI ABD HALIM';
+    const failGuru = () => [...p.drive.fail.values()].filter((f) => f.folder === ID_G && !f.dibuang).map((f) => f.nama);
+    const png = path.join(OUT, 'gambar-baharu.png');
+    fs.writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8Dwn4GBgYmBgYGBAQAOCAEDcbNKRAAAAABJRU5ErkJggg==', 'base64'));
+    await g.page.click(org('#gSenarai', HAZ));
+    await g.page.waitForSelector('#btnUbah');
+    await g.page.click('#btnUbah');
+    await g.page.waitForSelector('#modalBorang:not(.tersembunyi)');
+    // medan gambar: pratonton + dua butang; kamera membuka kamera telefon terus (capture), galeri tidak
+    assert.deepStrictEqual(await g.page.$$eval('.medan-gambar .mg-butang .btn', (x) => x.map((b) => b.textContent)), ['Kamera', 'Galeri']);
+    assert.deepStrictEqual(await g.page.evaluate(() => ['bFailKamera', 'bFailGaleri'].map((id) => { const i = document.getElementById(id); return [i.accept, i.getAttribute('capture')]; })),
+      [['image/*', 'environment'], ['image/*', null]]);
+    assert.strictEqual(await g.page.textContent('#bPratonton b'), 'HB');
+    assert.strictEqual(await g.page.inputValue('#bm5'), '');
+    // gambar besar dikecilkan kepada sisi terpanjang 1000 px, JPEG bawah ±315 KB
+    const kecil = await g.page.evaluate(async () => {
+      const cv = document.createElement('canvas'); cv.width = 3000; cv.height = 2000;
+      const c = cv.getContext('2d'); for (let i = 0; i < 400; i++) { c.fillStyle = 'hsl(' + (i * 37 % 360) + ',70%,50%)'; c.fillRect((i * 97) % 3000, (i * 53) % 2000, 300, 200); }
+      const g = await sediaGambar(await new Promise((ok) => cv.toBlob(ok, 'image/png')));
+      return [g.lebar, g.tinggi, /^data:image\/jpeg;base64,/.test(g.url), g.url.length < 420000, g.b64.length > 1000];
+    });
+    assert.deepStrictEqual(kecil, [1000, 667, true, true, true]);
+    await g.page.setInputFiles('#bFailGaleri', png);
+    await g.page.waitForSelector('#bPratonton.baharu img');
+    assert.ok(/Gambar baharu dipilih/.test(await g.page.textContent('#bGambarNota')));
+    assert.strictEqual(await g.page.isDisabled('#bm5'), true);
+    await g.page.click('#btnBuangGambar');
+    assert.strictEqual(await g.page.locator('#bPratonton img').count(), 0);
+    assert.strictEqual(await g.page.isDisabled('#bm5'), false);
+    await g.page.setInputFiles('#bFailKamera', png);
+    await g.page.waitForSelector('#bPratonton.baharu img');
+    await tangkap(g.page, 'warga-25-admin-gambar');
+    const sebelum = failGuru().length, baris = tab('UsersGuru').d[3].slice();
+    await g.page.click('#btnSimpanRekod');
+    await tungguMesej(g.page, 'Rekod dikemas kini: HAZLIZA BINTI ABD HALIM (gambar baharu disimpan).');
+    assert.deepStrictEqual(failGuru().slice(sebelum), ['hazliza@kusess.edu.my.Gambar.100000.jpg']);
+    const kini = tab('UsersGuru').d[3];
+    assert.strictEqual(kini[5], 'UsersGuru_Images/hazliza@kusess.edu.my.Gambar.100000.jpg');
+    assert.deepStrictEqual(kini.map((v, i) => (i === 5 ? '' : v)), baris, 'sel lain tidak berubah');
+    const fail = [...p.drive.fail.values()].find((f) => f.nama === 'hazliza@kusess.edu.my.Gambar.100000.jpg');
+    assert.deepStrictEqual([fail.jenis, fail.bait[0] & 255, fail.bait[1] & 255], ['image/jpeg', 0xFF, 0xD8]);
+    // senarai terus memaparkan gambar baharu
+    await g.page.waitForSelector(org('#gSenarai', HAZ) + ' .av img');
+    assert.ok(/^data:image\/jpeg/.test(await g.page.getAttribute(org('#gSenarai', HAZ) + ' .av img', 'src')));
+  });
+  await uji('admin kemas kini gambar murid sahaja (tiada medan lain diubah) → folder gambar murid; hanya simpanGambar dipanggil', async () => {
+    const ID_M = '11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou';
+    await g.page.click('.tab-modul [data-tab="Murid"]');
+    await g.page.waitForSelector('#mSenarai .tkt[data-t]');
+    await bukaKelas(g.page, 'T2', 'INTAN');
+    await g.page.click(org('#mSenarai', RAJ));
+    await g.page.waitForSelector('#btnUbah');
+    await g.page.click('#btnUbah');
+    await g.page.waitForSelector('.medan-gambar');
+    await g.page.setInputFiles('#bFailGaleri', path.join(OUT, 'gambar-baharu.png'));
+    await g.page.waitForSelector('#bPratonton.baharu img');
+    const mula = panggilan.length;
+    await g.page.click('#btnSimpanRekod');
+    await tungguMesej(g.page, 'Rekod dikemas kini: RAJ A/L KUMAR (gambar baharu disimpan).');
+    assert.deepStrictEqual(panggilan.slice(mula).filter((f) => /simpan|tambah/.test(f)), ['simpanGambar']);
+    assert.strictEqual(tab('Users').d[5][7], 'Users_Images/m-1000005@moe-dl.edu.my.Gambar.100000.jpg');
+    assert.ok([...p.drive.fail.values()].some((f) => f.folder === ID_M && f.nama === 'm-1000005@moe-dl.edu.my.Gambar.100000.jpg'));
+    await g.page.waitForSelector(org('#mSenarai', RAJ) + ' .av img');
+    await g.page.click('#btnKembali');
+    await g.page.click('.tab-modul [data-tab="Guru"]');
+  });
   await uji('admin tambah murid: baris baharu dalam Users, pohon tingkatan dikemas kini', async () => {
     await g.page.click('.tab-modul [data-tab="Murid"]');
     await g.page.waitForSelector('#mSenarai .tkt[data-t]');

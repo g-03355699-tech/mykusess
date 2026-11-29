@@ -56,6 +56,9 @@ MockSheet.prototype = {
       setBackground() { return rg; },
       setFontColor() { return rg; },
       setNumberFormat() { return rg; },
+      setWrap() { return rg; },
+      setFontSize() { return rg; },
+      setBackgrounds(w) { sh.latar = sh.latar || {}; w.forEach((brs, i) => { sh.latar[r + i] = brs[0]; }); return rg; },
       setValue(x) { return rg.setValues([[x]]); },
       clearContent() {
         for (let i = 0; i < nr; i++) { const row = sh.d[r - 1 + i]; if (row) for (let j = 0; j < nc; j++) if (c - 1 + j < row.length) row[c - 1 + j] = ''; }
@@ -68,6 +71,9 @@ MockSheet.prototype = {
   getDataRange() { return this.getRange(1, 1, Math.max(1, this.d.length), Math.max(1, this.getLastColumn())); },
   setFrozenRows() { return this; },
   getFrozenRows() { return 1; },
+  setFrozenColumns() { return this; },
+  autoResizeColumns() { return this; },
+  clear() { this.d = []; this.latar = {}; this.bilClear = (this.bilClear || 0) + 1; return this; },
   getMaxRows() { return Math.max(1000, this.d.length); },
   insertRowsAfter() { return this; },
   appendRow(row) { this.getRange(this.d.length + 1, 1, 1, row.length).setValues([row]); return this; },

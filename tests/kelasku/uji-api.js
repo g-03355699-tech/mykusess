@@ -64,7 +64,7 @@ console.log('\n== Sedia ruang ==');
   });
   uji('tab seperti Kelasku lama; yuran dan tetapan lalai; Sheet1 dibuang', () => {
     const ss = buku(p, AMINAH);
-    sama(Object.keys(ss.sheets).sort(), ['Bayaran', 'Log', 'Murid', 'ResitData', 'Surat', 'Tetapan', 'Yuran']);
+    sama(Object.keys(ss.sheets).sort(), ['Bayaran', 'Log', 'Murid', 'ResitData', 'Ringkasan', 'Surat', 'Tetapan', 'Yuran']);
     sama([d.yuran.map((y) => y.kod), d.tetapan.namaSekolah, d.tetapan.had, d.tetapan.kadarRendah, d.tetapan.kadarBiasa],
       [['YMA', 'PIBG_SUMB', 'PIBG_KEC', 'DOBI'], 'SM Sains Kuala Selangor', 5000, 1, 3]);
     assert.strictEqual(ss.sheets.Murid.d[0].length, 21);
@@ -519,6 +519,67 @@ console.log('\n== Peringkat 2: tahun baharu ==');
   uji('arkib guru ini tidak boleh diimport oleh guru lain', () => {
     p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
     tolak(() => p.panggil(tB, 'semakLama', 'https://docs.google.com/spreadsheets/d/' + ssLama + '/edit'), /AKSES_DITOLAK.*ruang Kelasku guru lain/);
+  });
+}
+
+console.log('\n== Tab Ringkasan ==');
+{
+  const p = sedia();
+  const rk = () => buku(p, AMINAH).sheets.Ringkasan;
+  const baris = (nama) => rk().d.slice(2).find((r) => r[1] === nama);
+  uji('dicipta bersama ruang: tajuk lajur mengikut jenis yuran aktif, satu baris setiap murid', () => {
+    sama(rk().d[1], ['Bil', 'Nama', 'No KP', 'Kelas', 'Penaja', 'YMA Dikenakan', 'YMA Dibayar', 'YMA Tarikh', 'PIBG_SUMB Dikenakan', 'PIBG_SUMB Dibayar', 'PIBG_SUMB Tarikh',
+      'PIBG_KEC Dikenakan', 'PIBG_KEC Dibayar', 'PIBG_KEC Tarikh', 'Jumlah Baki', 'Baki Ibu Bapa', 'Baki Penaja', 'Status']);
+    assert.ok(/^Ringkasan Yuran 3 BERLIAN 2026 — dikemas kini 02\/03\/2026 10:00$/.test(rk().d[0][0]), rk().d[0][0]);
+    sama(rk().d.slice(2), [
+      [1, 'ADAM BIN ZAKI', KP1, '3 BERLIAN', '', 278, '', '', 170, '', '', 250, '', '', 698, 698, 0, 'Belum bayar'],
+      [2, 'BALQIS BINTI AZMAN', KP2, '3 BERLIAN', '', 834, '', '', 170, '', '', 250, '', '', 1254, 1254, 0, 'Belum bayar'],
+      [3, 'CHONG WEI', '100303103333', '3 BERLIAN', '', 278, '', '', 170, '', '', 250, '', '', 698, 698, 0, 'Belum bayar']]);
+  });
+  let id;
+  uji('auto kemas kini selepas bayaran direkod, diedit, dipadam dan dipulihkan', () => {
+    id = p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 278 }, { kod: 'PIBG_SUMB', amaun: 100 }] }).idSimpan;
+    sama(baris('ADAM BIN ZAKI').slice(5), [278, 278, '2026-03-01', 170, 100, '2026-03-01', 250, '', '', 320, 320, 0, 'Separa']);
+    p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-05', item: [{ kod: 'PIBG_SUMB', amaun: 70 }, { kod: 'PIBG_KEC', amaun: 250 }] });
+    sama(baris('ADAM BIN ZAKI').slice(8), [170, 170, '2026-03-01, 2026-03-05', 250, 250, '2026-03-05', 0, 0, 0, 'Selesai']);
+    sama(rk().latar[3], '#e6f4ea');
+    p.panggil(tA, 'padamBayaran', id);
+    sama(baris('ADAM BIN ZAKI').slice(5, 8).concat(baris('ADAM BIN ZAKI').slice(-4)), [278, '', '', 378, 378, 0, 'Separa']);
+    p.panggil(tA, 'pulihBayaran', id);
+    sama(baris('ADAM BIN ZAKI').slice(-4), [0, 0, 0, 'Selesai']);
+  });
+  uji('penaja: baki dipindahkan ke Baki Penaja dan status Menunggu penaja', () => {
+    const m = p.panggil(tA, 'muatAwal').murid.find((x) => x.kp === '100303103333');
+    p.panggil(tA, 'simpanMurid', Object.assign({}, m, { penaja: 'Zakat', ditaja: ['YMA'] }), m.kp);
+    sama(baris('CHONG WEI').slice(4, 5).concat(baris('CHONG WEI').slice(-4)), ['Zakat', 698, 420, 278, 'Belum bayar']);
+    p.panggil(tA, 'simpanBayaran', { kp: m.kp, tarikh: '2026-03-02', item: [{ kod: 'PIBG_SUMB', amaun: 170 }, { kod: 'PIBG_KEC', amaun: 250 }] });
+    sama(baris('CHONG WEI').slice(-4), [278, 0, 278, 'Menunggu penaja']);
+  });
+  uji('jenis yuran berubah: lajur dibina semula; kadar berubah: caj dikira semula', () => {
+    const y = p.panggil(tA, 'muatAwal').yuran;
+    y[3].aktif = true;
+    const bina = rk().bilClear;
+    p.panggil(tA, 'simpanYuran', y);
+    assert.ok(rk().d[1].indexOf('DOBI Dikenakan') === 14 && rk().bilClear === bina + 1);
+    sama(baris('BALQIS BINTI AZMAN').slice(14, 15).concat(baris('BALQIS BINTI AZMAN').slice(-4)), [220, 1474, 1474, 0, 'Belum bayar']);
+    p.panggil(tA, 'simpanTetapan', { tahun: '2026', had: 9000, kadarRendah: 1, kadarBiasa: 3 });
+    sama([baris('BALQIS BINTI AZMAN')[5], rk().bilClear], [278, bina + 1]);
+  });
+  uji('tiada tulisan apabila tiada perubahan; suntingan terus dalam Sheet dikesan apabila app dibuka', () => {
+    const tajuk = rk().d[0][0];
+    p.jam = '2026-03-09 08:00:00';
+    p.panggil(tA, 'muatAwal');
+    assert.strictEqual(rk().d[0][0], tajuk);     // tidak ditulis semula
+    const sh = buku(p, AMINAH).sheets.Bayaran;
+    sh.d.push(sh.d[1].map((v, i) => (i === sh.d[0].indexOf('ID') ? 'BMANUAL' : i === sh.d[0].indexOf('No KP') ? KP2 : i === sh.d[0].indexOf('Kod Yuran') ? 'DOBI' : i === sh.d[0].indexOf('Amaun') ? 220 : v)));
+    const d = p.panggil(tA, 'muatAwal');
+    sama(baris('BALQIS BINTI AZMAN').slice(14, 16), [220, 220]);
+    assert.ok(/dikemas kini 09\/03\/2026 08:00/.test(rk().d[0][0]) && /#gid=\d+$/.test(d.ruang.ringkasanUrl));
+  });
+  uji('tab yang dipadam dicipta semula; nama bermula "=" tidak menjadi formula', () => {
+    delete buku(p, AMINAH).sheets.Ringkasan;
+    p.panggil(tA, 'simpanMurid', { kp: '100808108888', nama: '=SUM(1)', kelas: '3 BERLIAN' });
+    assert.ok(rk() && rk().d.slice(2).some((r) => r[1] === '=SUM(1)') && rk().d.length === 6);
   });
 }
 

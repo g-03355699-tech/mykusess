@@ -33,6 +33,12 @@ Kelasku MyKUSESS/                 folder akar (tidak dikongsi)
 tajuk lajur. Bayaran: satu baris bagi setiap yuran, ID dikongsi bagi satu resit; padam lembut (lajur `Dipadam`).
 `ResitData` hanya berisi lampiran rekod lama yang diimport (lampiran baharu disimpan sebagai fail Drive).
 
+Tab **`Ringkasan`** (v3.3) ditulis oleh skrip (`kemasRingkasan_`): baris 1 tajuk dan masa kemas kini, baris 2 tajuk lajur
+(`Bil, Nama, No KP, Kelas, Penaja`, kemudian `<KOD> Dikenakan / Dibayar / Tarikh` bagi setiap yuran aktif atau yang ada
+bayaran, `Jumlah Baki, Baki Ibu Bapa, Baki Penaja, Status`). Status: Selesai, Menunggu penaja, Separa, Belum bayar.
+Ia ditulis semula oleh `muat_()` hanya apabila kandungannya berubah (cap jari dalam `KL_RK_<id>`), jadi ia selari selepas
+setiap API tulis dan selepas suntingan terus dalam Sheet (apabila app dibuka semula). Jangan taip dalam tab ini.
+
 ## Kiraan yuran
 - Yuran tetap: amaun lelaki / perempuan. Yuran ikut kadar harian (cth YMA): kadar × bilangan hari.
 - Kadar: kadar manual murid, selainnya kadar rendah jika pendapatan bapa + ibu < had pendapatan, selainnya kadar biasa.

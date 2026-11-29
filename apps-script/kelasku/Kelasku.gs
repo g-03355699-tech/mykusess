@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.2.0';
+const VERSI = '3.3.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -679,17 +679,88 @@ function muat_(saya) {
   const semua = db.rows.map(x => bayaranDariBaris_(db, x)).filter(b => ada[b.kp]);
   const ds = baca_(SH_SURAT);
   const surat = ds.rows.map(x => suratDariBaris_(ds, x)).filter(x => ada[x.kp] && !x.dipadam);
+  const yuran = bacaYuran_(), bayaran = semua.filter(b => !b.dipadam);
+  // Tab Ringkasan dikemas kini di sini: setiap API tulis memulangkan muat_(), jadi ia selari selepas sebarang perubahan
+  let gidRingkasan = '';
+  try { gidRingkasan = kemasRingkasan_(t, yuran, murid, bayaran); } catch (e) { console.warn('Tab Ringkasan tidak dikemas kini: ' + e); }
   return {
     versi: VERSI, sedia: true, saya: sayaKlien_(saya), emelPelayan: emelPelayan_(),
     ruang: { id: r.id, nama: r.nama, kelas: r.kelas, emel: r.emel, dicipta: r.dicipta, kongsiGagal: r.kongsiGagal || [],
       pemilik: saya.pemilik !== false, rakan: (r.rakan || []).map(k => ({ nama: k.nama, emel: k.emel })),
       arkib: (r.arkib || []).map(a => ({ tahun: a.tahun, ssUrl: pautanSs_(a.ss) })),
-      ssUrl: pautanSs_(r.ss), folderUrl: pautanFolder_(r.folder) },
+      ssUrl: pautanSs_(r.ss), folderUrl: pautanFolder_(r.folder),
+      ringkasanUrl: gidRingkasan === '' ? '' : pautanSs_(r.ss) + '#gid=' + gidRingkasan },
     // semua ruang yang boleh dibuka guru ini (ruang sendiri + ruang yang dikongsi oleh guru lain)
     ruangSemua: (saya.ruangSemua || [r]).map(x => ({ id: x.id, nama: x.nama, kelas: x.kelas, sendiri: x.emel.some(e => saya.semuaEmel.indexOf(e) >= 0) })),
-    tetapan: t, yuran: bacaYuran_(), murid,
-    bayaran: semua.filter(b => !b.dipadam), sampah: semua.filter(b => b.dipadam), surat
+    tetapan: t, yuran, murid,
+    bayaran, sampah: semua.filter(b => b.dipadam), surat
   };
+}
+
+/* ---------- Tab Ringkasan (dalam Google Sheet guru) ---------- */
+const KL_WARNA_STATUS = { 'Selesai': '#e6f4ea', 'Separa': '#fff6dc', 'Belum bayar': '#fde8e6', 'Menunggu penaja': '#e7eef8' };
+
+/**
+ * Tulis tab Ringkasan: satu baris bagi setiap murid dengan caj, bayaran dan tarikh bayar setiap jenis yuran, baki ibu bapa,
+ * baki penaja dan status (susun atur sama dengan Kelasku lama). Dipanggil oleh muat_() dengan data yang sudah dibaca, dan
+ * hanya menulis apabila kandungannya berubah (cap jari disimpan dalam Script Properties `KL_RK_<id>`), jadi membuka app tidak menulis apa-apa.
+ * Perubahan yang dibuat terus dalam Sheet dikesan apabila app dibuka semula. Pulangkan gid tab.
+ */
+function kemasRingkasan_(t, yuranSemua, murid, bayaran) {
+  const bayar = {}, adaBayar = {};
+  bayaran.forEach(b => {
+    const k = b.kp + '|' + b.kod, x = bayar[k] = bayar[k] || { amaun: 0, tarikh: [] };
+    x.amaun = r2_(x.amaun + b.amaun);
+    if (b.tarikh && x.tarikh.indexOf(b.tarikh) < 0) x.tarikh.push(b.tarikh);
+    adaBayar[b.kod] = 1;
+  });
+  const yuran = yuranSemua.filter(y => y.aktif || adaBayar[y.kod]);     // yuran tidak aktif yang ada bayaran tetap ditunjukkan
+  const hdr = ['Bil', 'Nama', 'No KP', 'Kelas', 'Penaja'];
+  yuran.forEach(y => hdr.push(y.kod + ' Dikenakan', y.kod + ' Dibayar', y.kod + ' Tarikh'));
+  hdr.push('Jumlah Baki', 'Baki Ibu Bapa', 'Baki Penaja', 'Status');
+  const rows = murid.slice().sort((a, b) => a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama)).map((m, i) => {
+    const r = [i + 1, m.nama, m.kp, m.kelas, m.penaja];
+    let baki = 0, dibayar = 0, bakiIbu = 0, bakiPenaja = 0;
+    yuran.forEach(y => {
+      const c = caj_(m, y, t), b = bayar[m.kp + '|' + y.kod] || { amaun: 0, tarikh: [] }, k = Math.max(0, r2_(c - b.amaun));
+      dibayar += b.amaun; baki += k;
+      if (ditaja_(m, y.kod)) bakiPenaja += k; else bakiIbu += k;
+      r.push(c, b.amaun || '', b.tarikh.sort().join(', '));
+    });
+    r.push(r2_(baki), r2_(bakiIbu), r2_(bakiPenaja), baki <= 0.005 ? 'Selesai' : bakiIbu <= 0.005 ? 'Menunggu penaja' : dibayar > 0 ? 'Separa' : 'Belum bayar');
+    return r.map(selamat_);
+  });
+
+  const ss = ss_(), capHdr = hdr.join('|'), tajuk = 'Ringkasan Yuran ' + (RUANG_.kelas.join(', ') || 'Semua Kelas') + ' ' + t.tahun;
+  const cap = hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify([tajuk, hdr, rows])));
+  let s = ss.getSheetByName(SH_RINGKASAN);
+  // cap jari disimpan dalam kunci sendiri (bukan dalam objek ruang) supaya bacaan serentak tidak menimpa daftar ruang
+  let asal = {};
+  try { asal = JSON.parse(harta_().getProperty('KL_RK_' + RUANG_.id) || '{}'); } catch (e) {}
+  if (s && asal.ss === RUANG_.ss && asal.cap === cap) return s.getSheetId();     // tiada perubahan
+  const bina = !s || asal.ss !== RUANG_.ss || asal.hdr !== capHdr;              // tab baharu atau lajur yuran berubah → format semula
+  if (!s) s = ss.insertSheet(SH_RINGKASAN);
+  const n = hdr.length, bilBaris = Math.max(1, s.getMaxRows() - 2);
+  if (bina) {
+    s.clear();
+    s.getRange(2, 1, 1, n).setValues([hdr]).setFontWeight('bold').setBackground('#12386b').setFontColor('#ffffff').setWrap(true);
+    s.getRange(3, 6, bilBaris, n - 6).setNumberFormat('#,##0.00');
+    s.getRange(3, 3, bilBaris, 1).setNumberFormat('@');
+    yuran.forEach((y, i) => s.getRange(3, 8 + i * 3, bilBaris, 1).setNumberFormat('@'));
+    s.setFrozenRows(2);
+    s.setFrozenColumns(2);
+  } else {
+    s.getRange(3, 1, bilBaris, n).clearContent();
+    s.getRange(3, n, bilBaris, 1).setBackground(null);
+  }
+  s.getRange(1, 1).setValue(tajuk + ' — dikemas kini ' + Utilities.formatDate(new Date(), KL_TZ, 'dd/MM/yyyy HH:mm')).setFontWeight('bold').setFontSize(12);
+  if (rows.length) {
+    s.getRange(3, 1, rows.length, n).setValues(rows);
+    s.getRange(3, n, rows.length, 1).setBackgrounds(rows.map(r => [KL_WARNA_STATUS[r[n - 1]] || '#ffffff']));
+  }
+  if (bina) { try { s.autoResizeColumns(1, n); } catch (e) {} }
+  harta_().setProperty('KL_RK_' + RUANG_.id, JSON.stringify({ ss: RUANG_.ss, cap, hdr: capHdr }));
+  return s.getSheetId();
 }
 
 /** Panggilan pertama: data ruang guru, atau {sedia:false} + senarai kelas APDM jika guru belum pernah menggunakan Kelasku. */

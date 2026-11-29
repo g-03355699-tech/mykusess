@@ -1479,7 +1479,8 @@ function lukisPanduan() {
     bhg('pengguna', 'Rakan guru, ambilan dan tahun baharu', `<ul><li><b>Rakan guru</b> (Tetapan): tambah emel penolong guru kelas supaya dia boleh merekod untuk kelas yang sama.</li>
       <li><b>Ambilan</b> (Tetapan): bilangan hari berbeza bagi murid yang mendaftar lewat; pilih ambilan murid di Butiran murid.</li>
       <li><b>Tahun baharu</b> (Tetapan): rekod tahun semasa diarkibkan dan Sheet baharu dimulakan dengan jenis yuran yang sama.</li></ul>`),
-    bhg('kunci', 'Di mana rekod saya disimpan?', `<p>Dalam Google Sheet dan folder Google Drive khas anda (pautan di tab Tetapan). Lampiran berada dalam subfolder <b>Resit</b> dan <b>Surat</b>. Anda boleh membuka Sheet itu untuk mencetak atau membuat laporan, tetapi jangan ubah tajuk lajur.</p>`)
+    bhg('kunci', 'Di mana rekod saya disimpan?', `<p>Dalam Google Sheet dan folder Google Drive khas anda (pautan di tab Tetapan). Lampiran berada dalam subfolder <b>Resit</b> dan <b>Surat</b>. Anda boleh membuka Sheet itu untuk mencetak atau membuat laporan, tetapi jangan ubah tajuk lajur.</p>
+      <p>Tab <b>Ringkasan</b> dalam Sheet itu menyenaraikan setiap murid dengan caj, bayaran dan tarikh bayar bagi setiap jenis yuran, baki ibu bapa, baki penaja dan status. Ia dikemas kini sendiri setiap kali rekod diubah di sini; jangan taip di dalamnya kerana ia ditulis semula.</p>`)
   ].join('');
 }
 
@@ -1504,6 +1505,7 @@ function lukisTetapan() {
         <a class="btn sekunder" target="_blank" rel="noopener" href="${esc(D.ruang.ssUrl)}">${ik('senarai')}Google Sheet saya</a>
         <a class="btn sekunder" target="_blank" rel="noopener" href="${esc(D.ruang.folderUrl)}">${ik('galeri')}Folder Drive saya</a>
       </div>
+      ${D.ruang.ringkasanUrl ? `<a class="btn garis" id="pautanRingkasan" target="_blank" rel="noopener" href="${esc(D.ruang.ringkasanUrl)}">${ik('carta')}Tab Ringkasan (kedudukan yuran semua murid)</a>` : ''}
       <p class="kecil">Dikongsi kepada: ${esc(D.ruang.emel.concat(...D.ruang.rakan.map(k => k.emel)).join(', '))}</p>
     </section>
     ${milik ? `<section class="kad"><h2>Rakan guru <small>kelas dikongsi</small></h2>

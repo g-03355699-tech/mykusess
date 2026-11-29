@@ -114,7 +114,7 @@ async function uji(nama, fn) {
     await page.waitForSelector('#vApp:not(.tersembunyi)');
     assert.strictEqual(await page.locator('#ySenarai .org').count(), 3);
     assert.ok(/3 murid dimasukkan/.test(await teks(page, '#mesej')));
-    assert.deepStrictEqual(Object.keys(buku(AMINAH).sheets).sort(), ['Bayaran', 'Log', 'Murid', 'ResitData', 'Surat', 'Tetapan', 'Yuran']);
+    assert.deepStrictEqual(Object.keys(buku(AMINAH).sheets).sort(), ['Bayaran', 'Log', 'Murid', 'ResitData', 'Ringkasan', 'Surat', 'Tetapan', 'Yuran']);
     assert.ok(/3 BERLIAN · 2026/.test(await teks(page, '#subTajuk')));
   });
 
@@ -287,6 +287,9 @@ async function uji(nama, fn) {
   console.log('\n== Tetapan & import ==');
   await uji('tambah jenis yuran dan simpan kadar', async () => {
     await page.click('.tab-modul button[data-tab="Tetapan"]');
+    assert.ok(/\/spreadsheets\/d\/.+#gid=\d+$/.test(await page.getAttribute('#pautanRingkasan', 'href')));     // pautan terus ke tab Ringkasan
+    const rk = buku(AMINAH).sheets.Ringkasan.d;
+    assert.deepStrictEqual([rk[1].slice(0, 6), rk.length - 2, rk.slice(2).find((r) => r[1] === 'ADAM BIN ZAKI').slice(-1)[0]], [['Bil', 'Nama', 'No KP', 'Kelas', 'Penaja', 'YMA Dikenakan'], 5, 'Separa']);
     assert.strictEqual(await page.locator('#tYuran .yuran-edit').count(), 4);
     await page.click('#tabTetapan button:has-text("Tambah yuran")');
     const baru = page.locator('#tYuran .yuran-edit').nth(4);

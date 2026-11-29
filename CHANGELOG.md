@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.26.0 — 30 Nov 2026
+- **Kelasku 3.3.0: tab Ringkasan** dalam Google Sheet setiap guru, seperti Kelasku lama: satu baris bagi setiap murid dengan `<KOD> Dikenakan`, `<KOD> Dibayar` dan `<KOD> Tarikh` bagi setiap jenis yuran, Jumlah Baki, Baki Ibu Bapa, Baki Penaja dan Status (berwarna)
+- Tab itu **dikemas kini sendiri** setiap kali bayaran, murid, jenis yuran, kadar, ambilan atau kelas diubah dalam Kelasku. Perubahan yang ditaip terus dalam Sheet dikesan apabila Kelasku dibuka semula
+- Tetapan → Kelas saya: pautan terus ke tab Ringkasan
+
 ## 1.25.0 — 30 Nov 2026
 - **Kelasku 3.2.0: pratonton resit untuk dicetak**, seperti Kelasku lama. Butang **Cetak** pada setiap bayaran memaparkan resit penerimaan (no. resit, tarikh, kaedah, murid dengan No. KP separa, butiran yuran, jumlah dalam perkataan) bersama **lampiran resit pembayaran**
 - Dari pratonton: **Cetak** (hanya kertas resit yang dicetak) atau **Muat turun PDF** (PDF yang sama, boleh dikongsi dari telefon). Butang ini menggantikan butang Resit PDF

@@ -178,6 +178,8 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **APDM**: `huraiMurid_` membaca tajuk gaya APDM (NAMA, NO. PENGENALAN, TAHUN / TINGKATAN, NAMA KELAS, STATUS PENGAJIAN,
   penjaga 1 / 2). Segerak hanya menambah murid dan mengisi medan kosong; tiada yang dipadam atau ditimpa.
 - **Setiap API tulis memulangkan `muat_()` penuh**; antara muka memanggil `terima(d)`. Tiada rekod dalam localStorage.
+  `muat_()` juga mengemas kini tab `Ringkasan` (`kemasRingkasan_`, hanya apabila cap jarinya berubah), jadi API tulis baharu
+  yang menjejaskan yuran mesti terus memulangkan `muat_()`.
 - **Ruang yang dibuka** ditentukan oleh `pilihRuang_`: id `ruang` daripada klien diterima hanya jika guru itu pemilik atau
   rakan (`KL_K_<emel>` + `rakan` dalam ruang); selainnya ruang sendiri. Fungsi urusan ruang (`tukarKelas`, `importLama`,
   `mulaTahunBaharu`, `tambahRakan`, `buangRakan`) mesti memanggil `wajibPemilik_`.

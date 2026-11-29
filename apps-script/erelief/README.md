@@ -60,6 +60,12 @@ emel pengisi dan Timestamp tidak boleh diubah kerana status lewat dikira daripad
 Hanya sel yang berubah ditulis. Lampiran lama tidak dipadam daripada Drive; sel menunjuk kepada fail baharu
 (`eRelief_<cap masa asal>_<nama>_k<cap masa kemas kini>`). Nilai lama di luar senarai pilihan semasa dikekalkan selagi tidak diubah.
 
+## Padam rekod (admin sahaja)
+`padam(id)` hanya untuk emel dalam `ER_ADMIN_EMEL`. Baris disalin ke tab `e-Relief Dipadam` (lajur pertama: masa dipadam,
+emel admin, kemudian baris asal), dipadam daripada tab `e-Relief`, dan lampirannya dialihkan ke Tong Sampah Drive (boleh
+dipulihkan dalam 30 hari). Fail yang bukan milik akaun skrip mungkin tidak dapat dialihkan; rekod tetap dipadam dan app
+melaporkannya. Untuk memulihkan rekod, salin barisnya dari tab `e-Relief Dipadam` kembali ke tab `e-Relief`.
+
 ## PDF
 Tab Rekod Saya dan Analisis mempunyai butang **Simpan PDF**. PDF dijana dalam pelayar dengan jsPDF 4.2.1 (MIT,
 `public/erelief/vendor/jspdf.umd.min.js`, dimuat hanya apabila tab itu dibuka), jadi tidak bergantung pada fungsi cetak
@@ -95,7 +101,7 @@ Perlu relief dan Jenis Dokumen. Medan baharu (lajur baharu) tidak boleh ditambah
 ## Pasang (sekali sahaja)
 Akaun yang deploy mesti boleh **edit** Sheet rekod dan dua folder lampiran, dan **lihat** sheet guru.
 1. `clasp create --type standalone --title "e-Relief MyKUSESS API"` (simpan `appsscript.json` folder ini dahulu),
-   `clasp push -f`, `clasp deploy -d "e-Relief API v1.4.0"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
+   `clasp push -f`, `clasp deploy -d "e-Relief API v1.5.0"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
    **Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone**.
 2. Dalam editor, jalankan fungsi **`ereliefUji`** → benarkan akses. Log memaparkan lajur yang dikesan, bilangan guru,
    jenis kunci lajur Nama, zon masa Sheet dan nama dua folder.

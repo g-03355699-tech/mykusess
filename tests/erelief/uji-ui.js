@@ -189,6 +189,7 @@ async function uji(nama, fn) {
     assert.ok(/Appointment\/time slip \(APPO\)/.test(b) && /Hospital Tanjong Karang/.test(b) && /15 Jun 2026, 7:30 pagi/.test(b) && /g-10000003@moe-dl\.edu\.my/.test(b));
     assert.strictEqual(await g.page.locator('#mrLampiran [data-lamp]').count(), 0);
     assert.ok(/hanya boleh dibuka oleh guru berkenaan dan admin/.test(await g.page.textContent('#mrLampiran')));
+    assert.strictEqual(await g.page.locator('#mrPadam').count(), 0);                // guru tidak boleh memadam
     await g.page.keyboard.press('Escape');
     assert.ok(!(await nampak(g.page, '#modalRekod')));
   });
@@ -196,6 +197,7 @@ async function uji(nama, fn) {
     await g.page.locator('#senarai .rekod').nth(1).click();
     await g.page.waitForSelector('#mrLampiran [data-lamp="dokumen"]');
     assert.ok(/Diisi dalam tempoh/.test(await g.page.textContent('#mrStatus')));
+    assert.strictEqual(await g.page.locator('#mrPadam').count(), 0);                // rekod sendiri pun tidak boleh dipadam oleh guru
     const [muat] = await Promise.all([g.page.waitForEvent('download'), g.page.click('#mrLampiran [data-lamp="dokumen"]')]);
     assert.strictEqual(muat.suggestedFilename(), 'lama1.pdf');
     await g.page.click('#modalRekod .btn.sekunder');
@@ -696,6 +698,37 @@ async function uji(nama, fn) {
     assert.strictEqual(p.props.has('ER_TETAPAN'), false);
     assert.strictEqual(await a.page.inputValue('#tJam'), '14');
     assert.strictEqual(await a.page.inputValue('#tMedan [data-medan="sebab"] input[type=text]'), 'Sebab');
+  });
+  await uji('admin: Padam rekod → pengesahan → baris dipindahkan ke tab "e-Relief Dipadam", lampiran ke Tong Sampah, senarai dikemas kini', async () => {
+    await a.page.click('.tab-modul [data-tab="Senarai"]');
+    await a.page.click('#segTempoh [data-mod="bulan"]');
+    await a.page.waitForFunction(() => document.getElementById('labelTempoh').textContent === 'Jun 2026' && document.querySelectorAll('#senarai .rekod').length > 5);
+    const id = await a.page.evaluate(() => S.data.rekod.find((r) => r.tempat === 'IPG Kampus Ipoh').id);
+    const bilSebelum = await a.page.locator('#senarai .rekod').count(), bilBaris = sh.d.length;
+    const b = sh.d.find((x) => x[6] === 'IPG Kampus Ipoh');
+    const pdf = [...p.drive.fail.values()].find((f) => f.nama === b[11].split('/')[1]), imej = [...p.drive.fail.values()].find((f) => f.nama === b[12].split('/')[1]);
+    assert.ok(pdf && imej && !pdf.dibuang && !imej.dibuang);
+    await a.page.click(`#senarai .rekod[data-id="${id}"]`);
+    await a.page.waitForSelector('#mrPadam');
+    await a.page.click('#mrPadam');
+    await a.page.waitForSelector('#modalSah:not(.tersembunyi)');
+    assert.strictEqual(await a.page.textContent('#sahTajuk'), 'Padam rekod ini?');
+    const isi = await a.page.textContent('#sahIsi');
+    assert.ok(/NOR HAMIDAH BINTI AHMAD/.test(isi) && /e-Relief Dipadam/.test(isi) && /2 lampiran dialihkan ke Tong Sampah Drive/.test(isi), isi);
+    await tangkap(a.page, 'erelief-26-padam-rekod');
+    await a.page.click('#sahBatal');
+    await a.page.waitForSelector('#modalRekod:not(.tersembunyi)');                    // batal: kembali ke maklumat rekod, tiada apa-apa dipadam
+    assert.strictEqual(sh.d.length, bilBaris); assert.strictEqual(p.ss.sheets['e-Relief Dipadam'], undefined);
+    await a.page.click('#mrPadam');
+    await a.page.click('#sahOk');
+    await a.page.waitForFunction(() => /Rekod dipadam: NOR HAMIDAH BINTI AHMAD, 17 Jun 2026\. 2 lampiran dialihkan ke Tong Sampah Drive/.test(document.getElementById('mesej').textContent));
+    assert.strictEqual(sh.d.length, bilBaris - 1); assert.ok(!sh.d.some((x) => x[6] === 'IPG Kampus Ipoh'));
+    const arkib = p.ss.sheets['e-Relief Dipadam'].d;
+    assert.strictEqual(arkib.length, 2); assert.strictEqual(arkib[0][0], 'Dipadam pada'); assert.strictEqual(arkib[1][1], ADMIN); assert.strictEqual(arkib[1][8], 'IPG Kampus Ipoh');
+    assert.ok(pdf.dibuang && imej.dibuang);
+    await a.page.waitForFunction((n) => document.querySelectorAll('#senarai .rekod').length === n - 1, bilSebelum);
+    assert.strictEqual(await a.page.locator(`#senarai .rekod[data-id="${id}"]`).count(), 0);
+    assert.ok(/Padam rekod/.test(await a.page.evaluate(() => { tukarTab('Panduan'); return document.getElementById('panduanIsi').textContent; })));
   });
   await uji('tiada ralat JavaScript (admin)', async () => assert.deepStrictEqual(a.ralat, []));
   await a.ctx.close();

@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.15.0 — 29 Nov 2026
+- e-Relief v1.5.0: **Padam rekod** untuk admin MyKUSESS — butang dalam maklumat rekod, dengan pengesahan
+- Baris yang dipadam dipindahkan ke tab `e-Relief Dipadam` (masa dipadam + emel admin + baris asal); lampiran PDF / gambar rekod itu dialihkan ke Tong Sampah Drive
+- Guru tidak boleh memadam rekod, termasuk rekod sendiri (dikuatkuasakan oleh pelayan)
+
 ## 1.14.0 — 29 Nov 2026
 - e-Relief v1.4.0: **tidak sepanjang hari** — di atas medan Nota, teks “Jika keberadaan guru tidak sepanjang hari tekan Ya” dengan butang Ya. Pemilih waktu memaparkan 16 waktu dengan masa sebenar; tekan waktu mula kemudian waktu akhir
 - Ayat “Guru tiada pada waktu ke X hingga Y (masa)” dimasukkan secara automatik ke dalam Nota; nota yang ditaip sendiri dikekalkan, dan waktu boleh ditukar atau dibuang

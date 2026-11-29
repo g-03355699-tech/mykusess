@@ -55,6 +55,7 @@ MockSheet.prototype = {
   },
   getDataRange() { return this.getRange(1, 1, Math.max(1, this.d.length), Math.max(1, this.getLastColumn())); },
   setFrozenRows() { return this; },
+  deleteRow(n) { if (n < 1 || n > this.d.length) throw new Error('Baris di luar julat: ' + n); this.d.splice(n - 1, 1); return this; },
 };
 
 function buatSpreadsheet(nama, tz, lokaliti) {
@@ -129,7 +130,7 @@ function muatPelayan(opts) {
           getId: () => fid, getName: () => fail.nama,
           getBlob: () => ({ getBytes: () => fail.bait, getName: () => fail.nama, getContentType: () => fail.jenis }),
           getParents() { let i = 0; return { hasNext: () => i < 1, next: () => { i++; return drive.folder.get(fail.folder); } }; },
-          setTrashed(v) { fail.dibuang = !!v; return fail; },
+          setTrashed(v) { if (fail.terkunci) throw new Error('Access denied: DriveApp.'); fail.dibuang = !!v; return fail; },     // terkunci = fail milik akaun lain
         };
         drive.fail.set(fid, fail);
         return fail;

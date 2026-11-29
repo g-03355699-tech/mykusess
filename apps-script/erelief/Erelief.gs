@@ -17,6 +17,8 @@
  *   - Lampiran hanya boleh dibuka oleh guru berkenaan, orang yang mengisi borang itu, atau admin.
  *   - Rekod boleh dikemas kini (sebab, penganjur, tempat, relief, jenis dokumen, nota, lampiran) oleh orang yang sama.
  *     Nama, tarikh dan Timestamp tidak boleh diubah kerana status lewat dikira daripadanya.
+ *   - Rekod hanya boleh dipadam oleh admin MyKUSESS: baris dipindahkan ke tab "e-Relief Dipadam" (dengan masa dan
+ *     emel admin) dan lampirannya dialihkan ke Tong Sampah Drive.
  *   - Rekod Saya: rekod guru yang log masuk sahaja. Analisis: ringkasan semua rekod (tanpa nota, tempat, emel
  *     atau lampiran) untuk semua guru dalam UsersGuru, sama seperti tab Senarai.
  *
@@ -30,12 +32,14 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.4.0';
+const VERSI = '1.5.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
 const ER_TAB = 'e-Relief';
 const ER_TAB_GID = 620543778;
+/** Rekod yang dipadam oleh admin dipindahkan ke tab ini (dicipta apabila rekod pertama dipadam). */
+const ER_TAB_DIPADAM = 'e-Relief Dipadam';
 /** Folder Google Drive untuk lampiran. */
 const ER_FOLDER_PDF = '1pTDfgWYmVX2eDPTkSZH_v3-BBUr0A4P_';
 const ER_FOLDER_IMEJ = '1h4j1MOtU8x2MOG8UoqT07FSOQCV_Cna0';
@@ -114,7 +118,7 @@ let SESI_ = null;
 let SS_ = null;
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
-const ER_API = { muatAwal, senarai, rekodSaya, analisis, hantar, kemaskini, lampiran, simpanTetapan };
+const ER_API = { muatAwal, senarai, rekodSaya, analisis, hantar, kemaskini, padam, lampiran, simpanTetapan };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -660,7 +664,7 @@ function rekodPapar_(r, i, g, saya, t) {
   return {
     id: r.masa + '|' + r.baris, masa: r.masa, nama: i === undefined ? r.namaAsal : g.nama[i], mula: r.mula, hingga: r.hingga,
     hari: bezaHari_(r.mula, r.hingga) + 1, sebab: r.sebab, penganjur: r.penganjur, tempat: r.tempat, nota: r.nota, relief: r.relief,
-    emel: r.emel, jenisDokumen: r.jenisDokumen, adaDokumen: !!r.dokumen, adaImej: !!r.imej, bolehLampiran: !!milik, bolehEdit: !!milik,
+    emel: r.emel, jenisDokumen: r.jenisDokumen, adaDokumen: !!r.dokumen, adaImej: !!r.imej, bolehLampiran: !!milik, bolehEdit: !!milik, bolehPadam: !!saya.admin,
     lewat: lewat_(r.masa, r.mula, t.jamLewat)
   };
 }
@@ -979,6 +983,58 @@ function kemaskini(id, d, fail) {
   } catch (err) {
     dicipta.forEach(f => { try { f.setTrashed(true); } catch (e) {} });
     throw err;
+  } finally {
+    kunci.releaseLock();
+  }
+}
+
+/* ============================ API: padam rekod (admin MyKUSESS) ============================ */
+
+/**
+ * ADMIN: padam satu rekod. Baris itu disalin dahulu ke tab "e-Relief Dipadam" (dua lajur pertama: masa dipadam dan
+ * emel admin), kemudian dipadam daripada tab e-Relief. Lampiran PDF / gambar rekod itu dialihkan ke Tong Sampah Drive
+ * (boleh dipulihkan dalam 30 hari); jika fail tidak dapat dialihkan (cth bukan milik akaun skrip), rekod tetap dipadam
+ * dan bilangannya dilaporkan.
+ * @param {string} id  id rekod daripada senarai ("masa|baris")
+ */
+function padam(id) {
+  const saya = wajibGuru_();
+  if (!saya.admin) throw new Error('TIADA_AKSES: Hanya admin MyKUSESS boleh memadam rekod e-Relief.');
+  const kunci = LockService.getScriptLock();
+  kunci.waitLock(30000);
+  try {
+    const r = rekodIkutId_(id);
+    if (!r) throw new Error('Rekod tidak dijumpai. Muat semula senarai.');
+    const tab = tabRekod_(false), g = guru_();
+    const i = petaGuru_(g, lajurKunci_(g))[kecil_(r.namaAsal)];
+    const baris = tab.sh.getRange(r.baris, 1, 1, tab.lebar).getValues()[0];
+
+    // 1. simpan salinan
+    const ss = ss_();
+    let arkib = ss.getSheetByName(ER_TAB_DIPADAM);
+    if (!arkib) {
+      arkib = ss.insertSheet(ER_TAB_DIPADAM);
+      const kepala = ['Dipadam pada', 'Dipadam oleh'].concat(tab.sh.getRange(1, 1, 1, tab.lebar).getValues()[0]);
+      arkib.getRange(1, 1, 1, kepala.length).setValues([kepala]).setFontWeight('bold');
+      arkib.setFrozenRows(1);
+    }
+    const salinan = [keSel_(masaKini_()), saya.emel].concat(baris);
+    arkib.getRange(arkib.getLastRow() + 1, 1, 1, salinan.length).setValues([salinan]);
+
+    // 2. padam baris
+    tab.sh.deleteRow(r.baris);
+    SpreadsheetApp.flush();
+
+    // 3. lampiran → Tong Sampah Drive
+    let dibuang = 0, gagal = 0;
+    [['dokumen', ER_FOLDER_PDF], ['imej', ER_FOLDER_IMEJ]].forEach(x => {
+      if (!r[x[0]]) return;
+      try {
+        const f = failLampiran_(r[x[0]], x[1]);
+        if (f) { f.setTrashed(true); dibuang++; }
+      } catch (e) { gagal++; }
+    });
+    return { ok: true, nama: i === undefined ? r.namaAsal : g.nama[i], mula: r.mula, hingga: r.hingga, sebab: ruang_(r.sebab), lampiranDibuang: dibuang, lampiranGagal: gagal };
   } finally {
     kunci.releaseLock();
   }

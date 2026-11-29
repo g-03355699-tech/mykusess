@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.4.0');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.5.0');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -53,6 +53,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
       tolak(() => p.panggil(tokenUji(e), 'simpanTetapan', { jamLewat: 23 }), /^TIADA_AKSES/);
       tolak(() => p.panggil(tokenUji(e), 'rekodSaya', 2026), /^TIADA_AKSES/);
       tolak(() => p.panggil(tokenUji(e), 'kemaskini', '2026-11-23 09:15:02|2', { nota: 'x' }, {}), /^TIADA_AKSES/);
+      tolak(() => p.panggil(tokenUji(e), 'padam', '2026-11-23 09:15:02|2'), /^TIADA_AKSES/);
       tolak(() => p.panggil(tokenUji(e), 'analisis', 2026), /^TIADA_AKSES/);
     });
     assert.strictEqual(p.ss.sheets['e-Relief'].d.length, 5);
@@ -627,6 +628,66 @@ console.log('\n== Log masuk dengan mana-mana emel pada baris guru (DELIMa atau @
     tolak(() => p.panggil(tokenUji('pejabat@kusess.edu.my'), 'senarai', '2026-11-01', '2026-11-30'), /^TIADA_AKSES/);
     assert.strictEqual(p.panggil(tokenUji('g-10000010@moe-dl.edu.my'), 'muatAwal').nama, 'GURU A');
     assert.strictEqual(p.panggil(tokenUji(LUAR), 'muatAwal').peranan, 'TIADA');
+  });
+}
+
+console.log('\n== Padam rekod (admin MyKUSESS) ==');
+{
+  const p = muatPelayan(); isiData(p); p.jam = '2026-11-29 10:00:00';
+  const sh = p.ss.sheets['e-Relief'];
+  const senaraiNov = (e) => p.panggil(tokenUji(e), 'senarai', '2026-10-01', '2026-12-31').rekod;
+  const idNama = (nama) => senaraiNov(ADMIN).find((r) => r.nama === nama).id;
+  const fail = (nama) => [...p.drive.fail.values()].find((f) => f.nama === nama);
+
+  uji('hanya admin melihat rekod sebagai boleh dipadam; guru (termasuk pemilik rekod) ditolak dan tiada apa-apa berubah', () => {
+    assert.ok(senaraiNov(ADMIN).every((r) => r.bolehPadam === true)); assert.ok(senaraiNov(HAMIDAH).every((r) => r.bolehPadam === false));
+    const sebelum = JSON.stringify(sh.d);
+    [HAMIDAH, SALIZA, HAZLIZA].forEach((e) => tolak(() => p.panggil(tokenUji(e), 'padam', idNama('NOR HAMIDAH BINTI AHMAD')), /^TIADA_AKSES: Hanya admin MyKUSESS boleh memadam/));
+    assert.strictEqual(JSON.stringify(sh.d), sebelum); assert.strictEqual(p.ss.sheets['e-Relief Dipadam'], undefined);
+    assert.strictEqual(fail('lama1.pdf').dibuang, false);
+  });
+  uji('admin memadam rekod: baris hilang daripada tab e-Relief, salinan + masa & emel admin dalam tab "e-Relief Dipadam", PDF ke Tong Sampah', () => {
+    const asal = sh.d[1].slice(), bil = sh.d.length;
+    const h = p.panggil(tokenUji(ADMIN), 'padam', idNama('NOR HAMIDAH BINTI AHMAD'));
+    sama([h.ok, h.nama, h.mula, h.hingga, h.lampiranDibuang, h.lampiranGagal], [true, 'NOR HAMIDAH BINTI AHMAD', '2026-11-25', '2026-11-25', 1, 0]);
+    assert.strictEqual(sh.d.length, bil - 1); assert.ok(!sh.d.some((b) => b[1] === 'NOR HAMIDAH BINTI AHMAD'));
+    const arkib = p.ss.sheets['e-Relief Dipadam'].d;
+    sama(arkib[0], ['Dipadam pada', 'Dipadam oleh'].concat(KEPALA));
+    assert.strictEqual(p.nilai('teksMasa_')(arkib[1][0]), '2026-11-29 10:00:00'); assert.strictEqual(arkib[1][1], ADMIN);
+    sama(JSON.parse(JSON.stringify(arkib[1].slice(2))), JSON.parse(JSON.stringify(asal)));
+    assert.strictEqual(fail('lama1.pdf').dibuang, true); assert.strictEqual(fail('lama2.jpg').dibuang, false);     // lampiran rekod lain tidak disentuh
+    assert.ok(!senaraiNov(HAMIDAH).some((r) => r.nama === 'NOR HAMIDAH BINTI AHMAD'));
+    assert.strictEqual(p.panggil(tokenUji(HAMIDAH), 'rekodSaya', 2026).rekod.length, 0);
+  });
+  uji('padam kali kedua / id tidak wujud ditolak; rekod lain masih utuh dan lampirannya masih boleh dibuka', () => {
+    tolak(() => p.panggil(tokenUji(ADMIN), 'padam', '2026-11-23 09:15:02|2'), /Rekod tidak dijumpai/);
+    tolak(() => p.panggil(tokenUji(ADMIN), 'padam', ''), /Rekod tidak dijumpai/);
+    assert.strictEqual(p.ss.sheets['e-Relief Dipadam'].d.length, 2);
+    sama(senaraiNov(ADMIN).map((r) => r.nama).sort(), ['HAZLIZA BINTI ABD HALIM', 'NOR FAWAZZAHIN BIN SHAARI', 'SALIZA BINTI ABDUL GHANI']);
+    assert.strictEqual(p.panggil(tokenUji(SALIZA), 'lampiran', idNama('SALIZA BINTI ABDUL GHANI'), 'imej').nama, 'lama2.jpg');
+  });
+  uji('nombor baris sudah beralih (id lama): rekod yang betul dipadam melalui Timestamp, bukan baris di kedudukan itu', () => {
+    const idLama = '2026-10-05 08:00:00|5';                    // Fawaz dahulu di baris 5; kini di baris 4 selepas satu baris dipadam
+    assert.strictEqual(sh.d[3][1], 'NOR FAWAZZAHIN BIN SHAARI');
+    const h = p.panggil(tokenUji(ADMIN), 'padam', idLama);
+    assert.strictEqual(h.nama, 'NOR FAWAZZAHIN BIN SHAARI'); assert.strictEqual(h.lampiranDibuang, 0);
+    sama(sh.d.slice(1).map((b) => b[1]), ['SALIZA BINTI ABDUL GHANI', 'HAZLIZA BINTI ABD HALIM']);
+    assert.strictEqual(p.ss.sheets['e-Relief Dipadam'].d.length, 3);
+  });
+  uji('lampiran yang tidak dapat dialihkan ke Tong Sampah (fail milik akaun lain): rekod tetap dipadam dan dilaporkan', () => {
+    fail('lama2.jpg').terkunci = true;
+    const h = p.panggil(tokenUji(ADMIN), 'padam', idNama('SALIZA BINTI ABDUL GHANI'));
+    sama([h.lampiranDibuang, h.lampiranGagal], [0, 1]);
+    assert.ok(!sh.d.some((b) => b[1] === 'SALIZA BINTI ABDUL GHANI')); assert.strictEqual(fail('lama2.jpg').dibuang, false);
+  });
+  uji('rekod baharu dengan PDF + gambar: kedua-dua fail ke Tong Sampah; fail di luar folder e-Relief tidak pernah disentuh', () => {
+    p.panggil(tokenUji(HAMIDAH), 'hantar', borang({ mula: '2026-12-01', hingga: '2026-12-01' }), { dokumen: { data: PDF_UJI }, imej: { data: JPG_UJI } });
+    const b = barisAkhir(p), pdf = fail(b[11].split('/')[1]), imej = fail(b[12].split('/')[1]);
+    const luar = p.drive.folder.get('folder-lain-xxxxxxxxxxxxxxxxxxxx').createFile(p.sandbox.Utilities.newBlob([1, 2, 3], 'application/pdf', 'rahsia.pdf'));
+    sh.d.push(['11/28/2026 9:00:00', 'HAZLIZA BINTI ABD HALIM', 'Cuti Sakit (MC)', '12/2/2026', '12/2/2026', '', '', '', 'Ya', HAZLIZA, '', 'https://drive.google.com/file/d/' + luar.getId() + '/view', '']);
+    sama([p.panggil(tokenUji(ADMIN), 'padam', idNama('NOR HAMIDAH BINTI AHMAD')).lampiranDibuang, pdf.dibuang, imej.dibuang], [2, true, true]);
+    const h = p.panggil(tokenUji(ADMIN), 'padam', senaraiNov(ADMIN).find((r) => r.mula === '2026-12-02').id);
+    sama([h.lampiranDibuang, h.lampiranGagal, luar.dibuang], [0, 0, false]);
   });
 }
 

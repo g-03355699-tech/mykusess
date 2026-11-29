@@ -84,6 +84,16 @@ async function uji(nama, fn) {
   const tangkap = (page, nama, penuh) => page.screenshot({ path: path.join(OUT, nama + '.png'), fullPage: !!penuh });
   const teks = (page, sel) => page.locator(sel).innerText();
   const tutup = (page, id) => page.evaluate((x) => tutupModal(x), id);
+  /** Butang tutup (x) terapung popup itu mesti kelihatan dalam skrin, cukup besar, dan tidak dilindungi apa-apa (cth mesej terapung). */
+  async function xBolehTekan(page, id) {
+    const r = await page.evaluate((x) => {
+      const b = document.querySelector('#' + x + ' .tutup-apung button');
+      if (!b) return { tiada: true };
+      const k = b.getBoundingClientRect(), atas = document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2);
+      return { l: k.width, t: k.height, dalam: k.top >= 0 && k.left >= 0 && k.right <= innerWidth && k.bottom <= innerHeight, kena: !!atas && (atas === b || b.contains(atas)) };
+    }, id);
+    assert.ok(!r.tiada && r.dalam && r.kena && r.l >= 44 && r.t >= 44, 'butang tutup ' + id + ': ' + JSON.stringify(r));
+  }
 
   console.log('\n== Log masuk & sediakan ruang (telefon) ==');
   const { page, ralat } = await konteks({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -130,6 +140,7 @@ async function uji(nama, fn) {
     await page.waitForSelector('#modalMurid:not(.tersembunyi)');
     const t = await teks(page, '#muIsi');
     assert.ok(/RM 1\.00 × 278 hari/.test(t) && /RM 698\.00/.test(t), t);
+    await xBolehTekan(page, 'modalMurid');
     const wa = await page.locator('#muIsi a.btn-ws').evaluateAll((x) => x.map((e) => e.href));
     assert.strictEqual(wa.length, 2);
     assert.ok(/wa\.me\/60123456789\?text=/.test(wa[0]) && /wa\.me\/60198765432/.test(wa[1]));
@@ -142,6 +153,9 @@ async function uji(nama, fn) {
     await page.click('#btnSimpanBayar');
     await page.waitForSelector('#mesej.ralat');
     assert.ok(/sekurang-kurangnya satu amaun/.test(await teks(page, '#mesej')));
+    await xBolehTekan(page, 'modalBayar');     // walaupun mesej ralat terapung sedang dipaparkan
+    // bar Batal / Simpan sentiasa dalam skrin tanpa menatal
+    assert.ok(await page.evaluate(() => { const k = document.getElementById('btnSimpanBayar').getBoundingClientRect(); return k.top >= 0 && k.bottom <= innerHeight; }));
     await page.fill('#bJumlah', '500');
     await page.click('button:has-text("Agih automatik ikut baki")');
     assert.deepStrictEqual([await page.inputValue('#bA_YMA'), await page.inputValue('#bA_PIBG_SUMB'), await page.inputValue('#bA_PIBG_KEC')], ['278.00', '170.00', '52.00']);
@@ -182,6 +196,7 @@ async function uji(nama, fn) {
     await page.fill('#bRujukan', 'ruj1');
     await page.click('#btnSimpanBayar');
     await page.waitForSelector('#modalSah:not(.tersembunyi)');
+    await xBolehTekan(page, 'modalSah');
     assert.ok(/sudah direkodkan untuk ADAM BIN ZAKI/.test(await teks(page, '#sahIsi')));
     await page.click('#sahBatal');
     assert.strictEqual(buku(AMINAH).sheets.Bayaran.d.length, 4);
@@ -225,6 +240,7 @@ async function uji(nama, fn) {
     await page.click('#tabSurat button:has-text("Rekod surat / MC")');
     await page.click('#btnSimpanSurat');
     await page.waitForSelector('#mesej.ralat');
+    await xBolehTekan(page, 'modalSurat');
     await page.selectOption('#suMurid', BALQIS);
     await page.fill('#suMula', '2026-03-01');
     await page.fill('#suAkhir', '2026-03-02');
@@ -248,6 +264,13 @@ async function uji(nama, fn) {
     await page.click('#suFail button[aria-label="Lihat lampiran"]');
     await page.waitForSelector('#modalLampiran:not(.tersembunyi) a:has-text("Buka PDF")');
     await tutup(page, 'modalLampiran');
+    await page.click('#btnCetakSurat');
+    await page.waitForSelector('#modalCetak:not(.tersembunyi) #kertasResit .resit-cetak');
+    const ks = await teks(page, '#kertasResit');
+    assert.ok(/REKOD SURAT \/ MC KETIDAKHADIRAN/.test(ks) && /BALQIS BINTI AZMAN/.test(ks) && /\(2 hari\)/.test(ks) && /Pratonton surat/.test(await teks(page, '#ctTajuk')), ks);
+    await page.click('#btnPdfResit');
+    await page.waitForFunction(() => /^Surat MC/.test((document.getElementById('pautanPdf') || {}).download || ''));
+    await tutup(page, 'modalLampiran'); await tutup(page, 'modalCetak');
     await page.click('#btnPadamSurat');
     await page.click('#sahOk');
     await page.waitForSelector('#sSenarai .kosong');
@@ -260,6 +283,7 @@ async function uji(nama, fn) {
     await page.click('#mSenarai .org[data-kp="' + CHONG + '"]');
     await page.waitForSelector('#modalOrang:not(.tersembunyi)');
     assert.strictEqual(await page.inputValue('#oNamaBapa'), 'CHONG AH');
+    await xBolehTekan(page, 'modalOrang');
     await page.fill('#oPenaja', 'Zakat');
     await tangkap(page, 'kelasku-08-murid-borang', true);
     await page.click('#btnSimpanOrang');
@@ -396,12 +420,14 @@ async function uji(nama, fn) {
     assert.ok(/RESIT PENERIMAAN BAYARAN YURAN 2026/.test(kertas) && /DANIA BINTI ISA/.test(kertas) && /Ringgit Malaysia empat ratus empat puluh lapan sahaja/.test(kertas) && /Lampiran: Resit pembayaran/.test(kertas), kertas);
     assert.ok(/^data:image\/jpeg/.test(await page.getAttribute('#kertasResit img', 'src')));
     await tangkap(page, 'kelasku-16a-pratonton-resit');
+    await xBolehTekan(page, 'modalCetak');
     // semasa mencetak hanya kertas resit yang keluar
     await page.emulateMedia({ media: 'print' });
     assert.deepStrictEqual([await nampak(page, 'header'), await nampak(page, '#modalMurid'), await nampak(page, '#btnCetakResit'), await nampak(page, '#kertasResit .resit-cetak')], [false, false, false, true]);
     await page.emulateMedia({ media: 'screen' });
     await page.click('#btnPdfResit');
     await page.waitForSelector('#modalLampiran:not(.tersembunyi) #pautanPdf');
+    await xBolehTekan(page, 'modalLampiran');
     assert.ok(/^Resit B\d+ - DANIA BINTI ISA\.pdf$/.test(await page.getAttribute('#pautanPdf', 'download')));
     await tutup(page, 'modalLampiran'); await tutup(page, 'modalCetak');
     assert.strictEqual(await page.evaluate(() => document.body.classList.contains('cetak-resit')), false);
@@ -416,6 +442,7 @@ async function uji(nama, fn) {
     await page.click('#yKelas button[data-kelas=""]');
     await page.click('#btnPukal');
     await page.waitForSelector('#modalPukal:not(.tersembunyi) #pkIsi .bayar-kad');
+    await xBolehTekan(page, 'modalPukal');
     const bil = await page.locator('#pkIsi .bayar-kad').count();
     assert.ok(bil >= 4, 'bil ' + bil);
     await tangkap(page, 'kelasku-17-pukal', true);
@@ -458,6 +485,48 @@ async function uji(nama, fn) {
     await page.waitForFunction(() => /Rakan guru ditambah/.test(document.getElementById('mesej').textContent));
     assert.ok(/BADRUL BIN HASSAN/.test(await teks(page, '#tabTetapan')));
     await tangkap(page, 'kelasku-18-tetapan2', true);
+  });
+
+  await uji('butang Kembali telefon menutup popup teratas sahaja, tidak meninggalkan Kelasku', async () => {
+    await page.click('.tab-modul button[data-tab="Yuran"]');
+    await page.click('#ySenarai .org[data-kp="' + ADAM + '"]');
+    await page.waitForSelector('#modalMurid:not(.tersembunyi)');
+    await page.click('#muIsi button:has-text("Rekod bayaran")');
+    await page.waitForSelector('#modalBayar:not(.tersembunyi)');
+    await page.goBack();
+    await page.waitForSelector('#modalBayar.tersembunyi', { state: 'attached' });
+    assert.deepStrictEqual([await nampak(page, '#modalMurid'), /\/kelasku\/$/.test(page.url())], [true, true]);
+    // tutup dengan butang x, buka popup lain serta-merta, kemudian Kembali: popup baharu itu yang ditutup
+    await page.evaluate(() => { tutupModal('modalMurid'); bukaPukal(); });
+    await page.waitForTimeout(150);
+    await page.goBack();
+    await page.waitForSelector('#modalPukal.tersembunyi', { state: 'attached' });
+    assert.deepStrictEqual([await nampak(page, '#vApp'), /\/kelasku\/$/.test(page.url()), await page.evaluate(() => document.body.classList.contains('ada-modal'))], [true, true, false]);
+  });
+  await uji('padam kekal dari Sampah dan log perubahan', async () => {
+    await page.click('#ySenarai .org[data-kp="' + ADAM + '"]');
+    const kad = page.locator('#muIsi .bayar-kad:has-text("RUJ1")');
+    await kad.locator('summary').click();
+    await kad.locator('button[aria-label="Padam bayaran"]').click();
+    await page.click('#sahOk');
+    await page.waitForFunction(() => !/RUJ1/.test(document.getElementById('muIsi').textContent));
+    await page.click('#muIsi button:has-text("Log")');
+    await page.waitForSelector('#modalLog:not(.tersembunyi) .log-baris');
+    await xBolehTekan(page, 'modalLog');
+    assert.ok(/Log: ADAM BIN ZAKI/.test(await teks(page, '#lgTajuk')) && /PADAM BAYARAN/.test(await teks(page, '#lgIsi')));
+    await tutup(page, 'modalLog'); await tutup(page, 'modalMurid');
+    await page.click('.tab-modul button[data-tab="Tetapan"]');
+    const dalamSampah = page.locator('#tabTetapan .bayar-kad:has-text("ADAM BIN ZAKI") button:has-text("Padam kekal")');
+    assert.strictEqual(await dalamSampah.count(), 1);
+    await dalamSampah.click();
+    await page.click('#sahOk');
+    await page.waitForFunction(() => /dipadam kekal/.test(document.getElementById('mesej').textContent));
+    assert.strictEqual(await dalamSampah.count(), 0);
+    await page.click('#btnLog');
+    await page.waitForSelector('#modalLog:not(.tersembunyi) .log-baris');
+    assert.ok(/PADAM KEKAL BAYARAN · ADAM BIN ZAKI/.test(await teks(page, '#lgIsi')));
+    await tangkap(page, 'kelasku-19-log');
+    await tutup(page, 'modalLog');
   });
 
   console.log('\n== Akaun lain ==');

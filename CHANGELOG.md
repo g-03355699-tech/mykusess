@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.27.0 — 30 Nov 2026
+- **Kelasku 3.4.0**, selepas semakan semula dengan Kelasku lama
+- Fungsi yang ditambah: **Log perubahan** (Tetapan, dan butang Log dalam butiran murid), **Padam kekal** dari Sampah (guru kelas sahaja), **Cetak rekod surat / MC** (pratonton dengan lampiran, cetak atau PDF), dan **tampal gambar resit** (Ctrl+V) dalam borang bayaran
+- **Popup di telefon**: semua popup kini ada butang tutup (x) terapung yang sentiasa boleh ditekan; tinggi popup mengikut skrin yang benar-benar kelihatan; mesej terapung tidak lagi menutup butang tutup dan boleh ditekan untuk ditutup
+- Bar **Batal / Simpan** sentiasa kelihatan di bawah borang yang panjang (bayaran, surat, murid)
+- Butang **Kembali** telefon menutup popup teratas, bukan meninggalkan Kelasku
+
 ## 1.26.1 — 30 Nov 2026
 - Kelasku, kad rekod bayaran: butang lihat resit, cetak, edit dan padam kini ikon sahaja (tanpa teks), dan butang WhatsApp dipendekkan kepada logo WhatsApp + Bapa / Ibu, supaya semuanya muat dalam satu baris
 

@@ -430,6 +430,18 @@
       body.cetak-resit .tiada-cetak { display: none !important; }
       .resit-cetak, .resit-cetak * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     }
+    /* ---------- Popup di telefon ---------- */
+    .modal .kotak { max-height: 92vh; max-height: 92dvh; overscroll-behavior: contain; }     /* dvh: tinggi skrin yang benar-benar kelihatan (bar alamat pelayar) supaya bahagian atas popup dan butang tutup tidak terlindung */
+    .modal h3 { padding-right: 44px; }     /* tajuk tidak masuk ke bawah butang tutup */
+    .tutup-apung button { width: 46px; height: 46px; }
+    .tutup-apung button:active { transform: scale(.94); }
+    /* Bar Batal / Simpan sentiasa kelihatan di bawah borang yang panjang */
+    .modal .kotak .baris.lekat { position: sticky; bottom: 0; z-index: 4; background: #fff; margin: 14px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 14px -10px rgba(12,42,82,.35); }
+    .modal .kotak .baris.lekat .btn { margin-top: 0; }
+    .log-baris { border-bottom: 1px solid var(--lencana); padding: 8px 0; font-size: 13px; line-height: 1.45; }
+    .log-baris b { display: block; font-size: 12.5px; }
+    .log-baris small { color: var(--kelabu); }
+    @media (max-width: 599px) { body.ada-modal #mesej.ok, body.ada-modal #mesej.ralat { right: 66px !important; } }     /* mesej terapung tidak menutup butang tutup */
     body.ada-modal #mesej.ok, body.ada-modal #mesej.ralat { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 1000; margin: 0 auto; max-width: 540px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
   </style>
 </head>
@@ -566,6 +578,7 @@
   <!-- Rekod bayaran -->
   <div class="modal tersembunyi" id="modalBayar">
     <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="bTajuk">
+      <div class="tutup-apung"><button aria-label="Tutup" onclick="tutupModal('modalBayar')"><span data-ik="tutup"></span></button></div>
       <h3 id="bTajuk">Rekod bayaran</h3>
       <p class="kecil" id="bMurid"></p>
       <label class="tajuk">Resit (gambar atau PDF) <span style="font-weight:400;color:var(--kelabu)">· dibaca secara automatik</span></label>
@@ -588,7 +601,7 @@
         <div><label class="tajuk" for="bBank">Bank</label><input type="text" id="bBank" maxlength="40" autocomplete="off"></div>
         <div><label class="tajuk" for="bCatatan">Catatan</label><input type="text" id="bCatatan" maxlength="300" autocomplete="off"></div>
       </div>
-      <div class="baris">
+      <div class="baris lekat">
         <button class="btn sekunder" onclick="tutupModal('modalBayar')">Batal</button>
         <button class="btn" id="btnSimpanBayar" onclick="simpanBayaran(this)"><span data-ik="semak"></span>Simpan</button>
       </div>
@@ -598,6 +611,7 @@
   <!-- Rekod surat / MC -->
   <div class="modal tersembunyi" id="modalSurat">
     <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="suTajuk">
+      <div class="tutup-apung"><button aria-label="Tutup" onclick="tutupModal('modalSurat')"><span data-ik="tutup"></span></button></div>
       <h3 id="suTajuk">Rekod surat / MC</h3>
       <label class="tajuk" for="suMurid">Murid <span class="wajib">*</span></label>
       <select id="suMurid"></select>
@@ -612,10 +626,11 @@
       <label class="tajuk">Lampiran (gambar atau PDF, maksimum 6)</label>
       <div id="suFail"></div>
       <input type="file" id="suPilih" accept="image/*,application/pdf" multiple class="tersembunyi" onchange="pilihFailSurat(this)">
-      <div class="baris">
+      <div class="baris lekat">
         <button class="btn sekunder" onclick="tutupModal('modalSurat')">Batal</button>
         <button class="btn" id="btnSimpanSurat" onclick="simpanSurat(this)"><span data-ik="semak"></span>Simpan</button>
       </div>
+      <button class="btn sekunder tersembunyi" id="btnCetakSurat" onclick="cetakDokumen(this, 'suratCetak', 'suratPdf', SU.id, 'Pratonton surat / MC')"><span data-ik="cetak"></span>Cetak rekod surat</button>
       <button class="btn padam tersembunyi" id="btnPadamSurat" onclick="padamSurat(this)"><span data-ik="padam"></span>Padam rekod surat</button>
     </div>
   </div>
@@ -623,9 +638,10 @@
   <!-- Borang murid -->
   <div class="modal tersembunyi" id="modalOrang">
     <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="oTajuk">
+      <div class="tutup-apung"><button aria-label="Tutup" onclick="tutupModal('modalOrang')"><span data-ik="tutup"></span></button></div>
       <h3 id="oTajuk">Murid</h3>
       <div id="oIsi"></div>
-      <div class="baris">
+      <div class="baris lekat">
         <button class="btn sekunder" onclick="tutupModal('modalOrang')">Batal</button>
         <button class="btn" id="btnSimpanOrang" onclick="simpanOrang(this)"><span data-ik="semak"></span>Simpan</button>
       </div>
@@ -642,6 +658,15 @@
     </div>
   </div>
 
+  <!-- Log perubahan -->
+  <div class="modal tersembunyi" id="modalLog" onclick="if (event.target === this) tutupModal('modalLog')">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="lgTajuk">
+      <div class="tutup-apung"><button aria-label="Tutup" onclick="tutupModal('modalLog')"><span data-ik="tutup"></span></button></div>
+      <h3 id="lgTajuk">Log perubahan</h3>
+      <div id="lgIsi"></div>
+    </div>
+  </div>
+
   <!-- Pratonton resit (cetak / PDF) -->
   <div class="modal tersembunyi" id="modalCetak" onclick="if (event.target === this) tutupModal('modalCetak')">
     <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="ctTajuk">
@@ -650,7 +675,7 @@
       <div id="kertasResit" class="kertas"></div>
       <div class="baris tiada-cetak">
         <button class="btn" id="btnCetakResit" onclick="window.print()"><span data-ik="cetak"></span>Cetak</button>
-        <button class="btn sekunder" id="btnPdfResit" onclick="janaPdf(this, 'resitPdf', idCetak)"><span data-ik="pdf"></span>Muat turun PDF</button>
+        <button class="btn sekunder" id="btnPdfResit" onclick="janaPdf(this, CETAK.pdf, CETAK.id)"><span data-ik="pdf"></span>Muat turun PDF</button>
       </div>
       <p class="kecil tiada-cetak" style="text-align:center">Di telefon: jika tiada pencetak, tekan Muat turun PDF untuk berkongsi atau menyimpan resit ini.</p>
     </div>
@@ -668,6 +693,7 @@
   <!-- Pengesahan -->
   <div class="modal tersembunyi" id="modalSah">
     <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="sahTajuk">
+      <div class="tutup-apung"><button aria-label="Tutup" onclick="$('sahBatal').click()"><span data-ik="tutup"></span></button></div>
       <h3 id="sahTajuk"></h3>
       <div id="sahIsi" style="font-size:13.5px;line-height:1.6;margin-top:8px"></div>
       <div class="baris"><button class="btn sekunder" id="sahBatal">Batal</button><button class="btn" id="sahOk">Teruskan</button></div>
@@ -748,6 +774,7 @@ const masaPapar = m => { const x = /^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})/.exec(m
 const ruang = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 
 let pemasaMesej;
+document.addEventListener('click', e => { if (e.target && e.target.id === 'mesej') e.target.className = 'mesej'; });     // tekan mesej untuk menutupnya
 function mesej(teks, jenis) {
   const m = $('mesej'); m.textContent = teks; m.className = 'mesej ' + (jenis || 'ok');
   clearTimeout(pemasaMesej); pemasaMesej = setTimeout(() => { m.className = 'mesej'; }, jenis === 'ralat' ? 9000 : 4500);
@@ -768,16 +795,41 @@ async function denganButang(btn, kerja, teks) {
   try { return await kerja(); } catch (e) { mesej(e.message, 'ralat'); } finally { btn.disabled = false; btn.innerHTML = asal; }
 }
 /* ---------- Kelasku ---------- */
-function bukaModal(id) { $(id).classList.remove('tersembunyi'); document.body.style.overflow = 'hidden'; document.body.classList.add('ada-modal'); }
+/* Popup dan butang Kembali telefon: setiap popup yang dibuka menambah satu langkah sejarah, jadi butang Kembali (Android)
+ * atau leret balik menutup popup teratas dan bukannya meninggalkan Kelasku. */
+const MODAL = ['modalSah', 'modalLampiran', 'modalCetak', 'modalLog', 'modalBayar', 'modalSurat', 'modalOrang', 'modalMurid', 'modalPukal'];     // dari atas ke bawah
+const terbuka = id => !$(id).classList.contains('tersembunyi');
+let abaiPop = 0, sedangPop = false, tolakTangguh = 0;
+function tolakSejarah() { try { history.pushState({ kelaskuModal: 1 }, ''); } catch (e) {} }
+function bukaModal(id) {
+  const baharu = !terbuka(id);
+  $(id).classList.remove('tersembunyi'); document.body.style.overflow = 'hidden'; document.body.classList.add('ada-modal');
+  if (baharu) { if (abaiPop) tolakTangguh++; else tolakSejarah(); }     // jika satu "kembali" masih dalam perjalanan, tolak selepas ia selesai
+}
 function tutupModal(id) {
+  const tadi = terbuka(id);
   $(id).classList.add('tersembunyi');
   if (!document.querySelector('.modal:not(.tersembunyi)')) { document.body.style.overflow = ''; document.body.classList.remove('ada-modal'); }
+  if (tadi && !sedangPop) {
+    if (tolakTangguh) tolakTangguh--;     // popup ini belum sempat ditolak ke sejarah
+    else { abaiPop++; try { history.back(); } catch (e) { abaiPop--; } }
+  }
 }
-const MODAL = ['modalSah', 'modalLampiran', 'modalCetak', 'modalBayar', 'modalSurat', 'modalOrang', 'modalMurid', 'modalPukal'];     // dari atas ke bawah
+window.addEventListener('popstate', () => {
+  if (abaiPop > 0) {     // "kembali" yang kita sendiri minta semasa menutup popup
+    abaiPop--;
+    if (!abaiPop) { for (; tolakTangguh > 0; tolakTangguh--) tolakSejarah(); }
+    return;
+  }
+  const atas = MODAL.find(terbuka);
+  if (!atas) return;
+  sedangPop = true;
+  try { if (atas === 'modalSah') $('sahBatal').click(); else tutupModal(atas); } finally { sedangPop = false; }
+});
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  const buka = MODAL.find(id => !$(id).classList.contains('tersembunyi'));
-  if (buka && buka !== 'modalSah') tutupModal(buka);
+  const buka = MODAL.find(terbuka);
+  if (buka === 'modalSah') $('sahBatal').click(); else if (buka) tutupModal(buka);
 });
 function paparan(id) {
   ['vMuat', 'vMasuk', 'vTiada', 'vSedia', 'vApp'].forEach(v => $(v).classList.toggle('tersembunyi', v !== id));
@@ -1093,7 +1145,8 @@ function bukaMurid(kp, idBuka) {
           ${senaraiTel(m).map(t => `<a class="btn-ws" target="_blank" rel="noopener" aria-label="Sahkan terima melalui WhatsApp kepada ${esc(t.label)}" title="Hantar pengesahan terima kepada ${esc(t.label)}" href="${esc(pautanWa(t.no, teksTerima(m, g)))}">${ik('whatsapp')}${esc(t.label.split(' / ')[0])}</a>`).join('')}
         </div>
       </details>`).join('') : '<div class="kosong">Belum ada bayaran direkodkan.</div>'}
-    <button class="btn garis" onclick="bukaOrang('${esc(m.kp)}')">${ik('pengguna')}Butiran murid</button>`;
+    <div class="baris"><button class="btn garis" onclick="bukaOrang('${esc(m.kp)}')">${ik('pengguna')}Butiran murid</button>
+      <button class="btn garis" data-kp="${esc(m.kp)}" onclick="bukaLog(this, this.dataset.kp)">${ik('jam')}Log</button></div>`;
   bukaModal('modalMurid');
 }
 
@@ -1169,20 +1222,46 @@ async function kongsiPdf() {
 }
 
 /* ---------- Pratonton resit untuk dicetak ---------- */
-let idCetak = '';
+let CETAK = { pdf: 'resitPdf', id: '' };
 /** Resit penerimaan (dengan lampiran resit pembayaran) dijana di pelayan dan dipaparkan untuk dicetak atau dimuat turun sebagai PDF. */
-async function cetakResit(btn, id) {
+async function cetakDokumen(btn, fnHtml, fnPdf, id, tajuk) {
   await denganButang(btn, async () => {
-    const r = await run('resitCetak', id);
-    idCetak = id;
+    const r = await run(fnHtml, id);
+    CETAK = { pdf: fnPdf, id };
+    $('ctTajuk').textContent = tajuk;
     $('kertasResit').innerHTML = r.html;     // HTML daripada pelayan sendiri; semua data sudah di-escape (eh_)
     $('kertasResit').scrollTop = 0;
     bukaModal('modalCetak');
   }, 'Menyediakan…');
 }
+const cetakResit = (btn, id) => cetakDokumen(btn, 'resitCetak', 'resitPdf', id, 'Pratonton resit');
 /* Kelas cetak-resit hanya semasa pratonton resit terbuka, supaya cetakan lain tidak terjejas */
 new MutationObserver(() => document.body.classList.toggle('cetak-resit', !$('modalCetak').classList.contains('tersembunyi')))
   .observe($('modalCetak'), { attributes: true, attributeFilter: ['class'] });
+
+/* ---------- Log perubahan ---------- */
+async function bukaLog(btn, kp) {
+  await denganButang(btn, async () => {
+    const log = await run('bacaLog', kp || ''), m = kp ? D.ikutKp[kp] : null;
+    $('lgTajuk').textContent = m ? 'Log: ' + m.nama : 'Log perubahan';
+    $('lgIsi').innerHTML = `<p class="kecil">${log.length ? log.length + ' perubahan terkini, terbaharu dahulu.' : ''} Setiap rekod, suntingan dan pemadaman dicatat bersama nama guru yang membuatnya.</p>` +
+      (log.length ? log.map(x => `<div class="log-baris"><b>${esc(x.tindakan.replace(/_/g, ' '))}${!m && x.nama ? ' · ' + esc(x.nama) : ''}</b>${esc(x.butiran)}<br><small>${esc(masaPapar(x.masa + ':00') || x.masa)} · ${esc(x.oleh)}</small></div>`).join('')
+        : '<div class="kosong">Tiada perubahan direkodkan.</div>');
+    bukaModal('modalLog');
+  }, 'Memuat…');
+}
+async function padamKekal(btn, id) {
+  if (!await sahkan({ tajuk: 'Padam kekal bayaran ini?', isi: 'Rekod dan lampiran resitnya dibuang terus dan <b>tidak boleh dipulihkan</b>.', ok: 'Padam kekal', bahaya: true })) return;
+  if (await tulis(btn, 'Memadam…', 'padamKekalBayaran', id)) mesej('Bayaran dipadam kekal.');
+}
+/* Tampal gambar resit dari papan klip (Ctrl+V / Tampal) semasa borang bayaran terbuka */
+document.addEventListener('paste', async e => {
+  if (!terbuka('modalBayar') || MODAL.find(terbuka) !== 'modalBayar') return;
+  const fail = [...((e.clipboardData && e.clipboardData.files) || [])].find(f => /^image\/|^application\/pdf$/.test(f.type));
+  if (!fail) return;
+  e.preventDefault();
+  try { BY.resitBaru = await bacaFail(fail); BY.buangResit = false; lukisResit(); bacaResitAuto(); } catch (err) { mesej(err.message, 'ralat'); }
+});
 
 /* ---------- Peringatan pukal ---------- */
 let PK_HARI = 3;     // langkau murid yang sudah diingatkan dalam tempoh ini (hari); 0 = semua
@@ -1350,6 +1429,7 @@ function bukaSurat(id, kp) {
   $('suAkhir').value = x ? x.akhir : hariIni();
   $('suCatatan').value = x ? x.catatan : '';
   $('btnPadamSurat').classList.toggle('tersembunyi', !x);
+  $('btnCetakSurat').classList.toggle('tersembunyi', !x);
   lukisJenisSurat(); lukisFailSurat();
   bukaModal('modalSurat');
 }
@@ -1482,6 +1562,10 @@ function lukisPanduan() {
     bhg('pengguna', 'Rakan guru, ambilan dan tahun baharu', `<ul><li><b>Rakan guru</b> (Tetapan): tambah emel penolong guru kelas supaya dia boleh merekod untuk kelas yang sama.</li>
       <li><b>Ambilan</b> (Tetapan): bilangan hari berbeza bagi murid yang mendaftar lewat; pilih ambilan murid di Butiran murid.</li>
       <li><b>Tahun baharu</b> (Tetapan): rekod tahun semasa diarkibkan dan Sheet baharu dimulakan dengan jenis yuran yang sama.</li></ul>`),
+    bhg('jam', 'Log, Sampah dan cetakan surat', `<ul><li><b>Log perubahan</b> (Tetapan, atau butang Log dalam butiran murid) menunjukkan siapa merekod, mengubah atau memadam sesuatu dan bila.</li>
+      <li><b>Sampah</b> (Tetapan): bayaran yang dipadam boleh dipulihkan, atau dipadam kekal oleh guru kelas.</li>
+      <li><b>Cetak rekod surat</b>: buka sesuatu surat / MC dan tekan Cetak rekod surat untuk pratonton bersama lampirannya.</li>
+      <li>Di komputer, gambar resit boleh ditampal terus (Ctrl+V) ke dalam borang Rekod bayaran.</li></ul>`),
     bhg('kunci', 'Di mana rekod saya disimpan?', `<p>Dalam Google Sheet dan folder Google Drive khas anda (pautan di tab Tetapan). Lampiran berada dalam subfolder <b>Resit</b> dan <b>Surat</b>. Anda boleh membuka Sheet itu untuk mencetak atau membuat laporan, tetapi jangan ubah tajuk lajur.</p>
       <p>Tab <b>Ringkasan</b> dalam Sheet itu menyenaraikan setiap murid dengan caj, bayaran dan tarikh bayar bagi setiap jenis yuran, baki ibu bapa, baki penaja dan status. Ia dikemas kini sendiri setiap kali rekod diubah di sini; jangan taip di dalamnya kerana ia ditulis semula.</p>`)
   ].join('');
@@ -1550,8 +1634,10 @@ function lukisTetapan() {
     <section class="kad"><h2>Sampah <small>${sampah.length} bayaran dipadam</small></h2>
       ${sampah.length ? sampah.map(g => `<div class="bayar-kad"><div class="atas"><span>${esc(D.ikutKp[g.kp] ? D.ikutKp[g.kp].nama : g.kp)}</span><span>${rm(g.jumlah)}</span></div>
         <div class="kecil">${tarikhPendek(g.tarikh)} · ${esc(g.item.map(x => namaYuran(x.kod)).join(', '))} · dipadam ${esc(masaPapar(g.dipadam + ':00') || g.dipadam)}</div>
-        <div class="butang"><button class="btn kecil-b sekunder" onclick="pulihBayaran(this, '${esc(g.id)}')">${ik('tukar')}Pulihkan</button></div></div>`).join('') : '<div class="kosong">Sampah kosong.</div>'}
+        <div class="butang"><button class="btn kecil-b sekunder" onclick="pulihBayaran(this, '${esc(g.id)}')">${ik('tukar')}Pulihkan</button>${milik ? `<button class="btn kecil-b padam" onclick="padamKekal(this, '${esc(g.id)}')">${ik('padam')}Padam kekal</button>` : ''}</div></div>`).join('') : '<div class="kosong">Sampah kosong.</div>'}
     </section>
+    <section class="kad"><h2>Log perubahan</h2><p class="kecil">Sejarah setiap rekod, suntingan dan pemadaman dalam ruang ini.</p>
+      <button class="btn sekunder" id="btnLog" onclick="bukaLog(this)">${ik('jam')}Papar log perubahan</button></section>
     ${D.saya.admin ? `<section class="kad"><h2>Admin MyKUSESS</h2><p class="kecil">Senarai guru yang sudah menggunakan Kelasku. Rekod guru hanya boleh dibuka melalui Google Sheet mereka dalam Drive akaun pelayan.</p>
       <button class="btn sekunder" onclick="muatRuang(this)">${ik('kumpulan')}Papar senarai ruang guru</button><div id="tRuang"></div></section>` : ''}`;
   lukisYuranEdit(); lukisAmbilanEdit();

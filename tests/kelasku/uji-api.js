@@ -583,5 +583,39 @@ console.log('\n== Tab Ringkasan ==');
   });
 }
 
+console.log('\n== Cetak surat, padam kekal, log ==');
+{
+  const p = sedia();
+  const pdf = (r) => Buffer.from(r.b64, 'base64').toString('utf8');
+  uji('surat untuk dicetak: butiran, bilangan hari, lampiran gambar dan PDF', () => {
+    const id = p.panggil(tA, 'simpanSurat', { kp: KP2, mula: '2026-03-01', akhir: '2026-03-03', jenis: 'Surat sakit / MC', catatan: 'Demam <kuat>', fail: [{ b64: JPG_UJI }, { b64: PDF_UJI }] }).idSurat;
+    const c = p.panggil(tA, 'suratCetak', id), r = p.panggil(tA, 'suratPdf', id);
+    assert.ok(c.nama === 'Surat MC 2026-03-01 - BALQIS BINTI AZMAN' && r.nama === c.nama + '.pdf' && pdf(r).indexOf(c.html) > 0);
+    assert.ok(/REKOD SURAT \/ MC KETIDAKHADIRAN/.test(c.html) && /1 Mac 2026 hingga 3 Mac 2026<\/b> \(3 hari\)/.test(c.html) && /Demam &lt;kuat&gt;/.test(c.html) && /No\. KP 100202-••-••22/.test(c.html), c.html.slice(0, 900));
+    assert.ok(c.html.indexOf('<img src="data:image/jpeg;base64,' + JPG_UJI + '"') > 0 && /Lampiran 2: Surat \/ MC/.test(c.html) && /Surat asal dalam format PDF/.test(c.html));
+    p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
+    tolak(() => p.panggil(tB, 'suratCetak', id), /tidak dijumpai/);
+    p.panggil(tA, 'padamSurat', id);
+    tolak(() => p.panggil(tA, 'suratPdf', id), /telah dipadam/);
+  });
+  uji('padam kekal: hanya dari Sampah dan hanya pemilik; baris dan resit dibuang', () => {
+    const d = p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 50 }, { kod: 'PIBG_SUMB', amaun: 20 }], resit: { b64: JPG_UJI } });
+    const id = d.idSimpan, resit = d.bayaran[0].resitId;
+    tolak(() => p.panggil(tA, 'padamKekalBayaran', id), /Hanya rekod dalam Sampah/);
+    p.panggil(tA, 'padamBayaran', id);
+    p.panggil(tA, 'tambahRakan', BADRUL);
+    const j = JSON.parse(p.doPostMentah(JSON.stringify({ fn: 'padamKekalBayaran', args: [id], idToken: tB, ruang: ruang(p, AMINAH).id })));
+    assert.ok(!j.ok && /AKSES_DITOLAK.*pemilik/.test(j.error), j.error);
+    const x = p.panggil(tA, 'padamKekalBayaran', id);
+    sama([x.sampah.length, x.bayaran.length, buku(p, AMINAH).sheets.Bayaran.d.length, p.drive.fail.get(resit).dibuang], [0, 0, 1, true]);
+    tolak(() => p.panggil(tA, 'padamKekalBayaran', id), /tidak dijumpai/);
+  });
+  uji('log perubahan: terbaharu dahulu, boleh ditapis ikut murid, tanpa emel', () => {
+    const semua = p.panggil(tA, 'bacaLog'), adam = p.panggil(tA, 'bacaLog', KP1);
+    sama([semua[0].tindakan, adam.map((x) => x.tindakan), adam[0].oleh, adam.every((x) => x.kp === KP1)], ['PADAM_KEKAL_BAYARAN', ['PADAM_KEKAL_BAYARAN', 'PADAM_BAYARAN', 'TAMBAH_BAYARAN'], 'AMINAH BINTI ALI', true]);
+    assert.ok(semua.length > adam.length && /^2026-03-02 10:00$/.test(adam[0].masa) && /YMA RM50\.00/.test(adam[2].butiran));
+  });
+}
+
 console.log('\n' + lulus + ' lulus, ' + gagalList.length + ' gagal');
 if (gagalList.length) { console.log('Gagal: ' + gagalList.join(' | ')); process.exit(1); }

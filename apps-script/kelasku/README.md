@@ -99,8 +99,13 @@ bilangan ruang.
   dalam `arkib` ruang) dan Sheet baharu dicipta dengan jenis yuran dan tetapan yang sama; murid kelas baharu disegerak
   daripada APDM dan bayaran bermula kosong. Tunggakan tahun lama tidak dibawa.
 
-Belum dibuat: baca surat / MC secara automatik, cetak resit pukal, dan memaparkan arkib tahun lama di dalam app (buka
-Google Sheet arkib melalui pautan di Tetapan).
+v3.4: `bacaLog` (log perubahan, 300 terbaharu, boleh ditapis ikut murid), `padamKekalBayaran` (dari Sampah, pemilik
+sahaja, lampiran dibuang), `suratCetak` / `suratPdf` (rekod surat dengan lampiran untuk dicetak).
+
+Belum dibuat (ada dalam Kelasku lama): baca surat / MC secara automatik (OCR), tambah murid pukal dan kemas kini no.
+telefon pukal dengan menampal teks, import murid daripada fail APDM, tetapkan ambilan secara pukal, pautan penyata
+awam, mesej WhatsApp tentang surat, dan memaparkan arkib tahun lama di dalam app (buka Google Sheet arkib melalui
+pautan di Tetapan).
 
 ## Ujian
 `node tests/kelasku/uji-api.js` (API di atas Google tiruan) dan `node tests/kelasku/uji-ui.js` (pelayar).

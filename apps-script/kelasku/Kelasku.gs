@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.3.0';
+const VERSI = '3.4.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -92,7 +92,8 @@ let RUANG_MINTA_ = ''; // id ruang yang dipilih dalam antara muka (guru yang ada
 const KL_API = { muatAwal, sediaRuang, segerakMurid, tukarKelas, simpanBayaran, padamBayaran, pulihBayaran,
   simpanSurat, padamSurat, simpanMurid, padamMurid, simpanYuran, simpanTetapan, lihatLampiran,
   semakLama, importLama, senaraiRuang, senaraiKelas,
-  tambahRakan, buangRakan, simpanAmbilan, tandaPeringatan, mulaTahunBaharu, bacaResit, penyataPdf, resitPdf, resitCetak };
+  tambahRakan, buangRakan, simpanAmbilan, tandaPeringatan, mulaTahunBaharu, bacaResit, penyataPdf, resitPdf, resitCetak,
+  suratCetak, suratPdf, padamKekalBayaran, bacaLog };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -2070,6 +2071,78 @@ function resitCetak(id) {
 function resitPdf(id) {
   const g = akses_(), x = resit_(id);
   return pdf_(htmlResit_(x, g), namaResit_(x), true);
+}
+
+/* ---------- Rekod surat / MC untuk dicetak (pratonton + PDF), dengan lampiran ---------- */
+
+function surat_(id) {
+  const ds = baca_(SH_SURAT), row = ds.rows.find(r => teks_(n_(ds, r, 'ID')) === teks_(id));
+  if (!row) throw new Error('Rekod surat tidak dijumpai.');
+  const x = suratDariBaris_(ds, row);
+  if (x.dipadam) throw new Error('Rekod surat ini telah dipadam.');
+  const cm = cariMurid_(x.kp);
+  x.m = cm ? cm.m : { nama: x.nama, kelas: x.kelas, kp: x.kp };
+  x.lampiran = x.fail.slice(0, KL_MAKS_FAIL_SURAT).map(f => { try { return dataLampiran_(f.id); } catch (e) { return ''; } });
+  return x;
+}
+function htmlSurat_(x) {
+  const lbl = 'padding:4px 12px 4px 0;color:#5f6670;font-size:10pt;white-space:nowrap;vertical-align:top';
+  const val = 'padding:4px 0;font-size:10.5pt;vertical-align:top';
+  const baris = (label, nilai) => '<tr><td style="' + lbl + '">' + label + '</td><td style="' + val + '">' + nilai + '</td></tr>';
+  const hari = Math.round((keTarikh_(x.akhir) - keTarikh_(x.mula)) / 86400000) + 1;
+  return '<div class="resit-cetak" style="font-family:Arial,Helvetica,sans-serif;color:#1b1f24;max-width:600px;margin:0 auto;background:#fff">' +
+    '<div style="text-align:center;border-bottom:3px solid #12386b;padding-bottom:10px"><div style="font-size:12.5pt;font-weight:bold;letter-spacing:1px;color:#12386b">REKOD SURAT / MC KETIDAKHADIRAN</div></div>' +
+    '<div style="margin-top:12px;padding:10px 12px;background:#f2f4f7;border-radius:8px"><div style="font-size:12pt;font-weight:bold">' + eh_(x.m.nama) + '</div>' +
+      '<div style="font-size:10pt;color:#3b4350">' + eh_(x.m.kelas || '-') + ' \u00B7 No. KP ' + eh_(kpSeparuh_(x.m.kp)) + '</div></div>' +
+    '<table style="margin-top:10px;border-collapse:collapse;width:auto">' +
+      baris('Tarikh tidak hadir', '<b>' + eh_(tarikhBM_(x.mula)) + (x.akhir !== x.mula ? ' hingga ' + eh_(tarikhBM_(x.akhir)) : '') + '</b> (' + hari + ' hari)') +
+      baris('Jenis surat', eh_(x.jenis || '-')) + (x.catatan ? baris('Catatan', eh_(x.catatan)) : '') +
+      baris('Disimpan oleh', eh_(String(x.oleh || '-').replace(/\s*<.*>$/, '')) + ', ' + eh_(x.masa)) + '</table>' +
+    (x.fail.length ? x.fail.map((f, i) => {
+      const src = x.lampiran[i] || '';
+      return '<div style="margin-top:16px;page-break-inside:avoid;break-inside:avoid"><div style="font-size:10.5pt;font-weight:bold;color:#12386b;border-bottom:1px solid #12386b;padding-bottom:4px;margin-bottom:8px">Lampiran' +
+        (x.fail.length > 1 ? ' ' + (i + 1) : '') + ': Surat / MC</div>' +
+        (/^data:image\//.test(src) ? '<div style="text-align:center"><img src="' + src + '" alt="Surat / MC" style="max-width:100%;max-height:170mm;border:1px solid #c9ced6;border-radius:6px"></div>'
+          : '<div style="font-size:10pt;color:#5f6670">' + (src ? 'Surat asal dalam format PDF. Rujuk fail yang disimpan bersama rekod ini.' : 'Lampiran tidak dapat dimuatkan.') + '</div>') + '</div>';
+    }).join('') : '<div style="font-size:10pt;color:#5f6670;margin-top:14px">Tiada fail surat dilampirkan.</div>') + '</div>';
+}
+function namaSurat_(x) { return 'Surat MC ' + x.mula + ' - ' + x.m.nama; }
+/** Pratonton rekod surat untuk dicetak: {nama, html}. */
+function suratCetak(id) { akses_(); const x = surat_(id); return { nama: namaSurat_(x), html: htmlSurat_(x) }; }
+/** Rekod surat yang sama sebagai PDF: {nama, b64}. */
+function suratPdf(id) { akses_(); const x = surat_(id); return pdf_(htmlSurat_(x), namaSurat_(x), true); }
+
+/* ---------- Sampah: padam kekal; log audit ---------- */
+
+/** Padam kekal satu bayaran yang berada dalam Sampah (pemilik ruang sahaja). Lampiran resitnya juga dibuang. */
+function padamKekalBayaran(id) {
+  const g = akses_();
+  wajibPemilik_(g);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const db = baca_(SH_BAYARAN);
+    const rows = db.rows.filter(r => teks_(n_(db, r, 'ID')) === teks_(id));
+    if (!rows.length) throw new Error('Rekod bayaran tidak dijumpai.');
+    if (!teks_(n_(db, rows[0], 'Dipadam'))) throw new Error('Hanya rekod dalam Sampah boleh dipadam kekal.');
+    const b = rows.map(r => bayaranDariBaris_(db, r));
+    log_(g, 'PADAM_KEKAL_BAYARAN', { kp: b[0].kp, nama: teks_(n_(db, rows[0], 'Nama')) }, teks_(id) + ' · ' + ringkasBayaran_(b));
+    padamBaris_(db.s, rows.map(r => r.baris));
+    if (b[0].resitId) buangFail_(b[0].resitId);
+    SpreadsheetApp.flush();
+    return muat_(g);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Log perubahan terkini (300 terbaharu, terbaharu dahulu). kp diberi → log murid itu sahaja. */
+function bacaLog(kp) {
+  akses_();
+  const d = baca_(SH_LOG), mahu = kp ? kp_(kp) : '';
+  return d.rows.filter(r => !mahu || kp_(n_(d, r, 'No KP')) === mahu).slice(-300).reverse().map(r => ({
+    masa: tarikhStr_(n_(d, r, 'Masa'), 'yyyy-MM-dd HH:mm'), oleh: teks_(n_(d, r, 'Oleh')).replace(/\s*<.*>$/, ''), tindakan: teks_(n_(d, r, 'Tindakan')),
+    kp: kp_(n_(d, r, 'No KP')), nama: teks_(n_(d, r, 'Nama')), butiran: teks_(n_(d, r, 'Butiran')) }));
 }
 
 /* ============================ Log audit ============================ */

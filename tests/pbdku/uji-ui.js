@@ -103,6 +103,20 @@ const halMurid = (nama, kp) => ['PELAPORAN PENTAKSIRAN BILIK DARJAH 2026', 'NAMA
     await page.click('#btnLogMasuk');
   }
   const tangkap = (page, nama) => page.screenshot({ path: path.join(OUT, nama + '.png') });
+  /** Ikon rumah di header: kelihatan, butang pertama, menghala ke MyKUSESS, dan header tidak melimpah ke sisi. */
+  async function semakRumah(page) {
+    assert.ok(await nampak(page, 'header #btnRumah'));
+    assert.strictEqual(await page.getAttribute('#btnRumah', 'href'), '/');
+    assert.strictEqual(await page.getAttribute('#btnRumah', 'aria-label'), 'Kembali ke MyKUSESS');
+    const k = await page.evaluate(() => {
+      const b = document.getElementById('btnRumah').getBoundingClientRect();
+      return { pertama: document.querySelector('header .kanan-h').firstElementChild.id, ikon: !!document.querySelector('#btnRumah svg'),
+        kiri: b.left, kanan: b.right, skrin: document.documentElement.clientWidth,
+        limpah: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    });
+    assert.ok(k.pertama === 'btnRumah' && k.ikon, JSON.stringify(k));
+    assert.ok(k.kiri >= 0 && k.kanan <= k.skrin && k.limpah <= 0, JSON.stringify(k));
+  }
 
   /* ---------------- Ibu bapa (telefon) ---------------- */
   console.log('\n== Ibu bapa: log masuk dengan akaun DELIMa anak ==');
@@ -116,6 +130,7 @@ const halMurid = (nama, kp) => ['PELAPORAN PENTAKSIRAN BILIK DARJAH 2026', 'NAMA
     assert.deepStrictEqual(panggilan, []);
     await tangkap(t.page, 'pbdku-01-log-masuk');
   });
+  await uji('ikon rumah di header (telefon, belum log masuk) → pautan ke MyKUSESS', async () => semakRumah(t.page));
   await uji('akaun Gmail peribadi: ditolak di klien dengan penjelasan, tiada panggilan pelayan', async () => {
     await logGoogle(t.page, 'ibubapa@gmail.com');
     await t.page.waitForFunction(() => document.getElementById('tiadaTajuk').textContent === 'Akaun ini bukan akaun DELIMa');
@@ -160,6 +175,8 @@ const halMurid = (nama, kp) => ['PELAPORAN PENTAKSIRAN BILIK DARJAH 2026', 'NAMA
   await uji('muat semula halaman → kekal log masuk; log keluar → kembali ke skrin log masuk', async () => {
     await t.page.reload();
     await t.page.waitForSelector('#vIbuBapa:not(.tersembunyi)');
+    await semakRumah(t.page);   // dengan butang Log keluar turut dipaparkan (4 butang pada telefon)
+    await tangkap(t.page, 'pbdku-ikon-rumah');
     await t.page.click('#btnKeluar');
     await t.page.waitForSelector('#vTiada:not(.tersembunyi)');
     assert.strictEqual(await t.page.textContent('#tiadaTajuk'), 'Sila log masuk dengan akaun DELIMa');

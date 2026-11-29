@@ -50,6 +50,19 @@ async function uji(nama, fn) {
     await page.click('#btnLogin');
   }
   const tangkap = (page, nama) => page.screenshot({ path: path.join(OUT, nama + '.png'), fullPage: false });
+  /** Ikon rumah di header: kelihatan, menghala ke MyKUSESS, dan header tidak melimpah ke sisi. */
+  async function semakRumah(page) {
+    assert.ok(await nampak(page, 'header #hdrHome'));
+    assert.strictEqual(await page.getAttribute('#hdrHome', 'href'), '/');
+    assert.strictEqual(await page.getAttribute('#hdrHome', 'aria-label'), 'Kembali ke MyKUSESS');
+    const k = await page.evaluate(() => {
+      const b = document.getElementById('hdrHome').getBoundingClientRect();
+      return { kiri: b.left, kanan: b.right, lebar: b.width, tinggi: b.height, skrin: document.documentElement.clientWidth,
+        limpah: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    });
+    assert.ok(k.lebar >= 44 && k.tinggi >= 44, 'sasaran sentuh ' + k.lebar + 'x' + k.tinggi);
+    assert.ok(k.kiri >= 0 && k.kanan <= k.skrin && k.limpah <= 0, JSON.stringify(k));
+  }
 
   /* ---------------- Desktop: guru ---------------- */
   console.log('\n== Desktop: akaun guru (tanpa PIN), rekod, log keluar ==');
@@ -189,6 +202,7 @@ async function uji(nama, fn) {
     assert.ok(await nampak(t.page, '#loginPinWrap'));
     await tangkap(t.page, '06-telefon-murid-pin');
   });
+  await uji('ikon rumah di header (telefon, skrin PIN) → pautan ke MyKUSESS', async () => semakRumah(t.page));
   await uji('murid tanpa PIN / PIN salah → ditolak, kekal di skrin PIN', async () => {
     await masukPin(t.page, 'Pengawas Haziq', 'Majlis Tertinggi', '');
     await t.page.waitForSelector('#loginMsg .alert.err');
@@ -246,6 +260,14 @@ async function uji(nama, fn) {
     await t.page.click('#btnRefreshRecent');
     await t.page.waitForSelector('#recentList [data-del]');
     assert.strictEqual(await t.page.locator('#recentList [data-del]').count(), 2);   // pengawas: rekod sendiri sahaja
+  });
+  await uji('ikon rumah kekal di header selepas log masuk (di kiri cip akaun)', async () => {
+    await semakRumah(t.page);
+    assert.ok(await nampak(t.page, '#hdrWho'));
+    const k = await t.page.evaluate(() => ({ rumah: document.getElementById('hdrHome').getBoundingClientRect().right,
+      akaun: document.getElementById('hdrWho').getBoundingClientRect().left }));
+    assert.ok(k.rumah <= k.akaun, JSON.stringify(k));
+    await tangkap(t.page, 'sidia-ikon-rumah');
   });
   await uji('tiada ralat JavaScript (telefon)', async () => assert.deepStrictEqual(t.ralat, []));
   await t.ctx.close();

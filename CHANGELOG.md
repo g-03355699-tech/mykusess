@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.16.1 — 29 Nov 2026
+- SiDIA dan PBDku: **ikon rumah di header** untuk kembali ke MyKUSESS (sama seperti e-Relief). SiDIA: di kiri cip akaun; PBDku: butang pertama dalam kumpulan butang header
+
 ## 1.16.0 — 29 Nov 2026
 - e-Relief v1.6.0: selepas borang dihantar, **guru hanya boleh menambah lampiran** (PDF / gambar pada ruang yang masih kosong, dan Jenis Dokumen jika kosong). Sebab, penganjur, tempat, relief dan nota kekal; lampiran sedia ada tidak boleh diganti oleh guru
 - **Hanya admin MyKUSESS** boleh mengemas kini butiran rekod, mengganti lampiran dan memadam rekod (dikuatkuasakan oleh pelayan)

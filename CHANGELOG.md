@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.24.2 — 30 Nov 2026
+- Kelasku: ringkasan Kutipan yuran kini ada satu baris kotak x/y bagi setiap jenis yuran aktif, iaitu bilangan murid yang yuran itu sudah selesai (dibayar penuh atau ditaja) daripada semua murid
+
 ## 1.24.1 — 30 Nov 2026
 - Kelasku: kad rekod bayaran kini dilipat. Butang (Resit, Resit PDF, Edit, Padam, Sahkan melalui WhatsApp) hanya muncul apabila kad ditekan dan bersaiz kecil dalam satu baris; bayaran yang baru disimpan dibuka terus
 

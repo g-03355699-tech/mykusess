@@ -122,6 +122,7 @@ async function uji(nama, fn) {
   await uji('ringkasan: tertunggak dikira ikut kadar pendapatan (698 + 1254 + 698)', async () => {
     const s = await teks(page, '#yStat');
     assert.ok(/RM 0\.00\s*Dikutip/.test(s) && /RM 2,650\.00\s*Tertunggak/.test(s) && /0\/3\s*Murid selesai/.test(s), s);
+    assert.deepStrictEqual(await page.locator('#yStatYuran > div').evaluateAll((k) => k.map((x) => x.dataset.kod + ' ' + x.querySelector('b').textContent)), ['YMA 0/3', 'PIBG_SUMB 0/3', 'PIBG_KEC 0/3']);
     await tangkap(page, 'kelasku-03-yuran');
   });
   await uji('butiran murid: jadual yuran dan butang WhatsApp peringatan', async () => {
@@ -197,6 +198,11 @@ async function uji(nama, fn) {
     await tutup(page, 'modalMurid');
     const s = await teks(page, '#yStat');
     assert.ok(/RM 500\.00\s*Dikutip/.test(s) && /RM 2,150\.00\s*Tertunggak/.test(s), s);
+    // kotak setiap jenis yuran: Adam selesai YMA dan Sumbangan PIBG, Kecemerlangan masih berbaki
+    assert.deepStrictEqual(await page.locator('#yStatYuran > div b').allInnerTexts(), ['1/3', '1/3', '0/3']);
+    const kotak = await page.locator('#yStatYuran > div').evaluateAll((k) => k.map((x) => Math.round(x.getBoundingClientRect().top)));
+    assert.strictEqual(new Set(kotak).size, 1, 'kotak yuran mesti satu baris');
+    await tangkap(page, 'kelasku-03b-yuran-kotak');
   });
   await uji('tapisan status dan carian', async () => {
     await page.click('#yTapis button[data-tapis="separa"]');

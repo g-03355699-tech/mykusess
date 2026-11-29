@@ -376,6 +376,13 @@
     .jadual-y td:not(:first-child) { white-space: nowrap; font-size: 12.5px; }
     .jadual-y tr.jumlah td { font-weight: 700; border-bottom: 0; }
     #yStat b { font-size: 15px; white-space: nowrap; }
+    /* Murid selesai bagi setiap jenis yuran: satu baris sahaja (tatal mendatar jika yuran banyak) */
+    .stat-yuran { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; }
+    .stat-yuran:empty { display: none; }
+    .stat-yuran > div { flex: 1 0 84px; min-width: 0; background: var(--jubin); border-radius: 12px; padding: 8px 10px; }
+    .stat-yuran b { display: block; font-size: 15px; white-space: nowrap; }
+    .stat-yuran span { display: block; font-size: 11px; color: var(--kelabu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .stat-yuran .penuh b { color: var(--hijau); }
     #suJenis { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .yuran-edit .kepala-y b small { display: block; font-weight: 400; font-size: 11.5px; color: var(--kelabu); }
     .yuran-edit details.lipat { margin-top: 8px; }
@@ -485,6 +492,7 @@
           <h2 id="yTajuk">Kutipan yuran</h2>
           <div class="segmen tersembunyi" id="yKelas"></div>
           <div class="stat3" id="yStat"></div>
+          <div class="stat-yuran" id="yStatYuran" aria-label="Murid selesai bagi setiap jenis yuran"></div>
           <div class="bar"><i id="yBar" style="width:0"></i></div>
           <button class="btn sekunder" id="btnPukal" onclick="bukaPukal()"><span data-ik="whatsapp"></span>Peringatan pukal</button>
         </section>
@@ -964,6 +972,11 @@ function lukisYuran() {
   sk.classList.toggle('tersembunyi', D.kelasAda.length < 2);
   sk.innerHTML = [''].concat(D.kelasAda).map(k => `<button class="${k === KELAS ? 'on' : ''}" data-kelas="${esc(k)}" onclick="KELAS = this.dataset.kelas; lukis()">${esc(k || 'Semua')}</button>`).join('');
   $('yStat').innerHTML = `<div class="aksen"><b>${rm(jum.bayar)}</b><span>Dikutip</span></div><div class="merah"><b>${rm(jum.baki)}</b><span>Tertunggak</span></div><div><b>${bil.selesai + bil.taja}/${bil.semua}</b><span>Murid selesai</span></div>`;
+  // x/y bagi setiap jenis yuran aktif: murid yang yuran itu sudah selesai (dibayar penuh, ditaja atau tiada caj) / semua murid
+  $('yStatYuran').innerHTML = D.yuran.filter(y => y.aktif).map(y => {
+    const siap = semua.filter(x => { const b = x.h.baris.find(r => r.y.kod === y.kod); return !b || b.baki <= 0; }).length;
+    return `<div class="${siap === bil.semua && bil.semua ? 'penuh' : ''}" data-kod="${esc(y.kod)}" title="${esc(y.nama)}: ${siap} daripada ${bil.semua} murid selesai"><b>${siap}/${bil.semua}</b><span>${esc(y.nama)}</span></div>`;
+  }).join('');
   $('yBar').style.width = (jum.caj > 0 ? Math.min(100, Math.round((jum.caj - jum.baki) / jum.caj * 100)) : 0) + '%';
   $('yTapis').innerHTML = ['semua', 'belum', 'separa', 'selesai', 'taja'].map(k =>
     `<button class="${k === TAPIS ? 'on' : ''}" data-tapis="${k}" onclick="TAPIS = '${k}'; lukisYuran()">${k === 'semua' ? 'Semua' : LABEL_STATUS[k]} (${bil[k]})</button>`).join('');

@@ -47,7 +47,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
     assert.strictEqual(d.peranan, 'GURU'); assert.strictEqual(d.nama, 'HAZLIZA BINTI ABD HALIM'); assert.strictEqual(d.admin, false);
     sama(d.guru, []);
-    assert.strictEqual(d.kini, '2026-11-16 10:00:00'); assert.strictEqual(d.versi, '1.0.0');
+    assert.strictEqual(d.kini, '2026-11-16 10:00:00'); assert.strictEqual(d.versi, '1.0.1');
     assert.strictEqual(d.tetapan.maksMinit, 120); assert.strictEqual(d.tetapan.hariAwal, 2); assert.strictEqual(d.tetapan.tempoh, 'minggu');
     sama([d.senaraiAwal.dari, d.senaraiAwal.hingga, d.senaraiAwal.rekod.length], ['2026-11-16', '2026-11-22', 7]);
   });
@@ -423,6 +423,59 @@ console.log('\n== Tetapan (admin) ==');
     sama(t.pilihan.subjek, ['ADDMATH', 'BIOLOGI', 'FIZIK', 'KIMIA', 'SEJARAH']);
     sama(t.pilihan.tingkatan, ['1', '2', '3', '4', '5', 'TK', '6']); assert.ok(t.pilihan.kelas.includes('ZAMRUD'));
     assert.ok(t.bilik.some((b) => b.nama === 'BILIK 3'));
+  });
+}
+
+console.log('\n== Kelas: lebih daripada satu pilihan (EnumList AppSheet) ==');
+{
+  const p = baharu();
+  // rekod AppSheet sedia ada dengan gabungan kelas, dalam pelbagai ejaan pemisah
+  [['BERLIAN , INTAN', '9:00:00 AM'], ['BERLIAN, INTAN', '10:00:00 AM'], ['DELIMA , MUTIARA', '11:00:00 AM'], ['BERLIAN , DELIMA , INTAN , MUTIARA , NILAM', '12:00:00 PM'], ['BERLIAN , TANPA KELAS', '1:00:00 PM'], ['ZAMRUD , INTAN', '2:00:00 PM'], ['ZAMRUD', '3:00:00 PM']]
+    .forEach((x, i) => tab(p).d.push(['ee' + i + 'aaaaa', '11/10/2026 8:00:00', 'HAZLIZA BINTI ABD HALIM', 'SERI BAYU', '11/20/2026', x[1], x[1].replace(':00:00', ':30:00'), 4, x[0], 'FIZIK', 'KELAS FORMAL PDPC', '', '0:30:00']));
+  uji('tetapan automatik: gabungan kelas dalam rekod dipecahkan — senarai Kelas hanya pilihan asas (tiada "BERLIAN , INTAN")', () => {
+    const t = p.panggil(tokenUji(HAMIDAH), 'muatAwal').tetapan;
+    sama(t.pilihan.kelas, ['BERLIAN', 'DELIMA', 'INTAN', 'MUTIARA', 'NILAM', 'TANPA KELAS', 'ZAMRUD']);          // ZAMRUD: 2 kali dalam rekod
+    assert.ok(!t.pilihan.kelas.some((k) => /,/.test(k)));
+  });
+  uji('tempah dengan dua kelas (senarai atau teks berkoma): ditulis "BERLIAN , INTAN" mengikut susunan senarai, tanpa pendua', () => {
+    p.panggil(tokenUji(HAMIDAH), 'tempah', borang({ kelas: ['INTAN', 'BERLIAN'] }));
+    assert.strictEqual(barisAkhir(p)[8], 'BERLIAN , INTAN');
+    p.panggil(tokenUji(HAMIDAH), 'tempah', borang({ kelas: 'nilam,Delima , NILAM', mula: '10:00', tamat: '11:00' }));
+    assert.strictEqual(barisAkhir(p)[8], 'DELIMA , NILAM');
+    p.panggil(tokenUji(HAMIDAH), 'tempah', borang({ kelas: ['MUTIARA'], mula: '11:00', tamat: '12:00' }));
+    assert.strictEqual(barisAkhir(p)[8], 'MUTIARA');
+    const r = p.panggil(tokenUji(HAMIDAH), 'rekodSaya', '2026-11-16', '2026-11-16').rekod;
+    sama(r.map((x) => x.kelas), ['BERLIAN , INTAN', 'DELIMA , NILAM', 'MUTIARA']);
+  });
+  uji('kelas kosong atau mengandungi pilihan di luar senarai ditolak; tingkatan / subjek / tujuan kekal satu pilihan', () => {
+    const t = tokenUji(HAMIDAH), n = tab(p).d.length, lain = { mula: '13:00', tamat: '14:00' };
+    tolak(() => p.panggil(t, 'tempah', borang(Object.assign({ kelas: [] }, lain))), /Pilih Kelas/);
+    tolak(() => p.panggil(t, 'tempah', borang(Object.assign({ kelas: ' , ' }, lain))), /Pilih Kelas/);
+    tolak(() => p.panggil(t, 'tempah', borang(Object.assign({ kelas: ['BERLIAN', 'SAFIR'] }, lain))), /Kelas "SAFIR" tiada dalam senarai pilihan/);
+    tolak(() => p.panggil(t, 'tempah', borang(Object.assign({ tingkatan: '4,5' }, lain))), /Tingkatan "4,5" tiada dalam senarai pilihan/);
+    tolak(() => p.panggil(t, 'tempah', borang(Object.assign({ tujuan: ['KELAS FORMAL PDPC', 'SELAIN KELAS'] }, lain))), /Tujuan .* tiada dalam senarai pilihan/);
+    assert.strictEqual(tab(p).d.length, n);
+  });
+  uji('kemas kini: kelas yang sama (susunan / ruang berbeza) tidak ditulis semula; menambah kelas menulis gabungan baharu', () => {
+    const t = tokenUji(HAZLIZA), id = idIkut(p, t, 'ee1aaaaa'), baris = tab(p).d.findIndex((b) => b[0] === 'ee1aaaaa');
+    const d = { bilik: 'SERI BAYU', tarikh: '2026-11-20', mula: '10:00', tamat: '10:30', tingkatan: '4', kelas: ['INTAN', 'BERLIAN'], subjek: 'FIZIK', tujuan: 'KELAS FORMAL PDPC', nota: '' };
+    assert.strictEqual(p.panggil(t, 'kemaskini', id, d).berubah, 0);
+    assert.strictEqual(tab(p).d[baris][8], 'BERLIAN, INTAN');
+    assert.strictEqual(p.panggil(t, 'kemaskini', id, Object.assign({}, d, { kelas: ['INTAN', 'BERLIAN', 'NILAM'] })).berubah, 1);
+    assert.strictEqual(tab(p).d[baris][8], 'BERLIAN , INTAN , NILAM');
+  });
+  uji('tetapan disimpan dengan gabungan dalam senarai Kelas (cth daripada senarai automatik lama): dipecahkan kepada pilihan asas', () => {
+    const t = p.panggil(tokenUji(ADMIN), 'simpanTetapan', { maksMinit: 120, hariAwal: 2, tempoh: 'minggu', bilik: [{ nama: 'SERI BAYU', aktif: true }, { nama: 'BILIK BAHASA', aktif: true }],
+      pilihan: { tingkatan: ['1', '2', '3', '4', '5', 'TK'], kelas: ['BERLIAN', 'DELIMA', 'INTAN', 'MUTIARA', 'NILAM', 'TANPA KELAS', 'BERLIAN , INTAN', 'BERLIAN, INTAN', 'DELIMA , MUTIARA', 'BERLIAN , DELIMA , INTAN , MUTIARA , NILAM', 'BERLIAN , TANPA KELAS'],
+        subjek: ['FIZIK', 'KIMIA, BIOLOGI'], tujuan: ['KELAS FORMAL PDPC', 'SELAIN KELAS'] } });
+    sama(t.pilihan.kelas, ['BERLIAN', 'DELIMA', 'INTAN', 'MUTIARA', 'NILAM', 'TANPA KELAS']);
+    sama(t.pilihan.subjek, ['FIZIK', 'KIMIA, BIOLOGI']);                         // medan satu pilihan: koma dalam nama dikekalkan
+    // rekod lama dengan kelas di luar senarai (ZAMRUD) masih boleh diubah selagi kelas itu tidak ditambah semula
+    const id = idIkut(p, tokenUji(HAZLIZA), 'ee5aaaaa');
+    const d = { bilik: 'SERI BAYU', tarikh: '2026-11-20', mula: '14:00', tamat: '14:30', tingkatan: '4', kelas: ['ZAMRUD', 'INTAN', 'NILAM'], subjek: 'FIZIK', tujuan: 'KELAS FORMAL PDPC', nota: '' };
+    p.panggil(tokenUji(HAZLIZA), 'kemaskini', id, d);
+    assert.strictEqual(tab(p).d.find((b) => b[0] === 'ee5aaaaa')[8], 'INTAN , NILAM , ZAMRUD');
+    tolak(() => p.panggil(tokenUji(HAMIDAH), 'tempah', borang({ kelas: ['ZAMRUD'], mula: '14:00', tamat: '15:00' })), /Kelas "ZAMRUD" tiada dalam senarai pilihan/);
   });
 }
 

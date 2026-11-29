@@ -81,6 +81,9 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup.
 - **PDF**: dijana dalam pelayar (`alatPdf`, `pdfRekodSaya`, `pdfAnalisis`); jangan guna `window.print()`.
 
 ## e-Booking: peraturan semasa (v1.0)
+- **Kelas berbilang pilihan** (`EB_BERBILANG`): borang memaparkan kelas asas sahaja dan guru boleh memilih lebih daripada
+  satu; ditulis `BERLIAN , INTAN` (EnumList AppSheet). Jangan senaraikan gabungan sebagai pilihan: `bahagian_` (pelayan)
+  dan `pecahKelas` (klien) memecahkannya. "TANPA KELAS" tidak digabungkan dengan kelas lain dalam borang.
 - **Akses**: sama seperti e-Relief (UsersGuru; admin = `EB_ADMIN_EMEL`). Pemilikan tempahan ditentukan oleh lajur `Nama`
   (tiada lajur emel dalam DataBooking).
 - **Tab dikongsi dengan AppSheet**: jangan cipta tab, jangan tambah lajur, tulis hanya lajur yang dikenali

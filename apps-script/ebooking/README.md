@@ -23,6 +23,10 @@ Sama seperti app AppSheet, dan dipadankan **ikut tajuk lajur** (susunan tidak pe
   menukarnya kepada nombor. Tanpa lajur `KeyID`, tempahan dikenal pasti melalui `TimeStamp`.
 - `Nama` dalam AppSheet ialah Ref ke jadual guru. Skrip meneka lajur kunci UsersGuru daripada rekod sedia ada
   (nama, emel atau ID) dan menulis nilai yang sama jenis; paparan sentiasa menunjukkan nama guru.
+- `Kelas` ialah medan **berbilang pilihan** (EnumList AppSheet): guru boleh memilih lebih daripada satu kelas dan nilainya
+  ditulis dipisah koma mengikut susunan senarai, cth `BERLIAN , INTAN`. Senarai pilihan Kelas hanya mengandungi kelas
+  asas: gabungan dalam rekod (`BERLIAN , INTAN`, `BERLIAN, INTAN`) atau dalam tetapan yang disimpan dipecahkan secara
+  automatik. Tingkatan, Subjek dan Tujuan kekal satu pilihan.
 - `Tarikh` ditulis sebagai tarikh sebenar; `Masa Mula` / `Masa Tamat` sebagai teks `HH:mm:ss`; `Durasi Penggunaan`
   sebagai `H:mm:ss`.
 - Masa DIBACA daripada teks yang dipaparkan dalam Sheet (`7:30:00 AM`, `07:30`, `7:30 PG`, `2:00 PTG`), jadi zon masa
@@ -63,7 +67,7 @@ Disimpan dalam Script Properties (`EB_TETAPAN`): `maksMinit` (15–720), `hariAw
 **Sebelum admin menyimpan apa-apa** (`auto: true`), senarai dijana daripada rekod sebenar supaya ejaan sama dengan
 AppSheet: bilik = semua bilik dalam DataBooking (paling kerap dahulu) + bilik lalai; subjek = nilai dalam rekod (≥ 2
 kali, mengikut abjad; senarai lalai disertakan jika rekod ada kurang daripada 5 subjek); tingkatan / kelas / tujuan =
-senarai lalai + nilai lain dalam rekod. Nilai dalam rekod dicache 6 jam (`eb_nilai_v1`; dikosongkan apabila tetapan
+senarai lalai + nilai lain dalam rekod (gabungan kelas dipecahkan). Nilai dalam rekod dicache 6 jam (`eb_nilai_v2`; dikosongkan apabila tetapan
 disimpan). Selepas disimpan, `bilikLain` menyenaraikan bilik yang ada dalam rekod tetapi tiada dalam senarai admin.
 
 Jadual waktu (waktu ke-1 hingga ke-16) berada dalam `public/ebooking/config.js` (`EBOOKING_CFG.waktu`).
@@ -84,7 +88,7 @@ padat tanpa nota), `tempah(d)`, `kemaskini(id, d)`, `padam(id)`, `simpanTetapan(
 ## Pasang (sekali sahaja)
 Akaun yang deploy mesti boleh **EDIT** Google Sheet `167l6bqv…` (bukan sekadar lihat).
 1. `clasp create --type standalone --title "MyKUSESS e-Booking API"` (simpan `appsscript.json` folder ini dahulu),
-   `clasp push -f`, `clasp deploy -d "e-Booking API v1.0.0"`.
+   `clasp push -f`, `clasp deploy -d "e-Booking API v1.0.1"`.
 2. Dalam editor, jalankan fungsi **`ebookingUji`** → benarkan akses. Selagi langkah ini belum dibuat, URL `/exec`
    memulangkan HTTP 403 dan app memaparkan "Pelayan e-Booking belum dibenarkan". Log memaparkan lajur yang dikesan,
    sama ada akaun boleh menulis, contoh baris yang dibaca, bilik dan pilihan dalam rekod, bilangan guru dan jenis kunci

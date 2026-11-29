@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.17.1 — 29 Nov 2026
+- e-Booking v1.0.1: medan **Kelas** kini hanya memaparkan kelas asas (BERLIAN, DELIMA, INTAN, MUTIARA, NILAM, TANPA KELAS) dan **boleh dipilih lebih daripada satu**, cth BERLIAN dan INTAN untuk kelas gabungan. Butang gabungan (BERLIAN , INTAN dan sebagainya) tidak lagi dipaparkan
+- Nilai ditulis seperti AppSheet (`BERLIAN , INTAN`); gabungan dalam rekod lama atau dalam tetapan yang sudah disimpan dipecahkan secara automatik
+- Analisis: tempahan untuk beberapa kelas dikira bagi setiap kelas itu dalam carta Kelas
+
 ## 1.17.0 — 29 Nov 2026
 - **e-Booking v1.0.0** (jubin baharu): tempahan bilik khas untuk guru, berkongsi tab `DataBooking` dengan app AppSheet
 - Tab **Bilik**: senarai bilik dengan bilangan tempahan mengikut hari, minggu (lalai) atau bulan; tekan bilik untuk melihat nama guru, masa mula dan masa tamat mengikut tarikh

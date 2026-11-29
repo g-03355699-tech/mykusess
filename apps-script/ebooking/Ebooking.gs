@@ -31,7 +31,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini.
  */
 
-const VERSI = '1.0.0';
+const VERSI = '1.0.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const EB_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
@@ -95,6 +95,12 @@ const EB_TEMPOH = ['hari', 'minggu', 'bulan'];
 const EB_PILIHAN = ['tingkatan', 'kelas', 'subjek', 'tujuan'];
 const EB_LABEL = { tingkatan: 'Tingkatan', kelas: 'Kelas', subjek: 'Subjek', tujuan: 'Tujuan' };
 const EB_MAKS_PILIHAN = 80;
+/**
+ * Medan yang boleh membawa LEBIH DARIPADA SATU pilihan (EnumList dalam AppSheet). Dalam Sheet nilainya dipisah koma,
+ * cth "BERLIAN , INTAN". Senarai pilihan hanya mengandungi pilihan asas; gabungan tidak disenaraikan.
+ */
+const EB_BERBILANG = ['kelas'];
+const EB_PEMISAH = ' , ';
 
 /* ============================ Web app (API JSON) ============================ */
 
@@ -592,6 +598,16 @@ function senaraiUnik_(a, maksPanjang) {
   return out;
 }
 
+/** Nilai berbilang pilihan (teks dipisah koma, atau senarai daripada antara muka) → pilihan asas tanpa kosong / pendua. */
+function bahagian_(v) {
+  const out = [], ada = {};
+  String(Array.isArray(v) ? v.join(',') : (v == null ? '' : v)).split(',').forEach(x => {
+    const s = ruang_(x), k = kecil_(s);
+    if (s && !ada[k]) { ada[k] = 1; out.push(s); }
+  });
+  return out;
+}
+
 /** Bersihkan tetapan yang dihantar admin (atau yang disimpan): hanya kunci yang dikenali, jenis & had yang sah. */
 function kemasTetapan_(t) {
   const out = salin_(EB_TETAPAN_LALAI);
@@ -610,7 +626,8 @@ function kemasTetapan_(t) {
     if (bilik.length) out.bilik = bilik;
   }
   const pilihan = t.pilihan && typeof t.pilihan === 'object' ? t.pilihan : {};
-  EB_PILIHAN.forEach(k => { const s = senaraiUnik_(pilihan[k]); if (s.length) out.pilihan[k] = s; });
+  // medan berbilang pilihan: gabungan (cth "BERLIAN , INTAN") dipecahkan kepada pilihan asas
+  EB_PILIHAN.forEach(k => { const s = senaraiUnik_(EB_BERBILANG.indexOf(k) >= 0 && Array.isArray(pilihan[k]) ? bahagian_(pilihan[k]) : pilihan[k]); if (s.length) out.pilihan[k] = s; });
   return out;
 }
 
@@ -620,7 +637,7 @@ function kemasTetapan_(t) {
  * ada dalam rekod tetapi tiada dalam senarai. Dicache 6 jam; ralat bacaan → kosong.
  */
 function nilaiData_() {
-  const cache = CacheService.getScriptCache(), kunci = 'eb_nilai_v1';
+  const cache = CacheService.getScriptCache(), kunci = 'eb_nilai_v2';
   const simpan = cache.get(kunci);
   if (simpan) { try { return JSON.parse(simpan); } catch (e) {} }
   const out = { bilik: [] };
@@ -631,11 +648,14 @@ function nilaiData_() {
     const L = bacaLajur_(t, medan, 2, n, true);
     medan.forEach(k => {
       const bil = {}, asal = {};
+      const berbilang = EB_BERBILANG.indexOf(k) >= 0;          // "BERLIAN , INTAN" dikira sebagai BERLIAN dan INTAN
       for (let i = 0; i < n; i++) {
-        const s = ruang_(L[k][i]), kk = kecil_(s);
-        if (!s || s.length > 60) continue;
-        if (!bil[kk]) { bil[kk] = 0; asal[kk] = s; }
-        bil[kk]++;
+        (berbilang ? bahagian_(L[k][i]) : [ruang_(L[k][i])]).forEach(s => {
+          const kk = kecil_(s);
+          if (!s || s.length > 60) return;
+          if (!bil[kk]) { bil[kk] = 0; asal[kk] = s; }
+          bil[kk]++;
+        });
       }
       out[k] = Object.keys(bil).map(kk => [asal[kk], bil[kk]]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, EB_MAKS_PILIHAN);
     });
@@ -648,7 +668,8 @@ function nilaiData_() {
  * Tetapan semasa. Sebelum admin menyimpan apa-apa (`auto: true`), senarai digabungkan dengan nilai dalam DataBooking:
  *   - bilik: semua bilik dalam rekod (paling kerap digunakan dahulu), kemudian bilik lalai yang belum pernah ditempah;
  *   - subjek: nilai dalam rekod (≥ 2 kali) mengikut abjad; jika rekod ada < 5 subjek, senarai lalai turut disertakan;
- *   - tingkatan, kelas, tujuan: senarai lalai, kemudian nilai lain dalam rekod (≥ 2 kali).
+ *   - tingkatan, kelas, tujuan: senarai lalai, kemudian nilai lain dalam rekod (≥ 2 kali). Gabungan kelas dalam rekod
+ *     ("BERLIAN , INTAN") dipecahkan kepada pilihan asas, jadi senarai Kelas tidak mengandungi gabungan.
  * Selepas disimpan, `bilikLain` menyenaraikan bilik yang ada dalam rekod tetapi tiada dalam senarai admin.
  */
 function tetapan_() {
@@ -683,7 +704,7 @@ function wajibAdmin_() {
 function simpanTetapan(t) {
   const saya = wajibAdmin_();
   const p = PropertiesService.getScriptProperties();
-  CacheService.getScriptCache().remove('eb_nilai_v1');          // senarai bilik dalam rekod dibaca semula (bilikLain / senarai automatik terkini)
+  CacheService.getScriptCache().remove('eb_nilai_v2');          // senarai bilik dalam rekod dibaca semula (bilikLain / senarai automatik terkini)
   if (t === null || t === undefined) { p.deleteProperty('EB_TETAPAN'); return tetapan_(); }
   if (typeof t !== 'object') throw new Error('Tetapan tidak sah.');
   if (!Array.isArray(t.bilik) || !t.bilik.filter(b => ruang_(b && typeof b === 'object' ? b.nama : b)).length) throw new Error('Senarai bilik tidak boleh kosong.');
@@ -828,6 +849,7 @@ function pilih_(senarai, v) {
 
 /**
  * Sahkan butiran borang → {bilik, tarikh, mula, tamat (minit), tingkatan, kelas, subjek, tujuan, nota}.
+ * Kelas boleh lebih daripada satu (teks dipisah koma atau senarai) dan ditulis sebagai "BERLIAN , INTAN" mengikut susunan senarai.
  * `asal` (rekod sedia ada, semasa kemas kini): nilai yang tidak diubah diterima walaupun sudah tiada dalam senarai.
  */
 function semakButiran_(d, t, admin, asal) {
@@ -847,6 +869,18 @@ function semakButiran_(d, t, admin, asal) {
   if (tamat <= mula) throw new Error('Masa tamat mesti selepas masa mula.');
   const out = { bilik, tarikh, mula, tamat, nota: teksBebas_(d.nota, 300) };
   EB_PILIHAN.forEach(k => {
+    if (EB_BERBILANG.indexOf(k) >= 0) {
+      // lebih daripada satu pilihan dibenarkan; setiap satu mesti daripada senarai (atau sudah ada pada rekod asal)
+      const lama = asal ? bahagian_(asal[k]) : [], diminta = bahagian_(d[k]), set = a => a.map(kecil_).sort().join('|');
+      if (asal && set(diminta) === set(lama)) { out[k] = asal[k]; return; }
+      if (!diminta.length) throw new Error('Pilih ' + EB_LABEL[k] + '.');
+      const sah = diminta.map(x => pilih_(t.pilihan[k], x) || lama.find(y => kecil_(y) === kecil_(x)) || null);
+      const tiada = diminta.filter((x, i) => !sah[i]);
+      if (tiada.length) throw new Error(EB_LABEL[k] + ' "' + tiada[0] + '" tiada dalam senarai pilihan.');
+      const susunan = x => { const i = t.pilihan[k].findIndex(y => kecil_(y) === kecil_(x)); return i < 0 ? 999 : i; };
+      out[k] = sah.sort((a, b) => susunan(a) - susunan(b)).join(EB_PEMISAH);
+      return;
+    }
     if (kekal(k)) { out[k] = asal[k]; return; }
     const v = pilih_(t.pilihan[k], d[k]);
     if (!v) throw new Error(ruang_(d[k]) ? EB_LABEL[k] + ' "' + ruang_(d[k]) + '" tiada dalam senarai pilihan.' : 'Pilih ' + EB_LABEL[k] + '.');
@@ -1034,7 +1068,7 @@ function ebookingUji() {
   try { Logger.log('Akaun yang menjalankan skrip boleh menulis ke tab %s: %s', EB_TAB, t.sh.getRange(1, 1).canEdit() ? 'YA' : 'TIDAK — kongsi Sheet sebagai Editor'); }
   catch (e) { Logger.log('Kebenaran menulis tidak dapat disemak: %s', e.message); }
   const cache = CacheService.getScriptCache();
-  cache.remove('eb_guru_v1'); cache.remove('eb_nilai_v1');
+  cache.remove('eb_guru_v1'); cache.remove('eb_nilai_v2');
   const kini = masaKini_(), minggu = julatLalai_('minggu', kini.slice(0, 10));
   const t1 = Date.now(), semua = bacaRekod_('0000-01-01', '9999-12-31').rekod, t2 = Date.now();
   const mingguIni = bacaRekod_(minggu.dari, minggu.hingga).rekod;

@@ -255,8 +255,26 @@ async function uji(nama, fn) {
     assert.strictEqual(await teks(g.page, '#fMasaTeks'), '16:15 – 17:45'); assert.strictEqual(await teks(g.page, '#fMasaTempoh'), '1 jam 30 minit');
     assert.ok(!(await nampak(g.page, '#bannerHad')));
   });
+  await uji('Kelas: hanya pilihan asas dipaparkan dan lebih daripada satu boleh dipilih; "TANPA KELAS" tidak digabungkan', async () => {
+    const pilihan = () => g.page.locator('#f_kelas button.on').allTextContents();
+    assert.deepStrictEqual(await g.page.locator('#f_kelas button').allTextContents(), ['BERLIAN', 'DELIMA', 'INTAN', 'MUTIARA', 'NILAM', 'TANPA KELAS']);
+    await g.page.click('#f_kelas button[data-v="INTAN"]'); await g.page.click('#f_kelas button[data-v="BERLIAN"]'); await g.page.click('#f_kelas button[data-v="DELIMA"]');
+    assert.deepStrictEqual(await pilihan(), ['BERLIAN', 'DELIMA', 'INTAN']);
+    assert.strictEqual(await teks(g.page, '#fKelasBil'), '3 kelas');
+    await g.page.click('#f_kelas button[data-v="DELIMA"]');                       // tekan sekali lagi = buang
+    assert.deepStrictEqual(await pilihan(), ['BERLIAN', 'INTAN']);
+    await g.page.click('#f_kelas button[data-v="TANPA KELAS"]');
+    assert.deepStrictEqual(await pilihan(), ['TANPA KELAS']); assert.ok(!(await nampak(g.page, '#fKelasBil')));
+    await g.page.click('#f_kelas button[data-v="BERLIAN"]');
+    assert.deepStrictEqual(await pilihan(), ['BERLIAN']);
+    await g.page.click('#f_kelas button[data-v="BERLIAN"]');
+    assert.deepStrictEqual(await pilihan(), []);
+    await g.page.click('#btnHantar');
+    await g.page.waitForFunction(() => document.getElementById('mesej').textContent === 'Pilih Tingkatan.');
+  });
   await uji('hantar: tempahan disimpan dalam DataBooking dan dipaparkan dalam senarai bilik itu sebagai tempahan sendiri', async () => {
     await isiKelas(g.page, '4', 'NILAM', 'FIZIK', 'KELAS FORMAL PDPC');
+    await g.page.click('#f_kelas button[data-v="BERLIAN"]');                      // dua kelas: BERLIAN dan NILAM
     await g.page.fill('#fNota', 'Kelas tambahan');
     await tangkap(g.page, 'ebooking-05-borang', true);
     const n = sh.d.length;
@@ -267,11 +285,12 @@ async function uji(nama, fn) {
     const b = barisAkhir();
     assert.ok(/^[0-9a-f]{8}$/.test(b[0]));
     assert.deepStrictEqual([b[2], b[3], tarikhBaris(b), b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12]],
-      ['NOR HAMIDAH BINTI AHMAD', KOMP1, '2026-11-16', '16:15:00', '17:45:00', '4', 'NILAM', 'FIZIK', 'KELAS FORMAL PDPC', 'Kelas tambahan', '1:30:00']);
+      ['NOR HAMIDAH BINTI AHMAD', KOMP1, '2026-11-16', '16:15:00', '17:45:00', '4', 'BERLIAN , NILAM', 'FIZIK', 'KELAS FORMAL PDPC', 'Kelas tambahan', '1:30:00']);
     await g.page.waitForSelector('#tabSenarai:not(.tersembunyi) #namaBilik');
     assert.strictEqual(await teks(g.page, '#namaBilik'), KOMP1);
     const saya = g.page.locator('#senarai .tp.milik');
     assert.strictEqual(await saya.count(), 1); assert.ok(/16:15–17:45/.test(await saya.textContent()));
+    assert.strictEqual(await saya.locator('.bt').textContent(), '4 BERLIAN, NILAM · FIZIK');
     await tangkap(g.page, 'ebooking-06-selepas-tempah');
   });
   await uji('guru lain menempah slot yang sama dahulu: pelayan menolak dengan amaran, borang kekal dan slot baharu dipaparkan', async () => {
@@ -343,6 +362,18 @@ async function uji(nama, fn) {
     assert.strictEqual(await teks(g.page, '#mesej'), 'Tempahan dikemas kini: BILIK KULIAH, 17 Nov 2026, 07:30–08:30.');
     assert.strictEqual(sh.d[baris][11], 'Mesyuarat panitia Sains');
     [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12].forEach((i) => assert.strictEqual(sh.d[baris][i], sebelum[i]));
+    await g.page.waitForSelector('#tabRekodSaya:not(.tersembunyi) #rsSenarai .tp');
+  });
+  await uji('ubah tempahan dua kelas: kedua-dua kelas ditanda; menambah kelas ketiga ditulis sebagai gabungan', async () => {
+    await g.page.locator('#rsSenarai .tp', { hasText: KOMP1 }).click();
+    assert.ok(/4 BERLIAN, NILAM/.test(await teks(g.page, '#mrButiran')));
+    await g.page.click('#btnUbah');
+    await g.page.waitForSelector('#tabTempah:not(.tersembunyi)');
+    assert.deepStrictEqual(await g.page.locator('#f_kelas button.on').allTextContents(), ['BERLIAN', 'NILAM']);
+    await g.page.click('#f_kelas button[data-v="INTAN"]');
+    await g.page.click('#btnHantar');
+    await g.page.waitForFunction(() => /^Tempahan dikemas kini: MAKMAL KOMPUTER 1/.test(document.getElementById('mesej').textContent));
+    assert.strictEqual(sh.d.find((b) => b[3] === KOMP1 && b[2] === 'NOR HAMIDAH BINTI AHMAD')[8], 'BERLIAN , INTAN , NILAM');
     await g.page.waitForSelector('#tabRekodSaya:not(.tersembunyi) #rsSenarai .tp');
   });
   await uji('ubah jadual yang bertindih ditolak dalam borang; Batal memulihkan borang kosong', async () => {

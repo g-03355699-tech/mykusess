@@ -561,7 +561,7 @@
         </section>
         <section class="kad">
           <h2>Pilihan dalam borang</h2>
-          <p class="kecil" style="margin:-6px 0 0">Satu pilihan setiap baris, mengikut susunan yang dipaparkan. Rekod lama tidak berubah apabila pilihan dibuang.</p>
+          <p class="kecil" style="margin:-6px 0 0">Satu pilihan setiap baris, mengikut susunan yang dipaparkan. Rekod lama tidak berubah apabila pilihan dibuang. <b>Kelas</b>: senaraikan kelas asas sahaja; guru boleh memilih lebih daripada satu kelas, jadi gabungan (cth BERLIAN , INTAN) tidak perlu disenaraikan.</p>
           <div class="grid2">
             <div><label class="tajuk" for="tPilTingkatan">Tingkatan</label><textarea id="tPilTingkatan" rows="6" spellcheck="false"></textarea></div>
             <div><label class="tajuk" for="tPilKelas">Kelas</label><textarea id="tPilKelas" rows="6" spellcheck="false"></textarea></div>
@@ -816,7 +816,11 @@ const jamBil = m => perpuluhan(m / 60);                       // 90 minit → "1
 const kunciBilik = s => ruang(s).toLowerCase();
 /** Jadual waktu sekolah dalam minit: [[mula, tamat], …] bagi waktu ke-1 hingga ke-16. */
 const WAKTU = (EBOOKING_CFG.waktu || []).map(w => [keMinit(w[0]), keMinit(w[1])]);
-const kelasTeks = r => [ruang(r.tingkatan + ' ' + r.kelas), r.subjek].filter(Boolean).join(' · ');
+/* Kelas boleh lebih daripada satu (EnumList AppSheet): dalam Sheet "BERLIAN , INTAN" → ['BERLIAN', 'INTAN']. */
+const pecahKelas = s => String(s == null ? '' : s).split(',').map(ruang).filter((x, i, a) => x && a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i);
+const tingKelas = r => ruang(r.tingkatan + ' ' + pecahKelas(r.kelas).join(', '));          // "4 BERLIAN, INTAN"
+const TANPA_KELAS = /^tanpa\b/i;                 // pilihan "TANPA KELAS" tidak digabungkan dengan kelas lain
+const kelasTeks = r => [tingKelas(r), r.subjek].filter(Boolean).join(' · ');
 
 async function mula() {
   if (!FB.auth) { return tunjukTiada({ sebab: 'RALAT', ralat: 'Firebase gagal dimuatkan' + (FB.ralat ? ': ' + FB.ralat : '') + '. Semak sambungan internet dan muat semula halaman.' }); }
@@ -992,7 +996,7 @@ function bukaRekod(r) {
   $('mrNama').textContent = r.bilik;
   $('mrStatus').innerHTML = `<span class="cip maklum">${esc(tarikhPenuh(r.tarikh))}</span>${r.milik ? ' <span class="cip saya" style="margin-left:0">Tempahan saya</span>' : ''}`;
   const baris = [['Ditempah oleh', r.nama], ['Masa', r.mula ? r.mula + ' – ' + r.tamat + (r.minit ? ' (' + tempohTeks(r.minit) + ')' : ' (masa dalam rekod perlu disemak)') : 'Tidak dapat dibaca'],
-    ['Tingkatan / kelas', ruang(r.tingkatan + ' ' + r.kelas)], ['Subjek', r.subjek], ['Tujuan', r.tujuan], ['Nota', r.nota], ['Direkod pada', masaPapar(r.masa)]];
+    ['Tingkatan / kelas', tingKelas(r)], ['Subjek', r.subjek], ['Tujuan', r.tujuan], ['Nota', r.nota], ['Direkod pada', masaPapar(r.masa)]];
   $('mrButiran').innerHTML = baris.filter(x => x[1]).map(x => `<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>`).join('');
   $('mrTindakan').innerHTML = (r.bolehEdit ? `<button class="btn" type="button" id="btnUbah">${ik('borang')}Ubah tempahan</button>` : '') +
     (r.bolehPadam ? `<button class="btn padam" type="button" id="btnPadam">${ik('padam')}Padam tempahan</button>` : '');
@@ -1022,7 +1026,7 @@ async function padamRekod(r) {
 /* ======================= TEMPAH (borang) ======================= */
 let B = null;
 function borangKosong() {
-  return { nama: '', bilik: '', tarikh: hariIni(), mula: null, tamat: null, tingkatan: '', kelas: '', subjek: '', tujuan: '', nota: '', edit: null, tukarNama: false,
+  return { nama: '', bilik: '', tarikh: hariIni(), mula: null, tamat: null, tingkatan: '', kelas: [] /* boleh lebih daripada satu */, subjek: '', tujuan: '', nota: '', edit: null, tukarNama: false,
     cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 10) };
 }
 /** Tempahan sehari (semua bilik), untuk menunjukkan slot yang sudah ditempah dalam borang dan pemilih masa. */
@@ -1086,9 +1090,10 @@ function lukisBorang() {
     `<button type="button" class="zon-masa${B.mula === null ? ' belum' : ''}" id="fMasa">${ik('jam')}<span id="fMasaTeks">${B.mula === null ? 'Pilih masa' : keJam(B.mula) + ' – ' + keJam(B.tamat)}</span>` +
     `<small id="fMasaTempoh">${B.mula === null ? '' : esc(tempohTeks(B.tamat - B.mula))}</small></button></div>`;
   h += `<div class="penuh"><div id="fSedia"></div></div>`;
-  const butang = (k, kelas) => `<div class="pilih-butang ${kelas}" id="f_${k}">` + senaraiPilihan(k).map(v => `<button type="button" data-v="${esc(v)}" class="${v.toLowerCase() === String(B[k]).toLowerCase() ? 'on' : ''}">${esc(v)}</button>`).join('') + '</div>';
+  const dipilih = (k, v) => (k === 'kelas' ? B.kelas.some(x => x.toLowerCase() === v.toLowerCase()) : v.toLowerCase() === String(B[k]).toLowerCase());
+  const butang = (k, kelas) => `<div class="pilih-butang ${kelas}" id="f_${k}">` + senaraiPilihan(k).map(v => `<button type="button" data-v="${esc(v)}" class="${dipilih(k, v) ? 'on' : ''}" aria-pressed="${dipilih(k, v)}">${esc(v)}</button>`).join('') + '</div>';
   h += `<div class="penuh"><label class="tajuk">Tingkatan <span class="wajib">*</span></label>${butang('tingkatan', 'rapat')}</div>`;
-  h += `<div class="penuh"><label class="tajuk">Kelas <span class="wajib">*</span></label>${butang('kelas', '')}</div>`;
+  h += `<div class="penuh"><label class="tajuk">Kelas <span class="wajib">*</span> <span class="bil-hari" id="fKelasBil"></span><span class="kecil" style="font-weight:400">boleh pilih lebih daripada satu</span></label>${butang('kelas', '')}</div>`;
   h += `<div class="tindan"><label class="tajuk" for="fSubjek">Subjek <span class="wajib">*</span></label><select id="fSubjek"><option value="">— pilih subjek —</option>` +
     senaraiPilihan('subjek').map(v => `<option${v.toLowerCase() === B.subjek.toLowerCase() ? ' selected' : ''}>${esc(v)}</option>`).join('') + '</select></div>';
   h += `<div class="tindan"><label class="tajuk">Tujuan <span class="wajib">*</span></label>${butang('tujuan', T.pilihan.tujuan.length <= 2 ? 'dua' : '')}</div>`;
@@ -1102,7 +1107,19 @@ function lukisBorang() {
   if ($('fTarikhButang')) $('fTarikhButang').querySelectorAll('button').forEach(b => { b.onclick = () => {
     B.tarikh = b.dataset.tarikh; $('fTarikhButang').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); muatHari(B.tarikh); }; });
   $('fMasa').onclick = bukaWaktu;
-  ['tingkatan', 'kelas', 'tujuan'].forEach(k => $('f_' + k).querySelectorAll('button').forEach(b => { b.onclick = () => {
+  // Kelas: tekan untuk memilih / membuang; lebih daripada satu dibenarkan (cth BERLIAN dan INTAN untuk kelas gabungan)
+  const kemasKelas = () => {
+    $('f_kelas').querySelectorAll('button').forEach(x => { const on = B.kelas.some(v => v.toLowerCase() === x.dataset.v.toLowerCase()); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+    $('fKelasBil').innerHTML = B.kelas.length > 1 ? `<b>${B.kelas.length}</b> kelas` : '';
+    $('fKelasBil').classList.toggle('tersembunyi', B.kelas.length < 2);
+  };
+  $('f_kelas').querySelectorAll('button').forEach(b => { b.onclick = () => {
+    const v = b.dataset.v, ada = B.kelas.some(x => x.toLowerCase() === v.toLowerCase());
+    if (ada) B.kelas = B.kelas.filter(x => x.toLowerCase() !== v.toLowerCase());
+    else B.kelas = TANPA_KELAS.test(v) ? [v] : B.kelas.filter(x => !TANPA_KELAS.test(x)).concat(v);
+    kemasKelas(); }; });
+  kemasKelas();
+  ['tingkatan', 'tujuan'].forEach(k => $('f_' + k).querySelectorAll('button').forEach(b => { b.onclick = () => {
     B[k] = B[k].toLowerCase() === b.dataset.v.toLowerCase() ? '' : b.dataset.v;
     $('f_' + k).querySelectorAll('button').forEach(x => x.classList.toggle('on', !!B[k] && x === b)); }; }));
   $('fSubjek').onchange = e => { B.subjek = e.target.value; };
@@ -1111,8 +1128,8 @@ function lukisBorang() {
 }
 /** Pilihan borang; nilai asal tempahan yang diubah disertakan walaupun sudah dibuang daripada senarai. */
 function senaraiPilihan(k) {
-  const s = T.pilihan[k].slice(), v = B && B.edit ? ruang(B.edit[k]) : '';
-  if (v && !s.some(x => x.toLowerCase() === v.toLowerCase())) s.push(v);
+  const s = T.pilihan[k].slice(), asal = B && B.edit ? (k === 'kelas' ? pecahKelas(B.edit[k]) : [ruang(B.edit[k])]) : [];
+  asal.forEach(v => { if (v && !s.some(x => x.toLowerCase() === v.toLowerCase())) s.push(v); });
   return s;
 }
 
@@ -1208,7 +1225,7 @@ let B_DRAF = null, tabSebelumEdit = 'Senarai';
 function mulaEdit(r) {
   if (!B.edit) { B_DRAF = B; tabSebelumEdit = tabSemasa === 'Tempah' ? 'Senarai' : tabSemasa; }
   B = { nama: r.nama, bilik: r.bilik, tarikh: r.tarikh, mula: r.minit ? keMinit(r.mula) : null, tamat: r.minit ? keMinit(r.tamat) : null,
-    tingkatan: r.tingkatan, kelas: r.kelas, subjek: r.subjek, tujuan: r.tujuan, nota: r.nota, edit: r, tukarNama: false, cid: '' };
+    tingkatan: r.tingkatan, kelas: pecahKelas(r.kelas), subjek: r.subjek, tujuan: r.tujuan, nota: r.nota, edit: r, tukarNama: false, cid: '' };
   $('mesej').className = 'mesej';
   tukarTab('Tempah');
 }
@@ -1225,10 +1242,10 @@ async function hantarBorang() {
   if (!B.bilik) return ralat('Pilih bilik.');
   if (!B.tarikh) return ralat('Pilih tarikh penggunaan.');
   if (B.mula === null || B.tamat === null) return ralat('Pilih masa tempahan.');
-  for (const k of ['tingkatan', 'kelas', 'subjek', 'tujuan']) if (!B[k]) return ralat('Pilih ' + { tingkatan: 'Tingkatan', kelas: 'Kelas', subjek: 'Subjek', tujuan: 'Tujuan' }[k] + '.');
+  for (const k of ['tingkatan', 'kelas', 'subjek', 'tujuan']) if (!B[k] || !B[k].length) return ralat('Pilih ' + { tingkatan: 'Tingkatan', kelas: 'Kelas', subjek: 'Subjek', tujuan: 'Tujuan' }[k] + '.');
   const sebab = halangan(B.mula, B.tamat);
   if (sebab) return ralat(sebab);
-  const d = { bilik: B.bilik, tarikh: B.tarikh, mula: keJam(B.mula), tamat: keJam(B.tamat), tingkatan: B.tingkatan, kelas: B.kelas, subjek: B.subjek, tujuan: B.tujuan, nota: B.nota };
+  const d = { bilik: B.bilik, tarikh: B.tarikh, mula: keJam(B.mula), tamat: keJam(B.tamat), tingkatan: B.tingkatan, kelas: B.kelas.slice() /* pelayan menyusunnya mengikut senarai dan menulis "BERLIAN , INTAN" */, subjek: B.subjek, tujuan: B.tujuan, nota: B.nota };
   if (!E) { d.cid = B.cid; if (B.nama && B.nama !== D.nama) d.nama = B.nama; }
   const btn = $('btnHantar'), asal = btn.innerHTML;
   btn.disabled = true; btn.innerHTML = '<span class="putar kecil putih"></span><span>Menyimpan…</span>';
@@ -1411,7 +1428,9 @@ function kiraAnalisis(d, dari, hingga) {
     tambah('bilik', d.bilik[b[0]], minit); tambah('guru', d.guru[b[1]], minit);
     tambah('tingkatan', d.tingkatan[b[5]] || 'Tidak dinyatakan', minit); tambah('subjek', d.subjek[b[7]] || 'Tidak dinyatakan', minit);
     tambah('tujuan', d.tujuan[b[8]] || 'Tidak dinyatakan', minit);
-    tambah('kelas', ruang((d.tingkatan[b[5]] || '') + ' ' + (d.kelas[b[6]] || '')) || 'Tidak dinyatakan', minit);
+    // tempahan untuk beberapa kelas ("BERLIAN , INTAN") dikira bagi setiap kelas itu
+    const kelasBaris = pecahKelas(d.kelas[b[6]]);
+    (kelasBaris.length ? kelasBaris : ['']).forEach(x => tambah('kelas', ruang((d.tingkatan[b[5]] || '') + ' ' + x) || 'Tidak dinyatakan', minit));
     if (sah) {
       k.bermasa++;
       let dalam = false;
@@ -1552,7 +1571,7 @@ function lukisAnalisis() {
     kanan: `${x.bil} tempahan · ${jamBil(x.minit)} jam` })), { nombor: true })}</div>
     ${k.guru.length > had ? `<button class="btn sekunder tanpa-cetak" id="aSemuaGuru">${A.semuaGuru ? 'Papar ' + had + ' teratas sahaja' : 'Papar semua ' + k.guru.length + ' guru'}</button>` : ''}</section>`;
 
-  h += `<p class="kecil" style="padding:0 6px">Cara kiraan: setiap baris dalam DataBooking ialah satu tempahan. Jam ditempah dikira daripada masa mula dan masa tamat${k.tempahan - k.bermasa ? '; ' + (k.tempahan - k.bermasa) + ' tempahan yang masanya tidak lengkap atau tamat sebelum mula dikira 0 jam' : ''}. Jadual waktu: waktu ke-1 bermula ${keJam(WAKTU[0][0])}, waktu ke-${WAKTU.length} tamat ${keJam(WAKTU[WAKTU.length - 1][1])}.</p>`;
+  h += `<p class="kecil" style="padding:0 6px">Cara kiraan: setiap baris dalam DataBooking ialah satu tempahan. Tempahan untuk beberapa kelas dikira bagi setiap kelas itu dalam carta Kelas. Jam ditempah dikira daripada masa mula dan masa tamat${k.tempahan - k.bermasa ? '; ' + (k.tempahan - k.bermasa) + ' tempahan yang masanya tidak lengkap atau tamat sebelum mula dikira 0 jam' : ''}. Jadual waktu: waktu ke-1 bermula ${keJam(WAKTU[0][0])}, waktu ke-${WAKTU.length} tamat ${keJam(WAKTU[WAKTU.length - 1][1])}.</p>`;
 
   A.lap = { j, k, dulu, setahun, sorotan: s, tj, tg, sehari, wMaks, tanpaTempahan };
   $('analisisIsi').innerHTML = h;
@@ -1792,7 +1811,7 @@ async function pdfRekodSaya(btn) {
       P.tajuk('Senarai tempahan', rekod.length + ' tempahan');
       P.jadual([{ tajuk: 'Tarikh', w: 31 }, { tajuk: 'Masa', w: 23 }, { tajuk: 'Tempoh', w: 20 }, { tajuk: 'Bilik', w: 40 }, { tajuk: 'Kelas', w: 24 }, { tajuk: 'Subjek / tujuan', w: 44 }],
         rekod.map(r => ({ sel: [HARI[keUtc(r.tarikh).getUTCDay()].slice(0, 3) + ', ' + tarikhPendek(r.tarikh), r.mula ? r.mula + '-' + r.tamat : '-', r.minit ? tempohTeks(r.minit).replace(' minit', ' min') : '-',
-          r.bilik, ruang(r.tingkatan + ' ' + r.kelas) || '-', [r.subjek, r.tujuan, r.nota].filter(Boolean).join(' / ') || '-'] })));
+          r.bilik, tingKelas(r) || '-', [r.subjek, r.tujuan, r.nota].filter(Boolean).join(' / ') || '-'] })));
     }
     P.kaki('Dijana daripada e-Booking MyKUSESS pada ' + masaPapar(kiniTeks()));
     const tanda = R.mod === 'semasa' ? 'Semasa-' + j.dari : R.mod === 'tahun' ? j.dari.slice(0, 4) : R.mod === 'bulan' ? j.dari.slice(0, 7) : j.dari + '-hingga-' + j.hingga;
@@ -1886,7 +1905,7 @@ async function pdfAnalisis(btn) {
       P.tajuk('Guru mengikut tempahan', k.guru.length + ' guru', { perlu: 30 });
       P.jadual([{ tajuk: 'Bil', w: 10 }, { tajuk: 'Nama guru', w: 112 }, { tajuk: 'Tempahan', w: 30, jajar: 'right' }, { tajuk: 'Jam', w: 30, jajar: 'right' }],
         k.guru.map((x, i) => ({ sel: [String(i + 1), x.nama, String(x.bil), jamBil(x.minit)] })));
-      const nota = 'Cara kiraan: setiap baris dalam DataBooking ialah satu tempahan. Jam ditempah dikira daripada masa mula dan masa tamat; tempahan yang masanya tidak lengkap dikira 0 jam. Pada carta waktu, satu tempahan dikira pada setiap waktu yang diliputinya.';
+      const nota = 'Cara kiraan: setiap baris dalam DataBooking ialah satu tempahan. Jam ditempah dikira daripada masa mula dan masa tamat; tempahan yang masanya tidak lengkap dikira 0 jam. Pada carta waktu, satu tempahan dikira pada setiap waktu yang diliputinya. Tempahan untuk beberapa kelas dikira bagi setiap kelas itu.';
       P.perlu(14);
       P.perenggan(nota, P.kiri, P.y + 2, P.lebar, { saiz: 7, warna: '#5f6670' });
     }
@@ -1912,7 +1931,7 @@ function lukisPanduan() {
       <li>Pilih <b>Bilik</b> dan <b>Tarikh</b>. Slot yang sudah ditempah pada hari itu dipaparkan di bawahnya.</li>
       <li>Tekan <b>Masa</b>. Tekan waktu mula, kemudian waktu akhir (waktu ke-1 hingga ke-${WAKTU.length}). Untuk satu waktu sahaja, tekan sekali. Waktu yang berjalur sudah ditempah.</li>
       <li>Jika penggunaan di luar waktu PdPc (cth petang atau malam), taip <b>Masa mula</b> dan <b>Masa tamat</b> sendiri, kemudian tekan <b>Guna masa ini</b>.</li>
-      <li>Pilih Tingkatan, Kelas, Subjek dan Tujuan. Tulis Nota jika perlu.</li>
+      <li>Pilih Tingkatan, Kelas, Subjek dan Tujuan. <b>Kelas boleh dipilih lebih daripada satu</b> (cth BERLIAN dan INTAN untuk kelas gabungan): tekan setiap kelas; tekan sekali lagi untuk membuangnya. Tulis Nota jika perlu.</li>
       <li>Tekan <b>Tempah bilik</b>. Tempahan anda dipaparkan dalam senarai bilik itu, berwarna biru.</li></ol>
       <div class="contoh">Contoh: Makmal Komputer, esok, waktu ke-3 hingga ke-4 (${WAKTU.length > 3 ? keJam(WAKTU[2][0]) + '–' + keJam(WAKTU[3][1]) : ''}), 4 NILAM, Sains Komputer, Kelas formal PdPc.</div>`) +
     bhg('amaran', 'Peraturan tempahan', `

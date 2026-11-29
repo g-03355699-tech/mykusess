@@ -122,6 +122,8 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Gambar**: `petaFail_` (Drive REST → `DriveApp`, subfolder 2 aras, cache 6 jam) → `failRekod_` (lajur gambar, emel,
   No. KP, nama) → `lakaran_` (160 / 480 px, data URL, cache 6 jam). Antara muka meminta gambar apabila baris kelihatan
   (`IntersectionObserver`), 12 sekali, 3 permintaan serentak.
+- **WhatsApp** (klien sahaja): dalam maklumat APDM, lajur yang tajuknya sepadan `POLA_WS` (`bimbit … penjaga`) mendapat
+  butang `wa.me` (`nomborWs` menambah 60; `butangWs` satu butang setiap nombor). Lajur telefon lain hanya pautan `tel:`.
 - **Antara muka**: tab Guru, Murid (pohon tingkatan → kelas → senarai; carian ≥ 2 huruf merentas tingkatan; butang APDM
   dalam butiran), Panduan, Admin. Dibina daripada e-Booking (CSS, ikon, utiliti, log masuk).
 

@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.18.1 — 29 Nov 2026
+- Warga: dalam maklumat APDM, **NO. TEL. BIMBIT PENJAGA 1** dan **NO. TEL. BIMBIT PENJAGA 2** kini mempunyai butang **WhatsApp** yang membuka perbualan dengan penjaga itu (`wa.me`). Kod negara 60 ditambah secara automatik, termasuk apabila sifar di hadapan hilang dalam Sheet; sel yang mengandungi dua nombor mendapat satu butang bagi setiap nombor. Nombor itu sendiri kekal boleh ditekan untuk panggilan
+
 ## 1.18.0 — 29 Nov 2026
 - **Jubin baharu: Warga** (v1.0.0) — direktori guru dan murid untuk **guru sahaja** (`/warga/`). Tanpa log masuk hanya amaran dipaparkan; akaun yang tiada dalam tab UsersGuru (murid, ibu bapa, guru sekolah lain) ditolak tanpa sebarang data
 - Tab **Guru**: senarai guru daripada tab UsersGuru, carian, tekan nama untuk maklumat penuh dan gambar

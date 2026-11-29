@@ -16,7 +16,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const JENIS = { '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const HAMIDAH = 'g-10000001@moe-dl.edu.my', HAZLIZA = 'hazliza@kusess.edu.my', ADMIN = 'ibrahim.kadri@kusess.edu.my';
 const LUAR = 'g-99999999@moe-dl.edu.my', MURID = 'm-1000001@moe-dl.edu.my';
-const AHMAD = '2|AHMAD BIN ALI', SITI = '3|SITI AISYAH BINTI OMAR', CHONG = '4|CHONG WEI MING', RAJ = '6|RAJ A/L KUMAR';
+const AHMAD = '2|AHMAD BIN ALI', SITI = '3|SITI AISYAH BINTI OMAR', CHONG = '4|CHONG WEI MING', IMAN = '5|NUR IMAN BINTI HASSAN', RAJ = '6|RAJ A/L KUMAR';
 
 let lulus = 0; const gagalList = [];
 async function uji(nama, fn) {
@@ -29,6 +29,9 @@ async function uji(nama, fn) {
   isiData(p);
   p.jam = '2026-11-29 10:00:00';
   const tab = (n) => p.ss.sheets[n];
+  // APDM sebenar ada dua lajur telefon bimbit penjaga (butang WhatsApp). Baris: Ahmad, Siti, Iman, Raj.
+  const bimbit = [['NO. TEL. BIMBIT PENJAGA 1', 'NO. TEL. BIMBIT PENJAGA 2'], ['019-111 2222', '+60 12-333 4444'], ['137778888', 'TIADA'], ['0195556666 / 0127778888', ''], ['', '']];
+  tab('APDM').d.forEach((baris, i) => baris.push(...bimbit[i]));
 
   /* ---- pelayan: public/ + API tiruan ---- */
   const panggilan = [];
@@ -226,6 +229,43 @@ async function uji(nama, fn) {
     assert.deepStrictEqual(panggilan.slice(sebelum).filter((f) => f === 'apdm' || f === 'butiran'), ['butiran', 'apdm'], 'APDM dibaca sekali sahaja');
     await g.page.click('#modalOrang .btn.sekunder:last-child');
   });
+  await uji('APDM: butang WhatsApp pada NO. TEL. BIMBIT PENJAGA 1 dan 2 sahaja → wa.me dengan kod negara 60', async () => {
+    const ws = (page) => page.$$eval('#apdmIsi .butiran > div', (x) => x.filter((d) => d.querySelector('a.btn-ws')).map((d) =>
+      [d.querySelector('dt').textContent, ...[...d.querySelectorAll('a.btn-ws')].map((a) => a.textContent + '→' + a.getAttribute('href'))]));
+    const bukaApdm = async (id) => { await g.page.click(org('#mSenarai', id)); await g.page.waitForSelector('#btnApdm'); await g.page.click('#btnApdm'); await g.page.waitForSelector('#apdmIsi .bhg-apdm dl'); };
+    await g.page.click('#btnKembali');
+    await g.page.locator('#mSenarai .kls', { hasText: 'BERLIAN' }).click();
+    await bukaApdm(AHMAD);
+    assert.deepStrictEqual(await ws(g.page), [
+      ['NO. TEL. BIMBIT PENJAGA 1', 'WhatsApp→https://wa.me/60191112222'],
+      ['NO. TEL. BIMBIT PENJAGA 2', 'WhatsApp→https://wa.me/60123334444']]);
+    const b = g.page.locator('#apdmIsi a.btn-ws').first();
+    assert.deepStrictEqual([await b.getAttribute('target'), await b.getAttribute('rel'), await b.getAttribute('aria-label')], ['_blank', 'noopener noreferrer', 'Hantar WhatsApp kepada 019-111 2222']);
+    assert.strictEqual(await g.page.getAttribute('#apdmIsi .dgn-ws a[href^="tel:"]', 'href'), 'tel:0191112222', 'nombor kekal boleh ditekan untuk panggilan');
+    assert.strictEqual(await g.page.locator('#oIsi a.btn-ws').count(), 0, 'maklumat Users tiada butang WhatsApp');
+    const kotak = await b.evaluate((a) => { const r = a.getBoundingClientRect(), n = a.previousElementSibling.getBoundingClientRect(); return [Math.round(r.height) >= 32, r.left >= n.right, r.right <= a.closest('.kotak').getBoundingClientRect().right]; });
+    assert.deepStrictEqual(kotak, [true, true, true]);
+    await b.scrollIntoViewIfNeeded();
+    await tangkap(g.page, 'warga-23-apdm-whatsapp');
+    // tekan butang: tab baharu ke wa.me (dipintas supaya ujian tidak menyentuh internet); Warga kekal terbuka
+    await g.ctx.route(/^https:\/\/wa\.me\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>wa</title>' }));
+    const [tetingkap] = await Promise.all([g.ctx.waitForEvent('page'), b.click()]);
+    await tetingkap.waitForURL('https://wa.me/60191112222');
+    await tetingkap.close();
+    assert.ok(await nampak(g.page, '#apdmIsi .bhg-apdm'));
+    await g.page.click('#modalOrang .btn.sekunder:last-child');
+    // sifar di hadapan hilang dalam Sheet → 60 ditambah; "TIADA" → tiada butang
+    await bukaApdm(SITI);
+    assert.deepStrictEqual(await ws(g.page), [['NO. TEL. BIMBIT PENJAGA 1', 'WhatsApp→https://wa.me/60137778888']]);
+    assert.ok(/NO\. TEL\. BIMBIT PENJAGA 2\s*TIADA/.test(await g.page.textContent('#apdmIsi')));
+    await g.page.click('#modalOrang .btn.sekunder:last-child');
+    // dua nombor dalam satu sel → satu butang bagi setiap nombor, berlabel nombornya
+    await g.page.click('#btnKembali');
+    await g.page.locator('#mSenarai .kls', { hasText: 'INTAN' }).click();       // T1 dan T2 masih terbuka dalam pohon
+    await bukaApdm(IMAN);
+    assert.deepStrictEqual(await ws(g.page), [['NO. TEL. BIMBIT PENJAGA 1', '0195556666→https://wa.me/60195556666', '0127778888→https://wa.me/60127778888']]);
+    await g.page.click('#modalOrang .btn.sekunder:last-child');
+  });
   await uji('murid tanpa rekod APDM: mesej jelas; carian merentas tingkatan; Semua', async () => {
     await g.page.click('#btnKembali');
     await g.page.locator('#mSenarai .kls', { hasText: 'DELIMA' }).click();
@@ -394,6 +434,12 @@ async function uji(nama, fn) {
     assert.deepStrictEqual(kotak, [true, true]);
     await t.page.$eval('#btnApdm', (el) => el.scrollIntoView({ block: 'start' }));
     await tangkap(t.page, 'warga-20-telefon-apdm');
+    assert.strictEqual(await t.page.locator('#apdmIsi a.btn-ws').count(), 2);
+    await t.page.locator('#apdmIsi a.btn-ws').last().scrollIntoViewIfNeeded();
+    const muat = await t.page.$$eval('#apdmIsi a.btn-ws', (x) => x.every((a) => a.getBoundingClientRect().right <= a.closest('.kotak').getBoundingClientRect().right));
+    assert.ok(muat, 'butang WhatsApp mesti muat dalam kotak');
+    assert.deepStrictEqual(await t.page.$eval('#modalOrang .kotak', (el) => el.scrollWidth <= el.clientWidth + 1), true);
+    await tangkap(t.page, 'warga-24-telefon-whatsapp');
     await t.page.click('#modalOrang .btn.sekunder:last-child');
     await keluar(t.page);
   });

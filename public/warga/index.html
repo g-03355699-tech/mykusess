@@ -299,6 +299,13 @@
     .butiran dd a { color: var(--utama); font-weight: 500; overflow-wrap: anywhere; }
     .cip.sorok { background: var(--lencana); color: var(--utama-gelap); margin-left: 6px; font-size: 10.5px; padding: 1px 7px; font-weight: 500; }
     .bhg-apdm { margin-top: 14px; border-top: 2px solid var(--lencana); padding-top: 4px; }
+    /* Butang WhatsApp di sebelah nombor telefon bimbit penjaga (APDM) */
+    .butiran dd.dgn-ws { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+    .butiran dd a.btn-ws { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 12px 4px 9px;
+      border-radius: 999px; background: #0f7a6e; color: #fff; font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .butiran dd a.btn-ws::after { content: ""; position: absolute; inset: -6px -4px; }   /* sasaran sentuh 44 px */
+    .butiran dd a.btn-ws .ik { width: 17px; height: 17px; }
+    .butiran dd a.btn-ws:hover, .butiran dd a.btn-ws:focus-visible { background: #0b5f56; }
     .bhg-apdm h4 { margin: 10px 0 0; font-size: 14px; display: flex; align-items: center; gap: 8px; }
     .bhg-apdm h4 small { margin-left: auto; font-weight: 400; font-size: 11.5px; color: var(--kelabu); }
     /* borang ubah / tambah */
@@ -502,7 +509,8 @@ const IKON = {
   kumpulan: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
   topi: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.2V16c3.5 2.6 8.5 2.6 12 0v-4.8M22 9v6"/>',
   telefon: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
-  emel: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'
+  emel: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  whatsapp: '<path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/>'
 };
 const ik = n => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${IKON[n] || ''}</svg>`;
 function pasangIkon(akar) { (akar || document).querySelectorAll('[data-ik]').forEach(el => { el.outerHTML = ik(el.dataset.ik); }); }
@@ -763,12 +771,28 @@ function nilaiHtml(tajuk, nilai) {
   if (POLA_TEL.test(tajuk) && /^[+\d][\d\s-]{6,}$/.test(s)) return `<a href="tel:${esc(s.replace(/[^+\d]/g, ''))}">${esc(s)}</a>`;
   return esc(s);
 }
-/** Senarai butiran: tajuk → nilai (medan kosong dan lajur gambar tidak dipaparkan). */
-function htmlButiran(tajuk, n, peranan) {
+/* Lajur APDM yang mendapat butang WhatsApp: NO. TEL. BIMBIT PENJAGA 1 dan NO. TEL. BIMBIT PENJAGA 2. */
+const POLA_WS = /bimbit.*penjaga/i;
+/** Nombor untuk wa.me (kod negara tanpa +) daripada nombor telefon bimbit Malaysia; '' jika bukan nombor telefon. */
+function nomborWs(teks) {
+  let d = String(teks).replace(/\D/g, '');
+  if (/^0\d{8,10}$/.test(d)) d = '6' + d;              // 019-111 2222 → 60191112222
+  else if (/^1\d{8,9}$/.test(d)) d = '60' + d;         // sifar di hadapan hilang dalam Sheet: 191112222
+  return /^\d{10,15}$/.test(d) ? d : '';
+}
+/** Butang "WhatsApp" bagi setiap nombor dalam sel (nombor boleh dipisah dengan / , ; atau "atau"). */
+function butangWs(nilai) {
+  const bahagian = String(nilai).split(/[\/,;]|\batau\b/i).map(ruang).filter(x => nomborWs(x));
+  return bahagian.map(x => `<a class="btn-ws" href="https://wa.me/${nomborWs(x)}" target="_blank" rel="noopener noreferrer" aria-label="Hantar WhatsApp kepada ${esc(x)}">${ik('whatsapp')}${bahagian.length > 1 ? esc(x) : 'WhatsApp'}</a>`).join('');
+}
+/** Senarai butiran: tajuk → nilai (medan kosong dan lajur gambar tidak dipaparkan). `ws`: butang WhatsApp pada lajur POLA_WS. */
+function htmlButiran(tajuk, n, peranan, ws) {
   const langkau = [peranan && peranan.gambar].filter(Boolean).map(kunciTeks);
   const baris = tajuk.map((t, i) => [t, n[i]]).filter(x => String(x[1]) !== '' && langkau.indexOf(kunciTeks(x[0].tajuk)) < 0);
   if (!baris.length) return '<div class="kosong">Tiada maklumat untuk dipaparkan.</div>';
-  return '<dl class="butiran">' + baris.map(x => `<div><dt>${esc(x[0].tajuk)}${x[0].sorok ? '<span class="cip sorok" title="Tidak dihantar kepada guru">disorok</span>' : ''}</dt><dd>${nilaiHtml(x[0].tajuk, x[1])}</dd></div>`).join('') + '</dl>';
+  const sel = x => { const b = ws && POLA_WS.test(x[0].tajuk) ? butangWs(x[1]) : '';
+    return b ? `<dd class="dgn-ws"><span>${nilaiHtml(x[0].tajuk, x[1])}</span>${b}</dd>` : `<dd>${nilaiHtml(x[0].tajuk, x[1])}</dd>`; };
+  return '<dl class="butiran">' + baris.map(x => `<div><dt>${esc(x[0].tajuk)}${x[0].sorok ? '<span class="cip sorok" title="Tidak dihantar kepada guru">disorok</span>' : ''}</dt>${sel(x)}</div>`).join('') + '</dl>';
 }
 const ambilNilai = (b, tajukLajur) => { const i = b.tajuk.findIndex(t => kunciTeks(t.tajuk) === kunciTeks(tajukLajur)); return i < 0 ? '' : String(b.n[i]); };
 
@@ -913,7 +937,7 @@ async function bukaApdm(id) {
   }
   const a = b.apdm;
   $('apdmIsi').innerHTML = a.jumpa
-    ? `<div class="bhg-apdm"><h4>Maklumat APDM<small>${a.n.length} medan${a.berganda ? ' · ' + a.berganda + ' rekod sepadan, yang terakhir dipaparkan' : ''}</small></h4>${htmlButiran(a.tajuk, a.n, null)}</div>`
+    ? `<div class="bhg-apdm"><h4>Maklumat APDM<small>${a.n.length} medan${a.berganda ? ' · ' + a.berganda + ' rekod sepadan, yang terakhir dipaparkan' : ''}</small></h4>${htmlButiran(a.tajuk, a.n, null, true)}</div>`
     : `<div class="bhg-apdm"><div class="kosong">${esc(a.sebab)}</div></div>`;
 }
 
@@ -989,7 +1013,8 @@ function lukisPanduan() {
       <ol><li>Senarai tingkatan dipaparkan dengan bilangan murid. Tekan satu tingkatan untuk melihat kelasnya.</li>
       <li>Tekan kelas untuk senarai murid kelas itu, dengan gambar kecil di sebelah kiri nama.</li>
       <li>Tekan nama murid untuk maklumat asas dan gambar yang lebih besar.</li>
-      <li>Tekan butang <b>APDM</b> untuk mengembangkan maklumat terperinci daripada rekod APDM (jika ada rekod yang sepadan). Tekan sekali lagi untuk menutupnya.</li></ol>
+      <li>Tekan butang <b>APDM</b> untuk mengembangkan maklumat terperinci daripada rekod APDM (jika ada rekod yang sepadan). Tekan sekali lagi untuk menutupnya.</li>
+      <li>Dalam maklumat APDM, nombor telefon bimbit penjaga 1 dan penjaga 2 mempunyai butang <b>WhatsApp</b>. Tekan untuk terus membuka perbualan WhatsApp dengan penjaga itu.</li></ol>
       <p><b>Carian</b>: taip sekurang-kurangnya dua huruf nama murid untuk mencari dalam semua tingkatan. <b>Semua</b> memaparkan semua murid.</p>
       <div class="contoh">Tingkatan seperti “T5 [2024]” ialah bekas murid tingkatan 5 bagi tahun itu.</div>`) +
     bhg('kamera', 'Gambar', `

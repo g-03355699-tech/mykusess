@@ -119,7 +119,7 @@ Mengandungi maklumat sulit dan peribadi: hanya guru dalam tab `UsersGuru` meneri
 | Tab | Kegunaan |
 |---|---|
 | Guru | Senarai guru daripada `UsersGuru`, carian, tekan nama → maklumat penuh dan gambar |
-| Murid | Senarai tingkatan → tekan untuk kelas → tekan kelas untuk senarai murid bergambar. Tekan murid → maklumat `Users` dan gambar lebih besar; butang **APDM** mengembangkan butiran daripada tab `APDM`. Carian merentas tingkatan |
+| Murid | Senarai tingkatan → tekan untuk kelas → tekan kelas untuk senarai murid bergambar. Tekan murid → maklumat `Users` dan gambar lebih besar; butang **APDM** mengembangkan butiran daripada tab `APDM`, dengan butang **WhatsApp** pada nombor telefon bimbit penjaga 1 dan 2. Carian merentas tingkatan |
 | Panduan | Cara guna dan peringatan kerahsiaan |
 | Admin | Admin sahaja: lajur yang dipaparkan kepada guru, peranan lajur, folder gambar |
 

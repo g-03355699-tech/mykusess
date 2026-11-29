@@ -1,0 +1,144 @@
+/* Persekitaran Apps Script tiruan untuk Kelasku: Sheet KusessApp (UsersGuru + APDM), ruang guru yang dicipta, Drive dan Sheet Kelasku lama. */
+const path = require('path');
+const crypto = require('crypto');
+const asas = require('../erelief/mock-gas');
+
+const ID_INDUK = asas.ID_GURU;
+const EMEL_PELAYAN = 'pelayan@kusess.edu.my';
+const KEPALA_APDM = ['BIL', 'NAMA', 'NO. PENGENALAN', 'JANTINA', 'TAHUN / TINGKATAN', 'NAMA KELAS', 'STATUS PENGAJIAN',
+  'PENJAGA 1', 'HUBUNGAN PENJAGA 1', 'PENDAPATAN PENJAGA 1', 'NO. TEL. BIMBIT PENJAGA 1',
+  'PENJAGA 2', 'HUBUNGAN PENJAGA 2', 'PENDAPATAN PENJAGA 2', 'NO. TEL. BIMBIT PENJAGA 2'];
+
+function muatPelayan(opts) {
+  opts = opts || {};
+  const buku = new Map();          // id → spreadsheet (ruang guru yang dicipta dan Sheet Kelasku lama)
+  let alat = null, bil = 0;
+  const p = asas.muatPelayan({
+    skrip: path.join(__dirname, '..', '..', 'apps-script', 'kelasku', 'Kelasku.gs'),
+    satuSheet: true,
+    tambah(sandbox, a) {
+      alat = a;
+      const idBaru = (awalan) => awalan + (++bil) + crypto.randomBytes(14).toString('hex');
+      const lengkapSs = (ss, id) => Object.assign(ss, { getId: () => id, getUrl: () => 'https://docs.google.com/spreadsheets/d/' + id + '/edit', tiadaAkses: false });
+      const lengkapFolder = (f, indukId) => Object.assign(f, {
+        indukId, sub: [], editor: [], tanpaNotis: [],
+        getUrl: () => 'https://drive.google.com/drive/folders/' + f.id,
+        createFolder(nama) { const anak = lengkapFolder(a.buatFolder(idBaru('folder'), nama), f.id); f.sub.push(anak.id); return anak; },
+        getFoldersByName(nama) { const j = f.sub.map((s) => a.drive.folder.get(s)).filter((x) => x.nama === nama); let i = 0; return { hasNext: () => i < j.length, next: () => j[i++] }; },
+        getParents() { const j = f.indukId ? [a.drive.folder.get(f.indukId)] : []; let i = 0; return { hasNext: () => i < j.length, next: () => j[i++] }; },
+        addEditor(emel) { if (a.p.kongsiGagal && a.p.kongsiGagal.test(emel)) throw new Error('Sharing outside the domain is not allowed'); f.editor.push(emel); return f; },
+      });
+      const failSs = (id) => {
+        const fail = { id, folder: null, orang: [], pemilik: EMEL_PELAYAN, dibuang: false,
+          getId: () => id, moveTo(folder) { fail.folder = folder.getId(); return fail; },
+          getParents() { const j = fail.folder ? [a.drive.folder.get(fail.folder)] : []; let i = 0; return { hasNext: () => i < j.length, next: () => j[i++] }; },
+          getEditors: () => fail.orang.map((e) => ({ getEmail: () => e })), getViewers: () => [],
+          getOwner: () => ({ getEmail: () => fail.pemilik }) };
+        a.drive.fail.set(id, fail);
+        return fail;
+      };
+      a.daftarBuku = (nama, id) => { const ss = lengkapSs(a.buatSpreadsheet(nama), id || idBaru('buku')); buku.set(ss.getId(), ss); failSs(ss.getId()); return ss; };
+      lengkapSs(a.ssGuru, ID_INDUK);
+      sandbox.SpreadsheetApp.openById = (id) => {
+        a.stat.dibuka.push(id);
+        const s = id === ID_INDUK ? a.ssGuru : buku.get(id);
+        if (!s || s.tiadaAkses) throw new Error('You do not have permission to access the requested document.');
+        return s;
+      };
+      sandbox.SpreadsheetApp.create = (nama) => { const ss = a.daftarBuku(nama); ss.insertSheet('Sheet1'); return ss; };
+      sandbox.DriveApp.createFolder = (nama) => lengkapFolder(a.buatFolder(idBaru('akar'), nama), null);
+      sandbox.Session = { getEffectiveUser: () => ({ getEmail: () => EMEL_PELAYAN }) };
+      sandbox.Drive = {
+        Files: { get: (id) => ({ id }) },
+        Permissions: {
+          create(res, id, o) {
+            if (a.p.tiadaDriveLanjutan) throw new Error('Drive is not defined');
+            if (a.p.kongsiGagal && a.p.kongsiGagal.test(res.emailAddress)) throw new Error('Sharing outside the domain is not allowed');
+            const f = a.drive.folder.get(id);
+            f.editor.push(res.emailAddress);
+            if (o && o.sendNotificationEmail === false) f.tanpaNotis.push(res.emailAddress);
+          },
+        },
+      };
+      sandbox.PropertiesService = { getScriptProperties: () => ({
+        getProperty: (k) => (a.props.has(k) ? a.props.get(k) : null),
+        setProperty(k, v) { a.props.set(k, String(v)); return this; },
+        deleteProperty(k) { a.props.delete(k); return this; },
+        getProperties: () => Object.fromEntries(a.props),
+      }) };
+    },
+  });
+  return Object.assign(p, { buku, daftarBuku: alat.daftarBuku, EMEL_PELAYAN });
+}
+
+/** Isi UsersGuru dan APDM. */
+function isiInduk(p) {
+  const g = p.ssGuru.insertSheet('UsersGuru', 92582127);
+  g.d = [
+    ['Bil', 'Nama', 'ID DELIMa', 'Emel KUSESS', 'Emel Pejabat'],
+    [1, 'AMINAH BINTI ALI', 'g-11111111@moe-dl.edu.my', 'aminah@kusess.edu.my', 'pejabat@kusess.edu.my'],
+    [2, 'BADRUL BIN HASSAN', 'g-22222222@moe-dl.edu.my', '', 'pejabat@kusess.edu.my'],
+    [3, 'IBRAHIM BIN KADRI', 'g-03355699@moe-dl.edu.my', 'ibrahim.kadri@kusess.edu.my', ''],
+  ];
+  const a = p.ssGuru.insertSheet('APDM');
+  const murid = (bil, nama, kp, jan, ting, kelas, status, b, pb, tb, i, pi, ti) =>
+    [bil, nama, kp, jan, ting, kelas, status || 'BERSEKOLAH', b, 'BAPA', pb, tb, i, 'IBU', pi, ti];
+  a.d = [
+    ['SENARAI MURID APDM'],
+    KEPALA_APDM,
+    murid(1, 'ADAM BIN ZAKI', '100101101111', 'LELAKI', 'TINGKATAN TIGA', 'BERLIAN', '', 'ZAKI BIN OMAR', 'RM 2,000.00', '0123456789', 'SITI BINTI ALI', '1500', '0198765432'),
+    murid(2, 'BALQIS BINTI AZMAN', '100202102222', 'PEREMPUAN', 'TINGKATAN TIGA', 'BERLIAN', '', 'AZMAN BIN ALI', '4000', '0131112222', 'ROS BINTI DIN', '3000', '0142223333'),
+    murid(3, 'CHONG WEI', '100303103333', 'LELAKI', 'TINGKATAN TIGA', 'BERLIAN', '', 'CHONG AH', '', '0171234567', '', '', ''),
+    murid(4, 'DANIA BINTI ISA', '100404104444', 'PEREMPUAN', 'TINGKATAN TIGA', 'INTAN', '', 'ISA BIN ALI', '6000', '0125550000', 'ANI', '0', ''),
+    murid(5, 'EJAZ BIN PINDAH', '100505105555', 'LELAKI', 'TINGKATAN TIGA', 'BERLIAN', 'BERPINDAH', 'X', '0', '', '', '', ''),
+    murid(6, 'FARAH BINTI JALIL', '090606106666', 'PEREMPUAN', 'TINGKATAN EMPAT', 'BERLIAN', '', 'JALIL', '1000', '0111000000', 'MAH', '500', ''),
+  ];
+  return p;
+}
+
+/** Sheet Kelasku lama (v2.3.2) milik seorang guru, dikongsi kepada akaun deploy. */
+function isiLama(p, emelPemilik) {
+  const ss = p.daftarBuku('Kelasku — SMS Kuala Selangor', 'lama-' + 'x'.repeat(30));
+  const fail = p.drive.fail.get(ss.getId());
+  fail.pemilik = emelPemilik; fail.orang = [p.EMEL_PELAYAN];
+  const tab = (nama, baris) => { ss.insertSheet(nama).d = baris; };
+  tab('Murid', [
+    ['No KP', 'Nama', 'Kelas', 'Jantina', 'Rumah', 'Kebenaran Suntikan', 'Kebenaran Photo', 'Pend Bapa', 'Pend Ibu', 'Kadar Harian', 'Penaja', 'Yuran Ditaja', 'No Tel Penjaga', 'Catatan', 'Penyata ID'],
+    ['100101101111', 'ADAM BIN ZAKI', '3 BERLIAN', 'L', 'MERAH', 'Y', 'Y', 2000, 1500, '', 'ZAKAT', 'YMA', '0123456789', 'Anak yatim', 'penyata-lama-1'],
+    ['100202102222', 'BALQIS BINTI AZMAN', '3 BERLIAN', 'P', 'BIRU', 'Y', 'T', 4000, 3000, 2, '', '', '0131112222', '', ''],
+    ['080909109999', 'ZUL BIN LAMA', '3 BERLIAN', 'L', 'HIJAU', '', '', 1000, 0, '', '', '', '0190000000', 'Tiada dalam APDM', ''],
+    ['070707107777', 'KELAS LAIN', '3 NILAM', 'L', '', '', '', '', '', '', '', '', '', '', ''],
+  ]);
+  tab('Yuran', [
+    ['Kod', 'Nama Yuran', 'Amaun Lelaki', 'Amaun Perempuan', 'Ikut Kadar Harian', 'Bil Hari', 'Susunan', 'Aktif', 'Bank Bayaran', 'No Akaun', 'Nama Akaun'],
+    ['YMA', 'Yuran Makan Asrama (YMA)', 0, 0, 'Y', 200, 1, 'Y', 'BIMB', '1201 2345', 'YMA KUSESS'],
+    ['KOPERASI', 'Yuran Koperasi', 30, 30, 'T', '', 2, 'Y', '', '', ''],
+  ]);
+  tab('Tetapan', [
+    ['Kunci', 'Nilai', 'Keterangan'],
+    ['NAMA_SEKOLAH', 'SMS Lama', ''], ['TAHUN', '2026', ''], ['HAD_PENDAPATAN', '4000', ''], ['KADAR_RENDAH', '1', ''], ['KADAR_BIASA', '3', ''],
+    ['AMBILAN', JSON.stringify([{ id: 'A2', nama: 'Ambilan 2', hari: 150 }]), ''],
+  ]);
+  const t = new Date(2026, 1, 10);
+  tab('Bayaran', [
+    ['ID', 'No KP', 'Nama', 'Kelas', 'Kod Yuran', 'Amaun', 'Tarikh Bayar', 'No Rujukan', 'Kaedah', 'Bank', 'Resit ID', 'Resit URL', 'Catatan', 'Direkod Oleh', 'Masa Rekod', 'Dipadam', 'Dipadam Oleh'],
+    ['B260210101010001', '100101101111', 'ADAM BIN ZAKI', '3 BERLIAN', 'YMA', 100, t, 'RUJ001', 'Pindahan', 'BIMB', 'resit-lama-1', 'https://drive.google.com/file/d/resit-lama-1/view', '', 'AMINAH', t, '', ''],
+    ['B260210101010001', '100101101111', 'ADAM BIN ZAKI', '3 BERLIAN', 'KOPERASI', 30, t, 'RUJ001', 'Pindahan', 'BIMB', 'resit-lama-1', 'https://drive.google.com/file/d/resit-lama-1/view', '', 'AMINAH', t, '', ''],
+    ['B260211101010002', '080909109999', 'ZUL BIN LAMA', '3 BERLIAN', 'YMA', 50, t, '', 'Tunai', '', '', '', '', 'AMINAH', t, t, 'AMINAH'],
+    ['B260212101010003', '070707107777', 'KELAS LAIN', '3 NILAM', 'YMA', 70, t, '', 'Tunai', '', 'resit-lain', '', '', 'X', t, '', ''],
+  ]);
+  tab('Surat', [
+    ['ID', 'No KP', 'Nama', 'Kelas', 'Tarikh Mula', 'Tarikh Akhir', 'Jenis', 'Catatan', 'Fail', 'Direkod Oleh', 'Masa Rekod', 'Dipadam', 'Dipadam Oleh'],
+    ['S260215101010001', '100202102222', 'BALQIS BINTI AZMAN', '3 BERLIAN', new Date(2026, 1, 15), new Date(2026, 1, 16), 'Sijil Cuti Sakit (MC)', 'Demam', JSON.stringify([{ id: 'mc-lama-1', mime: 'image/jpeg', nama: 'mc.jpg', url: 'https://drive.google.com/file/d/mc-lama-1/view' }]), 'AMINAH', t, '', ''],
+  ]);
+  const data = 'data:image/jpeg;base64,' + asas.JPG_UJI;
+  tab('ResitData', [
+    ['Resit ID', 'Bahagian', 'Data'],
+    ['resit-lama-1', 0, data.slice(0, 20)], ['resit-lama-1', 1, data.slice(20)],
+    ['resit-lain', 0, 'data:image/jpeg;base64,RAHSIA'],
+    ['mc-lama-1', 0, data],
+  ]);
+  return ss;
+}
+
+module.exports = Object.assign({}, asas, { muatPelayan, isiInduk, isiLama, ID_INDUK, EMEL_PELAYAN, KEPALA_APDM });

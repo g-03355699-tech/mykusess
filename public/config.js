@@ -6,8 +6,8 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.22.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
-  tarikhVersi: "29 Nov 2026",
+  versi: "1.23.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  tarikhVersi: "30 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
   headerBaris1: "Dashboard • Portal • Aplikasi",
@@ -36,10 +36,12 @@ const APPS_LALAI = [
     pengguna: "Guru", url: "https://gurukusess.web.app", nota: "", susunan: 1, aktif: true,
   },
   {
-    id: "kelasku", nama: "Kelasku", ikon: "chalkboard", warna: "#0D9488",
-    ringkas: "Pengurusan guru kelas",
-    penerangan: "Rekod yuran murid, simpan resit bayaran, dan simpan bukti surat MC / surat tidak hadir murid.",
-    pengguna: "Guru Kelas", url: "", nota: "", susunan: 2, aktif: true,
+    // Kelasku edisi Firebase: dihoskan dalam portal ini (public/kelasku/); setiap guru ada Google Sheet + folder Drive sendiri
+    id: "kelasku", nama: "Kelasku", ikon: "chalkboard", warna: "#12386B",
+    ringkas: "Buku rekod guru kelas",
+    penerangan: "Untuk guru kelas: rekod kutipan yuran murid (termasuk YMA ikut kadar harian dan penaja), simpan resit bayaran, hantar peringatan baki dan pengesahan bayaran melalui WhatsApp, serta simpan surat / MC ketidakhadiran murid. Senarai murid diambil daripada APDM. Setiap guru mempunyai Google Sheet dan folder Google Drive sendiri yang tidak boleh dilihat oleh guru lain. Log masuk dengan ID DELIMa atau emel @kusess.edu.my.",
+    versiPenerangan: 1,
+    pengguna: "Guru Kelas", url: "kelasku/", nota: "", susunan: 2, aktif: true,
   },
   {
     id: "wardenku", nama: "Wardenku", ikon: "home-shield", warna: "#0E5A8A",

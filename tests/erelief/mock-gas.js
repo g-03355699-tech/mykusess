@@ -53,11 +53,24 @@ MockSheet.prototype = {
       getDisplayValue() { return rg.getDisplayValues()[0][0]; },
       getValue() { return rg.getValues()[0][0]; },
       setFontWeight() { return rg; },
+      setBackground() { return rg; },
+      setFontColor() { return rg; },
+      setNumberFormat() { return rg; },
+      setValue(x) { return rg.setValues([[x]]); },
+      clearContent() {
+        for (let i = 0; i < nr; i++) { const row = sh.d[r - 1 + i]; if (row) for (let j = 0; j < nc; j++) if (c - 1 + j < row.length) row[c - 1 + j] = ''; }
+        while (sh.d.length && sh.d[sh.d.length - 1].every((x) => x === '' || x === undefined)) sh.d.pop();     // seperti Sheets: baris kosong di hujung tidak dikira
+        return rg;
+      },
     };
     return rg;
   },
   getDataRange() { return this.getRange(1, 1, Math.max(1, this.d.length), Math.max(1, this.getLastColumn())); },
   setFrozenRows() { return this; },
+  getFrozenRows() { return 1; },
+  getMaxRows() { return Math.max(1000, this.d.length); },
+  insertRowsAfter() { return this; },
+  appendRow(row) { this.getRange(this.d.length + 1, 1, 1, row.length).setValues([row]); return this; },
   deleteRow(n) { if (n < 1 || n > this.d.length) throw new Error('Baris di luar julat: ' + n); this.d.splice(n - 1, 1); return this; },
 };
 
@@ -71,6 +84,8 @@ function buatSpreadsheet(nama, tz, lokaliti) {
     getSheetByName(n) { return sheets[n] || null; },
     getSheets() { return Object.values(sheets); },
     insertSheet(n, gid) { const sh = sheets[n] = new MockSheet(n, gid); Object.defineProperty(sh, 'induk', { value: sheets }); return sh; },
+    deleteSheet(sh) { delete sheets[sh.getName()]; },
+    setSpreadsheetTimeZone(z) { this.tz = z; return this; },
   };
 }
 
@@ -96,7 +111,7 @@ function bahagian(d, tz) {
 }
 function format(d, tz, f) {
   const p = bahagian(d, tz);
-  return f.replace(/'([^']*)'/g, '$1').replace('yyyy', p.year).replace('MM', p.month).replace('dd', p.day).replace('HH', p.hour).replace('mm', p.minute).replace('ss', p.second);
+  return f.replace(/'([^']*)'/g, '$1').replace('yyyy', p.year).replace('yy', p.year.slice(2)).replace('MM', p.month).replace('dd', p.day).replace('HH', p.hour).replace('mm', p.minute).replace('ss', p.second);
 }
 /** "yyyy-MM-dd HH:mm:ss" dalam zon tz → Date. */
 function hurai(teks, tz) {
@@ -222,6 +237,7 @@ function muatPelayan(opts) {
       },
     },
   };
+  if (opts.tambah) opts.tambah(sandbox, { buatSpreadsheet, buatFolder, drive, props, p, stat, ss, ssGuru });     // cangkuk: perkhidmatan tambahan (cth Kelasku)
   vm.createContext(sandbox);
   const skrip = opts.skrip || path.join(__dirname, '..', '..', 'apps-script', 'erelief', 'Erelief.gs');     // opts.skrip: API app lain (cth Ebooking.gs)
   vm.runInContext(fs.readFileSync(skrip, 'utf8'), sandbox, { filename: path.basename(skrip) });
@@ -268,4 +284,4 @@ function isiData(p, opts) {
   p.sandbox.DriveApp.getFolderById(ID_IMEJ).createFile(nb(JPG_UJI, 'image/jpeg', 'lama2.jpg'));
 }
 
-module.exports = { muatPelayan, isiData, tokenUji, PDF_UJI, JPG_UJI, PNG_UJI, KEPALA, ID_REKOD, ID_GURU, ID_PDF, ID_IMEJ };
+module.exports = { muatPelayan, buatSpreadsheet, isiData, tokenUji, PDF_UJI, JPG_UJI, PNG_UJI, KEPALA, ID_REKOD, ID_GURU, ID_PDF, ID_IMEJ };

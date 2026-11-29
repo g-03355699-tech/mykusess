@@ -5,7 +5,7 @@ Panduan untuk pembantu AI yang bekerja dalam repo ini. Baca fail ini dahulu, kem
 
 ## Projek
 **MyKUSESS** ialah portal aplikasi SM Sains Kuala Selangor (https://mykusess.web.app, projek Firebase `mykusess`,
-repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; enam app dihoskan di dalamnya:
+repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; tujuh app dihoskan di dalamnya:
 
 | App | Antara muka | API (Apps Script) | Data |
 |---|---|---|---|
@@ -15,6 +15,7 @@ repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; enam a
 | e-Booking (tempahan bilik khas) | `public/ebooking/` | `apps-script/ebooking/Ebooking.gs` | tab `DataBooking` (sheet guru; dikongsi dengan AppSheet) |
 | Wargaku (direktori guru & murid, guru sahaja) | `public/warga/` | `apps-script/warga/Warga.gs` | tab `UsersGuru`, `Users`, `APDM` (sheet guru) + folder gambar Drive |
 | Takwimku (takwim sekolah, untuk semua) | `public/takwimku/` | `apps-script/takwimku/Takwimku.gs` | Sheet Takwimku, tab `Takwim` + kalendar cuti Google (ICS) |
+| Kelasku (buku rekod guru kelas) | `public/kelasku/` | `apps-script/kelasku/Kelasku.gs` | satu Sheet + folder Drive bagi setiap guru (dicipta skrip); murid dari tab `APDM` |
 
 ## Bahasa
 Pengguna (admin sekolah) berbahasa Melayu. Semua teks antara muka, dokumen, komen kod, nama fungsi / pemboleh ubah
@@ -33,8 +34,9 @@ baharu, mesej commit dan jawapan kepada pengguna ditulis dalam **Bahasa Melayu**
   dikongsi oleh e-Relief dan e-Booking) dan `public/warga/vendor/qrcode.js` (kod QR; dimuat bila perlu).
 - e-Booking dibina daripada e-Relief: CSS, ikon, utiliti, log masuk, carta dan alat PDF adalah salinan yang sama dengan
   warna tema ditukar. Pembetulan pada bahagian kongsi itu patut dibuat dalam kedua-dua fail.
-- Ujian e-Booking, Wargaku dan Takwimku menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip` dan
-  `satuSheet`); `tests/warga/mock-gas.js` menambah Drive REST dan titik akhir lakaran tiruan.
+- Ujian e-Booking, Wargaku, Takwimku dan Kelasku menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip`,
+  `satuSheet` dan cangkuk `tambah`); `tests/warga/mock-gas.js` menambah Drive REST dan titik akhir lakaran tiruan;
+  `tests/kelasku/mock-gas.js` menambah `SpreadsheetApp.create`, folder bersarang, perkongsian dan Sheet Kelasku lama.
 
 ## Perintah
 ```
@@ -160,9 +162,28 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   Senarai, Panduan, Tetapan. Acara dimuat mengikut tahun (`A.tahun`, `perluTahun`) dan disalin ke localStorage
   (`takwimku_v1`) untuk paparan segera dan luar talian. Minggu bermula Isnin (`TAKWIMKU_CFG.mingguMula`).
 
+## Kelasku: peraturan semasa (v3.0)
+- **Skrip pusat, satu ruang bagi setiap guru**: `sediaRuang` mencipta folder `Kelasku MyKUSESS/<nama guru>` dan satu Sheet
+  dalam Drive akaun deploy, dikongsi (Editor, tanpa emel notis) kepada emel peribadi guru itu sahaja. Daftar dalam Script
+  Properties (`KL_AKAR`, `KL_R_<id>`, `KL_E_<emel>`). **Semua bacaan dan tulisan rekod mesti melalui `ss_()`** (Sheet guru
+  yang log masuk, ditetapkan oleh `akses_()`); jangan sekali-kali membuka Sheet mengikut ID yang dihantar klien, kecuali
+  `bukaLama_` yang menolak ruang guru lain dan menyemak guru itu ada akses kepada Sheet lama.
+- **Struktur Sheet = Kelasku lama (v2.3.2)**: tab dan tajuk lajur dalam `HDR` tidak boleh diubah (import bergantung
+  padanya). Pembantu `sh_`, `baca_`, `tulisBaris_` dan seumpamanya disalin daripada Kelasku lama.
+- **Kiraan yuran** ada di dua tempat dan mesti sama: `kadar_ / hari_ / caj_ / ditaja_` (`Kelasku.gs`) dan
+  `kadar / bilHari / caj / ditaja` (`public/kelasku/index.html`). Antara muka yang mengira; pelayan menyimpan rekod.
+- **Lampiran**: fail baharu ke subfolder `Resit` / `Surat` guru (jenis daripada bait sebenar). `lihatLampiran` dan
+  `buangFail_` hanya menyentuh fail yang dirujuk dalam Sheet guru DAN berada dalam folder ruangnya (`dalamRuang_`).
+  Lampiran rekod lama dibaca daripada tab `ResitData`.
+- **APDM**: `huraiMurid_` membaca tajuk gaya APDM (NAMA, NO. PENGENALAN, TAHUN / TINGKATAN, NAMA KELAS, STATUS PENGAJIAN,
+  penjaga 1 / 2). Segerak hanya menambah murid dan mengisi medan kosong; tiada yang dipadam atau ditimpa.
+- **Setiap API tulis memulangkan `muat_()` penuh**; antara muka memanggil `terima(d)`. Tiada rekod dalam localStorage.
+- Peringkat 2 (belum dibuat): OCR resit, penyata PDF, peringatan pukal, cetak resit, ambilan dalam app, tahun baharu,
+  kelas dua guru.
+
 ## Gaya kod
 - Ikut gaya fail sedia ada: nama BM ringkas, fungsi pembantu `.gs` berakhir dengan `_`, tiada pustaka baharu tanpa sebab.
 - Tema: portal merah / biru logo SMSKS, SiDIA `#B7791F`, PBDku indigo `#4338CA`, e-Relief slate `#334155` + aksen ambar,
   e-Booking ungu plum `#86198F` + aksen sian `#0891B2`, Wargaku coklat bata `#9A3412` + aksen sian `#0E7490`,
-  Takwimku hijau teal `#0F766E` + aksen ambar `#B45309`.
+  Takwimku hijau teal `#0F766E` + aksen ambar `#B45309`, Kelasku biru laut `#12386B` + aksen ambar `#B45309`.
 - Mesra telefon dahulu: sasaran sentuh ≥ 44 px, tiada tatal mendatar pada 360 px (ujian UI menyemaknya).

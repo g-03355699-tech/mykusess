@@ -1,0 +1,78 @@
+# API Kelasku (Apps Script)
+
+Kelasku ialah buku rekod guru kelas dalam MyKUSESS (yuran murid, surat / MC ketidakhadiran): antara muka di
+`public/kelasku/` (https://mykusess.web.app/kelasku/), log masuk **Firebase Authentication (Google)**. `Kelasku.gs` ialah
+API JSON pusat. Dimigrasi daripada Kelasku lama (Apps Script, repo `kelasku`, v2.3.2).
+
+## Skrip pusat, satu ruang bagi setiap guru
+Skrip berjalan sebagai **akaun yang men-deploy-nya**. Kali pertama seorang guru (dalam tab `UsersGuru`) menggunakan
+Kelasku, `sediaRuang` mencipta dalam Drive akaun itu:
+
+```
+Kelasku MyKUSESS/                 folder akar (tidak dikongsi)
+  <NAMA GURU>/                    dikongsi (Editor) kepada semua emel guru itu sahaja
+    Kelasku — <NAMA GURU>         Google Sheet rekod
+    Resit/                        lampiran resit bayaran
+    Surat/                        lampiran surat / MC
+```
+
+- Folder guru dikongsi kepada **semua emel peribadi guru itu** dalam `UsersGuru` (ID DELIMa dan @kusess.edu.my), tanpa emel
+  pemberitahuan. Emel yang muncul pada baris guru berlainan (cth emel pejabat) tidak dikira. Emel yang ditambah kemudian
+  dikongsi secara automatik pada panggilan seterusnya. Perkongsian yang gagal direkod dalam `kongsiGagal`.
+- Guru lain tidak boleh melihat ruang itu: tidak dikongsi, dan API hanya membuka Sheet guru yang log masuk (`ss_()`).
+- **Akaun deploy dan admin Drive itu boleh melihat semua ruang** (fail dimiliki akaun itu).
+
+| Data | Lokasi |
+|---|---|
+| Senarai guru | Sheet KusessApp `167l6bqv…`, tab **UsersGuru** (`KL_INDUK_ID`, `KL_GURU_TAB`) |
+| Senarai murid rasmi | Sheet yang sama, tab **APDM** (`KL_APDM_TAB`) |
+| Daftar ruang | Script Properties: `KL_AKAR` (folder akar), `KL_R_<id>` (ruang), `KL_E_<emel>` (emel → ruang) |
+
+## Tab dalam Sheet guru (sama dengan Kelasku lama)
+`Murid`, `Yuran`, `Bayaran`, `Surat`, `Tetapan`, `ResitData`, `Log`. Lajur dipadankan **ikut tajuk** (`HDR`); jangan ubah
+tajuk lajur. Bayaran: satu baris bagi setiap yuran, ID dikongsi bagi satu resit; padam lembut (lajur `Dipadam`).
+`ResitData` hanya berisi lampiran rekod lama yang diimport (lampiran baharu disimpan sebagai fail Drive).
+
+## Kiraan yuran
+- Yuran tetap: amaun lelaki / perempuan. Yuran ikut kadar harian (cth YMA): kadar × bilangan hari.
+- Kadar: kadar manual murid, selainnya kadar rendah jika pendapatan bapa + ibu < had pendapatan, selainnya kadar biasa.
+- Bilangan hari: manual murid > ambilan murid (tetapan `AMBILAN`, diwarisi daripada rekod lama) > bilangan hari yuran.
+- Penaja: yuran yang ditaja (semua, atau senarai `Yuran Ditaja`) tidak dituntut daripada penjaga.
+
+## Akses dan keselamatan
+- Token ID Firebase wajib bagi setiap panggilan; emel disemak dalam `UsersGuru` (`wajibGuru_`). Akaun lain: `TIADA_AKSES`.
+- Lampiran hanya dibaca / dibuang jika dirujuk dalam Sheet guru itu **dan** failnya berada dalam folder ruang guru itu
+  (`dalamRuang_`), jadi ID fail guru lain yang ditaip ke dalam Sheet sendiri tidak berguna.
+- Jenis lampiran ditentukan daripada bait sebenar (PDF / JPG / PNG sahaja, ≤ 5 MB).
+- Teks yang bermula dengan `=`, `+`, `-`, `@` ditulis sebagai teks (`selamat_`), tidak pernah menjadi formula.
+- Admin MyKUSESS (`KL_ADMIN_EMEL`): `senaraiRuang` sahaja. Dalam app, admin ialah guru biasa dengan ruangnya sendiri.
+
+## Import Kelasku lama (`semakLama`, `importLama`)
+1. Guru mengongsi Google Sheet Kelasku lamanya kepada **emel akaun deploy** (Viewer). Emel itu dipaparkan di tab Tetapan.
+2. Tetapan → Import Kelasku lama: tampal pautan → **Semak** → pilih kelas → **Import rekod**.
+
+Murid digabung ikut No KP (nilai lama mengatasi), jenis yuran ikut kod, bayaran ikut ID + kod yuran, surat ikut ID,
+lampiran `ResitData` ikut ID + bahagian. Import boleh diulang tanpa pendua; Sheet lama tidak diubah. Guru mesti pemilik /
+editor / pembaca Sheet itu, dan Sheet itu bukan ruang guru lain. Fail lampiran lama dalam Drive guru sendiri **tidak
+disalin**; hanya data `ResitData`. Penyata PDF dan tarikh peringatan sistem lama tidak dibawa.
+
+## Pasang / kemas kini
+- Skrip: `1pp6UqZzjsd5VP0R1iDarspnBe__lXwgnOzZ_D8HZmAgjouL3Uugo9cpd`
+- Deployment: `AKfycbxaiGDLFHEGvZc2dyWHSuNgza2YD20Fq_ND3dJuAUXbMFrI8lRSqEWrmyYxeDU7EQ87`
+- Perkhidmatan lanjutan **Drive API v3** diaktifkan dalam `appsscript.json` (perkongsian tanpa emel pemberitahuan).
+
+```
+cd apps-script/kelasku
+clasp push -f
+clasp deploy -i AKfycbxaiGDLFHEGvZc2dyWHSuNgza2YD20Fq_ND3dJuAUXbMFrI8lRSqEWrmyYxeDU7EQ87 -d "Kelasku API vX.Y.Z"
+```
+Selepas `clasp push` pertama (atau apabila skop berubah), buka editor skrip dan jalankan **`kelaskuUji`** sekali untuk
+memberi kebenaran (Sheets, Drive, permintaan luar). Ia mencipta folder akar dan melaporkan bilangan guru, kelas APDM dan
+bilangan ruang.
+
+## Belum dibuat (Peringkat 2)
+Bacaan resit automatik (OCR), penyata PDF untuk ibu bapa, peringatan pukal, cetak resit, urus ambilan dalam app, mula
+tahun baharu, dan satu kelas dikongsi dua guru.
+
+## Ujian
+`node tests/kelasku/uji-api.js` (API di atas Google tiruan) dan `node tests/kelasku/uji-ui.js` (pelayar).

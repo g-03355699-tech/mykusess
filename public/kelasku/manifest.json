@@ -1,0 +1,24 @@
+{
+  "name": "Kelasku — SM Sains Kuala Selangor",
+  "short_name": "Kelasku",
+  "description": "Buku rekod guru kelas SM Sains Kuala Selangor: yuran murid dan surat / MC ketidakhadiran",
+  "id": "/kelasku/",
+  "start_url": "/kelasku/",
+  "scope": "/kelasku/",
+  "display": "standalone",
+  "background_color": "#f1f4f9",
+  "theme_color": "#12386b",
+  "lang": "ms",
+  "icons": [
+    {
+      "src": "ikon/ikon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "ikon/ikon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

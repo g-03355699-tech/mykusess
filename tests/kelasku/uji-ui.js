@@ -1,0 +1,381 @@
+/* Ujian hujung-ke-hujung Kelasku: pelayar sebenar (Edge/Chrome) + antara muka sebenar (public/kelasku/index.html)
+ * + API sebenar (Kelasku.gs) di atas Google Sheet, Drive & Firebase Auth tiruan.
+ * Guna: cd tests && npm install && node kelasku/uji-ui.js */
+require('../pelindung');
+const assert = require('assert');
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const { chromium } = require('playwright-core');
+const { muatPelayan, isiInduk, isiLama, PDF_UJI } = require('./mock-gas');
+const { FIREBASE_TIRUAN } = require('../sidia/pelayan');
+
+const AKAR = path.join(__dirname, '..', '..', 'public');
+const OUT = path.join(__dirname, '..', 'out');
+fs.mkdirSync(OUT, { recursive: true });
+const JENIS = { '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const AMINAH = 'g-11111111@moe-dl.edu.my', AMINAH2 = 'aminah@kusess.edu.my', BADRUL = 'g-22222222@moe-dl.edu.my', LUAR = 'g-99999999@moe-dl.edu.my';
+const ADAM = '100101101111', BALQIS = '100202102222', CHONG = '100303103333';
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
+let lulus = 0; const gagalList = [];
+async function uji(nama, fn) {
+  try { await fn(); lulus++; console.log('  ok  ' + nama); }
+  catch (e) { gagalList.push(nama); console.log('GAGAL ' + nama + '\n      ' + String((e && e.message) || e).split('\n').slice(0, 4).join('\n      ')); }
+}
+
+(async () => {
+  const p = isiInduk(muatPelayan());
+  p.jam = '2026-03-02 10:00:00';
+  const ruang = (emel) => JSON.parse(p.props.get('KL_R_' + p.props.get('KL_E_' + emel)));
+  const buku = (emel) => p.buku.get(ruang(emel).ss);
+
+  /* ---- pelayan: public/ + API tiruan ---- */
+  const panggilan = [];
+  const pelayan = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/__api' && req.method === 'POST') {
+      let badan = '';
+      req.on('data', (c) => { badan += c; });
+      req.on('end', () => {
+        try { panggilan.push(JSON.parse(badan).fn); } catch (e) {}
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(p.doPostMentah(badan));
+      });
+      return;
+    }
+    if (url.pathname === '/__kosong') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><html><body style="margin:8px;background:#888"></body></html>'); return; }
+    let fail = decodeURIComponent(url.pathname);
+    if (fail.endsWith('/')) fail += 'index.html';
+    const penuh = path.join(AKAR, fail);
+    if (!penuh.startsWith(AKAR) || !fs.existsSync(penuh)) { res.writeHead(404); res.end('404'); return; }
+    if (fs.statSync(penuh).isDirectory()) { res.writeHead(301, { Location: url.pathname + '/' }); res.end(); return; }
+    let isi = fs.readFileSync(penuh);
+    if (fail === '/kelasku/config.js') isi = Buffer.from(isi.toString('utf8').replace(/apiUrl:\s*"[^"]*"/, 'apiUrl: "/__api"'));
+    if (fail === '/sw.js') isi = Buffer.from('/* tiada service worker semasa ujian */');
+    res.writeHead(200, { 'Content-Type': JENIS[path.extname(penuh)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.end(isi);
+  });
+  await new Promise((ok) => pelayan.listen(0, '127.0.0.1', ok));
+  const asas = 'http://127.0.0.1:' + pelayan.address().port;
+
+  let browser;
+  for (let cuba = 0; cuba < 3 && !browser; cuba++) {
+    try { browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--disable-gpu'] }); }
+    catch (e) { await new Promise((ok) => setTimeout(ok, 1500)); }
+  }
+  if (!browser) browser = await chromium.launch({ channel: 'chrome', headless: true });
+  async function konteks(opts) {
+    const ctx = await browser.newContext(Object.assign({ locale: 'ms-MY', timezoneId: 'Asia/Kuala_Lumpur', acceptDownloads: true }, opts));
+    await ctx.route('https://www.gstatic.com/firebasejs/**', (r) => r.fulfill({
+      contentType: 'text/javascript', body: /firebase-app-compat/.test(r.request().url()) ? FIREBASE_TIRUAN : '/* tiruan */' }));
+    await ctx.route(/fonts\.(googleapis|gstatic)\.com|api\.iconify\.design/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(9000);
+    const ralat = [];
+    page.on('pageerror', (e) => { ralat.push(String(e)); console.log('      [ralat halaman] ' + String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); });
+    return { ctx, page, ralat };
+  }
+  const nampak = (page, sel) => page.locator(sel).isVisible();
+  async function logGoogle(page, emel, sel) {
+    await page.evaluate((e) => localStorage.setItem('uji_emel', e), emel);
+    await page.click(sel || '#btnLogMasuk');
+  }
+  const tangkap = (page, nama, penuh) => page.screenshot({ path: path.join(OUT, nama + '.png'), fullPage: !!penuh });
+  const teks = (page, sel) => page.locator(sel).innerText();
+  const tutup = (page, id) => page.evaluate((x) => tutupModal(x), id);
+
+  console.log('\n== Log masuk & sediakan ruang (telefon) ==');
+  const { page, ralat } = await konteks({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.goto(asas + '/kelasku/');
+  await uji('tanpa log masuk: amaran, tiada rekod', async () => {
+    await page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    assert.ok(/hanya untuk guru/.test(await teks(page, '#vMasuk')));
+    assert.strictEqual(await nampak(page, '#vApp'), false);
+  });
+  await uji('akaun luar UsersGuru: akses ditolak dengan amaran', async () => {
+    await logGoogle(page, LUAR);
+    await page.waitForSelector('#vTiada:not(.tersembunyi)');
+    assert.ok(/AMARAN.*tiada dalam senarai guru/.test(await teks(page, '#tiadaTeks')));
+    await tangkap(page, 'kelasku-01-ditolak');
+  });
+  await uji('guru kali pertama: skrin Sediakan Kelasku dengan kelas APDM', async () => {
+    await logGoogle(page, AMINAH, '#vTiada button:has-text("Tukar akaun Google")');
+    await page.waitForSelector('#vSedia:not(.tersembunyi)');
+    assert.deepStrictEqual(await page.locator('#sdKelas button').evaluateAll((b) => b.map((x) => x.dataset.k)), ['3 BERLIAN', '3 INTAN', '4 BERLIAN']);
+    await page.click('#btnSedia');
+    await page.waitForSelector('#mesej.ralat');
+    assert.ok(/Pilih kelas/.test(await teks(page, '#mesej')));
+    await page.click('#sdKelas button[data-k="3 BERLIAN"]');
+    await tangkap(page, 'kelasku-02-sedia');
+  });
+  await uji('sediakan: Sheet + folder dicipta, 3 murid daripada APDM', async () => {
+    await page.click('#btnSedia');
+    await page.waitForSelector('#vApp:not(.tersembunyi)');
+    assert.strictEqual(await page.locator('#ySenarai .org').count(), 3);
+    assert.ok(/3 murid dimasukkan/.test(await teks(page, '#mesej')));
+    assert.deepStrictEqual(Object.keys(buku(AMINAH).sheets).sort(), ['Bayaran', 'Log', 'Murid', 'ResitData', 'Surat', 'Tetapan', 'Yuran']);
+    assert.ok(/3 BERLIAN · 2026/.test(await teks(page, '#subTajuk')));
+  });
+
+  console.log('\n== Yuran ==');
+  await uji('ringkasan: tertunggak dikira ikut kadar pendapatan (698 + 1254 + 698)', async () => {
+    const s = await teks(page, '#yStat');
+    assert.ok(/RM 0\.00\s*Dikutip/.test(s) && /RM 2,650\.00\s*Tertunggak/.test(s) && /0\/3\s*Murid selesai/.test(s), s);
+    await tangkap(page, 'kelasku-03-yuran');
+  });
+  await uji('butiran murid: jadual yuran dan butang WhatsApp peringatan', async () => {
+    await page.click('#ySenarai .org[data-kp="' + ADAM + '"]');
+    await page.waitForSelector('#modalMurid:not(.tersembunyi)');
+    const t = await teks(page, '#muIsi');
+    assert.ok(/RM 1\.00 × 278 hari/.test(t) && /RM 698\.00/.test(t), t);
+    const wa = await page.locator('#muIsi a.btn-ws').evaluateAll((x) => x.map((e) => e.href));
+    assert.strictEqual(wa.length, 2);
+    assert.ok(/wa\.me\/60123456789\?text=/.test(wa[0]) && /wa\.me\/60198765432/.test(wa[1]));
+    const mesejWa = decodeURIComponent(wa[0].split('text=')[1]);
+    assert.ok(/ADAM BIN ZAKI/.test(mesejWa) && /Jumlah baki: RM 698\.00/.test(mesejWa) && /AMINAH BINTI ALI/.test(mesejWa), mesejWa);
+  });
+  await uji('rekod bayaran: agih automatik, resit gambar dikecilkan, simpan', async () => {
+    await page.click('#muIsi button:has-text("Rekod bayaran")');
+    await page.waitForSelector('#modalBayar:not(.tersembunyi)');
+    await page.click('#btnSimpanBayar');
+    await page.waitForSelector('#mesej.ralat');
+    assert.ok(/sekurang-kurangnya satu amaun/.test(await teks(page, '#mesej')));
+    await page.fill('#bJumlah', '500');
+    await page.click('button:has-text("Agih automatik ikut baki")');
+    assert.deepStrictEqual([await page.inputValue('#bA_YMA'), await page.inputValue('#bA_PIBG_SUMB'), await page.inputValue('#bA_PIBG_KEC')], ['278.00', '170.00', '52.00']);
+    await page.fill('#bRujukan', 'RUJ1');
+    await page.setInputFiles('#bFail', { name: 'resit.png', mimeType: 'image/png', buffer: PNG });
+    await page.waitForSelector('#bResit .fail-dipilih');
+    await tangkap(page, 'kelasku-04-bayar');
+    await page.click('#btnSimpanBayar');
+    await page.waitForSelector('#modalBayar.tersembunyi', { state: 'attached' });
+    await page.waitForSelector('#muIsi .bayar-kad');
+    const t = await teks(page, '#muIsi');
+    assert.ok(/RM 500\.00/.test(t) && /RM 198\.00/.test(t) && /Separa/.test(t), t);
+    const sh = buku(AMINAH).sheets.Bayaran;
+    assert.strictEqual(sh.d.length, 4);
+    const fail = p.drive.fail.get(sh.d[1][sh.d[0].indexOf('Resit ID')]);
+    assert.strictEqual(fail.jenis, 'image/jpeg');
+    await tangkap(page, 'kelasku-05-murid', true);
+  });
+  await uji('resit dipapar dalam app; pengesahan WhatsApp sedia', async () => {
+    await page.click('#muIsi .bayar-kad button:has-text("Resit")');
+    await page.waitForSelector('#modalLampiran:not(.tersembunyi) #lIsi img');
+    await tutup(page, 'modalLampiran');
+    const wa = decodeURIComponent(await page.locator('#muIsi .bayar-kad a.btn-ws').first().getAttribute('href'));
+    assert.ok(/telah diterima/.test(wa) && /Jumlah: RM 500\.00/.test(wa) && /Baki terkini: RM 198\.00/.test(wa), wa);
+  });
+  await uji('no. rujukan berganda: amaran sebelum simpan', async () => {
+    await tutup(page, 'modalMurid');
+    await page.click('#ySenarai .org[data-kp="' + BALQIS + '"]');
+    await page.click('#muIsi button:has-text("Rekod bayaran")');
+    await page.fill('#bA_PIBG_SUMB', '170');
+    await page.fill('#bRujukan', 'ruj1');
+    await page.click('#btnSimpanBayar');
+    await page.waitForSelector('#modalSah:not(.tersembunyi)');
+    assert.ok(/sudah direkodkan untuk ADAM BIN ZAKI/.test(await teks(page, '#sahIsi')));
+    await page.click('#sahBatal');
+    assert.strictEqual(buku(AMINAH).sheets.Bayaran.d.length, 4);
+    await page.fill('#bRujukan', 'RUJ2');
+    await page.click('#btnSimpanBayar');
+    await page.waitForSelector('#muIsi .bayar-kad');
+    assert.strictEqual(buku(AMINAH).sheets.Bayaran.d.length, 5);
+  });
+  await uji('edit bayaran menggantikan amaun; padam ke Sampah', async () => {
+    await page.click('#muIsi .bayar-kad button:has-text("Edit")');
+    await page.waitForSelector('#modalBayar:not(.tersembunyi)');
+    assert.strictEqual(await page.inputValue('#bA_PIBG_SUMB'), '170.00');
+    await page.fill('#bA_PIBG_SUMB', '100');
+    await page.click('#btnSimpanBayar');
+    await page.waitForFunction(() => /RM 100\.00/.test(document.querySelector('#muIsi .bayar-kad').textContent));
+    await page.click('#muIsi .bayar-kad button:has-text("Padam")');
+    await page.click('#sahOk');
+    await page.waitForFunction(() => !document.querySelector('#muIsi .bayar-kad'));
+    await tutup(page, 'modalMurid');
+    const s = await teks(page, '#yStat');
+    assert.ok(/RM 500\.00\s*Dikutip/.test(s) && /RM 2,150\.00\s*Tertunggak/.test(s), s);
+  });
+  await uji('tapisan status dan carian', async () => {
+    await page.click('#yTapis button[data-tapis="separa"]');
+    assert.strictEqual(await page.locator('#ySenarai .org').count(), 1);
+    await page.click('#yTapis button[data-tapis="semua"]');
+    await page.fill('#yCari', 'chong');
+    assert.strictEqual(await page.locator('#ySenarai .org').count(), 1);
+    await page.fill('#yCari', '');
+  });
+
+  console.log('\n== Surat / MC ==');
+  await uji('rekod surat dengan lampiran PDF', async () => {
+    await page.click('.tab-modul button[data-tab="Surat"]');
+    assert.ok(/^[A-Z][a-z]+ 20\d\d/.test(await teks(page, '#sBulan')));     // bulan semasa peranti
+    await page.click('#tabSurat button:has-text("Rekod surat / MC")');
+    await page.click('#btnSimpanSurat');
+    await page.waitForSelector('#mesej.ralat');
+    await page.selectOption('#suMurid', BALQIS);
+    await page.fill('#suMula', '2026-03-01');
+    await page.fill('#suAkhir', '2026-03-02');
+    await page.click('#suJenis button[data-j="Surat ibu bapa"]');
+    await page.fill('#suCatatan', 'Urusan keluarga');
+    await page.setInputFiles('#suPilih', [{ name: 'surat.pdf', mimeType: 'application/pdf', buffer: Buffer.from(PDF_UJI, 'base64') }, { name: 'gambar.png', mimeType: 'image/png', buffer: PNG }]);
+    await page.waitForFunction(() => document.querySelectorAll('#suFail .fail-dipilih').length === 2);
+    await tangkap(page, 'kelasku-06-surat-borang');
+    await page.click('#btnSimpanSurat');
+    await page.waitForSelector('#sSenarai .org');
+    assert.ok(/Mac 2026/.test(await teks(page, '#sBulan')));     // paparan melompat ke bulan surat itu
+    const t = await teks(page, '#tabSurat');
+    assert.ok(/BALQIS BINTI AZMAN/.test(t) && /2 hari/.test(t) && /2 lampiran/.test(t) && /Surat ibu bapa/.test(t), t);
+    const sh = buku(AMINAH).sheets.Surat;
+    assert.deepStrictEqual(JSON.parse(sh.d[1][sh.d[0].indexOf('Fail')]).map((f) => f.mime), ['application/pdf', 'image/jpeg']);
+    await tangkap(page, 'kelasku-07-surat');
+  });
+  await uji('edit surat: lampiran PDF boleh dibuka; padam rekod', async () => {
+    await page.click('#sSenarai .org');
+    await page.waitForSelector('#modalSurat:not(.tersembunyi)');
+    await page.click('#suFail button[aria-label="Lihat lampiran"]');
+    await page.waitForSelector('#modalLampiran:not(.tersembunyi) a:has-text("Buka PDF")');
+    await tutup(page, 'modalLampiran');
+    await page.click('#btnPadamSurat');
+    await page.click('#sahOk');
+    await page.waitForSelector('#sSenarai .kosong');
+  });
+
+  console.log('\n== Murid ==');
+  await uji('butiran murid: tetapkan penaja → murid dikira Ditaja', async () => {
+    await page.click('.tab-modul button[data-tab="Murid"]');
+    assert.strictEqual(await page.locator('#mSenarai .org').count(), 3);
+    await page.click('#mSenarai .org[data-kp="' + CHONG + '"]');
+    await page.waitForSelector('#modalOrang:not(.tersembunyi)');
+    assert.strictEqual(await page.inputValue('#oNamaBapa'), 'CHONG AH');
+    await page.fill('#oPenaja', 'Zakat');
+    await tangkap(page, 'kelasku-08-murid-borang', true);
+    await page.click('#btnSimpanOrang');
+    await page.waitForSelector('#modalOrang.tersembunyi', { state: 'attached' });
+    await page.click('.tab-modul button[data-tab="Yuran"]');
+    assert.ok(/Ditaja \(1\)/.test(await teks(page, '#yTapis')));
+    assert.ok(/RM 1,452\.00\s*Tertunggak/.test(await teks(page, '#yStat')));
+  });
+  await uji('tambah murid manual: No. KP disahkan', async () => {
+    await page.click('.tab-modul button[data-tab="Murid"]');
+    await page.click('#tabMurid button:has-text("Tambah murid")');
+    await page.fill('#oNama', 'hana binti idris');
+    await page.fill('#oKp', '1234');
+    await page.click('#btnSimpanOrang');
+    await page.waitForSelector('#mesej.ralat');
+    assert.ok(/12 digit/.test(await teks(page, '#mesej')));
+    await page.fill('#oKp', '100909-10-9999');
+    await page.click('#btnSimpanOrang');
+    await page.waitForFunction(() => document.querySelectorAll('#mSenarai .org').length === 4);
+    assert.ok(/HANA BINTI IDRIS/.test(await teks(page, '#mSenarai')));
+  });
+  await uji('segerak dari APDM memasukkan murid baharu', async () => {
+    p.ssGuru.sheets.APDM.d.push([7, 'GHAZALI BIN AHMAD', '100707107777', 'LELAKI', 'TINGKATAN TIGA', 'BERLIAN', 'BERSEKOLAH', 'AHMAD', 'BAPA', '900', '0162223333', '', '', '', '']);
+    await page.click('#tabMurid button:has-text("Segerak dari APDM")');
+    await page.waitForFunction(() => document.querySelectorAll('#mSenarai .org').length === 5);
+    assert.ok(/1 murid baharu/.test(await teks(page, '#mesej')));
+    await tangkap(page, 'kelasku-09-murid');
+  });
+
+  console.log('\n== Tetapan & import ==');
+  await uji('tambah jenis yuran dan simpan kadar', async () => {
+    await page.click('.tab-modul button[data-tab="Tetapan"]');
+    assert.strictEqual(await page.locator('#tYuran .yuran-edit').count(), 4);
+    await page.click('#tabTetapan button:has-text("Tambah yuran")');
+    const baru = page.locator('#tYuran .yuran-edit').nth(4);
+    await baru.locator('[data-k="kod"]').fill('koperasi');
+    await baru.locator('[data-k="nama"]').fill('Yuran Koperasi');
+    await baru.locator('[data-k="amaunL"]').fill('30');
+    await baru.locator('[data-k="amaunP"]').fill('30');
+    await page.click('#btnSimpanYuran');
+    await page.waitForFunction(() => /Jenis yuran disimpan/.test(document.getElementById('mesej').textContent));
+    const sh = buku(AMINAH).sheets.Yuran;
+    assert.deepStrictEqual(sh.d.slice(1).map((r) => r[0]), ['YMA', 'PIBG_SUMB', 'PIBG_KEC', 'DOBI', 'KOPERASI']);
+    await page.fill('#tHad', '3000');
+    await page.click('#tabTetapan button:has-text("Simpan"):below(#tArahan)');
+    await page.waitForFunction(() => /Tetapan disimpan/.test(document.getElementById('mesej').textContent));
+    await page.click('.tab-modul button[data-tab="Yuran"]');
+    // had 3000: Adam (3500) kini kadar biasa → 834 + 420 + 30 − 500 = 784
+    await page.click('#ySenarai .org[data-kp="' + ADAM + '"]');
+    assert.ok(/RM 784\.00/.test(await teks(page, '#muIsi')));
+    await tutup(page, 'modalMurid');
+  });
+  await uji('sampah: pulihkan bayaran yang dipadam', async () => {
+    await page.click('.tab-modul button[data-tab="Tetapan"]');
+    await page.click('#tabTetapan button:has-text("Pulihkan")');
+    await page.waitForFunction(() => /Bayaran dipulihkan/.test(document.getElementById('mesej').textContent));
+    assert.ok(/Sampah kosong/.test(await teks(page, '#tabTetapan')));
+  });
+  await uji('import Kelasku lama: semak, pilih kelas, import', async () => {
+    const lama = isiLama(p, AMINAH);
+    assert.ok((await teks(page, '#tEmelPelayan')).indexOf('pelayan@kusess.edu.my') >= 0);
+    await page.fill('#tLama', 'https://docs.google.com/spreadsheets/d/' + lama.getId() + '/edit');
+    await page.click('#tabTetapan button:has-text("Semak")');
+    await page.waitForSelector('#tLamaKelas button');
+    assert.deepStrictEqual(await page.locator('#tLamaKelas button.on').evaluateAll((b) => b.map((x) => x.dataset.k)), ['3 BERLIAN']);
+    await tangkap(page, 'kelasku-10-import', true);
+    await page.click('#btnImport');
+    await page.waitForFunction(() => /Import selesai/.test(document.getElementById('mesej').textContent));
+    assert.ok(/1 murid baharu, 2 murid dikemas kini, 2 bayaran, 1 surat, 2 lampiran/.test(await teks(page, '#mesej')));
+    await page.click('.tab-modul button[data-tab="Yuran"]');
+    await page.click('#ySenarai .org[data-kp="' + ADAM + '"]');
+    const t = await teks(page, '#muIsi');
+    assert.ok(/Penaja: ZAKAT/.test(t) && /RUJ001/.test(t) && /Yuran Koperasi/.test(t), t);
+    await page.click('#muIsi .bayar-kad:has-text("RUJ001") button:has-text("Resit")');
+    await page.waitForSelector('#modalLampiran:not(.tersembunyi) #lIsi img');
+    await tutup(page, 'modalLampiran'); await tutup(page, 'modalMurid');
+  });
+  await uji('tukar kelas daripada senarai APDM', async () => {
+    await page.click('.tab-modul button[data-tab="Tetapan"]');
+    await page.click('#btnTukarKelas');
+    await page.waitForSelector('#tKelasPilih button');
+    await page.click('#tKelasPilih button[data-k="3 INTAN"]');
+    await page.click('#tabTetapan button:has-text("Simpan kelas")');
+    await page.waitForFunction(() => /Kelas dikemas kini/.test(document.getElementById('mesej').textContent));
+    assert.deepStrictEqual(ruang(AMINAH).kelas, ['3 BERLIAN', '3 INTAN']);
+    await page.click('.tab-modul button[data-tab="Yuran"]');
+    assert.strictEqual(await page.locator('#yKelas button').count(), 3);
+    await tangkap(page, 'kelasku-11-dua-kelas', true);
+  });
+  await uji('panduan dipaparkan', async () => {
+    await page.click('.tab-modul button[data-tab="Panduan"]');
+    assert.ok(await page.locator('#pIsi details').count() >= 7);
+    await tangkap(page, 'kelasku-12-panduan');
+  });
+
+  console.log('\n== Akaun lain ==');
+  await uji('emel kusess guru yang sama membuka rekod yang sama', async () => {
+    await page.click('#btnKeluar');
+    await page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    assert.strictEqual(await page.locator('#ySenarai .org').count(), 0);
+    await logGoogle(page, AMINAH2);
+    await page.waitForSelector('#vApp:not(.tersembunyi)');
+    assert.ok(await page.locator('#ySenarai .org').count() >= 6);
+  });
+  await uji('guru lain mendapat skrin sediakan sendiri, tiada rekod guru pertama', async () => {
+    await page.click('#btnKeluar');
+    await page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    await logGoogle(page, BADRUL);
+    await page.waitForSelector('#vSedia:not(.tersembunyi)');
+    assert.strictEqual(await page.locator('#ySenarai .org').count(), 0);
+    assert.ok(/BADRUL BIN HASSAN/.test(await teks(page, '#sdSiapa')));
+  });
+
+  console.log('\n== Desktop ==');
+  const d = await konteks({ viewport: { width: 1280, height: 900 } });
+  await uji('paparan desktop', async () => {
+    await d.page.goto(asas + '/kelasku/');
+    await d.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    await logGoogle(d.page, AMINAH);
+    await d.page.waitForSelector('#vApp:not(.tersembunyi)');
+    await tangkap(d.page, 'kelasku-13-desktop');
+    await d.page.click('.tab-modul button[data-tab="Tetapan"]');
+    await tangkap(d.page, 'kelasku-14-tetapan', true);
+  });
+  await uji('tiada ralat JavaScript', async () => { assert.deepStrictEqual(ralat.concat(d.ralat), []); });
+
+  await browser.close();
+  pelayan.close();
+  console.log('\n' + lulus + ' lulus, ' + gagalList.length + ' gagal');
+  if (gagalList.length) { console.log('Gagal: ' + gagalList.join(' | ')); process.exit(1); }
+  process.exit(0);
+})().catch((e) => { console.error(e); process.exit(1); });

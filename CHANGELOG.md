@@ -1,5 +1,16 @@
 # Log Perubahan MyKUSESS
 
+## 1.23.0 — 30 Nov 2026
+- **Jubin Kelasku kini dalam MyKUSESS** (v3.0.0, `/kelasku/`) — buku rekod guru kelas, dimigrasi daripada Kelasku Apps Script. Log masuk dengan ID DELIMa atau emel @kusess.edu.my; hanya guru dalam UsersGuru
+- **Ruang sendiri bagi setiap guru**: kali pertama, guru memilih kelas dan Kelasku mencipta satu Google Sheet dan satu folder Google Drive khas untuknya. Guru lain tidak boleh melihatnya
+- Senarai murid diambil daripada **APDM** mengikut kelas; butang **Segerak dari APDM** memasukkan murid baharu tanpa menimpa pembetulan guru
+- **Yuran**: ringkasan kutipan dan tertunggak, status setiap murid, rekod bayaran (satu resit diagih kepada beberapa yuran, **Agih automatik**, lampiran resit), amaran no. rujukan berganda, Sampah dan pulih
+- Caj dikira seperti Kelasku lama: yuran tetap lelaki / perempuan, YMA ikut kadar harian dan pendapatan, kadar atau hari manual, dan penaja
+- **WhatsApp**: peringatan baki dan pengesahan bayaran kepada penjaga dengan mesej sedia ditaip
+- **Surat / MC** ketidakhadiran mengikut bulan, dengan sehingga 6 lampiran gambar atau PDF
+- **Import Kelasku lama**: murid, jenis yuran, bayaran, surat dan lampiran dibawa masuk daripada Google Sheet Kelasku lama; boleh diulang tanpa rekod berganda
+- Admin → Jubin: jubin Kelasku sedia ada boleh ditukar ke versi baharu dengan satu butang (**Tukar ke Kelasku Firebase**)
+
 ## 1.22.0 — 29 Nov 2026
 - **Jubin baharu: Takwimku** (v1.0.0) — takwim sekolah untuk guru, murid dan ibu bapa (`/takwimku/`), dilihat tanpa log masuk
 - **Kalendar bulan** (lalai): nombor pada kotak hari ialah bilangan aktiviti; tekan hari untuk popup aktiviti, dengan anak panah ke hari sebelum dan berikutnya. **Kalendar minggu** dan tab **Senarai** (akan datang, bulan ini, tahun ini, carian)

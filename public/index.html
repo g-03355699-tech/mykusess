@@ -357,6 +357,7 @@ function adminJubin(el){
     ${APP_FIREBASE.map(id => { const n = esc((APPS_LALAI.find(x => x.id === id) || {}).nama || id);
       return jubinLama(id) ? `<p class="note-line">Jubin <b>${n}</b> masih menghala ke web app Apps Script lama. Selepas ${n} Firebase diuji: <button class="chip-btn" onclick="tukarJubinFirebase('${id}')">Tukar ke ${n} Firebase</button></p>`
         : state.sumberJubin === 'firestore' && !state.apps.some(a => a.id === id) ? `<p class="note-line">Jubin <b>${n}</b> tiada. <button class="chip-btn" onclick="tambahJubinLalai('${id}')">Tambah jubin ${n}</button></p>`
+        : peneranganLama(id) && namaJubinLama(id) ? `<p class="note-line">Jubin <b>${esc(namaJubinLama(id))}</b> kini dinamakan <b>${n}</b>. <button class="chip-btn" onclick="kemasPeneranganJubin('${id}')">Tukar nama kepada ${n}</button></p>`
         : peneranganLama(id) ? `<p class="note-line">Penerangan jubin <b>${n}</b> ada versi baharu. <button class="chip-btn" onclick="kemasPeneranganJubin('${id}')">Kemas kini penerangan ${n}</button></p>` : ''; }).join('')}
     ${apps.map((a, i) => `
       <div class="adm-row ${a.aktif === false ? 'off' : ''}">
@@ -927,15 +928,21 @@ async function tukarJubinFirebase(id){
 // Penerangan (pengenalan) jubin dalam Firestore lebih lama daripada versi dalam config.js?
 const peneranganLama = id => { const lalai = APPS_LALAI.find(x => x.id === id), a = state.apps.find(x => x.id === id);
   return state.sumberJubin === 'firestore' && !!a && !!lalai && !!lalai.versiPenerangan && (a.versiPenerangan || 0) < lalai.versiPenerangan; };
+// Jubin dalam Firestore masih memakai nama lama sesuatu jenama (namaLama dalam config.js)? → nama lama itu, selainnya ''.
+const namaJubinLama = id => { const lalai = APPS_LALAI.find(x => x.id === id), a = state.apps.find(x => x.id === id);
+  return a && lalai && a.nama !== lalai.nama && (lalai.namaLama || []).indexOf(a.nama) >= 0 ? a.nama : ''; };
 async function kemasPeneranganJubin(id){
   const lalai = APPS_LALAI.find(x => x.id === id); if (!lalai) return;
-  if (!confirm('Ganti ringkasan dan penerangan jubin ' + lalai.nama + ' dengan versi terkini?\n\n' + lalai.penerangan)) return;
+  // jenama yang ditukar (cth Warga → Wargaku): jubin yang masih memakai nama lama dinamakan semula sekali
+  const namaLama = namaJubinLama(id), namaBaharu = !!namaLama;
+  if (!confirm((namaBaharu ? 'Tukar nama jubin "' + namaLama + '" kepada "' + lalai.nama + '" dan ganti' : 'Ganti') + ' ringkasan dan penerangan jubin ' + lalai.nama + ' dengan versi terkini?\n\n' + lalai.penerangan)) return;
   const d = { ringkas: lalai.ringkas, penerangan: lalai.penerangan, versiPenerangan: lalai.versiPenerangan };
+  if (namaBaharu) d.nama = lalai.nama;
   await jalan(async () => { await db.collection('apps').doc(id).set(d, { merge: true }); await muatApps(); render(); }, 'Penerangan jubin ' + lalai.nama + ' dikemas kini.');
 }
 async function tambahJubinLalai(id){
   const a = APPS_LALAI.find(x => x.id === id); if (!a) return;
-  const { id: _, ...d } = a; d.susunan = state.apps.length + 1;
+  const { id: _, namaLama: __, ...d } = a; d.susunan = state.apps.length + 1;
   await jalan(async () => { await db.collection('apps').doc(id).set(d); await muatApps(); render(); }, 'Jubin ditambah.');
 }
 

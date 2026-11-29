@@ -1,4 +1,4 @@
-/* Ujian API Warga (apps-script/warga/Warga.gs) dalam Node dengan Google tiruan.
+/* Ujian API Wargaku (apps-script/warga/Warga.gs) dalam Node dengan Google tiruan.
  * Guna: node tests/warga/uji-api.js */
 const assert = require('assert');
 const { muatPelayan, isiData, tokenUji, KEPALA_MURID, KEPALA_APDM } = require('./mock-gas');
@@ -47,7 +47,7 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
   });
   uji('guru: senarai guru disertakan dalam muatAwal, TANPA lajur sulit (Password); tetapan penuh tidak dihantar', () => {
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
-    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.2.0']);
+    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.2.1']);
     sama(d.guru.tajuk.map((t) => t.tajuk), ['ID', 'Nama', 'Emel', 'Jawatan', 'No Telefon', 'Gambar']);
     assert.ok(!/rahsia/.test(JSON.stringify(d)));
     sama(d.tetapan, { adaApdm: true, ralatMurid: '' });
@@ -240,11 +240,11 @@ console.log('\n== Tambah, ubah, padam (admin sahaja) ==');
     assert.strictEqual(p.panggil(tokenUji('cikgu.baharu@kusess.edu.my'), 'muatAwal').nama, 'CIKGU BAHARU');
     tolak(() => p.panggil(ta, 'tambah', 'guru', { Nama: 'cikgu baharu', Emel: 'lain@kusess.edu.my' }), /Guru bernama cikgu baharu sudah ada/);
   });
-  uji('admin memadam: baris dibuang selepas disalin ke tab "Warga Dipadam" (JSON); guru yang dipadam hilang akses', () => {
+  uji('admin memadam: baris dibuang selepas disalin ke tab "Wargaku Dipadam" (JSON); guru yang dipadam hilang akses', () => {
     const n = tab(p, 'Users').d.length;
     sama(p.panggil(ta, 'padam', 'murid', CHONG), { ok: true, nama: 'CHONG WEI MING' });
     assert.strictEqual(tab(p, 'Users').d.length, n - 1); assert.ok(!tab(p, 'Users').d.some((b) => b[1] === 'CHONG WEI MING'));
-    const arkib = tab(p, 'Warga Dipadam').d;
+    const arkib = tab(p, 'Wargaku Dipadam').d;
     sama(arkib[0], ['Dipadam pada', 'Dipadam oleh', 'Tab asal', 'Rekod', 'Data (JSON: tajuk lajur → nilai)']);
     sama(arkib[1].slice(0, 4), ['2026-11-29 10:00:00', ADMIN, 'Users', 'CHONG WEI MING']);
     sama(JSON.parse(arkib[1][4]), { IDMyKusess: 'MK003', Nama: 'CHONG WEI MING', 'Tahap/Tgkt': 'T1', Kelas: 'DELIMA', Dormitri: 'A3', Emel: 'm-1000003@moe-dl.edu.my', 'No KP': '050303101233', PIN: '3333' });
@@ -253,6 +253,23 @@ console.log('\n== Tambah, ubah, padam (admin sahaja) ==');
     p.panggil(ta, 'padam', 'guru', '4|HAZLIZA BINTI ABD HALIM');
     assert.strictEqual(p.panggil(tokenUji(HAZLIZA), 'muatAwal').peranan, 'TIADA');
     assert.strictEqual(arkib.length, 3); assert.strictEqual(arkib[2][2], 'UsersGuru');
+  });
+}
+
+console.log('\n== Jenama Wargaku: tab arkib lama ==');
+{
+  uji('tab "Warga Dipadam" (nama sebelum Wargaku) dinamakan semula kepada "Wargaku Dipadam" dan rekod lamanya dikekalkan', () => {
+    const p = baharu(), ta = tokenUji(ADMIN);
+    const lama = p.ss.insertSheet('Warga Dipadam');
+    lama.d = [['Dipadam pada', 'Dipadam oleh', 'Tab asal', 'Rekod', 'Data (JSON: tajuk lajur → nilai)'], ['2026-11-29 09:00:00', ADMIN, 'Users', 'MURID LAMA', '{}']];
+    p.panggil(ta, 'padam', 'murid', RAJ);
+    assert.strictEqual(p.ss.sheets['Warga Dipadam'], undefined);
+    const baru = p.ss.sheets['Wargaku Dipadam'];
+    sama([baru.d.length, baru.d[1][3], baru.d[2][3], baru.getName()], [3, 'MURID LAMA', 'RAJ A/L KUMAR', 'Wargaku Dipadam']);
+    // tiada tab lama: tab baharu dicipta dengan nama Wargaku
+    const q = baharu();
+    q.panggil(ta, 'padam', 'murid', RAJ);
+    sama(Object.keys(q.ss.sheets).filter((n) => /Dipadam/.test(n)), ['Wargaku Dipadam']);
   });
 }
 
@@ -408,7 +425,7 @@ console.log('\n== Tetapan (admin) ==');
     murid: { sorok: ['PIN', 'IDMyKusess', 'No KP', 'Dormitri'], peranan: { nama: 'Nama', tingkatan: 'Tahap/Tgkt', kelas: 'Kelas', gambar: 'Gambar', emel: 'Emel', kp: 'No KP', kunci: 'No KP' } },
     apdm: { sorok: ['ALAMAT', 'NO. TELEFON BAPA'], peranan: { nama: 'NAMA', kunci: 'NO. PENGENALAN' } } }, lain || {});
   uji('guru tidak boleh menyimpan tetapan', () => {
-    tolak(() => p.panggil(tg, 'simpanTetapan', tetapan()), /^TIADA_AKSES: Hanya admin MyKUSESS boleh mengubah tetapan Warga/);
+    tolak(() => p.panggil(tg, 'simpanTetapan', tetapan()), /^TIADA_AKSES: Hanya admin MyKUSESS boleh mengubah tetapan Wargaku/);
     assert.strictEqual(p.props.size, 0);
   });
   uji('admin menyimpan: lajur yang disorok tidak lagi dihantar kepada guru (guru, murid dan APDM); padanan APDM masih berfungsi', () => {
@@ -448,7 +465,7 @@ console.log('\n== Diagnosis ==');
     p.nilai('wargaUji')();
     assert.ok(log.length >= 10 && log.some((x) => /Folder gambar/.test(x)) && log.some((x) => /Padanan APDM/.test(x)) && log.some((x) => /Semakan token Firebase/.test(x)));
     assert.strictEqual(JSON.stringify([tab(p, 'Users').d, tab(p, 'UsersGuru').d, tab(p, 'APDM').d]), sebelum);
-    assert.strictEqual(p.ss.sheets['Warga Dipadam'], undefined);
+    assert.strictEqual(p.ss.sheets['Wargaku Dipadam'], undefined);
   });
 }
 

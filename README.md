@@ -18,7 +18,7 @@ public/
   pbdku/              PBDku (laporan PBD untuk ibu bapa) — edisi Firebase, lihat di bawah
   erelief/            e-Relief (borang ketidakhadiran guru), lihat di bawah
   ebooking/           e-Booking (tempahan bilik khas), lihat di bawah
-  warga/              Warga (direktori guru dan murid, guru sahaja), lihat di bawah
+  warga/              Wargaku (direktori guru dan murid, guru sahaja), lihat di bawah
   css/style.css       Gaya (tema logo SMSKS, selaras Wardenku)
   config.js           Versi, emel admin, jubin LALAI, teks Kongsi lalai
   firebase-config.js  firebaseConfig projek mykusess
@@ -27,7 +27,7 @@ firestore.rules       Baca: semua · Tulis: emel admin sahaja
 firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
 apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/ = API setiap app)
-tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking & Warga (API tiruan + pelayar)
+tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking & Wargaku (API tiruan + pelayar)
 tools/                Skrip pembantu (jana ikon)
 CLAUDE.md             Panduan untuk pembantu AI (seni bina, perintah, konvensyen)
 CHANGELOG.md          Log perubahan setiap versi
@@ -108,9 +108,9 @@ Tempahan yang dipadam disalin ke tab `DataBooking Dipadam`.
 Lajur, peraturan, tetapan automatik dan cara pasang: `apps-script/ebooking/README.md`.
 Versi e-Booking: `EBOOKING_CFG.versi` (`public/ebooking/config.js`) dan `VERSI` (`Ebooking.gs`). Jadual waktu: `EBOOKING_CFG.waktu`.
 
-## Warga (direktori guru dan murid, guru sahaja)
+## Wargaku (direktori guru dan murid, guru sahaja)
 Mengandungi maklumat sulit dan peribadi: hanya guru dalam tab `UsersGuru` menerima data.
-- **Antara muka**: `public/warga/` → https://mykusess.web.app/warga/ (jubin **Warga**), tema coklat bata `#9A3412`.
+- **Antara muka**: `public/warga/` → https://mykusess.web.app/warga/ (jubin **Wargaku**), tema coklat bata `#9A3412`.
 - **Log masuk**: sama seperti e-Relief. Tanpa log masuk hanya amaran dipaparkan; akaun yang tiada dalam `UsersGuru`
   (murid, ibu bapa, guru sekolah lain) ditolak tanpa sebarang data.
 - **Data**: tab `UsersGuru`, `Users` dan `APDM` (Sheet guru) + folder gambar Drive (murid dan guru), melalui API
@@ -129,12 +129,12 @@ Mengandungi maklumat sulit dan peribadi: hanya guru dalam tab `UsersGuru` meneri
 | Admin MyKUSESS (`WG_ADMIN_EMEL` dalam `Warga.gs`) | Melihat semua lajur; **menambah, mengubah dan memadam** rekod guru dan murid; **mengemas kini gambar** (kamera atau galeri → folder gambar Drive); Tetapan |
 
 Lajur pautan imej kod QR (`QRcodeImgLink`, `QRmykusess`) tidak dipaparkan kepada sesiapa; kod QR dijana dalam pelayar
-daripada `IDmykusess`. Rekod yang dipadam disalin ke tab `Warga Dipadam`. Tab `APDM` dibaca sahaja. Tiada data disimpan
+daripada `IDmykusess`. Rekod yang dipadam disalin ke tab `Wargaku Dipadam`. Tab `APDM` dibaca sahaja. Tiada data disimpan
 dalam peranti.
 `UsersGuru` juga senarai log masuk modul lain, jadi perubahan padanya mengubah akses guru.
 
 Lajur, padanan gambar dan APDM, serta cara pasang: `apps-script/warga/README.md`.
-Versi Warga: `WARGA_CFG.versi` (`public/warga/config.js`) dan `VERSI` (`Warga.gs`).
+Versi Wargaku: `WARGA_CFG.versi` (`public/warga/config.js`) dan `VERSI` (`Warga.gs`).
 
 ## Permohonan Ganti Kad
 Backend Apps Script dalam folder `apps-script/` — lihat `apps-script/README.md` untuk cara pasang.
@@ -152,7 +152,7 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 ## Kemaskini versi
 1. Naikkan `versi` & `tarikhVersi` dalam `public/config.js`
 2. Tukar `VERSI` dalam `public/sw.js` kepada nombor yang sama
-3. Jika app (SiDIA / PBDku / e-Relief / e-Booking / Warga) berubah: naikkan versinya dalam `public/<app>/config.js` dan fail `.gs`
+3. Jika app (SiDIA / PBDku / e-Relief / e-Booking / Wargaku) berubah: naikkan versinya dalam `public/<app>/config.js` dan fail `.gs`
 4. Jika ringkasan / penerangan jubin lalai diubah: naikkan `versiPenerangan` jubin itu dalam `public/config.js`;
    Admin → Jubin akan menawarkan **Kemas kini penerangan** (jubin sebenar disimpan dalam Firestore)
 5. Catat dalam `CHANGELOG.md`
@@ -161,7 +161,7 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 ```
 cd tests
 npm install            # sekali sahaja
-npm run api            # API SiDIA, PBDku, e-Relief, e-Booking, Warga (Google tiruan, tanpa internet)
+npm run api            # API SiDIA, PBDku, e-Relief, e-Booking, Wargaku (Google tiruan, tanpa internet)
 npm run ui             # pelayar hujung-ke-hujung (Edge / Chrome); tangkapan skrin ke tests/out/
 ```
 

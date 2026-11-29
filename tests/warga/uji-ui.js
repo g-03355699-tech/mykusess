@@ -1,4 +1,4 @@
-/* Ujian hujung-ke-hujung Warga: pelayar sebenar (Edge/Chrome) + antara muka sebenar (public/warga/index.html)
+/* Ujian hujung-ke-hujung Wargaku: pelayar sebenar (Edge/Chrome) + antara muka sebenar (public/warga/index.html)
  * + API sebenar (Warga.gs) di atas Google Sheet, Drive & Firebase Auth tiruan.
  * Guna: cd tests && npm install && node warga/uji-ui.js */
 require('../pelindung');
@@ -112,7 +112,7 @@ async function uji(nama, fn) {
   await uji('tanpa log masuk: AMARAN dipaparkan, tiada tab/senarai, API tidak dipanggil', async () => {
     await g.page.goto(asas + '/warga/');
     await g.page.waitForSelector('#vMasuk:not(.tersembunyi)');
-    assert.ok(/^AMARAN: Modul Warga mengandungi maklumat sulit dan peribadi/.test(await g.page.textContent('#amaranAwam')));
+    assert.ok(/^AMARAN: Modul Wargaku mengandungi maklumat sulit dan peribadi/.test(await g.page.textContent('#amaranAwam')));
     assert.ok(!(await nampak(g.page, '#vApp')) && !(await nampak(g.page, '#btnKeluar')) && !(await nampak(g.page, '.tab-modul')));
     assert.deepStrictEqual(panggilan, []);
     assert.ok(!/HAMIDAH|AHMAD BIN ALI|rahsia\d/.test(await dilukis(g.page)));
@@ -285,7 +285,7 @@ async function uji(nama, fn) {
     assert.deepStrictEqual(kotak, [true, true, true]);
     await b.scrollIntoViewIfNeeded();
     await tangkap(g.page, 'warga-23-apdm-whatsapp');
-    // tekan butang: tab baharu ke wa.me (dipintas supaya ujian tidak menyentuh internet); Warga kekal terbuka
+    // tekan butang: tab baharu ke wa.me (dipintas supaya ujian tidak menyentuh internet); Wargaku kekal terbuka
     await g.ctx.route(/^https:\/\/wa\.me\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>wa</title>' }));
     const [tetingkap] = await Promise.all([g.ctx.waitForEvent('page'), b.click()]);
     await tetingkap.waitForURL(/^https:\/\/wa\.me\/60191112222\?text=Assalamualaikum/);
@@ -334,7 +334,7 @@ async function uji(nama, fn) {
   await uji('Panduan guru (tanpa bahagian admin); tiada data disimpan dalam peranti; log keluar mengosongkan skrin', async () => {
     await g.page.click('.tab-modul [data-tab="Panduan"]');
     const pd = await g.page.textContent('#panduanIsi');
-    assert.ok(/Panduan Warga/.test(pd) && /Kerahsiaan/.test(pd) && /APDM/.test(pd) && !/Untuk admin MyKUSESS/.test(pd));
+    assert.ok(/Panduan Wargaku/.test(pd) && /Kerahsiaan/.test(pd) && /APDM/.test(pd) && !/Untuk admin MyKUSESS/.test(pd));
     await tangkap(g.page, 'warga-10-panduan', true);
     const simpanan = await g.page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage)));
     assert.ok(!/AHMAD|HAMIDAH|BERLIAN|130101/.test(simpanan), simpanan);
@@ -460,14 +460,14 @@ async function uji(nama, fn) {
     assert.deepStrictEqual([baru[1], baru[2], baru[3], String(baru[6]).replace(/^'/, '')], ['ZARA BINTI ZAKI', 'T1', 'DELIMA', '130909101239']);
     await g.page.waitForFunction(() => document.getElementById('mBil').textContent === '8 murid');
   });
-  await uji('admin padam murid: pengesahan dahulu; baris dibuang dan disalin ke tab "Warga Dipadam"', async () => {
+  await uji('admin padam murid: pengesahan dahulu; baris dibuang dan disalin ke tab "Wargaku Dipadam"', async () => {
     await bukaKelas(g.page, 'T1', 'DELIMA');
     const zara = (tab('Users').d.length) + '|ZARA BINTI ZAKI';
     await g.page.click(org('#mSenarai', zara));
     await g.page.waitForSelector('#btnPadam');
     await g.page.click('#btnPadam');
     await g.page.waitForSelector('#modalSah:not(.tersembunyi)');
-    assert.ok(/ZARA BINTI ZAKI/.test(await g.page.textContent('#sahIsi')) && /Warga Dipadam/.test(await g.page.textContent('#sahIsi')));
+    assert.ok(/ZARA BINTI ZAKI/.test(await g.page.textContent('#sahIsi')) && /Wargaku Dipadam/.test(await g.page.textContent('#sahIsi')));
     await tangkap(g.page, 'warga-13-admin-padam');
     const bil = tab('Users').d.length;
     await g.page.click('#sahBatal');
@@ -479,7 +479,7 @@ async function uji(nama, fn) {
     await tungguMesej(g.page, 'Rekod dipadam: ZARA BINTI ZAKI');
     assert.strictEqual(tab('Users').d.length, bil - 1);
     assert.ok(!tab('Users').d.some((b) => b[1] === 'ZARA BINTI ZAKI'));
-    const dipadam = tab('Warga Dipadam').d;
+    const dipadam = tab('Wargaku Dipadam').d;
     assert.ok(/ZARA BINTI ZAKI/.test(JSON.stringify(dipadam[dipadam.length - 1])) && JSON.stringify(dipadam[dipadam.length - 1]).indexOf(ADMIN) >= 0);
     await g.page.waitForFunction(() => document.getElementById('mBil').textContent === '7 murid');
   });
@@ -593,12 +593,12 @@ async function uji(nama, fn) {
   await t.ctx.close();
 
   /* ---------------- Portal ---------------- */
-  console.log('\n== Portal MyKUSESS: jubin Warga ==');
+  console.log('\n== Portal MyKUSESS: jubin Wargaku ==');
   const m = await konteks({ viewport: { width: 420, height: 900 } });
-  await uji('jubin Warga → popup penerangan → Masuk membuka /warga/ dalam tab yang sama; tanpa log masuk hanya amaran', async () => {
+  await uji('jubin Wargaku → popup penerangan → Masuk membuka /warga/ dalam tab yang sama; tanpa log masuk hanya amaran', async () => {
     await m.page.goto(asas + '/');
     await m.page.waitForSelector('.role-card');
-    await m.page.locator('.role-card', { hasText: 'Warga' }).click();
+    await m.page.locator('.role-card', { hasText: 'Wargaku' }).click();
     assert.ok(/Untuk guru SM Sains Kuala Selangor sahaja/.test(await m.page.textContent('.pw-kad .pw-penerangan')));
     const masuk = m.page.locator('.pw-kad a.btn-masuk');
     assert.strictEqual(await masuk.getAttribute('href'), 'warga/'); assert.strictEqual(await masuk.getAttribute('target'), null);

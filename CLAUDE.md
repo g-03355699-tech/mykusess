@@ -13,7 +13,7 @@ repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; lima a
 | PBDku (laporan PBD) | `public/pbdku/` | `apps-script/pbdku/Pbdku.gs` | Sheet PBDku + folder Drive PDF |
 | e-Relief (ketidakhadiran guru) | `public/erelief/` | `apps-script/erelief/Erelief.gs` | tab `e-Relief` + 2 folder Drive lampiran |
 | e-Booking (tempahan bilik khas) | `public/ebooking/` | `apps-script/ebooking/Ebooking.gs` | tab `DataBooking` (sheet guru; dikongsi dengan AppSheet) |
-| Warga (direktori guru & murid, guru sahaja) | `public/warga/` | `apps-script/warga/Warga.gs` | tab `UsersGuru`, `Users`, `APDM` (sheet guru) + folder gambar Drive |
+| Wargaku (direktori guru & murid, guru sahaja) | `public/warga/` | `apps-script/warga/Warga.gs` | tab `UsersGuru`, `Users`, `APDM` (sheet guru) + folder gambar Drive |
 
 ## Bahasa
 Pengguna (admin sekolah) berbahasa Melayu. Semua teks antara muka, dokumen, komen kod, nama fungsi / pemboleh ubah
@@ -32,7 +32,7 @@ baharu, mesej commit dan jawapan kepada pengguna ditulis dalam **Bahasa Melayu**
   dikongsi oleh e-Relief dan e-Booking) dan `public/warga/vendor/qrcode.js` (kod QR; dimuat bila perlu).
 - e-Booking dibina daripada e-Relief: CSS, ikon, utiliti, log masuk, carta dan alat PDF adalah salinan yang sama dengan
   warna tema ditukar. Pembetulan pada bahagian kongsi itu patut dibuat dalam kedua-dua fail.
-- Ujian e-Booking dan Warga menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip` dan
+- Ujian e-Booking dan Wargaku menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip` dan
   `satuSheet`); `tests/warga/mock-gas.js` menambah Drive REST dan titik akhir lakaran tiruan.
 
 ## Perintah
@@ -105,7 +105,10 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   Rekod Saya (semasa / minggu / bulan / tahun; lalai minggu), Analisis, Panduan, Admin. `halangan()` dalam borang
   mencerminkan peraturan pelayan supaya amaran muncul sebelum hantar.
 
-## Warga: peraturan semasa (v1.1)
+## Wargaku: peraturan semasa (v1.2)
+- **Jenama**: modul ini bernama **Wargaku** (dahulu Warga, ditukar pada v1.2.1). Gunakan Wargaku dalam semua teks yang
+  dilihat pengguna. Pengecam teknikal kekal `warga`: laluan `/warga/`, id jubin, folder, `Warga.gs`, `WARGA_CFG`, `WG_*`,
+  `wargaUji`, tajuk projek Apps Script "MyKUSESS Warga API".
 - **Data sulit**: hanya guru `UsersGuru` (dan `WG_ADMIN_EMEL`) menerima data. Bukan guru: `muatAwal` → `peranan: TIADA`
   tanpa data, fungsi lain `TIADA_AKSES:`. Tanpa log masuk antara muka hanya memaparkan amaran dan tidak memanggil API.
 - **Tiga keadaan lajur** (`lajurPapar_`): semua guru; `sorok` = admin sahaja (lalai `WG_SOROK`, termasuk IDmykusess);
@@ -125,7 +128,7 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   disusun mengikut abjad di antara muka.
 - **Guru melihat sahaja. Admin**: `simpan` / `tambah` / `padam` (guru dan murid sahaja; APDM dibaca sahaja). Hanya sel
   yang dihantar ditulis (`tulisSel_`, `nilaiSel_` memaksa teks untuk No. KP / telefon / formula). Padam → tab
-  `Warga Dipadam` (satu sel JSON). Jangan tambah lajur atau cipta tab data.
+  `Wargaku Dipadam` (satu sel JSON). Jangan tambah lajur atau cipta tab data.
 - **Kemas kini gambar** (`simpanGambar`, admin): antara muka mengecilkan gambar (`sediaGambar`: 1000 px, JPEG ±300 KB) dan
   menghantarnya selepas `simpan` / `tambah`. Pelayan memilih folder mengikut awalan lajur gambar (`sasaranGambar_`:
   nama folder Drive = awalan AppSheet, selainnya `WG_FOLDER_SIMPAN`), menamakan fail cara AppSheet dan menulis
@@ -145,5 +148,5 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 ## Gaya kod
 - Ikut gaya fail sedia ada: nama BM ringkas, fungsi pembantu `.gs` berakhir dengan `_`, tiada pustaka baharu tanpa sebab.
 - Tema: portal merah / biru logo SMSKS, SiDIA `#B7791F`, PBDku indigo `#4338CA`, e-Relief slate `#334155` + aksen ambar,
-  e-Booking ungu plum `#86198F` + aksen sian `#0891B2`, Warga coklat bata `#9A3412` + aksen sian `#0E7490`.
+  e-Booking ungu plum `#86198F` + aksen sian `#0891B2`, Wargaku coklat bata `#9A3412` + aksen sian `#0E7490`.
 - Mesra telefon dahulu: sasaran sentuh ≥ 44 px, tiada tatal mendatar pada 360 px (ujian UI menyemaknya).

@@ -1,4 +1,4 @@
-/* qrcode-generator 2.0.4 (Kazuhiko Arase, MIT) — dimuat oleh Warga apabila kod QR pertama dipaparkan. */
+/* qrcode-generator 2.0.4 (Kazuhiko Arase, MIT) — dimuat oleh Wargaku apabila kod QR pertama dipaparkan. */
 //---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript

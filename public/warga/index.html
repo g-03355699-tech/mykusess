@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Warga — SM Sains Kuala Selangor</title>
-  <meta name="description" content="Warga — direktori guru dan murid SM Sains Kuala Selangor (untuk guru sahaja)">
+  <title>Wargaku — SM Sains Kuala Selangor</title>
+  <meta name="description" content="Wargaku — direktori guru dan murid SM Sains Kuala Selangor (untuk guru sahaja)">
   <meta name="theme-color" content="#9a3412">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
@@ -13,11 +13,11 @@
   <link rel="icon" href="/warga/ikon/ikon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/warga/ikon/ikon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Warga">
+  <meta name="apple-mobile-web-app-title" content="Wargaku">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    /* Tema Warga: coklat bata + aksen sian. Modul lain: SiDIA hijau teal, PBDku indigo, Wardenku biru, e-Relief kelabu batu, e-Booking ungu plum. */
+    /* Tema Wargaku: coklat bata + aksen sian. Modul lain: SiDIA hijau teal, PBDku indigo, Wardenku biru, e-Relief kelabu batu, e-Booking ungu plum. */
     :root {
       --utama: #9a3412; --utama-gelap: #7c2d12; --aksen: #0e7490; --aksen-lembut: #e0f2f7; --aksen-teks: #0b5566;
       --latar: #f6f2ee; --kad: #fff; --teks: #1b1f24; --kelabu: #5f6670; --garis: #dccfc4; --jubin: #f8f4f0; --lencana: #f1e2d6;
@@ -258,7 +258,7 @@
     footer { text-align: center; font-size: 12px; color: var(--kelabu); padding: 0 12px 26px; }
     footer a { color: var(--utama); }
 
-    /* ===== Warga ===== */
+    /* ===== Wargaku ===== */
     .sulit { display: flex; gap: 10px; align-items: flex-start; background: var(--aksen-lembut); color: var(--aksen-teks); border-radius: 12px; padding: 9px 12px; font-size: 12.5px; line-height: 1.5; margin-bottom: 12px; }
     .sulit .ik { width: 18px; height: 18px; margin-top: 1px; }
     .kad h2 small { font-size: 11.5px; font-weight: 400; color: var(--kelabu); margin-left: auto; text-align: right; }
@@ -365,7 +365,7 @@
         <rect x="40.5" y="45" width="11" height="8" rx="1.8" fill="#fff" stroke="none"/><path d="M42.8 45v-2.4a3.2 3.2 0 0 1 6.4 0V45" stroke="#fff" stroke-width="2"/>
       </svg>
       <div style="min-width:0">
-        <h1>Warga <span class="versi" id="versi"></span></h1>
+        <h1>Wargaku <span class="versi" id="versi"></span></h1>
         <div class="sub" id="subTajuk">Direktori guru dan murid</div>
       </div>
       <div class="kanan-h">
@@ -385,7 +385,7 @@
     <section id="vMasuk" class="kad hero tersembunyi">
       <div class="ikon-hero amaran"><span data-ik="kunci"></span></div>
       <h2>Untuk guru sahaja</h2>
-      <div class="amaran-kotak" id="amaranAwam" role="alert">AMARAN: Modul Warga mengandungi maklumat sulit dan peribadi guru serta murid SM Sains Kuala Selangor. Ia hanya untuk kegunaan rasmi guru sekolah ini. Tiada maklumat dipaparkan tanpa log masuk.</div>
+      <div class="amaran-kotak" id="amaranAwam" role="alert">AMARAN: Modul Wargaku mengandungi maklumat sulit dan peribadi guru serta murid SM Sains Kuala Selangor. Ia hanya untuk kegunaan rasmi guru sekolah ini. Tiada maklumat dipaparkan tanpa log masuk.</div>
       <p style="margin-top:12px">Guru: log masuk dengan akaun Google yang didaftarkan dalam senarai guru sekolah (ID DELIMa atau @kusess.edu.my).</p>
       <button class="btn" id="btnLogMasuk" onclick="logMasukGoogle()"><span data-ik="pengguna"></span>Log masuk dengan Google</button>
     </section>
@@ -461,7 +461,7 @@
     </div>
   </main>
 
-  <footer><a href="/">MyKUSESS</a> · Warga · Google Sheets + Firebase</footer>
+  <footer><a href="/">MyKUSESS</a> · Wargaku · Google Sheets + Firebase</footer>
 
   <!-- Modal butiran guru / murid -->
   <div class="modal tersembunyi" id="modalOrang" onclick="if (event.target === this) tutupModal('modalOrang')">
@@ -501,7 +501,7 @@
 <script src="/firebase-config.js"></script>
 <script src="/warga/config.js"></script>
 <script>
-/* Warga (MyKUSESS) — kod app. Data sulit: kebenaran dan lajur yang disorok dikuatkuasakan oleh API (apps-script/warga/Warga.gs).
+/* Wargaku (MyKUSESS) — kod app. Data sulit: kebenaran dan lajur yang disorok dikuatkuasakan oleh API (apps-script/warga/Warga.gs).
  * Tiada data disimpan dalam peranti (tiada localStorage); gambar dan butiran hanya dalam ingatan halaman. */
 /* ---------- Ikon ---------- */
 const IKON = {
@@ -609,7 +609,7 @@ const tanpaKod = t => String(t || '').replace(/^Error:\s*/, '').replace(/^[A-Z_]
 async function run(fn, ...arg) {
   const u = FB.auth && FB.auth.currentUser;
   if (!u) throw new Error('Sila log masuk dahulu.');
-  if (!WARGA_CFG.apiUrl) throw new Error('Pelayan Warga belum disambung (apiUrl kosong dalam warga/config.js).');
+  if (!WARGA_CFG.apiUrl) throw new Error('Pelayan Wargaku belum disambung (apiUrl kosong dalam warga/config.js).');
   const panggil = async paksa => {
     let tok;
     try { tok = await u.getIdToken(!!paksa); }
@@ -619,11 +619,11 @@ async function run(fn, ...arg) {
       r = await fetch(WARGA_CFG.apiUrl, { method: 'POST', redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // elak preflight CORS (Apps Script)
         body: JSON.stringify({ fn, args: arg, idToken: tok }) });
-    } catch (e) { throw new Error('Tiada sambungan ke pelayan Warga. Semak internet anda dan cuba lagi.'); }
-    if (r.status === 401 || r.status === 403) throw new Error('Pelayan Warga belum dibenarkan (HTTP ' + r.status + '). Admin MyKUSESS perlu menjalankan fungsi wargaUji sekali dalam editor skrip untuk memberi kebenaran.');
-    if (!r.ok) throw new Error('Pelayan Warga sibuk (HTTP ' + r.status + '). Cuba lagi.');
+    } catch (e) { throw new Error('Tiada sambungan ke pelayan Wargaku. Semak internet anda dan cuba lagi.'); }
+    if (r.status === 401 || r.status === 403) throw new Error('Pelayan Wargaku belum dibenarkan (HTTP ' + r.status + '). Admin MyKUSESS perlu menjalankan fungsi wargaUji sekali dalam editor skrip untuk memberi kebenaran.');
+    if (!r.ok) throw new Error('Pelayan Wargaku sibuk (HTTP ' + r.status + '). Cuba lagi.');
     let j;
-    try { j = JSON.parse(await r.text()); } catch (e) { throw new Error('Jawapan pelayan Warga tidak sah. Cuba lagi sebentar.'); }
+    try { j = JSON.parse(await r.text()); } catch (e) { throw new Error('Jawapan pelayan Wargaku tidak sah. Cuba lagi sebentar.'); }
     if (!j || !j.ok) throw new Error((j && j.error) || 'Ralat pelayan.');
     return j.data;
   };
@@ -717,9 +717,9 @@ async function mula() {
 function tunjukTiada(d) {
   const sekolah = (d && d.sekolah) || 'SM Sains Kuala Selangor';
   const peta = {
-    BUKAN_GURU: ['Akses ditolak', 'AMARAN: Akaun ini tiada dalam senarai guru ' + sekolah + '. Modul Warga mengandungi maklumat sulit dan peribadi, dan hanya untuk kegunaan guru sekolah ini. Jika anda guru ' + sekolah + ', log masuk dengan akaun yang didaftarkan atau hubungi admin MyKUSESS.'],
+    BUKAN_GURU: ['Akses ditolak', 'AMARAN: Akaun ini tiada dalam senarai guru ' + sekolah + '. Modul Wargaku mengandungi maklumat sulit dan peribadi, dan hanya untuk kegunaan guru sekolah ini. Jika anda guru ' + sekolah + ', log masuk dengan akaun yang didaftarkan atau hubungi admin MyKUSESS.'],
     SEMAK_GAGAL: ['Senarai guru tidak dapat disemak', 'Senarai guru ' + sekolah + ' tidak dapat dibaca buat masa ini, jadi akaun anda tidak dapat disahkan. Cuba lagi sebentar atau hubungi admin MyKUSESS.'],
-    RALAT: ['Warga tidak dapat dibuka', (d && d.ralat) || 'Ralat tidak diketahui.']
+    RALAT: ['Wargaku tidak dapat dibuka', (d && d.ralat) || 'Ralat tidak diketahui.']
   }[d && d.sebab] || ['Akses ditolak', ''];
   $('tiadaTajuk').textContent = peta[0];
   $('tiadaTeks').textContent = peta[1];
@@ -1158,7 +1158,7 @@ async function simpanBorang() {
 async function padamRekod(o) {
   tutupModal('modalOrang');
   const ya = await sahkan({ tajuk: 'Padam rekod ini?', ok: 'Padam', bahaya: true,
-    isi: `<b>${esc(namaId(o.id))}</b><br>Baris ini dibuang daripada tab ${o.jenis === 'guru' ? 'UsersGuru. Guru ini tidak lagi boleh log masuk ke modul MyKUSESS yang menggunakan senarai guru.' : 'Users.'}<br><br>Salinan disimpan dalam tab “Warga Dipadam”.` });
+    isi: `<b>${esc(namaId(o.id))}</b><br>Baris ini dibuang daripada tab ${o.jenis === 'guru' ? 'UsersGuru. Guru ini tidak lagi boleh log masuk ke modul MyKUSESS yang menggunakan senarai guru.' : 'Users.'}<br><br>Salinan disimpan dalam tab “Wargaku Dipadam”.` });
   if (!ya) return;
   $('mesej').className = 'mesej';
   try {
@@ -1177,9 +1177,9 @@ async function muatSemulaData(jenis) {
 /* ======================= PANDUAN ======================= */
 function lukisPanduan() {
   const bhg = (ikon, tajuk, isi, buka) => `<details${buka ? ' open' : ''}><summary><span class="lg">${ik(ikon)}</span>${tajuk}</summary><div class="isi">${isi}</div></details>`;
-  $('panduanIsi').innerHTML = '<h2>Panduan Warga</h2>' +
-    bhg('soalan', 'Apa itu Warga?', `
-      <p>Warga ialah direktori guru dan murid ${esc(D.sekolah || '')}. Maklumat dibaca terus daripada Google Sheet sekolah (tab UsersGuru, Users dan APDM), jadi ia sentiasa sama dengan rekod rasmi.</p>
+  $('panduanIsi').innerHTML = '<h2>Panduan Wargaku</h2>' +
+    bhg('soalan', 'Apa itu Wargaku?', `
+      <p>Wargaku ialah direktori guru dan murid ${esc(D.sekolah || '')}. Maklumat dibaca terus daripada Google Sheet sekolah (tab UsersGuru, Users dan APDM), jadi ia sentiasa sama dengan rekod rasmi.</p>
       <ul><li><b>Guru</b>: senarai guru dan maklumat perhubungan.</li><li><b>Murid</b>: murid mengikut tingkatan dan kelas, maklumat asas dan butiran APDM.</li></ul>`, true) +
     bhg('kunci', 'Kerahsiaan — sila baca', `
       <p>Modul ini mengandungi <b>maklumat sulit dan peribadi</b> (nombor kad pengenalan, alamat, nombor telefon, maklumat keluarga). Ia hanya boleh dibuka oleh guru dalam senarai guru sekolah.</p>
@@ -1203,7 +1203,7 @@ function lukisPanduan() {
     (D.admin ? bhg('tetapan', 'Untuk admin MyKUSESS', `
       <ul><li><b>Tambah, ubah, padam</b>: hanya admin. Butang <b>Tambah</b> berada di atas setiap senarai; <b>Ubah</b> dan <b>Padam</b> berada dalam paparan maklumat. Hanya medan yang diubah ditulis ke Google Sheet.</li>
       <li><b>Kemas kini gambar</b>: tekan <b>Ubah</b>, kemudian pada medan gambar tekan <b>Kamera</b> (ambil gambar terus) atau <b>Galeri</b> (pilih gambar sedia ada), dan tekan <b>Simpan</b>. Gambar dikecilkan, disimpan dalam folder Google Drive gambar guru atau murid, dan medan gambar rekod itu dikemas kini. Gambar lama kekal dalam Drive.</li>
-      <li>Rekod yang dipadam disalin ke tab <b>Warga Dipadam</b> dahulu. Tab APDM dibaca sahaja.</li>
+      <li>Rekod yang dipadam disalin ke tab <b>Wargaku Dipadam</b> dahulu. Tab APDM dibaca sahaja.</li>
       <li><b>Berhati-hati dengan tab UsersGuru</b>: ia juga senarai log masuk untuk e-Relief, e-Booking dan SiDIA. Memadam guru atau mengubah emelnya mengubah akses guru itu.</li>
       <li>Tab <b>Admin</b>: bagi setiap lajur pilih <b>Semua guru</b>, <b>Admin sahaja</b> (lalai untuk kata laluan, PIN dan IDmykusess) atau <b>Tidak dipaparkan</b> (lalai untuk pautan imej kod QR); peranan lajur, termasuk lajur yang dijadikan kod QR; dan folder gambar.</li>
       <li>Kod QR dijana dalam pelayar daripada lajur IDmykusess. Guru tidak melihat teks IDmykusess, tetapi kod QR itu mengandunginya apabila diimbas.</li></ul>`) : '') +

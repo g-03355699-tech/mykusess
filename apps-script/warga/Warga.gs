@@ -1,7 +1,7 @@
 /**
- * Warga MyKUSESS — API direktori guru dan murid (Apps Script Web App)
+ * Wargaku MyKUSESS — API direktori guru dan murid (Apps Script Web App)
  *
- * Antara muka Warga dihoskan di Firebase (https://mykusess.web.app/warga/) dan guru log masuk dengan akaun Google
+ * Antara muka Wargaku dihoskan di Firebase (https://mykusess.web.app/warga/) dan guru log masuk dengan akaun Google
  * melalui Firebase Authentication (projek "mykusess"). Skrip ini ialah API JSON nipis ke Google Sheet WG_SPREADSHEET_ID:
  *   - tab UsersGuru → tab Guru;  tab Users → tab Murid;  tab APDM → butiran APDM seorang murid
  *   - gambar: fail dalam folder Drive WG_FOLDER_GAMBAR (private), dihantar sebagai lakaran kecil / gambar sederhana
@@ -13,7 +13,7 @@
  *   - Lajur yang disorok (lalai: kata laluan, PIN, token, ID kad; admin boleh mengubahnya) TIDAK dihantar kepada guru.
  *   - Hanya admin MyKUSESS boleh menambah, mengubah dan memadam rekod guru / murid, mengemas kini gambar (fail baharu
  *     dalam folder gambar Drive), dan mengubah tetapan.
- *     Baris yang dipadam disalin ke tab "Warga Dipadam" dahulu. Tab APDM dibaca sahaja.
+ *     Baris yang dipadam disalin ke tab "Wargaku Dipadam" dahulu. Tab APDM dibaca sahaja.
  *
  * STRUKTUR TIDAK DITETAPKAN — lajur setiap tab dibaca daripada baris tajuk (baris pertama yang mengandungi "Nama").
  * Peranan lajur (nama, tingkatan, kelas, gambar, padanan APDM) dikesan daripada tajuk dan boleh ditukar oleh admin.
@@ -26,7 +26,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini dan EDIT folder gambar (gambar baharu disimpan di situ).
  */
 
-const VERSI = '1.2.0';
+const VERSI = '1.2.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const WG_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
@@ -35,7 +35,9 @@ const WG_LABEL = { guru: 'guru', murid: 'murid', apdm: 'APDM' };
 const WG_GURU_TAB = 'UsersGuru';
 const WG_GURU_TAB_GID = 92582127;
 /** Baris yang dipadam disalin ke tab ini (masa, emel admin, tab asal, nama, data baris sebagai JSON) sebelum dibuang. */
-const WG_TAB_DIPADAM = 'Warga Dipadam';
+const WG_TAB_DIPADAM = 'Wargaku Dipadam';
+/** Nama tab arkib sebelum modul dijenamakan semula kepada Wargaku (v1.2.1): ditukar nama apabila rekod seterusnya dipadam. */
+const WG_TAB_DIPADAM_LAMA = 'Warga Dipadam';
 /** Folder Drive gambar (lalai): gambar murid, gambar guru. Semua folder dibaca sebagai satu peta nama fail; admin boleh
  *  menambah atau membuang folder dalam tab Admin. */
 const WG_FOLDER_GAMBAR = ['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou', '10uSAB9nfOqKum2Jo6lyvi5rK4g1rwcII'];
@@ -90,7 +92,7 @@ function doPost(e) {
 }
 
 function doGet() {
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, app: 'Warga MyKUSESS API', versi: VERSI }))
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, app: 'Wargaku MyKUSESS API', versi: VERSI }))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -226,7 +228,7 @@ function wajibGuru_() {
   if (!saya && !admin) {
     throw new Error(g.ralat
       ? 'TIADA_AKSES: Senarai guru tidak dapat disemak buat masa ini. Cuba lagi sebentar atau hubungi admin MyKUSESS.'
-      : 'TIADA_AKSES: Akaun ' + emel + ' tiada dalam senarai guru ' + NAMA_SEKOLAH + '. Warga hanya untuk guru sekolah ini.');
+      : 'TIADA_AKSES: Akaun ' + emel + ' tiada dalam senarai guru ' + NAMA_SEKOLAH + '. Wargaku hanya untuk guru sekolah ini.');
   }
   return { emel, nama: saya ? saya.nama : (SESI_.nama || emel), admin, guru: saya };
 }
@@ -348,7 +350,7 @@ function wajibAdmin_(perbuatan) {
 
 /** ADMIN: simpan tetapan {folder: [...], guru|murid|apdm: {sorok: [...], buang: [...], peranan: {...}}}. null = pulih lalai. */
 function simpanTetapan(t) {
-  const saya = wajibAdmin_('mengubah tetapan Warga');
+  const saya = wajibAdmin_('mengubah tetapan Wargaku');
   const p = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache();
   if (t === null || t === undefined) { p.deleteProperty('WG_TETAPAN'); return tetapan_(); }
   if (typeof t !== 'object') throw new Error('Tetapan tidak sah.');
@@ -798,6 +800,7 @@ function padam(jenis, id) {
     if (!baris) throw new Error('Rekod tidak dijumpai. Muat semula senarai.');
     const ss = ss_();
     let arkib = ss.getSheetByName(WG_TAB_DIPADAM);
+    if (!arkib) { const lama = ss.getSheetByName(WG_TAB_DIPADAM_LAMA); if (lama) { lama.setName(WG_TAB_DIPADAM); arkib = lama; } }
     if (!arkib) {
       arkib = ss.insertSheet(WG_TAB_DIPADAM);
       arkib.getRange(1, 1, 1, 5).setValues([['Dipadam pada', 'Dipadam oleh', 'Tab asal', 'Rekod', 'Data (JSON: tajuk lajur → nilai)']]).setFontWeight('bold');

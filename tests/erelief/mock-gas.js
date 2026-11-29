@@ -17,6 +17,7 @@ MockSheet.prototype = {
   getLastRow() { return this.d.length; },
   getLastColumn() { return Math.max(0, ...this.d.map((r) => r.length)); },
   getName() { return this.name; },
+  setName(n) { if (this.induk) { delete this.induk[this.name]; this.induk[n] = this; } this.name = n; return this; },
   getSheetId() { return this.id; },
   getRange(r, c, nr, nc) {
     const sh = this;
@@ -69,7 +70,7 @@ function buatSpreadsheet(nama, tz, lokaliti) {
     getSpreadsheetLocale() { return this.lokaliti; },
     getSheetByName(n) { return sheets[n] || null; },
     getSheets() { return Object.values(sheets); },
-    insertSheet(n, gid) { return (sheets[n] = new MockSheet(n, gid)); },
+    insertSheet(n, gid) { const sh = sheets[n] = new MockSheet(n, gid); Object.defineProperty(sh, 'induk', { value: sheets }); return sh; },
   };
 }
 

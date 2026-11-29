@@ -1,6 +1,6 @@
-# API Warga (Apps Script)
+# API Wargaku (Apps Script)
 
-Warga ialah direktori guru dan murid dalam MyKUSESS, **untuk guru sahaja**: antara muka di `public/warga/`
+Wargaku ialah direktori guru dan murid dalam MyKUSESS, **untuk guru sahaja**: antara muka di `public/warga/`
 (https://mykusess.web.app/warga/), log masuk melalui **Firebase Authentication (Google)**, dan `Warga.gs` sebagai API
 JSON nipis ke Google Sheet dan folder gambar Drive.
 
@@ -10,7 +10,7 @@ JSON nipis ke Google Sheet dan folder gambar Drive.
 | Murid | Sheet yang sama, tab **Users** | `WG_TAB.murid` |
 | Butiran APDM | Sheet yang sama, tab **APDM** (dibaca sahaja) | `WG_TAB.apdm` |
 | Gambar | Folder Drive `11s7VZdT…` (murid) dan `10uSAB9n…` (guru), serta subfoldernya (2 aras) | `WG_FOLDER_GAMBAR` |
-| Rekod yang dipadam | Sheet yang sama, tab **Warga Dipadam** (dicipta apabila rekod pertama dipadam) | `WG_TAB_DIPADAM` |
+| Rekod yang dipadam | Sheet yang sama, tab **Wargaku Dipadam** (dicipta apabila rekod pertama dipadam) | `WG_TAB_DIPADAM` |
 | Tetapan | Script Properties `WG_TETAPAN` | — |
 
 ## Sulit: siapa menerima apa
@@ -104,7 +104,7 @@ gambar kepada sisi terpanjang 1000 px, JPEG ±300 KB, sebelum menghantarnya.
 ## Tambah, ubah, padam (admin sahaja)
 - `simpan(jenis, id, {tajuk: nilai})`: hanya sel yang dihantar ditulis; lajur lain pada baris itu tidak disentuh.
 - `tambah(jenis, {tajuk: nilai})`: baris baharu di hujung tab; nama wajib.
-- `padam(jenis, id)`: baris disalin ke tab `Warga Dipadam` (masa, emel admin, tab asal, nama, baris sebagai JSON)
+- `padam(jenis, id)`: baris disalin ke tab `Wargaku Dipadam` (masa, emel admin, tab asal, nama, baris sebagai JSON)
   sebelum dibuang. Untuk memulihkan, salin nilainya kembali ke tab asal.
 - Nilai yang bermula dengan `= + - @`, bermula dengan sifar, atau nombor 11 digit ke atas (No. KP, telefon) ditulis
   sebagai teks supaya Sheet tidak mentafsirnya sebagai formula atau membuang sifar di hadapan.
@@ -130,15 +130,15 @@ dalam senarainya (folder gambar guru); selepas itu senarai folder admin digunaka
 ## Pasang (sekali sahaja)
 Akaun yang deploy mesti boleh **EDIT** Google Sheet `167l6bqv…` dan **EDIT** folder gambar (gambar baharu disimpan di situ).
 1. `clasp create --type standalone --title "MyKUSESS Warga API"` (simpan `appsscript.json` folder ini dahulu),
-   `clasp push -f`, `clasp deploy -d "Warga API v1.2.0"`.
+   `clasp push -f`, `clasp deploy -d "Wargaku API v1.2.0"`.
 2. Dalam editor, jalankan fungsi **`wargaUji`** → benarkan akses. Selagi langkah ini belum dibuat, URL `/exec`
-   memulangkan HTTP 403 dan app memaparkan "Pelayan Warga belum dibenarkan". Log memaparkan lajur setiap tab, peranan
+   memulangkan HTTP 403 dan app memaparkan "Pelayan Wargaku belum dibenarkan". Log memaparkan lajur setiap tab, peranan
    yang dikesan, lajur yang disorok, bilangan guru, bilangan fail gambar dan cara ia dibaca, berapa rekod dipadankan
    dengan gambar, sama ada lakaran contoh berjaya dijana, dan berapa murid mempunyai rekod APDM. Fungsi ini tidak menulis
    apa-apa ke Sheet.
 3. Salin URL `/exec` ke `public/warga/config.js` (`WARGA_CFG.apiUrl`) → `firebase deploy --only hosting`.
-4. MyKUSESS → **Admin → Jubin → Tambah jubin Warga**.
-5. Warga → tab **Admin**: semak lajur yang disorok, peranan lajur dan folder gambar, kemudian **Simpan tetapan**.
+4. MyKUSESS → **Admin → Jubin → Tambah jubin Wargaku**.
+5. Wargaku → tab **Admin**: semak lajur yang disorok, peranan lajur dan folder gambar, kemudian **Simpan tetapan**.
 
 Kemas kini skrip: `clasp push -f` → `clasp deploy -i <deploymentId> -d "…"`
 

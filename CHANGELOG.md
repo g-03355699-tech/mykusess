@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.21.0 — 29 Nov 2026
+- Jubin **Warga** dijenamakan semula kepada **Wargaku** (v1.2.1): nama jubin, tajuk dan header app, nama app apabila dipasang di telefon, Panduan, mesej, Panduan MyKUSESS, Dasar Privasi dan dokumen
+- Tab arkib dalam Google Sheet kini `Wargaku Dipadam`; tab `Warga Dipadam` sedia ada dinamakan semula secara automatik (rekodnya dikekalkan) apabila rekod seterusnya dipadam
+- Admin → Jubin: jubin dalam Firestore yang masih bernama Warga boleh ditukar dengan satu butang (**Tukar nama kepada Wargaku**)
+- Tidak berubah: alamat `/warga/`, id jubin `warga`, nama fail dan fungsi `wargaUji` (supaya pautan dan pemasangan sedia ada terus berfungsi). Catatan versi terdahulu di bawah mengekalkan nama Warga
+
 ## 1.20.3 — 29 Nov 2026
 - Warga: butang tutup **(×) terapung** di penjuru atas kanan paparan maklumat guru dan murid. Ia kekal kelihatan semasa maklumat APDM yang panjang ditatal, jadi tidak perlu menatal ke bawah untuk menutup. Paparan juga sentiasa bermula dari atas apabila dibuka
 

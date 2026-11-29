@@ -146,6 +146,7 @@ async function uji(nama, fn) {
     assert.ok(!/rahsia\d|Password/.test(await dilukis(g.page)), 'lajur sulit tidak boleh sampai ke pelayar guru');
     await g.page.waitForSelector(org('#gSenarai', '3|NOR HAMIDAH BINTI AHMAD') + ' .av img');
     assert.strictEqual(await ekorGambar(g.page, org('#gSenarai', '3|NOR HAMIDAH BINTI AHMAD') + ' .av img'), 'w160');
+    await g.page.waitForSelector(org('#gSenarai', '5|SALIZA BINTI ABDUL GHANI') + ' .av img');      // folder gambar guru: emel pada nama fail
     assert.strictEqual(await g.page.textContent(org('#gSenarai', '4|HAZLIZA BINTI ABD HALIM') + ' .av b'), 'HB');
     await tangkap(g.page, 'warga-03-guru');
   });
@@ -404,7 +405,7 @@ async function uji(nama, fn) {
     assert.strictEqual(await g.page.inputValue('#aP_murid_kelas'), 'Kelas');
     assert.strictEqual(await g.page.inputValue('#aP_murid_gambar'), 'Gambar');
     assert.strictEqual(await g.page.inputValue('#aP_murid_qr'), 'IDMyKusess');
-    assert.ok(/11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou/.test(await g.page.inputValue('#aFolder')));
+    assert.deepStrictEqual((await g.page.inputValue('#aFolder')).split('\n'), ['https://drive.google.com/drive/folders/11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou', 'https://drive.google.com/drive/folders/10uSAB9nfOqKum2Jo6lyvi5rK4g1rwcII']);
     assert.ok(/belum pernah disimpan/.test(await g.page.textContent('#aMaklumat')));
     await g.page.click('#aLajur details:nth-of-type(2) summary');
     await tangkap(g.page, 'warga-14-admin-tetapan', true);

@@ -4,7 +4,7 @@
 const path = require('path');
 const asas = require('../erelief/mock-gas');
 
-const ID_FOLDER = '11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou';
+const ID_FOLDER = '11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou', ID_FOLDER_GURU = '10uSAB9nfOqKum2Jo6lyvi5rK4g1rwcII';
 const KEPALA_GURU = ['ID', 'Nama', 'Emel', 'Jawatan', 'No Telefon', 'Gambar', 'Password'];
 const KEPALA_MURID = ['IDMyKusess', 'Nama', 'Tahap/Tgkt', 'Kelas', 'Dormitri', 'Emel', 'No KP', 'Gambar', 'PIN'];
 const KEPALA_APDM = ['NAMA', 'NO. PENGENALAN', 'JANTINA', 'TARIKH LAHIR', 'TAHUN / TINGKATAN', 'NAMA KELAS', 'KAUM', 'AGAMA', 'ALAMAT', 'NAMA BAPA', 'NO. TELEFON BAPA', 'STATUS PENGAJIAN'];
@@ -55,7 +55,12 @@ function isiData(p, opts) {
   folder.sub = ['subfolder-gambar-xxxxxxxxxxxxxxx'];
   const blob = (nama, jenis) => p.sandbox.Utilities.newBlob(Array.from(PNG).map((b) => (b > 127 ? b - 256 : b)), jenis || 'image/jpeg', nama);
   const fail = {};
-  ['ahmad.Gambar.101010.jpg', 'm-1000002.JPG', 'hamidah.Gambar.090101.jpg', 'gambar-url.png', 'nota.pdf'].forEach((n) => { fail[n] = folder.createFile(blob(n, /pdf$/.test(n) ? 'application/pdf' : 'image/jpeg')); });
+  ['ahmad.Gambar.101010.jpg', 'm-1000002.JPG', 'gambar-url.png', 'nota.pdf'].forEach((n) => { fail[n] = folder.createFile(blob(n, /pdf$/.test(n) ? 'application/pdf' : 'image/jpeg')); });
+  // gambar guru berada dalam folder Drive yang berasingan (lajur gambar: laluan AppSheet; G002: emel pada nama fail)
+  if (opts.folderGuru !== false) {
+    const folderGuru = p.buatFolder(ID_FOLDER_GURU, 'UsersGuru_Images');
+    ['hamidah.Gambar.090101.jpg', 'g-10000003.jpg'].forEach((n) => { fail[n] = folderGuru.createFile(blob(n)); });
+  }
   fail['050303101233.jpg'] = sub.createFile(blob('050303101233.jpg'));
   p.failGambar = fail;
 
@@ -83,4 +88,4 @@ function isiData(p, opts) {
   return p;
 }
 
-module.exports = { muatPelayan, isiData, tokenUji: asas.tokenUji, ID_FOLDER, KEPALA_GURU, KEPALA_MURID, KEPALA_APDM, PNG };
+module.exports = { muatPelayan, isiData, tokenUji: asas.tokenUji, ID_FOLDER, ID_FOLDER_GURU, KEPALA_GURU, KEPALA_MURID, KEPALA_APDM, PNG };

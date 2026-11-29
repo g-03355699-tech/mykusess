@@ -113,7 +113,7 @@ Mengandungi maklumat sulit dan peribadi: hanya guru dalam tab `UsersGuru` meneri
 - **Antara muka**: `public/warga/` → https://mykusess.web.app/warga/ (jubin **Warga**), tema coklat bata `#9A3412`.
 - **Log masuk**: sama seperti e-Relief. Tanpa log masuk hanya amaran dipaparkan; akaun yang tiada dalam `UsersGuru`
   (murid, ibu bapa, guru sekolah lain) ditolak tanpa sebarang data.
-- **Data**: tab `UsersGuru`, `Users` dan `APDM` (Sheet guru) + folder gambar Drive, melalui API
+- **Data**: tab `UsersGuru`, `Users` dan `APDM` (Sheet guru) + folder gambar Drive (murid dan guru), melalui API
   `apps-script/warga/Warga.gs`. Lajur dibaca daripada baris tajuk; struktur tidak ditetapkan dalam kod.
 
 | Tab | Kegunaan |

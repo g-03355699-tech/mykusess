@@ -25,7 +25,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini dan LIHAT folder gambar.
  */
 
-const VERSI = '1.1.0';
+const VERSI = '1.1.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const WG_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
@@ -35,8 +35,11 @@ const WG_GURU_TAB = 'UsersGuru';
 const WG_GURU_TAB_GID = 92582127;
 /** Baris yang dipadam disalin ke tab ini (masa, emel admin, tab asal, nama, data baris sebagai JSON) sebelum dibuang. */
 const WG_TAB_DIPADAM = 'Warga Dipadam';
-/** Folder Drive gambar (lalai). Admin boleh menambah folder lain dalam tab Admin. */
-const WG_FOLDER_GAMBAR = ['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou'];
+/** Folder Drive gambar (lalai): gambar murid, gambar guru. Semua folder dibaca sebagai satu peta nama fail; admin boleh
+ *  menambah atau membuang folder dalam tab Admin. */
+const WG_FOLDER_GAMBAR = ['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou', '10uSAB9nfOqKum2Jo6lyvi5rK4g1rwcII'];
+/** Versi bentuk tetapan yang disimpan. < 2: disimpan sebelum folder gambar guru wujud dalam senarai lalai. */
+const WG_VERSI_TETAPAN = 2;
 
 const WG_ADMIN_EMEL = ['ibrahim.kadri@kusess.edu.my'];
 const WG_URL = 'https://mykusess.web.app/warga/';
@@ -295,6 +298,8 @@ function tetapan_() {
   try { simpan = JSON.parse(PropertiesService.getScriptProperties().getProperty('WG_TETAPAN') || 'null'); } catch (e) {}
   const s = simpan && typeof simpan === 'object' ? simpan : {};
   const folder = (Array.isArray(s.folder) ? s.folder : []).map(idFolder_).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 10);
+  // tetapan yang disimpan sebelum v1.1.1 hanya mengenali folder gambar murid: folder lalai yang baharu ditambah sekali
+  if (folder.length && !(Number(s.v) >= WG_VERSI_TETAPAN)) WG_FOLDER_GAMBAR.forEach(id => { if (folder.indexOf(id) < 0 && folder.length < 10) folder.push(id); });
   const out = { auto: !simpan, folder: folder.length ? folder : WG_FOLDER_GAMBAR.slice() };
   if (simpan && simpan.dikemasKini) { out.dikemasKini = String(simpan.dikemasKini); out.oleh = String(simpan.oleh || ''); }
   Object.keys(WG_TAB).forEach(j => {
@@ -373,6 +378,7 @@ function simpanTetapan(t) {
     if (jd && o.peranan.nama === '') throw new Error('Pilih lajur nama untuk tab ' + WG_TAB[j] + '.');
     if (jd && o.peranan.nama && o.sorok.concat(o.buang || []).some(h => kecil_(h) === kecil_(o.peranan.nama))) throw new Error('Lajur nama tidak boleh disorok (tab ' + WG_TAB[j] + ').');
   });
+  out.v = WG_VERSI_TETAPAN;
   out.dikemasKini = masaKini_();
   out.oleh = saya.emel;
   const teks = JSON.stringify(out);
@@ -587,13 +593,14 @@ function failDriveApp_(idFolder) {
   return { fail, sub };
 }
 /**
- * Peta semua fail gambar dalam folder gambar (dan subfolder, dua aras): {peta: {kunciFail: idFail}, bil, cara, ralat}.
- * Dicache 6 jam (2 minit jika gagal / kosong).
+ * Peta semua fail gambar dalam folder gambar (dan subfolder, dua aras):
+ *   {peta: {kunciFail: idFail}, bil, setiap: {idFolder: bilangan fail baharu | 'RALAT: …'}, cara, ralat}.
+ * Dicache 6 jam (10 minit jika ada folder yang gagal dibaca, 2 minit jika kosong).
  */
 function petaFail_(folder) {
   const sedia = cacheBesarAmbil_('wg_fail_v1');
   if (sedia) { try { const j = JSON.parse(sedia); if (j.folder === folder.join(',')) return j; } catch (e) {} }
-  const out = { folder: folder.join(','), peta: {}, bil: 0, cara: '', ralat: '' };
+  const out = { folder: folder.join(','), peta: {}, bil: 0, setiap: {}, cara: '', ralat: '' };
   let baki = 40;
   const imbas = (id, aras) => {
     let d = null;
@@ -606,8 +613,12 @@ function petaFail_(folder) {
     });
     if (aras < 2) d.sub.forEach(s => { if (baki-- > 0) imbas(s, aras + 1); });
   };
-  folder.forEach(id => { try { imbas(id, 0); } catch (e) { out.ralat = out.ralat || String((e && e.message) || e); } });
-  cacheBesarLetak_('wg_fail_v1', JSON.stringify(out), out.bil ? 21600 : 120);
+  folder.forEach(id => {
+    const sebelum = out.bil;
+    try { imbas(id, 0); out.setiap[id] = out.bil - sebelum; }
+    catch (e) { const r = String((e && e.message) || e); out.setiap[id] = 'RALAT: ' + r.slice(0, 120); out.ralat = out.ralat || r; }
+  });
+  cacheBesarLetak_('wg_fail_v1', JSON.stringify(out), !out.bil ? 120 : out.ralat ? 600 : 21600);
   return out;
 }
 
@@ -817,7 +828,8 @@ function wargaUji() {
   Logger.log('Guru yang boleh log masuk: %s orang%s', g.baris.length, g.ralat ? ' | RALAT: ' + g.ralat : '');
   WG_ADMIN_EMEL.forEach(e => { const x = guruIkutEmel_(g, e); Logger.log('Admin %s → %s', e, x ? 'guru "' + x.nama + '"' : 'TIADA pada mana-mana baris UsersGuru'); });
   const pf = petaFail_(t.folder), namaFail = Object.keys(pf.peta);
-  Logger.log('Folder gambar %s: %s fail gambar (cara: %s)%s | contoh nama fail: %s', t.folder.join(', '), pf.bil, pf.cara || '-', pf.ralat ? ' | RALAT: ' + pf.ralat : '', namaFail.slice(0, 5).join(', '));
+  Logger.log('Folder gambar: %s fail gambar (cara: %s)%s | contoh nama fail: %s', pf.bil, pf.cara || '-', pf.ralat ? ' | RALAT: ' + pf.ralat : '', namaFail.slice(0, 5).join(', '));
+  t.folder.forEach(id => Logger.log('  folder %s: %s', id, typeof pf.setiap[id] === 'number' ? pf.setiap[id] + ' fail gambar' : pf.setiap[id] || 'tidak dibaca'));
   ['murid', 'guru'].forEach(j => {
     if (t[j].ralat) return;
     const jd = jadual_(j), tj = t[j], ambil = Math.min(60, jd.n);

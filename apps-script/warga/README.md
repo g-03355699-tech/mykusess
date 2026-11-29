@@ -9,7 +9,7 @@ JSON nipis ke Google Sheet dan folder gambar Drive.
 | Guru | Google Sheet `167l6bqv…`, tab **UsersGuru** | `WG_SPREADSHEET_ID`, `WG_TAB.guru` |
 | Murid | Sheet yang sama, tab **Users** | `WG_TAB.murid` |
 | Butiran APDM | Sheet yang sama, tab **APDM** (dibaca sahaja) | `WG_TAB.apdm` |
-| Gambar | Folder Drive `11s7VZdT…` dan subfoldernya (2 aras) | `WG_FOLDER_GAMBAR` |
+| Gambar | Folder Drive `11s7VZdT…` (murid) dan `10uSAB9n…` (guru), serta subfoldernya (2 aras) | `WG_FOLDER_GAMBAR` |
 | Rekod yang dipadam | Sheet yang sama, tab **Warga Dipadam** (dicipta apabila rekod pertama dipadam) | `WG_TAB_DIPADAM` |
 | Tetapan | Script Properties `WG_TETAPAN` | — |
 
@@ -70,7 +70,10 @@ nama; jika nama itu tiada atau berulang, permintaan ditolak dan pengguna diminta
 
 ## Gambar
 1. Senarai fail gambar semua folder (`petaFail_`) dibaca melalui Drive REST (sandaran: `DriveApp`), termasuk subfolder
-   2 aras, dan dicache 6 jam (`wg_fail_v1`). Kunci = nama fail tanpa sambungan, huruf kecil.
+   2 aras, dan dicache 6 jam (`wg_fail_v1`). Kunci = nama fail tanpa sambungan, huruf kecil. Semua folder digabungkan
+   menjadi satu peta (nama fail yang sama: folder terdahulu diutamakan); guru dan murid dicari dalam peta yang sama.
+   Folder yang gagal dibuka tidak menghalang folder lain (cache 10 minit sahaja); `wargaUji` melog bilangan fail setiap
+   folder.
 2. Bagi setiap rekod, fail dicari mengikut turutan: nilai lajur gambar (pautan Drive `…/d/<id>` atau `?id=`; atau nama
    fail, cth `Users_Images/abc.Gambar.123456.jpg` daripada AppSheet), kemudian emel / ID DELIMa (dengan dan tanpa
    `@domain`), No. KP, dan nama.
@@ -95,7 +98,8 @@ Guru tidak memerlukan akses kepada folder Drive: gambar dibaca oleh akaun yang d
 `simpanTetapan({folder: [pautan / id…], guru|murid|apdm: {sorok: [tajuk…], buang: [tajuk…], peranan: {…}}})`; `null`
 memulihkan lalai. Selagi admin belum menyimpan (`auto: true`), lajur sulit ditetapkan Admin sahaja, pautan imej kod QR
 tidak dipaparkan dan peranan dikesan secara automatik. Tetapan yang disimpan tanpa `buang` (sebelum v1.1) kekal
-menggunakan lalai `WG_BUANG`.
+menggunakan lalai `WG_BUANG`. Tetapan yang disimpan sebelum v1.1.1 (tiada `v: 2`) menerima folder lalai yang belum ada
+dalam senarainya (folder gambar guru); selepas itu senarai folder admin digunakan seadanya.
 
 ## Fungsi API
 `muatAwal` (membawa senarai guru), `guru`, `murid`, `butiran(jenis, id)`, `apdm(id)`, `gambar(jenis, [id…], 'kecil' | 'besar')`,
@@ -108,7 +112,7 @@ menggunakan lalai `WG_BUANG`.
 ## Pasang (sekali sahaja)
 Akaun yang deploy mesti boleh **EDIT** Google Sheet `167l6bqv…` dan **LIHAT** folder gambar.
 1. `clasp create --type standalone --title "MyKUSESS Warga API"` (simpan `appsscript.json` folder ini dahulu),
-   `clasp push -f`, `clasp deploy -d "Warga API v1.1.0"`.
+   `clasp push -f`, `clasp deploy -d "Warga API v1.1.1"`.
 2. Dalam editor, jalankan fungsi **`wargaUji`** → benarkan akses. Selagi langkah ini belum dibuat, URL `/exec`
    memulangkan HTTP 403 dan app memaparkan "Pelayan Warga belum dibenarkan". Log memaparkan lajur setiap tab, peranan
    yang dikesan, lajur yang disorok, bilangan guru, bilangan fail gambar dan cara ia dibaca, berapa rekod dipadankan

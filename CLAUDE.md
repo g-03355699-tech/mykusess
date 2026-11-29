@@ -125,7 +125,7 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   yang dihantar ditulis (`tulisSel_`, `nilaiSel_` memaksa teks untuk No. KP / telefon / formula). Padam → tab
   `Warga Dipadam` (satu sel JSON). Jangan tambah lajur atau cipta tab data.
 - **UsersGuru dikongsi** dengan log masuk e-Relief, e-Booking dan SiDIA: perubahan di sini mengubah akses modul itu.
-- **Gambar**: `petaFail_` (Drive REST → `DriveApp`, subfolder 2 aras, cache 6 jam) → `failRekod_` (lajur gambar, emel,
+- **Gambar**: dua folder lalai (`WG_FOLDER_GAMBAR`: murid, guru) digabung menjadi satu peta nama fail. `petaFail_` (Drive REST → `DriveApp`, subfolder 2 aras, cache 6 jam) → `failRekod_` (lajur gambar, emel,
   No. KP, nama) → `lakaran_` (160 / 480 px, data URL, cache 6 jam). Antara muka meminta gambar apabila baris kelihatan
   (`IntersectionObserver`), 12 sekali, 3 permintaan serentak.
 - **WhatsApp** (klien sahaja): lajur APDM yang tajuknya sepadan `POLA_WS` (`bimbit … penjaga`) mendapat butang `wa.me`

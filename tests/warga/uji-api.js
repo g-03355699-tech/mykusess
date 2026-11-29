@@ -47,7 +47,7 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
   });
   uji('guru: senarai guru disertakan dalam muatAwal, TANPA lajur sulit (Password); tetapan penuh tidak dihantar', () => {
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
-    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.1.0']);
+    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.1.1']);
     sama(d.guru.tajuk.map((t) => t.tajuk), ['ID', 'Nama', 'Emel', 'Jawatan', 'No Telefon', 'Gambar']);
     assert.ok(!/rahsia/.test(JSON.stringify(d)));
     sama(d.tetapan, { adaApdm: true, ralatMurid: '' });
@@ -61,7 +61,7 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
     assert.strictEqual(d.admin, true);
     sama(d.guru.tajuk.filter((t) => t.sorok).map((t) => t.tajuk), ['Password']);
     assert.ok(/rahsia1/.test(JSON.stringify(d.guru)));
-    sama([d.tetapan.auto, d.tetapan.folder], [true, ['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou']]);
+    sama([d.tetapan.auto, d.tetapan.folder], [true, ['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou', '10uSAB9nfOqKum2Jo6lyvi5rK4g1rwcII']]);
     sama(d.tetapan.murid.sorok, ['IDMyKusess', 'PIN']);
     sama(d.tetapan.murid.peranan, { nama: 'Nama', tingkatan: 'Tahap/Tgkt', kelas: 'Kelas', gambar: 'Gambar', emel: 'Emel', kp: 'No KP', qr: 'IDMyKusess', kunci: 'No KP' });
     sama([d.tetapan.guru.buang, d.tetapan.murid.buang, d.tetapan.apdm.buang], [[], [], []]);
@@ -143,7 +143,7 @@ console.log('\n== Gambar (folder Drive) ==');
     sama(Object.keys(g).sort(), [AHMAD, SITI, CHONG, IMAN].sort());
     Object.keys(g).forEach((k) => assert.ok(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(g[k]), g[k].slice(0, 40)));
     assert.ok(Buffer.from(g[AHMAD].split(',')[1], 'base64').toString('latin1').endsWith('w160'));
-    sama([p.url.filter((u) => u === 'rest').length, p.url.filter((u) => u === 'lakaran:160').length, p.stat.fetchAll], [2, 4, 1]);      // folder + subfolder; 4 lakaran dalam SATU fetchAll
+    sama([p.url.filter((u) => u === 'rest').length, p.url.filter((u) => u === 'lakaran:160').length, p.stat.fetchAll], [3, 4, 1]);      // folder murid + subfolder + folder guru; 4 lakaran dalam SATU fetchAll
   });
   uji('panggilan kedua menggunakan cache: tiada bacaan Drive lagi; saiz besar diminta berasingan (480 px)', () => {
     p.url.length = 0;
@@ -154,8 +154,10 @@ console.log('\n== Gambar (folder Drive) ==');
     sama(p.url, ['lakaran:480']);
   });
   uji('gambar guru; id yang namanya tidak sepadan dengan baris diabaikan; paling banyak 24 sekali', () => {
-    const g = p.panggil(tg, 'gambar', 'guru', ['3|NOR HAMIDAH BINTI AHMAD', '4|HAZLIZA BINTI ABD HALIM'], 'kecil');
-    sama(Object.keys(g), ['3|NOR HAMIDAH BINTI AHMAD']);
+    // gambar guru datang daripada folder guru yang berasingan: lajur gambar (Hamidah) dan emel pada nama fail (Saliza)
+    const g = p.panggil(tg, 'gambar', 'guru', ['3|NOR HAMIDAH BINTI AHMAD', '4|HAZLIZA BINTI ABD HALIM', '5|SALIZA BINTI ABDUL GHANI'], 'kecil');
+    sama(Object.keys(g), ['3|NOR HAMIDAH BINTI AHMAD', '5|SALIZA BINTI ABDUL GHANI']);
+    sama(p.nilai('petaFail_')(p.nilai('WG_FOLDER_GAMBAR')).setiap, { '11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou': 4, '10uSAB9nfOqKum2Jo6lyvi5rK4g1rwcII': 2 });
     sama(p.panggil(tg, 'gambar', 'murid', ['2|SITI AISYAH BINTI OMAR', '77|AHMAD BIN ALI', 'karut', ''], 'kecil'), {});
     sama(p.panggil(tg, 'gambar', 'murid', 'bukan senarai', 'kecil'), {});
     const banyak = Array.from({ length: 40 }, () => AHMAD);
@@ -167,6 +169,23 @@ console.log('\n== Gambar (folder Drive) ==');
     sama(Object.keys(g).sort(), [AHMAD, SITI, CHONG].sort());
     assert.ok(/^data:image\/png;base64,/.test(g[AHMAD]));
     assert.strictEqual(q.nilai('petaFail_')(['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou']).cara, 'DriveApp');
+  });
+  uji('folder gambar guru tidak dapat dibuka → gambar murid tetap dipaparkan; diagnosis menamakan folder yang gagal', () => {
+    const q = baharu(); q.rest = false; q.drive.folder.get('10uSAB9nfOqKum2Jo6lyvi5rK4g1rwcII').tiadaAkses = true;
+    sama(Object.keys(q.panggil(tokenUji(HAMIDAH), 'gambar', 'murid', [AHMAD], 'kecil')), [AHMAD]);
+    sama(q.panggil(tokenUji(HAMIDAH), 'gambar', 'guru', ['3|NOR HAMIDAH BINTI AHMAD'], 'kecil'), {});
+    const s = q.nilai('petaFail_')(q.nilai('WG_FOLDER_GAMBAR')).setiap;
+    assert.ok(s['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou'] === 4 && /^RALAT: /.test(s['10uSAB9nfOqKum2Jo6lyvi5rK4g1rwcII']), JSON.stringify(s));
+  });
+  uji('tetapan yang disimpan sebelum v1.1.1 (folder murid sahaja) → folder guru ditambah sendiri; tetapan baharu dihormati', () => {
+    const q = baharu(), ta = tokenUji(ADMIN), GURU3 = '3|NOR HAMIDAH BINTI AHMAD';
+    q.props.set('WG_TETAPAN', JSON.stringify({ folder: ['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou'], guru: { sorok: ['Password'], peranan: {} }, dikemasKini: '2026-11-29 09:00:00', oleh: ADMIN }));
+    sama(q.panggil(ta, 'muatAwal').tetapan.folder, ['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou', '10uSAB9nfOqKum2Jo6lyvi5rK4g1rwcII']);
+    sama(Object.keys(q.panggil(ta, 'gambar', 'guru', [GURU3], 'kecil')), [GURU3]);
+    // admin sengaja menyimpan folder murid sahaja selepas v1.1.1 → folder guru tidak ditambah semula
+    const t2 = q.panggil(ta, 'simpanTetapan', { folder: ['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou'] });
+    sama([t2.folder, JSON.parse(q.props.get('WG_TETAPAN')).v], [['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou'], 2]);
+    sama(q.panggil(ta, 'gambar', 'guru', [GURU3], 'kecil'), {});
   });
   uji('fail bukan gambar dalam folder (PDF) tidak pernah dihantar; folder tidak dapat dibuka → tiada gambar, bukan ralat', () => {
     assert.strictEqual(p.nilai('petaFail_')(['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou']).peta.nota, undefined);
@@ -314,7 +333,7 @@ console.log('\n== Tetapan (admin) ==');
   });
   uji('admin menyimpan: lajur yang disorok tidak lagi dihantar kepada guru (guru, murid dan APDM); padanan APDM masih berfungsi', () => {
     const t = p.panggil(ta, 'simpanTetapan', tetapan());
-    sama([t.auto, t.oleh, t.dikemasKini, t.folder], [false, ADMIN, '2026-11-29 10:00:00', ['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou']]);
+    sama([t.auto, t.oleh, t.dikemasKini, t.folder], [false, ADMIN, '2026-11-29 10:00:00', ['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou']]);      // v2: senarai admin dihormati
     sama(t.guru.sorok, ['No Telefon', 'Password']); sama(t.guru.peranan.sub, 'Emel');
     const d = p.panggil(tg, 'muatAwal');
     sama(d.guru.tajuk.map((x) => x.tajuk), ['ID', 'Nama', 'Emel', 'Jawatan', 'Gambar']);

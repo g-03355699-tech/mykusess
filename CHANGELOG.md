@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.19.1 — 29 Nov 2026
+- Warga v1.1.1: **gambar guru** kini dipaparkan — folder gambar guru (`10uSAB9n…`) ditambah kepada folder gambar lalai, di samping folder gambar murid. Tetapan yang sudah disimpan sebelum ini menerima folder itu secara automatik
+- Warga: jika satu folder gambar tidak dapat dibuka, gambar daripada folder lain tetap dipaparkan; `wargaUji` melog bilangan fail gambar bagi setiap folder
+
 ## 1.19.0 — 29 Nov 2026
 - Warga v1.1.0: **kod QR IDmykusess** dijana dan dipaparkan di sebelah gambar murid, sama tinggi dengan gambar. Kod dijana dalam pelayar (`public/warga/vendor/qrcode.js`), tanpa perkhidmatan luar
 - Warga: lajur **QRcodeImgLink** dan **QRmykusess** (pautan imej kod QR) tidak lagi dipaparkan kepada sesiapa, termasuk admin, dan tiada dalam borang tambah / ubah

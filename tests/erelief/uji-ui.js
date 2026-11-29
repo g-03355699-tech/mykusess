@@ -511,7 +511,7 @@ async function uji(nama, fn) {
     const namaTambah = ['AHMAD FAUZI BIN ISMAIL', 'SITI NURHALIZA BINTI RAZAK', 'TAN MEI LING', 'RAJESWARI A/P MUTHU', 'MOHD HAFIZ BIN ZAINAL', 'NURUL AIN BINTI KAMAL', 'LIM CHEE KEONG',
       'ZURAIDAH BINTI OSMAN', 'KHAIRUL ANUAR BIN SALLEH', 'FARAH NADIA BINTI YUSOF', 'ROSLAN BIN HASHIM', 'AMINAH BINTI DAUD', 'SYED AZMAN BIN SYED ALI', 'NORLIZA BINTI MAT ISA', 'WONG SIEW FUN', 'HASNAH BINTI IBRAHIM'];
     namaTambah.forEach((n, i) => guruTab.d.push(['G1' + ('0' + i).slice(-2), n, 'g-2000' + ('000' + i).slice(-4) + '@moe-dl.edu.my', 'Guru']));
-    p.cache.delete('er_guru_v1');
+    p.cache.delete('er_guru_v2');
     const semuaNama = ['NOR HAMIDAH BINTI AHMAD', 'HAZLIZA BINTI ABD HALIM', 'SALIZA BINTI ABDUL GHANI', 'NOR FAWAZZAHIN BIN SHAARI'].concat(namaTambah);
     const sebabList = ['Kursus (KURSUS)', 'Kursus (KURSUS)', 'Cuti Sakit (MC)', 'Cuti Sakit (MC)', 'Cuti Sakit (MC)', 'Mesyuarat Di Luar (MEETING EXT)', 'Guru Pengiring Pelajar (IRING)', 'Guru Pengiring Pelajar (IRING)',
       'Cuti Rehat Khas (CRK)', 'Bengkel (BENGKEL)', 'Taklimat (TAKLIMAT)', 'Urusan Rasmi di Luar (EXT PROG)', 'Appointment/time slip (APPO)', 'Cuti Kecemasan  (EL)', 'Pengawas Peperiksaan Awam (INVIGILATE)', 'Lawatan Penandaarasan (VISIT)'];

@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.13.1 — 29 Nov 2026
+- e-Relief v1.3.1: **pembetulan** — guru yang log masuk dengan emel `@kusess.edu.my` tidak dikenali kerana hanya satu emel bagi setiap baris UsersGuru dibaca. Kini semua emel pada baris guru (mana-mana lajur, termasuk beberapa emel dalam satu sel) merujuk guru yang sama, jadi nama UsersGuru digunakan untuk borang, Rekod Saya, lampiran dan kemas kini tanpa mengira akaun yang digunakan
+- Emel yang muncul pada baris guru yang berlainan (cth emel pejabat) tidak dikira akaun peribadi
+
 ## 1.13.0 — 29 Nov 2026
 - e-Relief v1.3.0: **Kemas kini rekod** — guru boleh membuka rekod sendiri dan menambah / mengganti lampiran PDF atau gambar kemudian (cth surat rasmi baru diterima), serta membetulkan sebab, penganjur, tempat, relief, jenis dokumen dan nota. Nama dan tarikh dikunci
 - **Simpan PDF** dalam tab Rekod Saya (ringkasan + jadual rekod tahun itu) dan tab Analisis (infografik bulan / setahun)

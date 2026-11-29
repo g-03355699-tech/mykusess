@@ -1146,7 +1146,7 @@ function lukisRekodSaya() {
   if (!rekod.length) {
     $('rsCarta').innerHTML = '';
     $('rsSenarai').innerHTML = !d.dalamSenarai
-      ? '<div class="kosong">Akaun anda tiada dalam senarai guru sekolah, jadi tiada rekod peribadi untuk dipaparkan.</div>'
+      ? `<div class="kosong">Emel <b>${esc(D.emel)}</b> tiada dalam senarai guru sekolah (tab UsersGuru), jadi tiada rekod peribadi untuk dipaparkan.<br>Tambah emel ini pada baris nama anda dalam sheet guru, atau log masuk dengan akaun yang sudah didaftarkan di situ.</div>`
       : `<div class="kosong">Tiada rekod ketidakhadiran anda untuk tahun ${d.tahun}.<br><button class="btn kecil-b sekunder" style="margin-top:10px" onclick="tukarTab('Borang')">${ik('borang')}Isi borang</button></div>`;
     return;
   }

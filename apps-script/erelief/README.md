@@ -25,11 +25,15 @@ Sama seperti app AppSheet sedia ada, dan dipadankan **ikut tajuk lajur** (susuna
 ## Akses
 | Akaun | Hasil |
 |---|---|
-| Emel dalam tab **UsersGuru** | Guru: senarai, butiran, hantar borang (untuk diri sendiri atau bagi pihak guru lain), Rekod Saya, Analisis, Panduan |
+| Mana-mana emel pada baris guru dalam tab **UsersGuru** (semua lajur: ID DELIMa, emel @kusess.edu.my) | Guru: senarai, butiran, hantar borang (untuk diri sendiri atau bagi pihak guru lain), Rekod Saya, Analisis, Panduan |
 | Emel dalam `ER_ADMIN_EMEL` (admin MyKUSESS) | Semua di atas + tab **Tetapan** + buka semua lampiran |
 | Lain-lain | Amaran "tiada dalam senarai guru"; tiada data dipulangkan |
 
 Lampiran hanya boleh dibuka oleh guru berkenaan, pengisi borang, atau admin. Fail di luar dua folder lampiran tidak dihidangkan.
+
+Nama pada baris UsersGuru yang sepadan dengan emel log masuk digunakan untuk semua proses (borang, Rekod Saya, lampiran,
+kemas kini). Emel yang sama pada baris guru yang berlainan (cth emel pejabat) tidak dikira akaun peribadi. Senarai guru
+dicache 10 minit; `ereliefUji` mengosongkan cache dan melogkan bilangan emel yang dikenali serta sama ada admin dijumpai.
 
 ## Peraturan lewat
 Borang untuk cuti bermula hari H dikira **lewat** jika diisi selepas jam `jamLewat` (lalai 14:00) pada hari H-1.

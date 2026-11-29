@@ -10,6 +10,8 @@
  *   - Guru:      tab UsersGuru dalam sheet guru (ER_GURU_SPREADSHEET_ID)
  *
  * AKSES — setiap panggilan mesti membawa token ID Firebase yang disahkan dengan Google (accounts:lookup).
+ *   - Emel log masuk dicari pada SEMUA lajur tab UsersGuru; nama pada baris yang sepadan digunakan untuk semua proses
+ *     (borang, Rekod Saya, lampiran). Guru boleh log masuk dengan ID DELIMa atau emel @kusess.edu.my pada barisnya.
  *   - Hanya emel dalam tab UsersGuru (atau admin MyKUSESS dalam ER_ADMIN_EMEL) boleh menggunakan e-Relief.
  *   - Tetapan borang hanya boleh diubah oleh admin MyKUSESS.
  *   - Lampiran hanya boleh dibuka oleh guru berkenaan, orang yang mengisi borang itu, atau admin.
@@ -28,7 +30,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.3.0';
+const VERSI = '1.3.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -207,15 +209,23 @@ function ruang_(x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim
 function adalahEmel_(x) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(x || '').trim()); }
 function adminTetap_(emel) { return ER_ADMIN_EMEL.map(kecil_).indexOf(kecil_(emel)) >= 0; }
 
+/** Semua alamat emel dalam satu sel (sel boleh mengandungi lebih daripada satu emel, dipisah koma / ruang / baris). */
+function emelDalam_(teks) {
+  return (String(teks == null ? '' : teks).match(/[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g) || []).map(kecil_);
+}
+
 /**
- * Baca tab UsersGuru: {baris: [[sel…]], nama: [...], emel: [...], lajurNama, ralat}. Setiap baris guru mesti ada
- * nama dan sekurang-kurangnya satu emel (mana-mana lajur). Dicache 10 minit (ralat 2 minit).
+ * Baca tab UsersGuru: {baris: [[sel…]], nama: [...], emel: [[emel…]], petaEmel: {emel: indeks}, lajurNama, ralat}.
+ * Setiap baris guru mesti ada nama dan sekurang-kurangnya satu emel. SEMUA emel pada baris itu (mana-mana lajur, cth
+ * ID DELIMa @moe-dl.edu.my dan emel @kusess.edu.my) merujuk guru yang sama, jadi guru boleh log masuk dengan mana-mana
+ * satu. Emel yang muncul pada baris guru yang BERLAINAN (cth emel pejabat) tidak dikira akaun peribadi (petaEmel = -1).
+ * Dicache 10 minit (ralat 2 minit).
  */
 function guru_() {
-  const cache = CacheService.getScriptCache(), kunci = 'er_guru_v1';
+  const cache = CacheService.getScriptCache(), kunci = 'er_guru_v2';
   const simpan = cache.get(kunci);
   if (simpan) { try { return JSON.parse(simpan); } catch (e) {} }
-  const out = { baris: [], nama: [], emel: [], lajurNama: -1, ralat: '' };
+  const out = { baris: [], nama: [], emel: [], petaEmel: {}, lajurNama: -1, ralat: '' };
   try {
     const ss = SpreadsheetApp.openById(ER_GURU_SPREADSHEET_ID);
     let sh = ss.getSheetByName(ER_GURU_TAB);
@@ -228,15 +238,20 @@ function guru_() {
       if (j >= 0) { kepala = i; out.lajurNama = j; }
     }
     if (kepala < 0) throw new Error('Lajur "Nama" tidak dijumpai dalam tab ' + ER_GURU_TAB + '.');
-    const lajurEmel = v[kepala].findIndex(x => /e-?mel|e-?mail/.test(kecil_(x)));
     for (let r = kepala + 1; r < v.length; r++) {
-      const sel = v[r].slice(0, 20).map(x => String(x).trim());
-      const nama = ruang_(sel[out.lajurNama]);
-      let emel = lajurEmel >= 0 && adalahEmel_(sel[lajurEmel]) ? sel[lajurEmel] : (sel.find(adalahEmel_) || '');
-      if (!nama || !emel) continue;
-      out.baris.push(sel);            // sel mentah: nilai kunci ditulis tepat seperti dalam Sheet
+      const nama = ruang_(v[r][out.lajurNama]);
+      const emelBaris = [];
+      v[r].forEach(sel => emelDalam_(sel).forEach(e => { if (emelBaris.indexOf(e) < 0) emelBaris.push(e); }));
+      if (!nama || !emelBaris.length) continue;
+      const i = out.baris.length;
+      out.baris.push(v[r].slice(0, 20).map(x => String(x).trim()));     // sel mentah: nilai kunci ditulis tepat seperti dalam Sheet
       out.nama.push(nama);
-      out.emel.push(kecil_(emel));
+      out.emel.push(emelBaris);
+      emelBaris.forEach(e => {
+        const sedia = out.petaEmel[e];
+        if (sedia === undefined) out.petaEmel[e] = i;
+        else if (sedia >= 0 && kecil_(out.nama[sedia]) !== kecil_(nama)) out.petaEmel[e] = -1;     // dikongsi oleh guru berlainan
+      });
     }
   } catch (err) {
     out.ralat = String((err && err.message) || err);
@@ -247,7 +262,7 @@ function guru_() {
 
 /** Guru bagi emel ini: {nama, indeks} atau null. */
 function guruIkutEmel_(g, emel) {
-  const i = g.emel.indexOf(kecil_(emel));
+  const e = kecil_(emel), i = Object.prototype.hasOwnProperty.call(g.petaEmel, e) ? g.petaEmel[e] : -1;
   return i < 0 ? null : { nama: g.nama[i], indeks: i };
 }
 
@@ -599,7 +614,7 @@ function lajurKunci_(g) {
 function petaGuru_(g, lajurKunci) {
   const peta = {};
   g.baris.forEach((b, i) => {
-    [kecil_(ruang_(b[lajurKunci])), kecil_(g.nama[i]), g.emel[i]].forEach(k => { if (k && peta[k] === undefined) peta[k] = i; });
+    [kecil_(ruang_(b[lajurKunci])), kecil_(g.nama[i])].concat(g.emel[i]).forEach(k => { if (k && peta[k] === undefined) peta[k] = i; });
   });
   return peta;
 }
@@ -1023,12 +1038,17 @@ function ereliefUji() {
       ER_LAJUR.filter(l => t.peta[l[0]] !== undefined).map(l => l[1] + '=' + String.fromCharCode(65 + t.peta[l[0]])).join(', '),
       tiada.length ? ' | TIADA (akan ditambah di hujung): ' + tiada.join(', ') : '');
   }
-  CacheService.getScriptCache().remove('er_guru_v1');
+  CacheService.getScriptCache().remove('er_guru_v2');
   const g = guru_(), t1 = Date.now(), rekod = bacaRekod_('0000-01-01', '9999-12-31').rekod, t2 = Date.now();
   const mingguIni = julatLalai_('minggu', masaKini_().slice(0, 10));
   const bilMinggu = bacaRekod_(mingguIni.dari, mingguIni.hingga).rekod.length;
   Logger.log('Masa bacaan: semua rekod %s ms | minggu ini (%s rekod) %s ms', t2 - t1, bilMinggu, Date.now() - t2);
   Logger.log('Guru (tab %s): %s orang%s', ER_GURU_TAB, g.baris.length, g.ralat ? ' | RALAT: ' + g.ralat : '');
+  const domain = {};
+  Object.keys(g.petaEmel).forEach(e => { const d = e.split('@')[1]; domain[d] = (domain[d] || 0) + 1; });
+  Logger.log('Emel yang dikenali sebagai akaun guru: %s alamat %s | dikongsi lebih seorang guru (ditolak): %s',
+    Object.keys(g.petaEmel).length, JSON.stringify(domain), Object.keys(g.petaEmel).filter(e => g.petaEmel[e] < 0).length);
+  ER_ADMIN_EMEL.forEach(e => { const x = guruIkutEmel_(g, e); Logger.log('Admin %s → %s', e, x ? 'guru "' + x.nama + '"' : 'TIADA pada mana-mana baris UsersGuru'); });
   if (g.baris.length) {
     const lk = lajurKunci_(g), peta = petaGuru_(g, lk);
     const kenal = rekod.filter(r => peta[kecil_(r.namaAsal)] !== undefined).length;

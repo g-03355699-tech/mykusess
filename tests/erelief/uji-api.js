@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.3.0');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.3.1');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -578,6 +578,55 @@ console.log('\n== Kemas kini rekod ==');
     sama(p.panggil(tokenUji(HAMIDAH), 'kemaskini', ID_HAMIDAH(), { tempat: 'Tempat baharu', nota: 'n2' }, { imej: { data: JPG_UJI } }).berubah, ['nota']);
     sama([sh.d[1][6], sh.d[1][12]], sebelum);
     p.panggil(tokenUji(ADMIN), 'simpanTetapan', null);
+  });
+}
+
+console.log('\n== Log masuk dengan mana-mana emel pada baris guru (DELIMa atau @kusess.edu.my) ==');
+{
+  const p = muatPelayan(); isiData(p); p.jam = '2026-11-29 10:00:00';
+  const g = p.ssGuru.sheets.UsersGuru;
+  // susunan sebenar yang biasa: emel DELIMa dalam satu lajur, emel sekolah dalam lajur lain
+  g.d[1] = ['ID', 'Nama', 'Emel', 'Jawatan', 'Telefon', 'Emel KUSESS'];
+  g.d[2] = ['G001', 'NOR HAMIDAH BINTI AHMAD', 'g-10000001@moe-dl.edu.my', 'Guru', '012', 'Hamidah.Ahmad@kusess.edu.my'];
+  g.d.push(['G007', 'IBRAHIM BIN KADRI', 'g-03355699@moe-dl.edu.my', 'Guru', '013', 'ibrahim.kadri@kusess.edu.my']);
+  g.d.push(['G008', 'GURU DUA EMEL SATU SEL', 'g-10000008@moe-dl.edu.my; dua.emel@kusess.edu.my', 'Guru', '', '']);
+  g.d.push(['G009', 'GURU EMEL JAUH', '', 'Guru'].concat(new Array(24).fill(''), ['jauh@kusess.edu.my']));      // emel di lajur ke-29
+  g.d.push(['G010', 'GURU A', 'g-10000010@moe-dl.edu.my', 'Guru', '', 'pejabat@kusess.edu.my']);
+  g.d.push(['G011', 'GURU B', 'g-10000011@moe-dl.edu.my', 'Guru', '', 'pejabat@kusess.edu.my']);
+  const sh = p.ss.sheets['e-Relief'];
+  sh.d.push(['11/20/2026 9:00:00', 'IBRAHIM BIN KADRI', 'Kursus (KURSUS)', '11/26/2026', '11/27/2026', 'JPN', 'Shah Alam', '', 'Ya', 'g-03355699@moe-dl.edu.my', '', 'e-Relief_Files_/lama1.pdf', '']);
+
+  uji('emel @kusess.edu.my pada baris yang sama dikenali sebagai guru yang sama dengan ID DELIMa (nama daripada UsersGuru)', () => {
+    const k = p.panggil(tokenUji('ibrahim.kadri@kusess.edu.my'), 'muatAwal'), m = p.panggil(tokenUji('g-03355699@moe-dl.edu.my'), 'muatAwal');
+    sama([k.nama, k.dalamSenarai, k.admin, k.peranan], ['IBRAHIM BIN KADRI', true, true, 'GURU']);
+    sama([m.nama, m.dalamSenarai, m.admin], ['IBRAHIM BIN KADRI', true, false]);
+    assert.strictEqual(p.panggil(tokenUji('HAMIDAH.ahmad@KUSESS.edu.my'), 'muatAwal').nama, 'NOR HAMIDAH BINTI AHMAD');
+    assert.strictEqual(k.guru.filter((n) => n === 'IBRAHIM BIN KADRI').length, 1);
+  });
+  uji('Rekod Saya, lampiran & kemas kini berfungsi dengan mana-mana satu emel guru itu', () => {
+    ['ibrahim.kadri@kusess.edu.my', 'g-03355699@moe-dl.edu.my'].forEach((e) => {
+      const r = p.panggil(tokenUji(e), 'rekodSaya', 2026);
+      sama([r.dalamSenarai, r.nama, r.rekod.map((x) => [x.nama, x.mula, x.hari, x.bolehLampiran, x.bolehEdit])], [true, 'IBRAHIM BIN KADRI', [['IBRAHIM BIN KADRI', '2026-11-26', 2, true, true]]]);
+      assert.strictEqual(p.panggil(tokenUji(e), 'lampiran', r.rekod[0].id, 'dokumen').nama, 'lama1.pdf');
+    });
+    const id = p.panggil(tokenUji(HAMIDAH), 'senarai', '2026-11-26', '2026-11-26').rekod[0].id;
+    sama(p.panggil(tokenUji('hamidah.ahmad@kusess.edu.my'), 'kemaskini', p.panggil(tokenUji(HAMIDAH), 'rekodSaya', 2026).rekod[0].id, { nota: 'melalui emel sekolah' }, {}).berubah, ['nota']);
+    tolak(() => p.panggil(tokenUji('hamidah.ahmad@kusess.edu.my'), 'kemaskini', id, { nota: 'bukan rekod saya' }, {}), /^TIADA_AKSES/);
+  });
+  uji('borang yang dihantar dengan emel sekolah direkod atas nama guru UsersGuru; emel pengisi = emel log masuk', () => {
+    const h = p.panggil(tokenUji('ibrahim.kadri@kusess.edu.my'), 'hantar', borang({ nama: 'IBRAHIM BIN KADRI', mula: '2026-12-08', hingga: '2026-12-08' }), {});
+    assert.strictEqual(h.nama, 'IBRAHIM BIN KADRI');
+    sama([barisAkhir(p)[1], barisAkhir(p)[9]], ['IBRAHIM BIN KADRI', 'ibrahim.kadri@kusess.edu.my']);
+    assert.strictEqual(p.panggil(tokenUji('g-03355699@moe-dl.edu.my'), 'rekodSaya', 2026).rekod.length, 2);      // sama guru, kedua-dua rekod
+  });
+  uji('dua emel dalam satu sel & emel di lajur jauh dikenali; emel yang dikongsi guru berlainan (cth pejabat) ditolak', () => {
+    assert.strictEqual(p.panggil(tokenUji('dua.emel@kusess.edu.my'), 'muatAwal').nama, 'GURU DUA EMEL SATU SEL');
+    assert.strictEqual(p.panggil(tokenUji('g-10000008@moe-dl.edu.my'), 'muatAwal').nama, 'GURU DUA EMEL SATU SEL');
+    assert.strictEqual(p.panggil(tokenUji('jauh@kusess.edu.my'), 'muatAwal').nama, 'GURU EMEL JAUH');
+    assert.strictEqual(p.panggil(tokenUji('pejabat@kusess.edu.my'), 'muatAwal').peranan, 'TIADA');
+    tolak(() => p.panggil(tokenUji('pejabat@kusess.edu.my'), 'senarai', '2026-11-01', '2026-11-30'), /^TIADA_AKSES/);
+    assert.strictEqual(p.panggil(tokenUji('g-10000010@moe-dl.edu.my'), 'muatAwal').nama, 'GURU A');
+    assert.strictEqual(p.panggil(tokenUji(LUAR), 'muatAwal').peranan, 'TIADA');
   });
 }
 

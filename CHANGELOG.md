@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.17.7 — 29 Nov 2026
+- e-Relief: dalam tab Senarai, rekod pengguna sendiri dipaparkan dalam kotak berlatar kuning dengan tanda **Saya** (seperti e-Booking); rekod yang lewat kekal bernama merah. Petunjuk kedua di bawah senarai menerangkannya
+
 ## 1.17.6 — 29 Nov 2026
 - e-Relief: petunjuk di bawah senarai dibetulkan — teksnya terpecah kepada tiga lajur pada telefon. Kini satu ayat yang jelas: “Nama berwarna merah bermaksud borang diisi lewat, iaitu selepas jam 2:00 petang pada hari sebelum cuti bermula.”
 - e-Booking: petunjuk yang sama gaya dikemas supaya tidak terpecah apabila teksnya panjang

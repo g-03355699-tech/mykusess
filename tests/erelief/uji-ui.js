@@ -156,7 +156,12 @@ async function uji(nama, fn) {
     assert.ok(await nampak(g.page, '#tabSenarai')); assert.ok(!(await nampak(g.page, '#tabBtnTetapan')));
     assert.strictEqual(await g.page.textContent('#labelTempoh'), '15 Jun – 21 Jun 2026'); assert.strictEqual(await g.page.textContent('#labelTempohKecil'), 'Minggu ini');
     assert.ok(await g.page.locator('#segTempoh [data-mod="minggu"]').evaluate((b) => b.classList.contains('on')));
-    assert.deepStrictEqual(await g.page.locator('#senarai .rekod .nama').allTextContents(), ['SALIZA BINTI ABDUL GHANI', 'NOR HAMIDAH BINTI AHMAD']);
+    assert.deepStrictEqual(await g.page.locator('#senarai .rekod .nama').allTextContents(), ['SALIZA BINTI ABDUL GHANI', 'NOR HAMIDAH BINTI AHMADSaya']);
+    // rekod pengguna sendiri: kotak berlatar aksen + cip "Saya"; rekod guru lain tidak
+    const milik = await g.page.locator('#senarai .rekod').evaluateAll((els) => els.map((b) => [b.classList.contains('milik'), !!b.querySelector('.cip.saya'), getComputedStyle(b).backgroundColor]));
+    assert.deepStrictEqual(milik.map((x) => x.slice(0, 2)), [[false, false], [true, true]]);
+    assert.strictEqual(milik[1][2], 'rgb(255, 244, 220)'); assert.notStrictEqual(milik[0][2], milik[1][2]);
+    assert.ok(await nampak(g.page, '#legendaSaya'));
     assert.deepStrictEqual((await g.page.locator('#statSenarai b').allTextContents()).map(Number), [2, 2, 1]);
     assert.deepStrictEqual(panggilan, ['muatAwal', 'muatAwal']);                       // senarai minggu tiba bersama muatAwal
     await g.page.click('#segTempoh [data-mod="bulan"]');
@@ -167,7 +172,7 @@ async function uji(nama, fn) {
     assert.strictEqual(tajuk.length, 2);
     assert.ok(/Isnin, 15 Jun 2026\s*2\s*Hari ini/.test(tajuk[0].replace(/\s+/g, ' ')), tajuk[0]);
     assert.ok(/Rabu, 10 Jun 2026\s*1/.test(tajuk[1].replace(/\s+/g, ' ')), tajuk[1]);
-    assert.deepStrictEqual(await g.page.locator('#senarai .rekod .nama').allTextContents(), ['SALIZA BINTI ABDUL GHANI', 'NOR HAMIDAH BINTI AHMAD', 'HAZLIZA BINTI ABD HALIM']);
+    assert.deepStrictEqual(await g.page.locator('#senarai .rekod .nama').allTextContents(), ['SALIZA BINTI ABDUL GHANI', 'NOR HAMIDAH BINTI AHMADSaya', 'HAZLIZA BINTI ABD HALIM']);
     assert.deepStrictEqual(await g.page.locator('#senarai .rekod .hari').allTextContents(), ['1', '1', '3']);
     assert.strictEqual(await g.page.locator('#senarai .rekod .hingga').nth(2).textContent(), '12 Jun 2026');
     assert.deepStrictEqual((await g.page.locator('#statSenarai b').allTextContents()).map(Number), [3, 2, 1]);
@@ -177,8 +182,8 @@ async function uji(nama, fn) {
     const warna = (i) => g.page.locator('#senarai .rekod .nama').nth(i).evaluate((el) => getComputedStyle(el).color);
     assert.strictEqual(await warna(0), MERAH);                    // Saliza: diisi 7:30 pagi hari cuti
     assert.notStrictEqual(await warna(1), MERAH); assert.notStrictEqual(await warna(2), MERAH);
-    assert.strictEqual(await g.page.textContent('#tabSenarai .legenda'), 'Nama berwarna merah bermaksud borang diisi lewat, iaitu selepas jam 2:00 petang pada hari sebelum cuti bermula.');
-    assert.strictEqual(await g.page.locator('#tabSenarai .legenda > *').count(), 2);          // petak warna + satu blok teks (tidak terpecah kepada lajur)
+    assert.strictEqual(await g.page.textContent('#tabSenarai .legenda:not(#legendaSaya)'), 'Nama berwarna merah bermaksud borang diisi lewat, iaitu selepas jam 2:00 petang pada hari sebelum cuti bermula.');
+    assert.strictEqual(await g.page.locator('#tabSenarai .legenda:not(#legendaSaya) > *').count(), 2);          // petak warna + satu blok teks (tidak terpecah kepada lajur)
     await tangkap(g.page, 'erelief-02-senarai');
   });
   await uji('tekan nama → maklumat penuh; lampiran guru lain tidak boleh dibuka', async () => {
@@ -802,13 +807,14 @@ async function uji(nama, fn) {
     const tiadaLimpah = () => t.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     // petunjuk di bawah senarai (telefon): satu perenggan yang mengalir di sebelah petak merah, bukan beberapa lajur
     await t.page.click('.tab-modul [data-tab="Senarai"]');
-    await t.page.waitForSelector('#tabSenarai .legenda');
+    await t.page.waitForSelector('#tabSenarai .legenda:not(#legendaSaya)');
     const lg = await t.page.evaluate(() => {
-      const el = document.querySelector('#tabSenarai .legenda'), sp = el.querySelector('span').getBoundingClientRect();
+      const el = document.querySelector('#tabSenarai .legenda:not(#legendaSaya)'), sp = el.querySelector('span').getBoundingClientRect();
       return { anak: el.children.length, lebarTeks: sp.width, lebar: el.getBoundingClientRect().width };
     });
     assert.ok(lg.anak === 2 && lg.lebarTeks > lg.lebar * 0.85, JSON.stringify(lg));
-    await t.page.locator('#tabSenarai .legenda').screenshot({ path: path.join(OUT, 'erelief-26-telefon-petunjuk.png') });
+    await t.page.locator('#tabSenarai .legenda:not(#legendaSaya)').screenshot({ path: path.join(OUT, 'erelief-26-telefon-petunjuk.png') });
+    await t.page.locator('#tabSenarai section.kad').nth(1).screenshot({ path: path.join(OUT, 'erelief-27-telefon-senarai-saya.png') });
     await t.page.click('.tab-modul [data-tab="RekodSaya"]');
     await t.page.waitForSelector('#rsSenarai .rs-baris');
     assert.strictEqual(await tiadaLimpah(), true);

@@ -229,6 +229,10 @@
     .rekod .hingga, .rekod .sebab { color: #3b4350; }
     .rekod.lewat { border-left-color: var(--merah); }
     .rekod.lewat .nama, .rekod.lewat .hingga, .rekod.lewat .sebab { color: var(--merah); }
+    /* rekod pengguna sendiri: latar & jalur berwarna aksen (seperti e-Booking); jika lewat, jalur dan teks kekal merah */
+    .rekod.milik { background: var(--aksen-lembut); border-left-color: var(--aksen); }
+    .rekod.milik:hover { background: #ffe8b8; }
+    .rekod.milik.lewat { border-left-color: var(--merah); }
     .kosong { text-align: center; color: var(--kelabu); font-size: 13.5px; padding: 22px 8px; line-height: 1.6; }
     /* petunjuk di bawah senarai: petak warna + SATU blok teks (teks dibalut <span> supaya tidak terpecah kepada lajur) */
     .legenda { font-size: 12px; color: var(--kelabu); margin-top: 10px; display: flex; align-items: flex-start; gap: 7px; line-height: 1.5; }
@@ -328,6 +332,8 @@
     .cip { display: inline-block; border-radius: 999px; font-size: 11.5px; font-weight: 600; padding: 2px 9px; }
     .cip.lewat { background: var(--merah-lembut); color: var(--merah); }
     .cip.ok { background: var(--hijau-lembut); color: var(--hijau); }
+    .cip.saya { background: var(--aksen); color: #fff; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }
+    .legenda i.saya { background: var(--aksen); }
     .pratonton-imej { max-width: 100%; border-radius: 12px; margin-top: 12px; display: block; }
     footer { text-align: center; font-size: 12px; color: var(--kelabu); padding: 0 12px 26px; }
     footer a { color: var(--utama); }
@@ -408,6 +414,7 @@
           <div class="kepala-jadual"><span>Nama</span><span>Hingga</span><span>Sebab</span><span>Bil hari</span></div>
           <div id="senarai"><div class="muat"><div class="putar"></div>Memuatkan…</div></div>
           <div class="legenda"><i></i><span>Nama berwarna merah bermaksud borang diisi lewat, iaitu selepas jam <b id="legendaJam"></b> pada hari sebelum cuti bermula.</span></div>
+          <div class="legenda tersembunyi" id="legendaSaya" style="margin-top:4px"><i class="saya"></i><span>Kotak berlatar kuning bertanda “Saya” ialah rekod anda sendiri.</span></div>
         </section>
       </div>
 
@@ -837,6 +844,7 @@ function lukisSenarai() {
     `<div><b>${semua.length}</b><span>Rekod dalam tempoh ini</span></div>` +
     (kini >= j.dari && kini <= j.hingga ? `<div class="aksen"><b>${hariIniBil}</b><span>Guru tiada hari ini</span></div>` : `<div><b>${new Set(semua.map(r => r.nama)).size}</b><span>Guru terlibat</span></div>`) +
     `<div class="${semua.some(r => r.lewat) ? 'merah' : ''}"><b>${semua.filter(r => r.lewat).length}</b><span>Diisi lewat</span></div>`;
+  $('legendaSaya').classList.toggle('tersembunyi', !semua.some(milikSaya));
   if (!tapis.length) {
     $('senarai').innerHTML = `<div class="kosong">${q ? 'Tiada padanan untuk carian ini.' : 'Tiada guru yang direkodkan tiada di sekolah dalam tempoh ini.'}</div>`;
     return;
@@ -845,15 +853,18 @@ function lukisSenarai() {
   tapis.forEach(r => { (kump[r.mula] = kump[r.mula] || []).push(r); });
   $('senarai').innerHTML = Object.keys(kump).sort().reverse().map(t => `
     <div class="kump-tajuk"><span>${esc(tarikhPenuh(t))}</span><span class="bil">${kump[t].length}</span>${t === kini ? '<span class="hari-ini">Hari ini</span>' : ''}</div>
-    ${kump[t].map(r => `<button type="button" class="rekod${r.lewat ? ' lewat' : ''}" data-id="${esc(r.id)}" ${r.lewat ? 'title="Borang diisi lewat"' : ''}>
-      <span class="nama">${esc(r.nama)}</span><span class="hingga">${esc(tarikhPendek(r.hingga))}</span><span class="sebab">${esc(r.sebab)}</span><span class="hari">${r.hari}</span></button>`).join('')}`).join('');
+    ${kump[t].map(r => `<button type="button" class="rekod${r.lewat ? ' lewat' : ''}${milikSaya(r) ? ' milik' : ''}" data-id="${esc(r.id)}" ${r.lewat ? 'title="Borang diisi lewat"' : ''}>
+      <span class="nama">${esc(r.nama)}${milikSaya(r) ? '<span class="cip saya">Saya</span>' : ''}</span><span class="hingga">${esc(tarikhPendek(r.hingga))}</span><span class="sebab">${esc(r.sebab)}</span><span class="hari">${r.hari}</span></button>`).join('')}`).join('');
   $('senarai').querySelectorAll('.rekod').forEach(b => { b.onclick = () => bukaRekod(S.data.rekod.find(x => x.id === b.dataset.id)); });
 }
+
+/** Rekod ini tentang pengguna sendiri? (nama guru pada rekod = nama pengguna dalam UsersGuru) */
+const milikSaya = r => !!D && D.dalamSenarai && ruang(r.nama).toLowerCase() === ruang(D.nama).toLowerCase();
 
 function bukaRekod(r) {
   if (!r) return;
   $('mrNama').textContent = r.nama;
-  $('mrStatus').innerHTML = r.lewat ? `<span class="cip lewat">Lewat diisi</span>` : `<span class="cip ok">Diisi dalam tempoh</span>`;
+  $('mrStatus').innerHTML = (r.lewat ? `<span class="cip lewat">Lewat diisi</span>` : `<span class="cip ok">Diisi dalam tempoh</span>`) + (milikSaya(r) ? ' <span class="cip saya" style="margin-left:0">Rekod saya</span>' : '');
   const M = T.medan;
   const baris = [
     [M.sebab.label, r.sebab],
@@ -1926,7 +1937,8 @@ function lukisPanduan() {
       <p>Borang yang diisi selepas itu masih diterima tetapi direkod sebagai <b style="color:var(--merah)">LEWAT</b>: amaran dipaparkan semasa mengisi, dan nama anda berwarna merah dalam tab Senarai. Peraturan ini terpakai kepada semua sebab, termasuk cuti sakit dan kecemasan.</p>`) +
     bhg('senarai', 'Tab Senarai', `
       <p>Paparan lalai ialah minggu semasa. Pilih <b>Hari</b>, <b>Minggu</b> atau <b>Bulan</b>, dan gunakan anak panah untuk ke tempoh sebelum atau selepas. Cuti berbilang hari muncul dalam setiap tempoh yang ditindihnya.</p>
-      <p>Tekan nama guru untuk melihat maklumat penuh. Gunakan kotak carian untuk mencari nama atau sebab.</p>`) +
+      <p>Tekan nama guru untuk melihat maklumat penuh. Gunakan kotak carian untuk mencari nama atau sebab.</p>
+      <p>Rekod anda sendiri dipaparkan dalam kotak berlatar kuning dengan tanda <b>Saya</b>. Nama berwarna merah bermaksud borang diisi lewat.</p>`) +
     bhg('rekodSaya', 'Tab Rekod Saya', `
       <p>Rekod ketidakhadiran anda sendiri bagi tahun semasa: bilangan rekod, jumlah hari, bilangan borang lewat, serta pecahan mengikut bulan dan sebab. Gunakan anak panah untuk melihat tahun lain.</p>
       <p>Tekan mana-mana rekod untuk maklumat penuh dan lampiran. Rekod yang diisi oleh guru lain bagi pihak anda turut dipaparkan.</p>

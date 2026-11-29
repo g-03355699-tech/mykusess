@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.13.0 — 29 Nov 2026
+- e-Relief v1.3.0: **Kemas kini rekod** — guru boleh membuka rekod sendiri dan menambah / mengganti lampiran PDF atau gambar kemudian (cth surat rasmi baru diterima), serta membetulkan sebab, penganjur, tempat, relief, jenis dokumen dan nota. Nama dan tarikh dikunci
+- **Simpan PDF** dalam tab Rekod Saya (ringkasan + jadual rekod tahun itu) dan tab Analisis (infografik bulan / setahun)
+- Butang Cetak dibuang kerana tidak berfungsi pada sesetengah telefon; PDF kini dijana dalam pelayar (jsPDF) dan di telefon dipaparkan pilihan Muat turun / Kongsi / Buka
+- API: fungsi baharu `kemaskini`; senarai menandakan rekod yang boleh dikemas kini (`bolehEdit`)
+
 ## 1.12.0 — 29 Nov 2026
 - e-Relief v1.2.0: paparan lalai tab Senarai kini **minggu semasa** (admin masih boleh menukarnya dalam Tetapan)
 - **Lebih pantas**: senarai minggu tiba bersama panggilan pertama (satu pusingan ke pelayan, bukan dua); zon masa Sheet ditanya sekali bagi setiap panggilan, bukan sekali bagi setiap sel tarikh

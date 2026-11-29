@@ -13,6 +13,8 @@
  *   - Hanya emel dalam tab UsersGuru (atau admin MyKUSESS dalam ER_ADMIN_EMEL) boleh menggunakan e-Relief.
  *   - Tetapan borang hanya boleh diubah oleh admin MyKUSESS.
  *   - Lampiran hanya boleh dibuka oleh guru berkenaan, orang yang mengisi borang itu, atau admin.
+ *   - Rekod boleh dikemas kini (sebab, penganjur, tempat, relief, jenis dokumen, nota, lampiran) oleh orang yang sama.
+ *     Nama, tarikh dan Timestamp tidak boleh diubah kerana status lewat dikira daripadanya.
  *   - Rekod Saya: rekod guru yang log masuk sahaja. Analisis: ringkasan semua rekod (tanpa nota, tempat, emel
  *     atau lampiran) untuk semua guru dalam UsersGuru, sama seperti tab Senarai.
  *
@@ -26,7 +28,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.2.0';
+const VERSI = '1.3.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -110,7 +112,7 @@ let SESI_ = null;
 let SS_ = null;
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
-const ER_API = { muatAwal, senarai, rekodSaya, analisis, hantar, lampiran, simpanTetapan };
+const ER_API = { muatAwal, senarai, rekodSaya, analisis, hantar, kemaskini, lampiran, simpanTetapan };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -643,7 +645,7 @@ function rekodPapar_(r, i, g, saya, t) {
   return {
     id: r.masa + '|' + r.baris, masa: r.masa, nama: i === undefined ? r.namaAsal : g.nama[i], mula: r.mula, hingga: r.hingga,
     hari: bezaHari_(r.mula, r.hingga) + 1, sebab: r.sebab, penganjur: r.penganjur, tempat: r.tempat, nota: r.nota, relief: r.relief,
-    emel: r.emel, jenisDokumen: r.jenisDokumen, adaDokumen: !!r.dokumen, adaImej: !!r.imej, bolehLampiran: !!milik,
+    emel: r.emel, jenisDokumen: r.jenisDokumen, adaDokumen: !!r.dokumen, adaImej: !!r.imej, bolehLampiran: !!milik, bolehEdit: !!milik,
     lewat: lewat_(r.masa, r.mula, t.jamLewat)
   };
 }
@@ -865,6 +867,100 @@ function hantar(d, fail) {
     const hasil = { ok: true, masa, nama: namaGuru, mula, hingga, hari, lewat, jamLewat: t.jamLewat };
     if (cid) { try { cache.put('er_cid_' + cid, JSON.stringify(hasil), 900); } catch (e) {} }
     return hasil;
+  } catch (err) {
+    dicipta.forEach(f => { try { f.setTrashed(true); } catch (e) {} });
+    throw err;
+  } finally {
+    kunci.releaseLock();
+  }
+}
+
+/* ============================ API: kemas kini rekod ============================ */
+
+/**
+ * Kemas kini rekod sedia ada, cth menambah lampiran selepas surat rasmi diterima. Hanya guru berkenaan, orang yang
+ * mengisi borang itu, atau admin. Nama, tarikh dan Timestamp TIDAK boleh diubah (status lewat dikira daripadanya).
+ * Medan yang tidak dihantar (undefined) atau sama seperti sedia ada tidak disentuh; nilai lama di luar senarai pilihan
+ * semasa dikekalkan selagi tidak diubah. Lampiran baharu menggantikan rujukan lama (fail lama kekal dalam Drive).
+ * @param {string} id  id rekod daripada senarai ("masa|baris")
+ * @param {{sebab,penganjur,tempat,relief,jenisDokumen,nota}} d
+ * @param {{dokumen?:{data}, imej?:{data}}} fail
+ */
+function kemaskini(id, d, fail) {
+  const saya = wajibGuru_();
+  d = d && typeof d === 'object' ? d : {};
+  fail = fail && typeof fail === 'object' ? fail : {};
+  const t = tetapan_(), g = guru_(), M = t.medan;
+  const fDok = M.dokumen.papar ? semakFail_(fail.dokumen, 'dokumen', M.dokumen.label) : null;
+  const fImej = M.imej.papar ? semakFail_(fail.imej, 'imej', M.imej.label) : null;
+
+  const kunci = LockService.getScriptLock();
+  kunci.waitLock(30000);
+  const dicipta = [];
+  try {
+    const r = rekodIkutId_(id);
+    if (!r) throw new Error('Rekod tidak dijumpai. Muat semula senarai.');
+    const peta = petaGuru_(g, lajurKunci_(g)), i = peta[kecil_(r.namaAsal)];
+    if (!(saya.admin || r.emel === saya.emel || guruSama_(g, i, saya))) {
+      throw new Error('TIADA_AKSES: Rekod hanya boleh dikemas kini oleh guru berkenaan, orang yang mengisinya, atau admin.');
+    }
+    const baharu = {};
+    /** Medan pilihan: tidak dihantar / tidak berubah → kekal; berubah → mesti daripada senarai pilihan semasa. */
+    const pilihan = (k, senarai, teras) => {
+      if (d[k] === undefined || (!teras && !M[k].papar)) return;
+      const masuk = ruang_(d[k]);
+      if (kecil_(masuk) === kecil_(ruang_(r[k]))) return;
+      if (!masuk) {
+        if (teras || M[k].wajib) throw new Error('Sila isi "' + M[k].label + '".');
+        baharu[k] = ''; return;
+      }
+      const p = pilih_(senarai, masuk);
+      if (!p) throw new Error('Pilihan "' + M[k].label + '" tidak sah.');
+      baharu[k] = p;
+    };
+    const teks = (k, maks) => {
+      if (d[k] === undefined || !M[k].papar) return;
+      const masuk = teksBebas_(d[k], maks);
+      if (masuk === ruang_(r[k])) return;
+      if (!masuk && M[k].wajib) throw new Error('Sila isi "' + M[k].label + '".');
+      baharu[k] = masuk;
+    };
+    pilihan('sebab', t.pilihan.sebab, true);
+    pilihan('penganjur', t.pilihan.penganjur);
+    pilihan('relief', t.pilihan.relief);
+    pilihan('jenisDokumen', t.pilihan.jenisDokumen);
+    teks('tempat', 200);
+    teks('nota', 500);
+
+    if (baharu.sebab !== undefined) {          // sebab ditukar: jangan sampai menjadi pendua rekod lain
+      const sama = bacaRekod_(r.mula, r.hingga).rekod.some(x => x.baris !== r.baris && kecil_(x.namaAsal) === kecil_(r.namaAsal) &&
+        x.mula === r.mula && x.hingga === r.hingga && kecil_(ruang_(x.sebab)) === kecil_(ruang_(baharu.sebab)));
+      if (sama) throw new Error('Rekod lain dengan tarikh dan sebab yang sama sudah wujud.');
+    }
+
+    const namaGuru = i === undefined ? r.namaAsal : g.nama[i];
+    const cap = masaKini_().replace(/[-:]/g, '').replace(' ', '_');
+    const asasNama = 'eRelief_' + (r.masa || cap).replace(/[-:]/g, '').replace(' ', '_') + '_' + namaFail_(namaGuru) + '_k' + cap;
+    const simpanFail = (f, idFolder) => {
+      let folder;
+      try { folder = DriveApp.getFolderById(idFolder); }
+      catch (e) { throw new Error('Folder lampiran tidak dapat dibuka. Hubungi admin MyKUSESS.'); }
+      const fail1 = folder.createFile(Utilities.newBlob(f.bait, f.jenis, asasNama + '.' + f.ext));
+      dicipta.push(fail1);
+      return folder.getName() + '/' + fail1.getName();
+    };
+    if (fDok) baharu.dokumen = simpanFail(fDok, ER_FOLDER_PDF);
+    if (fImej) baharu.imej = simpanFail(fImej, ER_FOLDER_IMEJ);
+
+    const berubah = Object.keys(baharu);
+    if (berubah.length) {
+      const tab = tabRekod_(true);
+      berubah.forEach(k => { tab.sh.getRange(r.baris, tab.peta[k] + 1, 1, 1).setValues([[baharu[k]]]); });
+      SpreadsheetApp.flush();
+    }
+    const tabKini = tabRekod_(false);
+    const kini = rekodBaris_(tabKini, tabKini.sh.getRange(r.baris, 1, 1, tabKini.lebar).getValues()[0], r.baris) || r;
+    return { ok: true, berubah, rekod: rekodPapar_(kini, i, g, saya, t) };
   } catch (err) {
     dicipta.forEach(f => { try { f.setTrashed(true); } catch (e) {} });
     throw err;

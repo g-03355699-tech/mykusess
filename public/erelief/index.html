@@ -395,11 +395,12 @@
       <!-- Tab: Borang -->
       <div id="tabBorang" class="tersembunyi">
         <section class="kad">
-          <h2 style="margin-bottom:0">Borang ketidakhadiran <small><b style="color:var(--aksen)">*</b> wajib diisi</small></h2>
+          <h2 style="margin-bottom:0"><span id="tajukBorang">Borang ketidakhadiran</span> <small><b style="color:var(--aksen)">*</b> wajib diisi</small></h2>
           <form id="borang" onsubmit="event.preventDefault(); hantarBorang()" novalidate>
             <div id="medanBorang"></div>
             <div class="banner lewat tersembunyi" id="bannerLewat" role="alert"><span data-ik="amaran"></span><div id="teksLewat"></div></div>
-            <button class="btn" type="submit" id="btnHantar"><span data-ik="hantar"></span>Hantar borang</button>
+            <button class="btn" type="submit" id="btnHantar"><span data-ik="hantar"></span><span id="btnHantarTeks">Hantar borang</span></button>
+            <button class="btn sekunder tersembunyi" type="button" id="btnBatalEdit" onclick="tamatEdit()">Batal</button>
           </form>
         </section>
       </div>
@@ -416,6 +417,7 @@
           </div>
           <div class="stat3" id="rsStat"></div>
           <div id="rsCarta"></div>
+          <button class="btn garis" id="btnPdfRekod" onclick="pdfRekodSaya(this)"><span data-ik="pdf"></span>Simpan PDF</button>
         </section>
         <section class="kad tersembunyi" id="rsKadSebab">
           <h2>Mengikut sebab</h2>
@@ -438,7 +440,7 @@
             <select id="aTahun" aria-label="Tahun" onchange="pilihA()"></select>
             <button class="ikon-btn" onclick="anjakA(1)" title="Selepas" aria-label="Tempoh selepas"><span data-ik="kanan"></span></button>
           </div>
-          <button class="btn garis" id="btnCetak" onclick="window.print()"><span data-ik="cetak"></span>Cetak / simpan PDF</button>
+          <button class="btn garis" id="btnPdfAnalisis" onclick="pdfAnalisis(this)"><span data-ik="pdf"></span>Simpan PDF</button>
         </section>
         <div id="analisisIsi"><section class="kad"><div class="muat"><div class="putar"></div>Memuatkan…</div></section></div>
       </div>
@@ -492,6 +494,18 @@
       <dl class="butiran" id="mrButiran"></dl>
       <div id="mrLampiran"></div>
       <button class="btn sekunder" onclick="tutupModal('modalRekod')">Tutup</button>
+    </div>
+  </div>
+
+  <!-- Modal PDF sedia (telefon): muat turun, kongsi atau buka -->
+  <div class="modal tersembunyi" id="modalPdf" onclick="if (event.target === this) tutupModal('modalPdf')">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="pdfTajuk">
+      <h3 id="pdfTajuk">PDF sudah sedia</h3>
+      <div class="kecil" id="pdfNama" style="margin-top:4px;overflow-wrap:anywhere"></div>
+      <button class="btn" id="btnPdfMuatTurun" onclick="muatTurunPdf()"><span data-ik="pdf"></span>Muat turun</button>
+      <button class="btn garis tersembunyi" id="btnPdfKongsi" onclick="kongsiPdf()"><span data-ik="hantar"></span>Kongsi / simpan ke aplikasi lain</button>
+      <a class="btn garis" id="pdfBuka" target="_blank" rel="noopener"><span data-ik="mata"></span>Buka PDF</a>
+      <button class="btn sekunder" onclick="tutupModal('modalPdf')">Tutup</button>
     </div>
   </div>
 
@@ -572,7 +586,7 @@ function mesej(teks, jenis) {
 }
 function tutupModal(id) { $(id).classList.add('tersembunyi'); document.body.style.overflow = ''; }
 function bukaModal(id) { $(id).classList.remove('tersembunyi'); document.body.style.overflow = 'hidden'; }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') ['modalRekod'].forEach(id => { if (!$(id).classList.contains('tersembunyi')) tutupModal(id); }); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') ['modalRekod', 'modalPdf'].forEach(id => { if (!$(id).classList.contains('tersembunyi')) tutupModal(id); }); });
 function sahkan({ tajuk, isi, ok = 'Teruskan', bahaya = false }) {
   return new Promise(selesai => {
     $('sahTajuk').textContent = tajuk; $('sahIsi').innerHTML = isi || '';
@@ -656,8 +670,8 @@ function mulaAuth() {
     const uid = u ? u.uid : null;
     if (FB.sedia && uid === FB.uid) return;
     FB.sedia = true; FB.uid = uid;
-    D = null; kosongkanCache(); R.tahun = 0; A.tahun = 0; B = borangKosong();
-    ['modalRekod', 'modalSah'].forEach(tutupModal);
+    D = null; kosongkanCache(); R.tahun = 0; A.tahun = 0; B = borangKosong(); B_DRAF = null;
+    ['modalRekod', 'modalSah', 'modalPdf'].forEach(tutupModal);
     mula();
   });
 }
@@ -698,7 +712,7 @@ async function mula() {
   if (D.senaraiAwal) S.cache[D.senaraiAwal.dari + '|' + D.senaraiAwal.hingga] = D.senaraiAwal;
   if (!R.tahun) R.tahun = +hariIni().slice(0, 4);
   if (!A.tahun) { A.tahun = +hariIni().slice(0, 4); A.bulan = +hariIni().slice(5, 7); }
-  B = borangKosong();
+  B = borangKosong(); B_DRAF = null;
   lukisBorang();
   lukisPanduan();
   if (D.admin) lukisTetapan();
@@ -732,6 +746,7 @@ function tukarTab(t) {
   if (t === 'Borang') kemasLewat();
   if (t === 'RekodSaya') muatRekodSaya();
   if (t === 'Analisis') muatAnalisis();
+  if (t === 'RekodSaya' || t === 'Analisis') muatJsPdf().catch(() => {});      // sediakan penjana PDF lebih awal (dimuat sekali sahaja)
   window.scrollTo({ top: 0 });
 }
 /** Buang semua data yang disimpan sementara (selepas borang dihantar, tetapan diubah, atau butang muat semula). */
@@ -822,7 +837,9 @@ function bukaRekod(r) {
       ? `<div class="baris">${r.adaDokumen ? `<button class="btn garis" data-lamp="dokumen">${ik('pdf')}Lihat dokumen (PDF)</button>` : ''}${r.adaImej ? `<button class="btn garis" data-lamp="imej">${ik('kamera')}Lihat gambar</button>` : ''}</div><div id="mrPratonton"></div>`
       : `<div class="nota" style="margin-top:12px">${ik('kunci')} Ada lampiran. Lampiran hanya boleh dibuka oleh guru berkenaan dan admin.</div>`;
   }
+  if (r.bolehEdit) lamp += `<button class="btn garis" id="mrEdit">${ik('borang')}${r.adaDokumen || r.adaImej ? 'Kemas kini rekod' : 'Kemas kini / tambah lampiran'}</button>`;
   $('mrLampiran').innerHTML = lamp;
+  if ($('mrEdit')) $('mrEdit').onclick = () => mulaEdit(r);
   $('mrLampiran').querySelectorAll('[data-lamp]').forEach(b => { b.onclick = () => bukaLampiran(b, r.id, b.dataset.lamp); });
   bukaModal('modalRekod');
 }
@@ -856,20 +873,27 @@ const lbl = (k, untuk) => `<label class="tajuk"${untuk ? ` for="${untuk}"` : ''}
 const guna = k => T.medan[k].papar;
 
 function lukisBorang() {
-  const pil = (senarai, nilai, kosong) => `<option value="">${kosong}</option>` + senarai.map(x => `<option value="${esc(x)}"${ruang(x) === ruang(nilai) ? ' selected' : ''}>${esc(ruang(x))}</option>`).join('');
-  const butang = (k, senarai) => `<div class="pilih-butang${senarai.length === 2 ? ' dua' : ''}" role="group" data-kumpulan="${k}">${senarai.map(x => `<button type="button" data-nilai="${esc(x)}" aria-pressed="${ruang(B[k]) === ruang(x)}" class="${ruang(B[k]) === ruang(x) ? 'on' : ''}">${esc(ruang(x))}</button>`).join('')}</div>`;
+  const E = B.edit || null;         // mod kemas kini: rekod sedia ada (nama & tarikh dikunci)
+  // nilai sedia ada yang tiada dalam senarai pilihan semasa (rekod lama) tetap dipaparkan supaya tidak hilang
+  const dengan = (senarai, nilai) => (ruang(nilai) && !senarai.some(x => ruang(x) === ruang(nilai)) ? [nilai].concat(senarai) : senarai);
+  const pil = (senarai, nilai, kosong) => `<option value="">${kosong}</option>` + dengan(senarai, nilai).map(x => `<option value="${esc(x)}"${ruang(x) === ruang(nilai) ? ' selected' : ''}>${esc(ruang(x))}</option>`).join('');
+  const butang = (k, senarai0) => { const senarai = dengan(senarai0, B[k]);
+    return `<div class="pilih-butang${senarai.length === 2 ? ' dua' : ''}" role="group" data-kumpulan="${k}">${senarai.map(x => `<button type="button" data-nilai="${esc(x)}" aria-pressed="${ruang(B[k]) === ruang(x)}" class="${ruang(B[k]) === ruang(x) ? 'on' : ''}">${esc(ruang(x))}</button>`).join('')}</div>`; };
   const sel = (kelas, isi) => `<div class="${kelas}">${isi}</div>`;
   const sendiri = D.dalamSenarai && B.nama === D.nama;
+  $('tajukBorang').textContent = E ? 'Kemas kini rekod' : 'Borang ketidakhadiran';
+  $('btnHantarTeks').textContent = E ? 'Simpan perubahan' : 'Hantar borang';
+  $('btnBatalEdit').classList.toggle('tersembunyi', !E);
 
   // --- siapa: nama diisi automatik; dropdown hanya jika "Tukar" ditekan (atau akaun tiada dalam senarai guru) ---
   let h = `<div class="siapa"><span class="lg">${ik('pengguna')}</span><div class="sp"><b id="fNamaTeks">${esc(B.nama || 'Pilih nama guru di bawah')}</b>` +
-    `<small id="fEmelTeks">${sendiri ? esc(D.emel) : 'Diisi oleh ' + esc(D.emel)}</small></div>` +
-    (D.dalamSenarai ? `<button type="button" class="pautan" id="btnTukarNama">${B.pilihNama ? 'Guna nama saya' : 'Tukar'}</button>` : '') + '</div>';
+    `<small id="fEmelTeks">${E ? 'Diisi ' + esc(masaPapar(E.masa) || '') + (E.lewat ? ' · lewat' : '') : sendiri ? esc(D.emel) : 'Diisi oleh ' + esc(D.emel)}</small></div>` +
+    (D.dalamSenarai && !E ? `<button type="button" class="pautan" id="btnTukarNama">${B.pilihNama ? 'Guna nama saya' : 'Tukar'}</button>` : '') + '</div>';
   h += '<div class="bg">';
-  if (B.pilihNama) h += sel('penuh', lbl('nama', 'fNama') + `<select id="fNama">${pil(D.guru, B.nama, 'Pilih nama guru')}</select>`);
+  if (B.pilihNama && !E) h += sel('penuh', lbl('nama', 'fNama') + `<select id="fNama">${pil(D.guru, B.nama, 'Pilih nama guru')}</select>`);
   h += sel('penuh', lbl('sebab', 'fSebab') + `<select id="fSebab">${pil(T.pilihan.sebab, B.sebab, 'Pilih sebab')}</select>`);
-  h += sel('', lbl('mula', 'fMula') + `<input type="date" id="fMula" value="${esc(B.mula)}">`);
-  h += sel('', lbl('hingga', 'fHingga').replace('</label>', '<span class="bil-hari"><b id="fHari"></b> hari</span></label>') + `<input type="date" id="fHingga" value="${esc(B.hingga)}">`);
+  h += sel('', lbl('mula', 'fMula') + `<input type="date" id="fMula" value="${esc(B.mula)}"${E ? ' disabled' : ''}>`);
+  h += sel('', lbl('hingga', 'fHingga').replace('</label>', '<span class="bil-hari"><b id="fHari"></b> hari</span></label>') + `<input type="date" id="fHingga" value="${esc(B.hingga)}"${E ? ' disabled' : ''}>`);
   const duaLajur = (a, b) => (a && b ? sel('tindan', a) + sel('tindan', b) : a || b ? sel('penuh', a || b) : '');
   h += duaLajur(guna('penganjur') ? lbl('penganjur', 'fPenganjur') + `<select id="fPenganjur">${pil(T.pilihan.penganjur, B.penganjur, '— Tiada —')}</select>` : '',
     guna('tempat') ? lbl('tempat', 'fTempat') + `<input type="text" id="fTempat" maxlength="200" value="${esc(B.tempat)}" autocomplete="off">` : '');
@@ -880,6 +904,7 @@ function lukisBorang() {
   h += dok && imej ? sel('', dok) + sel('', imej) : dok || imej ? sel('penuh', dok || imej) : '';
   if (guna('nota')) h += sel('penuh', lbl('nota', 'fNota') + `<textarea id="fNota" maxlength="500" rows="2">${esc(B.nota)}</textarea>`);
   h += '</div>';
+  if (E) h += `<div class="banner maklum">${ik('kunci')}<div>Nama dan tarikh tidak boleh diubah di sini. Lampiran baharu menggantikan lampiran sedia ada.</div></div>`;
   $('medanBorang').innerHTML = h;
 
   const ikat = (id, k, lepas) => { const el = $(id); if (el) el.addEventListener(el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input', () => { B[k] = el.value; if (lepas) lepas(); }); };
@@ -908,19 +933,50 @@ function lukisBorang() {
   lukisFail(); kemasLewat();
 }
 
+/* ---------- Kemas kini rekod sedia ada (guna borang yang sama; nama & tarikh dikunci) ---------- */
+let B_DRAF = null, tabSebelumEdit = 'Senarai';
+
+function mulaEdit(r) {
+  tutupModal('modalRekod');
+  if (!B.edit) { B_DRAF = B; tabSebelumEdit = tabSemasa === 'Borang' ? 'Senarai' : tabSemasa; }      // borang baharu yang sedang diisi disimpan dahulu
+  B = { edit: r, nama: r.nama, pilihNama: false, sebab: r.sebab, mula: r.mula, hingga: r.hingga, penganjur: r.penganjur, tempat: r.tempat,
+    relief: r.relief, jenisDokumen: r.jenisDokumen, nota: r.nota, dokumen: null, imej: null };
+  lukisBorang();
+  tukarTab('Borang');
+}
+function tamatEdit() {
+  B = B_DRAF || borangKosong(); B_DRAF = null;
+  lukisBorang();
+  tukarTab(tabSebelumEdit);
+}
+async function simpanEdit() {
+  if (!B.sebab) return mesej('Sila pilih "' + T.medan.sebab.label + '".', 'ralat');
+  const d = { sebab: B.sebab };
+  ['penganjur', 'tempat', 'relief', 'jenisDokumen', 'nota'].forEach(k => { if (guna(k)) d[k] = B[k]; });
+  const fail = {};
+  if (B.dokumen) fail.dokumen = { data: B.dokumen.data };
+  if (B.imej) fail.imej = { data: B.imej.data };
+  const h = await denganButang($('btnHantar'), () => run('kemaskini', B.edit.id, d, fail), 'Menyimpan…');
+  if (!h) return;                       // ralat sudah dipaparkan; borang kekal untuk dibetulkan
+  kosongkanCache();
+  tamatEdit();
+  const lamp = h.berubah.filter(k => k === 'dokumen' || k === 'imej').length;
+  mesej(!h.berubah.length ? 'Tiada perubahan dibuat.' : 'Rekod dikemas kini' + (lamp ? ' dan ' + lamp + ' lampiran disimpan' : '') + '.');
+}
+
 function lukisFail() {
   const kb = n => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
   if ($('kotakDokumen')) {
     $('kotakDokumen').innerHTML = B.dokumen
       ? `<div class="fail-dipilih">${ik('pdf')}<div class="nf">${esc(B.dokumen.nama)}<small>${kb(B.dokumen.saiz)}</small></div><button type="button" class="ikon-btn" id="buangDokumen" aria-label="Buang dokumen">${ik('tutup')}</button></div>`
-      : `<button type="button" class="zon-fail" id="pilihDokumenBtn">${ik('pdf')}<span>Pilih PDF<br><small>maksimum 5 MB</small></span></button>`;
+      : `<button type="button" class="zon-fail" id="pilihDokumenBtn">${ik('pdf')}<span>${B.edit && B.edit.adaDokumen ? 'Ganti PDF<br><small>sudah ada lampiran</small>' : (B.edit ? 'Tambah PDF' : 'Pilih PDF') + '<br><small>maksimum 5 MB</small>'}</span></button>`;
     if (B.dokumen) $('buangDokumen').onclick = () => { B.dokumen = null; $('fDokumen').value = ''; lukisFail(); };
     else $('pilihDokumenBtn').onclick = () => $('fDokumen').click();
   }
   if ($('kotakImej')) {
     $('kotakImej').innerHTML = B.imej
       ? `<div class="fail-dipilih"><img alt="" src="${B.imej.pratonton}"><div class="nf">${esc(B.imej.nama)}<small>${kb(B.imej.saiz)}</small></div><button type="button" class="ikon-btn" id="buangImej" aria-label="Buang gambar">${ik('tutup')}</button></div>`
-      : `<button type="button" class="zon-fail" id="pilihImejBtn">${ik('kamera')}<span>Ambil / pilih gambar</span></button>`;
+      : `<button type="button" class="zon-fail" id="pilihImejBtn">${ik('kamera')}<span>${B.edit && B.edit.adaImej ? 'Ganti gambar<br><small>sudah ada lampiran</small>' : B.edit ? 'Tambah gambar' : 'Ambil / pilih gambar'}</span></button>`;
     if (B.imej) $('buangImej').onclick = () => { B.imej = null; $('fImej').value = ''; lukisFail(); };
     else $('pilihImejBtn').onclick = () => $('fImej').click();
   }
@@ -962,13 +1018,14 @@ function kemasLewat() {
   if (!T || !$('fHari')) return;
   const sah = /^\d{4}-\d{2}-\d{2}$/.test(B.mula) && /^\d{4}-\d{2}-\d{2}$/.test(B.hingga) && B.hingga >= B.mula;
   $('fHari').textContent = sah ? String(bezaHari(B.mula, B.hingga) + 1) : '–';
-  const lewat = /^\d{4}-\d{2}-\d{2}$/.test(B.mula) && lewatSekarang(B.mula);
+  const lewat = !B.edit && /^\d{4}-\d{2}-\d{2}$/.test(B.mula) && lewatSekarang(B.mula);
   $('bannerLewat').classList.toggle('tersembunyi', !lewat);
   if (lewat) $('teksLewat').innerHTML = '<b>Amaran lewat.</b> ' + esc(T.amaranLewat.replace(/\{jam\}/g, jamPapar(T.jamLewat)));
 }
 setInterval(() => { if (tabSemasa === 'Borang' && D && D.peranan === 'GURU') kemasLewat(); }, 30000);
 
 async function hantarBorang() {
+  if (B.edit) return simpanEdit();
   const M = T.medan;
   const perlu = (k, kosong) => guna(k) && M[k].wajib && kosong;
   const ralat = !B.nama ? 'Sila pilih nama guru pada "' + M.nama.label + '".'
@@ -992,14 +1049,13 @@ async function hantarBorang() {
   const fail = {};
   if (B.dokumen) fail.dokumen = { data: B.dokumen.data };
   if (B.imej) fail.imej = { data: B.imej.data };
-  await denganButang($('btnHantar'), async () => {
-    const r = await run('hantar', d, fail);
-    kosongkanCache();
-    B = borangKosong(); lukisBorang();
-    S.mod = T.tempoh; S.sauh = r.mula;
-    tukarTab('Senarai');
-    mesej(r.lewat ? 'Borang dihantar dan direkod sebagai LEWAT (' + r.nama + ', ' + tarikhPendek(r.mula) + ').' : 'Borang dihantar: ' + r.nama + ', ' + tarikhPendek(r.mula) + (r.hari > 1 ? ' (' + r.hari + ' hari)' : '') + '.', r.lewat ? 'ralat' : 'ok');
-  }, 'Menghantar…');
+  const r = await denganButang($('btnHantar'), () => run('hantar', d, fail), 'Menghantar…');
+  if (!r) return;                       // ralat sudah dipaparkan; borang kekal untuk dibetulkan
+  kosongkanCache();
+  B = borangKosong(); lukisBorang();
+  S.mod = T.tempoh; S.sauh = r.mula;
+  tukarTab('Senarai');
+  mesej(r.lewat ? 'Borang dihantar dan direkod sebagai LEWAT (' + r.nama + ', ' + tarikhPendek(r.mula) + ').' : 'Borang dihantar: ' + r.nama + ', ' + tarikhPendek(r.mula) + (r.hari > 1 ? ' (' + r.hari + ' hari)' : '') + '.', r.lewat ? 'ralat' : 'ok');
 }
 
 /* ======================= CARTA (dilukis dengan HTML/SVG, tanpa pustaka luar) ======================= */
@@ -1042,7 +1098,7 @@ function donat(bahagian, tengah, bawah) {
 const petunjuk = items => '<div class="petunjuk">' + items.map(x => `<div><i style="background:${x.warna}"></i><span>${esc(x.nama)}</span><b>${x.nilai}</b></div>`).join('') + '</div>';
 
 /* ======================= REKOD SAYA ======================= */
-const R = { tahun: 0, cache: {}, data: null };
+const R = { tahun: 0, cache: {}, data: null, lap: null };
 
 function anjakRS(n) { R.tahun = Math.min(2100, Math.max(2000, R.tahun + n)); muatRekodSaya(); }
 
@@ -1052,6 +1108,7 @@ async function muatRekodSaya() {
   $('rsTahunKecil').textContent = y === +hariIni().slice(0, 4) ? 'Tahun semasa' : '';
   $('rsNama').textContent = D.nama;
   if (R.cache[y]) { R.data = R.cache[y]; return lukisRekodSaya(); }
+  R.lap = null;
   $('rsSenarai').innerHTML = '<div class="muat"><div class="putar"></div>Memuatkan…</div>';
   $('rsStat').innerHTML = ''; $('rsCarta').innerHTML = ''; $('rsKadSebab').classList.add('tersembunyi');
   try {
@@ -1079,9 +1136,11 @@ function lukisRekodSaya() {
   const bulan = new Array(12).fill(0);
   hariSet.forEach(t => { bulan[+t.slice(5, 7) - 1]++; });
   const lewat = rekod.filter(r => r.lewat).length;
+  R.lap = { bulan, hari: hariSet.size, lewat, sebab: Object.keys(sebab).map(k => sebab[k]).sort((a, b) => b.hari - a.hari || b.rekod - a.rekod || a.nama.localeCompare(b.nama)) };
   $('rsStat').innerHTML = `<div><b>${rekod.length}</b><span>Rekod tahun ${d.tahun}</span></div><div class="aksen"><b>${hariSet.size}</b><span>Jumlah hari tiada</span></div>` +
     `<div class="${lewat ? 'merah' : ''}"><b>${lewat}</b><span>Diisi lewat</span></div>`;
   $('rsLegenda').classList.toggle('tersembunyi', !rekod.length);
+  $('btnPdfRekod').classList.toggle('tersembunyi', !d.dalamSenarai);
   $('rsKadSebab').classList.toggle('tersembunyi', !rekod.length);
 
   if (!rekod.length) {
@@ -1109,7 +1168,7 @@ function lukisRekodSaya() {
 }
 
 /* ======================= ANALISIS ======================= */
-const A = { bulan: 0 /* 0 = setahun, 1–12 = bulan */, tahun: 0, cache: {}, data: null, semuaGuru: false };
+const A = { bulan: 0 /* 0 = setahun, 1–12 = bulan */, tahun: 0, cache: {}, data: null, lap: null, semuaGuru: false };
 
 /** Tempoh yang dipilih dan tempoh sebelumnya (untuk perbandingan). */
 function julatA() {
@@ -1143,6 +1202,7 @@ async function muatAnalisis() {
   const y = A.tahun;
   lukisPilihanA();
   if (A.cache[y]) { A.data = A.cache[y]; lukisPilihanA(); return lukisAnalisis(); }
+  A.lap = null;
   $('analisisIsi').innerHTML = '<section class="kad"><div class="muat"><div class="putar"></div>Mengira analisis…</div></section>';
   try {
     const r = await run('analisis', y);
@@ -1229,6 +1289,7 @@ function lukisAnalisis() {
       <div><b id="aPuncak">${k.puncak.bil}</b><span>Kemuncak guru tiada sehari${puncakTeks ? ' (' + esc(puncakTeks) + ')' : ''}</span></div>
     </div></section>`;
 
+  A.lap = { j, k, dulu, setahun, sorotan: [] };
   if (!k.rekod) {
     $('analisisIsi').innerHTML = h + `<section class="kad"><div class="kosong">Tiada rekod ketidakhadiran dalam ${esc(j.label)}.</div></section>`;
     return;
@@ -1328,12 +1389,363 @@ function lukisAnalisis() {
 
   h += `<p class="kecil" style="padding:0 6px">Cara kiraan: hari dikira sebagai hari kalendar dalam tempoh yang dipilih (termasuk hujung minggu), sama seperti Bil Hari dalam borang. Seorang guru yang tiada pada satu hari dikira sekali walaupun ada lebih daripada satu rekod. Purata sehari tidak mengecualikan cuti umum dan cuti sekolah.</p>`;
 
+  A.lap = { j, k, dulu, setahun, sorotan: s, kat, rel, tp };
   $('analisisIsi').innerHTML = h;
   $('analisisIsi').querySelectorAll('[data-klik]').forEach(el => {
     const pergi = () => { A.bulan = +el.dataset.klik; muatAnalisis(); window.scrollTo({ top: 0 }); };
     el.onclick = pergi; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pergi(); } };
   });
   if ($('aSemuaGuru')) $('aSemuaGuru').onclick = () => { A.semuaGuru = !A.semuaGuru; lukisAnalisis(); };
+}
+
+/* ======================= PDF (dijana dalam pelayar; tidak bergantung pada fungsi cetak telefon) ======================= */
+let janjiJsPdf = null;
+/** Pustaka jsPDF dimuat hanya apabila diperlukan (tab Rekod Saya / Analisis). */
+function muatJsPdf() {
+  if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+  if (!janjiJsPdf) janjiJsPdf = new Promise((ok, gagal) => {
+    const s = document.createElement('script');
+    s.src = '/erelief/vendor/jspdf.umd.min.js';
+    s.onload = () => (window.jspdf && window.jspdf.jsPDF ? ok(window.jspdf.jsPDF) : gagal(new Error('Penjana PDF gagal dimuatkan.')));
+    s.onerror = () => { janjiJsPdf = null; gagal(new Error('Penjana PDF tidak dapat dimuat turun. Semak sambungan internet dan cuba lagi.')); };
+    document.head.appendChild(s);
+  });
+  return janjiJsPdf;
+}
+/** Fon PDF terbina dalam (Helvetica) hanya menyokong aksara Latin-1. */
+const teksPdf = s => String(s == null ? '' : s).replace(/[\u2013\u2014]/g, '-').replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'")
+  .replace(/\u00B7/g, '-').replace(/\u2026/g, '...').replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+const teksBiasa = html => { const el = document.createElement('div'); el.innerHTML = html; return el.textContent; };
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+
+/** Alat melukis halaman A4 (unit mm). P.y = kedudukan menegak semasa. */
+function alatPdf(JsPDF) {
+  const doc = new JsPDF({ unit: 'mm', format: 'a4', compress: true });
+  const P = { doc, kiri: 14, lebar: 182, y: 14, bawah: 281 };
+  const tinggiBaris = saiz => saiz * 0.3528 * 1.32;
+  P.fon = (saiz, tebal) => { doc.setFont('helvetica', tebal ? 'bold' : 'normal'); doc.setFontSize(saiz); };
+  P.teks = (s, x, y, o) => { o = o || {}; P.fon(o.saiz || 9, o.tebal); doc.setTextColor(...rgb(o.warna || '#1b1f24')); doc.text(teksPdf(s), x, y, { align: o.jajar || 'left' }); };
+  P.pecah = (s, w, saiz, tebal) => { P.fon(saiz, tebal); return doc.splitTextToSize(teksPdf(s), w); };
+  /** Teks berbilang baris dalam lebar w; pulangkan tinggi yang digunakan. */
+  P.perenggan = (s, x, y, w, o) => {
+    o = o || {};
+    const baris = P.pecah(s, w, o.saiz || 9, o.tebal), t = tinggiBaris(o.saiz || 9);
+    doc.setTextColor(...rgb(o.warna || '#1b1f24'));
+    baris.forEach((b, i) => doc.text(b, x, y + i * t));
+    return baris.length * t;
+  };
+  /** Teks satu baris yang dipendekkan dengan "..." jika melebihi lebar w. */
+  P.muat = (s, w, saiz, tebal) => {
+    P.fon(saiz, tebal);
+    let t = teksPdf(s);
+    if (doc.getTextWidth(t) <= w) return t;
+    while (t.length > 1 && doc.getTextWidth(t + '...') > w) t = t.slice(0, -1);
+    return t.trim() + '...';
+  };
+  P.kotak = (x, y, w, h, warna, jejari) => { doc.setFillColor(...rgb(warna)); if (jejari) doc.roundedRect(x, y, w, h, jejari, jejari, 'F'); else doc.rect(x, y, w, h, 'F'); };
+  P.perlu = h => { if (P.y + h > P.bawah) { doc.addPage(); P.y = 16; return true; } return false; };
+  P.tajuk = (s, kanan, o) => {
+    o = o || {};
+    const x = o.x === undefined ? P.kiri : o.x, w = o.w || P.lebar;
+    if (o.x === undefined) { P.perlu(o.perlu || 18); P.y += 3; }
+    const y = o.y === undefined ? P.y : o.y;
+    P.teks(s, x, y + 4, { saiz: 10.5, tebal: true });
+    if (kanan) P.teks(kanan, x + w, y + 4, { saiz: 7.5, warna: '#5f6670', jajar: 'right' });
+    if (o.x === undefined) P.y += 8;
+  };
+  P.kepala = (kicker, tajuk, sub) => {
+    P.kotak(0, 0, 210, 37, '#1e293b'); P.kotak(0, 37, 210, 1.3, '#d97706');
+    P.teks(kicker.toUpperCase(), 14, 12, { saiz: 8, tebal: true, warna: '#fcd9a3' });
+    let saiz = 19;
+    P.fon(saiz, true);
+    while (saiz > 10 && doc.getTextWidth(teksPdf(tajuk)) > 148) { saiz -= 0.5; P.fon(saiz, true); }
+    P.teks(tajuk, 14, 23, { saiz, tebal: true, warna: '#ffffff' });
+    P.teks(sub, 14, 30.5, { saiz: 8.5, warna: '#dbe2ea' });
+    P.teks('e-Relief', 196, 14, { saiz: 13, tebal: true, warna: '#ffffff', jajar: 'right' });
+    P.teks('MyKUSESS', 196, 19, { saiz: 7.5, warna: '#dbe2ea', jajar: 'right' });
+    P.y = 44;
+  };
+  /** Baris kotak angka. items: [{nilai, kecil?, label, warna?, nota?}] */
+  P.statistik = (items, o) => {
+    o = o || {};
+    const jarak = 3, w = (P.lebar - jarak * (items.length - 1)) / items.length, h = o.tinggi || 19;
+    items.forEach((it, i) => {
+      const x = P.kiri + i * (w + jarak);
+      P.kotak(x, P.y, w, h, o.latar || '#f1f3f6', 1.6);
+      if (it.warna) P.kotak(x + 1.2, P.y, w - 2.4, 1.1, it.warna);
+      P.teks(String(it.nilai), x + 3, P.y + 8.8, { saiz: 15, tebal: true, warna: o.teks || '#1b1f24' });
+      if (it.kecil) { P.fon(15, true); const lw = doc.getTextWidth(teksPdf(String(it.nilai))); P.teks(it.kecil, x + 3 + lw + 1.3, P.y + 8.8, { saiz: 8, warna: o.kelabu || '#5f6670' }); }
+      P.perenggan(it.label, x + 3, P.y + 13, w - 6, { saiz: 7, warna: o.kelabu || '#5f6670' });
+      if (it.nota) P.teks(P.muat(it.nota, w - 6, 6.5), x + 3, P.y + h - 2.2, { saiz: 6.5, tebal: true, warna: o.notaWarna || '#5f6670' });
+    });
+    P.y += h + 4;
+  };
+  /** Carta lajur. items: [{label, nilai, teks?, warna?, warnaLabel?}] */
+  P.lajur = (items, o) => {
+    o = o || {};
+    const x0 = o.x === undefined ? P.kiri : o.x, w = o.w || P.lebar, h = o.h || 32, y0 = o.y === undefined ? P.y : o.y;
+    const maks = Math.max(1e-9, ...items.map(i => i.nilai)), langkah = w / items.length, lebarBar = Math.min(langkah * 0.78, 12);
+    doc.setDrawColor(...rgb('#cfd5dd')); doc.setLineWidth(0.2); doc.line(x0, y0 + h, x0 + w, y0 + h);
+    items.forEach((it, i) => {
+      const cx = x0 + langkah * (i + 0.5), bh = it.nilai ? Math.max(0.6, it.nilai / maks * (h - 5)) : 0;
+      if (bh) {
+        P.kotak(cx - lebarBar / 2, y0 + h - bh, lebarBar, bh, it.warna || '#334155');
+        P.teks(it.teks === undefined ? String(it.nilai) : it.teks, cx, y0 + h - bh - 1, { saiz: o.saizNilai || 6.5, tebal: true, warna: '#5f6670', jajar: 'center' });
+      }
+      P.teks(it.label, cx, y0 + h + 3.3, { saiz: o.saizLabel || 6.5, warna: it.warnaLabel || '#5f6670', jajar: 'center' });
+    });
+    if (o.y === undefined) P.y += h + 7;
+  };
+  /** Bar mendatar. items: [{nama, nilai, kanan, warna?}] */
+  P.bar = (items, o) => {
+    o = o || {};
+    const maks = Math.max(1e-9, ...items.map(i => i.nilai));
+    items.forEach((it, i) => {
+      P.perlu(9);
+      P.fon(7.5, false);
+      const lk = doc.getTextWidth(teksPdf(it.kanan));
+      P.teks(P.muat((o.nombor ? (i + 1) + '.  ' : '') + it.nama, P.lebar - lk - 4, 8, true), P.kiri, P.y + 3, { saiz: 8, tebal: true });
+      P.teks(it.kanan, P.kiri + P.lebar, P.y + 3, { saiz: 7.5, warna: '#5f6670', jajar: 'right' });
+      P.kotak(P.kiri, P.y + 4.4, P.lebar, 1.8, '#edf0f3', 0.9);
+      if (it.nilai) P.kotak(P.kiri, P.y + 4.4, Math.max(1.8, P.lebar * it.nilai / maks), 1.8, it.warna || (i === 0 && o.tonjol ? '#d97706' : '#334155'), 0.9);
+      P.y += 8.3;
+    });
+  };
+  /** Carta donat. bahagian: [{nilai, warna}] */
+  P.donat = (cx, cy, r, bahagian, tengah, bawah) => {
+    const jumlah = bahagian.reduce((a, b) => a + b.nilai, 0);
+    doc.setFillColor(...rgb('#e3e8ee')); doc.circle(cx, cy, r, 'F');
+    let a = -Math.PI / 2;
+    if (jumlah) bahagian.filter(b => b.nilai).forEach(b => {
+      const a1 = a + b.nilai / jumlah * 2 * Math.PI, n = Math.max(2, Math.ceil((a1 - a) / (Math.PI / 60))), titik = [[cx, cy]];
+      for (let i = 0; i <= n; i++) { const t = a + (a1 - a) * i / n; titik.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); }
+      doc.setFillColor(...rgb(b.warna));
+      doc.lines(titik.slice(1).map((p, i) => [p[0] - titik[i][0], p[1] - titik[i][1]]), cx, cy, [1, 1], 'F', true);
+      a = a1;
+    });
+    doc.setFillColor(255, 255, 255); doc.circle(cx, cy, r * 0.64, 'F');
+    P.teks(tengah, cx, cy + 1.3, { saiz: 12.5, tebal: true, jajar: 'center' });
+    P.teks(bawah, cx, cy + 5, { saiz: 6, warna: '#5f6670', jajar: 'center' });
+  };
+  /** Petunjuk warna dalam lebar w; pulangkan tinggi. items: [{warna, nama, nilai}] */
+  P.petunjuk = (items, x, y, w) => {
+    let yy = y;
+    items.forEach(it => {
+      const baris = P.pecah(it.nama, w - 18, 7.5);
+      P.kotak(x, yy - 2.3, 2.5, 2.5, it.warna, 0.5);
+      doc.setTextColor(...rgb('#1b1f24'));
+      baris.forEach((b, i) => doc.text(b, x + 4.2, yy + i * 3.4));
+      P.teks(String(it.nilai), x + w, yy, { saiz: 7.5, tebal: true, jajar: 'right' });
+      yy += baris.length * 3.4 + 1.7;
+    });
+    return yy - y;
+  };
+  /** Jadual dengan tajuk yang diulang pada setiap halaman. lajur: [{tajuk, w, jajar?, merah?}], baris: [{sel: [teks…], merah?}] */
+  P.jadual = (lajur, baris) => {
+    const kepala = () => {
+      P.kotak(P.kiri, P.y, P.lebar, 6.6, '#334155');
+      let x = P.kiri;
+      lajur.forEach(l => { P.teks(l.tajuk, l.jajar === 'right' ? x + l.w - 1.6 : x + 1.6, P.y + 4.4, { saiz: 7, tebal: true, warna: '#ffffff', jajar: l.jajar || 'left' }); x += l.w; });
+      P.y += 6.6;
+    };
+    kepala();
+    baris.forEach((b, n) => {
+      const sel = b.sel.map((s, i) => P.pecah(s, lajur[i].w - 3.2, 7)), tinggi = Math.max(...sel.map(s => s.length)) * 3.15 + 2.7;
+      if (P.y + tinggi > P.bawah) { doc.addPage(); P.y = 16; kepala(); }
+      if (n % 2) P.kotak(P.kiri, P.y, P.lebar, tinggi, '#f4f6f8');
+      let x = P.kiri;
+      sel.forEach((s, i) => {
+        const merah = b.merah && lajur[i].merah;
+        P.fon(7, !!merah); doc.setTextColor(...rgb(merah ? '#c62828' : '#1b1f24'));
+        s.forEach((t, k) => doc.text(t, lajur[i].jajar === 'right' ? x + lajur[i].w - 1.6 : x + 1.6, P.y + 3.7 + k * 3.15, { align: lajur[i].jajar || 'left' }));
+        x += lajur[i].w;
+      });
+      P.y += tinggi;
+    });
+    P.y += 3;
+  };
+  /** Kaki setiap halaman: teks kiri + nombor halaman. Panggil selepas semua kandungan dilukis. */
+  P.kaki = teks => {
+    const n = doc.getNumberOfPages();
+    for (let i = 1; i <= n; i++) {
+      doc.setPage(i);
+      doc.setDrawColor(...rgb('#cfd5dd')); doc.setLineWidth(0.2); doc.line(14, 286.5, 196, 286.5);
+      P.teks(teks, 14, 290.5, { saiz: 7, warna: '#5f6670' });
+      P.teks('Halaman ' + i + ' / ' + n, 196, 290.5, { saiz: 7, warna: '#5f6670', jajar: 'right' });
+    }
+  };
+  return P;
+}
+
+/* ---------- serah PDF: komputer → muat turun terus; telefon → pilihan muat turun / kongsi / buka ---------- */
+let pdfSedia = null;
+/** Telefon / tablet? Di situ muat turun terus kadang-kadang tidak memberi sebarang tanda, jadi pilihan dipaparkan. */
+function perantiSentuh() {
+  const mm = q => !!(window.matchMedia && matchMedia(q).matches);
+  return mm('(pointer: coarse)') || (navigator.maxTouchPoints > 0 && mm('(max-width: 820px)')) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+}
+function serahPdf(doc, nama) {
+  const blob = doc.output('blob');
+  if (pdfSedia) URL.revokeObjectURL(pdfSedia.url);
+  pdfSedia = { nama, blob, url: URL.createObjectURL(blob), fail: null };
+  try { pdfSedia.fail = new File([blob], nama, { type: 'application/pdf' }); } catch (e) {}
+  if (!perantiSentuh()) { muatTurunPdf(); return; }
+  $('pdfNama').textContent = nama + ' · ' + Math.max(1, Math.round(blob.size / 1024)) + ' KB';
+  $('pdfBuka').href = pdfSedia.url;
+  let bolehKongsi = false;
+  try { bolehKongsi = !!(pdfSedia.fail && navigator.canShare && navigator.canShare({ files: [pdfSedia.fail] })); } catch (e) {}
+  $('btnPdfKongsi').classList.toggle('tersembunyi', !bolehKongsi);
+  bukaModal('modalPdf');
+}
+function muatTurunPdf() {
+  if (!pdfSedia) return;
+  const a = document.createElement('a');
+  a.href = pdfSedia.url; a.download = pdfSedia.nama;
+  document.body.appendChild(a); a.click(); a.remove();
+  mesej('PDF disimpan: ' + pdfSedia.nama);
+}
+async function kongsiPdf() {
+  if (!pdfSedia || !pdfSedia.fail) return;
+  try { await navigator.share({ files: [pdfSedia.fail], title: pdfSedia.nama }); }
+  catch (e) { if (!e || e.name !== 'AbortError') mesej('Perkongsian tidak berjaya. Cuba butang Muat turun atau Buka PDF.', 'ralat'); }
+}
+const namaFailPdf = s => String(s || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
+
+/* ---------- PDF: Rekod Saya ---------- */
+async function pdfRekodSaya(btn) {
+  await denganButang(btn, async () => {
+    const d = R.data, lap = R.lap;
+    if (!d || !lap || d.tahun !== R.tahun) throw new Error('Rekod belum selesai dimuatkan. Cuba lagi sebentar.');
+    const P = alatPdf(await muatJsPdf()), rekod = d.rekod;
+    P.kepala('Rekod ketidakhadiran guru', d.nama, 'Tahun ' + d.tahun + ' - ' + (D.sekolah || ''));
+    P.statistik([{ nilai: rekod.length, label: 'Rekod tahun ' + d.tahun, warna: '#334155' }, { nilai: lap.hari, label: 'Jumlah hari tiada', warna: '#d97706' },
+      { nilai: lap.lewat, label: 'Borang diisi lewat', warna: '#c62828' }]);
+    if (!rekod.length) {
+      P.perenggan('Tiada rekod ketidakhadiran untuk tahun ' + d.tahun + '.', P.kiri, P.y + 6, P.lebar, { saiz: 10, warna: '#5f6670' });
+    } else {
+      P.tajuk('Hari tiada mengikut bulan');
+      P.lajur(lap.bulan.map((n, m) => ({ label: BLN[m], nilai: n })), { h: 26 });
+      P.tajuk('Mengikut sebab');
+      P.bar(lap.sebab.map(s => ({ nama: s.nama, nilai: s.hari, kanan: s.hari + ' hari - ' + s.rekod + ' rekod' })), { tonjol: true });
+      P.tajuk('Senarai rekod', rekod.length + ' rekod', { perlu: 30 });
+      P.jadual([{ tajuk: 'Bil', w: 8 }, { tajuk: 'Tarikh', w: 33 }, { tajuk: 'Hari', w: 9, jajar: 'right' }, { tajuk: T.medan.sebab.label, w: 42 },
+        { tajuk: 'Penganjur / tempat / nota', w: 38 }, { tajuk: 'Relief', w: 12 }, { tajuk: 'Lampiran', w: 17 }, { tajuk: 'Diisi pada', w: 23, merah: true }],
+      rekod.map((r, i) => ({
+        merah: r.lewat,
+        sel: [String(i + 1), tarikhPendek(r.mula) + (r.hingga !== r.mula ? ' - ' + tarikhPendek(r.hingga) : ''), String(r.hari), ruang(r.sebab),
+          [r.penganjur, r.tempat, r.nota ? 'Nota: ' + ruang(r.nota) : ''].filter(Boolean).join('; ') || '-',
+          /^ya\b/i.test(r.relief) ? 'Ya' : /^tidak/i.test(r.relief) ? 'Tidak' : r.relief || '-',
+          [r.adaDokumen ? 'PDF' : '', r.adaImej ? 'Gambar' : ''].filter(Boolean).join(', ') || '-',
+          (r.masa ? tarikhPendek(r.masa.slice(0, 10)) : '-') + (r.lewat ? ' (LEWAT)' : '')]
+      })));
+      P.perenggan('Hari dikira dalam tahun ' + d.tahun + ' sahaja (hari kalendar). Lewat = borang diisi selepas jam ' + jamPapar(d.jamLewat) + ' pada hari sebelum cuti bermula.',
+        P.kiri, P.y + 2, P.lebar, { saiz: 7, warna: '#5f6670' });
+    }
+    P.kaki('Dijana daripada e-Relief MyKUSESS pada ' + masaPapar(kiniTeks()));
+    serahPdf(P.doc, 'Rekod-Saya-' + d.tahun + '-' + namaFailPdf(d.nama) + '.pdf');
+  }, 'Menjana PDF…');
+}
+
+/* ---------- PDF: Analisis ---------- */
+async function pdfAnalisis(btn) {
+  await denganButang(btn, async () => {
+    const L = A.lap, d = A.data;
+    if (!L || !d || d.tahun !== A.tahun) throw new Error('Analisis belum selesai dimuatkan. Cuba lagi sebentar.');
+    const P = alatPdf(await muatJsPdf()), doc = P.doc, j = L.j, k = L.k, dulu = L.dulu, kini = hariIni(), pct = a => peratus(a, k.rekod);
+    const beza = (a, b) => { if (!b) return ''; const p = Math.round((a - b) / b * 100); return (p > 0 ? 'naik ' : p < 0 ? 'turun ' : 'sama, ') + Math.abs(p) + '% berbanding ' + j.dulu.label; };
+    P.kepala('Analisis ketidakhadiran guru', j.label, (D.sekolah || '') + ' - data setakat ' + masaPapar(kiniTeks()));
+    const adaJumlah = d.bilGuru >= k.guruTerlibat;
+    P.statistik([
+      { nilai: k.rekod, label: 'Rekod ketidakhadiran', nota: beza(k.rekod, dulu.rekod) },
+      { nilai: k.guruHari, label: 'Hari guru tiada', nota: beza(k.guruHari, dulu.guruHari) },
+      { nilai: k.guruTerlibat, kecil: adaJumlah ? '/ ' + d.bilGuru : '', label: 'Guru terlibat' + (adaJumlah ? ' (' + peratus(k.guruTerlibat, d.bilGuru) + '%)' : '') },
+      { nilai: k.puncak.bil, label: 'Kemuncak guru tiada sehari' + (k.puncak.bil ? ' (' + tarikhPendek(k.puncak.tarikh[0]).replace(/ \d{4}$/, '') + (k.puncak.tarikh.length > 1 ? ' +' + (k.puncak.tarikh.length - 1) : '') + ')' : '') }
+    ], { latar: '#334155', teks: '#ffffff', kelabu: '#dbe2ea', notaWarna: '#fcd9a3', tinggi: 23 });
+
+    if (!k.rekod) {
+      P.perenggan('Tiada rekod ketidakhadiran dalam ' + j.label + '.', P.kiri, P.y + 6, P.lebar, { saiz: 10, warna: '#5f6670' });
+    } else {
+      P.statistik([
+        { nilai: k.lewat, kecil: '(' + pct(k.lewat) + '%)', label: 'Borang diisi lewat', warna: '#c62828' },
+        { nilai: k.perluRelief, kecil: '(' + pct(k.perluRelief) + '%)', label: 'Perlu guru ganti (relief)', warna: '#d97706' },
+        { nilai: k.lampiran, kecil: '(' + pct(k.lampiran) + '%)', label: 'Ada lampiran eviden', warna: '#1e7a3a' },
+        { nilai: perpuluhan(k.purataKerja), label: 'Purata guru tiada sehari, Isnin-Jumaat' + (k.setakat ? ' (setakat hari ini)' : ''), warna: '#334155' }
+      ]);
+
+      P.tajuk('Sorotan');
+      L.sorotan.forEach(x => {
+        const baris = P.pecah(teksBiasa(x[1]), P.lebar - 6, 8.5);
+        P.perlu(baris.length * 4 + 2);
+        doc.setFillColor(...rgb('#d97706')); doc.circle(P.kiri + 1.4, P.y + 1.6, 0.9, 'F');
+        doc.setTextColor(...rgb('#1b1f24'));
+        baris.forEach((b, i) => doc.text(b, P.kiri + 5, P.y + 2.8 + i * 4));
+        P.y += baris.length * 4 + 1.6;
+      });
+
+      if (L.setahun) {
+        P.tajuk('Hari guru tiada setiap bulan', '', { perlu: 52 });
+        P.lajur(k.bulan.map((x, m) => ({ label: BLN[m], nilai: x, warna: kini.slice(0, 7) === A.tahun + '-' + dua(m + 1) ? '#d97706' : '#334155' })), { h: 34 });
+      } else {
+        P.tajuk('Guru tiada setiap hari', 'bilangan guru - kelabu: Sabtu & Ahad', { perlu: 52 });
+        P.lajur(k.sehari.map((x, i) => { const t = tambahHari(j.dari, i), w = keUtc(t).getUTCDay(), hm = w === 0 || w === 6;
+          return { label: String(i + 1), nilai: x, warna: t === kini ? '#d97706' : hm ? '#94a3b8' : '#334155', warnaLabel: hm ? '#94a3b8' : '#5f6670' }; }), { h: 34, saizNilai: 6, saizLabel: 6 });
+      }
+
+      P.tajuk('Mengapa guru tiada', k.sebab.length + ' sebab');
+      P.bar(k.sebab.map(x => ({ nama: x.nama, nilai: x.hari, kanan: x.hari + ' hari - ' + x.rekod + ' rekod' })), { tonjol: true });
+
+      /* dua lajur: bila borang diisi | keperluan relief */
+      const w2 = 86, x2 = P.kiri + P.lebar - w2;
+      const katPdf = L.kat.map((x, i) => ({ nama: x[0], warna: x[1], nilai: k.awal[i] })).filter(x => x.nilai);
+      P.perlu(56); P.y += 3;
+      let y0 = P.y;
+      P.tajuk('Bila borang diisi', '', { x: P.kiri, w: w2, y: y0 }); P.tajuk('Keperluan relief', '', { x: x2, w: w2, y: y0 });
+      P.donat(P.kiri + 14, y0 + 24, 13, L.kat.map((x, i) => ({ nilai: k.awal[i], warna: x[1] })), peratus(k.awal[0] + k.awal[1], k.rekod) + '%', 'dalam tempoh');
+      const t1 = P.petunjuk(katPdf, P.kiri + 31, y0 + 13, w2 - 31);
+      P.donat(x2 + 14, y0 + 24, 13, L.rel, pct(k.perluRelief) + '%', 'perlu relief');
+      const t2 = P.petunjuk(L.rel.map(x => ({ nama: x.nama, warna: x.warna, nilai: x.nilai })), x2 + 31, y0 + 13, w2 - 31);
+      P.y = y0 + Math.max(40, 13 + t1, 13 + t2) + 3;
+
+      /* dua lajur: purata mengikut hari | tempoh */
+      P.perlu(46); P.y += 3;
+      y0 = P.y;
+      P.tajuk('Purata guru tiada mengikut hari', '', { x: P.kiri, w: w2, y: y0 }); P.tajuk('Tempoh setiap ketidakhadiran', '', { x: x2, w: w2, y: y0 });
+      P.lajur(k.dow.map((x, w) => ({ label: HR_ISNIN[w], nilai: x, teks: perpuluhan(x), warna: w > 4 ? '#94a3b8' : '#334155' })), { x: P.kiri, w: w2, y: y0 + 9, h: 24 });
+      let xt = x2;
+      L.tp.forEach((x, i) => { const w = w2 * k.tempoh[i] / k.rekod; if (w > 0) { P.kotak(xt, y0 + 10, w, 4, x[1]); xt += w; } });
+      const t3 = P.petunjuk(L.tp.map((x, i) => ({ nama: x[0], warna: x[1], nilai: k.tempoh[i] + ' (' + pct(k.tempoh[i]) + '%)' })), x2, y0 + 21, w2);
+      P.y = y0 + Math.max(40, 21 + t3) + 3;
+
+      if (k.penganjur.length) {
+        P.tajuk('Penganjur', 'rekod yang menyatakan penganjur');
+        P.bar(k.penganjur.map(x => ({ nama: x.nama, nilai: x.rekod, kanan: x.rekod + ' rekod' })));
+      }
+
+      if (L.setahun) {
+        P.tajuk('Kalendar ' + A.tahun, 'lebih gelap = lebih ramai guru tiada (maksimum ' + k.puncak.bil + ' guru)', { perlu: 78 });
+        const sel = (P.lebar - 10) / 31, warnaTahap = x => (!x ? '#edf0f3' : x <= k.puncak.bil * 0.25 ? '#cbd5e1' : x <= k.puncak.bil * 0.5 ? '#94a3b8' : x <= k.puncak.bil * 0.75 ? '#475569' : '#0f172a');
+        for (let i = 0; i < 31; i++) if (i === 0 || (i + 1) % 5 === 0) P.teks(String(i + 1), P.kiri + 10 + sel * (i + 0.5), P.y + 2.4, { saiz: 6, warna: '#5f6670', jajar: 'center' });
+        P.y += 3.6;
+        let ke = 0;
+        for (let m = 0; m < 12; m++) {
+          const bil = new Date(Date.UTC(A.tahun, m + 1, 0)).getUTCDate();
+          P.teks(BLN[m], P.kiri, P.y + 3.3, { saiz: 6.5, warna: '#5f6670' });
+          for (let i = 0; i < bil; i++) P.kotak(P.kiri + 10 + sel * i + 0.25, P.y, sel - 0.5, 4.4, warnaTahap(k.sehari[ke++]), 0.4);
+          P.y += 4.9;
+        }
+        P.y += 3;
+      }
+
+      P.tajuk('Guru mengikut hari tiada', k.guru.length + ' guru', { perlu: 30 });
+      P.jadual([{ tajuk: 'Bil', w: 10 }, { tajuk: 'Nama guru', w: 100 }, { tajuk: 'Hari tiada', w: 24, jajar: 'right' }, { tajuk: 'Rekod', w: 22, jajar: 'right' }, { tajuk: 'Borang lewat', w: 26, jajar: 'right', merah: true }],
+        k.guru.map((x, i) => ({ merah: x.lewat > 0, sel: [String(i + 1), x.nama, String(x.hari), String(x.rekod), x.lewat ? String(x.lewat) : '-'] })));
+      const nota = 'Cara kiraan: hari dikira sebagai hari kalendar dalam tempoh yang dipilih (termasuk hujung minggu), sama seperti Bil Hari dalam borang. Seorang guru yang tiada pada satu hari dikira sekali walaupun ada lebih daripada satu rekod. Purata sehari tidak mengecualikan cuti umum dan cuti sekolah. Lewat = borang diisi selepas jam ' + jamPapar(d.jamLewat) + ' pada hari sebelum cuti bermula.';
+      P.perlu(14);
+      P.perenggan(nota, P.kiri, P.y + 2, P.lebar, { saiz: 7, warna: '#5f6670' });
+    }
+    P.kaki('Dijana daripada e-Relief MyKUSESS pada ' + masaPapar(kiniTeks()));
+    serahPdf(doc, 'Analisis-e-Relief-' + (L.setahun ? A.tahun : A.tahun + '-' + dua(A.bulan)) + '.pdf');
+  }, 'Menjana PDF…');
 }
 
 /* ======================= PANDUAN ======================= */
@@ -1364,7 +1776,15 @@ function lukisPanduan() {
       <p>Tekan nama guru untuk melihat maklumat penuh. Gunakan kotak carian untuk mencari nama atau sebab.</p>`) +
     bhg('rekodSaya', 'Tab Rekod Saya', `
       <p>Rekod ketidakhadiran anda sendiri bagi tahun semasa: bilangan rekod, jumlah hari, bilangan borang lewat, serta pecahan mengikut bulan dan sebab. Gunakan anak panah untuk melihat tahun lain.</p>
-      <p>Tekan mana-mana rekod untuk maklumat penuh dan lampiran. Rekod yang diisi oleh guru lain bagi pihak anda turut dipaparkan.</p>`) +
+      <p>Tekan mana-mana rekod untuk maklumat penuh dan lampiran. Rekod yang diisi oleh guru lain bagi pihak anda turut dipaparkan.</p>
+      <p>Tekan <b>Simpan PDF</b> untuk menyimpan ringkasan dan senarai rekod tahun itu sebagai fail PDF.</p>`) +
+    bhg('borang', 'Mengemas kini rekod dan menambah lampiran', `
+      <p>Jika surat rasmi atau eviden hanya diterima selepas borang dihantar, anda boleh menambahnya kemudian:</p>
+      <ol><li>Buka tab <b>Rekod Saya</b> (atau Senarai) dan tekan rekod berkenaan.</li>
+      <li>Tekan <b>Kemas kini rekod</b>.</li>
+      <li>Tambah atau ganti lampiran PDF / gambar, dan betulkan butiran lain jika perlu.</li>
+      <li>Tekan <b>Simpan perubahan</b>.</li></ol>
+      <p>Nama dan tarikh cuti tidak boleh diubah kerana status lewat dikira daripada masa borang asal diisi. Untuk menukar tarikh, hubungi admin MyKUSESS.</p>`) +
     bhg('carta', 'Tab Analisis', `
       <p>Infografik ringkasan semua rekod. Pilih bulan dan tahun, atau “Setahun” untuk sepanjang tahun.</p>
       <ul><li><b>Hari guru tiada</b>: jumlah hari semua guru tiada. Seorang guru yang tiada selama 3 hari dikira 3.</li>
@@ -1373,12 +1793,12 @@ function lukisPanduan() {
       <li>Hari dikira sebagai hari kalendar (termasuk hujung minggu), sama seperti Bil Hari dalam borang.</li>
       <li>Purata sehari dikira untuk Isnin hingga Jumaat; cuti umum dan cuti sekolah tidak dikecualikan.</li>
       <li>Dalam paparan Setahun, tekan lajur bulan untuk terus ke analisis bulan itu.</li>
-      <li>Tekan <b>Cetak / simpan PDF</b> untuk mencetak infografik atau menyimpannya sebagai PDF.</li></ul>`) +
+      <li>Tekan <b>Simpan PDF</b> untuk menyimpan infografik sebagai fail PDF (boleh dicetak atau dikongsi kemudian).</li></ul>`) +
     bhg('kunci', 'Lampiran dan privasi', `
       <p>Semua guru dalam senarai guru sekolah boleh melihat Senarai dan Analisis. Lampiran (PDF dan gambar) hanya boleh dibuka oleh guru berkenaan, orang yang mengisi borang itu, dan admin MyKUSESS.</p>
       <p>Emel orang yang mengisi direkodkan pada setiap borang.</p>`) +
     bhg('soalan', 'Soalan lazim', `
-      <p><b>Saya tersilap isi borang.</b><br>Rekod tidak boleh diedit atau dipadam dari e-Relief. Hubungi pentadbir atau admin MyKUSESS untuk membetulkannya dalam Google Sheet.</p>
+      <p><b>Saya tersilap isi borang.</b><br>Buka rekod itu dan tekan <b>Kemas kini rekod</b> untuk membetulkan sebab, penganjur, tempat, relief, nota atau lampiran. Nama dan tarikh tidak boleh diubah, dan rekod tidak boleh dipadam; untuk itu hubungi admin MyKUSESS.</p>
       <p><b>Bolehkah saya mengisi untuk guru lain?</b><br>Boleh. Tekan <b>Tukar</b> di sebelah nama anda dalam borang dan pilih nama guru itu. Emel anda direkodkan sebagai pengisi.</p>
       <p><b>“Rekod yang sama sudah wujud”.</b><br>Borang dengan nama, tarikh dan sebab yang sama sudah dihantar. Semak tab Senarai atau Rekod Saya.</p>
       <p><b>“Akses ditolak”.</b><br>Akaun Google anda tiada dalam senarai guru sekolah. Log masuk dengan ID DELIMa atau akaun @kusess.edu.my yang didaftarkan, atau hubungi admin MyKUSESS.</p>

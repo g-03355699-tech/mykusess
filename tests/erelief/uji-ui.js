@@ -54,6 +54,12 @@ async function uji(nama, fn) {
       });
       return;
     }
+    if (url.pathname === '/__kosong') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><html><body style="margin:8px;background:#888"></body></html>'); return; }
+    if (url.pathname.startsWith('/__pdfjs/')) {
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+      res.end(fs.readFileSync(path.join(__dirname, '..', 'node_modules', 'pdfjs-dist', 'build', path.basename(url.pathname))));
+      return;
+    }
     let fail = decodeURIComponent(url.pathname);
     if (fail.endsWith('/')) fail += 'index.html';
     const penuh = path.join(AKAR, fail);
@@ -86,6 +92,36 @@ async function uji(nama, fn) {
     return { ctx, page, ralat };
   }
   const nampak = (page, sel) => page.locator(sel).isVisible();
+  /** Buka PDF yang dijana dengan pdf.js: bilangan halaman, teks setiap halaman, dan tangkapan skrin semua halaman. */
+  async function lakarPdf(failPdf, namaPng) {
+    const k = await konteks({ viewport: { width: 880, height: 1200 } });
+    await k.page.goto(asas + '/__kosong');
+    await k.page.addScriptTag({ url: asas + '/__pdfjs/pdf.js' });
+    const hasil = await k.page.evaluate(async (b64) => {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = '/__pdfjs/pdf.worker.js';
+      const pdf = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) }).promise;
+      const teks = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const hal = await pdf.getPage(i), vp = hal.getViewport({ scale: 1.45 });
+        const cv = document.createElement('canvas');
+        cv.width = vp.width; cv.height = vp.height; cv.style.cssText = 'display:block;margin:0 0 8px;background:#fff';
+        document.body.appendChild(cv);
+        await hal.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+        teks.push((await hal.getTextContent()).items.map((x) => x.str).join(' ').replace(/\s+/g, ' '));
+      }
+      return { halaman: pdf.numPages, teks };
+    }, fs.readFileSync(failPdf).toString('base64'));
+    await k.page.screenshot({ path: path.join(OUT, namaPng + '.png'), fullPage: true });
+    await k.ctx.close();
+    return hasil;
+  }
+  /** Tekan butang yang memuat turun fail; simpan ke tests/out dan pulangkan laluannya. */
+  async function muatTurun(page, sel) {
+    const [muat] = await Promise.all([page.waitForEvent('download'), page.click(sel)]);
+    const ke = path.join(OUT, muat.suggestedFilename());
+    await muat.saveAs(ke);
+    return { nama: muat.suggestedFilename(), laluan: ke };
+  }
   async function logGoogle(page, emel, sel) {
     await page.evaluate((e) => localStorage.setItem('uji_emel', e), emel);
     await page.click(sel || '#btnLogMasuk');
@@ -334,6 +370,80 @@ async function uji(nama, fn) {
     await g.page.waitForSelector('#rsSenarai .rs-baris');
   });
 
+  console.log('\n== Kemas kini rekod & PDF Rekod Saya ==');
+  await uji('Rekod Saya → Kemas kini rekod: nama & tarikh dikunci; lampiran PDF ditambah kemudian & nota dibetulkan → Sheet dikemas kini', async () => {
+    await g.page.locator('#rsSenarai .rs-baris', { hasText: '16 Jun 2026' }).click();            // cuti kecemasan: belum ada lampiran
+    await g.page.waitForSelector('#mrEdit');
+    assert.ok(/Kemas kini \/ tambah lampiran/.test(await g.page.textContent('#mrEdit')));
+    assert.strictEqual(await g.page.locator('#mrLampiran [data-lamp]').count(), 0);
+    await g.page.click('#mrEdit');
+    await g.page.waitForSelector('#tabBorang:not(.tersembunyi)');
+    assert.strictEqual(await g.page.textContent('#tajukBorang'), 'Kemas kini rekod');
+    assert.strictEqual(await g.page.textContent('#fNamaTeks'), 'NOR HAMIDAH BINTI AHMAD');
+    assert.ok(await g.page.locator('#fMula').isDisabled() && await g.page.locator('#fHingga').isDisabled());
+    assert.strictEqual(await g.page.inputValue('#fMula'), '2026-06-16');
+    assert.strictEqual(await g.page.inputValue('#fSebab'), 'Cuti Kecemasan  (EL)');
+    assert.strictEqual(await g.page.locator('#btnTukarNama').count(), 0); assert.strictEqual(await g.page.locator('#fNama').count(), 0);
+    assert.ok(!(await nampak(g.page, '#bannerLewat')));
+    assert.strictEqual(await g.page.textContent('#btnHantarTeks'), 'Simpan perubahan');
+    assert.ok(/Tambah PDF/.test(await g.page.textContent('#kotakDokumen')));
+    await tangkap(g.page, 'erelief-22-kemas-kini-rekod', true);
+    await g.page.setInputFiles('#fDokumen', failPdf);
+    await g.page.waitForSelector('#kotakDokumen .fail-dipilih');
+    await g.page.fill('#fNota', 'Surat sokongan disertakan kemudian');
+    const bilBaris = sh.d.length;
+    await g.page.click('#btnHantar');
+    await g.page.waitForFunction(() => /Rekod dikemas kini dan 1 lampiran disimpan/.test(document.getElementById('mesej').textContent));
+    assert.strictEqual(sh.d.length, bilBaris);                                                  // tiada baris baharu
+    const b = sh.d.find((x) => x[2] === 'Cuti Kecemasan  (EL)' && x[1] === 'NOR HAMIDAH BINTI AHMAD');
+    assert.strictEqual(b[7], 'Surat sokongan disertakan kemudian'); assert.ok(/^e-Relief_Files_\/eRelief_.*_k\d{8}_\d{6}\.pdf$/.test(b[11]), b[11]);
+    assert.strictEqual(p.nilai('teksTarikh_')(b[3]), '2026-06-16'); assert.strictEqual(p.nilai('teksMasa_')(b[0]), '2026-06-15 14:30:00');
+    await g.page.waitForSelector('#tabRekodSaya:not(.tersembunyi)');
+    await g.page.waitForSelector('#rsSenarai .rs-baris');
+    await g.page.locator('#rsSenarai .rs-baris', { hasText: '16 Jun 2026' }).click();
+    await g.page.waitForSelector('#mrLampiran [data-lamp="dokumen"]');
+    assert.ok(/Surat sokongan disertakan kemudian/.test(await g.page.textContent('#mrButiran')));
+    assert.strictEqual((await g.page.textContent('#mrEdit')).trim(), 'Kemas kini rekod');
+    assert.ok(/Lewat diisi/.test(await g.page.textContent('#mrStatus')));                         // status lewat tidak berubah
+    await g.page.click('#modalRekod .btn.sekunder');
+  });
+  await uji('Batal kemas kini memulihkan borang baharu yang sedang diisi; rekod guru lain tiada butang kemas kini', async () => {
+    await g.page.click('.tab-modul [data-tab="Borang"]');
+    await g.page.fill('#fTempat', 'Draf belum dihantar');
+    await g.page.click('.tab-modul [data-tab="RekodSaya"]');
+    await g.page.waitForSelector('#rsSenarai .rs-baris');
+    await g.page.locator('#rsSenarai .rs-baris').nth(0).click();
+    await g.page.click('#mrEdit');
+    assert.strictEqual(await g.page.inputValue('#fTempat'), 'IPG Kampus Ipoh');
+    assert.ok(/Ganti PDF/.test(await g.page.textContent('#kotakDokumen')) && /Ganti gambar/.test(await g.page.textContent('#kotakImej')));
+    await g.page.click('#btnBatalEdit');
+    await g.page.waitForSelector('#tabRekodSaya:not(.tersembunyi)');
+    await g.page.click('.tab-modul [data-tab="Borang"]');
+    assert.strictEqual(await g.page.textContent('#tajukBorang'), 'Borang ketidakhadiran');
+    assert.strictEqual(await g.page.inputValue('#fTempat'), 'Draf belum dihantar');
+    assert.ok(!(await nampak(g.page, '#btnBatalEdit')) && !(await g.page.locator('#fMula').isDisabled()));
+    await g.page.fill('#fTempat', '');
+    await g.page.click('.tab-modul [data-tab="Senarai"]');
+    await g.page.click('#segTempoh [data-mod="minggu"]');
+    await g.page.waitForSelector('#senarai .rekod >> text=SALIZA');
+    await g.page.locator('#senarai .rekod', { hasText: 'SALIZA' }).click();
+    await g.page.waitForSelector('#modalRekod:not(.tersembunyi)');
+    assert.strictEqual(await g.page.locator('#mrEdit').count(), 0);
+    await g.page.click('#modalRekod .btn.sekunder');
+    await g.page.click('.tab-modul [data-tab="RekodSaya"]');
+    await g.page.waitForSelector('#rsSenarai .rs-baris');
+  });
+  await uji('Rekod Saya → Simpan PDF: fail PDF dimuat turun dengan ringkasan, carta dan jadual rekod', async () => {
+    const f = await muatTurun(g.page, '#btnPdfRekod');
+    assert.strictEqual(f.nama, 'Rekod-Saya-2026-NOR-HAMIDAH-BINTI-AHMAD.pdf');
+    const pdf = await lakarPdf(f.laluan, 'erelief-21-pdf-rekod-saya');
+    assert.strictEqual(pdf.halaman, 1);
+    ['REKOD KETIDAKHADIRAN GURU', 'NOR HAMIDAH BINTI AHMAD', 'Tahun 2026 - SM Sains Kuala Selangor', 'Rekod tahun 2026', 'Jumlah hari tiada', 'Borang diisi lewat', 'Hari tiada mengikut bulan',
+      'Mengikut sebab', 'Senarai rekod', '17 Jun 2026 - 19 Jun 2026', 'Kursus (KURSUS)', 'IPG Kampus Ipoh', 'PDF, Gambar', '(LEWAT)', 'Surat sokongan disertakan kemudian',
+      'Dijana daripada e-Relief MyKUSESS pada 15 Jun 2026', 'Halaman 1 / 1'].forEach((t) => assert.ok(pdf.teks[0].includes(t), 'PDF tiada teks: ' + t));
+    assert.ok(/PDF disimpan: Rekod-Saya-2026/.test(await g.page.textContent('#mesej')));
+  });
+
   console.log('\n== Analisis ==');
   const teksA = async (sel) => (await g.page.textContent(sel)).replace(/\s+/g, ' ').trim();
   const tajukA = (teks) => g.page.waitForFunction((t) => { const el = document.getElementById('aTajuk'); return !!el && el.textContent === t; }, teks);
@@ -345,7 +455,7 @@ async function uji(nama, fn) {
     assert.strictEqual(await teksA('#aRekod'), '5'); assert.strictEqual(await teksA('#aGuruHari'), '9');
     assert.strictEqual(await teksA('#aGuru'), '3 / 4'); assert.strictEqual(await teksA('#aPuncak'), '2');
     assert.strictEqual(await teksA('#aLewat'), '2 (40%)'); assert.strictEqual(await teksA('#aRelief'), '4 (80%)');
-    assert.strictEqual(await teksA('#aLampiran'), '3 (60%)'); assert.strictEqual(await teksA('#aPurata'), '0.5');   // 5 hari guru ÷ 11 hari Isnin–Jumaat (1–15 Jun)
+    assert.strictEqual(await teksA('#aLampiran'), '4 (80%)'); assert.strictEqual(await teksA('#aPurata'), '0.5');   // 5 hari guru ÷ 11 hari Isnin–Jumaat (1–15 Jun)
     const kpi = await teksA('.an-kpi');
     assert.ok(/▲ 400% berbanding Mei 2026/.test(kpi) && /▲ 800% berbanding Mei 2026/.test(kpi) && /15 Jun/.test(kpi), kpi);
     const sorotan = await teksA('#aSorotan');
@@ -396,7 +506,7 @@ async function uji(nama, fn) {
   });
 
   /* data contoh yang lebih banyak (20 guru, setahun) supaya infografik boleh diperiksa secara visual */
-  await uji('Analisis dengan data setahun (20 guru): bulan & setahun dilukis tanpa ralat; cetak menyembunyikan menu', async () => {
+  await uji('Analisis dengan data setahun (20 guru): bulan & setahun dilukis tanpa ralat; Simpan PDF menjana infografik', async () => {
     const guruTab = p.ssGuru.sheets.UsersGuru;
     const namaTambah = ['AHMAD FAUZI BIN ISMAIL', 'SITI NURHALIZA BINTI RAZAK', 'TAN MEI LING', 'RAJESWARI A/P MUTHU', 'MOHD HAFIZ BIN ZAINAL', 'NURUL AIN BINTI KAMAL', 'LIM CHEE KEONG',
       'ZURAIDAH BINTI OSMAN', 'KHAIRUL ANUAR BIN SALLEH', 'FARAH NADIA BINTI YUSOF', 'ROSLAN BIN HASHIM', 'AMINAH BINTI DAUD', 'SYED AZMAN BIN SYED ALI', 'NORLIZA BINTI MAT ISA', 'WONG SIEW FUN', 'HASNAH BINTI IBRAHIM'];
@@ -437,18 +547,32 @@ async function uji(nama, fn) {
     assert.strictEqual(await g.page.locator('#aGuruSenarai .b').count(), 20);
     await g.page.click('#aSemuaGuru');
     await tangkap(g.page, 'erelief-12-analisis-tahun', true);
-    await g.page.emulateMedia({ media: 'print' });
-    assert.ok(!(await nampak(g.page, 'header')) && !(await nampak(g.page, '.tab-modul')) && !(await nampak(g.page, '#btnCetak')) && !(await nampak(g.page, '#aSemuaGuru')));
-    assert.ok(await nampak(g.page, '.an-hero') && await nampak(g.page, '#aHaba'));
-    await g.page.pdf({ path: path.join(OUT, 'erelief-analisis-tahun.pdf'), format: 'A4', printBackground: true, margin: { top: '10mm', bottom: '10mm', left: '10mm', right: '10mm' } });
-    assert.ok(fs.statSync(path.join(OUT, 'erelief-analisis-tahun.pdf')).size > 20000);
-    await g.page.emulateMedia({ media: 'screen' });
+    assert.strictEqual(await g.page.locator('#btnCetak').count(), 0);                                             // butang cetak dibuang
+    const f = await muatTurun(g.page, '#btnPdfAnalisis');
+    assert.strictEqual(f.nama, 'Analisis-e-Relief-2026.pdf');
+    const pdf = await lakarPdf(f.laluan, 'erelief-19-pdf-analisis-tahun');
+    assert.ok(pdf.halaman >= 2 && pdf.halaman <= 4, pdf.halaman + ' halaman');
+    const semua = pdf.teks.join(' ');
+    ['ANALISIS KETIDAKHADIRAN GURU', 'Tahun 2026', 'SM Sains Kuala Selangor', 'Rekod ketidakhadiran', 'Hari guru tiada', 'Sorotan', 'Hari guru tiada setiap bulan', 'Mengapa guru tiada',
+      'Bila borang diisi', 'Keperluan relief', 'Purata guru tiada mengikut hari', 'Tempoh setiap ketidakhadiran', 'Penganjur', 'Kalendar 2026', 'Guru mengikut hari tiada', 'RAJESWARI A/P MUTHU',
+      'Cara kiraan', 'Halaman 1 / ' + pdf.halaman].forEach((t) => assert.ok(semua.includes(t), 'PDF tiada teks: ' + t));
+    assert.ok(semua.includes(await teksA('#aRekod')) && /Dijana daripada e-Relief MyKUSESS pada 15 Jun 2026/.test(semua));
+    assert.ok(/PDF disimpan: Analisis-e-Relief-2026\.pdf/.test(await g.page.textContent('#mesej')));
+    await g.page.selectOption('#aBulan', '6');
+    await tajukA('Jun 2026');
+    const fb = await muatTurun(g.page, '#btnPdfAnalisis');
+    assert.strictEqual(fb.nama, 'Analisis-e-Relief-2026-06.pdf');
+    const pdfB = await lakarPdf(fb.laluan, 'erelief-20-pdf-analisis-bulan');
+    assert.ok(/Jun 2026/.test(pdfB.teks[0]) && /Guru tiada setiap hari/.test(pdfB.teks.join(' ')) && !/Kalendar 2026/.test(pdfB.teks.join(' ')));
+    assert.ok(/berbanding Mei 2026/.test(pdfB.teks[0]), pdfB.teks[0].slice(0, 300));
+    await g.page.selectOption('#aBulan', '0');
+    await tajukA('Tahun 2026');
   });
 
   console.log('\n== Panduan ==');
   await uji('tab Panduan: bahagian boleh dibuka; had masa lewat mengikut tetapan; tiada bahagian admin untuk guru', async () => {
     await g.page.click('.tab-modul [data-tab="Panduan"]');
-    assert.strictEqual(await g.page.locator('#panduanIsi details').count(), 8);
+    assert.strictEqual(await g.page.locator('#panduanIsi details').count(), 9);
     assert.strictEqual(await g.page.locator('#panduanIsi details[open]').count(), 1);
     assert.ok(!/Untuk admin MyKUSESS/.test(await g.page.textContent('#panduanIsi')));
     await g.page.locator('#panduanIsi summary', { hasText: 'Peraturan lewat' }).click();
@@ -507,7 +631,7 @@ async function uji(nama, fn) {
     await a.page.click('.tab-modul [data-tab="Panduan"]');
     const teks = await a.page.textContent('#panduanIsi');
     assert.ok(/jam 12:00 tengah hari pada hari sebelum cuti bermula/.test(teks) && /“Sebab tidak hadir”/.test(teks) && /Untuk admin MyKUSESS: tab Tetapan/.test(teks));
-    assert.strictEqual(await a.page.locator('#panduanIsi details').count(), 9);
+    assert.strictEqual(await a.page.locator('#panduanIsi details').count(), 10);
     await a.page.setViewportSize({ width: 360, height: 780 });
     assert.strictEqual(await a.page.locator('.tab-modul button:visible').count(), 6);
     assert.strictEqual(await a.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
@@ -566,6 +690,20 @@ async function uji(nama, fn) {
     await t.page.waitForSelector('#aHaba');
     assert.strictEqual(await tiadaLimpah(), true);
     await tangkap(t.page, 'erelief-17-telefon-analisis-tahun', true);
+    await t.page.click('#btnPdfAnalisis');                                               // telefon: tiada cetak; PDF dijana dan pilihan dipaparkan
+    await t.page.waitForSelector('#modalPdf:not(.tersembunyi)');
+    assert.ok(/Analisis-e-Relief-2026\.pdf · \d+ KB/.test(await t.page.textContent('#pdfNama')));
+    assert.ok(/^blob:/.test(await t.page.getAttribute('#pdfBuka', 'href')));
+    await tangkap(t.page, 'erelief-23-telefon-pdf-sedia');
+    const ft = await muatTurun(t.page, '#btnPdfMuatTurun');
+    assert.strictEqual(ft.nama, 'Analisis-e-Relief-2026.pdf'); assert.ok(fs.statSync(ft.laluan).size > 5000);
+    await t.page.click('#modalPdf .btn.sekunder');
+    await t.page.click('.tab-modul [data-tab="RekodSaya"]');
+    await t.page.waitForSelector('#rsSenarai .rs-baris');
+    await t.page.click('#btnPdfRekod');
+    await t.page.waitForSelector('#modalPdf:not(.tersembunyi)');
+    assert.ok(/Rekod-Saya-2026-NOR-HAMIDAH-BINTI-AHMAD\.pdf/.test(await t.page.textContent('#pdfNama')));
+    await t.page.click('#modalPdf .btn.sekunder');
     await t.page.click('.tab-modul [data-tab="Panduan"]');
     assert.strictEqual(await tiadaLimpah(), true);
     await tangkap(t.page, 'erelief-18-telefon-panduan');

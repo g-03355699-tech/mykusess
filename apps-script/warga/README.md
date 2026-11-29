@@ -67,7 +67,9 @@ nama; jika nama itu tiada atau berulang, permintaan ditolak dan pengguna diminta
   kod QR itu mengandunginya apabila diimbas. Kosongkan peranan **Kod QR** dalam tab Admin untuk mematikannya.
 - **WhatsApp**: lajur APDM yang tajuknya mengandungi `BIMBIT … PENJAGA` (`POLA_WS` dalam antara muka) mendapat butang
   `wa.me`: **WhatsApp Penjaga 1 / 2** di bawah nama murid, dan butang di sebelah nombor dalam maklumat APDM. Kod negara
-  60 ditambah (juga apabila sifar di hadapan hilang dalam Sheet). Lajur APDM yang ditetapkan Admin sahaja tidak dibawa
+  60 ditambah (juga apabila sifar di hadapan hilang dalam Sheet). WhatsApp dibuka dengan mesej sedia ditaip (`?text=`:
+  salam, nama guru yang log masuk, nama dan kelas murid; untuk guru: salam, nama guru itu dan nama pengirim), yang ditakrif
+  dalam antara muka (`mesejPenjaga`, `mesejGuru`). Lajur APDM yang ditetapkan Admin sahaja tidak dibawa
   kepada guru, jadi butangnya tidak muncul untuk guru.
 
 ## Gambar

@@ -137,7 +137,8 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **WhatsApp** (klien sahaja): lajur APDM yang tajuknya sepadan `POLA_WS` (`bimbit … penjaga`) mendapat butang `wa.me`
   di bawah nama murid (`butangPenjaga`) dan di sebelah nombor dalam maklumat APDM (`butangWs`); `nomborWs` menambah 60.
   Paparan guru: lajur telefon guru (`wsGuru`: `POLA_TEL` kecuali pejabat / rumah / faks) mendapat butang di bawah nama dan
-  di sebelah nombor. Lajur telefon lain hanya pautan `tel:`.
+  di sebelah nombor. Lajur telefon lain hanya pautan `tel:`. Semua butang membawa mesej sedia ditaip (`?text=`): `TEKS_WS`
+  ditetapkan oleh `mesejPenjaga` / `mesejGuru` apabila rekod dibuka (ayat lalai dipilih oleh pembantu, bukan pengguna).
 - **Antara muka**: tab Guru, Murid (pohon tingkatan → kelas → senarai; carian ≥ 2 huruf merentas tingkatan; butang APDM
   dalam butiran), Panduan, Admin. Dibina daripada e-Booking (CSS, ikon, utiliti, log masuk).
 

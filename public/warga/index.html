@@ -812,7 +812,13 @@ function nomborWs(teks) {
 }
 /** Nombor telefon yang sah dalam satu sel (boleh dipisah dengan / , ; atau "atau"). */
 const nomborDalam = nilai => String(nilai).split(/[\/,;]|\batau\b/i).map(ruang).filter(x => nomborWs(x));
-const pautanWs = (nombor, label, siapa) => `<a class="btn-ws" href="https://wa.me/${nomborWs(nombor)}" target="_blank" rel="noopener noreferrer" aria-label="Hantar WhatsApp kepada ${esc(siapa || nombor)}">${ik('whatsapp')}${esc(label)}</a>`;
+/* Mesej sedia ditaip apabila WhatsApp dibuka (pengirim boleh mengubahnya sebelum menghantar). TEKS_WS ditetapkan apabila
+ * seorang guru / murid dibuka, dan digunakan oleh semua butang WhatsApp dalam paparan itu. */
+let TEKS_WS = '';
+const SALAM_WS = 'Assalamualaikum dan salam sejahtera';
+const mesejGuru = nama => `${SALAM_WS}, ${nama}.\n\nSaya ${D.nama} dari ${D.sekolah}.`;
+const mesejPenjaga = (murid, tingkatan, kelas) => `${SALAM_WS}.\n\nSaya ${D.nama}, guru ${D.sekolah}. Saya ingin menghubungi tuan/puan berkenaan ${murid} (${ruang(String(tingkatan).replace(/^T(\d)$/, 'Tingkatan $1') + ' ' + kelas)}).`;
+const pautanWs = (nombor, label, siapa) => `<a class="btn-ws" href="https://wa.me/${nomborWs(nombor)}${TEKS_WS ? '?text=' + encodeURIComponent(TEKS_WS) : ''}" target="_blank" rel="noopener noreferrer" aria-label="Hantar WhatsApp kepada ${esc(siapa || nombor)}">${ik('whatsapp')}${esc(label)}</a>`;
 /** Butang "WhatsApp" bagi setiap nombor dalam sel APDM (berlabel nombornya jika lebih daripada satu). */
 function butangWs(nilai) {
   const n = nomborDalam(nilai);
@@ -902,6 +908,7 @@ function bukaGuru(id) {
   if (!r) return;
   ORANG = { jenis: 'guru', id, b: { id, tajuk: d.tajuk, n: r.n, peranan: d.peranan } };
   $('oNama').textContent = namaId(id); $('oSub').textContent = subGuru(r);
+  TEKS_WS = mesejGuru(namaId(id));
   $('oIsi').innerHTML = htmlButiran(d.tajuk, r.n, d.peranan, wsGuru);
   // butang WhatsApp guru di bawah nama (berlabel tajuk lajur / nombor jika lebih daripada satu)
   const tel = [];
@@ -984,6 +991,7 @@ async function bukaMurid(id) {
   const b0 = M.data.baris.find(x => x.id === id);
   if (!b0) return;
   ORANG = { jenis: 'murid', id, b: BUTIRAN[id] || null };
+  TEKS_WS = mesejPenjaga(b0[0], M.data.tingkatan[b0[1]], M.data.kelas[b0[2]]);
   $('oNama').textContent = b0[0]; $('oSub').textContent = M.data.tingkatan[b0[1]] + ' · ' + M.data.kelas[b0[2]];
   $('oApdm').innerHTML = ''; $('oTindakan').innerHTML = ''; $('oWs').innerHTML = ''; paparQr(id, '');
   $('oIsi').innerHTML = '<div class="muat"><div class="putar"></div>Memuatkan maklumat…</div>';
@@ -1172,11 +1180,11 @@ function lukisPanduan() {
       <li>Tiada maklumat disimpan dalam telefon atau komputer anda; semuanya dibaca semula setiap kali modul dibuka.</li></ul>`) +
     bhg('kumpulan', 'Tab Guru', `
       <p>Senarai semua guru, mengikut susunan dalam rekod sekolah. Taip dalam kotak carian untuk mencari nama, jawatan atau emel.</p>
-      <p>Tekan nama guru untuk melihat maklumat penuh dan gambar. Tekan butang <b>WhatsApp</b> di bawah nama untuk terus membuka perbualan WhatsApp dengan guru itu, atau tekan alamat emel atau nombor telefon untuk menghubunginya.</p>`) +
+      <p>Tekan nama guru untuk melihat maklumat penuh dan gambar. Tekan butang <b>WhatsApp</b> di bawah nama untuk terus membuka perbualan WhatsApp dengan guru itu (ucapan salam dan nama anda sudah sedia ditaip; ubah atau sambung sebelum menghantar), atau tekan alamat emel atau nombor telefon untuk menghubunginya.</p>`) +
     bhg('topi', 'Tab Murid', `
       <ol><li>Senarai tingkatan dipaparkan dengan bilangan murid. Tekan satu tingkatan untuk melihat kelasnya.</li>
       <li>Tekan kelas untuk senarai murid kelas itu, dengan gambar kecil di sebelah kiri nama.</li>
-      <li>Tekan nama murid untuk maklumat asas dan gambar yang lebih besar. Di sebelah gambar ialah <b>kod QR MyKUSESS</b> murid itu, dan di bawah nama ada butang <b>WhatsApp Penjaga 1</b> dan <b>WhatsApp Penjaga 2</b> (jika nombornya ada dalam APDM).</li>
+      <li>Tekan nama murid untuk maklumat asas dan gambar yang lebih besar. Di sebelah gambar ialah <b>kod QR MyKUSESS</b> murid itu, dan di bawah nama ada butang <b>WhatsApp Penjaga 1</b> dan <b>WhatsApp Penjaga 2</b> (jika nombornya ada dalam APDM). WhatsApp dibuka dengan mesej yang sudah sedia ditaip: salam, nama anda dan nama serta kelas murid. Ubah atau sambung mesej itu sebelum menghantar.</li>
       <li>Tekan butang <b>APDM</b> untuk mengembangkan maklumat terperinci daripada rekod APDM (jika ada rekod yang sepadan). Tekan sekali lagi untuk menutupnya.</li>
       <li>Butang <b>WhatsApp</b> yang sama ada di sebelah nombor telefon bimbit penjaga dalam maklumat APDM. Tekan untuk terus membuka perbualan WhatsApp dengan penjaga itu.</li></ol>
       <p><b>Carian</b>: taip sekurang-kurangnya dua huruf nama murid untuk mencari dalam semua tingkatan. <b>Semua</b> memaparkan semua murid.</p>

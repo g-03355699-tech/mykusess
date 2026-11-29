@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.20.2 — 29 Nov 2026
+- Warga: semua butang WhatsApp kini membuka WhatsApp dengan **mesej sedia ditaip** yang boleh diubah sebelum dihantar. Kepada penjaga: salam, nama guru yang log masuk, dan nama serta kelas murid. Kepada guru: salam dengan nama guru itu dan nama pengirim
+
 ## 1.20.1 — 29 Nov 2026
 - Warga: paparan guru kini mempunyai butang **WhatsApp** — di bawah nama dan di sebelah nombor telefon guru (cth lajur `NoTelefon`). Kod negara 60 ditambah secara automatik; guru tanpa nombor telefon tiada butang
 

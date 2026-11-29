@@ -21,8 +21,13 @@ JSON nipis ke Google Sheet dan folder gambar Drive.
 | Emel dalam `WG_ADMIN_EMEL` (admin MyKUSESS) | Semua lajur (yang disorok bertanda "disorok") + tambah, ubah, padam rekod guru dan murid + tab **Admin** |
 | Lain-lain (murid, ibu bapa, guru sekolah lain, Gmail) | `muatAwal` memulangkan `peranan: TIADA` tanpa data; semua fungsi lain `TIADA_AKSES:` |
 
-- Lajur yang disorok **tidak dihantar langsung** kepada guru (bukan sekadar disembunyikan dalam antara muka). Lalai
-  (`WG_SOROK`): tajuk yang mengandungi `pass`, `kata laluan`, `pin`, `token`, `otp`, `idmykusess`, `id kad`.
+Setiap lajur berada dalam satu daripada tiga keadaan (tab Admin):
+- **Semua guru**: dipaparkan kepada semua guru.
+- **Admin sahaja** (`sorok`): **tidak dihantar langsung** kepada guru (bukan sekadar disembunyikan dalam antara muka).
+  Lalai (`WG_SOROK`): tajuk yang mengandungi `pass`, `kata laluan`, `pin`, `token`, `otp`, `idmykusess`, `id kad`.
+- **Tidak dipaparkan** (`buang`): tidak dihantar kepada sesiapa, termasuk admin, dan tiada dalam borang tambah / ubah.
+  Lalai (`WG_BUANG`): tajuk yang bermula dengan `qr` atau mengandungi `qrcode` (`QRcodeImgLink`, `QRmykusess` ialah
+  pautan imej kod QR quickchart.io).
 - Antara muka tidak menyimpan apa-apa dalam peranti (tiada localStorage); log keluar atau tukar akaun mengosongkan skrin.
 - Senarai guru dicache 10 minit (`wg_guru_v1`).
 
@@ -39,6 +44,7 @@ Peranan lajur dikesan daripada tajuk (`WG_POLA`) dan boleh ditukar dalam tab Adm
 | `sub` (guru) | Teks kecil di bawah nama | `Jawatan`, `Gred`, `Opsyen` |
 | `gambar` | Nama fail atau pautan Drive gambar | `Gambar`, `Foto`, `Photo` |
 | `emel`, `kp` | Padanan gambar; `kp` juga padanan APDM | `Emel`, `ID DELIMa`; `No KP`, `No. Pengenalan` |
+| `qr` (murid) | Nilai yang dijadikan kod QR di sebelah gambar | `IDmykusess` |
 | `kunci` (murid dan APDM) | Padanan Users ↔ APDM | No. KP jika kedua-dua tab ada lajurnya, selainnya nama |
 
 ID rekod ialah `<nombor baris>|<nama>`: jika baris sudah beralih (Sheet disusun semula), rekod dicari semula mengikut
@@ -47,9 +53,20 @@ nama; jika nama itu tiada atau berulang, permintaan ditolak dan pengguna diminta
 ## Murid dan APDM
 - `murid()` hanya membaca lajur nama, tingkatan dan kelas (padat: `baris: [nama, iTingkatan, iKelas, noBaris]`), jadi
   senarai panjang tetap pantas. Baris tanpa nama dilangkau.
-- `butiran('murid', id)` membaca satu baris penuh; `apdm(id)` mencari baris APDM yang kuncinya sepadan (No. KP: digit
-  sahaja; nama: huruf dan angka sahaja, tanpa mengira huruf besar). Jika lebih daripada satu baris sepadan, yang terakhir
-  dipaparkan dan bilangannya dinyatakan. Medan kosong tidak dipaparkan.
+- `butiran('murid', id)` membaca satu baris penuh dan, dalam panggilan yang sama, membawa `apdm` (rekod APDM murid itu)
+  dan `qr` (nilai lajur peranan `qr`). `apdm(id)` kekal sebagai sandaran. Baris APDM dicari melalui kunci yang sepadan
+  (No. KP: digit sahaja; nama: huruf dan angka sahaja, tanpa mengira huruf besar). Jika lebih daripada satu baris
+  sepadan, yang terakhir dipaparkan dan bilangannya dinyatakan. Medan kosong tidak dipaparkan.
+
+## Kod QR dan WhatsApp penjaga
+- **Kod QR**: antara muka menjana kod QR daripada `qr` dengan `public/warga/vendor/qrcode.js` (qrcode-generator, MIT;
+  aras pembetulan M) dan memaparkannya di sebelah gambar, sama tinggi. Tiada perkhidmatan luar dipanggil. `qr` dihantar
+  kepada **semua guru** walaupun lajur IDmykusess ditetapkan Admin sahaja: teksnya tidak dipaparkan sebagai medan, tetapi
+  kod QR itu mengandunginya apabila diimbas. Kosongkan peranan **Kod QR** dalam tab Admin untuk mematikannya.
+- **WhatsApp**: lajur APDM yang tajuknya mengandungi `BIMBIT … PENJAGA` (`POLA_WS` dalam antara muka) mendapat butang
+  `wa.me`: **WhatsApp Penjaga 1 / 2** di bawah nama murid, dan butang di sebelah nombor dalam maklumat APDM. Kod negara
+  60 ditambah (juga apabila sifar di hadapan hilang dalam Sheet). Lajur APDM yang ditetapkan Admin sahaja tidak dibawa
+  kepada guru, jadi butangnya tidak muncul untuk guru.
 
 ## Gambar
 1. Senarai fail gambar semua folder (`petaFail_`) dibaca melalui Drive REST (sandaran: `DriveApp`), termasuk subfolder
@@ -75,8 +92,10 @@ Guru tidak memerlukan akses kepada folder Drive: gambar dibaca oleh akaun yang d
   guru itu ke modul tersebut.
 
 ## Tetapan (tab Admin)
-`simpanTetapan({folder: [pautan / id…], guru|murid|apdm: {sorok: [tajuk…], peranan: {…}}})`; `null` memulihkan lalai.
-Selagi admin belum menyimpan (`auto: true`), lajur sulit disorok dan peranan dikesan secara automatik.
+`simpanTetapan({folder: [pautan / id…], guru|murid|apdm: {sorok: [tajuk…], buang: [tajuk…], peranan: {…}}})`; `null`
+memulihkan lalai. Selagi admin belum menyimpan (`auto: true`), lajur sulit ditetapkan Admin sahaja, pautan imej kod QR
+tidak dipaparkan dan peranan dikesan secara automatik. Tetapan yang disimpan tanpa `buang` (sebelum v1.1) kekal
+menggunakan lalai `WG_BUANG`.
 
 ## Fungsi API
 `muatAwal` (membawa senarai guru), `guru`, `murid`, `butiran(jenis, id)`, `apdm(id)`, `gambar(jenis, [id…], 'kecil' | 'besar')`,
@@ -89,7 +108,7 @@ Selagi admin belum menyimpan (`auto: true`), lajur sulit disorok dan peranan dik
 ## Pasang (sekali sahaja)
 Akaun yang deploy mesti boleh **EDIT** Google Sheet `167l6bqv…` dan **LIHAT** folder gambar.
 1. `clasp create --type standalone --title "MyKUSESS Warga API"` (simpan `appsscript.json` folder ini dahulu),
-   `clasp push -f`, `clasp deploy -d "Warga API v1.0.0"`.
+   `clasp push -f`, `clasp deploy -d "Warga API v1.1.0"`.
 2. Dalam editor, jalankan fungsi **`wargaUji`** → benarkan akses. Selagi langkah ini belum dibuat, URL `/exec`
    memulangkan HTTP 403 dan app memaparkan "Pelayan Warga belum dibenarkan". Log memaparkan lajur setiap tab, peranan
    yang dikesan, lajur yang disorok, bilangan guru, bilangan fail gambar dan cara ia dibaca, berapa rekod dipadankan

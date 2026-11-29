@@ -47,7 +47,7 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
   });
   uji('guru: senarai guru disertakan dalam muatAwal, TANPA lajur sulit (Password); tetapan penuh tidak dihantar', () => {
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
-    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.0.0']);
+    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.1.0']);
     sama(d.guru.tajuk.map((t) => t.tajuk), ['ID', 'Nama', 'Emel', 'Jawatan', 'No Telefon', 'Gambar']);
     assert.ok(!/rahsia/.test(JSON.stringify(d)));
     sama(d.tetapan, { adaApdm: true, ralatMurid: '' });
@@ -63,7 +63,8 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
     assert.ok(/rahsia1/.test(JSON.stringify(d.guru)));
     sama([d.tetapan.auto, d.tetapan.folder], [true, ['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou']]);
     sama(d.tetapan.murid.sorok, ['IDMyKusess', 'PIN']);
-    sama(d.tetapan.murid.peranan, { nama: 'Nama', tingkatan: 'Tahap/Tgkt', kelas: 'Kelas', gambar: 'Gambar', emel: 'Emel', kp: 'No KP', kunci: 'No KP' });
+    sama(d.tetapan.murid.peranan, { nama: 'Nama', tingkatan: 'Tahap/Tgkt', kelas: 'Kelas', gambar: 'Gambar', emel: 'Emel', kp: 'No KP', qr: 'IDMyKusess', kunci: 'No KP' });
+    sama([d.tetapan.guru.buang, d.tetapan.murid.buang, d.tetapan.apdm.buang], [[], [], []]);
     sama(d.tetapan.apdm.peranan, { nama: 'NAMA', kunci: 'NO. PENGENALAN' });
     sama(d.tetapan.apdm.tajuk, KEPALA_APDM);
   });
@@ -232,6 +233,70 @@ console.log('\n== Tambah, ubah, padam (admin sahaja) ==');
     p.panggil(ta, 'padam', 'guru', '4|HAZLIZA BINTI ABD HALIM');
     assert.strictEqual(p.panggil(tokenUji(HAZLIZA), 'muatAwal').peranan, 'TIADA');
     assert.strictEqual(arkib.length, 3); assert.strictEqual(arkib[2][2], 'UsersGuru');
+  });
+}
+
+console.log('\n== Kod QR, lajur yang dibuang, APDM bersama butiran ==');
+{
+  // struktur tab Users sebenar: QRcodeImgLink dan QRmykusess ialah pautan imej kod QR (quickchart.io)
+  const KEPALA = ['Nama', 'Tahap/Tgkt', 'Kelas', 'Jantina', 'QRcodeImgLink', 'Emel', 'No KP', 'IDmykusess', 'QRmykusess', 'Gambar'];
+  const baharuQr = () => {
+    const p = baharu({ kepalaMurid: KEPALA });
+    const u = tab(p, 'Users'), i = (h) => KEPALA.indexOf(h);
+    u.d.slice(1).forEach((r, n) => {
+      if (!r[i('Nama')]) return;
+      r[i('QRcodeImgLink')] = 'https://quickchart.io/qr?format=png&margin=1&size=300&text=' + r[i('Emel')];
+      r[i('IDmykusess')] = n === 1 ? '' : 'mykusses:0gyf19' + n;
+      r[i('QRmykusess')] = n === 1 ? '' : 'https://quickchart.io/qr?format=png&margin=1&size=300&text=mykusses:0gyf19' + n;
+    });
+    return p;
+  };
+  const p = baharuQr(), tg = tokenUji(HAMIDAH), ta = tokenUji(ADMIN);
+  uji('QRcodeImgLink dan QRmykusess tidak dihantar kepada sesiapa (guru atau admin); IDmykusess hanya kepada admin', () => {
+    const b = p.panggil(tg, 'butiran', 'murid', AHMAD), a = p.panggil(ta, 'butiran', 'murid', AHMAD);
+    sama(b.tajuk.map((t) => t.tajuk), ['Nama', 'Tahap/Tgkt', 'Kelas', 'Jantina', 'Emel', 'No KP', 'Gambar']);
+    sama(a.tajuk.map((t) => t.tajuk + (t.sorok ? '*' : '')), ['Nama', 'Tahap/Tgkt', 'Kelas', 'Jantina', 'Emel', 'No KP', 'IDmykusess*', 'Gambar']);
+    assert.ok(!/quickchart/.test(JSON.stringify([b, a])));
+    assert.ok(!/mykusses/.test(JSON.stringify([b.tajuk, b.n, b.peranan])), 'teks IDmykusess bukan medan untuk guru');
+    assert.strictEqual(b.peranan.qr, '');                                     // lajur disorok: namanya pun tidak didedahkan kepada guru
+    const t = p.panggil(ta, 'muatAwal').tetapan.murid;
+    sama([t.buang, t.sorok, t.peranan.qr], [['QRcodeImgLink', 'QRmykusess'], ['IDmykusess'], 'IDmykusess']);
+  });
+  uji('butiran murid membawa nilai kod QR (IDmykusess) untuk semua guru, dan maklumat APDM dalam panggilan yang sama', () => {
+    const b = p.panggil(tg, 'butiran', 'murid', AHMAD);
+    assert.strictEqual(b.qr, 'mykusses:0gyf190');
+    sama([b.apdm.jumpa, objek(b.apdm)['NAMA BAPA'], b.apdm.padanan], [true, 'ALI BIN ABU', 'No KP = NO. PENGENALAN']);
+    sama(b.apdm, p.panggil(tg, 'apdm', AHMAD));
+    const s = p.panggil(tg, 'butiran', 'murid', SITI);
+    sama([s.qr, s.apdm.jumpa], ['', true]);                                   // tiada IDmykusess → tiada kod QR
+    const c = p.panggil(tg, 'butiran', 'murid', CHONG);
+    sama([c.apdm.jumpa, /Tiada rekod APDM yang sepadan/.test(c.apdm.sebab)], [false, true]);
+    const g = p.panggil(tg, 'butiran', 'guru', '3|NOR HAMIDAH BINTI AHMAD');
+    assert.ok(!('qr' in g) && !('apdm' in g));
+  });
+  uji('lajur APDM yang disorok daripada guru tidak dibawa oleh butiran; bukan guru tidak menerima qr / apdm', () => {
+    p.panggil(ta, 'simpanTetapan', { folder: [], apdm: { sorok: ['NO. TELEFON BAPA'], buang: [], peranan: { nama: 'NAMA', kunci: 'NO. PENGENALAN' } } });
+    assert.strictEqual(objek(p.panggil(tg, 'butiran', 'murid', AHMAD).apdm)['NO. TELEFON BAPA'], undefined);
+    assert.strictEqual(objek(p.panggil(ta, 'butiran', 'murid', AHMAD).apdm)['NO. TELEFON BAPA'], '0191111111');
+    tolak(() => p.panggil(tokenUji(MURID), 'butiran', 'murid', AHMAD), /^TIADA_AKSES/);
+    p.panggil(ta, 'simpanTetapan', null);
+  });
+  uji('tetapan: admin boleh mengubah lajur yang dibuang dan lajur kod QR; tetapan lama tanpa "buang" kekal lalai', () => {
+    const q = baharuQr();
+    // antara muka lama (tiada kunci buang) → lalai dikekalkan
+    let t = q.panggil(ta, 'simpanTetapan', { folder: [], murid: { sorok: ['IDmykusess'], peranan: { nama: 'Nama' } } });
+    sama([t.murid.buang, t.murid.peranan.qr], [['QRcodeImgLink', 'QRmykusess'], 'IDmykusess']);
+    assert.strictEqual(JSON.parse(q.props.get('WG_TETAPAN')).murid.buang, undefined);
+    // buang lajur Jantina juga; paparkan semula QRmykusess; kod QR daripada lajur Emel
+    t = q.panggil(ta, 'simpanTetapan', { folder: [], murid: { sorok: ['IDmykusess', 'Jantina'], buang: ['QRcodeImgLink', 'Jantina'], peranan: { nama: 'Nama', qr: 'Emel' } } });
+    sama([t.murid.buang, t.murid.sorok, t.murid.peranan.qr], [['Jantina', 'QRcodeImgLink'], ['IDmykusess'], 'Emel']);
+    const a = q.panggil(ta, 'butiran', 'murid', AHMAD);
+    sama(a.tajuk.map((x) => x.tajuk), ['Nama', 'Tahap/Tgkt', 'Kelas', 'Emel', 'No KP', 'IDmykusess', 'QRmykusess', 'Gambar']);
+    assert.strictEqual(a.qr, 'm-1000001@moe-dl.edu.my');
+    // tiada lajur kod QR → tiada nilai qr
+    t = q.panggil(ta, 'simpanTetapan', { folder: [], murid: { sorok: [], buang: [], peranan: { nama: 'Nama', qr: '' } } });
+    sama([t.murid.buang, t.murid.peranan.qr, q.panggil(tg, 'butiran', 'murid', AHMAD).qr], [[], '', '']);
+    tolak(() => q.panggil(ta, 'simpanTetapan', { folder: [], murid: { sorok: [], buang: ['Nama'], peranan: { nama: 'Nama' } } }), /Lajur nama tidak boleh disorok/);
   });
 }
 

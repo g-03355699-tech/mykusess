@@ -29,7 +29,7 @@ baharu, mesej commit dan jawapan kepada pengguna ditulis dalam **Bahasa Melayu**
 - **Data kekal dalam Google Sheet / Drive pengguna**; Firestore hanya untuk portal (jubin `apps`, makluman, tetapan).
 - **Kebenaran dikuatkuasakan di pelayan** (`.gs`), bukan di antara muka. Setiap peraturan akses mesti ada ujian API.
 - Tiada pustaka luar dalam antara muka, kecuali `public/erelief/vendor/jspdf.umd.min.js` (PDF; dimuat bila perlu;
-  dikongsi oleh e-Relief dan e-Booking).
+  dikongsi oleh e-Relief dan e-Booking) dan `public/warga/vendor/qrcode.js` (kod QR; dimuat bila perlu).
 - e-Booking dibina daripada e-Relief: CSS, ikon, utiliti, log masuk, carta dan alat PDF adalah salinan yang sama dengan
   warna tema ditukar. Pembetulan pada bahagian kongsi itu patut dibuat dalam kedua-dua fail.
 - Ujian e-Booking dan Warga menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip` dan
@@ -105,10 +105,16 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   Rekod Saya (semasa / minggu / bulan / tahun; lalai minggu), Analisis, Panduan, Admin. `halangan()` dalam borang
   mencerminkan peraturan pelayan supaya amaran muncul sebelum hantar.
 
-## Warga: peraturan semasa (v1.0)
+## Warga: peraturan semasa (v1.1)
 - **Data sulit**: hanya guru `UsersGuru` (dan `WG_ADMIN_EMEL`) menerima data. Bukan guru: `muatAwal` → `peranan: TIADA`
   tanpa data, fungsi lain `TIADA_AKSES:`. Tanpa log masuk antara muka hanya memaparkan amaran dan tidak memanggil API.
-- **Lajur disorok tidak dihantar kepada guru** (`lajurPapar_`; lalai `WG_SOROK`). Jangan tapis di antara muka sahaja.
+- **Tiga keadaan lajur** (`lajurPapar_`): semua guru; `sorok` = admin sahaja (lalai `WG_SOROK`, termasuk IDmykusess);
+  `buang` = tiada sesiapa (lalai `WG_BUANG`: QRcodeImgLink, QRmykusess). Jangan tapis di antara muka sahaja.
+- **Kod QR**: `butiran('murid')` membawa `qr` (lajur peranan `qr` = IDmykusess) kepada semua guru walaupun lajur itu
+  `sorok` — keputusan pengguna: teks disorok, kod QR dipaparkan. Dijana dalam pelayar (`svgQr`,
+  `public/warga/vendor/qrcode.js`); jangan guna quickchart.io atau perkhidmatan luar lain.
+- **APDM bersama butiran**: `butiran('murid')` membawa `apdm` (`apdm_`), supaya butang WhatsApp penjaga muncul tanpa
+  panggilan kedua; `apdm(id)` kekal sebagai sandaran.
   Setiap fungsi baharu yang memulangkan data mesti melalui `wajibGuru_` dan `lajurPapar_`, dengan ujian API.
 - **Tiada data dalam peranti**: tiada localStorage / cache klien; `kosongkanData()` dipanggil apabila akaun bertukar.
 - **Struktur tidak ditetapkan**: lajur dibaca daripada baris tajuk (`jadual_`), peranan dikesan (`WG_POLA`) dan boleh
@@ -122,8 +128,9 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Gambar**: `petaFail_` (Drive REST → `DriveApp`, subfolder 2 aras, cache 6 jam) → `failRekod_` (lajur gambar, emel,
   No. KP, nama) → `lakaran_` (160 / 480 px, data URL, cache 6 jam). Antara muka meminta gambar apabila baris kelihatan
   (`IntersectionObserver`), 12 sekali, 3 permintaan serentak.
-- **WhatsApp** (klien sahaja): dalam maklumat APDM, lajur yang tajuknya sepadan `POLA_WS` (`bimbit … penjaga`) mendapat
-  butang `wa.me` (`nomborWs` menambah 60; `butangWs` satu butang setiap nombor). Lajur telefon lain hanya pautan `tel:`.
+- **WhatsApp** (klien sahaja): lajur APDM yang tajuknya sepadan `POLA_WS` (`bimbit … penjaga`) mendapat butang `wa.me`
+  di bawah nama murid (`butangPenjaga`) dan di sebelah nombor dalam maklumat APDM (`butangWs`); `nomborWs` menambah 60.
+  Lajur telefon lain hanya pautan `tel:`.
 - **Antara muka**: tab Guru, Murid (pohon tingkatan → kelas → senarai; carian ≥ 2 huruf merentas tingkatan; butang APDM
   dalam butiran), Panduan, Admin. Dibina daripada e-Booking (CSS, ikon, utiliti, log masuk).
 

@@ -260,7 +260,15 @@
     .av { width: 44px; height: 44px; border-radius: 12px; background: var(--lencana); color: var(--utama); display: grid; place-items: center; flex-shrink: 0; overflow: hidden;
       font-size: 14px; font-weight: 600; letter-spacing: .3px; }
     .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .av.besar { width: 132px; height: 164px; border-radius: 16px; font-size: 38px; margin: 0 auto; }
+    /* Gambar dan kod QR sebelah-menyebelah, sama tinggi (--tg) */
+    .kepala-org { --tg: 164px; }
+    @media (max-width: 350px) { .kepala-org { --tg: 132px; } }
+    .atas-org { display: flex; justify-content: center; align-items: center; gap: 12px; }
+    .av.besar { width: calc(var(--tg) * .805); height: var(--tg); border-radius: 16px; font-size: 38px; }
+    .qr { width: var(--tg); height: var(--tg); flex: 0 0 auto; box-sizing: border-box; padding: 7px; background: #fff; border: 1px solid var(--garis); border-radius: 16px; display: grid; place-items: center; }
+    .qr svg { width: 100%; height: 100%; display: block; }
+    .baris-ws { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; margin-top: 12px; }
+    .baris-ws:empty { display: none; }
     .av.besar.memuat { animation: denyut 1.1s ease-in-out infinite; }
     @keyframes denyut { 50% { opacity: .55; } }
     @media (prefers-reduced-motion: reduce) { .av.besar.memuat { animation: none; } }
@@ -301,11 +309,13 @@
     .bhg-apdm { margin-top: 14px; border-top: 2px solid var(--lencana); padding-top: 4px; }
     /* Butang WhatsApp di sebelah nombor telefon bimbit penjaga (APDM) */
     .butiran dd.dgn-ws { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-    .butiran dd a.btn-ws { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 12px 4px 9px;
+    a.btn-ws, .butiran dd a.btn-ws { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 12px 4px 9px;
       border-radius: 999px; background: #0f7a6e; color: #fff; font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
-    .butiran dd a.btn-ws::after { content: ""; position: absolute; inset: -6px -4px; }   /* sasaran sentuh 44 px */
-    .butiran dd a.btn-ws .ik { width: 17px; height: 17px; }
-    .butiran dd a.btn-ws:hover, .butiran dd a.btn-ws:focus-visible { background: #0b5f56; }
+    a.btn-ws::after { content: ""; position: absolute; inset: -6px -4px; }   /* sasaran sentuh 44 px */
+    a.btn-ws .ik { width: 17px; height: 17px; }
+    .baris-ws a.btn-ws { min-height: 40px; padding: 6px 15px 6px 12px; font-size: 13px; }
+    .baris-ws a.btn-ws::after { inset: -2px 0; }
+    a.btn-ws:hover, a.btn-ws:focus-visible, .butiran dd a.btn-ws:hover { background: #0b5f56; }
     .bhg-apdm h4 { margin: 10px 0 0; font-size: 14px; display: flex; align-items: center; gap: 8px; }
     .bhg-apdm h4 small { margin-left: auto; font-weight: 400; font-size: 11.5px; color: var(--kelabu); }
     /* borang ubah / tambah */
@@ -314,6 +324,13 @@
     /* admin */
     .semak-lajur { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 12px; margin-top: 4px; }
     .semak-lajur .semak { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+    /* Tab Admin: setiap lajur → Semua guru / Admin sahaja / Tidak dipaparkan */
+    .pilih-lajur { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0 14px; margin-top: 4px; }
+    .pilih-lajur > div { display: grid; grid-template-columns: minmax(0, 1fr) 148px; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid #edf0f3; font-size: 13px; }
+    .pilih-lajur label { overflow-wrap: anywhere; line-height: 1.3; }
+    .pilih-lajur select { min-height: 40px; padding: 6px 8px; font-size: 13px; border-radius: 10px; }
+    .pilih-lajur select[data-v="admin"] { background-color: var(--lencana); }
+    .pilih-lajur select[data-v="tiada"] { background-color: #eceff1; color: var(--kelabu); }
     details.lipat { border: 1px solid var(--garis); border-radius: 12px; padding: 0 12px; margin-top: 10px; background: #fff; }
     details.lipat summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; min-height: 48px; font-weight: 600; font-size: 14px; }
     details.lipat summary::-webkit-details-marker { display: none; }
@@ -405,8 +422,8 @@
       <!-- Tab: Admin (admin MyKUSESS) -->
       <div id="tabAdmin" class="tersembunyi">
         <section class="kad">
-          <h2>Lajur yang dipaparkan kepada guru</h2>
-          <p class="kecil" style="margin:-6px 0 0">Buang tanda pada lajur yang tidak patut dilihat oleh guru (cth kata laluan, PIN, ID kad). Lajur yang disorok tidak dihantar langsung kepada guru; admin tetap melihat semuanya.</p>
+          <h2>Lajur yang dipaparkan</h2>
+          <p class="kecil" style="margin:-6px 0 0">Pilih siapa yang melihat setiap lajur. <b>Admin sahaja</b>: tidak dihantar kepada guru (cth kata laluan, PIN, IDmykusess). <b>Tidak dipaparkan</b>: tidak ditunjukkan kepada sesiapa, termasuk admin (cth pautan imej kod QR).</p>
           <div id="aLajur"></div>
         </section>
         <section class="kad">
@@ -433,7 +450,7 @@
   <!-- Modal butiran guru / murid -->
   <div class="modal tersembunyi" id="modalOrang" onclick="if (event.target === this) tutupModal('modalOrang')">
     <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="oNama">
-      <div class="kepala-org"><span class="av besar" id="oGambar"></span><h3 id="oNama"></h3><div class="sub" id="oSub"></div></div>
+      <div class="kepala-org"><div class="atas-org"><span class="av besar" id="oGambar"></span><span class="qr tersembunyi" id="oQr"></span></div><h3 id="oNama"></h3><div class="sub" id="oSub"></div><div class="baris-ws" id="oWs"></div></div>
       <div id="oIsi"></div>
       <div id="oApdm"></div>
       <div id="oTindakan"></div>
@@ -629,7 +646,7 @@ function mulaAuth() {
     FB.sedia = true; FB.uid = uid;
     // akaun bertukar / log keluar: buang semua data sulit daripada ingatan dan skrin
     D = null; T = null; kosongkanData(); tabSemasa = 'Guru';
-    ['gSenarai', 'mSenarai', 'oIsi', 'oApdm', 'bMedan'].forEach(id => { $(id).innerHTML = ''; });
+    ['gSenarai', 'mSenarai', 'oIsi', 'oApdm', 'bMedan', 'oQr', 'oWs', 'oGambar'].forEach(id => { $(id).innerHTML = ''; });
     ['modalOrang', 'modalBorang', 'modalSah'].forEach(tutupModal);
     mula();
   });
@@ -780,11 +797,59 @@ function nomborWs(teks) {
   else if (/^1\d{8,9}$/.test(d)) d = '60' + d;         // sifar di hadapan hilang dalam Sheet: 191112222
   return /^\d{10,15}$/.test(d) ? d : '';
 }
-/** Butang "WhatsApp" bagi setiap nombor dalam sel (nombor boleh dipisah dengan / , ; atau "atau"). */
+/** Nombor telefon yang sah dalam satu sel (boleh dipisah dengan / , ; atau "atau"). */
+const nomborDalam = nilai => String(nilai).split(/[\/,;]|\batau\b/i).map(ruang).filter(x => nomborWs(x));
+const pautanWs = (nombor, label, siapa) => `<a class="btn-ws" href="https://wa.me/${nomborWs(nombor)}" target="_blank" rel="noopener noreferrer" aria-label="Hantar WhatsApp kepada ${esc(siapa || nombor)}">${ik('whatsapp')}${esc(label)}</a>`;
+/** Butang "WhatsApp" bagi setiap nombor dalam sel APDM (berlabel nombornya jika lebih daripada satu). */
 function butangWs(nilai) {
-  const bahagian = String(nilai).split(/[\/,;]|\batau\b/i).map(ruang).filter(x => nomborWs(x));
-  return bahagian.map(x => `<a class="btn-ws" href="https://wa.me/${nomborWs(x)}" target="_blank" rel="noopener noreferrer" aria-label="Hantar WhatsApp kepada ${esc(x)}">${ik('whatsapp')}${bahagian.length > 1 ? esc(x) : 'WhatsApp'}</a>`).join('');
+  const n = nomborDalam(nilai);
+  return n.map(x => pautanWs(x, n.length > 1 ? x : 'WhatsApp')).join('');
 }
+/** Butang "WhatsApp Penjaga 1 / 2" di bahagian atas paparan murid, daripada lajur POLA_WS rekod APDM murid itu. */
+function butangPenjaga(a) {
+  if (!a || !a.jumpa) return '';
+  const out = [];
+  a.tajuk.forEach((t, i) => {
+    if (!POLA_WS.test(t.tajuk)) return;
+    const no = (/penjaga\s*(\d*)/i.exec(t.tajuk) || [])[1], siapa = 'Penjaga' + (no ? ' ' + no : '');
+    const n = nomborDalam(a.n[i]);
+    n.forEach(x => out.push(pautanWs(x, 'WhatsApp ' + siapa + (n.length > 1 ? ' (' + x + ')' : ''), siapa + ' (' + x + ')')));
+  });
+  return out.join('');
+}
+
+/* ---------- Kod QR: dijana dalam pelayar (pustaka dimuat apabila pertama kali diperlukan; tiada pihak ketiga) ---------- */
+let muatQr = null;
+function pustakaQr() {
+  if (window.qrcode) return Promise.resolve();
+  if (!muatQr) muatQr = new Promise((ok, gagal) => {
+    const s = document.createElement('script');
+    s.src = '/warga/vendor/qrcode.js';
+    s.onload = () => ok();
+    s.onerror = () => { muatQr = null; gagal(new Error('Kod QR tidak dapat dimuatkan.')); };
+    document.head.appendChild(s);
+  });
+  return muatQr;
+}
+/** SVG kod QR bagi `teks` (aras pembetulan M, jidar 2 modul). */
+function svgQr(teks) {
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+  const q = qrcode(0, 'M');
+  q.addData(teks); q.make();
+  const n = q.getModuleCount(), j = 2;
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + j} ${r + j}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n + 2 * j} ${n + 2 * j}" shape-rendering="crispEdges" role="img" aria-label="Kod QR IDmykusess murid ini"><rect width="100%" height="100%" fill="#fff"/><path d="${d}"/></svg>`;
+}
+/** Kod QR di sebelah gambar (sama tinggi). Tiada nilai → petak QR disembunyikan dan gambar berada di tengah. */
+async function paparQr(id, teks) {
+  const el = $('oQr');
+  el.innerHTML = ''; el.classList.toggle('tersembunyi', !teks);
+  if (!teks) return;
+  try { await pustakaQr(); if (ORANG && ORANG.id === id) el.innerHTML = svgQr(teks); }
+  catch (e) { if (ORANG && ORANG.id === id) el.classList.add('tersembunyi'); }
+}
+
 /** Senarai butiran: tajuk → nilai (medan kosong dan lajur gambar tidak dipaparkan). `ws`: butang WhatsApp pada lajur POLA_WS. */
 function htmlButiran(tajuk, n, peranan, ws) {
   const langkau = [peranan && peranan.gambar].filter(Boolean).map(kunciTeks);
@@ -825,7 +890,7 @@ function bukaGuru(id) {
   ORANG = { jenis: 'guru', id, b: { id, tajuk: d.tajuk, n: r.n, peranan: d.peranan } };
   $('oNama').textContent = namaId(id); $('oSub').textContent = subGuru(r);
   $('oIsi').innerHTML = htmlButiran(d.tajuk, r.n, d.peranan);
-  $('oApdm').innerHTML = '';
+  $('oApdm').innerHTML = ''; $('oWs').innerHTML = ''; paparQr(id, '');
   tindakanAdmin();
   bukaModal('modalOrang');
   gambarBesar('guru', id);
@@ -903,7 +968,7 @@ async function bukaMurid(id) {
   if (!b0) return;
   ORANG = { jenis: 'murid', id, b: BUTIRAN[id] || null };
   $('oNama').textContent = b0[0]; $('oSub').textContent = M.data.tingkatan[b0[1]] + ' · ' + M.data.kelas[b0[2]];
-  $('oApdm').innerHTML = ''; $('oTindakan').innerHTML = '';
+  $('oApdm').innerHTML = ''; $('oTindakan').innerHTML = ''; $('oWs').innerHTML = ''; paparQr(id, '');
   $('oIsi').innerHTML = '<div class="muat"><div class="putar"></div>Memuatkan maklumat…</div>';
   bukaModal('modalOrang');
   gambarBesar('murid', id);
@@ -918,6 +983,8 @@ async function bukaMurid(id) {
     ORANG.b = BUTIRAN[id];
   }
   const b = ORANG.b;
+  paparQr(id, b.qr || '');
+  $('oWs').innerHTML = butangPenjaga(b.apdm);
   $('oIsi').innerHTML = htmlButiran(b.tajuk, b.n, b.peranan);
   $('oApdm').innerHTML = `<button class="btn garis" type="button" id="btnApdm" aria-expanded="false">${ik('senarai')}APDM</button><div id="apdmIsi"></div>`;
   $('btnApdm').onclick = () => bukaApdm(id);
@@ -934,6 +1001,7 @@ async function bukaApdm(id) {
     try { b.apdm = await run('apdm', id); }
     catch (e) { if (e.tiadaAkses) return mula(); if ($('apdmIsi') && ORANG && ORANG.id === id) isi.innerHTML = `<div class="kosong">${esc(e.message)}</div>`; return; }
     if (!ORANG || ORANG.id !== id || !$('apdmIsi') || $('btnApdm').getAttribute('aria-expanded') !== 'true') return;
+    $('oWs').innerHTML = butangPenjaga(b.apdm);
   }
   const a = b.apdm;
   $('apdmIsi').innerHTML = a.jumpa
@@ -945,7 +1013,7 @@ async function bukaApdm(id) {
 let BORANG = null;         // {jenis, id (null = tambah), tajuk: [{tajuk, sorok}], asal: {tajuk: nilai}}
 function bukaBorang(jenis, orang) {
   if (!D.admin) return;
-  const tajuk = orang ? orang.b.tajuk : (jenis === 'guru' ? G.data.tajuk : T.murid.tajuk.map(h => ({ tajuk: h, sorok: T.murid.sorok.some(x => kunciTeks(x) === kunciTeks(h)) })));
+  const tajuk = orang ? orang.b.tajuk : (jenis === 'guru' ? G.data.tajuk : T.murid.tajuk.filter(h => !(T.murid.buang || []).some(x => kunciTeks(x) === kunciTeks(h))).map(h => ({ tajuk: h, sorok: T.murid.sorok.some(x => kunciTeks(x) === kunciTeks(h)) })));
   const asal = {};
   tajuk.forEach((t, i) => { asal[t.tajuk] = orang ? String(orang.b.n[i]) : ''; });
   BORANG = { jenis, id: orang ? orang.id : null, tajuk, asal };
@@ -1012,9 +1080,9 @@ function lukisPanduan() {
     bhg('topi', 'Tab Murid', `
       <ol><li>Senarai tingkatan dipaparkan dengan bilangan murid. Tekan satu tingkatan untuk melihat kelasnya.</li>
       <li>Tekan kelas untuk senarai murid kelas itu, dengan gambar kecil di sebelah kiri nama.</li>
-      <li>Tekan nama murid untuk maklumat asas dan gambar yang lebih besar.</li>
+      <li>Tekan nama murid untuk maklumat asas dan gambar yang lebih besar. Di sebelah gambar ialah <b>kod QR MyKUSESS</b> murid itu, dan di bawah nama ada butang <b>WhatsApp Penjaga 1</b> dan <b>WhatsApp Penjaga 2</b> (jika nombornya ada dalam APDM).</li>
       <li>Tekan butang <b>APDM</b> untuk mengembangkan maklumat terperinci daripada rekod APDM (jika ada rekod yang sepadan). Tekan sekali lagi untuk menutupnya.</li>
-      <li>Dalam maklumat APDM, nombor telefon bimbit penjaga 1 dan penjaga 2 mempunyai butang <b>WhatsApp</b>. Tekan untuk terus membuka perbualan WhatsApp dengan penjaga itu.</li></ol>
+      <li>Butang <b>WhatsApp</b> yang sama ada di sebelah nombor telefon bimbit penjaga dalam maklumat APDM. Tekan untuk terus membuka perbualan WhatsApp dengan penjaga itu.</li></ol>
       <p><b>Carian</b>: taip sekurang-kurangnya dua huruf nama murid untuk mencari dalam semua tingkatan. <b>Semua</b> memaparkan semua murid.</p>
       <div class="contoh">Tingkatan seperti “T5 [2024]” ialah bekas murid tingkatan 5 bagi tahun itu.</div>`) +
     bhg('kamera', 'Gambar', `
@@ -1023,7 +1091,8 @@ function lukisPanduan() {
       <ul><li><b>Tambah, ubah, padam</b>: hanya admin. Butang <b>Tambah</b> berada di atas setiap senarai; <b>Ubah</b> dan <b>Padam</b> berada dalam paparan maklumat. Hanya medan yang diubah ditulis ke Google Sheet.</li>
       <li>Rekod yang dipadam disalin ke tab <b>Warga Dipadam</b> dahulu. Tab APDM dibaca sahaja.</li>
       <li><b>Berhati-hati dengan tab UsersGuru</b>: ia juga senarai log masuk untuk e-Relief, e-Booking dan SiDIA. Memadam guru atau mengubah emelnya mengubah akses guru itu.</li>
-      <li>Tab <b>Admin</b>: pilih lajur yang dipaparkan kepada guru (lajur sulit seperti kata laluan dan PIN disorok secara lalai), peranan lajur, dan folder gambar.</li></ul>`) : '') +
+      <li>Tab <b>Admin</b>: bagi setiap lajur pilih <b>Semua guru</b>, <b>Admin sahaja</b> (lalai untuk kata laluan, PIN dan IDmykusess) atau <b>Tidak dipaparkan</b> (lalai untuk pautan imej kod QR); peranan lajur, termasuk lajur yang dijadikan kod QR; dan folder gambar.</li>
+      <li>Kod QR dijana dalam pelayar daripada lajur IDmykusess. Guru tidak melihat teks IDmykusess, tetapi kod QR itu mengandunginya apabila diimbas.</li></ul>`) : '') +
     bhg('pengguna', 'Akaun dan akses', `
       <p>Log masuk dengan <b>ID DELIMa</b> atau emel <b>@kusess.edu.my</b> yang didaftarkan dalam senarai guru. Murid, ibu bapa dan orang awam tidak boleh membuka modul ini walaupun log masuk.</p>`);
 }
@@ -1032,33 +1101,39 @@ function lukisPanduan() {
 const NAMA_TAB = { guru: 'Guru (tab UsersGuru)', murid: 'Murid (tab Users)', apdm: 'APDM (tab APDM)' };
 const NAMA_PERANAN = {
   guru: [['nama', 'Nama'], ['sub', 'Keterangan di bawah nama'], ['gambar', 'Gambar'], ['emel', 'Emel']],
-  murid: [['nama', 'Nama'], ['tingkatan', 'Tingkatan'], ['kelas', 'Kelas'], ['gambar', 'Gambar'], ['emel', 'Emel / ID DELIMa'], ['kp', 'No. KP'], ['kunci', 'Padanan APDM (lajur dalam Users)']],
+  murid: [['nama', 'Nama'], ['tingkatan', 'Tingkatan'], ['kelas', 'Kelas'], ['gambar', 'Gambar'], ['emel', 'Emel / ID DELIMa'], ['kp', 'No. KP'], ['qr', 'Kod QR (nilai yang dikodkan)'], ['kunci', 'Padanan APDM (lajur dalam Users)']],
   apdm: [['nama', 'Nama'], ['kunci', 'Padanan APDM (lajur dalam APDM)']]
 };
+const PAPAR_LAJUR = [['semua', 'Semua guru'], ['admin', 'Admin sahaja'], ['tiada', 'Tidak dipaparkan']];
 function lukisTetapan() {
   if (!D.admin || !T) return;
   const jenis = ['guru', 'murid', 'apdm'];
   $('aLajur').innerHTML = jenis.map(j => {
     const t = T[j];
     if (t.ralat) return `<details class="lipat"><summary>${NAMA_TAB[j]}<small>tidak dapat dibaca</small></summary><div class="kosong">${esc(t.ralat)}</div></details>`;
-    return `<details class="lipat"${j === 'guru' ? ' open' : ''}><summary>${NAMA_TAB[j]}<small id="aBil_${j}"></small></summary><div class="semak-lajur" id="aSemak_${j}">` +
-      t.tajuk.map(h => `<label class="semak"><input type="checkbox" data-h="${esc(h)}"${t.sorok.some(x => kunciTeks(x) === kunciTeks(h)) ? '' : ' checked'}>${esc(h)}</label>`).join('') + '</div></details>';
+    const dalam = (senarai, h) => (senarai || []).some(x => kunciTeks(x) === kunciTeks(h));
+    return `<details class="lipat"${j === 'guru' ? ' open' : ''}><summary>${NAMA_TAB[j]}<small id="aBil_${j}"></small></summary><div class="pilih-lajur" id="aSemak_${j}">` +
+      t.tajuk.map((h, i) => { const v = dalam(t.buang, h) ? 'tiada' : dalam(t.sorok, h) ? 'admin' : 'semua';
+        return `<div><label for="aL_${j}_${i}">${esc(h)}</label><select id="aL_${j}_${i}" data-h="${esc(h)}" data-v="${v}">` +
+          PAPAR_LAJUR.map(p => `<option value="${p[0]}"${p[0] === v ? ' selected' : ''}>${p[1]}</option>`).join('') + '</select></div>'; }).join('') + '</div></details>';
   }).join('');
-  const kira = j => { const k = document.querySelectorAll('#aSemak_' + j + ' input'), s = [...k].filter(x => !x.checked).length; if ($('aBil_' + j)) $('aBil_' + j).textContent = k.length + ' lajur · ' + s + ' disorok'; };
-  jenis.forEach(j => { kira(j); document.querySelectorAll('#aSemak_' + j + ' input').forEach(x => { x.onchange = () => kira(j); }); });
+  const kira = j => { const k = [...document.querySelectorAll('#aSemak_' + j + ' select')], bil = v => k.filter(x => x.value === v).length;
+    if ($('aBil_' + j)) $('aBil_' + j).textContent = k.length + ' lajur · ' + bil('admin') + ' admin sahaja · ' + bil('tiada') + ' tidak dipaparkan'; };
+  jenis.forEach(j => { kira(j); document.querySelectorAll('#aSemak_' + j + ' select').forEach(x => { x.onchange = () => { x.dataset.v = x.value; kira(j); }; }); });
   $('aPeranan').innerHTML = jenis.filter(j => !T[j].ralat).map(j => `<div class="tajuk-kecil" style="margin:14px 0 0;font-size:12px;font-weight:600;color:var(--kelabu);text-transform:uppercase;letter-spacing:.4px">${NAMA_TAB[j]}</div><div class="grid2">` +
     NAMA_PERANAN[j].map(p => `<div><label class="tajuk" for="aP_${j}_${p[0]}">${p[1]}</label><select id="aP_${j}_${p[0]}">${p[0] === 'nama' ? '' : '<option value="">— tiada —</option>'}` +
       T[j].tajuk.map(h => `<option${kunciTeks(h) === kunciTeks(T[j].peranan[p[0]]) ? ' selected' : ''}>${esc(h)}</option>`).join('') + '</select></div>').join('') + '</div>').join('');
   $('aFolder').value = T.folder.map(id => 'https://drive.google.com/drive/folders/' + id).join('\n');
   $('aMaklumat').textContent = T.auto
-    ? 'Tetapan belum pernah disimpan: lajur sulit disorok dan peranan lajur dikesan secara automatik. Semak, kemudian tekan Simpan tetapan.'
+    ? 'Tetapan belum pernah disimpan: lajur sulit ditetapkan Admin sahaja, pautan imej kod QR tidak dipaparkan, dan peranan lajur dikesan secara automatik. Semak, kemudian tekan Simpan tetapan.'
     : 'Kali terakhir disimpan: ' + masaPapar(T.dikemasKini) + (T.oleh ? ' oleh ' + T.oleh : '') + '.';
 }
 function kumpulTetapan() {
   const out = { folder: $('aFolder').value.split('\n').map(ruang).filter(Boolean) };
   ['guru', 'murid', 'apdm'].forEach(j => {
     if (T[j].ralat) return;
-    out[j] = { sorok: [...document.querySelectorAll('#aSemak_' + j + ' input')].filter(x => !x.checked).map(x => x.dataset.h), peranan: {} };
+    const pilih = v => [...document.querySelectorAll('#aSemak_' + j + ' select')].filter(x => x.value === v).map(x => x.dataset.h);
+    out[j] = { sorok: pilih('admin'), buang: pilih('tiada'), peranan: {} };
     NAMA_PERANAN[j].forEach(p => { out[j].peranan[p[0]] = $('aP_' + j + '_' + p[0]).value; });
   });
   return out;
@@ -1069,7 +1144,7 @@ async function simpanTetapan(btn) {
 }
 async function pulihLalai(btn) {
   const ya = await sahkan({ tajuk: 'Pulih tetapan lalai?', ok: 'Pulih lalai', bahaya: true,
-    isi: 'Lajur sulit (kata laluan, PIN, ID kad) disorok semula, peranan lajur dikesan semula daripada tajuk, dan folder gambar kembali kepada folder asal. Rekod guru dan murid tidak berubah.' });
+    isi: 'Lajur sulit (kata laluan, PIN, ID kad) kembali kepada Admin sahaja, pautan imej kod QR tidak dipaparkan, peranan lajur dikesan semula daripada tajuk, dan folder gambar kembali kepada folder asal. Rekod guru dan murid tidak berubah.' });
   if (!ya) return;
   await denganButang(btn, async () => { await terimaTetapan(await run('simpanTetapan', null)); mesej('Tetapan lalai dipulihkan.'); });
 }

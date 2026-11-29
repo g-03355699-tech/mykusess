@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.19.0 — 29 Nov 2026
+- Warga v1.1.0: **kod QR IDmykusess** dijana dan dipaparkan di sebelah gambar murid, sama tinggi dengan gambar. Kod dijana dalam pelayar (`public/warga/vendor/qrcode.js`), tanpa perkhidmatan luar
+- Warga: lajur **QRcodeImgLink** dan **QRmykusess** (pautan imej kod QR) tidak lagi dipaparkan kepada sesiapa, termasuk admin, dan tiada dalam borang tambah / ubah
+- Warga: butang **WhatsApp Penjaga 1** dan **WhatsApp Penjaga 2** terus di bawah nama murid, tanpa perlu menekan APDM. Maklumat APDM kini dibawa bersama maklumat murid, jadi butang APDM mengembang serta-merta
+- Warga: lajur **IDmykusess** kekal untuk admin sahaja (guru tidak melihat teksnya)
+- Warga, tab Admin: setiap lajur kini mempunyai tiga pilihan — **Semua guru**, **Admin sahaja**, **Tidak dipaparkan** — dan lajur yang dijadikan kod QR boleh dipilih dalam Peranan lajur
+
 ## 1.18.1 — 29 Nov 2026
 - Warga: dalam maklumat APDM, **NO. TEL. BIMBIT PENJAGA 1** dan **NO. TEL. BIMBIT PENJAGA 2** kini mempunyai butang **WhatsApp** yang membuka perbualan dengan penjaga itu (`wa.me`). Kod negara 60 ditambah secara automatik, termasuk apabila sifar di hadapan hilang dalam Sheet; sel yang mengandungi dua nombor mendapat satu butang bagi setiap nombor. Nombor itu sendiri kekal boleh ditekan untuk panggilan
 

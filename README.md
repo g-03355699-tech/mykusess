@@ -119,16 +119,18 @@ Mengandungi maklumat sulit dan peribadi: hanya guru dalam tab `UsersGuru` meneri
 | Tab | Kegunaan |
 |---|---|
 | Guru | Senarai guru daripada `UsersGuru`, carian, tekan nama → maklumat penuh dan gambar |
-| Murid | Senarai tingkatan → tekan untuk kelas → tekan kelas untuk senarai murid bergambar. Tekan murid → maklumat `Users` dan gambar lebih besar; butang **APDM** mengembangkan butiran daripada tab `APDM`, dengan butang **WhatsApp** pada nombor telefon bimbit penjaga 1 dan 2. Carian merentas tingkatan |
+| Murid | Senarai tingkatan → tekan untuk kelas → tekan kelas untuk senarai murid bergambar. Tekan murid → maklumat `Users`, gambar lebih besar dengan **kod QR IDmykusess** di sebelahnya, dan butang **WhatsApp Penjaga 1 / 2**; butang **APDM** mengembangkan butiran daripada tab `APDM`. Carian merentas tingkatan |
 | Panduan | Cara guna dan peringatan kerahsiaan |
 | Admin | Admin sahaja: lajur yang dipaparkan kepada guru, peranan lajur, folder gambar |
 
 | Siapa | Boleh |
 |---|---|
-| Guru (emel dalam `UsersGuru`) | Melihat sahaja; lajur yang disorok (lalai: kata laluan, PIN, token, ID kad) tidak dihantar kepadanya |
+| Guru (emel dalam `UsersGuru`) | Melihat sahaja; lajur **Admin sahaja** (lalai: kata laluan, PIN, token, IDmykusess, ID kad) tidak dihantar kepadanya |
 | Admin MyKUSESS (`WG_ADMIN_EMEL` dalam `Warga.gs`) | Melihat semua lajur; **menambah, mengubah dan memadam** rekod guru dan murid; Tetapan |
 
-Rekod yang dipadam disalin ke tab `Warga Dipadam`. Tab `APDM` dibaca sahaja. Tiada data disimpan dalam peranti.
+Lajur pautan imej kod QR (`QRcodeImgLink`, `QRmykusess`) tidak dipaparkan kepada sesiapa; kod QR dijana dalam pelayar
+daripada `IDmykusess`. Rekod yang dipadam disalin ke tab `Warga Dipadam`. Tab `APDM` dibaca sahaja. Tiada data disimpan
+dalam peranti.
 `UsersGuru` juga senarai log masuk modul lain, jadi perubahan padanya mengubah akses guru.
 
 Lajur, padanan gambar dan APDM, serta cara pasang: `apps-script/warga/README.md`.

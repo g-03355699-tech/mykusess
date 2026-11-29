@@ -25,7 +25,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini dan LIHAT folder gambar.
  */
 
-const VERSI = '1.0.0';
+const VERSI = '1.1.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const WG_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
@@ -47,6 +47,9 @@ const WG_FIREBASE_API_KEY = 'AIzaSyD-blyJvW1bBWnxuHGyyE0kVIvEcD9G4Ew';
 const WG_TZ = 'Asia/Kuala_Lumpur';
 /** Lajur yang tajuknya sepadan disorok daripada guru secara lalai (admin boleh mengubahnya dalam tab Admin). */
 const WG_SOROK = /pass|kata ?laluan|\bpin\b|token|\botp\b|idmykusess|id ?kad/;
+/** Lajur yang tajuknya sepadan TIDAK dipaparkan kepada sesiapa, termasuk admin (pautan imej kod QR: QRcodeImgLink,
+ *  QRmykusess). Kod QR dijana oleh antara muka daripada lajur peranan `qr`. Admin boleh mengubahnya dalam tab Admin. */
+const WG_BUANG = /^qr|qr ?code/;
 const WG_MAKS_GAMBAR = 24;           // gambar bagi satu panggilan
 const WG_SAIZ = { kecil: 160, besar: 480 };
 const WG_MAKS_MEDAN = 500;           // aksara bagi satu sel yang ditulis
@@ -263,14 +266,15 @@ const WG_POLA = {
   gambar: [/^(gambar|foto|photo|image|imej)\b/, /gambar|foto|photo|image|imej/],
   emel: [/^(emel|e-mel|email|e-mail)$/, /^id ?delima/, /emel|e-?mail|delima/],
   kp: [/^(no\.? ?)?(kp|k\/p|kad pengenalan|mykid|mykad|ic)\b/, /pengenalan|mykid|mykad|\bkp\b|\bic\b/],
-  sub: [/^jawatan\b/, /^(gred|opsyen|subjek|panitia|unit)\b/, /jawatan/]
+  sub: [/^jawatan\b/, /^(gred|opsyen|subjek|panitia|unit)\b/, /jawatan/],
+  qr: [/^id ?mykusess$/, /id ?mykusess/]
 };
 function kesan_(jd, peranan) {
   const kecil = jd.tajuk.map(kecil_), pola = WG_POLA[peranan] || [];
   for (let p = 0; p < pola.length; p++) { const i = kecil.findIndex(h => h && pola[p].test(h)); if (i >= 0) return jd.tajuk[i]; }
   return '';
 }
-const WG_PERANAN = { guru: ['nama', 'sub', 'gambar', 'emel'], murid: ['nama', 'tingkatan', 'kelas', 'gambar', 'emel', 'kp', 'kunci'], apdm: ['nama', 'kunci'] };
+const WG_PERANAN = { guru: ['nama', 'sub', 'gambar', 'emel'], murid: ['nama', 'tingkatan', 'kelas', 'gambar', 'emel', 'kp', 'qr', 'kunci'], apdm: ['nama', 'kunci'] };
 
 /* ============================ Tetapan ============================ */
 
@@ -281,8 +285,9 @@ function idFolder_(x) {
 
 /**
  * Tetapan semasa (Script Properties WG_TETAPAN) digabungkan dengan struktur sebenar setiap tab:
- *   {auto, folder: [id…], guru|murid|apdm: {tajuk: [...], sorok: [...], peranan: {nama, …}, ralat}}
- * Selagi admin belum menyimpan (`auto`), lajur sulit (WG_SOROK) disorok dan peranan dikesan daripada tajuk.
+ *   {auto, folder: [id…], guru|murid|apdm: {tajuk: [...], sorok: [...], buang: [...], peranan: {nama, …}, ralat}}
+ * Selagi admin belum menyimpan (`auto`), lajur sulit (WG_SOROK) disorok, lajur pautan kod QR (WG_BUANG) dibuang
+ * daripada paparan dan peranan dikesan daripada tajuk. `sorok` = admin sahaja; `buang` = tiada sesiapa.
  * Padanan APDM: `murid.peranan.kunci` ↔ `apdm.peranan.kunci` (No. KP jika kedua-dua tab ada, selainnya nama).
  */
 function tetapan_() {
@@ -293,11 +298,14 @@ function tetapan_() {
   const out = { auto: !simpan, folder: folder.length ? folder : WG_FOLDER_GAMBAR.slice() };
   if (simpan && simpan.dikemasKini) { out.dikemasKini = String(simpan.dikemasKini); out.oleh = String(simpan.oleh || ''); }
   Object.keys(WG_TAB).forEach(j => {
-    const sj = s[j] && typeof s[j] === 'object' ? s[j] : {}, o = out[j] = { tajuk: [], sorok: [], peranan: {}, ralat: '' };
+    const sj = s[j] && typeof s[j] === 'object' ? s[j] : {}, o = out[j] = { tajuk: [], sorok: [], buang: [], peranan: {}, ralat: '' };
     let jd;
     try { jd = jadual_(j); } catch (e) { o.ralat = String((e && e.message) || e); return; }
     o.tajuk = jd.tajuk.filter((h, i, a) => h && a.indexOf(h) === i);
     o.sorok = Array.isArray(sj.sorok) ? o.tajuk.filter(h => sj.sorok.some(x => kecil_(x) === kecil_(h))) : o.tajuk.filter(h => WG_SOROK.test(kecil_(h)));
+    // tetapan yang disimpan sebelum v1.1 tiada `buang`: guna lalai
+    o.buang = Array.isArray(sj.buang) ? o.tajuk.filter(h => sj.buang.some(x => kecil_(x) === kecil_(h))) : o.tajuk.filter(h => WG_BUANG.test(kecil_(h)));
+    o.sorok = o.sorok.filter(h => o.buang.indexOf(h) < 0);
     const sp = sj.peranan && typeof sj.peranan === 'object' ? sj.peranan : {};
     WG_PERANAN[j].forEach(p => {
       if (p === 'kunci') return;
@@ -329,7 +337,7 @@ function wajibAdmin_(perbuatan) {
   return saya;
 }
 
-/** ADMIN: simpan tetapan {folder: [...], guru|murid|apdm: {sorok: [...], peranan: {...}}}. null = pulih lalai. */
+/** ADMIN: simpan tetapan {folder: [...], guru|murid|apdm: {sorok: [...], buang: [...], peranan: {...}}}. null = pulih lalai. */
 function simpanTetapan(t) {
   const saya = wajibAdmin_('mengubah tetapan Warga');
   const p = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache();
@@ -348,8 +356,13 @@ function simpanTetapan(t) {
     let jd = null;
     try { jd = jadual_(j); } catch (e) {}
     const ada = h => !jd || indeks_(jd, h) >= 0;
-    const o = out[j] = { sorok: [], peranan: {} };
-    (Array.isArray(sj.sorok) ? sj.sorok : []).forEach(h => { const s = ruang_(h).slice(0, 80); if (s && ada(s) && o.sorok.indexOf(s) < 0 && o.sorok.length < 200) o.sorok.push(s); });
+    const o = out[j] = { sorok: [], buang: [], peranan: {} };
+    ['sorok', 'buang'].forEach(k => (Array.isArray(sj[k]) ? sj[k] : []).forEach(h => {
+      const s = ruang_(h).slice(0, 80);
+      if (s && ada(s) && o[k].indexOf(s) < 0 && o[k].length < 200) o[k].push(s);
+    }));
+    if (!Array.isArray(sj.buang)) delete o.buang;        // tidak dihantar (antara muka lama): kekal lalai WG_BUANG
+    else o.sorok = o.sorok.filter(h => !o.buang.some(x => kecil_(x) === kecil_(h)));
     const sp = sj.peranan && typeof sj.peranan === 'object' ? sj.peranan : {};
     WG_PERANAN[j].forEach(k => {
       if (sp[k] === undefined) return;
@@ -358,7 +371,7 @@ function simpanTetapan(t) {
       o.peranan[k] = s;
     });
     if (jd && o.peranan.nama === '') throw new Error('Pilih lajur nama untuk tab ' + WG_TAB[j] + '.');
-    if (jd && o.peranan.nama && o.sorok.some(h => kecil_(h) === kecil_(o.peranan.nama))) throw new Error('Lajur nama tidak boleh disorok (tab ' + WG_TAB[j] + ').');
+    if (jd && o.peranan.nama && o.sorok.concat(o.buang || []).some(h => kecil_(h) === kecil_(o.peranan.nama))) throw new Error('Lajur nama tidak boleh disorok (tab ' + WG_TAB[j] + ').');
   });
   out.dikemasKini = masaKini_();
   out.oleh = saya.emel;
@@ -371,15 +384,20 @@ function simpanTetapan(t) {
 
 /* ============================ Rekod ============================ */
 
-/** Lajur yang dihantar: admin semua lajur bertajuk; guru tanpa lajur yang disorok. → [{i, tajuk, sorok}] */
+/**
+ * Lajur yang dihantar: admin semua lajur bertajuk; guru tanpa lajur yang disorok. Lajur yang dibuang (`tj.buang`) tidak
+ * dihantar kepada sesiapa. → [{i, tajuk, sorok}]
+ */
 function lajurPapar_(jd, tj, admin) {
-  const sorok = {};
+  const sorok = {}, buang = {};
   tj.sorok.forEach(h => { sorok[kecil_(h)] = 1; });
+  (tj.buang || []).forEach(h => { buang[kecil_(h)] = 1; });
   const out = [], sudah = {};
   jd.tajuk.forEach((h, i) => {
     const k = kecil_(h);
     if (!h || sudah[k]) return;          // lajur tanpa tajuk / tajuk berulang tidak dipaparkan
     sudah[k] = 1;
+    if (buang[k]) return;
     if (admin || !sorok[k]) out.push({ i, tajuk: h, sorok: !!sorok[k] });
   });
   return out;
@@ -457,7 +475,13 @@ function murid() {
   return { tingkatan: kamus.t, kelas: kamus.k, baris, jumlah: baris.length };
 }
 
-/** Butiran seorang guru / murid: {id, tajuk: [{tajuk, sorok}], n: [...], peranan}. */
+/**
+ * Butiran seorang guru / murid: {id, tajuk: [{tajuk, sorok}], n: [...], peranan}.
+ * Murid sahaja, dalam panggilan yang sama (supaya paparan tidak menunggu panggilan kedua):
+ *   qr   = nilai lajur peranan `qr` (IDmykusess) untuk dijana sebagai kod QR oleh antara muka. Dihantar kepada semua
+ *          guru walaupun lajur itu disorok: teksnya tidak dipaparkan sebagai medan, tetapi kod QR memang mengandunginya.
+ *   apdm = hasil apdm_() (butang APDM dan butang WhatsApp penjaga); tiada jika APDM gagal dibaca (antara muka memanggil apdm()).
+ */
 function butiran(jenis, id) {
   const saya = wajibGuru_();
   if (jenis !== 'guru' && jenis !== 'murid') throw new Error('Jenis rekod tidak dikenali.');
@@ -466,8 +490,14 @@ function butiran(jenis, id) {
   const jd = jadual_(jenis), baris = barisIkutId_(jd, tj, id);
   if (!baris) throw new Error('Rekod tidak dijumpai. Muat semula senarai.');
   const r = baris_(jd, baris), lajur = lajurPapar_(jd, tj, saya.admin);
-  return { id: baris + '|' + ruang_(r[indeks_(jd, tj.peranan.nama)]), tajuk: lajur.map(l => ({ tajuk: l.tajuk, sorok: l.sorok })),
+  const out = { id: baris + '|' + ruang_(r[indeks_(jd, tj.peranan.nama)]), tajuk: lajur.map(l => ({ tajuk: l.tajuk, sorok: l.sorok })),
     n: lajur.map(l => r[l.i]), peranan: perananPapar_(tj, lajur) };
+  if (jenis === 'murid') {
+    const iQr = indeks_(jd, tj.peranan.qr);
+    out.qr = iQr < 0 ? '' : ruang_(r[iQr]).slice(0, 300);
+    try { out.apdm = apdm_(saya, t, r); } catch (e) {}
+  }
+  return out;
 }
 
 /* ============================ API: APDM ============================ */
@@ -478,27 +508,32 @@ function kunciPadan_(v, kp) {
   return kp ? s.replace(/\D/g, '') : s.replace(/[^A-Z0-9]/g, '');
 }
 /**
- * Maklumat APDM seorang murid: baris tab APDM yang kuncinya sepadan dengan murid itu.
- * → {jumpa: true, tajuk, n, padanan} atau {jumpa: false, sebab}. Tab APDM dibaca sahaja.
+ * Maklumat APDM bagi satu baris murid (`r` = teks paparan baris Users): baris tab APDM yang kuncinya sepadan.
+ * → {jumpa: true, tajuk, n, padanan, berganda} atau {jumpa: false, sebab}. Tab APDM dibaca sahaja.
  */
-function apdm(id) {
-  const saya = wajibGuru_(), t = tetapan_();
-  if (t.murid.ralat) throw new Error(t.murid.ralat);
+function apdm_(saya, t, r) {
   if (t.apdm.ralat) return { jumpa: false, sebab: t.apdm.ralat };
   const jm = jadual_('murid'), ja = jadual_('apdm');
   const iKunciM = indeks_(jm, t.murid.peranan.kunci), iKunciA = indeks_(ja, t.apdm.peranan.kunci);
   if (iKunciM < 0 || iKunciA < 0) return { jumpa: false, sebab: 'Lajur padanan APDM belum ditetapkan. Hubungi admin MyKUSESS.' };
-  const baris = barisIkutId_(jm, t.murid, id);
-  if (!baris) throw new Error('Rekod tidak dijumpai. Muat semula senarai.');
   const kp = WG_POLA.kp.some(p => p.test(kecil_(t.murid.peranan.kunci))) && WG_POLA.kp.some(p => p.test(kecil_(t.apdm.peranan.kunci)));
-  const kunci = kunciPadan_(jm.sh.getRange(baris, iKunciM + 1).getDisplayValue(), kp);
+  const kunci = kunciPadan_(r[iKunciM], kp);
   if (!kunci) return { jumpa: false, sebab: 'Murid ini tiada nilai pada lajur "' + t.murid.peranan.kunci + '", jadi rekod APDM tidak dapat dipadankan.' };
   const semua = lajur_(ja, iKunciA), jumpa = [];
   semua.forEach((x, i) => { if (kunciPadan_(x, kp) === kunci) jumpa.push(ja.mula + i); });
   if (!jumpa.length) return { jumpa: false, sebab: 'Tiada rekod APDM yang sepadan (dipadankan melalui ' + t.murid.peranan.kunci + ').' };
-  const r = baris_(ja, jumpa[jumpa.length - 1]), lajur = lajurPapar_(ja, t.apdm, saya.admin).filter(l => r[l.i] !== '');
-  return { jumpa: true, tajuk: lajur.map(l => ({ tajuk: l.tajuk, sorok: l.sorok })), n: lajur.map(l => r[l.i]),
+  const a = baris_(ja, jumpa[jumpa.length - 1]), lajur = lajurPapar_(ja, t.apdm, saya.admin).filter(l => a[l.i] !== '');
+  return { jumpa: true, tajuk: lajur.map(l => ({ tajuk: l.tajuk, sorok: l.sorok })), n: lajur.map(l => a[l.i]),
     padanan: t.murid.peranan.kunci + ' = ' + t.apdm.peranan.kunci, berganda: jumpa.length > 1 ? jumpa.length : 0 };
+}
+/** Maklumat APDM seorang murid (id rekod Users). Juga disertakan dalam butiran('murid', id). */
+function apdm(id) {
+  const saya = wajibGuru_(), t = tetapan_();
+  if (t.murid.ralat) throw new Error(t.murid.ralat);
+  if (t.apdm.ralat) return { jumpa: false, sebab: t.apdm.ralat };
+  const jm = jadual_('murid'), baris = barisIkutId_(jm, t.murid, id);
+  if (!baris) throw new Error('Rekod tidak dijumpai. Muat semula senarai.');
+  return apdm_(saya, t, baris_(jm, baris));
 }
 
 /* ============================ Gambar (folder Drive) ============================ */
@@ -774,7 +809,8 @@ function wargaUji() {
     if (t[j].ralat) { Logger.log('Tab %s: RALAT %s', WG_TAB[j], t[j].ralat); return; }
     const jd = jadual_(j);
     Logger.log('Tab %s: %s baris data (tajuk pada baris %s) | %s lajur: %s', WG_TAB[j], jd.n, jd.mula - 1, t[j].tajuk.length, t[j].tajuk.join(' | '));
-    Logger.log('  peranan: %s | disorok daripada guru: %s', JSON.stringify(t[j].peranan), t[j].sorok.length ? t[j].sorok.join(', ') : 'tiada');
+    Logger.log('  peranan: %s | disorok daripada guru: %s | tidak dipaparkan kepada sesiapa: %s', JSON.stringify(t[j].peranan),
+      t[j].sorok.length ? t[j].sorok.join(', ') : 'tiada', t[j].buang.length ? t[j].buang.join(', ') : 'tiada');
   });
   Logger.log('Tetapan: %s', t.auto ? 'automatik (belum disimpan admin)' : 'disimpan ' + t.dikemasKini);
   const g = guru_();

@@ -32,6 +32,12 @@ async function uji(nama, fn) {
   // APDM sebenar ada dua lajur telefon bimbit penjaga (butang WhatsApp). Baris: Ahmad, Siti, Iman, Raj.
   const bimbit = [['NO. TEL. BIMBIT PENJAGA 1', 'NO. TEL. BIMBIT PENJAGA 2'], ['019-111 2222', '+60 12-333 4444'], ['137778888', 'TIADA'], ['0195556666 / 0127778888', ''], ['', '']];
   tab('APDM').d.forEach((baris, i) => baris.push(...bimbit[i]));
+  // Users sebenar ada dua lajur pautan imej kod QR; Siti tiada IDMyKusess (tiada kod QR)
+  tab('Users').d.forEach((baris, i) => {
+    if (i === 2) baris[0] = '';
+    baris.push(...(i === 0 ? ['QRcodeImgLink', 'QRmykusess'] : !baris[1] ? ['', ''] :
+      ['https://quickchart.io/qr?format=png&margin=1&size=300&text=' + baris[5], baris[0] ? 'https://quickchart.io/qr?format=png&margin=1&size=300&text=' + baris[0] : '']));
+  });
 
   /* ---- pelayan: public/ + API tiruan ---- */
   const panggilan = [];
@@ -213,6 +219,18 @@ async function uji(nama, fn) {
     assert.ok(saiz >= 110, 'gambar butiran mesti lebih besar: ' + saiz + 'px');
     assert.strictEqual(await g.page.textContent('#apdmIsi'), '');
     assert.ok(!(await g.page.locator('#btnUbah, #btnPadam').count()));
+    // lajur pautan kod QR tidak dipaparkan; kod QR IDMyKusess dijana di sebelah gambar, sama tinggi
+    assert.ok(!/QRcodeImgLink|QRmykusess|quickchart/.test(await dilukis(g.page)), 'lajur pautan QR tidak boleh sampai ke pelayar');
+    await g.page.waitForSelector('#oQr svg');
+    const qr = await g.page.evaluate(() => { const f = document.getElementById('oGambar').getBoundingClientRect(), q = document.getElementById('oQr').getBoundingClientRect();
+      return { tinggiSama: Math.abs(f.height - q.height) < 1 && Math.abs(f.top - q.top) < 1, segiEmpat: Math.abs(q.width - q.height) < 1, kanan: q.left >= f.right,
+        sama: svgQr('MK001').indexOf('d="' + document.querySelector('#oQr path').getAttribute('d') + '"') > 0, modul: document.querySelector('#oQr svg').getAttribute('viewBox') }; });
+    assert.deepStrictEqual(qr, { tinggiSama: true, segiEmpat: true, kanan: true, sama: true, modul: '0 0 25 25' });
+    // butang WhatsApp penjaga 1 dan 2 terus di bawah nama (tanpa menekan APDM)
+    assert.deepStrictEqual(await g.page.$$eval('#oWs a.btn-ws', (x) => x.map((a) => a.textContent + '→' + a.getAttribute('href'))),
+      ['WhatsApp Penjaga 1→https://wa.me/60191112222', 'WhatsApp Penjaga 2→https://wa.me/60123334444']);
+    assert.strictEqual(await g.page.getAttribute('#oWs a.btn-ws', 'aria-label'), 'Hantar WhatsApp kepada Penjaga 1 (019-111 2222)');
+    assert.ok(await g.page.$eval('#oWs', (el) => el.getBoundingClientRect().bottom <= document.getElementById('oIsi').getBoundingClientRect().top + 1));
     await tangkap(g.page, 'warga-08-murid-butiran');
     await g.page.click('#btnApdm');
     await g.page.waitForSelector('#apdmIsi .bhg-apdm dl');
@@ -226,7 +244,7 @@ async function uji(nama, fn) {
     assert.strictEqual(await g.page.getAttribute('#btnApdm', 'aria-expanded'), 'false');
     await g.page.click('#btnApdm');
     await g.page.waitForSelector('#apdmIsi .bhg-apdm dl');
-    assert.deepStrictEqual(panggilan.slice(sebelum).filter((f) => f === 'apdm' || f === 'butiran'), ['butiran', 'apdm'], 'APDM dibaca sekali sahaja');
+    assert.deepStrictEqual(panggilan.slice(sebelum).filter((f) => f === 'apdm' || f === 'butiran'), ['butiran'], 'APDM datang bersama butiran: tiada panggilan kedua');
     await g.page.click('#modalOrang .btn.sekunder:last-child');
   });
   await uji('APDM: butang WhatsApp pada NO. TEL. BIMBIT PENJAGA 1 dan 2 sahaja → wa.me dengan kod negara 60', async () => {
@@ -256,6 +274,9 @@ async function uji(nama, fn) {
     await g.page.click('#modalOrang .btn.sekunder:last-child');
     // sifar di hadapan hilang dalam Sheet → 60 ditambah; "TIADA" → tiada butang
     await bukaApdm(SITI);
+    assert.deepStrictEqual(await g.page.$$eval('#oWs a.btn-ws', (x) => x.map((a) => a.textContent + '→' + a.getAttribute('href'))), ['WhatsApp Penjaga 1→https://wa.me/60137778888']);
+    assert.ok(!(await nampak(g.page, '#oQr')), 'tiada IDMyKusess → tiada kod QR');
+    assert.ok(await g.page.evaluate(() => { const f = document.getElementById('oGambar').getBoundingClientRect(), k = document.querySelector('#modalOrang .kotak').getBoundingClientRect(); return Math.abs((f.left + f.right) / 2 - (k.left + k.right) / 2) < 2; }), 'gambar di tengah apabila tiada QR');
     assert.deepStrictEqual(await ws(g.page), [['NO. TEL. BIMBIT PENJAGA 1', 'WhatsApp→https://wa.me/60137778888']]);
     assert.ok(/NO\. TEL\. BIMBIT PENJAGA 2\s*TIADA/.test(await g.page.textContent('#apdmIsi')));
     await g.page.click('#modalOrang .btn.sekunder:last-child');
@@ -272,6 +293,8 @@ async function uji(nama, fn) {
     await g.page.waitForSelector(org('#mSenarai', CHONG) + ' .av img');       // gambar dalam subfolder, dipadan dengan No. KP
     await g.page.click(org('#mSenarai', CHONG));
     await g.page.waitForSelector('#btnApdm');
+    await g.page.waitForSelector('#oQr svg');
+    assert.strictEqual(await g.page.locator('#oWs a').count(), 0, 'tiada rekod APDM → tiada butang WhatsApp');
     await g.page.click('#btnApdm');
     await g.page.waitForSelector('#apdmIsi .bhg-apdm .kosong');
     assert.ok(/tiada|tidak dijumpai/i.test(await g.page.textContent('#apdmIsi')));
@@ -309,6 +332,7 @@ async function uji(nama, fn) {
     await g.page.waitForSelector('#btnUbah');
     const isi = await g.page.textContent('#oIsi');
     assert.ok(/Password\s*disorok\s*rahsia1/.test(isi), isi);
+    assert.ok(!(await nampak(g.page, '#oQr')) && !(await g.page.locator('#oWs a').count()), 'paparan guru tiada kod QR / butang penjaga');
     assert.ok(await nampak(g.page, '#btnPadam'));
     await tangkap(g.page, 'warga-11-admin-guru');
   });
@@ -334,6 +358,7 @@ async function uji(nama, fn) {
     await g.page.click('#btnTambahMurid');
     await g.page.waitForSelector('#modalBorang:not(.tersembunyi)');
     assert.strictEqual(await g.page.textContent('#bTajuk'), 'Tambah murid');
+    assert.deepStrictEqual(await g.page.$$eval('#bMedan label', (x) => x.map((l) => l.firstChild.textContent)), ['IDMyKusess', 'Nama', 'Tahap/Tgkt', 'Kelas', 'Dormitri', 'Emel', 'No KP', 'Gambar', 'PIN'], 'lajur pautan QR tiada dalam borang');
     await g.page.fill('#bm1', 'ZARA BINTI ZAKI');
     await g.page.fill('#bm2', 'T1');
     await g.page.fill('#bm3', 'DELIMA');
@@ -369,30 +394,35 @@ async function uji(nama, fn) {
     assert.ok(/ZARA BINTI ZAKI/.test(JSON.stringify(dipadam[dipadam.length - 1])) && JSON.stringify(dipadam[dipadam.length - 1]).indexOf(ADMIN) >= 0);
     await g.page.waitForFunction(() => document.getElementById('mBil').textContent === '7 murid');
   });
-  await uji('tab Admin: lajur sulit tidak bertanda secara lalai; sorok "No Telefon" → guru tidak lagi menerimanya; pulih lalai', async () => {
+  await uji('tab Admin: setiap lajur Semua guru / Admin sahaja / Tidak dipaparkan; ubah "No Telefon" → guru tidak lagi menerimanya; pulih lalai', async () => {
     await g.page.click('.tab-modul [data-tab="Admin"]');
-    await g.page.waitForSelector('#aSemak_guru input');
-    const tanda = (j) => g.page.$$eval('#aSemak_' + j + ' input', (x) => x.filter((i) => !i.checked).map((i) => i.dataset.h));
-    assert.deepStrictEqual(await tanda('guru'), ['Password']);
-    assert.deepStrictEqual(await tanda('murid'), ['IDMyKusess', 'PIN']);
+    await g.page.waitForSelector('#aSemak_guru select');
+    const pilih = (j, v) => g.page.$$eval('#aSemak_' + j + ' select', (x, v) => x.filter((s) => s.value === v).map((s) => s.dataset.h), v);
+    assert.deepStrictEqual([await pilih('guru', 'admin'), await pilih('guru', 'tiada')], [['Password'], []]);
+    assert.deepStrictEqual([await pilih('murid', 'admin'), await pilih('murid', 'tiada')], [['IDMyKusess', 'PIN'], ['QRcodeImgLink', 'QRmykusess']]);
     assert.strictEqual(await g.page.inputValue('#aP_murid_tingkatan'), 'Tahap/Tgkt');
     assert.strictEqual(await g.page.inputValue('#aP_murid_kelas'), 'Kelas');
     assert.strictEqual(await g.page.inputValue('#aP_murid_gambar'), 'Gambar');
+    assert.strictEqual(await g.page.inputValue('#aP_murid_qr'), 'IDMyKusess');
     assert.ok(/11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou/.test(await g.page.inputValue('#aFolder')));
     assert.ok(/belum pernah disimpan/.test(await g.page.textContent('#aMaklumat')));
+    await g.page.click('#aLajur details:nth-of-type(2) summary');
     await tangkap(g.page, 'warga-14-admin-tetapan', true);
-    await g.page.uncheck('#aSemak_guru input[data-h="No Telefon"]');
-    assert.ok(/2 disorok/.test(await g.page.textContent('#aBil_guru')));
+    await g.page.selectOption('#aSemak_guru select[data-h="No Telefon"]', 'admin');
+    assert.ok(/7 lajur · 2 admin sahaja · 0 tidak dipaparkan/.test(await g.page.textContent('#aBil_guru')));
+    assert.ok(/11 lajur · 2 admin sahaja · 2 tidak dipaparkan/.test(await g.page.textContent('#aBil_murid')));
     await g.page.click('#btnSimpanTetapan');
     await tungguMesej(g.page, 'Tetapan disimpan');
     assert.ok(/Kali terakhir disimpan: 29 Nov 2026/.test(await g.page.textContent('#aMaklumat')));
+    const disimpan = JSON.parse(p.props.get('WG_TETAPAN'));
+    assert.deepStrictEqual([disimpan.guru.sorok, disimpan.murid.buang, disimpan.murid.peranan.qr], [['No Telefon', 'Password'], ['QRcodeImgLink', 'QRmykusess'], 'IDMyKusess']);
     const guru = p.panggil(tokenUji(HAZLIZA), 'muatAwal').guru;
     assert.deepStrictEqual(guru.tajuk.map((t) => t.tajuk), ['ID', 'Nama', 'Emel', 'Jawatan', 'Gambar']);
     assert.ok(!/0123456701/.test(JSON.stringify(guru)));
     await g.page.click('#btnPulihLalai');
     await g.page.click('#sahOk');
     await tungguMesej(g.page, 'Tetapan lalai dipulihkan');
-    assert.deepStrictEqual(await tanda('guru'), ['Password']);
+    assert.deepStrictEqual(await pilih('guru', 'admin'), ['Password']);
     assert.ok(p.panggil(tokenUji(HAZLIZA), 'muatAwal').guru.tajuk.some((t) => t.tajuk === 'No Telefon'));
     await g.page.click('.tab-modul [data-tab="Panduan"]');
     assert.ok(/Untuk admin MyKUSESS/.test(await g.page.textContent('#panduanIsi')));
@@ -427,6 +457,11 @@ async function uji(nama, fn) {
     await t.page.click(org('#mSenarai', AHMAD));
     await t.page.waitForSelector('#btnApdm');
     await t.page.waitForSelector('#oGambar img');
+    await t.page.waitForSelector('#oQr svg');
+    assert.strictEqual(await t.page.locator('#oWs a.btn-ws').count(), 2);
+    const atas = await t.page.evaluate(() => { const k = document.querySelector('#modalOrang .kotak').getBoundingClientRect(), r = (id) => document.getElementById(id).getBoundingClientRect();
+      return [r('oGambar').left >= k.left, r('oQr').right <= k.right, Math.abs(r('oGambar').height - r('oQr').height) < 1, [...document.querySelectorAll('#oWs a')].every((a) => a.getBoundingClientRect().right <= k.right && a.getBoundingClientRect().height >= 40)]; });
+    assert.deepStrictEqual(atas, [true, true, true, true]);
     await tangkap(t.page, 'warga-19-telefon-butiran');
     await t.page.click('#btnApdm');
     await t.page.waitForSelector('#apdmIsi .bhg-apdm dl');

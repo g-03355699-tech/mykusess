@@ -381,10 +381,22 @@ async function uji(nama, fn) {
     await page.waitForSelector('#muIsi .bayar-kad');
   });
   await uji('resit PDF dan penyata PDF dijana untuk dimuat turun / dikongsi', async () => {
-    await page.click('#muIsi .bayar-kad button:has-text("Resit PDF")');
+    // butang Cetak → pratonton resit penerimaan dengan lampiran resit pembayaran
+    await page.click('#muIsi .bayar-kad button:has-text("Cetak")');
+    await page.waitForSelector('#modalCetak:not(.tersembunyi) #kertasResit .resit-cetak');
+    const kertas = await teks(page, '#kertasResit');
+    assert.ok(/RESIT PENERIMAAN BAYARAN YURAN 2026/.test(kertas) && /DANIA BINTI ISA/.test(kertas) && /Ringgit Malaysia empat ratus empat puluh lapan sahaja/.test(kertas) && /Lampiran: Resit pembayaran/.test(kertas), kertas);
+    assert.ok(/^data:image\/jpeg/.test(await page.getAttribute('#kertasResit img', 'src')));
+    await tangkap(page, 'kelasku-16a-pratonton-resit');
+    // semasa mencetak hanya kertas resit yang keluar
+    await page.emulateMedia({ media: 'print' });
+    assert.deepStrictEqual([await nampak(page, 'header'), await nampak(page, '#modalMurid'), await nampak(page, '#btnCetakResit'), await nampak(page, '#kertasResit .resit-cetak')], [false, false, false, true]);
+    await page.emulateMedia({ media: 'screen' });
+    await page.click('#btnPdfResit');
     await page.waitForSelector('#modalLampiran:not(.tersembunyi) #pautanPdf');
     assert.ok(/^Resit B\d+ - DANIA BINTI ISA\.pdf$/.test(await page.getAttribute('#pautanPdf', 'download')));
-    await tutup(page, 'modalLampiran');
+    await tutup(page, 'modalLampiran'); await tutup(page, 'modalCetak');
+    assert.strictEqual(await page.evaluate(() => document.body.classList.contains('cetak-resit')), false);
     await page.click('#muIsi button:has-text("Penyata PDF")');
     await page.waitForFunction(() => /^Penyata Yuran/.test((document.getElementById('pautanPdf') || {}).download || ''));
     const isi = await page.evaluate(async () => (await (await fetch(document.getElementById('pautanPdf').href)).text()));

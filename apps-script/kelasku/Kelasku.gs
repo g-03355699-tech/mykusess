@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.1.0';
+const VERSI = '3.2.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -92,7 +92,7 @@ let RUANG_MINTA_ = ''; // id ruang yang dipilih dalam antara muka (guru yang ada
 const KL_API = { muatAwal, sediaRuang, segerakMurid, tukarKelas, simpanBayaran, padamBayaran, pulihBayaran,
   simpanSurat, padamSurat, simpanMurid, padamMurid, simpanYuran, simpanTetapan, lihatLampiran,
   semakLama, importLama, senaraiRuang, senaraiKelas,
-  tambahRakan, buangRakan, simpanAmbilan, tandaPeringatan, mulaTahunBaharu, bacaResit, penyataPdf, resitPdf };
+  tambahRakan, buangRakan, simpanAmbilan, tandaPeringatan, mulaTahunBaharu, bacaResit, penyataPdf, resitPdf, resitCetak };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -1857,8 +1857,9 @@ const KL_CSS_PDF = 'body{font-family:Arial,Helvetica,sans-serif;font-size:11pt;c
   'h2{font-size:12pt;margin:18px 0 6px;color:#12386b}.sub{color:#5f6670;font-size:10pt;margin:2px 0 14px}table{width:100%;border-collapse:collapse}' +
   'th{background:#12386b;color:#fff;text-align:left;padding:6px 8px;font-size:10pt}td{padding:6px 8px;border-bottom:1px solid #cfd8e6;font-size:10.5pt}' +
   '.k{text-align:right;white-space:nowrap}.j td{font-weight:bold;border-top:2px solid #12386b}.info td{border:0;padding:2px 8px 2px 0}.nota{color:#5f6670;font-size:9.5pt;margin-top:18px}';
-function pdf_(badan, nama) {
-  const html = '<html><head><meta charset="utf-8"><style>' + KL_CSS_PDF + '</style></head><body>' + badan + '</body></html>';
+function pdf_(badan, nama, gayaSebaris) {
+  // gayaSebaris: badan membawa gayanya sendiri (resit) supaya PDF sama dengan pratonton
+  const html = '<html><head><meta charset="utf-8">' + (gayaSebaris ? '</head><body style="margin:24px">' : '<style>' + KL_CSS_PDF + '</style></head><body>') + badan + '</body></html>';
   const bait = Utilities.newBlob(html, 'text/html', nama + '.html').getAs('application/pdf').getBytes();
   return { nama: nama.replace(/[\\/:*?"<>|]/g, '') + '.pdf', b64: Utilities.base64Encode(bait) };
 }
@@ -1893,27 +1894,111 @@ function penyataPdf(kp) {
   return pdf_(badan, 'Penyata Yuran ' + t.tahun + ' - ' + m.nama);
 }
 
-/** Resit rasmi bagi satu bayaran: {nama, b64} (PDF). */
-function resitPdf(id) {
-  const g = akses_();
+/* ---------- Resit penerimaan bayaran (pratonton untuk dicetak + PDF), dengan lampiran resit pembayaran ---------- */
+
+const KL_SATU = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'lapan', 'sembilan'];
+function perkataan999_(n) {
+  const r = Math.floor(n / 100), p = Math.floor((n % 100) / 10), s = n % 10, o = [], dua = n % 100;
+  if (r) o.push(r === 1 ? 'seratus' : KL_SATU[r] + ' ratus');
+  if (dua >= 20) { o.push(KL_SATU[p] + ' puluh'); if (s) o.push(KL_SATU[s]); }
+  else if (dua >= 11) o.push(dua === 11 ? 'sebelas' : KL_SATU[s] + ' belas');
+  else if (dua === 10) o.push('sepuluh');
+  else if (dua) o.push(KL_SATU[dua]);
+  return o.join(' ');
+}
+function angkaPerkataan_(n) {
+  n = Math.floor(n);
+  if (!n) return 'kosong';
+  const o = [], juta = Math.floor(n / 1e6), ribu = Math.floor((n % 1e6) / 1000), baki = n % 1000;
+  if (juta) o.push(perkataan999_(juta) + ' juta');
+  if (ribu) o.push(ribu === 1 ? 'seribu' : perkataan999_(ribu) + ' ribu');
+  if (baki) o.push(perkataan999_(baki));
+  return o.join(' ');
+}
+/** 834 → "Ringgit Malaysia lapan ratus tiga puluh empat sahaja". */
+function ringgitPerkataan_(amaun) {
+  const rm = Math.floor(r2_(amaun) + 1e-9), sen = Math.round((r2_(amaun) - rm) * 100);
+  return 'Ringgit Malaysia ' + angkaPerkataan_(rm) + (sen ? ' dan sen ' + angkaPerkataan_(sen) : '') + ' sahaja';
+}
+/** No. KP pada dokumen bercetak: hanya sebahagian dipaparkan. */
+function kpSeparuh_(kp) { return /^\d{12}$/.test(kp) ? kp.slice(0, 6) + '-\u2022\u2022-\u2022\u2022' + kp.slice(10) : kp; }
+
+/** Data URL lampiran: tab ResitData (rekod lama), selainnya fail Drive DALAM folder ruang ini. '' jika tiada atau terlalu besar. */
+function dataLampiran_(id) {
+  const data = bacaDataResit_(id);
+  if (data) return data;
+  const fail = DriveApp.getFileById(id);
+  if (!dalamRuang_(fail)) return '';
+  const blob = fail.getBlob(), bait = blob.getBytes();
+  return bait.length > KL_MAKS_PAPAR ? '' : 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(bait);
+}
+
+/** Butiran satu bayaran (semua baris dengan ID itu) bersama murid, tetapan dan baki terkini. */
+function resit_(id) {
   const db = baca_(SH_BAYARAN);
   const baris = db.rows.map(r => bayaranDariBaris_(db, r)).filter(b => b.id === teks_(id) && !b.dipadam);
   if (!baris.length) throw new Error('Rekod bayaran tidak dijumpai.');
   const cm = cariMurid_(baris[0].kp);
   if (!cm) throw new Error('Murid tidak dijumpai.');
-  const m = cm.m, t = tetapan_(), yuran = bacaYuran_(), h = kira_(m, yuran, t, bayaranMurid_(m.kp)), b0 = baris[0];
-  const namaY = kod => { const y = yuran.find(x => x.kod === kod); return y ? y.nama : kod; };
-  const jumlah = r2_(baris.reduce((s, b) => s + b.amaun, 0));
-  const badan = '<h1>' + eh_(t.namaSekolah) + '</h1><div class="sub">Resit Bayaran Yuran ' + eh_(t.tahun) + '</div>' +
-    '<table class="info"><tr><td>No. resit</td><td><b>' + eh_(b0.id) + '</b></td></tr><tr><td>Tarikh bayar</td><td>' + eh_(tarikhBM_(b0.tarikh)) + '</td></tr></table>' +
-    '<h2>Diterima daripada</h2>' + infoMurid_(m) +
-    '<h2>Butiran bayaran</h2><table><tr><th>Yuran</th><th class="k">Amaun</th></tr>' +
-    baris.map(b => '<tr><td>' + eh_(namaY(b.kod)) + '</td><td class="k">' + rmS_(b.amaun) + '</td></tr>').join('') +
-    '<tr class="j"><td>Jumlah diterima</td><td class="k">' + rmS_(jumlah) + '</td></tr></table>' +
-    '<table class="info" style="margin-top:12px"><tr><td>Kaedah</td><td>' + eh_([b0.kaedah, b0.bank].filter(Boolean).join(' · ') || '-') + '</td></tr><tr><td>No. rujukan</td><td>' + eh_(b0.rujukan || '-') + '</td></tr>' +
-    '<tr><td>Baki yuran terkini</td><td><b>' + rmS_(h.baki) + '</b></td></tr></table>' +
-    '<p class="nota">Direkodkan oleh ' + eh_(g.nama) + ', guru kelas ' + eh_(m.kelas) + '. Resit ini dijana oleh komputer melalui Kelasku MyKUSESS dan tidak memerlukan tandatangan.</p>';
-  return pdf_(badan, 'Resit ' + b0.id + ' - ' + m.nama);
+  const t = tetapan_(), yuran = bacaYuran_();
+  let lampiran = '';
+  if (baris[0].resitId) { try { lampiran = dataLampiran_(baris[0].resitId); } catch (e) { console.warn('Lampiran resit ' + baris[0].resitId + ' tidak dapat dibaca: ' + e); } }
+  return { b: baris[0], baris, m: cm.m, t, yuran, lampiran, jumlah: r2_(baris.reduce((s, b) => s + b.amaun, 0)),
+    baki: kira_(cm.m, yuran, t, bayaranMurid_(cm.m.kp)).baki };
+}
+
+/** HTML resit penerimaan (gaya sebaris supaya sama dalam pratonton, cetakan dan PDF). Semua data melalui eh_. */
+function htmlResit_(x, g) {
+  const b = x.b, m = x.m, t = x.t;
+  const namaY = kod => { const y = x.yuran.find(v => v.kod === kod); return y ? y.nama : kod; };
+  const td = 'padding:5px 8px;border-bottom:1px solid #e3e8ef;font-size:10.5pt';
+  const lbl = 'padding:3px 12px 3px 0;color:#5f6670;font-size:10pt;white-space:nowrap;vertical-align:top';
+  const val = 'padding:3px 0;font-size:10.5pt;vertical-align:top';
+  const baris = (label, nilai) => '<tr><td style="' + lbl + '">' + label + '</td><td style="' + val + '">' + nilai + '</td></tr>';
+  const penaja = /tajaan|penaja/i.test(b.kaedah || '') && m.penaja;
+  const gambar = /^data:image\//.test(x.lampiran);
+  return '<div class="resit-cetak" style="font-family:Arial,Helvetica,sans-serif;color:#1b1f24;max-width:600px;margin:0 auto;background:#fff">' +
+    '<div style="text-align:center;border-bottom:3px solid #12386b;padding-bottom:10px">' +
+      '<div style="font-size:15pt;font-weight:bold">' + eh_(t.namaSekolah) + '</div>' +
+      '<div style="font-size:11.5pt;font-weight:bold;letter-spacing:1px;color:#12386b;margin-top:4px">RESIT PENERIMAAN BAYARAN YURAN ' + eh_(t.tahun) + '</div></div>' +
+    '<table style="margin-top:12px;border-collapse:collapse;width:auto">' +
+      baris('No. resit', '<b style="word-break:break-all">' + eh_(b.id) + '</b>') +
+      baris('Tarikh bayar', eh_(tarikhBM_(b.tarikh))) +
+      baris('Kaedah', eh_([b.kaedah || '-', b.bank].filter(Boolean).join(' \u00B7 '))) +
+      (b.rujukan ? baris('No. rujukan', eh_(b.rujukan)) : '') +
+      baris('Tarikh direkod', eh_(b.masa)) + '</table>' +
+    '<div style="margin-top:10px;padding:10px 12px;background:#f2f4f7;border-radius:8px">' +
+      '<div style="font-size:9.5pt;color:#5f6670">Diterima daripada</div>' +
+      '<div style="font-size:10.5pt;margin-top:2px">' + (penaja ? '<b>' + eh_(m.penaja) + '</b> (penaja) bagi pihak murid:' : 'Ibu bapa / penjaga murid:') + '</div>' +
+      '<div style="font-size:12pt;font-weight:bold;margin-top:2px">' + eh_(m.nama) + '</div>' +
+      '<div style="font-size:10pt;color:#3b4350">' + eh_(m.kelas || '-') + ' \u00B7 No. KP ' + eh_(kpSeparuh_(m.kp)) + '</div></div>' +
+    '<table style="width:100%;border-collapse:collapse;margin-top:12px">' +
+      '<tr style="background:#12386b;color:#fff"><th style="padding:6px 8px;text-align:left;font-size:10pt;width:36px;background:#12386b;color:#fff">Bil</th>' +
+      '<th style="padding:6px 8px;text-align:left;font-size:10pt;background:#12386b;color:#fff">Butiran</th><th style="padding:6px 8px;text-align:right;font-size:10pt;background:#12386b;color:#fff">Amaun (RM)</th></tr>' +
+      x.baris.map((i, n) => '<tr><td style="' + td + '">' + (n + 1) + '</td><td style="' + td + '">' + eh_(namaY(i.kod)) + '</td><td style="' + td + ';text-align:right">' + r2_(i.amaun).toFixed(2) + '</td></tr>').join('') +
+      '<tr><td style="border:0"></td><td style="padding:8px;font-weight:bold;font-size:11pt;text-align:right;border:0">JUMLAH</td>' +
+      '<td style="padding:8px;font-weight:bold;font-size:12pt;text-align:right;border-top:2px solid #1b1f24;border-bottom:3px double #1b1f24;white-space:nowrap">' + rmS_(x.jumlah) + '</td></tr></table>' +
+    '<div style="font-size:10pt;font-style:italic;margin-top:4px">' + eh_(ringgitPerkataan_(x.jumlah)) + '</div>' +
+    (b.catatan ? '<div style="font-size:10pt;margin-top:8px"><span style="color:#5f6670">Catatan:</span> ' + eh_(b.catatan) + '</div>' : '') +
+    '<div style="font-size:10pt;margin-top:8px"><span style="color:#5f6670">Baki yuran terkini:</span> <b>' + rmS_(x.baki) + '</b></div>' +
+    (b.resitId ? '<div style="margin-top:16px;page-break-inside:avoid;break-inside:avoid">' +
+      '<div style="font-size:10.5pt;font-weight:bold;color:#12386b;border-bottom:1px solid #12386b;padding-bottom:4px;margin-bottom:8px">Lampiran: Resit pembayaran</div>' +
+      (gambar ? '<div style="text-align:center"><img src="' + x.lampiran + '" alt="Resit pembayaran" style="max-width:100%;max-height:150mm;border:1px solid #c9ced6;border-radius:6px"></div>'
+        : '<div style="font-size:10pt;color:#5f6670">' + (x.lampiran ? 'Resit asal dalam format PDF. Rujuk fail resit yang disimpan bersama rekod ini.' : 'Resit pembayaran tidak dapat dimuatkan.') + '</div>') + '</div>' : '') +
+    '<div style="font-size:9pt;color:#5f6670;margin-top:16px">Direkodkan oleh ' + eh_(String(b.oleh || g.nama).replace(/\s*<.*>$/, '')) + '. Resit ini dijana oleh komputer melalui Kelasku MyKUSESS dan tidak memerlukan tandatangan.</div></div>';
+}
+function namaResit_(x) { return 'Resit ' + x.b.id + ' - ' + x.m.nama; }
+
+/** Pratonton resit untuk dicetak: {nama, html}. */
+function resitCetak(id) {
+  const g = akses_(), x = resit_(id);
+  return { nama: namaResit_(x), html: htmlResit_(x, g) };
+}
+
+/** Resit yang sama sebagai PDF: {nama, b64}. */
+function resitPdf(id) {
+  const g = akses_(), x = resit_(id);
+  return pdf_(htmlResit_(x, g), namaResit_(x), true);
 }
 
 /* ============================ Log audit ============================ */

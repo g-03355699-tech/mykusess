@@ -416,11 +416,27 @@ console.log('\n== Peringkat 2: ambilan, peringatan, OCR, PDF ==');
     assert.ok(/BIMB 1201 0010 123456/.test(h) && /RUJ&lt;9&gt;/.test(h) && !/RUJ<9>/.test(h) && /AMINAH BINTI ALI/.test(h));
     tolak(() => p.panggil(tA, 'penyataPdf', '999'), /Murid tidak dijumpai/);
   });
-  uji('resit PDF: butiran bayaran dan baki terkini; guru lain tidak boleh menjana', () => {
-    const r = p.panggil(tA, 'resitPdf', idBayar), h = pdf(r);
-    assert.ok(r.nama.indexOf('Resit ' + idBayar) === 0 && /Sumbangan PIBG/.test(h) && /Jumlah diterima<\/td><td class="k">RM 134\.00/.test(h) && /Baki yuran terkini<\/td><td><b>RM 1,120\.00/.test(h), h.slice(-700));
+  uji('resit: pratonton dan PDF dengan butiran, jumlah dalam perkataan, No. KP separa dan lampiran gambar', () => {
+    p.panggil(tA, 'simpanBayaran', { id: idBayar, kp: KP2, tarikh: '2026-03-01', rujukan: 'RUJ<9>', kaedah: 'Tunai', item: [{ kod: 'PIBG_SUMB', amaun: 100 }, { kod: 'YMA', amaun: 34.5 }], resit: { b64: JPG_UJI } });
+    const c = p.panggil(tA, 'resitCetak', idBayar), r = p.panggil(tA, 'resitPdf', idBayar), h = pdf(r);
+    assert.ok(c.nama.indexOf('Resit ' + idBayar) === 0 && r.nama === c.nama + '.pdf');
+    assert.ok(/RESIT PENERIMAAN BAYARAN YURAN 2026/.test(c.html) && /Sumbangan PIBG/.test(c.html) && /RM 134\.50/.test(c.html) && /Baki yuran terkini:<\/span> <b>RM 1,119\.50/.test(c.html), c.html.slice(0, 600));
+    assert.ok(/Ringgit Malaysia seratus tiga puluh empat dan sen lima puluh sahaja/.test(c.html) && /No\. KP 100202-••-••22/.test(c.html) && !/100202102222/.test(c.html));
+    assert.ok(c.html.indexOf('<img src="data:image/jpeg;base64,' + JPG_UJI + '"') > 0 && /RUJ&lt;9&gt;/.test(c.html) && !/RUJ<9>/.test(c.html));
+    assert.ok(/^%PDF/.test(h) && h.indexOf(c.html) > 0, 'PDF mesti mengandungi HTML yang sama dengan pratonton');
+    sama([p.nilai('ringgitPerkataan_(834)'), p.nilai('ringgitPerkataan_(1011)'), p.nilai('ringgitPerkataan_(2000000.05)'), p.nilai('ringgitPerkataan_(0)')],
+      ['Ringgit Malaysia lapan ratus tiga puluh empat sahaja', 'Ringgit Malaysia seribu sebelas sahaja', 'Ringgit Malaysia dua juta dan sen lima sahaja', 'Ringgit Malaysia kosong sahaja']);
+  });
+  uji('resit: lampiran PDF dan lampiran dalam ResitData; guru lain tidak boleh menjana', () => {
+    p.panggil(tA, 'simpanBayaran', { id: idBayar, kp: KP2, tarikh: '2026-03-01', kaedah: 'Tunai', item: [{ kod: 'PIBG_SUMB', amaun: 100 }], resit: { b64: PDF_UJI } });
+    assert.ok(/Resit asal dalam format PDF/.test(p.panggil(tA, 'resitCetak', idBayar).html));
+    const sh = buku(p, AMINAH).sheets.Bayaran, brs = sh.d.find((x) => x[0] === idBayar);
+    brs[sh.d[0].indexOf('Resit ID')] = 'fail-guru-lain';     // ID yang bukan dalam folder ruang ini
+    assert.ok(/Resit pembayaran tidak dapat dimuatkan/.test(p.panggil(tA, 'resitCetak', idBayar).html));
+    tolak(() => p.panggil(tA, 'resitCetak', 'B999'), /tidak dijumpai/);
     p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
     tolak(() => p.panggil(tB, 'resitPdf', idBayar), /tidak dijumpai/);
+    tolak(() => p.panggil(tB, 'resitCetak', idBayar), /tidak dijumpai/);
     tolak(() => p.panggil(tB, 'penyataPdf', KP2), /Murid tidak dijumpai/);
   });
 }

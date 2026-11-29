@@ -75,6 +75,9 @@ bilangan ruang.
   dipadam serta-merta), kemudian `huraiResit_` mencari jumlah, tarikh, no. rujukan, bank dan kaedah. Antara muka hanya
   mengisi medan yang masih kosong dan guru menyemak sebelum simpan. No. akaun penerima dalam resit dipadankan dengan
   akaun bayaran yuran (`yuranAkaun`) supaya amaun diagih kepada yuran yang betul.
+- **Pratonton resit** (`resitCetak`, v3.2): HTML resit penerimaan (`htmlResit_`, gaya sebaris, jumlah dalam perkataan,
+  No. KP separa) bersama lampiran resit pembayaran sebagai gambar; antara muka memaparkannya untuk dicetak. `resitPdf`
+  menukar HTML yang sama kepada PDF. Lampiran berformat PDF tidak dibenamkan (nota sahaja).
 - **Resit PDF** (`resitPdf`) dan **penyata PDF untuk ibu bapa** (`penyataPdf`): dijana daripada HTML atas permintaan dan
   dipulangkan kepada guru untuk dimuat turun atau dikongsi (Web Share pada telefon). **Tiada fail atau pautan awam
   dicipta**, berbeza dengan Kelasku lama yang menyimpan penyata dalam Drive dengan pautan terbuka.

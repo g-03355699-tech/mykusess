@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.25.0 — 30 Nov 2026
+- **Kelasku 3.2.0: pratonton resit untuk dicetak**, seperti Kelasku lama. Butang **Cetak** pada setiap bayaran memaparkan resit penerimaan (no. resit, tarikh, kaedah, murid dengan No. KP separa, butiran yuran, jumlah dalam perkataan) bersama **lampiran resit pembayaran**
+- Dari pratonton: **Cetak** (hanya kertas resit yang dicetak) atau **Muat turun PDF** (PDF yang sama, boleh dikongsi dari telefon). Butang ini menggantikan butang Resit PDF
+
 ## 1.24.3 — 30 Nov 2026
 - Kelasku, borang Rekod bayaran: medan resit dipindahkan ke bahagian atas sekali supaya resit dilampirkan dahulu dan borang terisi sendiri
 - Medan yang diisi daripada bacaan resit (jumlah, tarikh, no. rujukan, bank, kaedah dan amaun yang diagih) kini berwarna; warna hilang apabila guru mengubah medan itu

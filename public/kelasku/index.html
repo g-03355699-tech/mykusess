@@ -414,6 +414,19 @@
     .langkah { counter-reset: lk; list-style: none; padding: 0; margin: 10px 0 0; }
     .langkah li { counter-increment: lk; position: relative; padding: 0 0 10px 34px; font-size: 13.5px; line-height: 1.55; }
     .langkah li::before { content: counter(lk); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--utama); color: #fff; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+    /* Pratonton resit: kertas putih yang boleh ditatal; semasa mencetak hanya kertas itu yang keluar */
+    .kertas { background: #fff; border: 1px solid var(--garis); border-radius: 8px; padding: 18px 16px; margin-top: 10px; max-height: 62vh; overflow: auto; }
+    @media (min-width: 600px) { #modalCetak .kotak { max-width: 680px; } }
+    @media print {
+      @page { size: A4; margin: 14mm; }
+      body.cetak-resit { background: #fff !important; overflow: visible !important; }
+      body.cetak-resit > *:not(#modalCetak) { display: none !important; }
+      body.cetak-resit #modalCetak { position: static !important; background: none !important; padding: 0 !important; display: block !important; }
+      body.cetak-resit #modalCetak .kotak { box-shadow: none !important; max-width: none !important; width: auto !important; padding: 0 !important; max-height: none !important; overflow: visible !important; border-radius: 0 !important; }
+      body.cetak-resit #modalCetak .kertas { border: 0 !important; padding: 0 !important; margin: 0 !important; max-height: none !important; overflow: visible !important; }
+      body.cetak-resit .tiada-cetak { display: none !important; }
+      .resit-cetak, .resit-cetak * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
     body.ada-modal #mesej.ok, body.ada-modal #mesej.ralat { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 1000; margin: 0 auto; max-width: 540px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
   </style>
 </head>
@@ -626,6 +639,20 @@
     </div>
   </div>
 
+  <!-- Pratonton resit (cetak / PDF) -->
+  <div class="modal tersembunyi" id="modalCetak" onclick="if (event.target === this) tutupModal('modalCetak')">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="ctTajuk">
+      <div class="tutup-apung tiada-cetak"><button aria-label="Tutup" onclick="tutupModal('modalCetak')"><span data-ik="tutup"></span></button></div>
+      <h3 id="ctTajuk" class="tiada-cetak">Pratonton resit</h3>
+      <div id="kertasResit" class="kertas"></div>
+      <div class="baris tiada-cetak">
+        <button class="btn" id="btnCetakResit" onclick="window.print()"><span data-ik="cetak"></span>Cetak</button>
+        <button class="btn sekunder" id="btnPdfResit" onclick="janaPdf(this, 'resitPdf', idCetak)"><span data-ik="pdf"></span>Muat turun PDF</button>
+      </div>
+      <p class="kecil tiada-cetak" style="text-align:center">Di telefon: jika tiada pencetak, tekan Muat turun PDF untuk berkongsi atau menyimpan resit ini.</p>
+    </div>
+  </div>
+
   <!-- Lampiran -->
   <div class="modal tersembunyi" id="modalLampiran" onclick="if (event.target === this) tutupModal('modalLampiran')">
     <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="lTajuk">
@@ -743,7 +770,7 @@ function tutupModal(id) {
   $(id).classList.add('tersembunyi');
   if (!document.querySelector('.modal:not(.tersembunyi)')) { document.body.style.overflow = ''; document.body.classList.remove('ada-modal'); }
 }
-const MODAL = ['modalSah', 'modalLampiran', 'modalBayar', 'modalSurat', 'modalOrang', 'modalMurid', 'modalPukal'];     // dari atas ke bawah
+const MODAL = ['modalSah', 'modalLampiran', 'modalCetak', 'modalBayar', 'modalSurat', 'modalOrang', 'modalMurid', 'modalPukal'];     // dari atas ke bawah
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const buka = MODAL.find(id => !$(id).classList.contains('tersembunyi'));
@@ -1057,7 +1084,7 @@ function bukaMurid(kp, idBuka) {
         </summary>
         <div class="butang">
           ${g.resitId ? `<button class="btn kecil-b sekunder" data-fail="${esc(g.resitId)}" data-url="${esc(g.resitUrl)}" onclick="lihatLampiran(this)">${ik('mata')}Resit</button>` : ''}
-          <button class="btn kecil-b sekunder" onclick="janaPdf(this, 'resitPdf', '${esc(g.id)}')">${ik('pdf')}Resit PDF</button>
+          <button class="btn kecil-b sekunder" title="Pratonton resit untuk dicetak atau dimuat turun" onclick="cetakResit(this, '${esc(g.id)}')">${ik('cetak')}Cetak</button>
           <button class="btn kecil-b sekunder" onclick="bukaBayar('${esc(g.id)}')">${ik('borang')}Edit</button>
           <button class="btn kecil-b padam" onclick="padamBayaran(this, '${esc(g.id)}')">${ik('padam')}Padam</button>
           ${senaraiTel(m).map(t => `<a class="btn-ws" target="_blank" rel="noopener" title="Hantar pengesahan terima kepada ${esc(t.label)}" href="${esc(pautanWa(t.no, teksTerima(m, g)))}">${ik('whatsapp')}Sahkan · ${esc(t.label.split(' / ')[0])}</a>`).join('')}
@@ -1137,6 +1164,22 @@ async function kongsiPdf() {
   try { await navigator.share({ files: [PDF], title: PDF.name }); }
   catch (e) { if (!e || e.name !== 'AbortError') mesej('Tidak dapat berkongsi dari peranti ini. Muat turun PDF itu dan hantar secara manual.', 'ralat'); }
 }
+
+/* ---------- Pratonton resit untuk dicetak ---------- */
+let idCetak = '';
+/** Resit penerimaan (dengan lampiran resit pembayaran) dijana di pelayan dan dipaparkan untuk dicetak atau dimuat turun sebagai PDF. */
+async function cetakResit(btn, id) {
+  await denganButang(btn, async () => {
+    const r = await run('resitCetak', id);
+    idCetak = id;
+    $('kertasResit').innerHTML = r.html;     // HTML daripada pelayan sendiri; semua data sudah di-escape (eh_)
+    $('kertasResit').scrollTop = 0;
+    bukaModal('modalCetak');
+  }, 'Menyediakan…');
+}
+/* Kelas cetak-resit hanya semasa pratonton resit terbuka, supaya cetakan lain tidak terjejas */
+new MutationObserver(() => document.body.classList.toggle('cetak-resit', !$('modalCetak').classList.contains('tersembunyi')))
+  .observe($('modalCetak'), { attributes: true, attributeFilter: ['class'] });
 
 /* ---------- Peringatan pukal ---------- */
 let PK_HARI = 3;     // langkau murid yang sudah diingatkan dalam tempoh ini (hari); 0 = semua
@@ -1428,7 +1471,7 @@ function lukisPanduan() {
     bhg('carta', 'Bagaimana caj yuran dikira?', `<ul><li><b>Yuran tetap</b> (cth. PIBG): amaun lelaki atau perempuan seperti dalam Tetapan.</li><li><b>Yuran ikut kadar harian</b> (cth. YMA): kadar harian × bilangan hari. Kadar rendah digunakan jika jumlah pendapatan bapa dan ibu kurang daripada had pendapatan; selainnya kadar biasa.</li><li>Kadar atau bilangan hari boleh ditetapkan sendiri bagi seorang murid di <b>Butiran murid</b>.</li><li><b>Penaja</b>: yuran yang ditaja tidak dituntut daripada penjaga dan murid dikira selesai.</li></ul>`),
     bhg('whatsapp', 'Peringatan baki melalui WhatsApp', `<p>Dalam butiran murid yang masih berbaki, tekan <b>Peringatan baki</b>. WhatsApp dibuka dengan mesej yang sudah ditaip (baki setiap yuran, akaun bayaran dan arahan bayaran daripada Tetapan). Semak mesej itu sebelum menghantar.</p>`),
     bhg('kamera', 'Baca resit automatik, resit dan penyata PDF', `<p>Apabila gambar atau PDF resit dilampirkan, Kelasku cuba membaca jumlah, tarikh, no. rujukan dan bank, lalu mengisi medan yang masih kosong. <b>Semak dahulu sebelum simpan</b>; bacaan automatik boleh tersilap.</p>
-      <p><b>Resit PDF</b> (pada setiap bayaran) dan <b>Penyata PDF untuk ibu bapa</b> (dalam butiran murid) dijana atas permintaan. Pada telefon, tekan <b>Kongsi</b> untuk menghantarnya terus melalui WhatsApp.</p>`),
+      <p>Butang <b>Cetak</b> pada setiap bayaran memaparkan <b>pratonton resit penerimaan</b> bersama lampiran resit pembayaran; dari situ tekan <b>Cetak</b> atau <b>Muat turun PDF</b>. <b>Penyata PDF untuk ibu bapa</b> (dalam butiran murid) dijana atas permintaan. Pada telefon, tekan <b>Kongsi</b> untuk menghantar PDF terus melalui WhatsApp.</p>`),
     bhg('hantar', 'Peringatan pukal', `<p>Tab <b>Yuran</b> → <b>Peringatan pukal</b> menyenaraikan semua murid yang masih berbaki. Tekan butang WhatsApp setiap murid satu demi satu; murid yang sudah ditekan ditanda <b>Dihantar</b> dan dilangkau untuk 3 hari berikutnya (boleh diubah).</p>`),
     bhg('emel', 'Merekod surat / MC', `<ol><li>Tab <b>Surat</b>: tekan <b>Rekod surat / MC</b>.</li><li>Pilih murid, tarikh tidak hadir dan jenis surat.</li><li>Lampirkan gambar atau PDF surat (maksimum 6) dan tekan <b>Simpan</b>.</li></ol><p>Ringkasan di atas menunjukkan bilangan surat, murid dan hari tidak hadir bagi bulan yang dipilih.</p>`),
     bhg('kumpulan', 'Senarai murid dan APDM', `<p>Senarai murid diambil daripada APDM mengikut kelas anda. Tekan <b>Segerak dari APDM</b> di tab Murid untuk memasukkan murid baharu. Maklumat yang sudah anda betulkan tidak ditimpa, dan tiada murid dipadam secara automatik.</p>`),

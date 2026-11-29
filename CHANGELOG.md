@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.24.3 — 30 Nov 2026
+- Kelasku, borang Rekod bayaran: medan resit dipindahkan ke bahagian atas sekali supaya resit dilampirkan dahulu dan borang terisi sendiri
+- Medan yang diisi daripada bacaan resit (jumlah, tarikh, no. rujukan, bank, kaedah dan amaun yang diagih) kini berwarna; warna hilang apabila guru mengubah medan itu
+
 ## 1.24.2 — 30 Nov 2026
 - Kelasku: ringkasan Kutipan yuran kini ada satu baris kotak x/y bagi setiap jenis yuran aktif, iaitu bilangan murid yang yuran itu sudah selesai (dibayar penuh atau ditaja) daripada semua murid
 

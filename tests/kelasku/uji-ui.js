@@ -369,6 +369,13 @@ async function uji(nama, fn) {
     assert.deepStrictEqual([await page.inputValue('#bJumlah'), await page.inputValue('#bTarikh'), await page.inputValue('#bBank')], ['448.00', '2026-03-01', 'Maybank']);
     assert.ok(/1234567890/.test(await page.inputValue('#bRujukan')));
     assert.ok(/Jumlah diagih: RM 448\.00/.test(await teks(page, '#bJumlahItem')));
+    // medan yang diisi daripada resit berwarna; warna hilang apabila guru mengubah medan itu
+    assert.deepStrictEqual(await page.locator('#modalBayar .dari-ocr').evaluateAll((e) => e.map((x) => x.id).sort()), ['bA_YMA', 'bBank', 'bJumlah', 'bKaedah', 'bRujukan', 'bTarikh']);
+    assert.notStrictEqual(await page.locator('#bBank').evaluate((e) => getComputedStyle(e).backgroundColor), await page.locator('#bCatatan').evaluate((e) => getComputedStyle(e).backgroundColor));
+    await page.fill('#bBank', 'Maybank');
+    assert.strictEqual(await page.locator('#bBank.dari-ocr').count(), 0);
+    // medan resit berada di atas sekali, sebelum tarikh
+    assert.ok(await page.evaluate(() => document.getElementById('bResit').getBoundingClientRect().top < document.getElementById('bTarikh').getBoundingClientRect().top));
     await tangkap(page, 'kelasku-15-ocr', true);
     await page.click('#btnSimpanBayar');
     await page.waitForSelector('#muIsi .bayar-kad');

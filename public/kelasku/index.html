@@ -401,6 +401,9 @@
     .amaun-baris { display: grid; grid-template-columns: 1fr 120px; gap: 8px; align-items: center; margin-top: 6px; font-size: 13px; }
     .amaun-baris small { display: block; color: var(--kelabu); font-size: 11.5px; }
     .amaun-baris input { text-align: right; }
+    /* Medan yang diisi daripada bacaan resit (OCR): berwarna sehingga guru mengubahnya sendiri */
+    #modalBayar input.dari-ocr, #modalBayar select.dari-ocr { background: var(--aksen-lembut); border-color: var(--aksen); }
+    .petunjuk-ocr { display: inline-block; width: 12px; height: 12px; border-radius: 4px; background: var(--aksen-lembut); border: 1.5px solid var(--aksen); vertical-align: -1px; margin-right: 4px; }
     .tajuk-kecil { font-size: 12px; font-weight: 600; color: var(--kelabu); text-transform: uppercase; letter-spacing: .04em; margin: 16px 0 4px; }
     .yuran-edit { border: 1.5px solid var(--garis); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
     .yuran-edit .kepala-y { display: flex; align-items: center; gap: 8px; }
@@ -549,6 +552,10 @@
     <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="bTajuk">
       <h3 id="bTajuk">Rekod bayaran</h3>
       <p class="kecil" id="bMurid"></p>
+      <label class="tajuk">Resit (gambar atau PDF) <span style="font-weight:400;color:var(--kelabu)">· dibaca secara automatik</span></label>
+      <div id="bResit"></div>
+      <p class="kecil" id="bOcr" role="status"></p>
+      <input type="file" id="bFail" accept="image/*,application/pdf" class="tersembunyi" onchange="pilihResit(this)">
       <div class="grid2">
         <div><label class="tajuk" for="bTarikh">Tarikh bayar <span class="wajib">*</span></label><input type="date" id="bTarikh" onchange="if (BY) BY.tarikhDiubah = true"></div>
         <div><label class="tajuk" for="bJumlah">Jumlah resit (RM)</label><input type="number" id="bJumlah" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div>
@@ -565,10 +572,6 @@
         <div><label class="tajuk" for="bBank">Bank</label><input type="text" id="bBank" maxlength="40" autocomplete="off"></div>
         <div><label class="tajuk" for="bCatatan">Catatan</label><input type="text" id="bCatatan" maxlength="300" autocomplete="off"></div>
       </div>
-      <label class="tajuk">Resit (gambar atau PDF)</label>
-      <div id="bResit"></div>
-      <p class="kecil" id="bOcr" role="status"></p>
-      <input type="file" id="bFail" accept="image/*,application/pdf" class="tersembunyi" onchange="pilihResit(this)">
       <div class="baris">
         <button class="btn sekunder" onclick="tutupModal('modalBayar')">Batal</button>
         <button class="btn" id="btnSimpanBayar" onclick="simpanBayaran(this)"><span data-ik="semak"></span>Simpan</button>
@@ -1174,7 +1177,7 @@ function bukaBayar(id) {
     return `<div class="amaun-baris"><label for="bA_${esc(x.y.kod)}">${esc(x.y.nama)}<small>${x.taja ? 'Ditaja' : 'Baki ' + rm(Math.min(baki, x.caj))}</small></label>
       <input type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" id="bA_${esc(x.y.kod)}" data-kod="${esc(x.y.kod)}" data-baki="${x.taja ? 0 : Math.min(baki, x.caj)}" value="${lama[x.y.kod] ? lama[x.y.kod].toFixed(2) : ''}" oninput="jumlahItem()"></div>`;
   }).join('');
-  $('bOcr').textContent = '';
+  $('bOcr').textContent = ''; buangTandaOcr();
   lukisResit(); jumlahItem();
   bukaModal('modalBayar');
 }
@@ -1220,6 +1223,11 @@ async function pilihResit(inp) {
   try { BY.resitBaru = await bacaFail(fail); lukisResit(); } catch (e) { return mesejModal('modalBayar', e.message); }
   bacaResitAuto();
 }
+const tandaOcr = el => { if (el) el.classList.add('dari-ocr'); };
+const buangTandaOcr = () => document.querySelectorAll('#modalBayar .dari-ocr').forEach(el => el.classList.remove('dari-ocr'));
+['input', 'change'].forEach(jenis => document.addEventListener(jenis, e => {     // guru mengubah medan itu sendiri → warna dibuang
+  if (e.isTrusted && e.target.classList && e.target.classList.contains('dari-ocr')) e.target.classList.remove('dari-ocr');
+}));
 /** Baca resit secara automatik (OCR di pelayan) dan isi medan yang masih kosong. Guru tetap menyemak sebelum simpan. */
 async function bacaResitAuto() {
   const f = BY.resitBaru, sesi = BY, gagal = 'Resit tidak dapat dibaca secara automatik. Isi borang secara manual.';
@@ -1229,14 +1237,19 @@ async function bacaResitAuto() {
     if (BY !== sesi || BY.resitBaru !== f) return;
     if (!r.ok) { $('bOcr').textContent = gagal; return; }
     const isi = r.isi || {}, diisi = [];
-    if (Number(isi.jumlah) > 0 && !$('bJumlah').value) { $('bJumlah').value = Number(isi.jumlah).toFixed(2); diisi.push('jumlah ' + rm(isi.jumlah)); }
-    if (/^\d{4}-\d{2}-\d{2}$/.test(isi.tarikh || '') && isi.tarikh <= hariIni() && !BY.tarikhDiubah && !BY.id) { $('bTarikh').value = isi.tarikh; diisi.push('tarikh ' + tarikhPendek(isi.tarikh)); }
-    if (isi.rujukan && !$('bRujukan').value) { $('bRujukan').value = String(isi.rujukan).slice(0, 80); diisi.push('no. rujukan'); }
-    if (isi.bank && !$('bBank').value) { $('bBank').value = String(isi.bank).slice(0, 40); diisi.push('bank'); }
-    if (isi.kaedah && KAEDAH.indexOf(isi.kaedah) >= 0 && !BY.id) $('bKaedah').value = isi.kaedah;
-    if (!itemBayar().length && r2($('bJumlah').value) > 0) agihAuto(isi.yuranAkaun);
+    buangTandaOcr();
+    if (Number(isi.jumlah) > 0 && !$('bJumlah').value) { $('bJumlah').value = Number(isi.jumlah).toFixed(2); tandaOcr($('bJumlah')); diisi.push('jumlah ' + rm(isi.jumlah)); }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(isi.tarikh || '') && isi.tarikh <= hariIni() && !BY.tarikhDiubah && !BY.id) { $('bTarikh').value = isi.tarikh; tandaOcr($('bTarikh')); diisi.push('tarikh ' + tarikhPendek(isi.tarikh)); }
+    if (isi.rujukan && !$('bRujukan').value) { $('bRujukan').value = String(isi.rujukan).slice(0, 80); tandaOcr($('bRujukan')); diisi.push('no. rujukan'); }
+    if (isi.bank && !$('bBank').value) { $('bBank').value = String(isi.bank).slice(0, 40); tandaOcr($('bBank')); diisi.push('bank'); }
+    if (isi.kaedah && KAEDAH.indexOf(isi.kaedah) >= 0 && !BY.id) { $('bKaedah').value = isi.kaedah; tandaOcr($('bKaedah')); }
+    if (!itemBayar().length && r2($('bJumlah').value) > 0) {
+      agihAuto(isi.yuranAkaun);
+      $('bItem').querySelectorAll('input').forEach(i => { if (r2(i.value) > 0) tandaOcr(i); });     // amaun yang diagih daripada jumlah resit
+    }
     jumlahItem();
-    $('bOcr').textContent = diisi.length ? 'Dibaca daripada resit: ' + diisi.join(', ') + '. Semak sebelum simpan.' : 'Tiada maklumat baharu dapat dibaca daripada resit ini.';
+    if (diisi.length) $('bOcr').innerHTML = '<span class="petunjuk-ocr"></span>Dibaca daripada resit: ' + esc(diisi.join(', ')) + '. Medan berwarna diisi secara automatik; semak sebelum simpan.';
+    else $('bOcr').textContent = 'Tiada maklumat baharu dapat dibaca daripada resit ini.';
   } catch (e) { if (BY === sesi) $('bOcr').textContent = gagal; }
 }
 async function simpanBayaran(btn) {

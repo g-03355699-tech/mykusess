@@ -1,5 +1,8 @@
 # Log Perubahan MyKUSESS
 
+## 1.20.3 — 29 Nov 2026
+- Warga: butang tutup **(×) terapung** di penjuru atas kanan paparan maklumat guru dan murid. Ia kekal kelihatan semasa maklumat APDM yang panjang ditatal, jadi tidak perlu menatal ke bawah untuk menutup. Paparan juga sentiasa bermula dari atas apabila dibuka
+
 ## 1.20.2 — 29 Nov 2026
 - Warga: semua butang WhatsApp kini membuka WhatsApp dengan **mesej sedia ditaip** yang boleh diubah sebelum dihantar. Kepada penjaga: salam, nama guru yang log masuk, dan nama serta kelas murid. Kepada guru: salam dengan nama guru itu dan nama pengirim
 

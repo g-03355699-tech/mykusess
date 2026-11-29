@@ -569,7 +569,24 @@ async function uji(nama, fn) {
     assert.ok(muat, 'butang WhatsApp mesti muat dalam kotak');
     assert.deepStrictEqual(await t.page.$eval('#modalOrang .kotak', (el) => el.scrollWidth <= el.clientWidth + 1), true);
     await tangkap(t.page, 'warga-24-telefon-whatsapp');
-    await t.page.click('#modalOrang .btn.sekunder:last-child');
+    // butang tutup (x) terapung: kekal kelihatan di penjuru atas kanan walaupun maklumat APDM ditatal ke bawah
+    const kedudukanX = () => t.page.evaluate(() => { const k = document.querySelector('#modalOrang .kotak').getBoundingClientRect(), b = document.getElementById('btnTutupX').getBoundingClientRect();
+      return { tatal: Math.round(document.querySelector('#modalOrang .kotak').scrollTop), atas: Math.round(b.top - k.top), kanan: Math.round(k.right - b.right), saiz: [Math.round(b.width), Math.round(b.height)],
+        dalamSkrin: b.top >= 0 && b.bottom <= window.innerHeight, teratas: document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2).closest('#btnTutupX') !== null }; });
+    await t.page.$eval('#modalOrang .kotak', (el) => { el.scrollTop = el.scrollHeight; });
+    const bawah = await kedudukanX();
+    assert.ok(bawah.tatal > 150, 'kandungan mesti cukup panjang untuk ditatal: ' + bawah.tatal);
+    assert.deepStrictEqual([bawah.atas, bawah.kanan, bawah.saiz, bawah.dalamSkrin, bawah.teratas], [8, 4, [44, 44], true, true]);
+    await tangkap(t.page, 'warga-27-telefon-tutup-terapung');
+    await t.page.click('#btnTutupX');
+    assert.ok(!(await nampak(t.page, '#modalOrang')));
+    // dibuka semula: paparan bermula dari atas dan butang x tidak menutup gambar / kod QR
+    await t.page.click(org('#mSenarai', AHMAD));
+    await t.page.waitForSelector('#oQr svg');
+    const atasSemula = await t.page.evaluate(() => { const b = document.getElementById('btnTutupX').getBoundingClientRect(), q = document.querySelector('#oQr svg').getBoundingClientRect();
+      return [document.querySelector('#modalOrang .kotak').scrollTop, b.left >= q.right || b.bottom <= q.top]; });
+    assert.deepStrictEqual(atasSemula, [0, true]);
+    await t.page.click('#btnTutupX');
     await keluar(t.page);
   });
   await uji('tiada ralat JavaScript (telefon)', async () => assert.deepStrictEqual(t.ralat, []));

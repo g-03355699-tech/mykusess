@@ -140,7 +140,7 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   di sebelah nombor. Lajur telefon lain hanya pautan `tel:`. Semua butang membawa mesej sedia ditaip (`?text=`): `TEKS_WS`
   ditetapkan oleh `mesejPenjaga` / `mesejGuru` apabila rekod dibuka (ayat lalai dipilih oleh pembantu, bukan pengguna).
 - **Antara muka**: tab Guru, Murid (pohon tingkatan → kelas → senarai; carian ≥ 2 huruf merentas tingkatan; butang APDM
-  dalam butiran), Panduan, Admin. Dibina daripada e-Booking (CSS, ikon, utiliti, log masuk).
+  dalam butiran), Panduan, Admin. Paparan maklumat (`modalOrang`) ada butang tutup terapung (`.tutup-apung`, sticky). Dibina daripada e-Booking (CSS, ikon, utiliti, log masuk).
 
 ## Gaya kod
 - Ikut gaya fail sedia ada: nama BM ringkas, fungsi pembantu `.gs` berakhir dengan `_`, tiada pustaka baharu tanpa sebab.

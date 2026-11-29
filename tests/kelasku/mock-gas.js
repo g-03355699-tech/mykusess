@@ -51,20 +51,34 @@ function muatPelayan(opts) {
       const blobAsal = sandbox.Utilities.newBlob;
       // HTML → PDF tiruan: bait '%PDF' + HTML asal supaya ujian boleh menyemak kandungan penyata / resit
       sandbox.Utilities.newBlob = (data, jenis, nama) => Object.assign(blobAsal(data, jenis, nama), {
-        getAs: (sasaran) => blobAsal(Array.from(Buffer.from('%PDF-1.4\n' + String(data), 'utf8')).map((b) => (b > 127 ? b - 256 : b)), sasaran, nama),
+        getAs: (sasaran) => { const b = blobAsal(Array.from(Buffer.from('%PDF-1.4\n' + String(data), 'utf8')).map((x) => (x > 127 ? x - 256 : x)), sasaran, nama); let n = nama; b.getName = () => n; b.setName = (x) => { n = x; return b; }; return b; },
       });
+      sandbox.DriveApp.Access = { ANYONE_WITH_LINK: 'awam' }; sandbox.DriveApp.Permission = { VIEW: 'lihat' };
       sandbox.Session = { getEffectiveUser: () => ({ getEmail: () => EMEL_PELAYAN }) };
       sandbox.Drive = {
         Files: {
           get: (id) => ({ id }),
           // OCR tiruan: fail Doc sementara; teksnya ialah a.p.teksOcr
-          create(meta, blob, o) { if (a.p.tiadaDriveLanjutan) throw new Error('Drive is not defined'); a.stat.ocr = (a.stat.ocr || []).concat([{ nama: meta.name, jenis: blob.getContentType(), bahasa: o && o.ocrLanguage }]); return { id: 'doc-ocr-' + (++bil) }; },
+          create(meta, blob, o) {
+            if (a.p.tiadaDriveLanjutan) throw new Error('Drive is not defined');
+            if (/spreadsheet/.test(meta.mimeType)) {     // fail xls / csv ditukar kepada Sheet sementara; isinya a.p.failApdm
+              const ss = a.daftarBuku(meta.name, 'imp-' + (++bil) + 'x'.repeat(26));
+              ss.insertSheet('Sheet1').d = (a.p.failApdm || []).map((r) => r.slice());
+              a.stat.import = (a.stat.import || []).concat([{ id: ss.getId(), jenis: blob.getContentType() }]);
+              return { id: ss.getId() };
+            }
+            return this.ocr(meta, blob, o);
+          },
+          ocr(meta, blob, o) { a.stat.ocr = (a.stat.ocr || []).concat([{ nama: meta.name, jenis: blob.getContentType(), bahasa: o && o.ocrLanguage }]); return { id: 'doc-ocr-' + (++bil) }; },
           export() { return a.p.teksOcr || ''; },
-          remove(id) { a.stat.ocrDibuang = (a.stat.ocrDibuang || []).concat([id]); },
+          remove(id) { a.stat.ocrDibuang = (a.stat.ocrDibuang || []).concat([id]); if (/^imp-/.test(id)) buku.delete(id); },
+          // kemas kini kandungan fail sedia ada (pautan penyata kekal sama)
+          update(meta, id, blob) { const f = a.drive.fail.get(id); if (!f || f.dibuang || a.p.kemasGagal) throw new Error('File not found: ' + id); if (blob) { f.bait = blob.getBytes(); f.nama = (meta && meta.name) || f.nama; f.bilKemas = (f.bilKemas || 0) + 1; } return { id }; },
         },
         Permissions: {
           create(res, id, o) {
             if (a.p.tiadaDriveLanjutan) throw new Error('Drive is not defined');
+            if (res.type === 'anyone') { if (a.p.awamDilarang) throw new Error('Sharing to anyone is disabled by the domain administrator'); a.drive.fail.get(id).awam = true; return; }
             if (a.p.kongsiGagal && a.p.kongsiGagal.test(res.emailAddress)) throw new Error('Sharing outside the domain is not allowed');
             const f = a.drive.folder.get(id);
             f.editor.push(res.emailAddress);

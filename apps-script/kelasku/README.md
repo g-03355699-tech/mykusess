@@ -111,9 +111,18 @@ halaman dengan PDF.js (`public/kelasku/pustaka/`, dimuat apabila perlu) dan meng
 v3.6: `tetapkanAmbilan(kps, id)` (ambilan untuk ramai murid). Peringatan pukal gaya giliran dan makluman WhatsApp
 tentang surat dibuat di antara muka sahaja (tiada API baharu; giliran memakai `tandaPeringatan`).
 
-Belum dibuat (ada dalam Kelasku lama): import murid daripada fail APDM (digantikan oleh Segerak dari APDM dan Tambah
-pukal), pautan penyata awam (sengaja digantikan oleh Penyata PDF), dan memaparkan arkib tahun lama di dalam app (buka
-Google Sheet arkib melalui pautan di Tetapan).
+v3.7:
+- `bacaFailMurid` / `importMuridFail`: fail senarai murid APDM ditukar kepada Google Sheet sementara (dipadam serta-merta),
+  dihurai dengan `huraiMurid_`; antara muka menghantar semula murid kelas yang dipilih dan pelayan mengesahkannya.
+- **Arkib tahun lama**: permintaan boleh membawa `tahun`; `pilihArkib_` menetapkan `ARKIB_` supaya `ss_()` membuka Sheet
+  tahun itu, dan `doPost` hanya membenarkan fungsi dalam `KL_BACA`. Arkib tidak pernah ditulis (tab Ringkasan pun tidak).
+- **Pautan penyata** (`janaPenyata`, `batalPenyata`): fail PDF dalam subfolder `Penyata` guru dengan akses "sesiapa yang
+  ada pautan" (satu-satunya fail yang dikongsi secara awam), ID-nya dalam lajur `Penyata ID`. Dikemas kini di tempat
+  (`Drive.Files.update`, pautan kekal) oleh `kemasPenyataSenyap_` selepas bayaran atau butiran murid berubah; jika gagal,
+  fail baharu dicipta dan guru diberi amaran bahawa pautan bertukar. Penyata memaparkan No. KP separa dan tiada
+  pendapatan. Jika domain akaun deploy melarang perkongsian awam, ralat yang jelas dipulangkan.
+
+Semua fungsi Kelasku lama kini ada, kecuali kod sertai dan senarai guru (digantikan oleh Rakan guru).
 
 ## Ujian
 `node tests/kelasku/uji-api.js` (API di atas Google tiruan) dan `node tests/kelasku/uji-ui.js` (pelayar).

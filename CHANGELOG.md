@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.30.0 — 30 Nov 2026
+- **Kelasku 3.7.0**: tiga fungsi terakhir daripada Kelasku lama
+- **Import fail APDM** (tab Murid → Tambah pukal): pilih fail senarai murid APDM (xls, xlsx, csv), pilih kelas, dan murid kelas itu dimasukkan; murid sedia ada hanya dilengkapkan maklumat yang kosong
+- **Rekod tahun lama dalam app** (Tetapan → Rekod tahun lama): yuran, bayaran, resit, surat dan murid tahun yang diarkibkan boleh dilihat semula, baca sahaja
+- **Pautan penyata untuk ibu bapa** (butiran murid): pautan ke penyata PDF yang boleh dibuka oleh sesiapa yang ada pautannya, dikemas kini sendiri setiap kali bayaran berubah, disertakan dalam mesej peringatan, dan boleh ditarik balik. No. KP dipaparkan separa dan pendapatan tidak dimasukkan
+
 ## 1.29.0 — 30 Nov 2026
 - **Kelasku 3.6.0**
 - **Peringatan pukal gaya giliran**: tekan Mula giliran untuk menghantar satu mesej pada satu masa, dengan Langkau dan Berhenti, pratonton mesej, pilihan hantar kepada kedua-dua penjaga, dan ringkasan di akhir (termasuk murid tanpa no. telefon). Senarai murid masih ada

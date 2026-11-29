@@ -190,7 +190,10 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Dokumen bercetak** (`htmlResit_`, `htmlSurat_`) dijana di pelayan dengan gaya sebaris dan `eh_`; pratonton, cetakan dan
   PDF memakai HTML yang sama. Lampiran PDF ditukar kepada gambar di pelayar (PDF.js dalam `public/kelasku/pustaka/`) dan
   dihantar semula melalui `gambar`; pelayan mesti menapisnya dengan `gambarSah_`.
-- **Tahun baharu** menukar `ss` ruang kepada Sheet baharu dan menyimpan yang lama dalam `arkib`; arkib tidak dibaca oleh app.
+- **Tahun baharu** menukar `ss` ruang kepada Sheet baharu dan menyimpan yang lama dalam `arkib`. Arkib dilihat dengan `tahun`
+  dalam permintaan (baca sahaja): fungsi baharu yang hanya membaca mesti ditambah ke `KL_BACA`; yang menulis jangan.
+- **Pautan penyata** ialah satu-satunya fail yang dikongsi secara awam (subfolder `Penyata`). Jangan masukkan pendapatan atau
+  No. KP penuh ke dalam `penyataBahan_`; fungsi yang mengubah bayaran murid mesti memanggil `kemasPenyataSenyap_`.
 
 ## Gaya kod
 - Ikut gaya fail sedia ada: nama BM ringkas, fungsi pembantu `.gs` berakhir dengan `_`, tiada pustaka baharu tanpa sebab.

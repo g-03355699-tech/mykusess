@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.6.0';
+const VERSI = '3.7.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -87,24 +87,31 @@ let SS_ = null;        // Sheet ruang guru semasa
 let RUANG_ = null;     // ruang guru semasa
 let INDUK_ = null;     // Sheet KusessApp
 let RUANG_MINTA_ = ''; // id ruang yang dipilih dalam antara muka (guru yang ada lebih daripada satu ruang)
+let TAHUN_MINTA_ = ''; // tahun arkib yang sedang dilihat ('' = tahun semasa)
+let ARKIB_ = null;     // {tahun, ss} apabila melihat arkib: ss_() membuka Sheet arkib dan hanya fungsi baca dibenarkan
+/** Fungsi yang tidak menulis apa-apa: satu-satunya yang dibenarkan semasa melihat rekod tahun lama. */
+const KL_BACA = { muatAwal: 1, lihatLampiran: 1, resitCetak: 1, resitPdf: 1, suratCetak: 1, suratPdf: 1, penyataPdf: 1, bacaLog: 1, senaraiKelas: 1 };
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
 const KL_API = { muatAwal, sediaRuang, segerakMurid, tukarKelas, simpanBayaran, padamBayaran, pulihBayaran,
   simpanSurat, padamSurat, simpanMurid, padamMurid, simpanYuran, simpanTetapan, lihatLampiran,
   semakLama, importLama, senaraiRuang, senaraiKelas,
   tambahRakan, buangRakan, simpanAmbilan, tandaPeringatan, mulaTahunBaharu, bacaResit, penyataPdf, resitPdf, resitCetak,
-  suratCetak, suratPdf, padamKekalBayaran, bacaLog, bacaSurat, tambahMuridPukal, importTelefon, tetapkanAmbilan };
+  suratCetak, suratPdf, padamKekalBayaran, bacaLog, bacaSurat, tambahMuridPukal, importTelefon, tetapkanAmbilan,
+  bacaFailMurid, importMuridFail, janaPenyata, batalPenyata };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
   let out;
   const t0 = Date.now();
   try {
-    SS_ = null; RUANG_ = null; INDUK_ = null; SESI_ = null;     // tiada keadaan dibawa dari panggilan lain
+    SS_ = null; RUANG_ = null; INDUK_ = null; SESI_ = null; ARKIB_ = null;     // tiada keadaan dibawa dari panggilan lain
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const fn = String(req.fn || '');
     if (!Object.prototype.hasOwnProperty.call(KL_API, fn)) throw new Error('Fungsi tidak dikenali: ' + fn);
     RUANG_MINTA_ = String(req.ruang || '').replace(/[^-\w]/g, '').slice(0, 40);
+    TAHUN_MINTA_ = String(req.tahun || '').replace(/\D/g, '').slice(0, 4);
+    if (TAHUN_MINTA_ && !KL_BACA[fn]) throw new Error('ARKIB: Rekod tahun ' + TAHUN_MINTA_ + ' ialah arkib dan hanya boleh dilihat. Kembali ke tahun semasa untuk merekod.');
     SESI_ = sahToken_(req.idToken);
     const hasil = KL_API[fn].apply(null, Array.isArray(req.args) ? req.args : []);
     out = { ok: true, data: hasil === undefined ? null : hasil };
@@ -129,7 +136,7 @@ function induk_() {
 /** Sheet ruang guru semasa. Semua bacaan dan tulisan rekod melalui fungsi ini, jadi tidak boleh tersasar ke Sheet guru lain. */
 function ss_() {
   if (!RUANG_) throw new Error('PERLU_SEDIA: Ruang Kelasku anda belum disediakan.');
-  if (!SS_) SS_ = SpreadsheetApp.openById(RUANG_.ss);
+  if (!SS_) SS_ = SpreadsheetApp.openById(ARKIB_ ? ARKIB_.ss : RUANG_.ss);
   return SS_;
 }
 
@@ -566,12 +573,21 @@ function ruangSaya_(saya) {
   return r;
 }
 
+/** Jika klien meminta tahun arkib, tetapkan ARKIB_ (mesti salah satu arkib ruang ini) supaya ss_() membuka Sheet tahun itu. */
+function pilihArkib_(r) {
+  ARKIB_ = null; SS_ = null;
+  if (!TAHUN_MINTA_) return;
+  ARKIB_ = (r.arkib || []).find(a => String(a.tahun) === TAHUN_MINTA_) || null;
+  if (!ARKIB_) throw new Error('Rekod tahun ' + TAHUN_MINTA_ + ' tidak dijumpai dalam arkib ruang ini.');
+}
+
 /** Pengguna semasa mesti guru yang sudah ada ruang. Menetapkan RUANG_ supaya ss_() membuka Sheet guru itu sahaja. */
 function akses_() {
   const saya = wajibGuru_();
   const p = pilihRuang_(saya);
   if (!p.r) throw new Error('PERLU_SEDIA: Ruang Kelasku anda belum disediakan. Muat semula halaman.');
   RUANG_ = p.r; SS_ = null;
+  pilihArkib_(p.r);
   saya.pemilik = p.r === p.sendiri;
   saya.ruangSemua = p.semua;
   return saya;
@@ -683,13 +699,14 @@ function muat_(saya) {
   const yuran = bacaYuran_(), bayaran = semua.filter(b => !b.dipadam);
   // Tab Ringkasan dikemas kini di sini: setiap API tulis memulangkan muat_(), jadi ia selari selepas sebarang perubahan
   let gidRingkasan = '';
-  try { gidRingkasan = kemasRingkasan_(t, yuran, murid, bayaran); } catch (e) { console.warn('Tab Ringkasan tidak dikemas kini: ' + e); }
+  try { if (!ARKIB_) gidRingkasan = kemasRingkasan_(t, yuran, murid, bayaran); } /* arkib tidak pernah ditulis */ catch (e) { console.warn('Tab Ringkasan tidak dikemas kini: ' + e); }
   return {
     versi: VERSI, sedia: true, saya: sayaKlien_(saya), emelPelayan: emelPelayan_(),
+    arkib: ARKIB_ ? String(ARKIB_.tahun) : '',     // tahun arkib yang sedang dilihat (baca sahaja)
     ruang: { id: r.id, nama: r.nama, kelas: r.kelas, emel: r.emel, dicipta: r.dicipta, kongsiGagal: r.kongsiGagal || [],
       pemilik: saya.pemilik !== false, rakan: (r.rakan || []).map(k => ({ nama: k.nama, emel: k.emel })),
       arkib: (r.arkib || []).map(a => ({ tahun: a.tahun, ssUrl: pautanSs_(a.ss) })),
-      ssUrl: pautanSs_(r.ss), folderUrl: pautanFolder_(r.folder),
+      ssUrl: pautanSs_(ARKIB_ ? ARKIB_.ss : r.ss), folderUrl: pautanFolder_(r.folder),
       ringkasanUrl: gidRingkasan === '' ? '' : pautanSs_(r.ss) + '#gid=' + gidRingkasan },
     // semua ruang yang boleh dibuka guru ini (ruang sendiri + ruang yang dikongsi oleh guru lain)
     ruangSemua: (saya.ruangSemua || [r]).map(x => ({ id: x.id, nama: x.nama, kelas: x.kelas, sendiri: x.emel.some(e => saya.semuaEmel.indexOf(e) >= 0) })),
@@ -774,6 +791,7 @@ function muatAwal() {
     return { versi: VERSI, sedia: false, saya: sayaKlien_(saya), emelPelayan: emelPelayan_(), kelasApdm: a.kelas, ralatApdm: a.ralat };
   }
   RUANG_ = r;
+  pilihArkib_(r);
   return muat_(saya);
 }
 
@@ -899,7 +917,9 @@ function muridDariBaris_(d, row) {
     ambilan: teks_(n_(d, row, 'Ambilan')),
     hariManual: num_(n_(d, row, 'Bil Hari Manual')),
     ingat: tarikhStr_(n_(d, row, 'Peringatan Terakhir'), 'yyyy-MM-dd HH:mm'),
-    catatan: teks_(n_(d, row, 'Catatan'))
+    catatan: teks_(n_(d, row, 'Catatan')),
+    penyataId: teks_(n_(d, row, 'Penyata ID')),
+    penyataUrl: teks_(n_(d, row, 'Penyata ID')) ? pautanFail_(teks_(n_(d, row, 'Penyata ID'))) : ''
   };
 }
 
@@ -1049,8 +1069,10 @@ function simpanBayaran(d) {
     if (lama.length) log_(g, 'UBAH_BAYARAN', m, id + ' · Sebelum: ' + sebelum + ' → Selepas: ' + selepas);
     else log_(g, 'TAMBAH_BAYARAN', m, id + ' · ' + selepas);
     SpreadsheetApp.flush();
+    const amaran = kemasPenyataSenyap_(g, m.kp);
     const out = muat_(g);
     out.idSimpan = id;
+    if (amaran) out.amaran = amaran;
     return out;
   } finally {
     lock.releaseLock();
@@ -1078,7 +1100,10 @@ function tandaPadam_(id, padam) {
     log_(g, padam ? 'PADAM_BAYARAN' : 'PULIH_BAYARAN', { kp: b0.kp, nama: teks_(n_(db, rows[0], 'Nama')) },
          teks_(id) + ' · ' + ringkasBayaran_(rows.map(r => bayaranDariBaris_(db, r))));
     SpreadsheetApp.flush();
-    return muat_(g);
+    const amaran = kemasPenyataSenyap_(g, b0.kp);
+    const out = muat_(g);
+    if (amaran) out.amaran = amaran;
+    return out;
   } finally {
     lock.releaseLock();
   }
@@ -1198,8 +1223,10 @@ function simpanMurid(m, kpAsal) {
       });
     }
     SpreadsheetApp.flush();
+    const amaran = row ? kemasPenyataSenyap_(g, kp) : '';
     const out = muat_(g);
     out.kpSimpan = kp;
+    if (amaran) out.amaran = amaran;
     return out;
   } finally {
     lock.releaseLock();
@@ -2039,6 +2066,83 @@ function huraiSurat_(teks, namaMurid) {
   return out;
 }
 
+/* ============================ Import murid daripada fail APDM (xls / xlsx / csv) ============================ */
+
+/**
+ * Baca fail senarai murid APDM: ditukar kepada Google Sheet sementara (dipadam serta-merta) dan dihurai dengan huraiMurid_.
+ * Pulangkan {kelas: [{nama, bil}], murid: [...]} untuk guru memilih kelas sebelum mengimport.
+ */
+function bacaFailMurid(fail) {
+  akses_();
+  if (!fail || !fail.b64) throw new Error('Tiada fail.');
+  if (String(fail.b64).length > 14 * 1024 * 1024) throw new Error('Fail terlalu besar (had 10 MB).');
+  if (typeof Drive === 'undefined') throw new Error('Perkhidmatan Drive lanjutan belum diaktifkan pada pelayan Kelasku.');
+  const nama = teks_(fail.nama || 'murid.xlsx').slice(0, 120);
+  if (!/\.(csv|xls|xlsx)$/i.test(nama)) throw new Error('Pilih fail senarai murid APDM berformat xls, xlsx atau csv.');
+  const mime = /\.csv$/i.test(nama) ? 'text/csv' : /\.xls$/i.test(nama) ? 'application/vnd.ms-excel'
+    : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  let id = '', v;
+  try {
+    id = Drive.Files.create({ name: 'Import sementara Kelasku', mimeType: 'application/vnd.google-apps.spreadsheet' },
+      Utilities.newBlob(Utilities.base64Decode(fail.b64), mime, nama), { fields: 'id' }).id;
+    v = SpreadsheetApp.openById(id).getSheets()[0].getDataRange().getDisplayValues();
+  } finally {
+    if (id) { try { Drive.Files.remove(id); } catch (e) { try { DriveApp.getFileById(id).setTrashed(true); } catch (e2) {} } }
+  }
+  return huraiMurid_(v, '', 'Lajur NAMA dan NAMA KELAS / NO. PENGENALAN tidak dijumpai. Gunakan fail senarai murid APDM (xls / xlsx / csv).');
+}
+
+/**
+ * Simpan murid yang dipilih daripada fail APDM (senarai dihantar semula oleh antara muka dan disahkan di sini). Murid baharu
+ * ditambah; murid sedia ada (ikut No KP) hanya dilengkapkan medan penjaga, rumah dan jantina yang KOSONG.
+ */
+function importMuridFail(senarai, sumber) {
+  const g = akses_();
+  if (!Array.isArray(senarai) || !senarai.length) throw new Error('Tiada murid dipilih.');
+  if (senarai.length > 400) throw new Error('Terlalu ramai murid sekali import (had 400). Pilih kelas anda sahaja.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const d = baca_(SH_MURID), ada = {}, data = [], langkau = [], ikutKelas = {};
+    d.rows.forEach(r => { ada[kp_(n_(d, r, 'No KP'))] = r; });
+    let dikemas = 0;
+    senarai.forEach(m => {
+      m = m || {};
+      const kp = String(m.kp || '').replace(/\D/g, ''), nama = ruang_(m.nama).toUpperCase().slice(0, 120), kelas = normKelas_(m.kelas).slice(0, 40);
+      if (!/^\d{12}$/.test(kp) || !nama || !kelas) { langkau.push((nama || kp || '?') + ' (No KP atau kelas tidak sah)'); return; }
+      const jantina = /^[LP]$/.test(m.jantina) ? m.jantina : '';
+      const penjaga = { 'Nama Bapa': ruang_(m.namaBapa).toUpperCase().slice(0, 120), 'Nama Ibu': ruang_(m.namaIbu).toUpperCase().slice(0, 120),
+        'No Tel Penjaga': telBersih_(m.telBapa).slice(0, 16), 'No Tel Penjaga 2': telBersih_(m.telIbu).slice(0, 16), 'Rumah': ruang_(m.rumah).slice(0, 40), 'Jantina': jantina };
+      const sedia = ada[kp];
+      if (sedia) {
+        if (!sedia.baris) return;     // No KP berulang dalam fail
+        const k = Object.keys(penjaga).filter(x => penjaga[x] && !teks_(n_(d, sedia, x)));
+        if (k.length) { const isi = {}; k.forEach(x => { isi[x] = penjaga[x]; }); tulisBaris_(d, SH_MURID, sedia.baris, [barisBaru_(d, isi, sedia.r)]); dikemas++; }
+        return;
+      }
+      ada[kp] = { r: [], baris: 0 };
+      ikutKelas[kelas] = (ikutKelas[kelas] || 0) + 1;
+      data.push(barisBaru_(d, Object.assign({ 'No KP': kp, 'Nama': nama, 'Kelas': kelas, 'Pend Bapa': num_(m.pendBapa), 'Pend Ibu': num_(m.pendIbu) }, penjaga)));
+    });
+    tambahBaris_(d, SH_MURID, data);
+    if (g.pemilik) {     // kelas yang diimport menjadi kelas guru (untuk segerak APDM seterusnya)
+      const sedia = {};
+      RUANG_.kelas.forEach(k => { sedia[normKelas_(k)] = 1; });
+      const baru = Object.keys(ikutKelas).filter(k => !sedia[k]).slice(0, Math.max(0, 6 - RUANG_.kelas.length));
+      if (baru.length) { RUANG_.kelas = RUANG_.kelas.concat(baru); tulisRuang_(RUANG_); }
+    }
+    if (data.length || dikemas) log_(g, 'IMPORT_MURID', null, data.length + ' murid diimport dari ' + (teks_(sumber).slice(0, 80) || 'fail APDM') +
+      (data.length ? ': ' + Object.keys(ikutKelas).map(k => k + ' (' + ikutKelas[k] + ')').join(', ') : '') +
+      (dikemas ? ' · maklumat kosong dilengkapkan bagi ' + dikemas + ' murid sedia ada' : '') + (langkau.length ? ' · ' + langkau.length + ' dilangkau' : ''));
+    SpreadsheetApp.flush();
+    const out = muat_(g);
+    out.pukal = { tambah: data.length, dikemas, langkau: langkau.slice(0, 50), kelas: Object.keys(ikutKelas) };
+    return out;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /* ============================ Murid pukal dan no. telefon pukal (tampal teks) ============================ */
 
 /**
@@ -2147,17 +2251,19 @@ function pdf_(badan, nama, gayaSebaris) {
   const bait = Utilities.newBlob(html, 'text/html', nama + '.html').getAs('application/pdf').getBytes();
   return { nama: nama.replace(/[\\/:*?"<>|]/g, '') + '.pdf', b64: Utilities.base64Encode(bait) };
 }
+/** Sama seperti pdf_ tetapi memulangkan blob PDF (untuk disimpan sebagai fail Drive). */
+function blobPdf_(badan, nama) {
+  const html = '<html><head><meta charset="utf-8"><style>' + KL_CSS_PDF + '</style></head><body>' + badan + '</body></html>';
+  return Utilities.newBlob(html, 'text/html', nama + '.html').getAs('application/pdf').setName(nama.replace(/[\\/:*?"<>|]/g, '') + '.pdf');
+}
 function infoMurid_(m) {
   return '<table class="info"><tr><td>Nama murid</td><td><b>' + eh_(m.nama) + '</b></td></tr><tr><td>Kelas</td><td>' + eh_(m.kelas) + '</td></tr>' +
-    '<tr><td>No. KP</td><td>' + eh_(m.kp) + '</td></tr></table>';
+    '<tr><td>No. KP</td><td>' + eh_(kpSeparuh_(m.kp)) + '</td></tr></table>';
 }
 
-/** Penyata yuran seorang murid untuk ibu bapa: {nama, b64} (PDF). */
-function penyataPdf(kp) {
-  const g = akses_();
-  const cm = cariMurid_(kp_(kp));
-  if (!cm) throw new Error('Murid tidak dijumpai.');
-  const m = cm.m, t = tetapan_(), bayaran = bayaranMurid_(m.kp), h = kira_(m, bacaYuran_(), t, bayaran);
+/** Kandungan penyata yuran seorang murid: {badan (HTML), nama}. Tiada pendapatan isi rumah; No. KP separa sahaja. */
+function penyataBahan_(m, g) {
+  const t = tetapan_(), bayaran = bayaranMurid_(m.kp), h = kira_(m, bacaYuran_(), t, bayaran);
   const kini = Utilities.formatDate(new Date(), KL_TZ, 'yyyy-MM-dd');
   const kumpulan = {};
   bayaran.forEach(b => { const x = kumpulan[b.id] = kumpulan[b.id] || { tarikh: b.tarikh, rujukan: b.rujukan, item: [], jumlah: 0 }; x.item.push(b.kod); x.jumlah = r2_(x.jumlah + b.amaun); });
@@ -2175,7 +2281,82 @@ function penyataPdf(kp) {
       : '<p>Belum ada bayaran direkodkan.</p>') +
     (h.baki > 0 ? '<h2>Cara bayaran</h2>' + Object.keys(akaun).map(k => '<p><b>' + eh_(k) + '</b><br>' + eh_(akaun[k].join(', ')) + '</p>').join('') + (t.arahan ? '<p>' + eh_(t.arahan) + '</p>' : '') : '<p><b>Semua yuran telah selesai. Terima kasih.</b></p>') +
     '<p class="nota">Disediakan oleh ' + eh_(g.nama) + ', guru kelas ' + eh_(m.kelas) + '. Penyata ini dijana oleh komputer melalui Kelasku MyKUSESS.</p>';
-  return pdf_(badan, 'Penyata Yuran ' + t.tahun + ' - ' + m.nama);
+  return { badan, nama: 'Penyata Yuran ' + t.tahun + ' - ' + m.nama };
+}
+/** Penyata yuran seorang murid untuk ibu bapa: {nama, b64} (PDF atas permintaan). */
+function penyataPdf(kp) {
+  const g = akses_(), cm = cariMurid_(kp_(kp));
+  if (!cm) throw new Error('Murid tidak dijumpai.');
+  const b = penyataBahan_(cm.m, g);
+  return pdf_(b.badan, b.nama);
+}
+
+/* ---------- Pautan penyata untuk ibu bapa (fail PDF dalam folder guru, boleh dibuka oleh sesiapa yang ada pautannya) ---------- */
+
+function tulisPenyataId_(kp, id) {
+  const d = baca_(SH_MURID), row = d.rows.find(r => kp_(n_(d, r, 'No KP')) === kp);
+  if (row) tulisBaris_(d, SH_MURID, row.baris, [barisBaru_(d, { 'Penyata ID': id }, row.r)]);
+}
+/** Cipta atau kemas kini fail penyata murid. Pautan kekal sama selagi fail asal boleh dikemas kini. Pulangkan {id, baharu}. */
+function kemasPenyata_(m, g) {
+  const b = penyataBahan_(m, g), blob = blobPdf_(b.badan, b.nama);
+  if (m.penyataId) {
+    try {
+      if (!dalamRuang_(DriveApp.getFileById(m.penyataId))) throw new Error('fail di luar ruang');
+      Drive.Files.update({ name: blob.getName() }, m.penyataId, blob);
+      return { id: m.penyataId, baharu: false };
+    } catch (e) { console.warn('Penyata ' + m.penyataId + ' tidak dapat dikemas kini, dicipta semula: ' + e); }
+  }
+  const fail = subFolder_('Penyata').createFile(blob), id = fail.getId();
+  try {
+    try { Drive.Permissions.create({ role: 'reader', type: 'anyone' }, id); }
+    catch (e1) { fail.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }
+  } catch (e) {
+    try { fail.setTrashed(true); } catch (e2) {}
+    throw new Error('Akaun pelayan Kelasku tidak dibenarkan berkongsi fail kepada "sesiapa yang ada pautan" (tetapan domain Google). Gunakan Penyata PDF dan hantar fail itu kepada penjaga.');
+  }
+  tulisPenyataId_(m.kp, id);
+  return { id, baharu: true };
+}
+/** Selepas rekod murid berubah: kemas kini penyata awamnya jika ada. Tidak pernah menggagalkan operasi utama; pulangkan amaran atau ''. */
+function kemasPenyataSenyap_(g, kp) {
+  try {
+    const cm = cariMurid_(kp);
+    if (!cm || !cm.m.penyataId) return '';
+    return kemasPenyata_(cm.m, g).baharu ? 'Pautan penyata ' + cm.m.nama + ' telah BERTUKAR. Hantar pautan baharu kepada penjaga.' : '';
+  } catch (e) {
+    return 'Penyata untuk ibu bapa belum dikemas kini: ' + String((e && e.message) || e).slice(0, 160);
+  }
+}
+/** Cipta (atau segarkan) pautan penyata seorang murid. Pulangkan data penuh + penyata: {url, baharu}. */
+function janaPenyata(kp) {
+  const g = akses_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const cm = cariMurid_(kp_(kp));
+    if (!cm) throw new Error('Murid tidak dijumpai.');
+    const r = kemasPenyata_(cm.m, g);
+    if (r.baharu) log_(g, 'PENYATA', cm.m, 'Pautan penyata untuk ibu bapa dicipta');
+    SpreadsheetApp.flush();
+    const out = muat_(g);
+    out.penyata = { url: pautanFail_(r.id), baharu: r.baharu && !!cm.m.penyataId };
+    return out;
+  } finally {
+    lock.releaseLock();
+  }
+}
+/** Tarik balik pautan penyata: fail dibuang dan pautan lama tidak lagi boleh dibuka. */
+function batalPenyata(kp) {
+  const g = akses_();
+  const cm = cariMurid_(kp_(kp));
+  if (!cm) throw new Error('Murid tidak dijumpai.');
+  if (!cm.m.penyataId) throw new Error('Murid ini tiada pautan penyata.');
+  try { const fail = DriveApp.getFileById(cm.m.penyataId); if (dalamRuang_(fail)) fail.setTrashed(true); } catch (e) { console.warn('Penyata tidak dibuang: ' + e); }
+  tulisPenyataId_(cm.m.kp, '');
+  log_(g, 'PENYATA', cm.m, 'Pautan penyata ditarik balik');
+  SpreadsheetApp.flush();
+  return muat_(g);
 }
 
 /* ---------- Resit penerimaan bayaran (pratonton untuk dicetak + PDF), dengan lampiran resit pembayaran ---------- */

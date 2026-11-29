@@ -672,5 +672,85 @@ console.log('\n== Tetapkan ambilan pukal ==');
   });
 }
 
+console.log('\n== Import fail APDM, arkib tahun lama, pautan penyata ==');
+{
+  const p = sedia();
+  const minta = (token, tambahan, fn, ...args) => {
+    const j = JSON.parse(p.doPostMentah(JSON.stringify(Object.assign({ fn, args, idToken: token }, tambahan))));
+    if (!j.ok) { const e = new Error(j.error); e.api = true; throw e; }
+    return j.data;
+  };
+  uji('fail APDM dibaca (ditukar kepada Sheet sementara yang dipadam), kelas dan murid dipulangkan', () => {
+    p.failApdm = p.ssGuru.sheets.APDM.d.concat([[8, 'HAKIM BIN OSMAN', '100808108080', 'LELAKI', 'TINGKATAN TIGA', 'BERLIAN', 'BERSEKOLAH', 'OSMAN', 'BAPA', '1200', '0177770000', 'ZAINAB', 'IBU', '0', '']]);
+    tolak(() => p.panggil(tA, 'bacaFailMurid', { b64: JPG_UJI, nama: 'gambar.jpg' }), /xls, xlsx atau csv/);
+    const r = p.panggil(tA, 'bacaFailMurid', { b64: JPG_UJI, nama: 'Senarai Murid.xlsx' });
+    sama([r.kelas, r.murid.length, p.stat.import.length, p.buku.has(p.stat.import[0].id), /spreadsheetml/.test(p.stat.import[0].jenis)],
+      [[{ nama: '3 BERLIAN', bil: 4 }, { nama: '3 INTAN', bil: 1 }, { nama: '4 BERLIAN', bil: 1 }], 6, 1, false, true]);
+    p.failApdm = [['bukan', 'senarai murid']];
+    tolak(() => p.panggil(tA, 'bacaFailMurid', { b64: JPG_UJI, nama: 'lain.csv' }), /tidak dijumpai/);
+  });
+  uji('import murid daripada fail: murid baharu ditambah, sedia ada hanya dilengkapkan, data tidak sah dilangkau', () => {
+    const sh = buku(p, AMINAH).sheets.Murid;
+    sh.d[1][sh.d[0].indexOf('No Tel Penjaga')] = '';
+    const d = p.panggil(tA, 'importMuridFail', [
+      { kp: '100808108080', nama: 'hakim bin osman', kelas: '3 berlian', jantina: 'L', pendBapa: 1200, telBapa: '177770000', namaBapa: 'osman' },
+      { kp: KP1, nama: 'ADAM BIN ZAKI', kelas: '3 BERLIAN', telBapa: '0120000001', pendBapa: 99999 },
+      { kp: '090606106666', nama: 'FARAH BINTI JALIL', kelas: '4 BERLIAN', jantina: 'P' },
+      { kp: '123', nama: 'KP SALAH', kelas: '3 BERLIAN' }, null], 'Senarai Murid.xlsx');
+    sama(d.pukal, { tambah: 2, dikemas: 1, langkau: ['KP SALAH (No KP atau kelas tidak sah)', '? (No KP atau kelas tidak sah)'], kelas: ['3 BERLIAN', '4 BERLIAN'] });
+    const m = (kp) => d.murid.find((x) => x.kp === kp);
+    sama([m('100808108080').nama, m('100808108080').tel, m('100808108080').namaBapa, m(KP1).tel, m(KP1).pendBapa, d.ruang.kelas], ['HAKIM BIN OSMAN', '0177770000', 'OSMAN', '0120000001', 2000, ['3 BERLIAN', '4 BERLIAN']]);
+    tolak(() => p.panggil(tA, 'importMuridFail', []), /Tiada murid dipilih/);
+  });
+  let url;
+  uji('pautan penyata: fail PDF awam dalam folder Penyata guru; No. KP separa; tiada pendapatan', () => {
+    const d = p.panggil(tA, 'janaPenyata', KP2);
+    url = d.penyata.url;
+    const m = d.murid.find((x) => x.kp === KP2), fail = p.drive.fail.get(m.penyataId);
+    const isi = Buffer.from(Uint8Array.from(fail.bait.map((b) => b & 255))).toString('utf8');
+    sama([m.penyataUrl, d.penyata.baharu, fail.awam, p.drive.folder.get(fail.folder).nama, fail.nama], [url, false, true, 'Penyata', 'Penyata Yuran 2026 - BALQIS BINTI AZMAN.pdf']);
+    assert.ok(/100202-••-••22/.test(isi) && !/100202102222/.test(isi) && !/4000|3000|Pendapatan/i.test(isi) && /RM 1,254\.00/.test(isi));
+  });
+  uji('penyata dikemas kini sendiri apabila bayaran berubah, dengan pautan yang sama', () => {
+    const d = p.panggil(tA, 'simpanBayaran', { kp: KP2, tarikh: '2026-03-01', item: [{ kod: 'PIBG_SUMB', amaun: 170 }] });
+    const m = d.murid.find((x) => x.kp === KP2), fail = p.drive.fail.get(m.penyataId);
+    const isi = Buffer.from(Uint8Array.from(fail.bait.map((b) => b & 255))).toString('utf8');
+    sama([m.penyataUrl, fail.bilKemas, /RM 1,084\.00/.test(isi), d.amaran === undefined], [url, 1, true, true]);
+    p.panggil(tA, 'padamBayaran', d.idSimpan);
+    assert.strictEqual(p.drive.fail.get(m.penyataId).bilKemas, 2);
+  });
+  uji('fail penyata tidak dapat dikemas kini: pautan baharu dicipta dan guru diberi amaran', () => {
+    p.kemasGagal = true;
+    const d = p.panggil(tA, 'simpanBayaran', { kp: KP2, tarikh: '2026-03-02', item: [{ kod: 'YMA', amaun: 10 }] });
+    p.kemasGagal = false;
+    assert.ok(/Pautan penyata BALQIS BINTI AZMAN telah BERTUKAR/.test(d.amaran) && d.murid.find((x) => x.kp === KP2).penyataUrl !== url);
+  });
+  uji('tarik balik pautan; domain yang melarang perkongsian awam dilapor dengan jelas', () => {
+    const id = p.panggil(tA, 'muatAwal').murid.find((x) => x.kp === KP2).penyataId;
+    const d = p.panggil(tA, 'batalPenyata', KP2);
+    sama([d.murid.find((x) => x.kp === KP2).penyataUrl, p.drive.fail.get(id).dibuang], ['', true]);
+    tolak(() => p.panggil(tA, 'batalPenyata', KP2), /tiada pautan penyata/);
+    p.awamDilarang = true;
+    tolak(() => p.panggil(tA, 'janaPenyata', KP1), /tidak dibenarkan berkongsi fail kepada "sesiapa yang ada pautan"/);
+    p.awamDilarang = false;
+    assert.strictEqual(p.panggil(tA, 'muatAwal').murid.find((x) => x.kp === KP1).penyataUrl, '');
+  });
+  uji('arkib tahun lama: boleh dilihat, tidak boleh ditulis, dan tidak menyentuh tahun semasa', () => {
+    p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', rujukan: 'LAMA26', item: [{ kod: 'YMA', amaun: 111 }], resit: { b64: JPG_UJI } });
+    const ssLama = ruang(p, AMINAH).ss, barisLama = p.buku.get(ssLama).sheets.Bayaran.d.length;
+    p.panggil(tA, 'mulaTahunBaharu', { tahun: '2027', kelas: ['4 BERLIAN'] });
+    const kini = p.panggil(tA, 'muatAwal'), a = minta(tA, { tahun: '2026' }, 'muatAwal');
+    sama([kini.arkib, kini.tetapan.tahun, kini.bayaran.length, a.arkib, a.tetapan.tahun, a.bayaran.some((b) => b.rujukan === 'LAMA26'), a.murid.some((m) => m.kp === KP1), /spreadsheets\/d\//.test(a.ruang.ssUrl) && a.ruang.ssUrl !== kini.ruang.ssUrl],
+      ['', '2027', 0, '2026', '2026', true, true, true]);
+    const b = a.bayaran.find((x) => x.rujukan === 'LAMA26');
+    assert.strictEqual(minta(tA, { tahun: '2026' }, 'lihatLampiran', b.resitId).ok, true);
+    assert.ok(/LAMA26/.test(minta(tA, { tahun: '2026' }, 'resitCetak', b.id).html));
+    ['simpanBayaran', 'padamBayaran', 'simpanMurid', 'simpanYuran', 'segerakMurid', 'janaPenyata', 'tukarKelas', 'importLama', 'mulaTahunBaharu'].forEach((fn) =>
+      tolak(() => minta(tA, { tahun: '2026' }, fn, { kp: KP1 }), /ARKIB.*hanya boleh dilihat/));
+    tolak(() => minta(tA, { tahun: '2019' }, 'muatAwal'), /tidak dijumpai dalam arkib/);
+    sama([p.buku.get(ssLama).sheets.Bayaran.d.length, p.panggil(tB, 'muatAwal').sedia], [barisLama, false]);
+  });
+}
+
 console.log('\n' + lulus + ' lulus, ' + gagalList.length + ' gagal');
 if (gagalList.length) { console.log('Gagal: ' + gagalList.join(' | ')); process.exit(1); }

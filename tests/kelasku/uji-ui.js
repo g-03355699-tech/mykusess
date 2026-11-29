@@ -588,6 +588,55 @@ async function uji(nama, fn) {
     assert.deepStrictEqual(await page.evaluate(() => [D.ikutKp['101212101212'].ambilan, D.ikutKp['101313101313'].ambilan, bilHari(D.ikutKp['101212101212'], D.yuran[0])]), ['A2', 'A2', 100]);
   });
 
+  await uji('import murid daripada fail APDM: pilih fail, pilih kelas, import', async () => {
+    p.failApdm = p.ssGuru.sheets.APDM.d.concat([[9, 'IRFAN BIN SALLEH', '100919101919', 'LELAKI', 'TINGKATAN TIGA', 'INTAN', 'BERSEKOLAH', 'SALLEH', 'BAPA', '2500', '0165550000', '', '', '', '']]);
+    await page.click('.tab-modul button[data-tab="Murid"]');
+    const asal = await page.locator('#mSenarai .org').count();
+    await page.click('#btnPukalMurid');
+    await page.setInputFiles('#tpFail', { name: 'Senarai Murid APDM.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from('fail tiruan') });
+    await page.waitForSelector('#tpFailKelas button');
+    assert.deepStrictEqual(await page.locator('#tpFailKelas button.on').evaluateAll((b) => b.map((x) => x.dataset.k)), ['3 BERLIAN', '3 INTAN']);
+    await tangkap(page, 'kelasku-25-import-fail');
+    await page.click('#btnImportFail');
+    await page.waitForFunction(() => /1 murid ditambah/.test(document.getElementById('tpHasil').textContent));
+    await tutup(page, 'modalTampal');
+    assert.strictEqual(await page.locator('#mSenarai .org').count(), asal + 1);
+    assert.ok(/IRFAN BIN SALLEH/.test(await teks(page, '#mSenarai')));
+  });
+  await uji('pautan penyata untuk ibu bapa: cipta, hantar, dikemas kini sendiri, tarik balik', async () => {
+    const KAMAL = '101212101212';
+    await page.click('.tab-modul button[data-tab="Yuran"]');
+    await page.click('#ySenarai .org[data-kp="' + KAMAL + '"]');
+    await page.click('#btnPenyata');
+    await page.waitForSelector('#modalSah:not(.tersembunyi)');
+    assert.ok(/boleh dibuka oleh sesiapa yang ada pautannya/.test(await teks(page, '#sahIsi')));
+    await page.click('#sahOk');
+    await page.waitForSelector('#modalLampiran:not(.tersembunyi) #pyUrl');
+    const url = (await teks(page, '#pyUrl')).trim();
+    assert.ok(/^https:\/\/drive\.google\.com\/file\/d\/\w+\/view$/.test(url), url);
+    const fail = p.drive.fail.get(url.split('/')[5]);
+    assert.deepStrictEqual([fail.awam, p.drive.folder.get(fail.folder).nama], [true, 'Penyata']);
+    assert.ok(decodeURIComponent(await page.getAttribute('#lIsi a.btn-ws', 'href')).indexOf(url) > 0);
+    await tangkap(page, 'kelasku-26-pautan-penyata');
+    await tutup(page, 'modalLampiran');
+    assert.ok(/Pautan penyata \(aktif\)/.test(await teks(page, '#btnPenyata')));
+    assert.ok(decodeURIComponent(await page.getAttribute('#muIsi a.btn-ws[data-ingat]', 'href')).indexOf('Penyata yuran terkini:\n' + url) > 0);
+    // bayaran baharu → fail penyata dikemas kini, pautan sama
+    await page.click('#muIsi button:has-text("Rekod bayaran")');
+    await page.fill('#bA_PIBG_SUMB', '50');
+    await page.click('#btnSimpanBayar');
+    await page.waitForSelector('#muIsi .bayar-kad');
+    assert.strictEqual(fail.bilKemas, 1);
+    await page.click('#btnPenyata');
+    await page.waitForSelector('#btnBatalPenyata');
+    assert.strictEqual((await teks(page, '#pyUrl')).trim(), url);
+    await page.click('#btnBatalPenyata');
+    await page.click('#sahOk');
+    await page.waitForFunction(() => /ditarik balik/.test(document.getElementById('mesej').textContent));
+    assert.deepStrictEqual([fail.dibuang, /Pautan penyata untuk ibu bapa/.test(await teks(page, '#btnPenyata'))], [true, true]);
+    await tutup(page, 'modalMurid');
+  });
+
   await uji('butang Kembali telefon menutup popup teratas sahaja, tidak meninggalkan Kelasku', async () => {
     await page.click('.tab-modul button[data-tab="Yuran"]');
     await page.click('#ySenarai .org[data-kp="' + ADAM + '"]');
@@ -690,6 +739,27 @@ async function uji(nama, fn) {
     assert.deepStrictEqual([ruang(AMINAH).ss !== ssLama, p.buku.get(ssLama).sheets.Bayaran.d.length > 3, buku(AMINAH).sheets.Bayaran.d.length], [true, true, 1]);
     await d.page.click('.tab-modul button[data-tab="Yuran"]');
     assert.strictEqual(await d.page.locator('#ySenarai .org').count(), 1);
+  });
+  await uji('rekod tahun lama dilihat dalam app (baca sahaja) dan kembali ke tahun semasa', async () => {
+    await d.page.click('.tab-modul button[data-tab="Tetapan"]');
+    await d.page.click('#tabTetapan button[data-tahun="2026"]');
+    await d.page.waitForSelector('#jalurArkib .banner');
+    assert.ok(/2026/.test(await d.page.locator('#subTajuk').innerText()) && /rekod tahun 2026/.test(await d.page.locator('#jalurArkib').innerText()));
+    assert.ok(await d.page.locator('#ySenarai .org').count() >= 6);
+    assert.deepStrictEqual([await d.page.evaluate(() => document.body.classList.contains('mod-arkib')), await d.page.locator('#btnPukal').isVisible()], [true, false]);
+    await d.page.click('#ySenarai .org[data-kp="' + ADAM + '"]');
+    await d.page.waitForSelector('#modalMurid:not(.tersembunyi)');
+    assert.deepStrictEqual([await d.page.locator('#muIsi button:has-text("Rekod bayaran")').isVisible(), await d.page.locator('#btnPenyata').isVisible(), await d.page.locator('#muIsi .jadual-y').isVisible()], [false, false, true]);
+    await tangkap(d.page, 'kelasku-27-arkib');
+    await d.page.evaluate(() => tutupModal('modalMurid'));
+    // percubaan menulis ditolak oleh pelayan juga
+    const ralat2 = await d.page.evaluate(() => run('simpanTetapan', { tahun: '2026' }).then(() => '', (e) => e.message));
+    assert.ok(/arkib dan hanya boleh dilihat/.test(ralat2), ralat2);
+    await d.page.click('.tab-modul button[data-tab="Tetapan"]');
+    assert.ok(/Rekod tahun 2026/.test(await d.page.locator('#tabTetapan').innerText()) && await d.page.locator('#btnTahun').count() === 0);
+    await d.page.click('#jalurArkib button');
+    await d.page.waitForFunction(() => /4 BERLIAN · 2027/.test(document.getElementById('subTajuk').textContent));
+    assert.deepStrictEqual([await d.page.locator('#jalurArkib .banner').count(), await d.page.evaluate(() => document.body.classList.contains('mod-arkib')), await d.page.locator('#btnPukal').isVisible()], [0, false, true]);
   });
   await uji('tiada ralat JavaScript', async () => { assert.deepStrictEqual(ralat.concat(d.ralat), []); });
 

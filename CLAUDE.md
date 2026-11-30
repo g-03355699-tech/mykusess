@@ -5,7 +5,8 @@ Panduan untuk pembantu AI yang bekerja dalam repo ini. Baca fail ini dahulu, kem
 
 ## Projek
 **MyKUSESS** ialah portal aplikasi SM Sains Kuala Selangor (https://mykusess.web.app, projek Firebase `mykusess`,
-repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; tujuh app dihoskan di dalamnya:
+repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; tujuh app dihoskan di dalamnya, serta salinan
+antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam MyKUSESS"):
 
 | App | Antara muka | API (Apps Script) | Data |
 |---|---|---|---|
@@ -16,6 +17,56 @@ repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; tujuh 
 | Wargaku (direktori guru & murid, guru sahaja) | `public/warga/` | `apps-script/warga/Warga.gs` | tab `UsersGuru`, `Users`, `APDM` (sheet guru) + folder gambar Drive |
 | Takwimku (takwim sekolah, untuk semua) | `public/takwimku/` | `apps-script/takwimku/Takwimku.gs` | Sheet Takwimku, tab `Takwim` + kalendar cuti Google (ICS) |
 | Kelasku (buku rekod guru kelas) | `public/kelasku/` | `apps-script/kelasku/Kelasku.gs` | satu Sheet + folder Drive bagi setiap guru (dicipta skrip); murid dari tab `APDM` |
+
+## Sambung kerja di PC lain
+1. **Klon**: `git clone https://github.com/g-03355699-tech/mykusess` (cabang `main`). Semua kerja sudah di-push; tiada apa yang
+   hanya ada di PC lama kecuali folder `tests/out/` (tangkapan skrin, tidak diperlukan).
+2. **Ujian**: `cd tests && npm install` (diuji dengan Node 24). Amaran npm bahawa skrip pasang `canvas` disekat boleh diabaikan:
+   semua ujian lulus tanpanya. `npm test` mengambil ±4 minit; kali terakhir 367 ujian API dan 224 ujian pelayar, semua lulus.
+3. **Firebase**: `npm i -g firebase-tools`, kemudian `firebase login` dengan akaun admin projek `mykusess`
+   (`ibrahim.kadri@kusess.edu.my`). Semak: `firebase login:list`.
+4. **clasp** (hanya jika fail `.gs` berubah): `npm i -g @google/clasp`, kemudian `clasp login` dengan akaun yang boleh membuka projek
+   Apps Script (`g-03355699@moe-dl.edu.my`); Apps Script API mesti dihidupkan di script.google.com/home/usersettings.
+   Dengan clasp 3.x, `clasp deploy -i <ID> -d "..."` dan `clasp list-deployments` berfungsi seperti dalam README app.
+   **Sebelum `clasp push -f`**: salin `.clasp.json` ke folder sementara, `clasp pull` di situ dan bandingkan dengan `git show HEAD:<fail .gs>`,
+   supaya suntingan yang dibuat terus dalam editor tidak ditimpa; bandingkan juga `oauthScopes` (skop baharu = pengguna perlu Run).
+5. **Git**: PC baharu mungkin tiada identiti git. Commit terdahulu memakai `g-03355699-tech <g-03355699@moe-dl.edu.my>`
+   (`git config user.name` / `user.email`, atau `git -c user.name=... -c user.email=... commit`). `git push` membuka tetingkap
+   Git Credential Manager "Select an account": pengguna sendiri mesti memilih akaun, dan push menunggu sehingga itu dibuat.
+6. **Guruku** (hanya jika perlu menyalin semula antara mukanya): `git clone https://github.com/g-03355699-tech/HadirKUSESS _migrasi/HadirKUSESS`
+   (cabang `master`; folder `_migrasi/` diabaikan git), kemudian `node tools/salin-guruku.js`.
+7. **Kebenaran pengguna**: dalam sesi lalu pengguna meluluskan deploy, commit dan push satu demi satu. Tanya dahulu sebelum deploy
+   atau push, dan laporkan keadaan (sudah di-deploy? di-commit? di-push?) dengan jelas selepas setiap langkah.
+
+## Status semasa (kemas kini 30 Nov 2026)
+**Versi hidup**: portal 1.33.1 · Takwimku 1.1.0 (antara muka dan API) · Guruku V1.48 di `mykusess.web.app/guruku/` · app lain tidak
+berubah sejak v1.30.1. `main` = GitHub = hosting (commit `ec1f62f` sebelum kemas kini dokumen ini).
+
+**Jubin hidup (Firestore)**: 16 jubin. Guruku sudah menghala ke `guruku/` (ujian pengguna pada iPhone lulus). Satu jubin utama
+`extapp` dengan sub-jubin Telegram, Infomurid dan KusessAppV2, dicipta oleh pengguna: ciri jubin utama berfungsi dengan Firestore
+sebenar. Wardenku masih `https://wardenkusess.web.app`.
+
+**Kerja tertangguh dan keputusan yang menunggu pengguna**:
+1. **Wardenku ke dalam MyKUSESS** (langkah seterusnya yang dipersetujui, sama seperti Guruku). Pengguna belum berkongsi repo Wardenku.
+   Yang diketahui daripada laman hidup: projek Firebase `e-outing-kusess`; satu `index.html` besar (±330 KB) + `kiosk.html`,
+   `panduan.html`, `pengenalan.html`, `css/style.css`; laluan relatif; Firebase compat 10.13.0 (Auth popup + Firestore) dan panggilan
+   Apps Script; alamat `https://wardenkusess.web.app` ditulis terus dalam kod (perlu disemak: pautan kongsi / kod QR). Langkah: klon ke
+   `_migrasi/`, betulkan andaian akar domain dalam repo Wardenku, salin ke `public/wardenku/` (jadikan `tools/salin-guruku.js` umum),
+   pengguna menambah `mykusess.web.app` ke Authorized domains projek `e-outing-kusess`, tambah `wardenku` ke `APP_PINDAH` dan tukar URL
+   jubin lalai. Peranti pondok jaga dan kiosk perlu log masuk / ditetapkan semula jika turut dipindahkan: tanya pengguna dahulu.
+2. **Hos lama Guruku**: `gurukusess.web.app` masih V1.47. V1.48 sudah di-commit dan di-push dalam repo HadirKUSESS tetapi BELUM
+   di-deploy ke hos itu. Pengguna belum memutuskan sama ada hos lama dikemas kini, atau dilencongkan ke `mykusess.web.app/guruku/`
+   (corak sedia ada dalam `firebase.json` Guruku: sasaran `lama`). `gurukusess.web.app/CLAUDE.md` boleh dibuka umum kerana tidak
+   dikecualikan dalam `firebase.json` Guruku; pengguna sudah dimaklumkan, belum minta diubah.
+3. **Wargaku, kemas kini gambar**: ralat "You do not have permission to call DriveApp.Folder.createFile" berpunca daripada kebenaran
+   akaun deploy yang masih lama (manifest hidup dan kod sudah betul, versi 6). Pengguna sudah menjalankan `wargaUji` dan membenarkan
+   akses, tetapi belum mengesahkan sama ada muat naik kini berjaya. Jika masih gagal: semak akaun "Execute as" pada deployment, atau
+   buang akses projek di myaccount.google.com/permissions dan jalankan `wargaUji` semula.
+4. **Takwimku, simpan ke kalendar**: hanya pilihan Google Calendar (pautan) dan fail .ics yang dibina. Dua cadangan belum dibina:
+   fail .ics dihidang oleh API (`doGet`) supaya iPhone memaparkan "Tambah ke Kalendar", dan langganan seluruh takwim (`webcal://`).
+   Pautan Google Calendar belum disahkan oleh pengguna pada telefon sebenar.
+5. **Kecil**: `npm audit` dalam `tests/` melaporkan 3 kelemahan (kebergantungan ujian sahaja, belum disentuh). Bahagian
+   "Kelasku: peraturan semasa" di bawah bertajuk v3.1 sedangkan Kelasku sudah 3.7.0: semak kod sebelum bergantung padanya.
 
 ## Bahasa
 Pengguna (admin sekolah) berbahasa Melayu. Semua teks antara muka, dokumen, komen kod, nama fungsi / pemboleh ubah
@@ -68,6 +119,10 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   data sebenar tidak dapat disahkan; nyatakan ini dalam laporan dan sediakan fungsi `…Uji` dalam `.gs` untuk dilog.
 - Jubin sebenar disimpan dalam Firestore `apps` dan hanya admin boleh mengubahnya (Admin → Jubin). Nilai dalam
   `public/config.js` ialah lalai sahaja.
+- Yang BOLEH disemak tanpa akaun (bacaan awam): jubin hidup melalui
+  `https://firestore.googleapis.com/v1/projects/mykusess/databases/(default)/documents/apps`; versi hidup melalui `config.js` setiap app
+  dan GET `/exec`; domain log masuk yang dibenarkan sesuatu projek Firebase melalui
+  `https://www.googleapis.com/identitytoolkit/v3/relyingparty/getProjectConfig?key=<apiKey projek itu>`.
 - Skop OAuth baharu dalam `.gs` memerlukan pengguna menekan **Run** sekali di editor skrip.
 - Jangan tambah lajur pada tab yang juga dibaca AppSheet tanpa bertanya (AppSheet perlu "regenerate structure").
 - Jangan padam data pengguna (baris Sheet, fail Drive) kecuali diminta; utamakan salinan / Tong Sampah.
@@ -84,7 +139,7 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   sub-jubin dikemas kini bersama. Jangan letak jubin utama dalam `APPS_LALAI`: ujian portal app lain menekan jubin lalai terus.
 - **Ujian**: `tests/portal/uji-ui.js` (Firestore tiruan `FIRESTORE_TIRUAN`, data dalam `localStorage.uji_fs`).
 
-## Guruku dalam MyKUSESS (percubaan, v1.33)
+## Guruku dalam MyKUSESS (v1.33; ujian pengguna pada iPhone lulus 30 Nov 2026)
 - `public/guruku/` ialah **salinan** antara muka Guruku (repo `g-03355699-tech/HadirKUSESS`, projek Firebase `hadirkusess`).
   **Jangan sunting di sini**: ubah dalam repo HadirKUSESS, kemudian `node tools/salin-guruku.js [folder repo]` (lalai
   `_migrasi/HadirKUSESS`, folder yang diabaikan git) dan deploy hosting MyKUSESS. Guruku ada versi, CLAUDE.md dan changelog sendiri.
@@ -92,8 +147,8 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - Guruku berada dalam subfolder di sini: kodnya mesti memakai laluan relatif (`new URL("...", location.href)`), bukan
   `location.origin + "/"`; skrip salinan menolak kod sebegitu. Log masuk Google memerlukan `mykusess.web.app` dalam Authorized
   domains projek `hadirkusess` (hanya pengguna boleh menambahnya). Sesi dan cache terikat pada alamat: guru log masuk semula sekali.
-- `gurukusess.web.app` masih hidup. Jubin lalai menghala ke `guruku/`; jubin sebenar (Firestore) ditukar oleh admin dengan butang
-  **Buka Guruku dalam MyKUSESS** dalam Admin → Jubin (`APP_PINDAH`, `jubinLuar`, `tukarJubinDalaman`; alamat lama → `urlLama`).
+- `gurukusess.web.app` masih hidup (V1.47). Jubin lalai dan jubin sebenar (Firestore) kini menghala ke `guruku/`; pertukaran dibuat
+  oleh admin dengan butang **Buka Guruku dalam MyKUSESS** dalam Admin → Jubin (`APP_PINDAH`, `jubinLuar`, `tukarJubinDalaman`; alamat lama → `urlLama`).
   Aplikasi lain yang dipindahkan dengan cara yang sama (cth Wardenku) ditambah ke `APP_PINDAH`. Tiada ujian automatik untuk
   `public/guruku/` sendiri (ia memerlukan Firebase sebenar); semak dengan memuat halaman.
 

@@ -5,7 +5,7 @@
 //  (apps-script/takwimku/Takwimku.gs).
 // ===============================================
 var TAKWIMKU_CFG = {
-  versi: "1.0.0",          // samakan dengan VERSI dalam apps-script/takwimku/Takwimku.gs
+  versi: "1.1.0",          // samakan dengan VERSI dalam apps-script/takwimku/Takwimku.gs
   // URL Web App (/exec) API Takwimku. Lihat apps-script/takwimku/README.md.
   apiUrl: "https://script.google.com/macros/s/AKfycbzOanQSLRFCQVPSfEi7Y5JwPH8eDtVPkcc09IuRA-t4CFMxWtbPKBhvChUuyiKHMgp-8Q/exec",
   mingguMula: 1,           // hari pertama dalam minggu: 1 = Isnin, 0 = Ahad

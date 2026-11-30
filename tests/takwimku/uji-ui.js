@@ -136,6 +136,24 @@ async function uji(nama, fn) {
     assert.ok(/Tiada aktiviti pada hari ini/.test(await g.page.textContent('#hIsi')));
     await g.page.click('#modalHari .btn.sekunder');
   });
+  await uji('Simpan ke kalendar dari popup hari: pilihan dibuka di atas popup hari; Escape / Tutup menutup pilihan sahaja', async () => {
+    const kunci = () => g.page.evaluate(() => document.body.style.overflow);
+    await g.page.click(hari('2026-11-30'));
+    await g.page.waitForSelector('#modalHari:not(.tersembunyi)');
+    await g.page.click('#hIsi .akt:first-child [data-buat="kal"]');
+    await g.page.waitForSelector('#modalKalendar:not(.tersembunyi)');
+    assert.strictEqual(await g.page.textContent('#skAkt'), 'Peperiksaan Akhir Tahun · 30 Nov – 3 Dis 2026');
+    assert.deepStrictEqual(await g.page.$$eval('#modalKalendar .btn', (x) => x.map((b) => b.textContent)), ['Google Calendar', 'Fail kalendar (.ics)', 'Tutup']);
+    assert.ok(await g.page.$eval('#skGoogle', (b) => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }), 'pilihan berada di atas popup hari');
+    await tangkap(g.page, 'takwimku-02b-simpan-ke-kalendar');
+    await g.page.keyboard.press('Escape');
+    assert.deepStrictEqual([await nampak(g.page, '#modalKalendar'), await nampak(g.page, '#modalHari'), await kunci()], [false, true, 'hidden']);
+    await g.page.click('#hIsi .akt:first-child [data-buat="kal"]');
+    await g.page.click('#modalKalendar .btn.sekunder');
+    assert.deepStrictEqual([await nampak(g.page, '#modalKalendar'), await nampak(g.page, '#modalHari'), await kunci()], [false, true, 'hidden']);
+    await g.page.keyboard.press('Escape');
+    assert.deepStrictEqual([await nampak(g.page, '#modalHari'), await kunci()], [false, '']);
+  });
   await uji('empat kalendar boleh disembunyikan / dipaparkan; pilihan diingati', async () => {
     assert.deepStrictEqual(await g.page.$$eval('#tapis button', (x) => x.map((b) => b.textContent + ':' + b.getAttribute('aria-pressed'))), ['Umum:true', 'Akademik:true', 'HEM:true', 'Kokurikulum:true']);
     await g.page.click('#tapis button[data-k="akademik"]');
@@ -199,15 +217,34 @@ async function uji(nama, fn) {
     await g.page.click('#tabSenarai .suis [data-s="akan"]');
     await tangkap(g.page, 'takwimku-05-senarai', true);
   });
-  await uji('Simpan ke kalendar (.ics) dan Kongsi (WhatsApp dengan pautan ke hari itu)', async () => {
+  await uji('Simpan ke kalendar: pautan Google Calendar siap diisi (bermasa dan sepanjang hari) atau fail .ics; Kongsi (WhatsApp dengan pautan ke hari itu)', async () => {
     const kad = g.page.locator('#sIsi .akt', { hasText: 'Peperiksaan Akhir Tahun' });
-    const [muat] = await Promise.all([g.page.waitForEvent('download'), kad.locator('[data-buat="ics"]').click()]);
+    const cuti = g.page.locator('#sIsi .akt', { hasText: 'Cuti Akhir Persekolahan' });
+    const google = async () => { const u = new URL(await g.page.getAttribute('#skGoogle', 'href')); return [u.origin + u.pathname].concat(['action', 'text', 'dates', 'location'].map((n) => u.searchParams.get(n)), u.searchParams.get('details')); };
+    await kad.locator('[data-buat="kal"]').click();
+    await g.page.waitForSelector('#modalKalendar:not(.tersembunyi)');
+    const pg = await google();   // 8:00 pagi 30 Nov – 1:00 petang 3 Dis waktu Malaysia = 00:00Z – 05:00Z
+    assert.deepStrictEqual(pg.slice(0, 5), ['https://calendar.google.com/calendar/render', 'TEMPLATE', 'Peperiksaan Akhir Tahun', '20261130T000000Z/20261203T050000Z', 'Dewan Besar']);
+    assert.ok(/^Tingkatan 1 hingga 4\n\nTakwimku SM Sains Kuala Selangor:\n/.test(pg[5]) && /\/takwimku\/\?t=2026-11-30$/.test(pg[5]), pg[5]);
+    await g.ctx.route(/^https:\/\/calendar\.google\.com\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>kalendar</title>' }));
+    const [tabGoogle] = await Promise.all([g.ctx.waitForEvent('page'), g.page.click('#skGoogle')]);
+    await tabGoogle.waitForURL(/^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE&text=Peperiksaan\+Akhir\+Tahun&dates=20261130T000000Z%2F20261203T050000Z/);
+    await tabGoogle.close();
+    assert.ok(!(await nampak(g.page, '#modalKalendar')), 'pilihan ditutup selepas Google Calendar dibuka');
+    await kad.locator('[data-buat="kal"]').click();
+    const [muat] = await Promise.all([g.page.waitForEvent('download'), g.page.click('#skIcs')]);
     const ke = path.join(OUT, muat.suggestedFilename());
     await muat.saveAs(ke);
     const ics = fs.readFileSync(ke, 'utf8');
     assert.strictEqual(muat.suggestedFilename(), 'Peperiksaan-Akhir-Tahun.ics');
     assert.ok(/BEGIN:VEVENT/.test(ics) && /DTSTART:20261130T000000Z/.test(ics) && /DTEND:20261203T050000Z/.test(ics) && /SUMMARY:Peperiksaan Akhir Tahun/.test(ics) && /LOCATION:Dewan Besar/.test(ics), ics);
-    const [m2] = await Promise.all([g.page.waitForEvent('download'), g.page.locator('#sIsi .akt', { hasText: 'Cuti Akhir Persekolahan' }).locator('[data-buat="ics"]').click()]);
+    assert.ok(!(await nampak(g.page, '#modalKalendar')), 'pilihan ditutup selepas fail dimuat turun');
+    await cuti.locator('[data-buat="kal"]').click();
+    await g.page.waitForSelector('#modalKalendar:not(.tersembunyi)');
+    const pc = await google();   // sepanjang hari 5 – 31 Dis: tarikh sahaja, tarikh tamat tidak termasuk; tiada tempat
+    assert.deepStrictEqual(pc.slice(1, 5), ['TEMPLATE', 'Cuti Akhir Persekolahan', '20261205/20270101', null]);
+    assert.ok(/\/takwimku\/\?t=2026-12-05$/.test(pc[5]), pc[5]);
+    const [m2] = await Promise.all([g.page.waitForEvent('download'), g.page.click('#skIcs')]);
     const ke2 = path.join(OUT, m2.suggestedFilename()); await m2.saveAs(ke2);
     assert.ok(/DTSTART;VALUE=DATE:20261205/.test(fs.readFileSync(ke2, 'utf8')) && /DTEND;VALUE=DATE:20270101/.test(fs.readFileSync(ke2, 'utf8')));
     await g.ctx.route(/^https:\/\/wa\.me\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>wa</title>' }));
@@ -344,6 +381,13 @@ async function uji(nama, fn) {
     await t.page.waitForSelector('#modalHari:not(.tersembunyi)');
     assert.ok(await t.page.$eval('#modalHari .kotak', (el) => el.scrollWidth <= el.clientWidth + 1));
     await tangkap(t.page, 'takwimku-09-telefon-popup');
+    await t.page.click('#hIsi .akt:first-child [data-buat="kal"]');
+    await t.page.waitForSelector('#modalKalendar:not(.tersembunyi)');
+    assert.ok(await t.page.$eval('#modalKalendar .kotak', (el) => el.scrollWidth <= el.clientWidth + 1));
+    assert.deepStrictEqual(await t.page.$$eval('#modalKalendar .btn', (x) => x.map((b) => Math.round(b.getBoundingClientRect().height) >= 44)), [true, true, true]);
+    await tangkap(t.page, 'takwimku-09b-telefon-simpan-ke-kalendar');
+    await t.page.click('#modalKalendar .btn.sekunder');
+    assert.ok(await nampak(t.page, '#modalHari'), 'popup hari kekal terbuka selepas pilihan ditutup');
     await t.page.click('#modalHari .btn.sekunder');
     await t.page.click('#tabKalendar .suis [data-p="minggu"]');
     await t.page.click('#btnSelepas');

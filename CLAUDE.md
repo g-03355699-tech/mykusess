@@ -43,7 +43,8 @@ baharu, mesej commit dan jawapan kepada pengguna ditulis dalam **Bahasa Melayu**
 cd tests && npm install              # sekali sahaja (playwright-core, pdf-lib, pdfjs-dist)
 node erelief/uji-api.js              # ujian API satu app (Google tiruan: tests/<app>/mock-gas.js)
 node erelief/uji-ui.js               # ujian pelayar (Edge/Chrome tanpa kepala); tangkapan skrin → tests/out/
-npm run api | npm run ui | npm test  # semua app
+node portal/uji-ui.js                # ujian pelayar portal (Firestore tiruan dalam fail ujian itu)
+npm run api | npm run ui | npm test  # semua app + portal
 
 firebase deploy --only hosting --project mykusess
 cd apps-script/<app> && clasp push -f && clasp deploy -i <ID deployment> -d "<app> API vX.Y.Z"
@@ -70,6 +71,18 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - Skop OAuth baharu dalam `.gs` memerlukan pengguna menekan **Run** sekali di editor skrip.
 - Jangan tambah lajur pada tab yang juga dibaca AppSheet tanpa bertanya (AppSheet perlu "regenerate structure").
 - Jangan padam data pengguna (baris Sheet, fail Drive) kecuali diminta; utamakan salinan / Tong Sampah.
+
+## Portal: jubin utama dan sub-jubin (v1.32)
+- **Data** (Firestore `apps`): jubin utama `kumpulan: true`; sub-jubin `induk: <id jubin utama>`. Dua aras sahaja: `indukJubin`
+  mengabaikan induk yang tiada atau bukan jubin utama (jubin itu kembali ke halaman Utama), dan `induk` pada jubin utama.
+- **Halaman Utama** (`renderUtama`): sub-jubin tidak dipaparkan; jubin utama tanpa sub-jubin aktif disorok; jubin utama
+  yang tersembunyi menyorok sub-jubinnya. Lencana BARU jubin utama = miliknya atau mana-mana sub-jubin (`subJubin`).
+- **Popup** (`bukaKumpulan`, `barisSub`): baris terus masuk jika jubin ada satu URL (`atributMasuk`); pautan berbilang atau
+  tiada URL membuka penerangan. Butang (i) → `bukaJubin(id, dari)` dengan butang kembali `.pw-balik`.
+- **Admin → Jubin**: senarai mengikut `susunJubin` (sub-jubin di bawah induknya); `alihJubin` menukar tempat dalam aras yang
+  sama dan menomborkan semula semua `susunan`. `simpanJubin` dan `padamJubin` menulis dalam satu batch supaya `induk`
+  sub-jubin dikemas kini bersama. Jangan letak jubin utama dalam `APPS_LALAI`: ujian portal app lain menekan jubin lalai terus.
+- **Ujian**: `tests/portal/uji-ui.js` (Firestore tiruan `FIRESTORE_TIRUAN`, data dalam `localStorage.uji_fs`).
 
 ## e-Relief: peraturan semasa (v1.6)
 - **Akses**: emel log masuk dicari pada semua lajur tab `UsersGuru` (sheet guru); nama pada baris itu digunakan untuk
@@ -148,7 +161,7 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Antara muka**: tab Guru, Murid (pohon tingkatan → kelas → senarai; carian ≥ 2 huruf merentas tingkatan; butang APDM
   dalam butiran), Panduan, Admin. Paparan maklumat (`modalOrang`) ada butang tutup terapung (`.tutup-apung`, sticky). Dibina daripada e-Booking (CSS, ikon, utiliti, log masuk).
 
-## Takwimku: peraturan semasa (v1.0)
+## Takwimku: peraturan semasa (v1.1)
 - **Untuk semua**: `muatAwal` dan `senarai` terbuka (tiada token). Jangan letak data peribadi dalam takwim. Tulisan
   (`simpan`, `padam`) hanya pentadbir dalam `TK_TETAPAN.pentadbir` dan `TK_ADMIN_EMEL`; tetapan dan `segerak` admin sahaja.
 - **Empat kalendar** tetap: `umum`, `akademik`, `hem`, `kokurikulum` (`TK_KALENDAR`; nama dan warna di `TAKWIMKU_CFG`).
@@ -161,6 +174,10 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Antara muka**: tab Kalendar (bulan / minggu, tapis kalendar, popup hari `modalHari`, `?t=yyyy-mm-dd` membuka hari itu),
   Senarai, Panduan, Tetapan. Acara dimuat mengikut tahun (`A.tahun`, `perluTahun`) dan disalin ke localStorage
   (`takwimku_v1`) untuk paparan segera dan luar talian. Minggu bermula Isnin (`TAKWIMKU_CFG.mingguMula`).
+- **Simpan ke kalendar** (klien sahaja): `pilihKalendar` membuka `modalKalendar` di atas popup hari (`tutupModal` mengekalkan
+  kunci tatal selagi ada popup lain; Escape menutup popup teratas sahaja). Dua pilihan: `pautanGoogle` (pautan
+  `calendar.google.com/calendar/render?action=TEMPLATE`) dan fail .ics (`teksIcs`). Kedua-duanya mengambil masa daripada
+  `julatKal` (UTC, Malaysia = UTC+8; sepanjang hari = tarikh sahaja dengan tarikh tamat tidak termasuk): ubah di satu tempat itu.
 
 ## Kelasku: peraturan semasa (v3.1)
 - **Skrip pusat, satu ruang bagi setiap guru**: `sediaRuang` mencipta folder `Kelasku MyKUSESS/<nama guru>` dan satu Sheet

@@ -31,7 +31,7 @@ console.log('\n== Bacaan terbuka (tanpa log masuk) ==');
   uji('Sheet kosong: orang awam boleh membuka takwim; tiada tab dicipta oleh bacaan', () => {
     const d = p.panggil('', 'muatAwal');
     sama([d.versi, d.peranan, d.emel, d.hariIni, d.dari, d.hingga, d.acara, d.kalendar, d.paparan, d.tetapan === undefined],
-      ['1.0.0', 'AWAM', '', '2026-11-29', '2026-01-01', '2026-12-31', [], ['umum', 'akademik', 'hem', 'kokurikulum'], 'bulan', true]);
+      ['1.1.0', 'AWAM', '', '2026-11-29', '2026-01-01', '2026-12-31', [], ['umum', 'akademik', 'hem', 'kokurikulum'], 'bulan', true]);
     sama(Object.keys(p.ss.sheets), ['Sheet1']);
     sama(p.panggil('', 'senarai', '2026-01-01', '2026-12-31').acara, []);
   });

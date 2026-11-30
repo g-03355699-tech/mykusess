@@ -1,0 +1,392 @@
+/* Ujian pelayar portal MyKUSESS: jubin utama (kumpulan) dan sub-jubin — halaman utama, popup senarai sub-jubin dan Admin → Jubin.
+ * Pelayar sebenar (Edge/Chrome) + portal sebenar (public/index.html); Firestore dan Firebase Auth digantikan dengan tiruan
+ * (dokumen disimpan dalam localStorage.uji_fs). Guna: cd tests && npm install && node portal/uji-ui.js */
+require('../pelindung');
+const assert = require('assert');
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const vm = require('vm');
+const { chromium } = require('playwright-core');
+const { FIREBASE_TIRUAN } = require('../sidia/pelayan');
+
+const AKAR = path.join(__dirname, '..', '..', 'public');
+const OUT = path.join(__dirname, '..', 'out');
+fs.mkdirSync(OUT, { recursive: true });
+const JENIS = { '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+const ADMIN = 'ibrahim.kadri@kusess.edu.my';
+
+/** Firestore tiruan (compat): collection().get / orderBy / limit / doc / add, doc.get / set(merge) / update / delete, batch. */
+const FIRESTORE_TIRUAN = `
+(function () {
+  function baca() { try { return JSON.parse(localStorage.getItem('uji_fs') || '{}'); } catch (e) { return {}; } }
+  function tulis(d) { localStorage.setItem('uji_fs', JSON.stringify(d)); }
+  function salin(o) { return JSON.parse(JSON.stringify(o)); }
+  function snap(id, data) { return { id: id, exists: data !== undefined, data: function () { return data === undefined ? undefined : salin(data); } }; }
+  function dok(nama, id) {
+    return { id: id,
+      get: function () { return Promise.resolve(snap(id, (baca()[nama] || {})[id])); },
+      set: function (data, opts) { var d = baca(); d[nama] = d[nama] || {}; d[nama][id] = opts && opts.merge ? Object.assign({}, d[nama][id], salin(data)) : salin(data); tulis(d); return Promise.resolve(); },
+      update: function (data) { var d = baca(); if (!d[nama] || !d[nama][id]) return Promise.reject({ code: 'not-found', message: 'tiada dokumen ' + id });
+        Object.assign(d[nama][id], salin(data)); tulis(d); return Promise.resolve(); },
+      delete: function () { var d = baca(); if (d[nama]) delete d[nama][id]; tulis(d); return Promise.resolve(); } };
+  }
+  function koleksi(nama, susun, had) {
+    return {
+      orderBy: function (medan, arah) { return koleksi(nama, [medan, arah === 'desc' ? -1 : 1], had); },
+      limit: function (n) { return koleksi(nama, susun, n); },
+      get: function () {
+        var k = baca()[nama] || {}, docs = Object.keys(k).map(function (id) { return snap(id, k[id]); });
+        if (susun) docs.sort(function (a, b) { var x = a.data()[susun[0]], y = b.data()[susun[0]]; return (x > y ? 1 : x < y ? -1 : 0) * susun[1]; });
+        if (had) docs = docs.slice(0, had);
+        return Promise.resolve({ empty: !docs.length, docs: docs });
+      },
+      doc: function (id) { return dok(nama, id); },
+      add: function (data) { var id = 'auto' + Date.now() + Math.floor(Math.random() * 1000); return dok(nama, id).set(data).then(function () { return { id: id }; }); }
+    };
+  }
+  window.firebase.firestore = function () {
+    return { collection: function (nama) { return koleksi(nama); },
+      batch: function () { var op = []; return {
+        set: function (r, d, o) { op.push(function () { return r.set(d, o); }); },
+        update: function (r, d) { op.push(function () { return r.update(d); }); },
+        delete: function (r) { op.push(function () { return r.delete(); }); },
+        commit: function () { return op.reduce(function (p, f) { return p.then(f); }, Promise.resolve()); } }; } };
+  };
+})();`;
+
+/* ---- data: jubin lalai (public/config.js) + dua jubin utama ---- */
+const LALAI = vm.runInNewContext(fs.readFileSync(path.join(AKAR, 'config.js'), 'utf8') + '\n;APPS_LALAI');
+/** Dokumen koleksi apps: jubin lalai, kemudian perubahan { id: {medan} } (null = buang jubin itu). */
+function jubin(ubah) {
+  const d = {};
+  LALAI.forEach((a) => { const x = JSON.parse(JSON.stringify(a)); delete x.id; d[a.id] = x; });
+  Object.keys(ubah || {}).forEach((id) => { if (ubah[id] === null) delete d[id]; else d[id] = Object.assign({}, d[id], ubah[id]); });
+  return d;
+}
+const GURU = ['guruku', 'kelasku', 'sidia', 'erelief', 'ebooking', 'warga'], MAKLUMAT = ['enrolmen', 'hubungi'];
+/** Susunan asas ujian: Guru (6 sub-jubin), Wardenku, PBDku, Takwimku, Ganti Kad, Maklumat Sekolah (2 sub-jubin). */
+function berkumpulan(ubah) {
+  const k = {
+    guru: { nama: 'Guru', ikon: 'users', warna: '#C8141C', ringkas: 'Aplikasi untuk guru', kumpulan: true, aktif: true, susunan: 0 },
+    maklumat: { nama: 'Maklumat Sekolah', ikon: 'building-community', warna: '#1B3A9E', ringkas: '', kumpulan: true, aktif: true, susunan: 20 },
+  };
+  GURU.forEach((id) => { k[id] = { induk: 'guru' }; });
+  MAKLUMAT.forEach((id) => { k[id] = { induk: 'maklumat' }; });
+  Object.keys(ubah || {}).forEach((id) => { k[id] = ubah[id] === null ? null : Object.assign({}, k[id], ubah[id]); });
+  return jubin(k);
+}
+
+let lulus = 0; const gagalList = [];
+async function uji(nama, fn) {
+  try { await fn(); lulus++; console.log('  ok  ' + nama); }
+  catch (e) { gagalList.push(nama); console.log('GAGAL ' + nama + '\n      ' + String((e && e.message) || e).split('\n').slice(0, 6).join('\n      ')); }
+}
+
+(async () => {
+  const pelayan = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/__kosong') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><title>kosong</title>'); return; }
+    // aplikasi dalam portal (kelasku/, takwimku/ ...) tidak dimuat: hanya navigasinya yang diuji
+    if (/^\/(kelasku|sidia|erelief|ebooking|warga|takwimku|pbdku)\/$/.test(url.pathname)) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><title>aplikasi ' + url.pathname + '</title>'); return;
+    }
+    let fail = decodeURIComponent(url.pathname);
+    if (fail.endsWith('/')) fail += 'index.html';
+    const penuh = path.join(AKAR, fail);
+    if (!penuh.startsWith(AKAR) || !fs.existsSync(penuh) || fs.statSync(penuh).isDirectory()) { res.writeHead(404); res.end('404'); return; }
+    const isi = fail === '/sw.js' ? Buffer.from('/* tiada service worker semasa ujian */') : fs.readFileSync(penuh);
+    res.writeHead(200, { 'Content-Type': JENIS[path.extname(penuh)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.end(isi);
+  });
+  await new Promise((ok) => pelayan.listen(0, '127.0.0.1', ok));
+  const asas = 'http://127.0.0.1:' + pelayan.address().port;
+
+  let browser;
+  for (let cuba = 0; cuba < 3 && !browser; cuba++) {
+    try { browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--disable-gpu'] }); }
+    catch (e) { await new Promise((ok) => setTimeout(ok, 1500)); }
+  }
+  if (!browser) browser = await chromium.launch({ channel: 'chrome', headless: true });
+  async function konteks(opts) {
+    const ctx = await browser.newContext(Object.assign({ locale: 'ms-MY', timezoneId: 'Asia/Kuala_Lumpur' }, opts));
+    await ctx.route('https://www.gstatic.com/firebasejs/**', (r) => r.fulfill({
+      contentType: 'text/javascript', body: /firebase-app-compat/.test(r.request().url()) ? FIREBASE_TIRUAN + FIRESTORE_TIRUAN : '/* tiruan */' }));
+    await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+    await ctx.route(/api\.iconify\.design/, (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#888" stroke-width="2"/></svg>' }));
+    await ctx.route(/^https:\/\/(gurukusess|wardenkusess)\.web\.app\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>luar</title>' }));
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(9000);
+    const ralat = [];
+    page.on('pageerror', (e) => { ralat.push(String(e)); console.log('      [ralat halaman] ' + String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); });
+    page.on('dialog', (d) => d.accept());
+    return { ctx, page, ralat };
+  }
+  const tangkap = (page, nama, penuh) => page.screenshot({ path: path.join(OUT, nama + '.png'), fullPage: !!penuh });
+  const nampak = (page, sel) => page.locator(sel).isVisible();
+  /** Isi koleksi apps tiruan (null = Firestore kosong) dan buka halaman utama portal. */
+  async function buka(page, apps, emel) {
+    await page.goto(asas + '/__kosong');
+    await page.evaluate(([a, e]) => {
+      localStorage.clear();
+      if (a) localStorage.setItem('uji_fs', JSON.stringify({ apps: a }));
+      if (e) { localStorage.setItem('uji_emel', e); localStorage.setItem('uji_fb', e); }
+    }, [apps, emel || '']);
+    await page.goto(asas + '/');
+    await page.waitForSelector('.role-card');
+    if (apps) await page.waitForFunction(() => state.sumberJubin === 'firestore');
+  }
+  const namaJubin = (page) => page.$$eval('.role-grid .role-name', (x) => x.map((n) => n.textContent));
+  const bilJubin = (page) => page.$$eval('.role-grid .role-card', (x) => x.filter((c) => c.querySelector('.role-bil')).map((c) => c.querySelector('.role-name').textContent + ': ' + c.querySelector('.role-bil').textContent));
+  const tekanJubin = (page, nama) => page.locator('.role-grid .role-card', { has: page.locator('.role-name', { hasText: new RegExp('^' + nama + '$') }) }).click();
+  const idSub = (page) => page.$$eval('.pw-kad .sub-item', (x) => x.map((s) => s.dataset.id));
+  const fsApps = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('uji_fs')).apps);
+  const idAdmin = (page) => page.$$eval('#adminIsi .adm-row', (x) => x.map((r) => r.dataset.id));
+  const tungguToast = (page, teks) => page.waitForFunction((t) => { const e = document.getElementById('toast'); return e.classList.contains('show') && e.textContent === t; }, teks);
+  async function keAdmin(page) { await page.click('.tab-btn:has-text("Admin")'); await page.waitForSelector('#adminIsi .adm-row'); }
+
+  /* ---------------- Halaman utama & popup ---------------- */
+  console.log('\n== Halaman utama: jubin utama dan sub-jubin ==');
+  const g = await konteks({ viewport: { width: 420, height: 900 } });
+  await uji('tanpa jubin utama (Firestore kosong): semua jubin lalai dipaparkan seperti biasa; popup penerangan tanpa butang kembali', async () => {
+    await buka(g.page, null);
+    assert.deepStrictEqual(await namaJubin(g.page), Array.from(LALAI, (a) => a.nama));   // LALAI datang daripada konteks vm lain
+    assert.strictEqual(await g.page.locator('.role-lipat, .role-bil').count(), 0);
+    await tekanJubin(g.page, 'Takwimku');
+    assert.strictEqual(await g.page.textContent('.pw-kad .pw-nama'), 'Takwimku');
+    assert.strictEqual(await g.page.getAttribute('.pw-kad a.btn-masuk', 'href'), 'takwimku/');
+    assert.strictEqual(await g.page.locator('.pw-kad .pw-balik').count(), 0);
+    await g.page.keyboard.press('Escape');
+  });
+  await uji('dua jubin utama: halaman utama memaparkan 6 jubin; sub-jubin disorok; bilangan aplikasi dan lencana BARU pada jubin utama', async () => {
+    await buka(g.page, berkumpulan());
+    assert.deepStrictEqual(await namaJubin(g.page), ['Guru', 'Wardenku', 'PBDku', 'Takwimku', 'Ganti Kad', 'Maklumat Sekolah']);
+    assert.deepStrictEqual(await bilJubin(g.page), ['Guru: 6 aplikasi', 'Maklumat Sekolah: 2 aplikasi']);
+    assert.strictEqual(await g.page.locator('.role-grid .role-lipat').count(), 2);
+    // Guru tidak ditanda BARU, tetapi ada sub-jubin baharu (e-Relief, e-Booking, Wargaku); Wardenku tiada lencana
+    assert.deepStrictEqual(await g.page.$$eval('.role-grid .role-card', (x) => x.filter((c) => c.querySelector('.role-baru')).map((c) => c.querySelector('.role-name').textContent)),
+      ['Guru', 'Takwimku', 'Ganti Kad', 'Maklumat Sekolah']);
+    await tangkap(g.page, 'portal-01-utama-jubin-utama');
+  });
+  await uji('tekan jubin utama → popup senarai sub-jubin mengikut susunan, dengan ringkasan; baris ialah pautan terus ke aplikasi', async () => {
+    await tekanJubin(g.page, 'Guru');
+    assert.deepStrictEqual([await g.page.textContent('.pw-kad .pw-nama'), await g.page.textContent('.pw-kad .pw-ringkas')], ['Guru', 'Aplikasi untuk guru']);
+    assert.deepStrictEqual(await idSub(g.page), GURU);
+    const baris = (id) => g.page.locator('.pw-kad .sub-item[data-id="' + id + '"]');
+    assert.strictEqual(await baris('kelasku').locator('.sub-ringkas').textContent(), 'Buku rekod guru kelas');
+    assert.ok(/^e-Relief\s*BARU$/.test(await baris('erelief').locator('.sub-nama').textContent()) && (await baris('kelasku').locator('.role-baru').count()) === 0);
+    const pautan = async (id) => [await baris(id).locator('a.sub-masuk').getAttribute('href'), await baris(id).locator('a.sub-masuk').getAttribute('target')];
+    assert.deepStrictEqual([await pautan('guruku'), await pautan('kelasku'), await pautan('warga')],
+      [['https://gurukusess.web.app', '_blank'], ['kelasku/', null], ['warga/', null]]);
+    await g.page.waitForTimeout(350);
+    await tangkap(g.page, 'portal-02-popup-sub-jubin');
+    await g.page.keyboard.press('Escape');
+    await tekanJubin(g.page, 'Maklumat Sekolah');       // tiada ringkasan → bilangan aplikasi
+    assert.strictEqual(await g.page.textContent('.pw-kad .pw-ringkas'), '2 aplikasi');
+    assert.deepStrictEqual(await idSub(g.page), MAKLUMAT);
+    await g.page.click('.pw-kad .pw-x');
+    assert.strictEqual(await g.page.locator('.pw-latar').count(), 0);
+  });
+  await uji('butang (i) → penerangan penuh dengan butang kembali ke senarai; Escape menutup popup', async () => {
+    await tekanJubin(g.page, 'Guru');
+    await g.page.click('.pw-kad .sub-item[data-id="erelief"] .sub-info');
+    assert.strictEqual(await g.page.textContent('.pw-kad .pw-nama'), 'e-Relief');
+    assert.ok(/Isi borang jika anda tidak hadir/.test(await g.page.textContent('.pw-kad .pw-penerangan')));
+    assert.strictEqual(await g.page.getAttribute('.pw-kad a.btn-masuk', 'href'), 'erelief/');
+    assert.strictEqual((await g.page.textContent('.pw-kad .pw-balik')).trim(), 'Guru');
+    await g.page.waitForTimeout(350);
+    await tangkap(g.page, 'portal-03-penerangan-sub-jubin');
+    await g.page.click('.pw-kad .pw-balik');
+    assert.deepStrictEqual([await g.page.textContent('.pw-kad .pw-nama'), (await idSub(g.page)).length], ['Guru', 6]);
+    await g.page.keyboard.press('Escape');
+    assert.strictEqual(await g.page.locator('.pw-latar').count(), 0);
+  });
+  await uji('tekan baris: aplikasi dalam portal dibuka dalam tab yang sama; aplikasi luar dalam tab baharu; pautan # membuka halaman portal', async () => {
+    await tekanJubin(g.page, 'Guru');
+    await g.page.click('.pw-kad .sub-item[data-id="kelasku"] a.sub-masuk');
+    await g.page.waitForURL('**/kelasku/');
+    await g.page.goto(asas + '/');
+    await g.page.waitForFunction(() => state.sumberJubin === 'firestore' && document.querySelector('.role-bil'));
+    await tekanJubin(g.page, 'Guru');
+    const [luar] = await Promise.all([g.ctx.waitForEvent('page'), g.page.click('.pw-kad .sub-item[data-id="guruku"] a.sub-masuk')]);
+    await luar.waitForURL(/^https:\/\/gurukusess\.web\.app/);
+    await luar.close();
+    await g.page.waitForFunction(() => !document.querySelector('.pw-latar'));
+    await tekanJubin(g.page, 'Maklumat Sekolah');
+    await g.page.click('.pw-kad .sub-item[data-id="hubungi"] a.sub-masuk');
+    assert.strictEqual(await g.page.locator('.pw-latar').count(), 0);
+    assert.strictEqual(await g.page.evaluate(() => [state.tab, location.hash].join(' ')), 'hubungi #hubungi');
+  });
+  await uji('sub-jubin khas: pautan berbilang / tiada URL membuka penerangan; nota amaran pada baris; sub-jubin tersembunyi tidak disenaraikan', async () => {
+    await buka(g.page, berkumpulan({
+      warga: { pautan: [{ label: 'Tingkatan 1', url: 'https://t.me/a' }, { label: 'Tingkatan 2', url: 'https://t.me/b' }] },
+      sidia: { nota: 'Sedang diselenggara' }, ebooking: { url: '' }, erelief: { aktif: false } }));
+    assert.deepStrictEqual(await bilJubin(g.page), ['Guru: 5 aplikasi', 'Maklumat Sekolah: 2 aplikasi']);
+    await tekanJubin(g.page, 'Guru');
+    assert.deepStrictEqual(await idSub(g.page), ['guruku', 'kelasku', 'sidia', 'ebooking', 'warga']);
+    assert.ok(/Sedang diselenggara/.test(await g.page.textContent('.pw-kad .sub-item[data-id="sidia"] .sub-nota')));
+    assert.deepStrictEqual(await g.page.$$eval('.pw-kad .sub-item', (x) => x.filter((s) => s.querySelector('button.sub-masuk')).map((s) => s.dataset.id)), ['ebooking', 'warga']);
+    await g.page.click('.pw-kad .sub-item[data-id="warga"] .sub-masuk');
+    assert.deepStrictEqual(await g.page.$$eval('.pw-kad .pautan-list a', (x) => x.map((a) => a.getAttribute('href'))), ['https://t.me/a', 'https://t.me/b']);
+    await g.page.click('.pw-kad .pw-balik');
+    await g.page.click('.pw-kad .sub-item[data-id="ebooking"] .sub-masuk');
+    assert.ok(/Pautan aplikasi ini belum ditetapkan/.test(await g.page.textContent('.pw-kad')));
+    await g.page.keyboard.press('Escape');
+  });
+  await uji('peraturan paparan: jubin utama tanpa sub-jubin aktif disorok; jubin utama tersembunyi menyorok sub-jubinnya; induk yang tiada diabaikan; dua aras sahaja', async () => {
+    await buka(g.page, berkumpulan({ enrolmen: { aktif: false }, hubungi: { aktif: false } }));
+    assert.deepStrictEqual(await namaJubin(g.page), ['Guru', 'Wardenku', 'PBDku', 'Takwimku', 'Ganti Kad']);
+    await buka(g.page, berkumpulan({ guru: { aktif: false } }));
+    assert.deepStrictEqual(await namaJubin(g.page), ['Wardenku', 'PBDku', 'Takwimku', 'Ganti Kad', 'Maklumat Sekolah']);
+    // pbdku menghala ke jubin yang tiada, takwimku ke jubin biasa (bukan jubin utama): kedua-duanya kekal di halaman utama;
+    // jubin utama Maklumat Sekolah yang diberi induk Guru tetap di halaman utama (tiada kumpulan dalam kumpulan)
+    await buka(g.page, berkumpulan({ pbdku: { induk: 'tiada-wujud' }, takwimku: { induk: 'wardenku' }, maklumat: { induk: 'guru' } }));
+    assert.deepStrictEqual(await namaJubin(g.page), ['Guru', 'Wardenku', 'PBDku', 'Takwimku', 'Ganti Kad', 'Maklumat Sekolah']);
+    assert.deepStrictEqual(await bilJubin(g.page), ['Guru: 6 aplikasi', 'Maklumat Sekolah: 2 aplikasi']);
+  });
+
+  /* ---------------- Admin → Jubin ---------------- */
+  console.log('\n== Admin → Jubin ==');
+  await uji('senarai Admin: sub-jubin di bawah jubin utamanya; Naik / Turun mengikut aras', async () => {
+    await buka(g.page, berkumpulan(), ADMIN);
+    await keAdmin(g.page);
+    assert.deepStrictEqual(await idAdmin(g.page), ['guru'].concat(GURU, ['wardenku', 'pbdku', 'takwimku', 'gantikad', 'maklumat'], MAKLUMAT));
+    assert.deepStrictEqual(await g.page.$$eval('#adminIsi .adm-row.sub', (x) => x.map((r) => r.dataset.id)), GURU.concat(MAKLUMAT));
+    assert.strictEqual(await g.page.textContent('#adminIsi .adm-row[data-id="guru"] small'), 'Jubin utama · 6 sub-jubin');
+    const mati = (id) => g.page.$$eval('#adminIsi .adm-row[data-id="' + id + '"] .mini', (x) => x.slice(0, 2).map((b) => b.disabled));
+    assert.deepStrictEqual([await mati('guru'), await mati('guruku'), await mati('warga'), await mati('wardenku'), await mati('maklumat'), await mati('hubungi')],
+      [[true, false], [true, false], [false, true], [false, false], [false, true], [false, true]]);
+    await tangkap(g.page, 'portal-04-admin-senarai-jubin', true);
+  });
+  await uji('Turun pada jubin utama: sub-jubin mengikutnya; Naik pada sub-jubin: hanya dalam jubin utamanya; nombor susunan berturutan', async () => {
+    await g.page.click('#adminIsi .adm-row[data-id="guru"] .mini[title="Turun"]');
+    const selepas = ['wardenku', 'guru'].concat(GURU, ['pbdku', 'takwimku', 'gantikad', 'maklumat'], MAKLUMAT);
+    await g.page.waitForFunction((ids) => Array.from(document.querySelectorAll('#adminIsi .adm-row')).map((r) => r.dataset.id).join() === ids, selepas.join());
+    let a = await fsApps(g.page);
+    assert.deepStrictEqual(selepas.map((id) => a[id].susunan), selepas.map((_, k) => k + 1));
+    await g.page.click('#adminIsi .adm-row[data-id="kelasku"] .mini[title="Naik"]');
+    const kemudian = ['wardenku', 'guru', 'kelasku', 'guruku'].concat(GURU.slice(2), ['pbdku', 'takwimku', 'gantikad', 'maklumat'], MAKLUMAT);
+    await g.page.waitForFunction((ids) => Array.from(document.querySelectorAll('#adminIsi .adm-row')).map((r) => r.dataset.id).join() === ids, kemudian.join());
+    a = await fsApps(g.page);
+    assert.deepStrictEqual(kemudian.map((id) => a[id].susunan), kemudian.map((_, k) => k + 1));
+    await g.page.click('.tab-btn:has-text("Utama")');
+    assert.deepStrictEqual(await namaJubin(g.page), ['Wardenku', 'Guru', 'PBDku', 'Takwimku', 'Ganti Kad', 'Maklumat Sekolah']);
+    await tekanJubin(g.page, 'Guru');
+    assert.deepStrictEqual(await idSub(g.page), ['kelasku', 'guruku'].concat(GURU.slice(2)));
+    await g.page.keyboard.press('Escape');
+  });
+  await uji('tambah jubin utama: medan aplikasi disorok, sub-jubin dipilih daripada senarai; jubin yang dipilih berpindah daripada jubin utama lamanya', async () => {
+    await buka(g.page, berkumpulan(), ADMIN);
+    await keAdmin(g.page);
+    await g.page.click('#adminIsi .section-title .chip-btn');
+    assert.deepStrictEqual([await nampak(g.page, '#jUrl'), await nampak(g.page, '#jPenerangan'), await nampak(g.page, '#jInduk'), await nampak(g.page, '.sub-pilih')], [true, true, true, false]);
+    await g.page.fill('#jNama', 'Asrama');
+    await g.page.fill('#jId', 'asrama');
+    await g.page.fill('#jRingkas', 'Aplikasi asrama');
+    await g.page.fill('#jIkon', 'home-shield');
+    await g.page.check('#jKumpulan');
+    assert.deepStrictEqual([await nampak(g.page, '#jUrl'), await nampak(g.page, '#jPenerangan'), await nampak(g.page, '#jInduk'), await nampak(g.page, '.sub-pilih'), await nampak(g.page, '#jRingkas')],
+      [false, false, false, true, true]);
+    assert.strictEqual(await g.page.locator('.sub-pilih .jSub').count(), 12);          // semua jubin aplikasi; jubin utama lain tidak boleh menjadi sub-jubin
+    assert.ok(/SiDIA\s*\(kini dalam Guru\)/.test(await g.page.textContent('.sub-pilih label:has(.jSub[value="sidia"])')));
+    assert.ok(!/kini dalam/.test(await g.page.textContent('.sub-pilih label:has(.jSub[value="wardenku"])')));
+    await g.page.check('.jSub[value="wardenku"]');
+    await g.page.check('.jSub[value="sidia"]');
+    await tangkap(g.page, 'portal-05-admin-borang-jubin-utama');
+    await g.page.click('.pw-kad button.primary');
+    await tungguToast(g.page, 'Jubin disimpan.');
+    const a = await fsApps(g.page);
+    assert.deepStrictEqual([a.asrama.kumpulan, a.asrama.induk, a.asrama.nama, a.asrama.susunan, a.wardenku.induk, a.sidia.induk, a.guruku.induk, a.pbdku.induk],
+      [true, '', 'Asrama', 15, 'asrama', 'asrama', 'guru', undefined]);
+    assert.strictEqual(await g.page.textContent('#adminIsi .adm-row[data-id="asrama"] small'), 'Jubin utama · 2 sub-jubin');
+    await g.page.click('.tab-btn:has-text("Utama")');
+    assert.deepStrictEqual(await namaJubin(g.page), ['Guru', 'PBDku', 'Takwimku', 'Ganti Kad', 'Asrama', 'Maklumat Sekolah']);
+    assert.deepStrictEqual(await bilJubin(g.page), ['Guru: 5 aplikasi', 'Asrama: 2 aplikasi', 'Maklumat Sekolah: 2 aplikasi']);
+  });
+  await uji('edit jubin utama: buang tanda sub-jubin → kembali ke halaman utama; edit jubin aplikasi: pilih / kosongkan "Dalam jubin utama"', async () => {
+    await keAdmin(g.page);
+    await g.page.click('#adminIsi .adm-row[data-id="asrama"] .mini[title="Edit"]');
+    assert.deepStrictEqual(await g.page.$$eval('.jSub:checked', (x) => x.map((c) => c.value).sort()), ['sidia', 'wardenku']);
+    await g.page.uncheck('.jSub[value="sidia"]');
+    await g.page.click('.pw-kad button.primary');
+    await tungguToast(g.page, 'Jubin disimpan.');
+    let a = await fsApps(g.page);
+    assert.deepStrictEqual([a.sidia.induk, a.wardenku.induk, a.asrama.kumpulan], ['', 'asrama', true]);
+    await g.page.click('#adminIsi .adm-row[data-id="pbdku"] .mini[title="Edit"]');
+    assert.deepStrictEqual(await g.page.$$eval('#jInduk option', (x) => x.map((o) => o.value)), ['', 'guru', 'asrama', 'maklumat']);
+    assert.strictEqual(await g.page.isChecked('#jKumpulan'), false);
+    await g.page.selectOption('#jInduk', 'guru');
+    await g.page.click('.pw-kad button.primary');
+    await tungguToast(g.page, 'Jubin disimpan.');
+    a = await fsApps(g.page);
+    assert.deepStrictEqual([a.pbdku.induk, a.pbdku.kumpulan, a.pbdku.url, a.pbdku.nama], ['guru', false, 'pbdku/', 'PBDku']);
+    assert.ok(await g.page.locator('#adminIsi .adm-row.sub[data-id="pbdku"]').count());
+    await g.page.waitForFunction(() => !document.getElementById('toast').classList.contains('show'));
+    await g.page.click('#adminIsi .adm-row[data-id="pbdku"] .mini[title="Edit"]');
+    assert.strictEqual(await g.page.inputValue('#jInduk'), 'guru');
+    await g.page.selectOption('#jInduk', '');
+    await g.page.click('.pw-kad button.primary');
+    await tungguToast(g.page, 'Jubin disimpan.');
+    assert.strictEqual((await fsApps(g.page)).pbdku.induk, '');
+  });
+  await uji('jubin utama ditukar menjadi jubin biasa, atau dipadam: sub-jubinnya kembali ke halaman utama', async () => {
+    await g.page.waitForFunction(() => !document.getElementById('toast').classList.contains('show'));
+    await g.page.click('#adminIsi .adm-row[data-id="maklumat"] .mini[title="Edit"]');
+    await g.page.uncheck('#jKumpulan');
+    assert.deepStrictEqual([await nampak(g.page, '#jUrl'), await nampak(g.page, '.sub-pilih')], [true, false]);
+    await g.page.click('.pw-kad button.primary');
+    await tungguToast(g.page, 'Jubin disimpan.');
+    let a = await fsApps(g.page);
+    assert.deepStrictEqual([a.maklumat.kumpulan, a.enrolmen.induk, a.hubungi.induk], [false, '', '']);
+    await g.page.waitForFunction(() => !document.getElementById('toast').classList.contains('show'));
+    await g.page.click('#adminIsi .adm-row[data-id="guru"] .mini[title="Edit"]');
+    await g.page.click('.pw-kad button.danger');                  // pengesahan diterima automatik
+    await tungguToast(g.page, 'Jubin dipadam.');
+    a = await fsApps(g.page);
+    assert.deepStrictEqual([a.guru, GURU.filter((id) => id !== 'sidia').map((id) => a[id].induk)], [undefined, ['', '', '', '', '']]);
+    await g.page.click('.tab-btn:has-text("Utama")');
+    const nama = await namaJubin(g.page);
+    assert.ok(['Guruku', 'Kelasku', 'e-Relief', 'Enrolmen', 'Hubungi Kami', 'SiDIA', 'PBDku'].every((n) => nama.includes(n)) && !nama.includes('Guru') && !nama.includes('Wardenku'), nama.join());
+    assert.deepStrictEqual(await bilJubin(g.page), ['Asrama: 1 aplikasi']);
+  });
+  await uji('tiada ralat JavaScript (komputer)', async () => assert.deepStrictEqual(g.ralat, []));
+  await g.ctx.close();
+
+  /* ---------------- Telefon ---------------- */
+  console.log('\n== Telefon (360 px) ==');
+  const t = await konteks({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const tiadaLimpah = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+  await uji('telefon: halaman utama dan popup sub-jubin muat tanpa limpah; baris dan butang (i) cukup besar untuk ditekan', async () => {
+    await buka(t.page, berkumpulan({ sidia: { nota: 'Sedang diselenggara sehingga 5 Disember' } }), ADMIN);
+    assert.strictEqual(await tiadaLimpah(t.page), true);
+    await tekanJubin(t.page, 'Guru');
+    await t.page.waitForTimeout(350);
+    assert.ok(await t.page.$eval('.pw-kad', (el) => el.scrollWidth <= el.clientWidth + 1));
+    assert.ok((await t.page.$$eval('.pw-kad .sub-masuk', (x) => x.map((b) => Math.round(b.getBoundingClientRect().height)))).every((h) => h >= 44));
+    assert.ok((await t.page.$$eval('.pw-kad .sub-info', (x) => x.map((b) => { const r = b.getBoundingClientRect(); return Math.min(Math.round(r.width), Math.round(r.height)); }))).every((s) => s >= 44));
+    await tangkap(t.page, 'portal-06-telefon-popup-sub-jubin');
+    await t.page.click('.pw-kad .sub-item[data-id="kelasku"] .sub-info');
+    await t.page.waitForTimeout(350);
+    assert.ok(await t.page.$eval('.pw-kad', (el) => el.scrollWidth <= el.clientWidth + 1));
+    assert.ok(await t.page.$eval('.pw-kad', (k) => { const b = k.querySelector('.pw-balik').getBoundingClientRect(), i = k.querySelector('.pw-ikon').getBoundingClientRect(); return b.right <= i.left; }), 'butang kembali tidak menindih ikon');
+    await tangkap(t.page, 'portal-07-telefon-penerangan');
+    await t.page.keyboard.press('Escape');
+  });
+  await uji('telefon: borang jubin utama dalam Admin muat tanpa limpah', async () => {
+    await keAdmin(t.page);
+    assert.strictEqual(await tiadaLimpah(t.page), true);
+    await t.page.click('#adminIsi .adm-row[data-id="guru"] .mini[title="Edit"]');
+    await t.page.waitForTimeout(350);
+    assert.ok(await t.page.$eval('.pw-kad', (el) => el.scrollWidth <= el.clientWidth + 1));
+    assert.deepStrictEqual(await t.page.$$eval('.jSub:checked', (x) => x.map((c) => c.value).sort()), GURU.slice().sort());
+    await tangkap(t.page, 'portal-08-telefon-borang-jubin-utama');
+    await t.page.keyboard.press('Escape');
+  });
+  await uji('tiada ralat JavaScript (telefon)', async () => assert.deepStrictEqual(t.ralat, []));
+  await t.ctx.close();
+
+  await browser.close();
+  pelayan.close();
+  console.log('\n' + lulus + ' lulus, ' + gagalList.length + ' gagal · tangkapan skrin: tests/out/');
+  if (gagalList.length) { console.log('Gagal: ' + gagalList.join(' | ')); process.exit(1); }
+})().catch((e) => { console.error(e); process.exit(1); });

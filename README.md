@@ -5,7 +5,9 @@ Portal aplikasi **SM Sains Kuala Selangor** — satu pintu masuk untuk guru, war
 🌐 https://mykusess.web.app
 
 ## Tab
-- **Utama** — jubin aplikasi. Tekan jubin → popup penerangan + butang **Masuk**.
+- **Utama** — jubin aplikasi. Tekan jubin → popup penerangan + butang **Masuk**. **Jubin utama** (kumpulan) membuka
+  senarai sub-jubin: tekan baris untuk terus masuk, atau **(i)** untuk penerangan. Admin → Jubin: tanda **Jubin utama**
+  dan pilih sub-jubinnya (medan Firestore `kumpulan: true` pada jubin utama, `induk: <id>` pada sub-jubin).
 - **Info** — papan informasi & makluman (dari Firestore).
 - **Kongsi** — popup kongsi pautan MyKUSESS melalui WhatsApp (Ibu Bapa / Guru).
 - **Admin** — log masuk Google (emel admin sahaja): urus jubin, siar makluman, edit teks Kongsi.
@@ -29,7 +31,7 @@ firestore.rules       Baca: semua · Tulis: emel admin sahaja
 firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
 apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, kelasku/ = API setiap app)
-tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku & Kelasku (API tiruan + pelayar)
+tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku & Kelasku (API tiruan + pelayar), dan portal (pelayar)
 tools/                Skrip pembantu (jana ikon)
 CLAUDE.md             Panduan untuk pembantu AI (seni bina, perintah, konvensyen)
 CHANGELOG.md          Log perubahan setiap versi
@@ -153,7 +155,8 @@ Versi Wargaku: `WARGA_CFG.versi` (`public/warga/config.js`) dan `VERSI` (`Warga.
 
 Kalendar **Umum** diisi secara automatik setiap minggu: cuti umum (seluruh negara + Selangor) daripada kalendar cuti
 Malaysia Google, dan cuti persekolahan Kumpulan B daripada Kalendar Akademik KPM (jadual `TK_KPM` dalam skrip; tambah
-tahun baharu apabila diumumkan). Setiap aktiviti boleh dikongsi (WhatsApp) atau disimpan ke kalendar telefon (.ics).
+tahun baharu apabila diumumkan). Setiap aktiviti boleh dikongsi (WhatsApp) atau disimpan ke kalendar
+sendiri: terus ke Google Calendar (pautan siap diisi) atau sebagai fail .ics.
 Salinan takwim disimpan dalam peranti supaya ia dibuka serta-merta dan boleh dilihat tanpa internet.
 
 Lajur, peranan, segerak cuti dan cara pasang: `apps-script/takwimku/README.md`.
@@ -204,7 +207,7 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 cd tests
 npm install            # sekali sahaja
 npm run api            # API SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, Kelasku (Google tiruan, tanpa internet)
-npm run ui             # pelayar hujung-ke-hujung (Edge / Chrome); tangkapan skrin ke tests/out/
+npm run ui             # pelayar hujung-ke-hujung (Edge / Chrome), termasuk portal (tests/portal/); tangkapan skrin ke tests/out/
 ```
 
 ## Deploy

@@ -558,6 +558,19 @@
     </div>
   </div>
 
+  <!-- Simpan ke kalendar: Google Calendar (terus) atau fail .ics. Diletak selepas popup hari supaya muncul di atasnya. -->
+  <div class="modal tersembunyi" id="modalKalendar" onclick="if (event.target === this) tutupModal('modalKalendar')">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="skTajuk">
+      <h3 id="skTajuk">Simpan ke kalendar</h3>
+      <div class="kecil" id="skAkt"></div>
+      <a class="btn" id="skGoogle" target="_blank" rel="noopener" onclick="tutupModal('modalKalendar')"><span data-ik="kalendar"></span>Google Calendar</a>
+      <div class="nota">Membuka Google Calendar dengan aktiviti ini siap diisi. Tekan <b>Simpan</b> di sana.</div>
+      <button class="btn garis" type="button" id="skIcs"><span data-ik="muatTurun"></span>Fail kalendar (.ics)</button>
+      <div class="nota">Untuk kalendar iPhone, Outlook dan lain-lain: buka fail yang dimuat turun.</div>
+      <button class="btn sekunder" type="button" onclick="tutupModal('modalKalendar')">Tutup</button>
+    </div>
+  </div>
+
   <!-- Borang aktiviti (pentadbir) -->
   <div class="modal tersembunyi" id="modalBorang">
     <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="bTajuk">
@@ -649,6 +662,7 @@ const IKON = {
   padam: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   atas: '<path d="M6 15l6-6 6 6"/>',
   bawah: '<path d="M6 9l6 6 6-6"/>',
+  muatTurun: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
   bintang: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>',
   kumpulan: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
   topi: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.2V16c3.5 2.6 8.5 2.6 12 0v-4.8M22 9v6"/>',
@@ -684,9 +698,12 @@ function mesej(teks, jenis) {
   clearTimeout(pemasaMesej); pemasaMesej = setTimeout(() => { m.className = 'mesej'; }, jenis === 'ralat' ? 9000 : 4500);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-function tutupModal(id) { $(id).classList.add('tersembunyi'); document.body.style.overflow = ''; }
+function tutupModal(id) { $(id).classList.add('tersembunyi'); document.body.style.overflow = document.querySelector('.modal:not(.tersembunyi)') ? 'hidden' : ''; }
 function bukaModal(id) { $(id).classList.remove('tersembunyi'); document.body.style.overflow = 'hidden'; }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') ['modalHari', 'modalBorang', 'modalAkaun'].forEach(id => { if (!$(id).classList.contains('tersembunyi')) tutupModal(id); }); });
+document.addEventListener('keydown', e => {   // Escape menutup popup teratas sahaja (pilihan kalendar dibuka di atas popup hari)
+  const id = e.key === 'Escape' && ['modalKalendar', 'modalHari', 'modalBorang', 'modalAkaun'].find(x => !$(x).classList.contains('tersembunyi'));
+  if (id) tutupModal(id);
+});
 function sahkan({ tajuk, isi, ok = 'Teruskan', bahaya = false }) {
   return new Promise(selesai => {
     $('sahTajuk').textContent = tajuk; $('sahIsi').innerHTML = isi || '';
@@ -925,13 +942,13 @@ function kadAkt(a, hari, ringkas) {
   if (ringkas) return `<button type="button" class="akt" data-t="${hari}" style="--w:${k.warna};--wl:${k.lembut}"><span class="isi"><span class="cip-kal">${esc(k.nama)}</span><div class="tj">${esc(a.tajuk)}</div><div class="ket">${ket.join(' &nbsp;·&nbsp; ')}</div></span></button>`;
   return `<div class="akt" data-id="${esc(a.id)}" style="--w:${k.warna};--wl:${k.lembut}"><div class="isi"><span class="cip-kal">${esc(k.nama)}</span><div class="tj">${esc(a.tajuk)}</div>` +
     `<div class="ket">${ket.join('<br>')}</div>${a.catatan ? `<div class="cat">${esc(a.catatan)}</div>` : ''}` +
-    `<div class="tindak"><button type="button" data-buat="kongsi">${ik('hantar')}Kongsi</button><button type="button" data-buat="ics">${ik('kalendar')}Simpan ke kalendar</button>` +
+    `<div class="tindak"><button type="button" data-buat="kongsi">${ik('hantar')}Kongsi</button><button type="button" data-buat="kal">${ik('kalendar')}Simpan ke kalendar</button>` +
     (bolehTulis() ? `<button type="button" data-buat="ubah">${ik('borang')}Ubah</button><button type="button" class="bahaya" data-buat="padam">${ik('padam')}Padam</button>` : '') + '</div></div></div>';
 }
 function pasangTindakan(akar, hari) {
   akar.querySelectorAll('.akt[data-id] .tindak button').forEach(b => {
     const a = acaraDalam('2000-01-01', '2100-12-31', true).find(x => x.id === b.closest('.akt').dataset.id);
-    b.onclick = () => ({ kongsi: kongsiAkt, ics: muatTurunIcs, ubah: bukaBorang, padam: padamAkt })[b.dataset.buat](a, hari);
+    b.onclick = () => ({ kongsi: kongsiAkt, kal: pilihKalendar, ubah: bukaBorang, padam: padamAkt })[b.dataset.buat](a, hari);
   });
 }
 function bukaHari(t) {
@@ -947,17 +964,36 @@ function bukaHari(t) {
   $('modalHari').querySelector('.kotak').scrollTop = 0;
   bukaModal('modalHari');
 }
-const teksAkt = a => '*' + a.tajuk + '*\n' + julatAkt(a) + '\n' + masaAkt(a) + (a.tempat ? '\nTempat: ' + a.tempat : '') + (a.catatan ? '\n\n' + a.catatan : '') +
-  '\n\nTakwimku ' + ((D && D.sekolah) || 'SM Sains Kuala Selangor') + ':\n' + location.origin + '/takwimku/?t=' + a.mula;
+const kakiAkt = a => 'Takwimku ' + ((D && D.sekolah) || 'SM Sains Kuala Selangor') + ':\n' + location.origin + '/takwimku/?t=' + a.mula;
+const teksAkt = a => '*' + a.tajuk + '*\n' + julatAkt(a) + '\n' + masaAkt(a) + (a.tempat ? '\nTempat: ' + a.tempat : '') + (a.catatan ? '\n\n' + a.catatan : '') + '\n\n' + kakiAkt(a);
 function kongsiAkt(a) {
   if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) return navigator.share({ text: teksAkt(a) }).catch(() => {});
   window.open('https://wa.me/?text=' + encodeURIComponent(teksAkt(a)), '_blank', 'noopener');
 }
-/** Fail .ics satu aktiviti (boleh dibuka oleh Google Calendar, kalendar iPhone, Outlook). Masa ditukar kepada UTC (Malaysia = UTC+8). */
-function teksIcs(a) {
-  const padat = t => t.replace(/-/g, ''), lari = s => String(s || '').replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n');
+/** Mula dan tamat satu aktiviti dalam bentuk iCalendar: bermasa → UTC (Malaysia = UTC+8); sepanjang hari → tarikh sahaja, tarikh tamat tidak termasuk. */
+function julatKal(a) {
+  const padat = t => t.replace(/-/g, '');
   const utc = (t, m) => { const d = new Date(Date.parse(t + 'T' + m + ':00Z') - 8 * 3600000); return d.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'; };
-  const masa = a.masaMula ? ['DTSTART:' + utc(a.mula, a.masaMula), 'DTEND:' + utc(a.akhir, a.masaTamat || a.masaMula)] : ['DTSTART;VALUE=DATE:' + padat(a.mula), 'DTEND;VALUE=DATE:' + padat(tambahHari(a.akhir, 1))];
+  return a.masaMula ? [utc(a.mula, a.masaMula), utc(a.akhir, a.masaTamat || a.masaMula)] : [padat(a.mula), padat(tambahHari(a.akhir, 1))];
+}
+/** Pautan yang membuka Google Calendar (app di Android, laman web di tempat lain) dengan aktiviti ini siap diisi; pengguna menekan Simpan. */
+function pautanGoogle(a) {
+  const p = new URLSearchParams({ action: 'TEMPLATE', text: a.tajuk, dates: julatKal(a).join('/') });
+  if (a.tempat) p.set('location', a.tempat);
+  p.set('details', (a.catatan ? a.catatan + '\n\n' : '') + kakiAkt(a));
+  return 'https://calendar.google.com/calendar/render?' + p;
+}
+/** Popup Simpan ke kalendar: Google Calendar (terus), atau fail .ics untuk kalendar iPhone, Outlook dan lain-lain. */
+function pilihKalendar(a) {
+  $('skAkt').textContent = a.tajuk + ' · ' + julatAkt(a);
+  $('skGoogle').href = pautanGoogle(a);
+  $('skIcs').onclick = () => { tutupModal('modalKalendar'); muatTurunIcs(a); };
+  bukaModal('modalKalendar');
+}
+/** Fail .ics satu aktiviti (boleh dibuka oleh Google Calendar, kalendar iPhone, Outlook). */
+function teksIcs(a) {
+  const lari = s => String(s || '').replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), j = julatKal(a);
+  const masa = a.masaMula ? ['DTSTART:' + j[0], 'DTEND:' + j[1]] : ['DTSTART;VALUE=DATE:' + j[0], 'DTEND;VALUE=DATE:' + j[1]];
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MyKUSESS//Takwimku//MS', 'BEGIN:VEVENT', 'UID:' + a.id + '@takwimku.mykusess', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z']
     .concat(masa, ['SUMMARY:' + lari(a.tajuk), a.tempat ? 'LOCATION:' + lari(a.tempat) : '', a.catatan ? 'DESCRIPTION:' + lari(a.catatan) : '', 'END:VEVENT', 'END:VCALENDAR']).filter(Boolean).join('\r\n') + '\r\n';
 }
@@ -1078,7 +1114,7 @@ function lukisPanduan() {
       <p>Tab <b>Senarai</b> memaparkan aktiviti akan datang, bulan ini atau sepanjang tahun ini. Taip dalam kotak carian untuk mencari tajuk, tempat atau catatan.</p>`) +
     bhg('hantar', 'Kongsi dan simpan ke kalendar sendiri', `
       <ul><li><b>Kongsi</b>: hantar butiran aktiviti melalui WhatsApp atau aplikasi lain, bersama pautan ke hari itu.</li>
-      <li><b>Simpan ke kalendar</b>: muat turun fail kalendar (.ics). Buka fail itu untuk menambah aktiviti ke Google Calendar atau kalendar telefon anda, dengan peringatan.</li></ul>`) +
+      <li><b>Simpan ke kalendar</b>: pilih <b>Google Calendar</b> untuk membuka Google Calendar dengan aktiviti itu siap diisi (tekan Simpan di sana), atau <b>Fail kalendar (.ics)</b> untuk kalendar iPhone, Outlook dan lain-lain (buka fail yang dimuat turun).</li></ul>`) +
     bhg('jam', 'Cuti umum dan cuti persekolahan', `
       <p>Kalendar <b>Umum</b> diisi secara automatik: cuti umum seluruh negara dan negeri Selangor, serta cuti persekolahan Kumpulan B daripada Kalendar Akademik KPM.</p>
       <div class="contoh">Tarikh bertanda “(tentatif)” (cth Hari Raya) bergantung pada pengumuman rasmi dan mungkin berubah.</div>`) +

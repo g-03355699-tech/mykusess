@@ -94,6 +94,13 @@ const isAdmin = () => !!(user && PORTAL.adminEmails.map(x => x.toLowerCase()).in
 /* ======================= DATA ======================= */
 const state = { tab: 'utama', apps: APPS_LALAI.slice(), info: [], kongsi: {}, infoDimuat: false, sumberJubin: 'config' };
 const sortApps = a => a.slice().sort((x, y) => (x.susunan ?? 99) - (y.susunan ?? 99));
+// Jubin utama (kumpulan: true) membuka senarai sub-jubin, bukan aplikasi. Sub-jubin: induk = id jubin utama.
+// Dua aras sahaja: induk yang tiada atau bukan jubin utama diabaikan, jadi jubin itu kembali ke halaman utama.
+const indukJubin = a => (a && a.induk && !a.kumpulan && state.apps.find(x => x.id === a.induk && x.kumpulan)) || null;
+const subJubin = id => sortApps(state.apps.filter(a => a.aktif !== false && (indukJubin(a) || {}).id === id));
+// Susunan penuh (Admin): jubin halaman utama mengikut susunan, setiap jubin utama diikuti sub-jubinnya (termasuk yang tersembunyi)
+const susunJubin = () => sortApps(state.apps.filter(a => !indukJubin(a)))
+  .flatMap(a => a.kumpulan ? [a, ...sortApps(state.apps.filter(s => indukJubin(s) === a))] : [a]);
 
 try { state.umum = JSON.parse(localStorage.getItem('mk_umum') || '{}'); } catch (e) { state.umum = {}; }
 isiHeader();
@@ -161,16 +168,19 @@ function render(){
 /* ======================= UTAMA ======================= */
 function salam(){ const j = new Date().getHours(); return j < 12 ? 'Selamat pagi' : j < 14 ? 'Selamat tengah hari' : j < 19 ? 'Selamat petang' : 'Selamat malam'; }
 function renderUtama(){
-  const apps = sortApps(state.apps.filter(a => a.aktif !== false));
+  // Sub-jubin tidak dipaparkan di sini (ia disenaraikan dalam popup jubin utamanya); jubin utama tanpa sub-jubin aktif disembunyikan
+  const apps = sortApps(state.apps.filter(a => a.aktif !== false && !indukJubin(a) && (!a.kumpulan || subJubin(a.id).length)));
   $app.innerHTML = `
     ${kadSambut()}
     <nav class="role-grid" aria-label="Aplikasi">
-      ${apps.map(a => `
+      ${apps.map(a => { const sub = a.kumpulan ? subJubin(a.id) : []; return `
         <button class="role-card" style="--w:${esc(a.warna || '#C8141C')}" onclick="bukaJubin('${esc(a.id)}')" title="${esc(a.ringkas)}">
-          ${a.baru ? '<span class="role-baru">BARU</span>' : ''}
+          ${a.baru || sub.some(s => s.baru) ? '<span class="role-baru">BARU</span>' : ''}
+          ${a.kumpulan ? `<img class="role-lipat" src="${icUrl('layout-grid', a.warna)}" alt="">` : ''}
           <span class="role-icon"><img src="${icUrl(a.ikon || 'apps', a.warna)}" alt=""></span>
           <span class="role-name">${esc(a.nama)}</span>
-        </button>`).join('') || '<div class="empty" style="grid-column:1/-1">Tiada aplikasi.</div>'}
+          ${a.kumpulan ? `<span class="role-bil">${sub.length} aplikasi</span>` : ''}
+        </button>`; }).join('') || '<div class="empty" style="grid-column:1/-1">Tiada aplikasi.</div>'}
     </nav>
     <div class="pasang-bar" id="pasangBar" hidden>
       <span>📲 <span id="pasangTeks">Pasang MyKUSESS di skrin utama telefon.</span></span>
@@ -189,11 +199,15 @@ function kadSambut(v){
       <p>${v.tajuk ? `<strong>${esc(v.tajuk.replace(/\{salam\}/g, salam()))}</strong>` : ''}${tebal(v.teks || '')}</p>
     </div>`;
 }
-function bukaJubin(id){
+// dari: id jubin utama apabila dibuka daripada senarai sub-jubin (butang kembali ke senarai itu)
+function bukaJubin(id, dari){
   const a = state.apps.find(x => x.id === id); if (!a) return;
+  if (a.kumpulan) { bukaKumpulan(a); return; }
+  const induk = dari ? state.apps.find(x => x.id === dari && x.kumpulan) : null;
   const w = a.warna || '#C8141C';
   const chips = String(a.pengguna || '').split(',').map(s => s.trim()).filter(Boolean);
   const b = popup(`
+    ${induk ? `<button type="button" class="pw-balik" onclick="bukaJubin('${esc(induk.id)}')"><img src="${icUrl('chevron-left', '#6F6262')}" alt=""><span>${esc(induk.nama)}</span></button>` : ''}
     <div class="pw-ikon" style="--w:${esc(w)}"><img src="${icUrl(a.ikon || 'apps', w)}" alt=""></div>
     <div class="pw-nama">${esc(a.nama)}</div>
     ${a.ringkas ? `<div class="pw-ringkas">${esc(a.ringkas)}</div>` : ''}
@@ -211,6 +225,33 @@ function bukaJubin(id){
   `);
   b.querySelector('.pw-kad').style.setProperty('--w', w);
   b.querySelectorAll('.btn-masuk[target],.btn-pautan').forEach(m => m.addEventListener('click', () => setTimeout(tutupPopup, 400)));
+}
+
+/* ---- Jubin utama: popup senarai sub-jubin ---- */
+function bukaKumpulan(a){
+  const w = a.warna || '#C8141C', sub = subJubin(a.id);
+  const b = popup(`
+    <div class="pw-ikon" style="--w:${esc(w)}"><img src="${icUrl(a.ikon || 'apps', w)}" alt=""></div>
+    <div class="pw-nama">${esc(a.nama)}</div>
+    <div class="pw-ringkas">${esc(a.ringkas || sub.length + ' aplikasi')}</div>
+    <div class="sub-list">${sub.map(s => barisSub(s, a.id)).join('') || '<div class="empty">Tiada aplikasi.</div>'}</div>`);
+  b.querySelector('.pw-kad').style.setProperty('--w', w);
+  b.querySelectorAll('a.sub-masuk[target]').forEach(m => m.addEventListener('click', () => setTimeout(tutupPopup, 400)));
+}
+// Atribut pautan untuk terus masuk: '#tab' = halaman dalam portal, pautan dalaman = tab yang sama, selainnya tab baharu
+const atributMasuk = a => String(a.url).startsWith('#')
+  ? `href="${esc(a.url)}" onclick="event.preventDefault();tutupPopup();setTab('${esc(a.url.slice(1))}')"`
+  : `href="${esc(a.url)}" ${pautanDalaman(a.url) ? '' : 'target="_blank" rel="noopener"'}`;
+// Satu baris sub-jubin: menekan baris terus masuk ke aplikasi (jika ada satu URL sahaja); butang (i) membuka penerangan penuh
+function barisSub(s, induk){
+  const w = s.warna || '#C8141C', terus = !!s.url && !pautanList(s).length, info = `bukaJubin('${esc(s.id)}','${esc(induk)}')`;
+  const isi = `<span class="role-icon"><img src="${icUrl(s.ikon || 'apps', w)}" alt=""></span>
+      <span class="sub-teks"><span class="sub-nama">${esc(s.nama)}${s.baru ? ' <span class="role-baru">BARU</span>' : ''}</span>
+        ${s.ringkas ? `<span class="sub-ringkas">${esc(s.ringkas)}</span>` : ''}${s.nota ? `<span class="sub-nota">⚠️ ${esc(s.nota)}</span>` : ''}</span>`;
+  return `<div class="sub-item" style="--w:${esc(w)}" data-id="${esc(s.id)}">
+    ${terus ? `<a class="sub-masuk" ${atributMasuk(s)}>${isi}</a>` : `<button type="button" class="sub-masuk" onclick="${info}">${isi}</button>`}
+    <button type="button" class="sub-info" aria-label="Penerangan ${esc(s.nama)}" title="Penerangan" onclick="${info}"><img src="${icUrl('info-circle', '#6F6262')}" alt=""></button>
+  </div>`;
 }
 
 // Aplikasi yang dihoskan dalam MyKUSESS sendiri (cth. "sidia/") dibuka dalam tab yang sama
@@ -350,7 +391,7 @@ async function simpanUmum(){
   await jalan(async () => { await db.collection('settings').doc('umum').set(d, { merge: true }); state.umum = { ...state.umum, ...d }; isiHeader(); }, 'Teks header disimpan.');
 }
 function adminJubin(el){
-  const apps = sortApps(state.apps);
+  const apps = susunJubin();   // jubin halaman utama mengikut susunan; setiap jubin utama diikuti sub-jubinnya
   el.innerHTML = `
     <div class="section-title"><h3>Jubin Aplikasi</h3><button class="chip-btn" onclick="borangJubin()">+ Tambah</button></div>
     ${state.sumberJubin === 'config' ? `<p class="note-line">Jubin masih dibaca daripada <b>config.js</b>. <button class="chip-btn" onclick="importLalai()">Salin ke Firestore</button> supaya boleh diedit di sini.</p>` : ''}
@@ -359,15 +400,18 @@ function adminJubin(el){
         : state.sumberJubin === 'firestore' && !state.apps.some(a => a.id === id) ? `<p class="note-line">Jubin <b>${n}</b> tiada. <button class="chip-btn" onclick="tambahJubinLalai('${id}')">Tambah jubin ${n}</button></p>`
         : peneranganLama(id) && namaJubinLama(id) ? `<p class="note-line">Jubin <b>${esc(namaJubinLama(id))}</b> kini dinamakan <b>${n}</b>. <button class="chip-btn" onclick="kemasPeneranganJubin('${id}')">Tukar nama kepada ${n}</button></p>`
         : peneranganLama(id) ? `<p class="note-line">Penerangan jubin <b>${n}</b> ada versi baharu. <button class="chip-btn" onclick="kemasPeneranganJubin('${id}')">Kemas kini penerangan ${n}</button></p>` : ''; }).join('')}
-    ${apps.map((a, i) => `
-      <div class="adm-row ${a.aktif === false ? 'off' : ''}">
+    ${apps.map(a => { const adik = apps.filter(x => indukJubin(x) === indukJubin(a)), i = adik.indexOf(a);
+      const ket = a.kumpulan ? 'Jubin utama · ' + apps.filter(x => indukJubin(x) === a).length + ' sub-jubin' : pautanList(a).length ? pautanList(a).length + ' pautan' : esc(a.url || 'URL belum ditetapkan');
+      return `
+      <div class="adm-row ${a.aktif === false ? 'off' : ''} ${indukJubin(a) ? 'sub' : ''}" data-id="${esc(a.id)}">
         <span class="role-icon" style="--w:${esc(a.warna)}"><img src="${icUrl(a.ikon || 'apps', a.warna)}" alt=""></span>
-        <div class="nm">${esc(a.nama)}${a.aktif === false ? ' (tersembunyi)' : ''}<small>${pautanList(a).length ? pautanList(a).length + ' pautan' : esc(a.url || 'URL belum ditetapkan')}</small></div>
+        <div class="nm">${esc(a.nama)}${a.aktif === false ? ' (tersembunyi)' : ''}<small>${ket}</small></div>
         <button class="mini" title="Naik" ${i === 0 ? 'disabled' : ''} onclick="alihJubin('${a.id}',-1)"><img src="${icUrl('chevron-up')}" alt=""></button>
-        <button class="mini" title="Turun" ${i === apps.length - 1 ? 'disabled' : ''} onclick="alihJubin('${a.id}',1)"><img src="${icUrl('chevron-down')}" alt=""></button>
+        <button class="mini" title="Turun" ${i === adik.length - 1 ? 'disabled' : ''} onclick="alihJubin('${a.id}',1)"><img src="${icUrl('chevron-down')}" alt=""></button>
         <button class="mini" title="Edit" onclick="borangJubin('${a.id}')"><img src="${icUrl('pencil', '#1B3A9E')}" alt=""></button>
-      </div>`).join('')}
-    <p class="note-line" style="margin-top:10px">URL bermula dengan <code>#</code> membuka halaman dalam MyKUSESS (cth. <code>#kad</code> = borang Ganti Kad).</p>`;
+      </div>`; }).join('')}
+    <p class="note-line" style="margin-top:10px">URL bermula dengan <code>#</code> membuka halaman dalam MyKUSESS (cth. <code>#kad</code> = borang Ganti Kad).</p>
+    <p class="note-line"><b>Jubin utama</b> mengumpulkan beberapa jubin di bawah satu jubin di halaman utama: tekan <b>+ Tambah</b>, tanda <b>Jubin utama</b> dan pilih sub-jubinnya. Sub-jubin dipaparkan di bawah jubin utamanya dalam senarai ini.</p>`;
 }
 function adminInfo(el){
   el.innerHTML = `
@@ -414,33 +458,53 @@ async function importLalai(){
     await b.commit(); await muatApps(); render();
   }, 'Jubin disalin ke Firestore.');
 }
+// Naik / Turun menukar tempat dengan jubin pada aras yang sama (halaman utama, atau dalam jubin utama yang sama); sub-jubin mengikut jubin utamanya
 async function alihJubin(id, arah){
   if (state.sumberJubin !== 'firestore') { showToast('Salin jubin ke Firestore dahulu.'); return; }
-  const apps = sortApps(state.apps); const i = apps.findIndex(a => a.id === id); const j = i + arah;
-  if (j < 0 || j >= apps.length) return;
-  [apps[i], apps[j]] = [apps[j], apps[i]];
+  const a = state.apps.find(x => x.id === id); if (!a) return;
+  const adik = sortApps(state.apps.filter(x => indukJubin(x) === indukJubin(a))), i = adik.indexOf(a), j = i + arah;
+  if (j < 0 || j >= adik.length) return;
+  susunJubin().forEach((x, k) => { x.susunan = k + 1; });   // nombor berturutan dahulu, supaya susunan yang sama / kosong tidak mengelirukan pertukaran
+  [adik[i].susunan, adik[j].susunan] = [adik[j].susunan, adik[i].susunan];
+  const baharu = susunJubin();
   await jalan(async () => {
-    const b = db.batch(); apps.forEach((a, k) => b.update(db.collection('apps').doc(a.id), { susunan: k + 1 }));
-    await b.commit(); await muatApps(); render();
+    const b = db.batch(); baharu.forEach((x, k) => b.update(db.collection('apps').doc(x.id), { susunan: k + 1 }));
+    await b.commit();
   });
+  await muatApps(); render();
 }
 function borangJubin(id){
   if (state.sumberJubin !== 'firestore') { showToast('Salin jubin ke Firestore dahulu.'); return; }
   const a = state.apps.find(x => x.id === id) || { warna: '#C8141C', ikon: 'apps', aktif: true };
+  const kump = sortApps(state.apps.filter(x => x.kumpulan && x.id !== id));      // jubin utama yang boleh menjadi induk
+  const calon = sortApps(state.apps.filter(x => !x.kumpulan && x.id !== id));    // jubin yang boleh menjadi sub-jubin
   popup(`
     <div class="pw-nama" style="margin-bottom:12px">${id ? 'Edit' : 'Tambah'} Jubin</div>
     <div class="grid2">
       <div class="field"><label>Nama</label><input type="text" id="jNama" value="${esc(a.nama)}"></div>
       <div class="field"><label>ID (huruf kecil)</label><input type="text" id="jId" value="${esc(a.id)}" ${id ? 'disabled' : ''} placeholder="cth: kelasku"></div>
     </div>
-    <div class="field"><label>URL aplikasi</label><input type="url" id="jUrl" value="${esc(a.url)}" placeholder="https://..."></div>
-    <div class="field"><label>Pautan berbilang (pilihan) — satu baris setiap pautan: <b>Label | URL</b></label>
-      <textarea id="jPautan" rows="4" placeholder="Tingkatan 1 | https://t.me/...&#10;Tingkatan 2 | https://t.me/...">${esc(pautanKeTeks(a.pautan))}</textarea>
-      <small style="font-size:.68rem;color:var(--muted)">Jika diisi, popup papar senarai butang ini (URL aplikasi di atas diabaikan).</small></div>
+    <label class="check"><input type="checkbox" id="jKumpulan" ${a.kumpulan ? 'checked' : ''} onchange="jenisJubin()"> Jubin utama (kumpulan): membuka senarai sub-jubin</label>
+    <div class="j-kump">
+      <div class="field"><label>Sub-jubin dalam jubin utama ini</label>
+        <div class="sub-pilih">${calon.map(c => { const lain = indukJubin(c) && c.induk !== id ? indukJubin(c).nama : '';
+          return `<label class="check"><input type="checkbox" class="jSub" value="${esc(c.id)}" ${id && c.induk === id ? 'checked' : ''}> <span>${esc(c.nama)}${lain ? ` <small>(kini dalam ${esc(lain)})</small>` : ''}</span></label>`; }).join('') || '<small>Tiada jubin lain.</small>'}</div>
+        <small class="hint-kecil">Sub-jubin tidak lagi dipaparkan di halaman utama; ia disenaraikan apabila jubin utama ini ditekan.</small></div>
+    </div>
+    <div class="j-app">
+      <div class="field"><label>URL aplikasi</label><input type="url" id="jUrl" value="${esc(a.url)}" placeholder="https://..."></div>
+      <div class="field"><label>Pautan berbilang (pilihan) — satu baris setiap pautan: <b>Label | URL</b></label>
+        <textarea id="jPautan" rows="4" placeholder="Tingkatan 1 | https://t.me/...&#10;Tingkatan 2 | https://t.me/...">${esc(pautanKeTeks(a.pautan))}</textarea>
+        <small style="font-size:.68rem;color:var(--muted)">Jika diisi, popup papar senarai butang ini (URL aplikasi di atas diabaikan).</small></div>
+    </div>
     <div class="field"><label>Ringkasan (1 baris)</label><input type="text" id="jRingkas" value="${esc(a.ringkas)}"></div>
-    <div class="field"><label>Penerangan fungsi (dalam popup)</label><textarea id="jPenerangan" rows="4">${esc(a.penerangan)}</textarea></div>
-    <div class="field"><label>Pengguna (pisah dengan koma)</label><input type="text" id="jPengguna" value="${esc(a.pengguna)}" placeholder="Guru, Ibu Bapa, Murid"></div>
-    <div class="field"><label>Nota amaran (pilihan)</label><input type="text" id="jNota" value="${esc(a.nota)}"></div>
+    <div class="j-app">
+      <div class="field"><label>Penerangan fungsi (dalam popup)</label><textarea id="jPenerangan" rows="4">${esc(a.penerangan)}</textarea></div>
+      <div class="field"><label>Pengguna (pisah dengan koma)</label><input type="text" id="jPengguna" value="${esc(a.pengguna)}" placeholder="Guru, Ibu Bapa, Murid"></div>
+      <div class="field"><label>Nota amaran (pilihan)</label><input type="text" id="jNota" value="${esc(a.nota)}"></div>
+      ${kump.length ? `<div class="field"><label>Dalam jubin utama (pilihan)</label><select id="jInduk"><option value="">Tiada (papar di halaman utama)</option>
+        ${kump.map(k => `<option value="${esc(k.id)}" ${a.induk === k.id ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></div>` : ''}
+    </div>
     <div class="grid2">
       <div class="field"><label>Ikon Tabler <a href="https://tabler.io/icons" target="_blank" rel="noopener" style="color:var(--blue)">(cari)</a></label><input type="text" id="jIkon" value="${esc(a.ikon)}" oninput="document.getElementById('jPrev').src='${ICON_BASE}'+this.value+'.svg?color='+encodeURIComponent(document.getElementById('jWarna').value)"></div>
       <div class="field"><label>Warna</label><input type="text" id="jWarna" value="${esc(a.warna)}" style="border-left:14px solid ${esc(a.warna)}"></div>
@@ -452,21 +516,41 @@ function borangJubin(id){
       ${id ? `<button class="danger" onclick="padamJubin('${esc(id)}')">Padam</button>` : ''}
       <button class="primary" onclick="simpanJubin(${id ? `'${esc(id)}'` : 'null'})">Simpan</button>
     </div>`, 'lebar');
+  jenisJubin();
+}
+// Borang jubin: jubin utama memaparkan pilihan sub-jubin; jubin aplikasi memaparkan URL, penerangan dan pilihan induk
+function jenisJubin(){
+  const k = document.getElementById('jKumpulan').checked;
+  document.querySelectorAll('.j-app').forEach(e => { e.hidden = k; });
+  document.querySelectorAll('.j-kump').forEach(e => { e.hidden = !k; });
 }
 async function simpanJubin(id){
-  const v = k => document.getElementById(k).value.trim();
+  const v = k => { const e = document.getElementById(k); return e ? e.value.trim() : ''; };
   const docId = id || v('jId').toLowerCase().replace(/[^a-z0-9-]/g, '');
   if (!v('jNama') || !docId) { showToast('Isi Nama dan ID.'); return; }
   if (!id && state.apps.some(a => a.id === docId)) { showToast('ID sudah wujud.'); return; }
+  const kumpulan = document.getElementById('jKumpulan').checked;
   const d = { nama: v('jNama'), url: v('jUrl'), ringkas: v('jRingkas'), penerangan: v('jPenerangan'), pengguna: v('jPengguna'),
     nota: v('jNota'), pautan: teksKePautan(document.getElementById('jPautan').value), ikon: v('jIkon') || 'apps', warna: v('jWarna') || '#C8141C',
-    aktif: document.getElementById('jAktif').checked, baru: document.getElementById('jBaru').checked };
+    aktif: document.getElementById('jAktif').checked, baru: document.getElementById('jBaru').checked, kumpulan, induk: kumpulan ? '' : v('jInduk') };
   if (!id) d.susunan = state.apps.length + 1;
-  await jalan(async () => { await db.collection('apps').doc(docId).set(d, { merge: true }); tutupPopup(); await muatApps(); render(); }, 'Jubin disimpan.');
+  // Sub-jubin: yang ditanda menghala ke jubin utama ini; yang tidak lagi ditanda (atau jubin ini bukan lagi jubin utama) kembali ke halaman utama
+  const pilih = kumpulan ? [...document.querySelectorAll('.jSub:checked')].map(e => e.value) : [];
+  const ubah = state.apps.filter(x => x.id !== docId && !x.kumpulan && (pilih.includes(x.id) ? x.induk !== docId : x.induk === docId));
+  await jalan(async () => {
+    const b = db.batch(); b.set(db.collection('apps').doc(docId), d, { merge: true });
+    ubah.forEach(x => b.update(db.collection('apps').doc(x.id), { induk: pilih.includes(x.id) ? docId : '' }));
+    await b.commit(); tutupPopup(); await muatApps(); render();
+  }, 'Jubin disimpan.');
 }
 async function padamJubin(id){
-  if (!confirm('Padam jubin ini?')) return;
-  await jalan(async () => { await db.collection('apps').doc(id).delete(); tutupPopup(); await muatApps(); render(); }, 'Jubin dipadam.');
+  const sub = state.apps.filter(x => x.induk === id);
+  if (!confirm(sub.length ? 'Padam jubin utama ini? Sub-jubinnya kembali ke halaman utama.' : 'Padam jubin ini?')) return;
+  await jalan(async () => {
+    const b = db.batch(); b.delete(db.collection('apps').doc(id));
+    sub.forEach(x => b.update(db.collection('apps').doc(x.id), { induk: '' }));
+    await b.commit(); tutupPopup(); await muatApps(); render();
+  }, 'Jubin dipadam.');
 }
 async function simpanInfo(){
   const tajuk = document.getElementById('iTajuk').value.trim(), isi = document.getElementById('iIsi').value.trim();

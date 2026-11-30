@@ -1,5 +1,16 @@
 # Log Perubahan MyKUSESS
 
+## 1.32.0 — 30 Nov 2026
+- **Jubin utama dan sub-jubin** (portal): beberapa jubin boleh dikumpulkan di bawah satu jubin utama supaya halaman Utama tidak penuh. Jubin utama memaparkan bilangan aplikasinya; apabila ditekan, senarai sub-jubin dipaparkan dengan nama dan ringkasan
+- Dalam senarai itu, menekan baris **terus masuk** ke aplikasi; butang **(i)** membuka penerangan penuh, dengan butang kembali ke senarai. Lencana BARU dan nota amaran sub-jubin turut dipaparkan
+- **Admin → Jubin**: tanda **Jubin utama** pada borang jubin dan pilih sub-jubinnya daripada senarai, atau pilih **Dalam jubin utama** pada jubin aplikasi. Senarai jubin memaparkan sub-jubin di bawah jubin utamanya, dan Naik / Turun bergerak dalam aras yang sama
+- Tiada perubahan pada halaman Utama selagi tiada jubin utama dicipta. Jika jubin utama dipadam, sub-jubinnya kembali ke halaman Utama; jika ia disembunyikan, sub-jubinnya turut disembunyikan
+- Ujian pelayar baharu untuk portal: `tests/portal/uji-ui.js` (Firestore tiruan)
+
+## 1.31.0 — 30 Nov 2026
+- **Takwimku 1.1.0: terus ke Google Calendar**. Butang **Simpan ke kalendar** pada setiap aktiviti kini membuka dua pilihan: **Google Calendar** (membuka Google Calendar dengan tajuk, tarikh, masa, tempat dan catatan siap diisi; tekan Simpan di sana) atau **Fail kalendar (.ics)** seperti sebelum ini, untuk kalendar iPhone, Outlook dan lain-lain
+- Perubahan antara muka sahaja; API Takwimku hanya dinaikkan nombor versinya
+
 ## 1.30.1 — 30 Nov 2026
 - **PBDku 2.1.1**: murid yang ID DELIMa-nya ditambah ke Sheet senarai murid SELEPAS laporan dimuat naik kini dikenali. Sebelum ini padanan hanya ikut No. KP, sedangkan tab `users` tiada No. KP, jadi murid itu kekal "Tiada ID DELIMa" dan ibu bapanya tidak nampak laporan tersebut
 - Padanan kini ikut No. KP, kemudian ikut nama (hanya jika nama itu unik dalam senarai). Tab Laporan membaca semula Sheet senarai murid setiap kali dibuka, tanpa menunggu cache 10 minit

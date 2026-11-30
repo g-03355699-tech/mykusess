@@ -17,7 +17,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini. Jalankan takwimkuUji sekali dalam editor (kebenaran + tab + segerak).
  */
 
-const VERSI = '1.0.0';
+const VERSI = '1.1.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const TK_SPREADSHEET_ID = '1O2TY5aHpARGvOtQZpsvBmA4cLPZZuuxvUKQABAFw6_M';

@@ -88,7 +88,7 @@ async function uji(nama, fn) {
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname === '/__kosong') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><title>kosong</title>'); return; }
     // aplikasi dalam portal (kelasku/, takwimku/ ...) tidak dimuat: hanya navigasinya yang diuji
-    if (/^\/(kelasku|sidia|erelief|ebooking|warga|takwimku|pbdku)\/$/.test(url.pathname)) {
+    if (/^\/(kelasku|sidia|erelief|ebooking|warga|takwimku|pbdku|guruku)\/$/.test(url.pathname)) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><title>aplikasi ' + url.pathname + '</title>'); return;
     }
     let fail = decodeURIComponent(url.pathname);
@@ -176,8 +176,8 @@ async function uji(nama, fn) {
     assert.strictEqual(await baris('kelasku').locator('.sub-ringkas').textContent(), 'Buku rekod guru kelas');
     assert.ok(/^e-Relief\s*BARU$/.test(await baris('erelief').locator('.sub-nama').textContent()) && (await baris('kelasku').locator('.role-baru').count()) === 0);
     const pautan = async (id) => [await baris(id).locator('a.sub-masuk').getAttribute('href'), await baris(id).locator('a.sub-masuk').getAttribute('target')];
-    assert.deepStrictEqual([await pautan('guruku'), await pautan('kelasku'), await pautan('warga')],
-      [['https://gurukusess.web.app', '_blank'], ['kelasku/', null], ['warga/', null]]);
+    assert.deepStrictEqual([await pautan('guruku'), await pautan('kelasku'), await pautan('warga')],      // semuanya dalam portal: tab yang sama
+      [['guruku/', null], ['kelasku/', null], ['warga/', null]]);
     await g.page.waitForTimeout(350);
     await tangkap(g.page, 'portal-02-popup-sub-jubin');
     await g.page.keyboard.press('Escape');
@@ -202,14 +202,17 @@ async function uji(nama, fn) {
     assert.strictEqual(await g.page.locator('.pw-latar').count(), 0);
   });
   await uji('tekan baris: aplikasi dalam portal dibuka dalam tab yang sama; aplikasi luar dalam tab baharu; pautan # membuka halaman portal', async () => {
+    await buka(g.page, berkumpulan({ wardenku: { induk: 'guru' } }));        // Wardenku: aplikasi di domain lain
     await tekanJubin(g.page, 'Guru');
     await g.page.click('.pw-kad .sub-item[data-id="kelasku"] a.sub-masuk');
     await g.page.waitForURL('**/kelasku/');
     await g.page.goto(asas + '/');
     await g.page.waitForFunction(() => state.sumberJubin === 'firestore' && document.querySelector('.role-bil'));
     await tekanJubin(g.page, 'Guru');
-    const [luar] = await Promise.all([g.ctx.waitForEvent('page'), g.page.click('.pw-kad .sub-item[data-id="guruku"] a.sub-masuk')]);
-    await luar.waitForURL(/^https:\/\/gurukusess\.web\.app/);
+    const wardenku = g.page.locator('.pw-kad .sub-item[data-id="wardenku"] a.sub-masuk');
+    assert.deepStrictEqual([await wardenku.getAttribute('href'), await wardenku.getAttribute('target')], ['https://wardenkusess.web.app', '_blank']);
+    const [luar] = await Promise.all([g.ctx.waitForEvent('page'), wardenku.click()]);
+    await luar.waitForURL(/^https:\/\/wardenkusess\.web\.app/);
     await luar.close();
     await g.page.waitForFunction(() => !document.querySelector('.pw-latar'));
     await tekanJubin(g.page, 'Maklumat Sekolah');
@@ -253,6 +256,7 @@ async function uji(nama, fn) {
     assert.deepStrictEqual(await idAdmin(g.page), ['guru'].concat(GURU, ['wardenku', 'pbdku', 'takwimku', 'gantikad', 'maklumat'], MAKLUMAT));
     assert.deepStrictEqual(await g.page.$$eval('#adminIsi .adm-row.sub', (x) => x.map((r) => r.dataset.id)), GURU.concat(MAKLUMAT));
     assert.strictEqual(await g.page.textContent('#adminIsi .adm-row[data-id="guru"] small'), 'Jubin utama · 6 sub-jubin');
+    assert.ok(!/di luar MyKUSESS/.test(await g.page.textContent('#adminIsi')), 'jubin Guruku sudah menghala ke guruku/: tiada tawaran menukar');
     const mati = (id) => g.page.$$eval('#adminIsi .adm-row[data-id="' + id + '"] .mini', (x) => x.slice(0, 2).map((b) => b.disabled));
     assert.deepStrictEqual([await mati('guru'), await mati('guruku'), await mati('warga'), await mati('wardenku'), await mati('maklumat'), await mati('hubungi')],
       [[true, false], [true, false], [false, true], [false, false], [false, true], [false, true]]);
@@ -274,6 +278,26 @@ async function uji(nama, fn) {
     await tekanJubin(g.page, 'Guru');
     assert.deepStrictEqual(await idSub(g.page), ['kelasku', 'guruku'].concat(GURU.slice(2)));
     await g.page.keyboard.press('Escape');
+  });
+  await uji('jubin Guruku masih menghala ke gurukusess.web.app: Admin menawarkan satu butang; URL ditukar kepada guruku/ dan alamat lama disimpan', async () => {
+    await buka(g.page, berkumpulan({ guruku: { url: 'https://gurukusess.web.app' } }), ADMIN);
+    await tekanJubin(g.page, 'Guru');
+    assert.strictEqual(await g.page.getAttribute('.pw-kad .sub-item[data-id="guruku"] a.sub-masuk', 'target'), '_blank');
+    await g.page.keyboard.press('Escape');
+    await keAdmin(g.page);
+    const nota = g.page.locator('#adminIsi .note-line', { hasText: 'di luar MyKUSESS' });
+    assert.ok(/Jubin Guruku masih membuka gurukusess\.web\.app, di luar MyKUSESS/.test(await nota.textContent()));
+    await nota.locator('.chip-btn').click();                       // pengesahan diterima automatik
+    await tungguToast(g.page, 'Jubin Guruku kini dibuka dalam MyKUSESS.');
+    const a = await fsApps(g.page);
+    assert.deepStrictEqual([a.guruku.url, a.guruku.urlLama, a.guruku.induk, a.guruku.nama], ['guruku/', 'https://gurukusess.web.app', 'guru', 'Guruku']);
+    assert.strictEqual(await nota.count(), 0);
+    await g.page.click('.tab-btn:has-text("Utama")');
+    await tekanJubin(g.page, 'Guru');
+    const baris = g.page.locator('.pw-kad .sub-item[data-id="guruku"] a.sub-masuk');
+    assert.deepStrictEqual([await baris.getAttribute('href'), await baris.getAttribute('target')], ['guruku/', null]);
+    await baris.click();
+    await g.page.waitForURL('**/guruku/');
   });
   await uji('tambah jubin utama: medan aplikasi disorok, sub-jubin dipilih daripada senarai; jubin yang dipilih berpindah daripada jubin utama lamanya', async () => {
     await buka(g.page, berkumpulan(), ADMIN);

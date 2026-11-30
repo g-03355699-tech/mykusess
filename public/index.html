@@ -400,6 +400,8 @@ function adminJubin(el){
         : state.sumberJubin === 'firestore' && !state.apps.some(a => a.id === id) ? `<p class="note-line">Jubin <b>${n}</b> tiada. <button class="chip-btn" onclick="tambahJubinLalai('${id}')">Tambah jubin ${n}</button></p>`
         : peneranganLama(id) && namaJubinLama(id) ? `<p class="note-line">Jubin <b>${esc(namaJubinLama(id))}</b> kini dinamakan <b>${n}</b>. <button class="chip-btn" onclick="kemasPeneranganJubin('${id}')">Tukar nama kepada ${n}</button></p>`
         : peneranganLama(id) ? `<p class="note-line">Penerangan jubin <b>${n}</b> ada versi baharu. <button class="chip-btn" onclick="kemasPeneranganJubin('${id}')">Kemas kini penerangan ${n}</button></p>` : ''; }).join('')}
+    ${APP_PINDAH.filter(jubinLuar).map(id => { const lalai = APPS_LALAI.find(x => x.id === id), n = esc(lalai.nama);
+      return `<p class="note-line">Jubin <b>${n}</b> masih membuka <b>${esc(hosJubin(id))}</b>, di luar MyKUSESS. Selepas ${n} dalam MyKUSESS (<code>${esc(lalai.url)}</code>) diuji: <button class="chip-btn" onclick="tukarJubinDalaman('${id}')">Buka ${n} dalam MyKUSESS</button></p>`; }).join('')}
     ${apps.map(a => { const adik = apps.filter(x => indukJubin(x) === indukJubin(a)), i = adik.indexOf(a);
       const ket = a.kumpulan ? 'Jubin utama · ' + apps.filter(x => indukJubin(x) === a).length + ' sub-jubin' : pautanList(a).length ? pautanList(a).length + ' pautan' : esc(a.url || 'URL belum ditetapkan');
       return `
@@ -1010,6 +1012,18 @@ async function tukarJubinFirebase(id){
   if (peneranganLama(id)) Object.assign(d, { ringkas: lalai.ringkas, penerangan: lalai.penerangan, versiPenerangan: lalai.versiPenerangan });     // pengenalan versi Firebase
   if (/incognito/i.test(a.nota || '')) d.nota = '';   // nota "buka dalam Incognito" hanya untuk web app Apps Script
   await jalan(async () => { await db.collection('apps').doc(id).set(d, { merge: true }); await muatApps(); render(); }, 'Jubin ' + lalai.nama + ' kini membuka versi Firebase.');
+}
+// Aplikasi daripada projek Firebase lain yang antara mukanya turut dihoskan di sini (salinan, cth public/guruku/).
+// Jubin dalam Firestore mungkin masih menghala ke domain asalnya, yang dibuka di luar MyKUSESS (bar pelayar pada telefon).
+const APP_PINDAH = ['guruku'];
+const jubinLuar = id => { const a = state.apps.find(x => x.id === id), lalai = APPS_LALAI.find(x => x.id === id), url = String((a && a.url) || '').trim();
+  return state.sumberJubin === 'firestore' && !!a && !!lalai && pautanDalaman(lalai.url) && /^https?:\/\//i.test(url) && !pautanDalaman(url) && !pautanList(a).length; };
+const hosJubin = id => { try { return new URL(state.apps.find(x => x.id === id).url).host; } catch (e) { return ''; } };
+async function tukarJubinDalaman(id){
+  const lalai = APPS_LALAI.find(x => x.id === id), a = state.apps.find(x => x.id === id); if (!lalai || !a) return;
+  if (!confirm('Tukar jubin ' + lalai.nama + ' supaya membuka ' + location.host + '/' + lalai.url + ' ?\n\nPengguna perlu log masuk sekali lagi di alamat baharu. Alamat lama (' + a.url + ') disimpan dalam medan urlLama dan terus berfungsi.')) return;
+  await jalan(async () => { await db.collection('apps').doc(id).set({ url: lalai.url, urlLama: a.url || '' }, { merge: true }); await muatApps(); render(); },
+    'Jubin ' + lalai.nama + ' kini dibuka dalam MyKUSESS.');
 }
 // Penerangan (pengenalan) jubin dalam Firestore lebih lama daripada versi dalam config.js?
 const peneranganLama = id => { const lalai = APPS_LALAI.find(x => x.id === id), a = state.apps.find(x => x.id === id);

@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.33.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.33.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "30 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -30,10 +30,11 @@ const PORTAL = {
 // ikon: nama ikon Tabler — cari di https://tabler.io/icons
 const APPS_LALAI = [
   {
+    // Guruku: projek Firebase berasingan (hadirkusess); antara mukanya disalin ke public/guruku/ (tools/salin-guruku.js)
     id: "guruku", nama: "Guruku", ikon: "school", warna: "#C8141C",
     ringkas: "Aplikasi pengurusan guru",
     penerangan: "Aplikasi untuk guru SM Sains Kuala Selangor.",
-    pengguna: "Guru", url: "https://gurukusess.web.app", nota: "", susunan: 1, aktif: true,
+    pengguna: "Guru", url: "guruku/", nota: "", susunan: 1, aktif: true,
   },
   {
     // Kelasku edisi Firebase: dihoskan dalam portal ini (public/kelasku/); setiap guru ada Google Sheet + folder Drive sendiri

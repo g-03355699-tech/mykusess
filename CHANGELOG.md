@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.33.1 — 30 Nov 2026
+- **Admin → Jubin**: jika jubin Guruku masih menghala ke `gurukusess.web.app`, satu nota menawarkan butang **Buka Guruku dalam MyKUSESS**. Satu tekan menukar URL jubin kepada `guruku/` dan menyimpan alamat lama dalam medan `urlLama`
+- Jubin lalai Guruku (`public/config.js`) kini menghala ke `guruku/`
+
 ## 1.33.0 — 30 Nov 2026
 - **Guruku dalam MyKUSESS (percubaan)**: antara muka Guruku V1.48 kini turut dihoskan di `mykusess.web.app/guruku/`, supaya ia dibuka di dalam MyKUSESS yang dipasang di telefon tanpa bar pelayar (butang x, alamat dan anak panah) yang muncul apabila jubin membuka domain lain
 - Data Guruku kekal dalam projek Firebase `hadirkusess`; `gurukusess.web.app` terus berfungsi seperti biasa dan jubin Guruku belum ditukar. Log masuk di alamat baharu memerlukan `mykusess.web.app` dalam Authorized domains projek `hadirkusess`

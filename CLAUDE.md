@@ -92,8 +92,10 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - Guruku berada dalam subfolder di sini: kodnya mesti memakai laluan relatif (`new URL("...", location.href)`), bukan
   `location.origin + "/"`; skrip salinan menolak kod sebegitu. Log masuk Google memerlukan `mykusess.web.app` dalam Authorized
   domains projek `hadirkusess` (hanya pengguna boleh menambahnya). Sesi dan cache terikat pada alamat: guru log masuk semula sekali.
-- `gurukusess.web.app` masih hidup dan jubin Guruku masih menghala ke situ sehingga percubaan disahkan oleh pengguna. Tiada ujian
-  automatik untuk `public/guruku/` (ia memerlukan Firebase sebenar); semak dengan memuat halaman.
+- `gurukusess.web.app` masih hidup. Jubin lalai menghala ke `guruku/`; jubin sebenar (Firestore) ditukar oleh admin dengan butang
+  **Buka Guruku dalam MyKUSESS** dalam Admin → Jubin (`APP_PINDAH`, `jubinLuar`, `tukarJubinDalaman`; alamat lama → `urlLama`).
+  Aplikasi lain yang dipindahkan dengan cara yang sama (cth Wardenku) ditambah ke `APP_PINDAH`. Tiada ujian automatik untuk
+  `public/guruku/` sendiri (ia memerlukan Firebase sebenar); semak dengan memuat halaman.
 
 ## e-Relief: peraturan semasa (v1.6)
 - **Akses**: emel log masuk dicari pada semua lajur tab `UsersGuru` (sheet guru); nama pada baris itu digunakan untuk

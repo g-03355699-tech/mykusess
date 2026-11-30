@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.30.1 — 30 Nov 2026
+- **PBDku 2.1.1**: murid yang ID DELIMa-nya ditambah ke Sheet senarai murid SELEPAS laporan dimuat naik kini dikenali. Sebelum ini padanan hanya ikut No. KP, sedangkan tab `users` tiada No. KP, jadi murid itu kekal "Tiada ID DELIMa" dan ibu bapanya tidak nampak laporan tersebut
+- Padanan kini ikut No. KP, kemudian ikut nama (hanya jika nama itu unik dalam senarai). Tab Laporan membaca semula Sheet senarai murid setiap kali dibuka, tanpa menunggu cache 10 minit
+
 ## 1.30.0 — 30 Nov 2026
 - **Kelasku 3.7.0**: tiga fungsi terakhir daripada Kelasku lama
 - **Import fail APDM** (tab Murid → Tambah pukal): pilih fail senarai murid APDM (xls, xlsx, csv), pilih kelas, dan murid kelas itu dimasukkan; murid sedia ada hanya dilengkapkan maklumat yang kosong

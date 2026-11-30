@@ -383,7 +383,7 @@
           <div class="stat4" id="statLaporan"></div>
           <div class="medan"><span data-ik="cari"></span><input id="cariLaporan" placeholder="Cari nama murid atau No. KP" oninput="lukisLaporan()"></div>
           <div class="pantas" id="tapisStatus"></div>
-          <div class="nota">Status dikira daripada log: <b>Dilihat / dimuat turun</b> = ibu bapa telah membuka atau memuat turun laporan itu; <b>Log masuk</b> = log masuk tetapi belum membuka laporan; <b>Belum dibuka</b> = belum pernah log masuk.</div>
+          <div class="nota">Status dikira daripada log: <b>Dilihat / dimuat turun</b> = ibu bapa telah membuka atau memuat turun laporan itu; <b>Log masuk</b> = log masuk tetapi belum membuka laporan; <b>Belum dibuka</b> = belum pernah log masuk. <b>Tiada ID DELIMa</b> disemak semula daripada Sheet senarai murid (ikut No. KP atau nama) setiap kali tab ini dibuka.</div>
         </section>
         <section class="kad">
           <div class="kepala-kad"><h2>Laporan dimuat naik</h2><span class="kecil" id="ketLaporan"></span></div>
@@ -1168,7 +1168,7 @@ function kemasBaris(k, m, i) {
 /* ---------- Tab Laporan ---------- */
 let L = null;
 async function muatLaporan() {
-  try { L = await run('senaraiLaporan'); lukisLaporan(); }
+  try { L = await run('senaraiLaporan', true); lukisLaporan(); }     // true: baca semula Sheet senarai murid (ID DELIMa yang baru ditambah)
   catch (e) { $('senaraiLaporan').innerHTML = `<div class="kosong">${esc(e.message)}</div>`; }
 }
 

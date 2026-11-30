@@ -41,7 +41,7 @@ console.log('\n== Token & akses ==');
   uji('murid dalam tab "Users" (pemalar "users", tidak peka huruf): nampak laporan sendiri sahaja', () => {
     const d = p.panggil(tokenUji(IMAN), 'muatAwal');
     assert.strictEqual(d.peranan, 'IBUBAPA'); assert.strictEqual(d.murid.nama, 'NUR IMAN BINTI HASSAN');
-    assert.strictEqual(d.url, 'https://mykusess.web.app/pbdku/'); assert.strictEqual(d.versi, '2.1.0');
+    assert.strictEqual(d.url, 'https://mykusess.web.app/pbdku/'); assert.strictEqual(d.versi, '2.1.1');
     assert.deepStrictEqual(d.laporan.map((l) => l.id), [failLama]);
     assert.strictEqual(d.tetapan, undefined); assert.strictEqual(d.ringkasan, undefined);
     assert.deepStrictEqual([...new Set(p.stat.dibuka)].sort(), [ID_SENARAI, ID_PBDKU].sort());
@@ -216,6 +216,41 @@ console.log('\n== Sheet senarai: nama tab & kegagalan ==');
   uji('Sheet senarai tidak dapat dibuka: ibu bapa mendapat ralat (bukan data orang lain); admin masih boleh masuk', () => {
     tolak(() => p.panggil(tokenUji(AHMAD), 'muatAwal'), /permission/);
     assert.strictEqual(p.panggil(tokenUji(ADMIN_TETAP), 'muatAwal').peranan, 'ADMIN');
+  });
+}
+
+console.log('\n== ID DELIMa ditambah SELEPAS laporan dimuat naik ==');
+{
+  const p = muatPelayan(); isiData(p, { namaTab: 'users' });
+  const BARU = 'm-7000001@moe-dl.edu.my', ADMIN = tokenUji(ADMIN_TETAP);
+  const tab = p.ssSenarai.sheets.users;
+  // laporan dimuat naik ketika murid ini belum ada dalam senarai (lajur ID DELIMa kosong); PDF ada No. KP, tab users tiada No. KP
+  const id = p.panggil(ADMIN, 'simpanLaporan', { tajuk: 'PBD Akhir Tahun 2026', kelas: '1 AMANAH', kp: '130909-10-1239', nama: 'Zara Binti Yusof', delima: '', data: pdfUji('zara') }).fileId;
+  uji('sebelum ID ditambah: dikira "tiada ID DELIMa"', () => {
+    const l = p.panggil(ADMIN, 'senaraiLaporan').find((x) => x.id === id);
+    assert.strictEqual(l.delima, '');
+    assert.strictEqual(p.panggil(ADMIN, 'muatAwal').ringkasan.find((x) => x.tajuk === 'PBD Akhir Tahun 2026').tanpaDelima, 1);
+  });
+  uji('ID ditambah dalam Sheet users: cache 10 minit masih lama, tetapi "segar" membacanya semula', () => {
+    tab.d.push(tab.d[0].map((h) => (h === 'Nama' ? 'ZARA  BINTI YUSOF' : h === 'Emel' ? BARU : h === 'Kelas' ? '1 AMANAH' : '')));
+    assert.strictEqual(p.panggil(ADMIN, 'senaraiLaporan').find((x) => x.id === id).delima, '');
+    assert.strictEqual(p.panggil(ADMIN, 'senaraiLaporan', true).find((x) => x.id === id).delima, BARU);
+    assert.strictEqual(p.panggil(ADMIN, 'muatAwal').ringkasan.find((x) => x.tajuk === 'PBD Akhir Tahun 2026').tanpaDelima, 0);
+  });
+  uji('ibu bapa murid itu kini nampak dan boleh membuka laporan yang dimuat naik lebih awal', () => {
+    const d = p.panggil(tokenUji(BARU), 'muatAwal');
+    assert.deepStrictEqual([d.peranan, d.laporan.map((x) => x.id)], ['IBUBAPA', [id]]);
+    assert.ok(Buffer.from(p.panggil(tokenUji(BARU), 'muatTurun', id).data, 'base64').toString().startsWith('%PDF'));
+    tolak(() => p.panggil(tokenUji(AHMAD), 'muatTurun', id), /tidak dibenarkan membuka laporan/);
+    const l = p.panggil(ADMIN, 'senaraiLaporan').find((x) => x.id === id);
+    assert.ok(l.bilMasuk >= 1 && l.bilMuatTurun === 1);
+  });
+  uji('nama yang dikongsi dua murid ber-ID berlainan tidak dipadankan ikut nama', () => {
+    const id2 = p.panggil(ADMIN, 'simpanLaporan', { tajuk: 'PBD Akhir Tahun 2026', kelas: '1 BESTARI', kp: '130808-10-1238', nama: 'Kembar Bin Sama', delima: '', data: pdfUji('kembar') }).fileId;
+    ['m-7000002@moe-dl.edu.my', 'm-7000003@moe-dl.edu.my'].forEach((e) => tab.d.push(tab.d[0].map((h) => (h === 'Nama' ? 'KEMBAR BIN SAMA' : h === 'Emel' ? e : ''))));
+    assert.strictEqual(p.panggil(ADMIN, 'senaraiLaporan', true).find((x) => x.id === id2).delima, '');
+    assert.deepStrictEqual(p.panggil(tokenUji('m-7000002@moe-dl.edu.my'), 'muatAwal').laporan, []);
+    tolak(() => p.panggil(tokenUji('m-7000002@moe-dl.edu.my'), 'muatTurun', id2), /tidak dibenarkan membuka laporan/);
   });
 }
 

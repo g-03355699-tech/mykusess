@@ -19,7 +19,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet PBDku & folder PDF, dan LIHAT Sheet senarai murid.
  */
 
-const VERSI = '2.1.0';
+const VERSI = '2.1.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet PBDku (tab Laporan, Admin, Log) — sama seperti versi Apps Script. */
 const PBD_SPREADSHEET_ID = '1rmtZbfI3AUFkb1sGznRtd7Ip6aM0Ypp9kFaAhr2ERd0';
@@ -318,15 +318,41 @@ function simpanLaporan(x) {
   return { ok: true, fileId: fail.getId(), saiz };
 }
 
-/** Senarai laporan untuk paparan admin. */
-function senaraiLaporan() {
+/**
+ * ID DELIMa SEMASA bagi satu baris laporan. Lajur "ID DELIMa" dalam tab Laporan diisi semasa muat naik, jadi laporan murid
+ * yang ketika itu belum ada ID kekal kosong di situ. Fungsi yang dipulangkan mencarinya semula dalam senarai murid: ikut
+ * No. KP, kemudian ikut nama (tab "users" tiada No. KP). Nama yang dikongsi oleh murid ber-ID berlainan tidak dipakai, dan
+ * nama tidak dipadankan jika kedua-dua pihak ada No. KP yang berbeza.
+ */
+function pencariDelima_() {
+  const ikutKp = {}, ikutNama = {};
+  let senarai = [];
+  try { senarai = senaraiMurid_().senarai; } catch (e) { console.warn('Senarai murid tidak dapat dibaca; ID DELIMa yang disimpan digunakan: ' + e); }
+  senarai.forEach(m => {
+    if (m.kp) ikutKp[m.kp] = m.delima;
+    const n = normNama_(m.nama);
+    if (!n) return;
+    ikutNama[n] = ikutNama[n] && ikutNama[n].delima !== m.delima ? { delima: '', kp: '' } : { delima: m.delima, kp: m.kp || '' };
+  });
+  return r => {
+    if (r.delima) return r.delima;
+    if (r.kp && ikutKp[r.kp]) return ikutKp[r.kp];
+    const x = ikutNama[normNama_(r.nama)];
+    return x && x.delima && (!r.kp || !x.kp || x.kp === r.kp) ? x.delima : '';
+  };
+}
+
+/**
+ * Senarai laporan untuk paparan admin.
+ * @param {boolean} segar  baca semula Sheet senarai murid sekarang (selepas ID DELIMa dikemas kini), bukan salinan cache 10 minit
+ */
+function senaraiLaporan(segar) {
   wajibAdmin_();
+  if (segar === true) CacheService.getScriptCache().remove('pbd_senarai');
   const st = statusIbuBapa_();
-  // ID DELIMa semasa ikut No. KP (untuk laporan yang dimuat naik sebelum senarai disambung)
-  const delimaIkutKp = {};
-  senaraiMurid_().senarai.forEach(m => { if (m.kp) delimaIkutKp[m.kp] = m.delima; });
+  const cariDelima = pencariDelima_();
   return bacaLaporan_().map(r => {
-    const delima = r.delima || (r.kp && delimaIkutKp[r.kp]) || '';
+    const delima = cariDelima(r);
     const m = delima ? st.masuk[delima] : null;
     const d = st.fail[r.fileId] || (delima && st.emelTajuk[delima + '|' + r.tajuk]) || null;
     const l = st.lihat[r.fileId] || null;
@@ -571,8 +597,12 @@ function cariMuridIkutEmel_(emel) {
 
 function laporanMurid_(murid, emel) {
   const n = normNama_(murid.nama);
+  // Padanan ikut nama: apabila salah satu pihak tiada No. KP (tab "users" tiada No. KP), dan hanya jika nama itu unik dalam
+  // senarai murid, supaya laporan murid lain yang senama tidak terbuka. Jika kedua-duanya tiada No. KP, nama memadai (asal).
+  const unik = !!n && senaraiMurid_().senarai.filter(m => normNama_(m.nama) === n).length <= 1;
   return bacaLaporan_()
-    .filter(r => r.delima === emel || (murid.kp && r.kp === murid.kp) || (!murid.kp && !r.kp && normNama_(r.nama) === n))
+    .filter(r => r.delima === emel || (murid.kp && r.kp === murid.kp) ||
+      (!!n && normNama_(r.nama) === n && ((!murid.kp && !r.kp) || (unik && !(murid.kp && r.kp)))))
     .sort((a, b) => new Date(b.masa) - new Date(a.masa));
 }
 
@@ -639,11 +669,11 @@ function bacaTetapan_() {
 }
 
 function ringkasan_() {
-  const peta = {};
+  const peta = {}, cariDelima = pencariDelima_();
   bacaLaporan_().forEach(r => {
     const k = r.tajuk + '\u0001' + r.kelas;
     const x = peta[k] = peta[k] || { tajuk: r.tajuk, kelas: r.kelas, bil: 0, tanpaDelima: 0, masa: r.masa };
-    x.bil++; if (!r.delima) x.tanpaDelima++;
+    x.bil++; if (!cariDelima(r)) x.tanpaDelima++;
     if (new Date(r.masa) > new Date(x.masa)) x.masa = r.masa;
   });
   return Object.values(peta).map(x => Object.assign(x, { masa: tarikhIso_(x.masa) }))

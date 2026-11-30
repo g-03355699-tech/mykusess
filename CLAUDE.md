@@ -39,8 +39,9 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    atau push, dan laporkan keadaan (sudah di-deploy? di-commit? di-push?) dengan jelas selepas setiap langkah.
 
 ## Status semasa (kemas kini 30 Nov 2026)
-**Versi hidup**: portal 1.33.1 · Takwimku 1.1.0 (antara muka dan API) · Guruku V1.48 di `mykusess.web.app/guruku/` · app lain tidak
-berubah sejak v1.30.1. `main` = GitHub = hosting (commit `ec1f62f` sebelum kemas kini dokumen ini).
+**Versi hidup**: portal 1.33.2 · Takwimku 1.1.0 (antara muka dan API) · Guruku V1.49 di `mykusess.web.app/guruku/` dan di
+`gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1. `main` = GitHub = hosting;
+Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
 
 **Jubin hidup (Firestore)**: 16 jubin. Guruku sudah menghala ke `guruku/` (ujian pengguna pada iPhone lulus). Satu jubin utama
 `extapp` dengan sub-jubin Telegram, Infomurid dan KusessAppV2, dicipta oleh pengguna: ciri jubin utama berfungsi dengan Firestore
@@ -54,19 +55,20 @@ sebenar. Wardenku masih `https://wardenkusess.web.app`.
    `_migrasi/`, betulkan andaian akar domain dalam repo Wardenku, salin ke `public/wardenku/` (jadikan `tools/salin-guruku.js` umum),
    pengguna menambah `mykusess.web.app` ke Authorized domains projek `e-outing-kusess`, tambah `wardenku` ke `APP_PINDAH` dan tukar URL
    jubin lalai. Peranti pondok jaga dan kiosk perlu log masuk / ditetapkan semula jika turut dipindahkan: tanya pengguna dahulu.
-2. **Hos lama Guruku**: `gurukusess.web.app` masih V1.47. V1.48 sudah di-commit dan di-push dalam repo HadirKUSESS tetapi BELUM
-   di-deploy ke hos itu. Pengguna belum memutuskan sama ada hos lama dikemas kini, atau dilencongkan ke `mykusess.web.app/guruku/`
-   (corak sedia ada dalam `firebase.json` Guruku: sasaran `lama`). `gurukusess.web.app/CLAUDE.md` boleh dibuka umum kerana tidak
-   dikecualikan dalam `firebase.json` Guruku; pengguna sudah dimaklumkan, belum minta diubah.
-3. **Wargaku, kemas kini gambar**: ralat "You do not have permission to call DriveApp.Folder.createFile" berpunca daripada kebenaran
-   akaun deploy yang masih lama (manifest hidup dan kod sudah betul, versi 6). Pengguna sudah menjalankan `wargaUji` dan membenarkan
-   akses, tetapi belum mengesahkan sama ada muat naik kini berjaya. Jika masih gagal: semak akaun "Execute as" pada deployment, atau
-   buang akses projek di myaccount.google.com/permissions dan jalankan `wargaUji` semula.
-4. **Takwimku, simpan ke kalendar**: hanya pilihan Google Calendar (pautan) dan fail .ics yang dibina. Dua cadangan belum dibina:
+2. **Hos lama Guruku**: pengguna memilih untuk mengemas kini hos lama (bukan melencongkannya). `gurukusess.web.app` dikemas kini
+   pada 30 Nov 2026 (V1.48, kemudian V1.49) dengan `firebase deploy --only hosting:utama --project hadirkusess` dari `_migrasi/HadirKUSESS`;
+   26 fail hidup disahkan sama dengan repo. Kedua-dua alamat kekal hidup: **selepas setiap keluaran Guruku, deploy kedua-duanya**
+   (hos lama, kemudian `node tools/salin-guruku.js` + hosting MyKUSESS). Masih terbuka: `gurukusess.web.app/CLAUDE.md` boleh dibuka
+   umum kerana tidak dikecualikan dalam `firebase.json` Guruku; pengguna sudah dimaklumkan, belum minta diubah.
+3. **Takwimku, simpan ke kalendar**: hanya pilihan Google Calendar (pautan) dan fail .ics yang dibina. Dua cadangan belum dibina:
    fail .ics dihidang oleh API (`doGet`) supaya iPhone memaparkan "Tambah ke Kalendar", dan langganan seluruh takwim (`webcal://`).
    Pautan Google Calendar belum disahkan oleh pengguna pada telefon sebenar.
-5. **Kecil**: `npm audit` dalam `tests/` melaporkan 3 kelemahan (kebergantungan ujian sahaja, belum disentuh). Bahagian
+4. **Kecil**: `npm audit` dalam `tests/` melaporkan 3 kelemahan (kebergantungan ujian sahaja, belum disentuh). Bahagian
    "Kelasku: peraturan semasa" di bawah bertajuk v3.1 sedangkan Kelasku sudah 3.7.0: semak kod sebelum bergantung padanya.
+
+**Selesai (disahkan pengguna 30 Nov 2026)**: Wargaku, kemas kini gambar. Ralat "You do not have permission to call
+DriveApp.Folder.createFile" berpunca daripada kebenaran akaun deploy yang masih lama; ia hilang selepas pengguna menjalankan
+`wargaUji` dan membenarkan akses. Jika berulang selepas skop berubah: jalankan `wargaUji` semula.
 
 ## Bahasa
 Pengguna (admin sekolah) berbahasa Melayu. Semua teks antara muka, dokumen, komen kod, nama fungsi / pemboleh ubah
@@ -143,11 +145,14 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - `public/guruku/` ialah **salinan** antara muka Guruku (repo `g-03355699-tech/HadirKUSESS`, projek Firebase `hadirkusess`).
   **Jangan sunting di sini**: ubah dalam repo HadirKUSESS, kemudian `node tools/salin-guruku.js [folder repo]` (lalai
   `_migrasi/HadirKUSESS`, folder yang diabaikan git) dan deploy hosting MyKUSESS. Guruku ada versi, CLAUDE.md dan changelog sendiri.
+- **Kepala laman** (Guruku V1.49): `index.html` Guruku mengikut corak modul di sini: logo SVG garisan + lencana bulat (`.logo-modul`) dan
+  butang rumah ikon sahaja (`.ik-h`) ke `https://mykusess.web.app/`. Ikon rumah hanya bermaksud MyKUSESS; halaman dalam Guruku memakai
+  anak panah kembali ke Dashboard.
 - Tujuan: alamat yang sama dengan portal, supaya iPhone tidak membukanya dalam pelayar dalaman (bar x / alamat / anak panah).
 - Guruku berada dalam subfolder di sini: kodnya mesti memakai laluan relatif (`new URL("...", location.href)`), bukan
   `location.origin + "/"`; skrip salinan menolak kod sebegitu. Log masuk Google memerlukan `mykusess.web.app` dalam Authorized
   domains projek `hadirkusess` (hanya pengguna boleh menambahnya). Sesi dan cache terikat pada alamat: guru log masuk semula sekali.
-- `gurukusess.web.app` masih hidup (V1.47). Jubin lalai dan jubin sebenar (Firestore) kini menghala ke `guruku/`; pertukaran dibuat
+- `gurukusess.web.app` masih hidup (versi yang sama dengan salinan di sini). Jubin lalai dan jubin sebenar (Firestore) kini menghala ke `guruku/`; pertukaran dibuat
   oleh admin dengan butang **Buka Guruku dalam MyKUSESS** dalam Admin → Jubin (`APP_PINDAH`, `jubinLuar`, `tukarJubinDalaman`; alamat lama → `urlLama`).
   Aplikasi lain yang dipindahkan dengan cara yang sama (cth Wardenku) ditambah ke `APP_PINDAH`. Tiada ujian automatik untuk
   `public/guruku/` sendiri (ia memerlukan Firebase sebenar); semak dengan memuat halaman.

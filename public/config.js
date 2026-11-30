@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.33.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.33.2",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "30 Nov 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)

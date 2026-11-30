@@ -126,6 +126,13 @@ a.brand:active {
   filter: brightness(0) invert(1);
 }
 
+/* Logo modul pada laman utama: gaya yang sama dengan modul MyKUSESS lain (SVG garisan, tanpa kotak) */
+.logo-modul {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
 .brand-text {
   min-width: 0;
 }
@@ -201,6 +208,18 @@ a.brand:active {
   width: 18px;
   height: 18px;
   vertical-align: 0;
+}
+
+/* Ikon SVG sebaris dalam butang header (rumah = kembali ke jubin MyKUSESS, sama seperti modul lain) */
+.btn-h .ik-h {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
 }
 
 /* Telefon: butang header ikon sahaja */

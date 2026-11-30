@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.33.2 — 30 Nov 2026
+- **Guruku V1.49**: kepala laman utama Guruku kini seragam dengan modul lain. Logonya dilukis dengan gaya yang sama (garisan putih dengan lencana bulat), dan butang kembali ke jubin MyKUSESS memakai **ikon rumah** seperti Takwimku, Kelasku dan Wargaku
+- Dalam halaman Guruku yang lain (Guru, Ketua, Admin, Panduan, Pengenalan), butang ke Dashboard kini memakai anak panah kembali, supaya ikon rumah hanya bermaksud MyKUSESS
+- `gurukusess.web.app` turut dikemas kini kepada versi yang sama
+
 ## 1.33.1 — 30 Nov 2026
 - **Admin → Jubin**: jika jubin Guruku masih menghala ke `gurukusess.web.app`, satu nota menawarkan butang **Buka Guruku dalam MyKUSESS**. Satu tekan menukar URL jubin kepada `guruku/` dan menyimpan alamat lama dalam medan `urlLama`
 - Jubin lalai Guruku (`public/config.js`) kini menghala ke `guruku/`

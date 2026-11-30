@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin - Guruku</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><g fill=%22none%22 stroke=%22%237b1e3a%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%222%22><path d=%22M5 7.2A2.2 2.2 0 0 1 7.2 5h1a2.2 2.2 0 0 0 1.55-.64l.7-.7a2.2 2.2 0 0 1 3.12 0l.7.7c.412.41.97.64 1.55.64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 .58.23 1.138.64 1.55l.7.7a2.2 2.2 0 0 1 0 3.12l-.7.7a2.2 2.2 0 0 0-.64 1.55v1a2.2 2.2 0 0 1-2.2 2.2h-1a2.2 2.2 0 0 0-1.55.64l-.7.7a2.2 2.2 0 0 1-3.12 0l-.7-.7a2.2 2.2 0 0 0-1.55-.64h-1a2.2 2.2 0 0 1-2.2-2.2v-1a2.2 2.2 0 0 0-.64-1.55l-.7-.7a2.2 2.2 0 0 1 0-3.12l.7-.7A2.2 2.2 0 0 0 5 8.2z%22/><path d=%22m9 12l2 2l4-4%22/></g></svg>" />
+  <meta name="theme-color" content="#7b1e3a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="top-bar">
+    <a class="brand" href="index.html">
+      <span class="brand-logo"><img src="https://api.iconify.design/tabler/server-cog.svg?color=%23ffffff" alt="" /></span>
+      <div class="brand-text">
+        <h1>Panel Admin</h1>
+        <span class="brand-sub">Guruku</span>
+        <span class="brand-user" id="user-name"></span>
+      </div>
+    </a>
+    <div class="user-badge">
+      <a class="btn-h" href="index.html" title="Dashboard"><img class="icon" src="https://api.iconify.design/tabler/home.svg?color=%23ffffff" alt="" /><span class="btn-label">Dashboard</span></a>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="kelas"><img class="icon" src="https://api.iconify.design/tabler/school.svg?color=%237b1e3a" alt="" /> Kelas &amp; Murid</button>
+      <button class="tab-btn" data-tab="guru"><img class="icon" src="https://api.iconify.design/tabler/users.svg?color=%237b1e3a" alt="" /> Guru</button>
+      <button class="tab-btn" data-tab="sebab"><img class="icon" src="https://api.iconify.design/tabler/notes.svg?color=%237b1e3a" alt="" /> Sebab</button>
+      <button class="tab-btn" data-tab="sebab-klinik"><img class="icon" src="https://api.iconify.design/tabler/first-aid-kit.svg?color=%237b1e3a" alt="" /> Sebab Klinik</button>
+      <button class="tab-btn" data-tab="minggu"><img class="icon" src="https://api.iconify.design/tabler/calendar-week.svg?color=%237b1e3a" alt="" /> Minggu</button>
+      <button class="tab-btn" data-tab="laporan"><img class="icon" src="https://api.iconify.design/tabler/chart-bar.svg?color=%237b1e3a" alt="" /> Laporan</button>
+      <button class="tab-btn" data-tab="whatsapp"><img class="icon" src="https://api.iconify.design/tabler/brand-whatsapp.svg?color=%237b1e3a" alt="" /> WhatsApp</button>
+      <button class="tab-btn" data-tab="kerosakan"><img class="icon" src="https://api.iconify.design/tabler/tool.svg?color=%237b1e3a" alt="" /> Kerosakan</button>
+      <button class="tab-btn" data-tab="erelief"><img class="icon" src="https://api.iconify.design/tabler/map-pin-share.svg?color=%237b1e3a" alt="" /> e-Relief</button>
+      <button class="tab-btn" data-tab="moeis"><img class="icon" src="https://api.iconify.design/tabler/cloud-upload.svg?color=%237b1e3a" alt="" /> MOEIS</button>
+      <button class="tab-btn" data-tab="menu"><img class="icon" src="https://api.iconify.design/tabler/layout-list.svg?color=%237b1e3a" alt="" /> Menu</button>
+      <button class="tab-btn" data-tab="log"><img class="icon" src="https://api.iconify.design/tabler/history.svg?color=%237b1e3a" alt="" /> Log</button>
+    </div>
+
+    <!-- TAB: KELAS & MURID -->
+    <section class="tab-panel" id="tab-kelas">
+      <p class="sync-status" id="apdm-sync"></p>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/file-import.svg?color=%237b1e3a" alt="" /> Import Murid dari CSV</h3>
+        <p class="muted">Tidak perlu jika segerak tab APDM (Google Sheet) sudah dipasang — lihat <code>apps-script/README.md</code>.</p>
+        <p class="muted">Lajur diperlukan: <code>Nama</code>, <code>Tahap/Tgkt</code>, <code>Kelas</code>, <code>IDapdm</code>. Kelas dicipta secara automatik jika belum wujud (nama kelas = Tahap/Tgkt + Kelas). Murid pendua (IDapdm sama) akan dilangkau.</p>
+        <div class="field">
+          <label for="csv-file-input">Fail CSV</label>
+          <input type="file" id="csv-file-input" accept=".csv" />
+        </div>
+        <button class="btn btn-primary" id="btn-import-csv"><img class="icon" src="https://api.iconify.design/tabler/file-import.svg?color=%23ffffff" alt="" /> Import</button>
+        <p class="mt-16" id="import-status"></p>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/school.svg?color=%237b1e3a" alt="" /> Kelas</h3>
+        <div class="row">
+          <div class="field">
+            <label for="new-class-name">Nama Kelas Baharu</label>
+            <input type="text" id="new-class-name" placeholder="cth. 5 Bestari" />
+          </div>
+          <button class="btn btn-primary" id="btn-add-class"><img class="icon" src="https://api.iconify.design/tabler/plus.svg?color=%23ffffff" alt="" /> Tambah</button>
+        </div>
+        <div id="class-manage-list"></div>
+      </div>
+
+      <div class="card" id="student-manage-card" hidden>
+        <h3 id="student-manage-title">Murid</h3>
+        <div class="row">
+          <div class="field">
+            <label for="new-student-name">Nama Murid Baharu</label>
+            <input type="text" id="new-student-name" placeholder="Nama penuh murid" />
+          </div>
+          <button class="btn btn-primary" id="btn-add-student"><img class="icon" src="https://api.iconify.design/tabler/plus.svg?color=%23ffffff" alt="" /> Tambah</button>
+        </div>
+        <div id="student-manage-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB: GURU -->
+    <section class="tab-panel" id="tab-guru" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/users.svg?color=%237b1e3a" alt="" /> Senarai Guru <span class="muted" id="staff-count"></span></h3>
+        <p class="muted">Setiap guru boleh ada dua e-mel (kusess.edu.my &amp; DELIMA moe-dl.edu.my). Kedua-dua e-mel akan dapat <strong>peranan yang sama</strong> bila log masuk. Senarai ini juga digunakan oleh Ketua Guru Bertugas untuk menyusun jadual.</p>
+        <p class="sync-status" id="staff-sync"></p>
+        <div class="row">
+          <button class="btn btn-primary" id="btn-staff-new" type="button"><img class="icon" src="https://api.iconify.design/tabler/user-plus.svg?color=%23ffffff" alt="" /> Tambah Guru</button>
+          <button class="btn btn-secondary" id="btn-staff-pair" type="button"><img class="icon" src="https://api.iconify.design/tabler/link.svg?color=%237b1e3a" alt="" /> Jana dari Akaun Log Masuk</button>
+        </div>
+        <p class="muted mt-16" id="staff-status"></p>
+
+        <div class="staff-form" id="staff-form" hidden>
+          <h3 id="staff-form-title">Tambah Guru</h3>
+          <p class="muted" id="staff-sheet-note" hidden>Nama &amp; e-mel guru ini diambil drpd Google Sheet (tab UsersGuru) — kemas kini di sana. Hanya peranan boleh ditukar di sini.</p>
+          <div class="field">
+            <label for="staff-name">Nama</label>
+            <input type="text" id="staff-name" placeholder="cth. IBRAHIM BIN KADRI" />
+          </div>
+          <div class="field">
+            <label for="staff-email-1">E-mel kusess.edu.my</label>
+            <input type="email" id="staff-email-1" placeholder="nama@kusess.edu.my" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="staff-email-2">E-mel DELIMA (moe-dl.edu.my)</label>
+            <input type="email" id="staff-email-2" placeholder="g-12345678@moe-dl.edu.my" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="staff-role">Peranan</label>
+            <select id="staff-role">
+              <option value="guru">Guru</option>
+              <option value="ketua">Ketua Guru Bertugas</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Peranan Tambahan</label>
+            <label class="check-line"><input type="checkbox" class="staff-extra" value="pentadbir" /> <span><strong>Pentadbir</strong> — urus laporan kerosakan (kemas kini status &amp; tindakan)</span></label>
+            <p class="muted">Peranan tambahan boleh digabung dengan mana-mana peranan di atas (cth. Ketua Guru Bertugas + Pentadbir).</p>
+          </div>
+          <div class="row">
+            <button class="btn btn-primary" id="btn-staff-save" type="button"><img class="icon" src="https://api.iconify.design/tabler/device-floppy.svg?color=%23ffffff" alt="" /> Simpan</button>
+            <button class="btn btn-secondary" id="btn-staff-cancel" type="button">Batal</button>
+          </div>
+        </div>
+
+        <div class="field mt-16">
+          <input type="text" id="staff-filter" placeholder="Cari nama atau e-mel..." autocomplete="off" />
+        </div>
+        <div id="staff-list"></div>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/file-import.svg?color=%237b1e3a" alt="" /> Import Pukal Manual</h3>
+        <p class="muted">Tidak perlu jika segerak Google Sheet sudah dipasang (lihat <code>apps-script/README.md</code>).</p>
+        <p class="muted">Satu guru setiap baris: <code>Nama, e-mel kusess, e-mel DELIMA</code> (boleh salin 3 lajur terus dari Excel). E-mel boleh dikosongkan. Nama yang sudah ada akan dikemas kini (e-mel ditambah), peranan sedia ada dikekalkan; guru baharu jadi <strong>Guru</strong>.</p>
+        <div class="field">
+          <textarea id="staff-bulk" rows="5" placeholder="IBRAHIM BIN KADRI, ibrahim.kadri@kusess.edu.my, g-12345678@moe-dl.edu.my"></textarea>
+        </div>
+        <button class="btn btn-primary btn-block" id="btn-staff-bulk" type="button"><img class="icon" src="https://api.iconify.design/tabler/file-import.svg?color=%23ffffff" alt="" /> Import</button>
+        <p class="muted mt-16" id="staff-bulk-status"></p>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/user-check.svg?color=%237b1e3a" alt="" /> Akaun Log Masuk</h3>
+        <p class="muted">Akaun hanya muncul di sini selepas log masuk kali pertama. Peranan akaun yang ada dalam Senarai Guru mengikut peranan guru tersebut (tukar di sini = tukar untuk kedua-dua e-mel). Akaun <span class="unlinked-tag">belum dalam Senarai Guru</span> boleh ditambah dengan butang <strong>Jana dari Akaun Log Masuk</strong>.</p>
+        <div class="field">
+          <input type="text" id="user-filter" placeholder="Cari nama atau e-mel..." autocomplete="off" />
+        </div>
+        <div id="teacher-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB: SEBAB -->
+    <section class="tab-panel" id="tab-sebab" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/notes.svg?color=%237b1e3a" alt="" /> Sebab Tidak Hadir</h3>
+        <p class="muted">Senarai sebab yang dipaparkan kepada guru semasa merekod kehadiran.</p>
+        <div class="row">
+          <div class="field">
+            <label for="new-reason-text">Sebab Baharu</label>
+            <input type="text" id="new-reason-text" placeholder="cth. Program Sekolah" />
+          </div>
+          <button class="btn btn-primary" id="btn-add-reason"><img class="icon" src="https://api.iconify.design/tabler/plus.svg?color=%23ffffff" alt="" /> Tambah</button>
+        </div>
+        <div id="reason-manage-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB: SEBAB KLINIK -->
+    <section class="tab-panel" id="tab-sebab-klinik" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/first-aid-kit.svg?color=%237b1e3a" alt="" /> Sebab Klinik</h3>
+        <p class="muted">Senarai sebab sakit yang dipaparkan kepada guru semasa merekod Klinik.</p>
+        <div class="row">
+          <div class="field">
+            <label for="new-klinik-reason-text">Sebab Baharu</label>
+            <input type="text" id="new-klinik-reason-text" placeholder="cth. Demam" />
+          </div>
+          <button class="btn btn-primary" id="btn-add-klinik-reason"><img class="icon" src="https://api.iconify.design/tabler/plus.svg?color=%23ffffff" alt="" /> Tambah</button>
+        </div>
+        <div id="klinik-reason-manage-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB: MINGGU -->
+    <section class="tab-panel" id="tab-minggu" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/calendar-week.svg?color=%237b1e3a" alt="" /> Senarai Minggu e-RPH</h3>
+        <p class="muted">Senarai minggu (ikut nombor minggu e-RPH sekolah) yang dipaparkan kepada guru semasa isi Program 3K. Cuti persekolahan menyebabkan sesetengah nombor minggu dilangkau, jadi senarai ini kena diselaraskan secara manual, bukan dikira automatik.</p>
+        <div class="row">
+          <div class="field">
+            <label for="new-week-number">Minggu</label>
+            <input type="number" id="new-week-number" min="1" placeholder="cth. 31" />
+          </div>
+          <div class="field">
+            <label for="new-week-monday">Tarikh Isnin</label>
+            <input type="date" id="new-week-monday" />
+          </div>
+          <button class="btn btn-primary" id="btn-add-week"><img class="icon" src="https://api.iconify.design/tabler/plus.svg?color=%23ffffff" alt="" /> Tambah</button>
+        </div>
+        <div id="week-manage-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB: LAPORAN -->
+    <section class="tab-panel" id="tab-laporan" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/chart-bar.svg?color=%237b1e3a" alt="" /> Laporan Kehadiran Harian</h3>
+        <div class="field">
+          <label for="report-date">Tarikh</label>
+          <input type="date" id="report-date" />
+        </div>
+        <div class="field">
+          <label for="report-class">Kelas</label>
+          <select id="report-class">
+            <option value="">Semua Kelas</option>
+          </select>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" id="btn-run-report"><img class="icon" src="https://api.iconify.design/tabler/chart-bar.svg?color=%23ffffff" alt="" /> Jana Laporan</button>
+          <button class="btn btn-secondary" id="btn-pdf-report"><img class="icon" src="https://api.iconify.design/tabler/file-type-pdf.svg?color=%237b1e3a" alt="" /> PDF Laporan</button>
+        </div>
+        <div class="mt-16" id="report-results"></div>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/file-type-pdf.svg?color=%237b1e3a" alt="" /> Maklumat untuk PDF</h3>
+        <p class="muted">Ruangan ini hanya digunakan semasa jana PDF (format "Laporan Guru Bertugas"), tiada kaitan dengan laporan di atas.</p>
+        <div class="field">
+          <label for="pdf-week-code">Kod Minggu</label>
+          <input type="text" id="pdf-week-code" placeholder="cth. M25/2026" />
+        </div>
+        <div class="field">
+          <label for="pdf-duty-teachers">Guru Bertugas (satu nama setiap baris)</label>
+          <textarea id="pdf-duty-teachers" rows="3" placeholder="Noradila binti Nor Rusli&#10;Norhayati binti Abdul Majeed"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: WHATSAPP (templat peringatan kehadiran) -->
+    <section class="tab-panel" id="tab-whatsapp" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/brand-whatsapp.svg?color=%237b1e3a" alt="" /> Templat Peringatan WhatsApp</h3>
+        <p class="muted">Mesej yang dibuka oleh butang <strong>Peringatan WhatsApp</strong> di Dashboard &amp; tab Kehadiran — untuk mengingatkan guru mengemas kini kehadiran kelas yang belum direkod. Guru memilih kumpulan WhatsApp sendiri sebelum menghantar.</p>
+        <div class="field">
+          <label for="wa-template">Templat</label>
+          <textarea id="wa-template" rows="12"></textarea>
+        </div>
+        <p class="muted wa-hint">Pemegang tempat (tekan untuk sisip):</p>
+        <div class="wa-chips" id="wa-chips"></div>
+        <p class="muted wa-hint">Format WhatsApp: <code>*tebal*</code>, <code>_condong_</code>, <code>~garis~</code>.</p>
+        <div class="row mt-16">
+          <button class="btn btn-primary" id="btn-wa-save" type="button"><img class="icon" src="https://api.iconify.design/tabler/device-floppy.svg?color=%23ffffff" alt="" /> Simpan Templat</button>
+          <button class="btn btn-secondary" id="btn-wa-reset" type="button">Set Semula Lalai</button>
+        </div>
+        <p class="muted" id="wa-save-status"></p>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/eye.svg?color=%237b1e3a" alt="" /> Pratonton</h3>
+        <p class="muted">Contoh: 3 drpd 25 kelas belum dikemas kini hari ini.</p>
+        <div class="wa-preview"><div class="wa-bubble" id="wa-preview"></div></div>
+        <button class="btn btn-wa btn-block mt-16" id="btn-wa-test" type="button"><img class="icon" src="https://api.iconify.design/tabler/brand-whatsapp.svg?color=%23ffffff" alt="" /> Cuba Buka di WhatsApp</button>
+      </div>
+    
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/brand-whatsapp.svg?color=%237b1e3a" alt="" /> Templat Status Tingkatan</h3>
+        <p class="muted">Mesej yang dibuka oleh butang <strong>Status Tingkatan (WhatsApp)</strong> di tab Kehadiran — kedatangan semua kelas satu tingkatan pada tarikh dipilih.</p>
+        <div class="field">
+          <label for="wat-template">Templat</label>
+          <textarea id="wat-template" rows="10"></textarea>
+        </div>
+        <p class="muted wa-hint">Pemegang tempat (tekan untuk sisip):</p>
+        <div class="wa-chips" id="wat-chips"></div>
+        <div class="row mt-16">
+          <button class="btn btn-primary" id="btn-wat-save" type="button"><img class="icon" src="https://api.iconify.design/tabler/device-floppy.svg?color=%23ffffff" alt="" /> Simpan Templat</button>
+          <button class="btn btn-secondary" id="btn-wat-reset" type="button">Set Semula Lalai</button>
+        </div>
+        <p class="muted" id="wat-save-status"></p>
+        <p class="muted mt-16">Pratonton (contoh Tingkatan 3, 1 kelas belum dikemas kini):</p>
+        <div class="wa-preview"><div class="wa-bubble" id="wat-preview"></div></div>
+      </div>
+    </section>
+
+    <!-- TAB: KEROSAKAN (senarai lokasi) -->
+    <section class="tab-panel" id="tab-kerosakan" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/map-pin.svg?color=%237b1e3a" alt="" /> Lokasi Laporan Kerosakan</h3>
+        <p class="muted">Senarai lokasi yang dipilih guru semasa melapor kerosakan (Guru → tab Kerosakan). Satu lokasi setiap baris; susunan di sini = susunan dalam senarai. Guru menaip bilik/butiran sendiri.</p>
+        <div class="field">
+          <textarea id="rk-lokasi-list" rows="14"></textarea>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" id="btn-rk-lokasi-save" type="button"><img class="icon" src="https://api.iconify.design/tabler/device-floppy.svg?color=%23ffffff" alt="" /> Simpan Lokasi</button>
+          <button class="btn btn-secondary" id="btn-rk-lokasi-reset" type="button">Senarai Contoh</button>
+        </div>
+        <p class="muted" id="rk-lokasi-status"></p>
+      </div>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/user-star.svg?color=%237b1e3a" alt="" /> Pentadbir</h3>
+        <p class="muted">Laporan kerosakan dikemas kini (status &amp; tindakan) oleh <strong>Admin</strong> dan guru yang diberi peranan tambahan <strong>Pentadbir</strong>. Tetapkan di tab <strong>Guru</strong> → Edit guru → Peranan Tambahan.</p>
+        <div id="rk-pentadbir-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB: E-RELIEF (sumber Keberadaan Guru) -->
+    <section class="tab-panel" id="tab-erelief" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/map-pin-share.svg?color=%237b1e3a" alt="" /> Sumber Keberadaan Guru (e-Relief)</h3>
+        <p class="muted">Rekod borang AppSheet e-Relief (cuti &amp; urusan luar) disegerak setiap 15 minit ke tab <strong>Keberadaan</strong> di halaman Guru, oleh Apps Script segerak (<code>apps-script/SyncKeberadaan.gs</code>). Sheet tidak perlu dikongsi secara awam — akaun pemilik Apps Script mesti ada akses.</p>
+        <p class="sync-status" id="kb-admin-sync"></p>
+        <div class="field">
+          <label for="kb-url">Pautan Google Sheet</label>
+          <input type="url" id="kb-url" placeholder="https://docs.google.com/spreadsheets/d/.../edit" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="kb-tab">Nama Tab</label>
+          <input type="text" id="kb-tab" placeholder="e-Relief" autocomplete="off" />
+        </div>
+        <p class="muted">Lajur yang dibaca (ikut tajuk baris pertama): <em>Nama, Mengapa tidak hadir, Tarikh cuti bermula, Tarikh cuti berakhir, Penganjur, Tempat, Nota, Adakah perlu direlief?</em> Alamat e-mel &amp; fail muat naik <strong>tidak</strong> diambil.</p>
+        <button class="btn btn-primary btn-block" id="btn-kb-save" type="button"><img class="icon" src="https://api.iconify.design/tabler/device-floppy.svg?color=%23ffffff" alt="" /> Simpan Tetapan</button>
+        <p class="muted" id="kb-save-status"></p>
+        <p class="muted mt-16"><strong>Kali pertama:</strong> selepas simpan, buka projek Apps Script → tambah fail <code>SyncKeberadaan.gs</code> → pilih <code>pasangPencetusKeberadaan</code> → <strong>Run</strong>.</p>
+      </div>
+    </section>
+
+    <!-- TAB: MOEIS (folder Drive & Apps Script penerima PDF) -->
+    <section class="tab-panel" id="tab-moeis" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/cloud-upload.svg?color=%237b1e3a" alt="" /> Hantar MOEIS — Tetapan</h3>
+        <p class="muted">Guru menghantar PDF laporan kehadiran bulanan di tab <strong>Hantar MOEIS</strong>. Fail disimpan oleh Apps Script (<code>apps-script/HantarMoeis.gs</code>, dipasang sebagai Web App) ke folder di bawah, mengikut <em>TINGKATAN n › folder kelas</em>.</p>
+        <div class="field">
+          <label for="moeis-folder-url">Pautan Folder Google Drive</label>
+          <input type="url" id="moeis-folder-url" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="moeis-webapp-url">URL Web App Apps Script</label>
+          <input type="url" id="moeis-webapp-url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" id="btn-moeis-save" type="button"><img class="icon" src="https://api.iconify.design/tabler/device-floppy.svg?color=%23ffffff" alt="" /> Simpan Tetapan</button>
+          <button class="btn btn-secondary" id="btn-moeis-uji" type="button">Uji Sambungan</button>
+        </div>
+        <p class="muted" id="moeis-save-status"></p>
+      </div>
+    </section>
+
+    <!-- TAB: MENU (susun tab halaman Guru & Ketua GB) -->
+    <section class="tab-panel" id="tab-menu" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/layout-list.svg?color=%237b1e3a" alt="" /> Susun Tab Menu</h3>
+        <p class="muted">Susun tab halaman Guru dan Ketua Guru Bertugas dengan butang ▲ ▼. Tab <strong>pertama</strong> dibuka secara lalai. Nyahtanda <strong>Papar</strong> untuk menyorok tab daripada semua pengguna (termasuk Admin).</p>
+        <div id="menu-editor"></div>
+        <div class="row mt-16">
+          <button class="btn btn-primary" id="btn-menu-save" type="button"><img class="icon" src="https://api.iconify.design/tabler/device-floppy.svg?color=%23ffffff" alt="" /> Simpan Susunan</button>
+          <button class="btn btn-secondary" id="btn-menu-reset" type="button">Susunan Lalai</button>
+        </div>
+        <p class="muted" id="menu-status"></p>
+      </div>
+    </section>
+
+    <!-- TAB: LOG -->
+    <section class="tab-panel" id="tab-log" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/history.svg?color=%237b1e3a" alt="" /> Log Kemaskini Kehadiran</h3>
+        <p class="muted">Semak siapa dan bila rekod kehadiran dikemaskini bagi sesuatu tarikh.</p>
+        <div class="field">
+          <label for="log-date">Tarikh</label>
+          <input type="date" id="log-date" />
+        </div>
+        <button class="btn btn-primary" id="btn-run-log"><img class="icon" src="https://api.iconify.design/tabler/history.svg?color=%23ffffff" alt="" /> Semak Log</button>
+        <div class="mt-16" id="log-results"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="app-footer">
+    <p class="footer-links"><a href="pengenalan.html">Pengenalan</a> · <a href="panduan.html">Panduan</a></p>
+    <p>© 2026 SM Sains Kuala Selangor</p>
+    <p>Cikgu Ibrahim bin Kadri</p>
+    <p>Implemented as of 14 August 2026</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

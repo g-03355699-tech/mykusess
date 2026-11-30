@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ketua Guru Bertugas - Guruku</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><g fill=%22none%22 stroke=%22%237b1e3a%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%222%22><path d=%22M5 7.2A2.2 2.2 0 0 1 7.2 5h1a2.2 2.2 0 0 0 1.55-.64l.7-.7a2.2 2.2 0 0 1 3.12 0l.7.7c.412.41.97.64 1.55.64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 .58.23 1.138.64 1.55l.7.7a2.2 2.2 0 0 1 0 3.12l-.7.7a2.2 2.2 0 0 0-.64 1.55v1a2.2 2.2 0 0 1-2.2 2.2h-1a2.2 2.2 0 0 0-1.55.64l-.7.7a2.2 2.2 0 0 1-3.12 0l-.7-.7a2.2 2.2 0 0 0-1.55-.64h-1a2.2 2.2 0 0 1-2.2-2.2v-1a2.2 2.2 0 0 0-.64-1.55l-.7-.7a2.2 2.2 0 0 1 0-3.12l.7-.7A2.2 2.2 0 0 0 5 8.2z%22/><path d=%22m9 12l2 2l4-4%22/></g></svg>" />
+  <meta name="theme-color" content="#7b1e3a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="top-bar">
+    <a class="brand" href="index.html">
+      <span class="brand-logo"><img src="https://api.iconify.design/tabler/user-star.svg?color=%23ffffff" alt="" /></span>
+      <div class="brand-text">
+        <h1>Ketua Guru Bertugas</h1>
+        <span class="brand-sub">Susun Guru Bertugas &amp; Tugasan Mingguan</span>
+        <span class="brand-user" id="user-name"></span>
+      </div>
+    </a>
+    <div class="user-badge">
+      <a class="btn-h" href="index.html" title="Dashboard"><img class="icon" src="https://api.iconify.design/tabler/home.svg?color=%23ffffff" alt="" /><span class="btn-label">Dashboard</span></a>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs tabs-4 tabs-5" style="visibility:hidden">
+      <button class="tab-btn active" data-tab="jadual"><img class="icon" src="https://api.iconify.design/tabler/calendar-week.svg?color=%237b1e3a" alt="" /> Jadual</button>
+      <button class="tab-btn" data-tab="kumpulan"><img class="icon" src="https://api.iconify.design/tabler/users-group.svg?color=%237b1e3a" alt="" /> Kumpulan</button>
+      <button class="tab-btn" data-tab="analisa"><img class="icon" src="https://api.iconify.design/tabler/chart-dots.svg?color=%237b1e3a" alt="" /> Analisa</button>
+      <button class="tab-btn" data-tab="senarai"><img class="icon" src="https://api.iconify.design/tabler/users.svg?color=%237b1e3a" alt="" /> Senarai Guru</button>
+      <button class="tab-btn" data-tab="tetapan"><img class="icon" src="https://api.iconify.design/tabler/settings.svg?color=%237b1e3a" alt="" /> Tetapan</button>
+    </div>
+
+    <!-- TAB: JADUAL MINGGUAN -->
+    <section class="tab-panel" id="tab-jadual">
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/calendar-week.svg?color=%237b1e3a" alt="" /> Guru Bertugas &amp; Tugasan Mingguan</h3>
+        <p class="muted" id="roster-empty-msg" hidden>Tiada senarai minggu disediakan. Sila minta Admin isi tab Minggu dahulu.</p>
+        <p class="muted" id="roster-no-teachers" hidden>Senarai guru masih kosong. Sila minta Admin isi Senarai Guru (Panel Admin → tab Guru).</p>
+        <div class="field">
+          <label for="roster-week">Minggu</label>
+          <select id="roster-week"></select>
+        </div>
+        <div class="field">
+          <label for="roster-team">Kumpulan Guru Bertugas</label>
+          <select id="roster-team"></select>
+        </div>
+        <p class="muted" id="roster-team-hint" hidden>Anda belum menetapkan kumpulan untuk tahun ini. Pergi ke tab <strong>Kumpulan</strong> untuk memilih ahli kumpulan anda — dropdown guru akan jadi lebih pendek.</p>
+        <p class="muted" id="roster-status"></p>
+        <button class="btn btn-primary btn-block" id="btn-roster-auto" type="button"><img class="icon" src="https://api.iconify.design/tabler/wand.svg?color=%23ffffff" alt="" /> Agih Automatik</button>
+        <p class="muted agih-hint">Agih tugasan harian (ikut tab Tetapan), 3K dan Ucapan Perhimpunan Rasmi secara sama rata kepada ahli kumpulan. Tandakan <strong>Cuti</strong> pada hari yang tiada persekolahan dahulu. Tekan sekali lagi untuk cadangan lain; semua boleh diubah sebelum simpan.</p>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/user-x.svg?color=%237b1e3a" alt="" /> Guru Tidak Dapat Bertugas</h3>
+        <p class="muted">Tandakan hari guru tidak dapat bertugas (tugas luar, kursus, cuti, dsb.). Agih Automatik akan melangkau mereka pada hari tersebut.</p>
+        <div id="roster-avail"></div>
+        <p class="avail-warning" id="avail-warning" hidden></p>
+        <button class="btn btn-primary btn-block" id="btn-roster-ganti" type="button" hidden><img class="icon" src="https://api.iconify.design/tabler/replace.svg?color=%23ffffff" alt="" /> Ganti Automatik</button>
+      </div>
+
+      <div id="roster-days"></div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/list-check.svg?color=%237b1e3a" alt="" /> Pengisian Markah Borang 3K</h3>
+        <p class="muted">Seorang guru untuk satu tingkatan. Nama ini diisi automatik sebagai Guru Bertugas dalam tab 3K.</p>
+        <div id="roster-threek"></div>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/microphone.svg?color=%237b1e3a" alt="" /> Ucapan Perhimpunan Rasmi</h3>
+        <p class="muted">Guru yang memberi ucapan (laporan guru bertugas minggu ini) di perhimpunan rasmi pada <strong id="pr-date-label">Isnin minggu hadapan</strong> — Isnin minggu persekolahan berikutnya; jika minggu berikutnya cuti sekolah, Isnin selepas cuti.</p>
+        <div class="field">
+          <select id="pr-guru"></select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/chart-bar.svg?color=%237b1e3a" alt="" /> Agihan Tugas Minggu Ini</h3>
+        <p class="muted">Bilangan tugas setiap guru bagi setiap hari. <span class="agih-key zero">Merah</span> = tiada tugas, <span class="agih-key high">kuning</span> = tugas paling banyak.</p>
+        <div id="roster-summary"></div>
+      </div>
+
+      <div class="card sticky-actions">
+        <div class="row">
+          <button class="btn btn-primary" id="btn-roster-save"><img class="icon" src="https://api.iconify.design/tabler/device-floppy.svg?color=%23ffffff" alt="" /> <span id="btn-roster-save-label">Simpan Jadual</span></button>
+          <button class="btn btn-secondary" id="btn-roster-pdf"><img class="icon" src="https://api.iconify.design/tabler/file-type-pdf.svg?color=%237b1e3a" alt="" /> PDF Jadual</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: KUMPULAN -->
+    <section class="tab-panel" id="tab-kumpulan" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/users-group.svg?color=%237b1e3a" alt="" /> Kumpulan Guru Bertugas</h3>
+        <p class="muted">Pilih ahli kumpulan anda sekali untuk sepanjang tahun. Semasa menyusun jadual, hanya ahli kumpulan dipaparkan dalam dropdown guru.</p>
+        <div class="row">
+          <div class="field">
+            <label for="team-year">Tahun</label>
+            <select id="team-year"></select>
+          </div>
+          <div class="field">
+            <label for="team-select">Kumpulan</label>
+            <select id="team-select"></select>
+          </div>
+        </div>
+        <div class="field" id="team-ketua-field" hidden>
+          <label for="team-ketua-pilih">Ketua Guru Bertugas</label>
+          <select id="team-ketua-pilih"></select>
+          <p class="muted team-ketua-pilih-note" id="team-ketua-pilih-note"></p>
+        </div>
+        <div class="field">
+          <label for="team-name">Nama Kumpulan</label>
+          <input type="text" id="team-name" placeholder="cth. Kumpulan 1 / Kumpulan Cikgu Ibrahim" />
+        </div>
+        <p class="muted" id="team-owner"></p>
+        <label class="ketua-toggle" id="team-ketua-wrap">
+          <input type="checkbox" id="team-ketua-ikut" />
+          <span><strong>Ketua turut bertugas</strong><br><span class="muted" id="team-ketua-note">Nama ketua dimasukkan dalam agihan tugas seperti ahli lain.</span></span>
+        </label>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/user-check.svg?color=%237b1e3a" alt="" /> Ahli Kumpulan <span class="muted" id="team-count"></span></h3>
+        <div class="team-selected" id="team-selected"></div>
+        <div class="field mt-16">
+          <input type="text" id="team-filter" placeholder="Cari nama guru untuk ditambah..." autocomplete="off" />
+        </div>
+        <div class="team-checklist" id="team-checklist"></div>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/ban.svg?color=%237b1e3a" alt="" /> Pengecualian Tugasan</h3>
+        <p class="muted">Untuk guru yang <strong>tidak boleh</strong> melakukan tugasan tertentu (cth. tidak boleh ke klinik). Agih Automatik tidak akan memberi tugasan yang ditanda kepada guru tersebut, dan beban mingguannya tetap diseimbangkan melalui tugasan lain.</p>
+        <div id="team-larang"></div>
+      </div>
+
+      <div class="card sticky-actions">
+        <div class="row">
+          <button class="btn btn-primary" id="btn-team-save"><img class="icon" src="https://api.iconify.design/tabler/device-floppy.svg?color=%23ffffff" alt="" /> Simpan Kumpulan</button>
+          <button class="btn btn-danger" id="btn-team-delete" hidden><img class="icon" src="https://api.iconify.design/tabler/trash.svg?color=%23c62828" alt="" /> Padam Kumpulan</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: ANALISA -->
+    <section class="tab-panel" id="tab-analisa" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/chart-dots.svg?color=%237b1e3a" alt="" /> Analisa Agihan Tugas</h3>
+        <p class="muted">Jumlah setiap jenis tugas bagi setiap guru sepanjang tahun (drpd jadual yang disimpan), untuk menyemak keadilan agihan.</p>
+        <div class="row">
+          <div class="field">
+            <label for="analisa-year">Tahun</label>
+            <select id="analisa-year"></select>
+          </div>
+          <div class="field">
+            <label for="analisa-team">Kumpulan</label>
+            <select id="analisa-team"></select>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div id="analisa-result"><p class="muted">Memuatkan...</p></div>
+      </div>
+    </section>
+
+    <!-- TAB: SENARAI GURU -->
+    <section class="tab-panel" id="tab-senarai" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/users.svg?color=%237b1e3a" alt="" /> Senarai Guru <span class="muted" id="teacher-count"></span></h3>
+        <p class="muted">Senarai ini diurus oleh Admin (Panel Admin → tab Guru), bersama e-mel kusess &amp; DELIMA setiap guru. Jika ada nama yang tiada atau salah, sila maklumkan kepada Admin.</p>
+        <div class="field">
+          <input type="text" id="teacher-filter" placeholder="Cari nama..." autocomplete="off" />
+        </div>
+        <div id="teacher-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB: TETAPAN -->
+    <section class="tab-panel" id="tab-tetapan" hidden>
+      <div class="card">
+        <div class="field">
+          <label for="settings-year">Tahun</label>
+          <select id="settings-year"></select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/microphone.svg?color=%237b1e3a" alt="" /> Ucapan Perhimpunan Rasmi</h3>
+        <p class="muted">Dijana automatik drpd jadual mingguan yang disimpan (Agih Automatik memilih guru secara adil dlm kumpulan). Tidak perlu diisi di sini.</p>
+        <div id="ucapan-list"></div>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/notes.svg?color=%237b1e3a" alt="" /> Senarai Tugasan</h3>
+        <div class="field">
+          <label for="settings-tugasan">Satu tugasan setiap baris (dipaparkan dalam dropdown Tugasan)</label>
+          <textarea id="settings-tugasan" rows="6"></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/wand.svg?color=%237b1e3a" alt="" /> Tugasan Harian (Agih Automatik)</h3>
+        <p class="muted">Tandakan tugasan yang perlu diisi setiap hari. Lalai: Isnin &amp; Jumaat tiada Ucapan Pagi. Simpan Senarai Tugasan dahulu jika menambah tugasan baharu.</p>
+        <div id="settings-harian"></div>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/file-text.svg?color=%237b1e3a" alt="" /> Catatan PDF</h3>
+        <div class="field">
+          <label for="settings-catatan">Catatan tugas (lajur kanan jadual PDF)</label>
+          <textarea id="settings-catatan" rows="10"></textarea>
+        </div>
+        <div class="field">
+          <label for="settings-nota">Nota kaki (bawah PDF)</label>
+          <textarea id="settings-nota" rows="3"></textarea>
+        </div>
+        <button class="btn btn-primary btn-block" id="btn-settings-save"><img class="icon" src="https://api.iconify.design/tabler/device-floppy.svg?color=%23ffffff" alt="" /> Simpan Tetapan</button>
+      </div>
+          <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/world.svg?color=%237b1e3a" alt="" /> Paparan Awam (Laman Utama)</h3>
+        <p class="muted">Pelawat yang belum log masuk melihat senarai guru bertugas hari ini di laman utama (nama guru &amp; tugasan, Ketua Guru Bertugas dan Ucapan Perhimpunan Rasmi sahaja). Paparan ini dikemas kini automatik setiap kali jadual disimpan. Tekan butang di bawah untuk menerbitkan semula semua jadual tahun dipilih (cth. jadual yang disimpan sebelum ciri ini wujud).</p>
+        <button class="btn btn-secondary" id="btn-terbit-awam" type="button"><img class="icon" src="https://api.iconify.design/tabler/world-upload.svg?color=%237b1e3a" alt="" /> Terbit Semula Jadual Tahun Ini</button>
+        <p class="muted" id="terbit-awam-status"></p>
+      </div>
+    </section>
+  </div>
+
+  <footer class="app-footer">
+    <p class="footer-links"><a href="pengenalan.html">Pengenalan</a> · <a href="panduan.html">Panduan</a></p>
+    <p>© 2026 SM Sains Kuala Selangor</p>
+    <p>Cikgu Ibrahim bin Kadri</p>
+    <p>Implemented as of 14 August 2026</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <script type="module" src="js/ketua.js"></script>
+</body>
+</html>

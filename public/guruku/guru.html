@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guru - Guruku</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><g fill=%22none%22 stroke=%22%237b1e3a%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%222%22><path d=%22M5 7.2A2.2 2.2 0 0 1 7.2 5h1a2.2 2.2 0 0 0 1.55-.64l.7-.7a2.2 2.2 0 0 1 3.12 0l.7.7c.412.41.97.64 1.55.64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 .58.23 1.138.64 1.55l.7.7a2.2 2.2 0 0 1 0 3.12l-.7.7a2.2 2.2 0 0 0-.64 1.55v1a2.2 2.2 0 0 1-2.2 2.2h-1a2.2 2.2 0 0 0-1.55.64l-.7.7a2.2 2.2 0 0 1-3.12 0l-.7-.7a2.2 2.2 0 0 0-1.55-.64h-1a2.2 2.2 0 0 1-2.2-2.2v-1a2.2 2.2 0 0 0-.64-1.55l-.7-.7a2.2 2.2 0 0 1 0-3.12l.7-.7A2.2 2.2 0 0 0 5 8.2z%22/><path d=%22m9 12l2 2l4-4%22/></g></svg>" />
+  <meta name="theme-color" content="#7b1e3a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="top-bar">
+    <a class="brand" href="index.html">
+      <span class="brand-logo"><img src="https://api.iconify.design/tabler/user-check.svg?color=%23ffffff" alt="" /></span>
+      <div class="brand-text">
+        <h1>Guru Bertugas</h1>
+        <span class="brand-sub">Kehadiran, 3K, Klinik, Keberadaan &amp; Kerosakan</span>
+        <span class="brand-user" id="user-name"></span>
+      </div>
+    </a>
+    <div class="user-badge">
+      <a class="btn-h" href="index.html" title="Dashboard"><img class="icon" src="https://api.iconify.design/tabler/home.svg?color=%23ffffff" alt="" /><span class="btn-label">Dashboard</span></a>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs tabs-4 tabs-5 tabs-grid" style="visibility:hidden">
+      <button class="tab-btn active" data-tab="kehadiran"><img class="icon" src="https://api.iconify.design/tabler/clipboard-list.svg?color=%237b1e3a" alt="" /> Kehadiran</button>
+      <button class="tab-btn" data-tab="laporan"><img class="icon" src="https://api.iconify.design/tabler/chart-bar.svg?color=%237b1e3a" alt="" /> Laporan</button>
+      <button class="tab-btn" data-tab="3k"><img class="icon" src="https://api.iconify.design/tabler/list-check.svg?color=%237b1e3a" alt="" /> 3K</button>
+      <button class="tab-btn" data-tab="klinik"><img class="icon" src="https://api.iconify.design/tabler/first-aid-kit.svg?color=%237b1e3a" alt="" /> Klinik</button>
+      <button class="tab-btn" data-tab="jadual"><img class="icon" src="https://api.iconify.design/tabler/calendar-week.svg?color=%237b1e3a" alt="" /> Jadual</button>
+      <button class="tab-btn" data-tab="analisa"><img class="icon" src="https://api.iconify.design/tabler/chart-dots.svg?color=%237b1e3a" alt="" /> Analisa</button>
+      <button class="tab-btn" data-tab="keberadaan"><img class="icon" src="https://api.iconify.design/tabler/map-pin-share.svg?color=%237b1e3a" alt="" /> Keberadaan</button>
+      <button class="tab-btn" data-tab="kerosakan"><img class="icon" src="https://api.iconify.design/tabler/tool.svg?color=%237b1e3a" alt="" /> Kerosakan</button>
+      <button class="tab-btn" data-tab="moeis"><img class="icon" src="https://api.iconify.design/tabler/cloud-upload.svg?color=%237b1e3a" alt="" /> Hantar MOEIS</button>
+    </div>
+
+    <!-- TAB: KEHADIRAN -->
+    <section class="tab-panel" id="tab-kehadiran">
+      <div class="card">
+        <div class="row">
+          <div class="field">
+            <label for="date-input"><img class="icon" src="https://api.iconify.design/tabler/calendar.svg?color=%237b1e3a" alt="" /> Tarikh</label>
+            <input type="date" id="date-input" />
+          </div>
+          <div class="field">
+            <label for="class-select"><img class="icon" src="https://api.iconify.design/tabler/school.svg?color=%237b1e3a" alt="" /> Kelas</label>
+            <select id="class-select">
+              <option value="">Pilih kelas...</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-wa btn-block mt-16" id="btn-wa" type="button" disabled><img class="icon" src="https://api.iconify.design/tabler/brand-whatsapp.svg?color=%23ffffff" alt="" /> <span id="btn-wa-label">Peringatan WhatsApp</span></button>
+        <button class="btn btn-secondary btn-block mt-8" id="btn-tgkt-toggle" type="button"><img class="icon" src="https://api.iconify.design/tabler/brand-whatsapp.svg?color=%237b1e3a" alt="" /> Status Tingkatan (WhatsApp)</button>
+        <div class="tgkt-panel" id="tgkt-panel" hidden>
+          <div class="field">
+            <label>Tingkatan</label>
+            <div class="seg-tabs tgkt-pilih" id="tgkt-pilih" role="radiogroup"></div>
+          </div>
+          <label class="check-line"><input type="checkbox" id="tgkt-ringkas" checked /> <span>Nama ringkas (cth. <em>Muhammad Aqil</em>, tanpa bin/binti)</span></label>
+          <div class="wa-preview mt-8"><div class="wa-bubble" id="tgkt-preview"></div></div>
+          <p class="muted" id="tgkt-note"></p>
+          <button class="btn btn-wa btn-block" id="btn-tgkt-hantar" type="button"><img class="icon" src="https://api.iconify.design/tabler/brand-whatsapp.svg?color=%23ffffff" alt="" /> Hantar ke WhatsApp</button>
+        </div>
+      </div>
+
+      <div class="card" id="students-card" hidden>
+        <p class="muted" id="status-line"></p>
+        <div class="murid-cari" id="murid-cari-wrap" hidden>
+          <img class="icon" src="https://api.iconify.design/tabler/search.svg?color=%237b1e3a" alt="" />
+          <input type="text" id="murid-cari" placeholder="Cari nama murid..." autocomplete="off" enterkeyhint="done" />
+          <button type="button" id="murid-cari-kosong" aria-label="Kosongkan carian" hidden>×</button>
+        </div>
+        <p class="muted murid-cari-info" id="murid-cari-info"></p>
+        <div id="student-list"></div>
+        <button class="btn btn-primary btn-block mt-16" id="btn-save"><img class="icon" src="https://api.iconify.design/tabler/device-floppy.svg?color=%23ffffff" alt="" /> <span id="btn-save-label">Simpan</span></button>
+      </div>
+    </section>
+
+    <!-- TAB: LAPORAN -->
+    <section class="tab-panel" id="tab-laporan" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/chart-bar.svg?color=%237b1e3a" alt="" /> Laporan Kehadiran Harian</h3>
+        <div class="field">
+          <label for="report-date">Tarikh</label>
+          <input type="date" id="report-date" />
+        </div>
+        <div class="field">
+          <label for="report-class">Kelas</label>
+          <select id="report-class">
+            <option value="">Semua Kelas</option>
+          </select>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" id="btn-run-report"><img class="icon" src="https://api.iconify.design/tabler/chart-bar.svg?color=%23ffffff" alt="" /> Jana Laporan</button>
+          <button class="btn btn-secondary" id="btn-pdf-report"><img class="icon" src="https://api.iconify.design/tabler/file-type-pdf.svg?color=%237b1e3a" alt="" /> PDF Laporan</button>
+        </div>
+        <div class="mt-16" id="report-results"></div>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/file-type-pdf.svg?color=%237b1e3a" alt="" /> Maklumat untuk PDF</h3>
+        <p class="muted">Ruangan ini hanya digunakan semasa jana PDF (format "Laporan Guru Bertugas"), tiada kaitan dengan laporan di atas.</p>
+        <div class="field">
+          <label for="pdf-week-code">Kod Minggu</label>
+          <select id="pdf-week-code"></select>
+        </div>
+        <div class="field">
+          <label>Guru Bertugas</label>
+          <p class="muted duty-teacher-hint" id="duty-teacher-hint"></p>
+          <div id="duty-teacher-rows" class="duty-teacher-rows"></div>
+          <button class="btn btn-secondary btn-block" id="btn-duty-teacher-add" type="button"><img class="icon" src="https://api.iconify.design/tabler/plus.svg?color=%237b1e3a" alt="" /> Tambah Guru</button>
+          <datalist id="staff-names"></datalist>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: 3K -->
+    <section class="tab-panel" id="tab-3k" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/list-check.svg?color=%237b1e3a" alt="" /> Semakan Item 3K Kelas</h3>
+        <p class="muted" id="threek-empty-msg" hidden>Tiada senarai minggu disediakan. Sila hubungi Admin.</p>
+        <div class="seg-tabs mb-12" id="threek-seg" role="tablist">
+          <button type="button" class="seg-btn active" data-pane="status" role="tab"><img class="icon" src="https://api.iconify.design/tabler/chart-bar.svg?color=%237b1e3a" alt="" /> Status</button>
+          <button type="button" class="seg-btn" data-pane="semakan" role="tab"><img class="icon" src="https://api.iconify.design/tabler/pencil.svg?color=%237b1e3a" alt="" /> Semakan</button>
+        </div>
+
+        <div id="threek-pane-status">
+          <div class="field">
+            <label for="s3-minggu"><img class="icon" src="https://api.iconify.design/tabler/calendar-week.svg?color=%237b1e3a" alt="" /> Minggu</label>
+            <select id="s3-minggu"></select>
+          </div>
+          <div class="s3-sum" id="s3-sum"></div>
+          <div class="seg-tabs s3-tabs" id="s3-tabs" role="tablist"></div>
+          <div id="s3-detail"></div>
+        </div>
+
+        <div id="threek-pane-semakan" hidden>
+        <div class="row">
+          <div class="field">
+            <label for="threek-tingkatan"><img class="icon" src="https://api.iconify.design/tabler/school.svg?color=%237b1e3a" alt="" /> Tingkatan</label>
+            <select id="threek-tingkatan">
+              <option value="">Pilih tingkatan...</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="threek-minggu"><img class="icon" src="https://api.iconify.design/tabler/calendar-week.svg?color=%237b1e3a" alt="" /> Minggu</label>
+            <select id="threek-minggu"></select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="threek-tarikh"><img class="icon" src="https://api.iconify.design/tabler/calendar.svg?color=%237b1e3a" alt="" /> Tarikh Semakan</label>
+            <input type="date" id="threek-tarikh" />
+          </div>
+          <div class="field">
+            <label for="threek-guru"><img class="icon" src="https://api.iconify.design/tabler/user.svg?color=%237b1e3a" alt="" /> Guru Bertugas</label>
+            <input type="text" id="threek-guru" placeholder="Nama guru bertugas" />
+          </div>
+        </div>
+        </div>
+      </div>
+
+      <div class="card" id="threek-card" hidden>
+        <p class="muted" id="threek-status-line"></p>
+        <div id="threek-results"></div>
+        <div class="row mt-16">
+          <button class="btn btn-primary" id="btn-threek-save"><img class="icon" src="https://api.iconify.design/tabler/device-floppy.svg?color=%23ffffff" alt="" /> <span id="btn-threek-save-label">Simpan</span></button>
+          <button class="btn btn-secondary" id="btn-threek-pdf"><img class="icon" src="https://api.iconify.design/tabler/file-type-pdf.svg?color=%237b1e3a" alt="" /> PDF 3K</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: JADUAL (jadual guru bertugas minggu itu, baca sahaja) -->
+    <section class="tab-panel" id="tab-jadual" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/calendar-week.svg?color=%237b1e3a" alt="" /> Jadual Guru Bertugas</h3>
+        <div class="field">
+          <label for="jadual-week">Minggu</label>
+          <select id="jadual-week"></select>
+        </div>
+        <p class="muted" id="jadual-status"></p>
+        <button class="btn btn-secondary btn-block" id="btn-jadual-pdf" type="button"><img class="icon" src="https://api.iconify.design/tabler/file-type-pdf.svg?color=%237b1e3a" alt="" /> PDF Jadual</button>
+      </div>
+      <div id="jadual-view"></div>
+    </section>
+
+    <!-- TAB: ANALISA (tugasan guru bertugas saya) -->
+    <section class="tab-panel" id="tab-analisa" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/chart-dots.svg?color=%237b1e3a" alt="" /> Analisa Tugasan Saya</h3>
+        <p class="muted" id="analisa-me"></p>
+        <div class="field">
+          <label for="analisa-year">Tahun</label>
+          <select id="analisa-year"></select>
+        </div>
+      </div>
+      <div id="analisa-result"><div class="card"><p class="muted">Memuatkan...</p></div></div>
+    </section>
+
+    <!-- TAB: KLINIK -->
+    <section class="tab-panel" id="tab-klinik" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/first-aid-kit.svg?color=%237b1e3a" alt="" /> Rekod Klinik</h3>
+        <div class="field">
+          <label for="klinik-date"><img class="icon" src="https://api.iconify.design/tabler/calendar.svg?color=%237b1e3a" alt="" /> Tarikh</label>
+          <input type="date" id="klinik-date" />
+        </div>
+        <div class="field klinik-search-field">
+          <label for="klinik-search"><img class="icon" src="https://api.iconify.design/tabler/search.svg?color=%237b1e3a" alt="" /> Cari Nama Murid</label>
+          <input type="text" id="klinik-search" placeholder="Taip nama murid..." autocomplete="off" />
+          <div class="search-dropdown" id="klinik-search-results" hidden></div>
+        </div>
+        <p class="muted klinik-hint">Tekan nama murid untuk menambahnya ke senarai — boleh pilih beberapa murid sekaligus.</p>
+        <div class="klinik-selected" id="klinik-selected-card" hidden>
+          <div class="klinik-pilih-head">
+            <strong>Murid Dipilih (<span id="klinik-pilih-count">0</span>)</strong>
+            <button class="btn btn-secondary" id="btn-klinik-clear" type="button">Kosongkan</button>
+          </div>
+          <div id="klinik-pilih-list" class="klinik-pilih-list"></div>
+          <div class="field">
+            <label>Sesi (untuk semua murid dipilih)</label>
+            <div class="seg-tabs sesi-pilih" id="klinik-sesi" role="radiogroup">
+              <button type="button" class="seg-btn" data-sesi="PAGI" role="radio">☀️ Pagi</button>
+              <button type="button" class="seg-btn" data-sesi="PETANG" role="radio">🌇 Petang</button>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-block" id="btn-klinik-add"><img class="icon" src="https://api.iconify.design/tabler/plus.svg?color=%23ffffff" alt="" /> <span id="btn-klinik-add-label">Tambah</span></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/notes.svg?color=%237b1e3a" alt="" /> Murid Diupdate</h3>
+        <p class="muted" id="klinik-status-line"></p>
+        <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Nama</th><th>Kelas</th><th>Sebab</th><th></th></tr></thead>
+          <tbody id="klinik-list"></tbody>
+        </table>
+        </div>
+        <button class="btn btn-secondary mt-16" id="btn-klinik-pdf"><img class="icon" src="https://api.iconify.design/tabler/file-type-pdf.svg?color=%237b1e3a" alt="" /> PDF Klinik</button>
+      </div>
+    </section>
+
+    <!-- TAB: KEBERADAAN GURU (drpd e-Relief) -->
+    <section class="tab-panel" id="tab-keberadaan" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/map-pin-share.svg?color=%237b1e3a" alt="" /> Keberadaan Guru</h3>
+        <p class="kb-sync" id="kb-sync"></p>
+        <div class="field">
+          <label for="kb-date"><img class="icon" src="https://api.iconify.design/tabler/calendar.svg?color=%237b1e3a" alt="" /> Tarikh</label>
+          <div class="kb-nav">
+            <button type="button" id="kb-prev" aria-label="Hari bekerja sebelum">‹</button>
+            <input type="date" id="kb-date" />
+            <button type="button" id="kb-next" aria-label="Hari bekerja berikut">›</button>
+          </div>
+        </div>
+        <div class="kb-sum" id="kb-sum"></div>
+        <div id="kb-body"></div>
+        <div class="kb-btns">
+          <button class="btn btn-primary" id="btn-kb-pdf-hari" type="button"><img class="icon" src="https://api.iconify.design/tabler/file-type-pdf.svg?color=%23ffffff" alt="" /> PDF Harian</button>
+          <button class="btn btn-secondary" id="btn-kb-pdf-minggu" type="button"><img class="icon" src="https://api.iconify.design/tabler/printer.svg?color=%237b1e3a" alt="" /> PDF Mingguan</button>
+        </div>
+        <p class="muted kb-nota">Rekod diambil daripada borang e-Relief (AppSheet). Pembetulan dibuat dalam e-Relief.</p>
+      </div>
+    </section>
+
+    <!-- TAB: HANTAR MOEIS (PDF laporan kehadiran bulanan → Google Drive) -->
+    <section class="tab-panel" id="tab-moeis" hidden>
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/cloud-upload.svg?color=%237b1e3a" alt="" /> Hantar Laporan Kehadiran Bulanan (MOEIS)</h3>
+        <p class="muted moeis-intro">Muat turun PDF laporan kehadiran bulanan kelas daripada MOEIS, kemudian hantar di sini. Fail dinamakan semula dan disimpan terus ke folder Google Drive sekolah mengikut tingkatan dan kelas.</p>
+        <div class="field">
+          <label for="moeis-bulan"><img class="icon" src="https://api.iconify.design/tabler/calendar.svg?color=%237b1e3a" alt="" /> Bulan</label>
+          <select id="moeis-bulan"></select>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="moeis-ting"><img class="icon" src="https://api.iconify.design/tabler/school.svg?color=%237b1e3a" alt="" /> Tingkatan</label>
+            <select id="moeis-ting"></select>
+          </div>
+          <div class="field">
+            <label for="moeis-kelas">Kelas</label>
+            <select id="moeis-kelas" disabled></select>
+          </div>
+        </div>
+        <div class="moeis-drop">
+          <div class="moeis-fail" id="moeis-fail-info" hidden>
+            <img class="icon" src="https://api.iconify.design/tabler/file-type-pdf.svg?color=%23c62828" alt="" />
+            <div><b id="moeis-fail-nama"></b><span id="moeis-fail-saiz"></span></div>
+          </div>
+          <label class="btn btn-secondary btn-block"><img class="icon" src="https://api.iconify.design/tabler/file-upload.svg?color=%237b1e3a" alt="" /> <span id="moeis-fail-label">Pilih Fail PDF</span><input type="file" id="moeis-fail" accept="application/pdf,.pdf" hidden /></label>
+        </div>
+        <div class="moeis-dest" id="moeis-dest" hidden></div>
+        <p class="moeis-ada" id="moeis-ada" hidden></p>
+        <button class="btn btn-primary btn-block" id="btn-moeis-hantar" type="button" disabled><img class="icon" src="https://api.iconify.design/tabler/cloud-upload.svg?color=%23ffffff" alt="" /> <span id="btn-moeis-label">Hantar ke Google Drive</span></button>
+        <p class="moeis-msg" id="moeis-msg"></p>
+        <a class="btn btn-secondary btn-block" id="moeis-folder" href="#" target="_blank" rel="noopener" hidden><img class="icon" src="https://api.iconify.design/tabler/folder.svg?color=%237b1e3a" alt="" /> Buka Folder Drive</a>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/checklist.svg?color=%237b1e3a" alt="" /> Status Penghantaran · <span id="moeis-status-tajuk"></span></h3>
+        <div class="s3-sum" id="moeis-sum"></div>
+        <div id="moeis-status"><p class="muted">Memuatkan...</p></div>
+      </div>
+    </section>
+
+    <!-- TAB: KEROSAKAN -->
+    <section class="tab-panel" id="tab-kerosakan" hidden>
+      <div class="card" id="rk-form-card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/tool.svg?color=%237b1e3a" alt="" /> Lapor Kerosakan</h3>
+        <div class="field">
+          <label for="rk-lokasi"><img class="icon" src="https://api.iconify.design/tabler/map-pin.svg?color=%237b1e3a" alt="" /> Lokasi</label>
+          <select id="rk-lokasi"><option value="">Pilih lokasi...</option></select>
+        </div>
+        <div class="field">
+          <label for="rk-butiran">Bilik / Butiran Lokasi</label>
+          <input type="text" id="rk-butiran" maxlength="120" placeholder="cth. Kelas T4 Delima, tingkat 2" />
+        </div>
+        <div class="field">
+          <label>Kategori</label>
+          <div class="kat-grid" id="rk-kategori" role="radiogroup"></div>
+        </div>
+        <div class="field">
+          <label for="rk-keterangan">Keterangan Kerosakan</label>
+          <textarea id="rk-keterangan" rows="3" maxlength="1000" placeholder="cth. Kipas siling nombor 2 tidak berfungsi"></textarea>
+        </div>
+        <div class="field">
+          <label>Tahap</label>
+          <div class="seg-tabs" id="rk-tahap" role="radiogroup">
+            <button type="button" class="seg-btn active" data-tahap="BIASA" role="radio">Biasa</button>
+            <button type="button" class="seg-btn" data-tahap="SEGERA" role="radio">⚠️ Segera</button>
+          </div>
+        </div>
+        <div class="field">
+          <label><img class="icon" src="https://api.iconify.design/tabler/camera.svg?color=%237b1e3a" alt="" /> Gambar (pilihan)</label>
+          <div class="foto-box">
+            <div class="foto-thumb" id="rk-foto-thumb" hidden><img alt="Gambar kerosakan" id="rk-foto-img" /><button type="button" class="foto-del" id="rk-foto-del" title="Buang gambar">×</button></div>
+            <label class="btn btn-secondary foto-pick"><img class="icon" src="https://api.iconify.design/tabler/camera-plus.svg?color=%237b1e3a" alt="" /> <span id="rk-foto-label">Ambil / Pilih Gambar</span><input type="file" id="rk-foto" accept="image/*" hidden /></label>
+          </div>
+          <p class="muted" id="rk-foto-info"></p>
+        </div>
+        <button class="btn btn-primary btn-block mt-16" id="btn-rk-hantar" type="button"><img class="icon" src="https://api.iconify.design/tabler/send.svg?color=%23ffffff" alt="" /> Hantar Laporan</button>
+        <div class="rk-sent" id="rk-sent" hidden>
+          <p id="rk-sent-msg"></p>
+          <button class="btn btn-wa btn-block" id="btn-rk-sent-wa" type="button"><img class="icon" src="https://api.iconify.design/tabler/brand-whatsapp.svg?color=%23ffffff" alt="" /> Maklumkan melalui WhatsApp</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/list-details.svg?color=%237b1e3a" alt="" /> Senarai Laporan Kerosakan</h3>
+        <div class="rk-sum" id="rk-sum"></div>
+        <div class="rk-filter" id="rk-filter">
+          <button type="button" class="rk-pill active" data-f="buka">Belum Selesai</button>
+          <button type="button" class="rk-pill" data-f="selesai">Selesai</button>
+          <button type="button" class="rk-pill" data-f="semua">Semua</button>
+          <button type="button" class="rk-pill" data-f="saya">Laporan Saya</button>
+        </div>
+        <p class="muted" id="rk-status-line"></p>
+        <div id="rk-list"></div>
+        <button class="btn btn-secondary mt-16" id="btn-rk-pdf" type="button"><img class="icon" src="https://api.iconify.design/tabler/file-type-pdf.svg?color=%237b1e3a" alt="" /> PDF Laporan Kerosakan</button>
+      </div>
+    </section>
+
+    <div class="rk-lightbox" id="rk-lightbox" hidden>
+      <button type="button" class="rk-lightbox-close" id="rk-lightbox-close" aria-label="Tutup">×</button>
+      <img id="rk-lightbox-img" alt="Gambar kerosakan" />
+      <p id="rk-lightbox-msg"></p>
+    </div>
+  </div>
+
+  <!-- Papan nombor markah 3K -->
+  <div class="mk-papan" id="mk-papan" hidden>
+    <div class="mk-latar" id="mk-latar"></div>
+    <div class="mk-sheet" id="mk-sheet" role="dialog" aria-label="Pilih markah">
+      <div class="mk-grip"></div>
+      <div class="mk-head">
+        <div><div class="mk-kelas" id="mk-kelas"></div><div class="mk-item" id="mk-item"></div></div>
+        <span class="mk-penuh" id="mk-penuh"></span>
+      </div>
+      <div class="mk-grid" id="mk-grid"></div>
+      <div class="mk-foot">
+        <span>Pilih → terus ke <b>item seterusnya</b></span>
+        <div class="mk-nav">
+          <button type="button" id="mk-prev">‹ Sebelum</button>
+          <button type="button" id="mk-tutup">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <p class="footer-links"><a href="pengenalan.html">Pengenalan</a> · <a href="panduan.html">Panduan</a></p>
+    <p>© 2026 SM Sains Kuala Selangor</p>
+    <p>Cikgu Ibrahim bin Kadri</p>
+    <p>Implemented as of 14 August 2026</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <script type="module" src="js/guru.js"></script>
+</body>
+</html>

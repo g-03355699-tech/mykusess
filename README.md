@@ -32,7 +32,7 @@ firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
 apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, kelasku/ = API setiap app)
 tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku & Kelasku (API tiruan + pelayar), dan portal (pelayar)
-tools/                Skrip pembantu (jana ikon)
+tools/                Skrip pembantu (jana ikon; salin-guruku.js = salin antara muka Guruku ke public/guruku/)
 CLAUDE.md             Panduan untuk pembantu AI (seni bina, perintah, konvensyen)
 CHANGELOG.md          Log perubahan setiap versi
 ```

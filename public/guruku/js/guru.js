@@ -1,0 +1,1666 @@
+import { db } from "./firebase-config.js";
+import { requireGuru } from "./auth.js";
+import { generateAttendancePdf, generateThreeKPdf, generateKlinikPdf, generateAnalisaGuruPdf, generateDutyRosterPdf, anugerahBintang } from "./report-pdf.js";
+import { loadWeeks, defaultWeek, weekOptionsHtml, weekDateStr, weekCode, weekCodeForDate, addDays, weekForDate } from "./weeks.js";
+import { icon } from "./icons.js";
+import { loadDutyForDate, uniqueNames, rosterDocId, loadDutySettings, HARI_MINGGU } from "./duty.js";
+import { buildHistory, rosterTasks, TASK_3K, TASK_PR } from "./agih.js";
+import { normName, loadStaff } from "./staff.js";
+import { cachedQuery, snapToArray } from "./cache.js";
+import { loadWaTemplate, loadWaTemplateTingkatan, buildWaMessage, openWhatsApp, buildStatusTingkatan, waPreviewHtml } from "./whatsapp.js";
+import { initKerosakan } from "./kerosakan.js";
+import { initKeberadaan } from "./keberadaan.js";
+import { initMoeis } from "./moeis.js";
+import { applyMenuTab, activateFirstTab } from "./menu-tab.js";
+
+// Murid satu kelas (dicache ikut kelas) — tab Kehadiran. ~1 bacaan setiap murid kelas itu,
+// hanya bila cache kosong / data murid berubah.
+function loadClassStudents(classId) {
+  return cachedQuery(`students:${classId}`, "students", async () =>
+    snapToArray(await getDocs(query(collection(db, "students"), where("classId", "==", classId), orderBy("name")))).map((s) => ({
+      id: s.id,
+      name: s.name,
+      classId: s.classId,
+    }))
+  );
+}
+
+// Semua murid (dicache) — hanya utk carian tab Klinik; dimuat bila tab Klinik dibuka sahaja.
+function loadStudentsCached() {
+  return cachedQuery("students", "students", async () =>
+    snapToArray(await getDocs(query(collection(db, "students"), orderBy("name")))).map((s) => ({ id: s.id, name: s.name, classId: s.classId }))
+  );
+}
+import {
+  collection,
+  getDocs,
+  doc,
+  getDoc,
+  setDoc,
+  addDoc,
+  writeBatch,
+  deleteDoc,
+  query,
+  where,
+  orderBy,
+  serverTimestamp,
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const OTHER_REASON = "Lain-lain";
+let REASONS = [OTHER_REASON];
+
+const THREEK_ITEMS = [
+  { label: "Keseluruhan kelas tersusun, menarik, kemas dan bersih", markahPenuh: 20 },
+  { label: "Sudut Hadis 40 ada dan lengkap", markahPenuh: 5 },
+  { label: "Peraturan kelas dipamerkan", markahPenuh: 5 },
+  { label: "Pelan kedudukan pelajar dipamerkan", markahPenuh: 5 },
+  { label: "Moto dan cogan kata kelas dipamerkan", markahPenuh: 5 },
+  { label: "Senarai inventori dipamerkan di pintu kelas", markahPenuh: 5 },
+  { label: "Pelan kecemasan kebakaran dipamerkan", markahPenuh: 5 },
+  { label: "Jam dinding ada dan berfungsi", markahPenuh: 5 },
+  { label: "Inovasi/Nilai tambah (cth. sudut bacaan, hiasan)", markahPenuh: 10 },
+];
+
+const $ = (sel) => document.querySelector(sel);
+
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => (p.hidden = true));
+    btn.classList.add("active");
+    $(`#tab-${btn.dataset.tab}`).hidden = false;
+  });
+});
+
+const dateInput = $("#date-input");
+const classSelect = $("#class-select");
+const studentsCard = $("#students-card");
+const studentList = $("#student-list");
+const statusLine = $("#status-line");
+const saveBtn = $("#btn-save");
+const saveBtnLabel = $("#btn-save-label");
+const userNameEl = $("#user-name");
+
+function todayStr() {
+  const d = new Date();
+  const tz = d.getTimezoneOffset() * 60000;
+  return new Date(d - tz).toISOString().slice(0, 10);
+}
+
+const params = new URLSearchParams(window.location.search);
+dateInput.value = params.get("date") || todayStr();
+
+let currentUser = null;
+let currentProfile = null;
+let allowedClasses = [];
+let weeksList = [];
+
+requireGuru(async (user, profile) => {
+  currentUser = user;
+  currentProfile = profile;
+  userNameEl.textContent = profile?.name || user.displayName || user.email;
+  initKerosakan(user, profile);
+  // Pautan terus (?date= / ?classId= / ?tingkatan= / ?tab=) kekalkan tab dipilih; jika tidak, tab
+  // pertama ikut susunan Admin dibuka selepas data asas dimuat.
+  const deepLink = ["date", "classId", "tingkatan", "minggu", "tab"].some((k) => params.has(k));
+  const menuReady = applyMenuTab("guru");
+  const [, , weeks] = await Promise.all([loadClasses(), loadReasons(), loadWeeks(), menuReady]);
+  weeksList = weeks;
+  initKeberadaan(weeks);
+  initMoeis(allowedClasses);
+  renderReportClassOptions();
+  initReportDefaults();
+  renderTingkatanOptions();
+  initThreeKDefaults();
+  applyThreeKParams();
+  const wantedTab = $(`.tab-btn[data-tab="${CSS.escape(params.get("tab") || "")}"]:not([hidden])`);
+  if (wantedTab) wantedTab.click();
+  else activateFirstTab({ force: !deepLink });
+
+  const wantedClassId = params.get("classId");
+  if (wantedClassId && [...classSelect.options].some((o) => o.value === wantedClassId)) {
+    classSelect.value = wantedClassId;
+    loadStudents();
+  }
+});
+
+async function loadClasses() {
+  allowedClasses = await cachedQuery("classes", "classes", async () => snapToArray(await getDocs(query(collection(db, "classes"), orderBy("name")))));
+
+  if (allowedClasses.length === 0) {
+    classSelect.innerHTML = '<option value="">Pilih kelas...</option>';
+    statusLine.textContent = "Tiada kelas didaftarkan. Hubungi Admin.";
+    return;
+  }
+
+  await refreshClassOptions();
+}
+
+async function refreshClassOptions() {
+  const date = dateInput.value;
+  const attSnap = await getDocs(query(collection(db, "attendance"), where("date", "==", date)));
+  const attByClassId = new Map(attSnap.docs.map((d) => [d.data().classId, d.data()]));
+  updateWaButton({ date, classes: allowedClasses, updatedIds: new Set(attByClassId.keys()), attByClassId });
+
+  const selected = classSelect.value;
+  classSelect.innerHTML =
+    '<option value="">Pilih kelas...</option>' +
+    allowedClasses
+      .map((c) => {
+        const total = c.studentCount || 0;
+        const data = attByClassId.get(c.id);
+        const updated = !!data;
+        const present = updated ? total - (data.absentees?.length || 0) : "-";
+        const color = updated ? "var(--color-green)" : "var(--color-red)";
+        return `<option value="${c.id}" style="color:${color}">${escapeHtml(c.name)} (${present}/${total})</option>`;
+      })
+      .join("");
+
+  if (selected) classSelect.value = selected;
+}
+
+async function loadReasons() {
+  const rows = await cachedQuery("reasons", "reasons", async () => snapToArray(await getDocs(query(collection(db, "reasons"), orderBy("order")))));
+  const list = rows.map((r) => r.text).filter(Boolean);
+  if (list.length > 0) REASONS = list;
+}
+
+classSelect.addEventListener("change", loadStudents);
+dateInput.addEventListener("change", () => {
+  refreshClassOptions();
+  loadStudents();
+});
+
+async function loadStudents() {
+  const classId = classSelect.value;
+  if (!classId) {
+    studentsCard.hidden = true;
+    return;
+  }
+
+  studentsCard.hidden = false;
+  studentList.innerHTML = '<p class="muted">Memuatkan murid...</p>';
+  statusLine.textContent = "";
+
+  const students = await loadClassStudents(classId);
+
+  if (students.length === 0) {
+    studentList.innerHTML = '<p class="muted">Tiada murid didaftarkan dalam kelas ini.</p>';
+    return;
+  }
+
+  const date = dateInput.value;
+  const attRef = doc(db, "attendance", `${classId}_${date}`);
+  const attSnap = await getDoc(attRef);
+  const existingAbsentees = attSnap.exists() ? attSnap.data().absentees || [] : [];
+  const absentMap = new Map(existingAbsentees.map((a) => [a.studentId, a.reason]));
+
+  const total = students.length;
+  if (attSnap.exists()) {
+    const present = total - existingAbsentees.length;
+    const savedAt = attSnap.data().savedAt?.toDate?.();
+    const savedText = savedAt
+      ? `Rekod sedia ada disimpan pada ${savedAt.toLocaleString("ms-MY")}.`
+      : "Rekod sedia ada untuk tarikh ini.";
+    statusLine.textContent = `${savedText} (${present}/${total})`;
+  } else {
+    statusLine.textContent = `Belum disimpan. (-/${total})`;
+  }
+
+  studentList.innerHTML = students
+    .map((s) => {
+      const isAbsent = absentMap.has(s.id);
+      const saved = absentMap.get(s.id);
+      // Sebab tersimpan yang tiada dalam senarai admin = sebab ditaip manual.
+      const isOther = isAbsent && !!saved && !REASONS.includes(saved);
+      const selected = isOther ? OTHER_REASON : saved || REASONS[0];
+      const options = REASONS.includes(OTHER_REASON) ? REASONS : [...REASONS, OTHER_REASON];
+      return `
+      <div class="student-row" data-id="${s.id}" data-name="${escapeHtml(s.name)}">
+        <input type="checkbox" class="absent-check" ${isAbsent ? "checked" : ""} />
+        <span class="student-name">${escapeHtml(s.name)}</span>
+        <select class="reason-select" ${isAbsent ? "" : "disabled"}>
+          ${options
+            .map(
+              (r) =>
+                `<option value="${escapeHtml(r)}" ${r === selected ? "selected" : ""}>${escapeHtml(r)}</option>`
+            )
+            .join("")}
+        </select>
+        <input type="text" class="reason-other" placeholder="Taip sebab..."
+          value="${isOther ? escapeHtml(saved) : ""}"
+          ${isAbsent ? "" : "disabled"} ${isAbsent && selected === OTHER_REASON ? "" : "hidden"} />
+      </div>`;
+    })
+    .join("");
+
+  $("#murid-cari-wrap").hidden = false;
+  $("#murid-cari").value = "";
+  cariMurid();
+
+  studentList.querySelectorAll(".student-row").forEach((row) => {
+    const chk = row.querySelector(".absent-check");
+    const select = row.querySelector(".reason-select");
+    const other = row.querySelector(".reason-other");
+
+    chk.addEventListener("change", () => {
+      select.disabled = !chk.checked;
+      other.disabled = !chk.checked;
+      other.hidden = !chk.checked || select.value !== OTHER_REASON;
+      if (!chk.checked) other.value = "";
+    });
+
+    select.addEventListener("change", () => {
+      const isOther = select.value === OTHER_REASON;
+      other.hidden = !isOther;
+      if (!isOther) other.value = "";
+      else other.focus();
+    });
+  });
+}
+
+saveBtn.addEventListener("click", async () => {
+  const classId = classSelect.value;
+  const date = dateInput.value;
+  if (!classId || !date) return;
+
+  const rows = [...studentList.querySelectorAll(".student-row")];
+  const absentRows = rows.filter((row) => row.querySelector(".absent-check").checked);
+
+  const incomplete = absentRows.find(
+    (row) =>
+      row.querySelector(".reason-select").value === OTHER_REASON &&
+      !row.querySelector(".reason-other").value.trim()
+  );
+  if (incomplete) {
+    alert(`Sila nyatakan sebab untuk ${incomplete.dataset.name}.`);
+    incomplete.querySelector(".reason-other").focus();
+    return;
+  }
+
+  const absentees = absentRows.map((row) => {
+    const select = row.querySelector(".reason-select");
+    const other = row.querySelector(".reason-other").value.trim();
+    return {
+      studentId: row.dataset.id,
+      name: row.dataset.name,
+      reason: select.value === OTHER_REASON ? other : select.value,
+    };
+  });
+
+  saveBtn.disabled = true;
+  saveBtnLabel.textContent = "Menyimpan...";
+  try {
+    await setDoc(doc(db, "attendance", `${classId}_${date}`), {
+      classId,
+      date,
+      totalCount: rows.length,
+      presentCount: rows.length - absentees.length,
+      absentees,
+      savedBy: currentUser.uid,
+      savedAt: serverTimestamp(),
+    });
+    statusLine.textContent = `Berjaya disimpan. (${rows.length - absentees.length}/${rows.length})`;
+    refreshClassOptions();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (e) {
+    alert(`Gagal simpan: ${e.message}`);
+  } finally {
+    saveBtn.disabled = false;
+    saveBtnLabel.textContent = "Simpan";
+  }
+});
+
+// ---------- LAPORAN ----------
+function renderReportClassOptions() {
+  const sel = $("#report-class");
+  sel.innerHTML =
+    '<option value="">Semua Kelas</option>' +
+    allowedClasses.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+}
+
+function initReportDefaults() {
+  $("#report-date").value = todayStr();
+  const weekCodeSelect = $("#pdf-week-code");
+  if (weeksList.length === 0) {
+    weekCodeSelect.innerHTML = "";
+    weekCodeSelect.disabled = true;
+  } else {
+    weekCodeSelect.innerHTML = weeksList
+      .map((w) => `<option value="${weekCode(weeksList, w.week)}" data-week="${w.week}">${weekCode(weeksList, w.week)}</option>`)
+      .join("");
+    syncWeekCodeToDate();
+  }
+  fillStaffDatalist();
+  fillDutyTeachersFromRoster();
+}
+
+// Kod Minggu ikut minggu tarikh laporan (fallback: minggu semasa).
+function syncWeekCodeToDate() {
+  const w = weekForDate(weeksList, $("#report-date").value);
+  const sel = $("#pdf-week-code");
+  const target = w ? weekCode(weeksList, w.week) : weekCode(weeksList, defaultWeek(weeksList));
+  if ([...sel.options].some((o) => o.value === target)) sel.value = target;
+}
+
+// ---- Senarai Guru Bertugas utk PDF Laporan (baris boleh tambah / buang) ----
+function dutyTeacherRowHtml(name) {
+  return `
+    <div class="duty-teacher-row">
+      <input type="text" class="duty-teacher-name" list="staff-names" value="${escapeHtml(name || "")}" placeholder="Nama guru" />
+      <button class="btn btn-danger duty-teacher-del" type="button" title="Buang">${icon("trash", "c62828")}</button>
+    </div>`;
+}
+
+function setDutyTeachers(names) {
+  $("#duty-teacher-rows").innerHTML = (names.length ? names : [""]).map(dutyTeacherRowHtml).join("");
+}
+
+function getDutyTeachers() {
+  return [...document.querySelectorAll(".duty-teacher-name")].map((i) => i.value.replace(/\s+/g, " ").trim()).filter(Boolean);
+}
+
+async function fillStaffDatalist() {
+  try {
+    const staff = await loadStaff();
+    $("#staff-names").innerHTML = staff.map((s) => `<option value="${escapeHtml(s.name)}"></option>`).join("");
+  } catch {
+    // datalist pilihan sahaja
+  }
+}
+
+// Semua jadual bertugas setahun (dicache; dikongsi tab Laporan, Jadual & Analisa).
+function rostersYear(tahun) {
+  return cachedQuery(`dutyRoster:${tahun}`, "dutyRoster", async () => snapToArray(await getDocs(query(collection(db, "dutyRoster"), where("tahun", "==", tahun)))));
+}
+
+async function rosterForWeek(minggu) {
+  const w = weeksList.find((x) => x.week === Number(minggu));
+  if (!w) return null;
+  const tahun = Number(w.mondayDate.slice(0, 4));
+  return (await rostersYear(tahun)).find((r) => r.id === rosterDocId(tahun, w.week)) || null;
+}
+
+// Isi "Guru Bertugas" PDF Laporan Kehadiran dgn guru bertugas tugasan KEHADIRAN pada tarikh laporan
+// (ikut jadual KGB bagi Kod Minggu dipilih). Jika tiada pada tarikh itu (cth. cuti / tarikh di luar
+// minggu), guna guru KEHADIRAN minggu itu. Fallback akhir: nama guru log masuk. Boleh tambah / buang.
+const isTugasKehadiran = (t) => /KEHADIRAN/i.test(t || "");
+
+async function fillDutyTeachersFromRoster() {
+  const hint = $("#duty-teacher-hint");
+  const opt = $("#pdf-week-code").selectedOptions[0];
+  const date = $("#report-date").value;
+  let names = [];
+  let sumber = "";
+  try {
+    const roster = opt ? await rosterForWeek(opt.dataset.week) : null;
+    if (roster) {
+      const pada = (list) => [...new Set((list || []).filter((e) => e.guru && isTugasKehadiran(e.tugasan)).map((e) => e.guru))];
+      names = pada(roster.days?.[date]);
+      sumber = `tugasan Kehadiran ${date.split("-").reverse().join("/")}`;
+      if (!names.length) {
+        names = pada(Object.keys(roster.days || {}).sort().flatMap((d) => roster.days[d]));
+        sumber = `tugasan Kehadiran minggu ${opt.value}`;
+      }
+    }
+  } catch {
+    // jadual tak wajib
+  }
+  if (names.length) {
+    hint.textContent = `Diisi drpd jadual Ketua Guru Bertugas — ${sumber} (${names.length} guru). Boleh tambah atau buang.`;
+  } else {
+    names = [currentProfile?.name || currentUser?.displayName || ""].filter(Boolean);
+    hint.textContent = "Tiada guru bertugas Kehadiran dalam jadual minggu ini — isi nama secara manual.";
+  }
+  setDutyTeachers(names);
+}
+
+$("#report-date").addEventListener("change", () => {
+  syncWeekCodeToDate();
+  fillDutyTeachersFromRoster();
+});
+$("#pdf-week-code").addEventListener("change", fillDutyTeachersFromRoster);
+$("#btn-duty-teacher-add").addEventListener("click", () => {
+  $("#duty-teacher-rows").insertAdjacentHTML("beforeend", dutyTeacherRowHtml(""));
+  $("#duty-teacher-rows .duty-teacher-row:last-child input").focus();
+});
+$("#duty-teacher-rows").addEventListener("click", (e) => {
+  if (!e.target.closest(".duty-teacher-del")) return;
+  e.target.closest(".duty-teacher-row").remove();
+  if (!document.querySelector(".duty-teacher-row")) setDutyTeachers([]);
+});
+
+let lastReportRows = [];
+let lastClassNameById = {};
+let lastExpectedClasses = [];
+
+$("#btn-run-report").addEventListener("click", async () => {
+  const date = $("#report-date").value;
+  const classId = $("#report-class").value;
+  const resultsEl = $("#report-results");
+
+  if (!date) return;
+
+  resultsEl.innerHTML = '<p class="muted">Menjana laporan...</p>';
+
+  const constraints = [where("date", "==", date)];
+  if (classId) constraints.push(where("classId", "==", classId));
+
+  const snap = await getDocs(query(collection(db, "attendance"), ...constraints));
+  const rows = snap.docs.map((d) => d.data());
+
+  lastReportRows = rows;
+  lastClassNameById = Object.fromEntries(allowedClasses.map((c) => [c.id, c.name]));
+  lastExpectedClasses = classId ? allowedClasses.filter((c) => c.id === classId) : allowedClasses;
+
+  if (rows.length === 0) {
+    resultsEl.innerHTML = '<p class="muted">Tiada rekod untuk tarikh ini.</p>';
+    return;
+  }
+
+  const classNameById = lastClassNameById;
+  rows.sort((a, b) => (classNameById[a.classId] || "").localeCompare(classNameById[b.classId] || ""));
+
+  const totalHadir = rows.reduce((s, r) => s + (r.presentCount || 0), 0);
+  const totalMurid = rows.reduce((s, r) => s + (r.totalCount || 0), 0);
+  const totalPct = totalMurid ? Math.round((totalHadir / totalMurid) * 100) : 0;
+
+  resultsEl.innerHTML = `
+    <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr><th>Kelas</th><th>Hadir</th><th>Jumlah</th><th>%</th></tr>
+      </thead>
+      <tbody>
+        ${rows
+          .map((r) => {
+            const pct = r.totalCount ? Math.round((r.presentCount / r.totalCount) * 100) : 0;
+            return `<tr>
+              <td>${escapeHtml(classNameById[r.classId] || r.classId)}</td>
+              <td>${r.presentCount}</td>
+              <td>${r.totalCount}</td>
+              <td>${pct}%</td>
+            </tr>`;
+          })
+          .join("")}
+      </tbody>
+      <tfoot>
+        <tr style="font-weight:700;">
+          <td>JUMLAH (${rows.length}/${lastExpectedClasses.length})</td>
+          <td>${totalHadir}</td>
+          <td>${totalMurid}</td>
+          <td>${totalPct}%</td>
+        </tr>
+      </tfoot>
+    </table>
+    </div>`;
+});
+
+$("#btn-pdf-report").addEventListener("click", () => {
+  generateAttendancePdf({
+    rows: lastReportRows,
+    classNameById: lastClassNameById,
+    classesList: lastExpectedClasses,
+    weekCode: $("#pdf-week-code").value.trim(),
+    dutyTeachers: getDutyTeachers().join("\n"),
+  });
+});
+
+// ---------- 3K ----------
+let threekClasses = [];
+
+function classTahap(className) {
+  const spaceIdx = className.indexOf(" ");
+  return spaceIdx === -1 ? className : className.slice(0, spaceIdx);
+}
+
+function renderTingkatanOptions() {
+  const sel = $("#threek-tingkatan");
+  const values = [...new Set(allowedClasses.map((c) => classTahap(c.name)))].sort((a, b) =>
+    a.localeCompare(b, "ms", { numeric: true })
+  );
+  sel.innerHTML =
+    '<option value="">Pilih tingkatan...</option>' +
+    values.map((t) => `<option value="${escapeHtml(t)}">Tingkatan ${escapeHtml(t)}</option>`).join("");
+}
+
+function initThreeKDefaults() {
+  const mingguSelect = $("#threek-minggu");
+  if (weeksList.length === 0) {
+    mingguSelect.innerHTML = "";
+    $("#threek-tingkatan").disabled = true;
+    mingguSelect.disabled = true;
+    $("#threek-empty-msg").hidden = false;
+    return;
+  }
+  mingguSelect.innerHTML = weekOptionsHtml(weeksList, defaultWeek(weeksList));
+  $("#s3-minggu").innerHTML = mingguSelect.innerHTML;
+  $("#s3-minggu").value = mingguSelect.value;
+  $("#threek-tarikh").value = todayStr();
+  $("#threek-guru").value = currentProfile?.name || currentUser?.displayName || "";
+}
+
+function applyThreeKParams() {
+  const wantedTingkatan = params.get("tingkatan");
+  const wantedMinggu = params.get("minggu");
+  const tingkatanSelect = $("#threek-tingkatan");
+  if (wantedTingkatan && [...tingkatanSelect.options].some((o) => o.value === wantedTingkatan)) {
+    tingkatanSelect.value = wantedTingkatan;
+  }
+  const mingguSelect = $("#threek-minggu");
+  if (wantedMinggu && [...mingguSelect.options].some((o) => o.value === wantedMinggu)) {
+    mingguSelect.value = wantedMinggu;
+  }
+  $("#s3-minggu").value = mingguSelect.value;
+  if (wantedTingkatan || wantedMinggu) {
+    $('.tab-btn[data-tab="3k"]').click();
+    showThreeKPane(wantedTingkatan ? "semakan" : "status");
+    loadThreeK();
+  }
+}
+
+$("#threek-tingkatan").addEventListener("change", loadThreeK);
+$("#threek-minggu").addEventListener("change", () => {
+  $("#s3-minggu").value = $("#threek-minggu").value; // minggu dikongsi dgn tab Status
+  s3Data = null;
+  loadThreeK();
+});
+$("#threek-tarikh").addEventListener("change", loadThreeK);
+
+async function loadThreeK() {
+  const tingkatan = $("#threek-tingkatan").value;
+  const minggu = $("#threek-minggu").value;
+  const tarikh = $("#threek-tarikh").value;
+  const threekCard = $("#threek-card");
+  const threekResults = $("#threek-results");
+  const threekStatusLine = $("#threek-status-line");
+
+  if (!tingkatan || !minggu || !tarikh) {
+    threekCard.hidden = true;
+    threekClasses = [];
+    return;
+  }
+  if (threekPane === "status") {
+    threekCard.hidden = true; // jadual markah hanya dlm tab Semakan
+  }
+
+  const tahun = Number(weekDateStr(weeksList, Number(minggu)).slice(0, 4));
+  threekClasses = allowedClasses.filter((c) => classTahap(c.name) === tingkatan);
+
+  threekCard.hidden = threekPane !== "semakan";
+  threekStatusLine.textContent = "";
+
+  if (threekClasses.length === 0) {
+    threekResults.innerHTML = '<p class="muted">Tiada kelas didaftarkan dalam tingkatan ini.</p>';
+    return;
+  }
+
+  const docId = `${tahun}_${minggu}_${tingkatan}`;
+  const threekRef = doc(db, "threeK", docId);
+  const threekSnap = await getDoc(threekRef);
+  const existingScores = threekSnap.exists() ? threekSnap.data().scores || {} : {};
+
+  if (threekSnap.exists()) {
+    const savedAt = threekSnap.data().savedAt?.toDate?.();
+    threekStatusLine.textContent = savedAt
+      ? `Rekod sedia ada disimpan pada ${savedAt.toLocaleString("ms-MY")}.`
+      : "Rekod sedia ada untuk minggu ini.";
+    const savedGuru = threekSnap.data().guruBertugas;
+    if (savedGuru) $("#threek-guru").value = savedGuru;
+  } else {
+    threekStatusLine.textContent = "Belum disimpan.";
+    // Belum disimpan: guna guru 3K yang ditetapkan Ketua Guru Bertugas utk tingkatan ini.
+    try {
+      const rosterSnap = await getDoc(doc(db, "dutyRoster", rosterDocId(tahun, minggu)));
+      const guru3k = rosterSnap.exists() ? rosterSnap.data().threeK?.[tingkatan] : null;
+      if (guru3k) $("#threek-guru").value = guru3k;
+    } catch {
+      // abaikan
+    }
+  }
+
+  const markahPenuhKeseluruhan = THREEK_ITEMS.reduce((s, i) => s + i.markahPenuh, 0);
+  const kodKelas = kodRingkasKelas(threekClasses);
+
+  threekResults.innerHTML = `
+    <div style="overflow-x:auto;">
+    <table class="threek-table">
+      <thead>
+        <tr>
+          <th>Item Semakan</th>
+          ${threekClasses.map((c) => `<th class="threek-kelas" title="${escapeHtml(c.name)}">${escapeHtml(kodKelas.get(c.id))}</th>`).join("")}
+        </tr>
+      </thead>
+      <tbody>
+        ${THREEK_ITEMS.map((item, idx) => {
+          const itemNo = idx + 1;
+          return `
+          <tr>
+            <td>
+              <strong>${itemNo}. ${escapeHtml(item.label)}</strong>
+              <div class="muted threek-rubrik">Markah penuh: ${item.markahPenuh}</div>
+            </td>
+            ${threekClasses
+              .map((c, colIdx) => {
+                const value = existingScores[c.id]?.[`item${itemNo}`] ?? 0;
+                return `<td><button type="button" class="threek-score" data-col="${colIdx}" data-item="${itemNo}" value="${value}" aria-label="${escapeHtml(c.name)}, item ${itemNo}">${value}</button></td>`;
+              })
+              .join("")}
+          </tr>`;
+        }).join("")}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td><strong>JUMLAH (${markahPenuhKeseluruhan})</strong></td>
+          ${threekClasses.map((c, colIdx) => `<td class="threek-jumlah" data-col="${colIdx}">0</td>`).join("")}
+        </tr>
+      </tfoot>
+    </table>
+    </div>`;
+
+
+  threekClasses.forEach((c, colIdx) => updateThreeKJumlah(colIdx));
+}
+
+function updateThreeKJumlah(colIdx) {
+  const selects = document.querySelectorAll(`.threek-score[data-col="${colIdx}"]`);
+  const total = [...selects].reduce((s, sel) => s + Number(sel.value), 0);
+  const cell = document.querySelector(`.threek-jumlah[data-col="${colIdx}"]`);
+  if (cell) cell.textContent = total;
+}
+
+function collectThreeKScores() {
+  const scores = {};
+  threekClasses.forEach((c, colIdx) => {
+    const itemScores = {};
+    let jumlah = 0;
+    THREEK_ITEMS.forEach((item, idx) => {
+      const itemNo = idx + 1;
+      const sel = document.querySelector(`.threek-score[data-col="${colIdx}"][data-item="${itemNo}"]`);
+      const value = Number(sel?.value || 0);
+      itemScores[`item${itemNo}`] = value;
+      jumlah += value;
+    });
+    itemScores.jumlah = jumlah;
+    scores[c.id] = itemScores;
+  });
+  return scores;
+}
+
+$("#btn-threek-save").addEventListener("click", async () => {
+  const tingkatan = $("#threek-tingkatan").value;
+  const minggu = $("#threek-minggu").value;
+  const tarikh = $("#threek-tarikh").value;
+  const guruBertugas = $("#threek-guru").value.trim();
+  if (!tingkatan || !minggu || !tarikh || threekClasses.length === 0) return;
+
+  const tahun = Number(weekDateStr(weeksList, Number(minggu)).slice(0, 4));
+  const scores = collectThreeKScores();
+
+  const threekSaveBtn = $("#btn-threek-save");
+  const threekSaveBtnLabel = $("#btn-threek-save-label");
+  threekSaveBtn.disabled = true;
+  threekSaveBtnLabel.textContent = "Menyimpan...";
+  try {
+    await setDoc(doc(db, "threeK", `${tahun}_${minggu}_${tingkatan}`), {
+      tingkatan,
+      minggu: Number(minggu),
+      tahun,
+      tarikhSemakan: tarikh,
+      guruBertugas,
+      scores,
+      savedBy: currentUser.uid,
+      savedAt: serverTimestamp(),
+    });
+    $("#threek-status-line").textContent = "Berjaya disimpan.";
+    s3Data = null; // status 3K perlu dimuat semula
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (e) {
+    alert(`Gagal simpan: ${e.message}`);
+  } finally {
+    threekSaveBtn.disabled = false;
+    threekSaveBtnLabel.textContent = "Simpan";
+  }
+});
+
+$("#btn-threek-pdf").addEventListener("click", () => {
+  const tingkatan = $("#threek-tingkatan").value;
+  const minggu = $("#threek-minggu").value;
+  const tarikh = $("#threek-tarikh").value;
+  if (!tingkatan || !minggu || !tarikh || threekClasses.length === 0) {
+    alert("Sila pilih tingkatan dan pastikan jadual dimuatkan dahulu sebelum eksport PDF.");
+    return;
+  }
+
+  generateThreeKPdf({
+    tingkatan,
+    minggu,
+    tahun: Number(weekDateStr(weeksList, Number(minggu)).slice(0, 4)),
+    tarikhSemakan: tarikh,
+    guruBertugas: $("#threek-guru").value.trim(),
+    classes: threekClasses,
+    items: THREEK_ITEMS,
+    scoresByClassId: collectThreeKScores(),
+  });
+});
+
+// ---------- KLINIK ----------
+let allStudents = [];
+let KLINIK_REASONS = ["Lain-lain"];
+// Murid dipilih utk ditambah sekaligus: [{student, reason, other}]
+let klinikPilihan = [];
+
+const klinikDateInput = $("#klinik-date");
+const klinikSearchInput = $("#klinik-search");
+const klinikSearchResults = $("#klinik-search-results");
+const klinikSelectedCard = $("#klinik-selected-card");
+const klinikPilihList = $("#klinik-pilih-list");
+const klinikAddBtn = $("#btn-klinik-add");
+const klinikClearBtn = $("#btn-klinik-clear");
+const klinikListEl = $("#klinik-list");
+const klinikStatusLine = $("#klinik-status-line");
+
+async function loadAllStudents() {
+  const classNameById = Object.fromEntries(allowedClasses.map((c) => [c.id, c.name]));
+  allStudents = (await loadStudentsCached()).map((s) => ({ ...s, className: classNameById[s.classId] || "" }));
+}
+
+async function loadKlinikReasons() {
+  const snap = { docs: (await cachedQuery("klinikReasons", "klinikReasons", async () => snapToArray(await getDocs(query(collection(db, "klinikReasons"), orderBy("order")))))).map((r) => ({ id: r.id, data: () => r })) };
+  const list = snap.docs.map((d) => d.data().text).filter(Boolean);
+  if (list.length > 0) KLINIK_REASONS = list;
+}
+
+// Tab Klinik dimuat secara malas (senarai penuh murid hanya diperlukan utk carian Klinik).
+let klinikReady = null;
+function ensureKlinik() {
+  if (!klinikReady) {
+    klinikReady = (async () => {
+      klinikSearchInput.placeholder = "Memuatkan senarai murid...";
+      await Promise.all([loadAllStudents(), loadKlinikReasons()]);
+      initKlinikDefaults();
+      klinikSearchInput.placeholder = "Taip nama murid...";
+    })();
+  }
+  return klinikReady;
+}
+
+document.querySelector('.tab-btn[data-tab="klinik"]').addEventListener("click", () => ensureKlinik());
+
+function initKlinikDefaults() {
+  klinikDateInput.value = todayStr();
+  loadKlinikList();
+}
+
+klinikDateInput.addEventListener("change", loadKlinikList);
+
+
+
+klinikSearchInput.addEventListener("input", async () => {
+  await ensureKlinik();
+  const qText = klinikSearchInput.value.trim().toLowerCase();
+  if (!qText) {
+    klinikSearchResults.hidden = true;
+    klinikSearchResults.innerHTML = "";
+    return;
+  }
+
+  const matches = allStudents.filter((s) => s.name.toLowerCase().includes(qText)).slice(0, 8);
+
+  klinikSearchResults.innerHTML =
+    matches.length === 0
+      ? '<div class="search-result-row muted">Tiada murid sepadan.</div>'
+      : matches
+          .map(
+            (s) => `
+        <div class="search-result-row" data-id="${s.id}">
+          <span class="search-result-name">${escapeHtml(s.name)}</span>
+          <span class="search-result-class">${escapeHtml(s.className)}</span>
+        </div>`
+          )
+          .join("");
+  klinikSearchResults.hidden = false;
+
+  klinikSearchResults.querySelectorAll(".search-result-row[data-id]").forEach((row) => {
+    row.addEventListener("click", () => selectKlinikStudent(row.dataset.id));
+  });
+});
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".klinik-search-field")) {
+    klinikSearchResults.hidden = true;
+  }
+});
+
+function selectKlinikStudent(studentId) {
+  const student = allStudents.find((s) => s.id === studentId);
+  klinikSearchInput.value = "";
+  klinikSearchResults.hidden = true;
+  klinikSearchResults.innerHTML = "";
+  klinikSearchInput.focus();
+  if (!student) return;
+  if (klinikPilihan.some((p) => p.student.id === studentId)) return; // sudah dlm senarai
+  const sudah = lastKlinikDate === klinikDateInput.value && lastKlinikRows.some((r) => r.studentId === studentId);
+  if (sudah && !confirm(`${student.name} sudah direkod ke klinik pada tarikh ini. Tambah sekali lagi?`)) return;
+  // Sebab lalai = sebab murid terakhir dipilih (mudah bila ramai murid sakit sama).
+  const last = klinikPilihan[klinikPilihan.length - 1];
+  klinikPilihan.push({ student, reason: last ? last.reason : KLINIK_REASONS[0] || "", other: "" });
+  renderPilihan();
+}
+
+function renderPilihan() {
+  klinikSelectedCard.hidden = klinikPilihan.length === 0;
+  $("#klinik-pilih-count").textContent = klinikPilihan.length;
+  $("#btn-klinik-add-label").textContent = klinikPilihan.length > 1 ? `Tambah ${klinikPilihan.length} murid` : "Tambah";
+  klinikPilihList.innerHTML = klinikPilihan
+    .map(
+      (p, i) => `
+    <div class="klinik-pilih-row" data-i="${i}">
+      <div class="klinik-pilih-top">
+        <span><strong>${escapeHtml(p.student.name)}</strong> <span class="muted">${escapeHtml(p.student.className || "")}</span></span>
+        <button type="button" class="klinik-pilih-del" title="Buang drpd senarai" aria-label="Buang">×</button>
+      </div>
+      <select class="klinik-pilih-reason">${KLINIK_REASONS.map((r) => `<option value="${escapeHtml(r)}" ${r === p.reason ? "selected" : ""}>${escapeHtml(r)}</option>`).join("")}</select>
+      <input type="text" class="klinik-pilih-other" placeholder="Nyatakan sebab sakit..." value="${escapeHtml(p.other)}" ${p.reason === "Lain-lain" ? "" : "hidden"} />
+    </div>`
+    )
+    .join("");
+}
+
+klinikPilihList.addEventListener("click", (e) => {
+  if (!e.target.closest(".klinik-pilih-del")) return;
+  klinikPilihan.splice(Number(e.target.closest(".klinik-pilih-row").dataset.i), 1);
+  renderPilihan();
+});
+klinikPilihList.addEventListener("change", (e) => {
+  const row = e.target.closest(".klinik-pilih-row");
+  if (!row || !e.target.classList.contains("klinik-pilih-reason")) return;
+  const p = klinikPilihan[Number(row.dataset.i)];
+  p.reason = e.target.value;
+  if (p.reason !== "Lain-lain") p.other = "";
+  renderPilihan();
+  if (p.reason === "Lain-lain") klinikPilihList.querySelector(`.klinik-pilih-row[data-i="${row.dataset.i}"] .klinik-pilih-other`)?.focus();
+});
+klinikPilihList.addEventListener("input", (e) => {
+  if (!e.target.classList.contains("klinik-pilih-other")) return;
+  klinikPilihan[Number(e.target.closest(".klinik-pilih-row").dataset.i)].other = e.target.value;
+});
+
+klinikClearBtn.addEventListener("click", () => {
+  if (klinikPilihan.length > 1 && !confirm(`Kosongkan ${klinikPilihan.length} murid yang dipilih?`)) return;
+  klinikPilihan = [];
+  renderPilihan();
+});
+
+// ---- Sesi klinik (Pagi / Petang). Lalai ikut waktu semasa: < 12:00 Pagi, selepas itu Petang. ----
+const SESI_LABEL = { PAGI: "Sesi Pagi", PETANG: "Sesi Petang" };
+let klinikSesi = new Date().getHours() < 12 ? "PAGI" : "PETANG";
+
+function renderSesi() {
+  document.querySelectorAll("#klinik-sesi .seg-btn").forEach((b) => {
+    const on = b.dataset.sesi === klinikSesi;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-checked", on ? "true" : "false");
+  });
+}
+renderSesi();
+document.querySelector("#klinik-sesi").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-sesi]");
+  if (!b) return;
+  klinikSesi = b.dataset.sesi;
+  renderSesi();
+});
+
+klinikAddBtn.addEventListener("click", async () => {
+  if (!klinikPilihan.length) return;
+  const date = klinikDateInput.value;
+  if (!date) return;
+  const kosong = klinikPilihan.find((p) => p.reason === "Lain-lain" && !p.other.trim());
+  if (kosong) {
+    alert(`Sila nyatakan sebab sakit untuk ${kosong.student.name}.`);
+    return;
+  }
+
+  klinikAddBtn.disabled = true;
+  try {
+    // Satu batch utk semua murid dipilih (satu dokumen setiap murid, auto-ID).
+    const batch = writeBatch(db);
+    const addedByName = currentProfile?.name || currentUser.displayName || currentUser.email;
+    klinikPilihan.forEach((p) =>
+      batch.set(doc(collection(db, "klinik")), {
+        date,
+        studentId: p.student.id,
+        name: p.student.name,
+        classId: p.student.classId,
+        className: p.student.className,
+        reason: p.reason === "Lain-lain" ? p.other.trim() : p.reason,
+        sesi: klinikSesi,
+        addedBy: currentUser.uid,
+        addedByName,
+        createdAt: serverTimestamp(),
+      })
+    );
+    await batch.commit();
+    klinikPilihan = [];
+    renderPilihan();
+    await loadKlinikList();
+  } catch (e) {
+    alert(`Gagal simpan: ${e.message}`);
+  } finally {
+    klinikAddBtn.disabled = false;
+  }
+});
+
+
+let lastKlinikRows = [];
+let lastKlinikDate = null;
+
+async function loadKlinikList() {
+  const date = klinikDateInput.value;
+  if (!date) return;
+
+  klinikListEl.innerHTML = '<tr><td colspan="4" class="muted">Memuatkan...</td></tr>';
+
+  const snap = await getDocs(query(collection(db, "klinik"), where("date", "==", date), orderBy("name")));
+  const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  lastKlinikRows = rows;
+  lastKlinikDate = date;
+
+  const nPagi = rows.filter((r) => r.sesi === "PAGI").length;
+  const nPetang = rows.filter((r) => r.sesi === "PETANG").length;
+  klinikStatusLine.textContent = `${rows.length} murid direkod untuk tarikh ini (Pagi ${nPagi}, Petang ${nPetang}${rows.length - nPagi - nPetang ? `, tanpa sesi ${rows.length - nPagi - nPetang}` : ""}).`;
+
+  if (rows.length === 0) {
+    klinikListEl.innerHTML = '<tr><td colspan="4" class="muted">Tiada murid direkod untuk tarikh ini.</td></tr>';
+    return;
+  }
+
+  // Kumpul ikut sesi: Pagi, Petang, kemudian rekod lama tanpa sesi.
+  const kumpulan = [
+    ["PAGI", rows.filter((r) => r.sesi === "PAGI")],
+    ["PETANG", rows.filter((r) => r.sesi === "PETANG")],
+    ["", rows.filter((r) => r.sesi !== "PAGI" && r.sesi !== "PETANG")],
+  ].filter(([, l]) => l.length);
+  klinikListEl.innerHTML = kumpulan
+    .map(
+      ([sesi, list]) =>
+        `<tr class="sesi-head"><td colspan="4">${sesi ? SESI_LABEL[sesi] : "Tanpa sesi"} (${list.length})</td></tr>` +
+        list
+          .map(
+            (r) => `
+      <tr>
+        <td>${escapeHtml(r.name)}</td>
+        <td>${escapeHtml(r.className || "")}</td>
+        <td>${escapeHtml(r.reason || "")}</td>
+        <td><button class="btn btn-danger" data-id="${r.id}" data-name="${escapeHtml(r.name)}">Padam</button></td>
+      </tr>`
+          )
+          .join("")
+    )
+    .join("");
+
+  klinikListEl.querySelectorAll("button[data-id]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (!confirm(`Padam rekod klinik untuk "${btn.dataset.name}"?`)) return;
+      await deleteDoc(doc(db, "klinik", btn.dataset.id));
+      await loadKlinikList();
+    });
+  });
+}
+
+$("#btn-klinik-pdf").addEventListener("click", async () => {
+  const weeks = await loadWeeks();
+  const guruBertugas = currentProfile?.name || currentUser?.displayName || currentUser?.email || "";
+  generateKlinikPdf({
+    date: lastKlinikDate,
+    rows: lastKlinikRows,
+    weekCode: weekCodeForDate(weeks, lastKlinikDate),
+    guruBertugas,
+  });
+});
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str ?? "";
+  return div.innerHTML;
+}
+
+// ---------- ANALISA (tugasan guru bertugas pengguna yang log masuk) ----------
+// Guru dikenal pasti ikut rekod Senarai Guru (emailRoles → staff), jadi akaun kusess & DELIMA
+// nampak analisa yang sama. Fallback: nama profil (dinormalkan).
+let analisaMe = null; // {name, staffId}
+let lastAnalisaSaya = null;
+let analisaLoaded = false;
+
+async function resolveMe() {
+  if (analisaMe) return analisaMe;
+  let staffId = null;
+  let name = normName(currentProfile?.name || currentUser?.displayName || "");
+  try {
+    const er = await getDoc(doc(db, "emailRoles", (currentUser.email || "").toLowerCase()));
+    if (er.exists()) {
+      staffId = er.data().staffId || null;
+      const st = staffId ? await getDoc(doc(db, "staff", staffId)) : null;
+      name = st?.exists() ? st.data().name : er.data().name || name;
+    }
+  } catch {
+    // abaikan
+  }
+  analisaMe = { name, staffId };
+  return analisaMe;
+}
+
+function initAnalisaYears() {
+  const years = new Set(weeksList.map((w) => Number(w.mondayDate.slice(0, 4))));
+  const thisYear = new Date().getFullYear();
+  years.add(thisYear);
+  $("#analisa-year").innerHTML = [...years]
+    .sort()
+    .map((y) => `<option value="${y}" ${y === thisYear ? "selected" : ""}>${y}</option>`)
+    .join("");
+}
+
+function fmtDdMmYy(dateStr) {
+  const [y, m, d] = (dateStr || "").split("-");
+  return d ? `${d}/${m}/${y}` : "";
+}
+
+const labelTugas = (t) => (t === TASK_PR ? "Ucapan Perhimpunan Rasmi" : t === TASK_3K ? "Pengisian Markah 3K" : t);
+
+async function renderAnalisa() {
+  const el = $("#analisa-result");
+  el.innerHTML = '<div class="card"><p class="muted">Memuatkan...</p></div>';
+  const me = await resolveMe();
+  const tahun = Number($("#analisa-year").value);
+  $("#analisa-me").textContent = `${me.name}${me.staffId ? "" : " (tiada dalam Senarai Guru — dipadankan ikut nama profil)"}`;
+  const [snap, teamsSnap, settings] = await Promise.all([
+    rostersYear(tahun).then((rows) => ({ docs: rows.map((r) => ({ id: r.id, data: () => r })) })),
+    getDocs(query(collection(db, "dutyTeams"), where("tahun", "==", tahun))),
+    loadDutySettings(tahun),
+  ]);
+  const rosters = snap.docs.map((d) => d.data()).sort((a, b) => (a.mondayDate < b.mondayDate ? -1 : 1));
+  const mine = rosters.filter((r) => rosterTasks(r).has(me.name));
+  if (!mine.length) {
+    lastAnalisaSaya = null;
+    el.innerHTML = '<div class="card"><p class="muted">Tiada tugasan guru bertugas untuk anda dalam jadual tahun ini.</p></div>';
+    return;
+  }
+
+  // Minggu ini & akan datang.
+  const today = todayStr();
+  const thisMonday = addDays(today, -((new Date(today + "T00:00:00").getDay() + 6) % 7));
+  const upcoming = mine.filter((r) => r.mondayDate >= thisMonday);
+  const akanDatang = upcoming.map((r) => {
+    const butiran = [];
+    HARI_MINGGU.forEach((hari, i) => {
+      const date = addDays(r.mondayDate, i);
+      const tasks = (r.days?.[date] || []).filter((e) => e.guru === me.name).map((e) => e.tugasan);
+      if (tasks.length) butiran.push(`${hari} ${fmtDdMmYy(date)}: ${tasks.join(", ")}`);
+      else if ((r.tidakHadir?.[date] || []).includes(me.name)) butiran.push(`${hari} ${fmtDdMmYy(date)}: tidak dapat bertugas`);
+    });
+    const tk = Object.entries(r.threeK || {}).filter(([, g]) => g === me.name).map(([t]) => t.replace(/^T/i, ""));
+    if (tk.length) butiran.push(`3K: Tingkatan ${tk.join(", ")}`);
+    if (r.perhimpunanRasmi?.guru === me.name) butiran.push(`Ucapan Perhimpunan Rasmi: Isnin ${fmtDdMmYy(r.perhimpunanRasmi.date)}`);
+    return { minggu: r.minggu, tarikh: `${fmtDdMmYy(r.mondayDate)} - ${fmtDdMmYy(addDays(r.mondayDate, 4))}`, butiran };
+  });
+  const upcomingHtml = upcoming.length
+    ? upcoming
+        .map((r) => {
+          const items = [];
+          HARI_MINGGU.forEach((hari, i) => {
+            const date = addDays(r.mondayDate, i);
+            const tasks = (r.days?.[date] || []).filter((e) => e.guru === me.name).map((e) => e.tugasan);
+            if (tasks.length) items.push(`<li><strong>${hari}</strong> ${fmtDdMmYy(date)} — ${escapeHtml(tasks.join(", "))}</li>`);
+            else if ((r.tidakHadir?.[date] || []).includes(me.name)) items.push(`<li class="muted"><strong>${hari}</strong> ${fmtDdMmYy(date)} — ditanda tidak dapat bertugas</li>`);
+          });
+          const tk = Object.entries(r.threeK || {}).filter(([, g]) => g === me.name).map(([t]) => t);
+          if (tk.length) items.push(`<li><strong>3K</strong> — Tingkatan ${escapeHtml(tk.map((t) => t.replace(/^T/i, "")).join(", "))} (sekali seminggu)</li>`);
+          if (r.perhimpunanRasmi?.guru === me.name) items.push(`<li><strong>Ucapan Perhimpunan Rasmi</strong> — Isnin ${fmtDdMmYy(r.perhimpunanRasmi.date)}</li>`);
+          return `<div class="upcoming-week"><div class="upcoming-head">Minggu ${r.minggu} <span class="duty-date">${fmtDdMmYy(r.mondayDate)} – ${fmtDdMmYy(addDays(r.mondayDate, 4))}</span></div><ul>${items.join("")}</ul></div>`;
+        })
+        .join("")
+    : '<p class="muted">Tiada jadual bertugas akan datang yang sudah disusun.</p>';
+
+  // Statistik keseluruhan & ulangan.
+  const h = buildHistory(rosters, "9999-12-31");
+  const myCum = h.cum.get(me.name) || new Map();
+  let ulangan = 0;
+  let prev = null;
+  const sejarahPdf = [];
+  const historyRows = mine.map((r) => {
+    const list = rosterTasks(r).get(me.name) || [];
+    const set = new Set(list);
+    const rep = prev ? [...set].filter((t) => prev.has(t)) : [];
+    ulangan += rep.length;
+    prev = set;
+    const counts = {};
+    list.forEach((t) => (counts[t] = (counts[t] || 0) + 1));
+    const txt = Object.entries(counts).map(([t, c]) => `${labelTugas(t)}${c > 1 ? ` ×${c}` : ""}`).join(", ");
+    sejarahPdf.push({ minggu: r.minggu, tarikh: fmtDdMmYy(r.mondayDate), tugasan: txt.replace(/×/g, "x"), ulang: rep.map(labelTugas).join(", ") });
+    return `<li><strong>M${r.minggu}</strong> <span class="muted">${fmtDdMmYy(r.mondayDate)}</span><br>${escapeHtml(txt)}${rep.length ? ` <span class="ulang-tag">↻ sama minggu lepas: ${escapeHtml(rep.map(labelTugas).join(", "))}</span>` : ""}</li>`;
+  });
+
+  // Perbandingan dgn ahli kumpulan (jika ada).
+  const team = me.staffId ? teamsSnap.docs.map((d) => ({ id: d.id, ...d.data() })).find((t) => (t.members || []).includes(me.staffId)) : null;
+  let peers = [];
+  if (team) {
+    const teamRosters = rosters.filter((r) => r.teamId === team.id);
+    const names = new Set();
+    (teamRosters.length ? teamRosters : mine).forEach((r) => rosterTasks(r).forEach((_, n) => names.add(n)));
+    peers = [...names];
+  }
+  const tasks = [...settings.tugasan, TASK_3K, TASK_PR];
+  const avg = (t) => (peers.length ? peers.reduce((s, n) => s + (h.cum.get(n)?.get(t) || 0), 0) / peers.length : null);
+  const rows = tasks
+    .map((t) => {
+      const v = myCum.get(t) || 0;
+      const a = avg(t);
+      const diff = a === null ? "" : v - a >= 1 ? '<span class="lebih">lebih</span>' : a - v >= 1 ? '<span class="kurang">kurang</span>' : '<span class="sama">seimbang</span>';
+      return `<tr><td>${escapeHtml(labelTugas(t))}</td><td class="center"><strong>${v}</strong></td>${a === null ? "" : `<td class="center">${a.toFixed(1)}</td><td class="center">${diff}</td>`}</tr>`;
+    })
+    .join("");
+  const totalAvg = peers.length ? peers.reduce((s, n) => s + (h.total.get(n) || 0), 0) / peers.length : null;
+  lastAnalisaSaya = {
+    tahun,
+    nama: me.name,
+    kumpulan: team?.name || "",
+    mingguBertugas: mine.length,
+    jumlah: h.total.get(me.name) || 0,
+    purataJumlah: totalAvg === null ? null : totalAvg.toFixed(1),
+    ulangan,
+    tugas: tasks.map((t) => {
+      const v = myCum.get(t) || 0;
+      const a = avg(t);
+      return { label: labelTugas(t), saya: v, purata: a, status: a === null ? "" : v - a >= 1 ? "LEBIH" : a - v >= 1 ? "KURANG" : "SEIMBANG" };
+    }),
+    akanDatang,
+    sejarah: sejarahPdf.slice().reverse(),
+  };
+
+  el.innerHTML = `
+    <div class="card">
+      <button class="btn btn-secondary btn-block" id="btn-analisa-pdf" type="button">${icon("file-pdf")} PDF Analisa Saya</button>
+    </div>
+    <div class="card">
+      <h3>${icon("calendar")} Minggu Ini &amp; Akan Datang</h3>
+      ${upcomingHtml}
+    </div>
+    <div class="card">
+      <div class="analisa-stats">
+        <div><b>${mine.length}</b><span>minggu bertugas</span></div>
+        <div><b>${h.total.get(me.name) || 0}</b><span>jumlah tugas${totalAvg !== null ? ` (purata kumpulan ${totalAvg.toFixed(1)})` : ""}</span></div>
+        <div class="${ulangan ? "" : "ok"}"><b>${ulangan}</b><span>tugas sama minggu berturut-turut</span></div>
+      </div>
+      <div class="agih-wrap"><table class="analisa-me-table">
+        <thead><tr><th>Tugasan</th><th class="center">Saya</th>${peers.length ? `<th class="center" title="Purata ahli ${escapeHtml(team.name || "kumpulan")}">Purata</th><th class="center">Status</th>` : ""}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+      <p class="muted agih-note">Dikira drpd semua jadual guru bertugas ${tahun} yang telah disimpan (termasuk minggu akan datang yang sudah disusun).</p>
+    </div>
+    <div class="card">
+      <h3>${icon("notes")} Sejarah Tugasan</h3>
+      <ul class="analisa-history">${historyRows.reverse().join("")}</ul>
+    </div>`;
+}
+
+document.querySelector('.tab-btn[data-tab="analisa"]').addEventListener("click", () => {
+  if (!analisaLoaded) {
+    analisaLoaded = true;
+    initAnalisaYears();
+  }
+  renderAnalisa();
+});
+$("#analisa-year").addEventListener("change", renderAnalisa);
+$("#analisa-result").addEventListener("click", (e) => {
+  if (e.target.closest("#btn-analisa-pdf") && lastAnalisaSaya) generateAnalisaGuruPdf(lastAnalisaSaya);
+});
+
+// ---------- TAB JADUAL (jadual guru bertugas minggu itu — baca sahaja + PDF) ----------
+let jadualReady = false;
+let jadualRoster = null;
+
+function initJadualTab() {
+  const sel = $("#jadual-week");
+  if (!weeksList.length) {
+    sel.disabled = true;
+    $("#jadual-status").textContent = "Tiada senarai minggu disediakan.";
+    return;
+  }
+  const w = weekForDate(weeksList, todayStr());
+  sel.innerHTML = weekOptionsHtml(weeksList, w ? w.week : defaultWeek(weeksList));
+}
+
+async function renderJadual() {
+  const el = $("#jadual-view");
+  const status = $("#jadual-status");
+  const minggu = Number($("#jadual-week").value);
+  const w = weeksList.find((x) => x.week === minggu);
+  if (!w) return;
+  el.innerHTML = '<div class="card"><p class="muted">Memuatkan...</p></div>';
+  const [roster, me] = await Promise.all([rosterForWeek(minggu), resolveMe().catch(() => ({ name: "" }))]);
+  jadualRoster = roster;
+  $("#btn-jadual-pdf").disabled = !roster;
+  if (!roster) {
+    status.textContent = "";
+    el.innerHTML = '<div class="card"><p class="muted">Jadual minggu ini belum disediakan oleh Ketua Guru Bertugas.</p></div>';
+    return;
+  }
+  const savedAt = roster.savedAt?.seconds ? new Date(roster.savedAt.seconds * 1000) : null;
+  status.textContent = `Disusun${roster.savedByName ? ` oleh ${roster.savedByName}` : ""}${savedAt ? ` pada ${savedAt.toLocaleString("ms-MY")}` : ""}.`;
+  const mine = (n) => n && n === me.name;
+  const days = HARI_MINGGU.map((hari, i) => {
+    const date = addDays(w.mondayDate, i);
+    const entries = roster.days?.[date] || [];
+    const cuti = (roster.cuti || []).includes(date);
+    const off = roster.tidakHadir?.[date] || [];
+    return `
+      <div class="card card-compact jadual-day">
+        <div class="duty-day-head"><h3>${icon("calendar")} ${hari}</h3><span class="duty-date">${fmtDdMmYy(date)}</span></div>
+        ${
+          cuti
+            ? '<p class="muted">Cuti — tiada guru bertugas.</p>'
+            : entries.length
+              ? `<ul class="duty-today duty-compact">${entries
+                  .map((e) => `<li class="${mine(e.guru) ? "is-me" : ""}"><span class="duty-name">${escapeHtml(e.guru)}</span><span class="duty-task">${escapeHtml(e.tugasan)}</span></li>`)
+                  .join("")}</ul>`
+              : '<p class="muted">Tiada guru bertugas.</p>'
+        }
+        ${off.length ? `<p class="muted jadual-off">Tidak dapat bertugas: ${escapeHtml(off.join(", "))}</p>` : ""}
+      </div>`;
+  }).join("");
+  const tk = Object.entries(roster.threeK || {}).sort(([a], [b]) => a.localeCompare(b));
+  const upr = roster.perhimpunanRasmi?.guru;
+  el.innerHTML =
+    days +
+    `<div class="card card-compact">
+      <h3>${icon("list-check")} Pengisian Markah 3K</h3>
+      ${tk.length ? `<ul class="duty-today duty-compact">${tk.map(([t, g]) => `<li class="${mine(g) ? "is-me" : ""}"><span class="duty-name">${escapeHtml(g)}</span><span class="duty-task">Tingkatan ${escapeHtml(t.replace(/^T/i, ""))}</span></li>`).join("")}</ul>` : '<p class="muted">Belum ditetapkan.</p>'}
+      <h3 class="mt-16">${icon("microphone")} Ucapan Perhimpunan Rasmi</h3>
+      ${upr ? `<ul class="duty-today duty-compact"><li class="${mine(upr) ? "is-me" : ""}"><span class="duty-name">${escapeHtml(upr)}</span><span class="duty-task">Isnin ${fmtDdMmYy(roster.perhimpunanRasmi.date)}</span></li></ul>` : '<p class="muted">Belum ditetapkan.</p>'}
+    </div>`;
+}
+
+$("#btn-jadual-pdf").addEventListener("click", async () => {
+  const r = jadualRoster;
+  if (!r) return;
+  const tahun = Number(r.mondayDate.slice(0, 4));
+  const [settings, rosters] = await Promise.all([loadDutySettings(tahun), rostersYear(tahun)]);
+  const ucapanRasmi = rosters
+    .filter((x) => x.perhimpunanRasmi?.guru && (!r.teamId || x.teamId === r.teamId))
+    .map((x) => ({ date: x.perhimpunanRasmi.date, guru: x.perhimpunanRasmi.guru }))
+    .sort((a, b) => ((a.date || "") < (b.date || "") ? -1 : 1));
+  generateDutyRosterPdf({
+    tahun,
+    minggu: r.minggu,
+    weekCode: weekCode(weeksList, r.minggu),
+    days: HARI_MINGGU.map((hari, i) => {
+      const date = addDays(r.mondayDate, i);
+      return { hari, date, entries: r.days?.[date] || [], cuti: (r.cuti || []).includes(date) };
+    }),
+    threeK: Object.entries(r.threeK || {})
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([t, g]) => ({ tingkatan: t.replace(/^T/i, ""), guru: g })),
+    ucapanRasmi,
+    ucapanSemasa: r.perhimpunanRasmi?.date || "",
+    catatan: settings.catatan,
+    notaKaki: settings.notaKaki,
+  });
+});
+
+$("#jadual-week").addEventListener("change", renderJadual);
+document.querySelector('.tab-btn[data-tab="jadual"]').addEventListener("click", () => {
+  if (!jadualReady) {
+    jadualReady = true;
+    initJadualTab();
+  }
+  renderJadual();
+});
+
+// ---------- Peringatan WhatsApp (kelas belum kemas kini kehadiran) ----------
+let waState = null; // {date, classes, updatedIds}
+
+async function updateWaButton(state) {
+  waState = state;
+  const btn = $("#btn-wa");
+  const label = $("#btn-wa-label");
+  const pending = state.classes.filter((c) => !state.updatedIds.has(c.id)).length;
+  btn.disabled = pending === 0 || state.classes.length === 0;
+  label.textContent = state.classes.length === 0 ? "Peringatan WhatsApp" : pending ? `Peringatan WhatsApp (${pending} kelas belum)` : "Semua kelas sudah dikemas kini ✓";
+  renderTgkt();
+}
+
+$("#btn-wa").addEventListener("click", async () => {
+  if (!waState) return;
+  const template = await loadWaTemplate();
+  const { text } = buildWaMessage(template, waState);
+  openWhatsApp(text);
+});
+
+// ---------- Status kehadiran satu tingkatan → WhatsApp ----------
+// Guna data yg sama dgn senarai kelas (satu pertanyaan attendance ikut tarikh) — tiada bacaan tambahan.
+let tgktPilih = "";
+let tgktTemplate = null; // dimuat sekali bila panel dibuka
+
+function senaraiTahap() {
+  return [...new Set(allowedClasses.map((c) => c.name.split(" ")[0] || c.name))].sort((a, b) => a.localeCompare(b, "ms", { numeric: true }));
+}
+
+function renderTgkt() {
+  if (!waState || $("#tgkt-panel").hidden) return;
+  const tahapList = senaraiTahap();
+  if (!tahapList.includes(tgktPilih)) {
+    const sel = allowedClasses.find((c) => c.id === classSelect.value);
+    tgktPilih = sel ? sel.name.split(" ")[0] : tahapList[0] || "";
+  }
+  $("#tgkt-pilih").innerHTML = tahapList
+    .map((t) => `<button type="button" class="seg-btn ${t === tgktPilih ? "active" : ""}" data-t="${escapeHtml(t)}" role="radio">${escapeHtml(t)}</button>`)
+    .join("");
+  if (!tgktPilih) {
+    $("#tgkt-preview").textContent = "Tiada kelas.";
+    return;
+  }
+  const r = buildStatusTingkatan({ tahap: tgktPilih, date: waState.date, classes: allowedClasses, attByClassId: waState.attByClassId, ringkas: $("#tgkt-ringkas").checked, template: tgktTemplate });
+  $("#tgkt-preview").innerHTML = waPreviewHtml(r.text, escapeHtml);
+  $("#tgkt-note").textContent = r.belum ? `${r.belum} daripada ${r.kelas} kelas belum dikemas kini — masih boleh dihantar.` : "";
+}
+
+$("#btn-tgkt-toggle").addEventListener("click", async () => {
+  $("#tgkt-panel").hidden = !$("#tgkt-panel").hidden;
+  if (!tgktTemplate) tgktTemplate = await loadWaTemplateTingkatan().catch(() => null);
+  renderTgkt();
+});
+$("#tgkt-pilih").addEventListener("click", (e) => {
+  const b = e.target.closest(".seg-btn");
+  if (!b) return;
+  tgktPilih = b.dataset.t;
+  renderTgkt();
+});
+$("#tgkt-ringkas").addEventListener("change", renderTgkt);
+$("#btn-tgkt-hantar").addEventListener("click", () => {
+  if (!waState || !tgktPilih) return;
+  openWhatsApp(buildStatusTingkatan({ tahap: tgktPilih, date: waState.date, classes: allowedClasses, attByClassId: waState.attByClassId, ringkas: $("#tgkt-ringkas").checked, template: tgktTemplate }).text);
+});
+
+// ---------- 3K: tab Status (dibuka dahulu) | Semakan ----------
+// Status satu minggu: setiap tingkatan — sudah/separuh/belum dinilai, guru, markah & bintang setiap kelas.
+// Bacaan: 1 dokumen threeK setiap tingkatan + 1 dutyRoster (guru 3K dijadualkan), hanya bila tab dibuka.
+let threekPane = "status";
+let s3Data = null; // {minggu, tahun, rows: [{tahap, classes, doc, status, guru3k, mine}]}
+let s3Pilih = "";
+const THREEK_PENUH = THREEK_ITEMS.reduce((s, i) => s + i.markahPenuh, 0);
+
+function showThreeKPane(name) {
+  threekPane = name;
+  document.querySelectorAll("#threek-seg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.pane === name));
+  $("#threek-pane-status").hidden = name !== "status";
+  $("#threek-pane-semakan").hidden = name !== "semakan";
+  $("#threek-card").hidden = name !== "semakan" || !$("#threek-tingkatan").value || threekClasses.length === 0;
+  if (name === "status") loadStatus3k();
+}
+
+document.querySelectorAll("#threek-seg .seg-btn").forEach((b) => b.addEventListener("click", () => showThreeKPane(b.dataset.pane)));
+document.querySelector('.tab-btn[data-tab="3k"]').addEventListener("click", () => {
+  if (threekPane === "status") loadStatus3k();
+});
+
+$("#s3-minggu").addEventListener("change", () => {
+  $("#threek-minggu").value = $("#s3-minggu").value;
+  s3Data = null;
+  loadStatus3k();
+  loadThreeK();
+});
+
+function tarikhPendek(s) {
+  const [y, m, d] = (s || "").split("-");
+  return y ? `${d}/${m}/${y}` : "-";
+}
+
+async function loadStatus3k() {
+  const minggu = Number($("#s3-minggu").value);
+  if (!minggu || !weeksList.length) return;
+  if (s3Data && s3Data.minggu === minggu) return renderStatus3k();
+  const tahun = Number(weekDateStr(weeksList, minggu).slice(0, 4));
+  $("#s3-detail").innerHTML = '<p class="muted">Memuatkan...</p>';
+  const tahapList = [...new Set(allowedClasses.map((c) => classTahap(c.name)))].sort((a, b) => a.localeCompare(b, "ms", { numeric: true }));
+  try {
+    const [rosterSnap, me, ...snaps] = await Promise.all([
+      getDoc(doc(db, "dutyRoster", rosterDocId(tahun, minggu))).catch(() => null),
+      resolveMe(),
+      ...tahapList.map((t) => getDoc(doc(db, "threeK", `${tahun}_${minggu}_${t}`))),
+    ]);
+    const jadual3k = rosterSnap?.exists() ? rosterSnap.data().threeK || {} : {};
+    const rows = tahapList.map((tahap, i) => {
+      const d = snaps[i].exists() ? snaps[i].data() : null;
+      const scores = d?.scores || {};
+      const classes = allowedClasses
+        .filter((c) => classTahap(c.name) === tahap)
+        .map((c) => ({ ...c, jumlah: Number(scores[c.id]?.jumlah) || 0 }));
+      const siap = classes.filter((c) => c.jumlah > 0).length;
+      const status = classes.length && siap === classes.length ? "ok" : siap ? "part" : "no";
+      const guru3k = jadual3k[tahap] || "";
+      return { tahap, classes, doc: d, siap, status, guru3k, mine: !!guru3k && normName(guru3k) === normName(me.name) };
+    });
+    s3Data = { minggu, tahun, rows };
+    if (!rows.some((r) => r.tahap === s3Pilih)) s3Pilih = (rows.find((r) => r.mine) || rows.find((r) => r.status !== "ok") || rows[0])?.tahap || "";
+  } catch (e) {
+    $("#s3-detail").innerHTML = `<p class="muted">Gagal memuatkan status: ${escapeHtml(e.message)}</p>`;
+    return;
+  }
+  renderStatus3k();
+}
+
+function renderStatus3k() {
+  const { rows } = s3Data;
+  if (!rows.length) {
+    $("#s3-sum").innerHTML = "";
+    $("#s3-tabs").innerHTML = "";
+    $("#s3-detail").innerHTML = '<p class="muted">Tiada kelas didaftarkan.</p>';
+    return;
+  }
+  const ok = rows.filter((r) => r.status === "ok").length;
+  $("#s3-sum").innerHTML = `<div class="s3-bar"><i style="width:${Math.round((ok / rows.length) * 100)}%"></i></div><span>${ok} / ${rows.length} tingkatan dinilai</span>`;
+  $("#s3-tabs").innerHTML = rows
+    .map((r) => `<button type="button" class="seg-btn s3-${r.status} ${r.tahap === s3Pilih ? "active" : ""}" data-t="${escapeHtml(r.tahap)}" role="tab">${escapeHtml(r.tahap)}<i></i></button>`)
+    .join("");
+  const r = rows.find((x) => x.tahap === s3Pilih) || rows[0];
+  const label = /^T\d+$/i.test(r.tahap) ? `TINGKATAN ${r.tahap.slice(1)}` : r.tahap.toUpperCase();
+  const stLabel = r.status === "ok" ? "✓ SUDAH DINILAI" : r.status === "part" ? `SEPARUH (${r.siap}/${r.classes.length} KELAS)` : "BELUM DINILAI";
+  const meta = r.doc
+    ? `${escapeHtml(tarikhPendek(r.doc.tarikhSemakan))} · ${escapeHtml(r.doc.guruBertugas || "-")}`
+    : r.guru3k
+      ? `Guru dijadualkan: ${escapeHtml(r.guru3k)}`
+      : "Guru 3K belum dijadualkan oleh Ketua Guru Bertugas.";
+  const cls = r.classes
+    .map((c) => {
+      const sub = c.name.includes(" ") ? c.name.slice(c.name.indexOf(" ") + 1) : c.name;
+      if (!c.jumlah) return `<span class="zero">${escapeHtml(sub)} belum</span>`;
+      const bintang = anugerahBintang(Math.round((c.jumlah / THREEK_PENUH) * 100));
+      return `<span>${escapeHtml(sub)} <b>${c.jumlah}</b> ${"★".repeat(bintang)}</span>`;
+    })
+    .join("");
+  $("#s3-detail").innerHTML = `
+    <div class="s3-row s3-${r.status}">
+      <div class="s3-top"><span class="s3-t">${escapeHtml(label)}${r.mine ? ' <span class="s3-mine">TUGASAN ANDA</span>' : ""}</span><span class="s3-st">${stLabel}</span></div>
+      <div class="s3-meta">${meta}</div>
+      <div class="s3-cls">${cls || '<span class="muted">Tiada kelas.</span>'}</div>
+      <button type="button" class="btn ${r.status === "ok" ? "btn-secondary" : "btn-primary"} btn-block mt-16" id="btn-s3-nilai">${
+        r.status === "ok" ? "Lihat / Edit Markah" : `Nilai ${escapeHtml(label.charAt(0) + label.slice(1).toLowerCase())} Sekarang`
+      }</button>
+    </div>`;
+}
+
+$("#s3-tabs").addEventListener("click", (e) => {
+  const b = e.target.closest(".seg-btn");
+  if (!b || !s3Data) return;
+  s3Pilih = b.dataset.t;
+  renderStatus3k();
+});
+
+$("#s3-detail").addEventListener("click", (e) => {
+  if (!e.target.closest("#btn-s3-nilai")) return;
+  $("#threek-tingkatan").value = s3Pilih;
+  $("#threek-minggu").value = $("#s3-minggu").value;
+  showThreeKPane("semakan");
+  loadThreeK();
+  $("#threek-seg").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+// "T1 Berlian" → "1B", "T4 Sains 1" → "4S1" (tajuk lajur jadual 3K — supaya muat tanpa tatal ke tepi).
+// Jika kod bertindih dlm tingkatan yg sama, guna 3 huruf pertama (cth. "1Ber", "1Bes").
+function kodRingkasKelas(classes) {
+  const kod = (c, panjang) => {
+    const [tahap, ...rest] = c.name.split(" ");
+    const t = tahap.replace(/^T/i, "");
+    if (!rest.length) return tahap;
+    const sub = panjang
+      ? rest.join("").slice(0, 3)
+      : rest.map((w) => (/^\d+$/.test(w) ? w : w[0])).join("");
+    return `${t}${sub.charAt(0).toUpperCase()}${sub.slice(1)}`;
+  };
+  const awal = classes.map((c) => kod(c, false));
+  return new Map(classes.map((c, i) => [c.id, awal.filter((k) => k === awal[i]).length > 1 ? kod(c, true) : awal[i]]));
+}
+
+// ---------- 3K: papan nombor markah (ganti dropdown) ----------
+// Tekan kotak markah → papan butang 0..markah penuh timbul dari bawah. Pilih nombor → markah diisi &
+// terus ke ITEM seterusnya bagi kelas yang sama (item 1→9), kemudian item 1 kelas berikutnya.
+let mkCell = null;
+
+function mkCells() {
+  // Urutan pengisian: ikut kelas (lajur), kemudian item.
+  return [...document.querySelectorAll("#threek-results .threek-score")].sort(
+    (a, b) => a.dataset.col - b.dataset.col || a.dataset.item - b.dataset.item
+  );
+}
+
+function bukaPapan(cell) {
+  document.querySelectorAll(".threek-score.on").forEach((c) => c.classList.remove("on"));
+  mkCell = cell;
+  if (!cell) return tutupPapan();
+  cell.classList.add("on");
+  const item = THREEK_ITEMS[Number(cell.dataset.item) - 1];
+  const kelas = threekClasses[Number(cell.dataset.col)];
+  const nilai = Number(cell.value);
+  $("#mk-kelas").textContent = kelas?.name || ""; // nama penuh di papan
+  $("#mk-item").textContent = `${cell.dataset.item}. ${item.label}`;
+  $("#mk-penuh").textContent = `Penuh ${item.markahPenuh}`;
+  $("#mk-grid").innerHTML = Array.from(
+    { length: item.markahPenuh + 1 },
+    (_, n) => `<button type="button" data-n="${n}" class="${n === nilai ? "sel" : n === item.markahPenuh ? "full" : ""}">${n}</button>`
+  ).join("");
+  const cells = mkCells();
+  $("#mk-prev").disabled = cells.indexOf(cell) <= 0;
+  $("#mk-papan").hidden = false;
+  document.body.classList.add("mk-buka");
+  cell.scrollIntoView({ block: "nearest", inline: "nearest" });
+  // Pastikan kotak tidak terlindung oleh papan.
+  const r = cell.getBoundingClientRect();
+  const atasPapan = window.innerHeight - $("#mk-sheet").offsetHeight - 12;
+  if (r.bottom > atasPapan) window.scrollBy({ top: r.bottom - atasPapan, behavior: "smooth" });
+}
+
+function tutupPapan() {
+  document.querySelectorAll(".threek-score.on").forEach((c) => c.classList.remove("on"));
+  mkCell = null;
+  $("#mk-papan").hidden = true;
+  document.body.classList.remove("mk-buka");
+}
+
+$("#threek-results").addEventListener("click", (e) => {
+  const cell = e.target.closest(".threek-score");
+  if (cell) bukaPapan(cell);
+});
+
+$("#mk-grid").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-n]");
+  if (!b || !mkCell) return;
+  mkCell.value = b.dataset.n;
+  mkCell.textContent = b.dataset.n;
+  updateThreeKJumlah(mkCell.dataset.col);
+  const cells = mkCells();
+  bukaPapan(cells[cells.indexOf(mkCell) + 1] || null); // item seterusnya; tutup selepas kotak terakhir
+});
+
+$("#mk-prev").addEventListener("click", () => {
+  const cells = mkCells();
+  const i = cells.indexOf(mkCell);
+  if (i > 0) bukaPapan(cells[i - 1]);
+});
+$("#mk-tutup").addEventListener("click", tutupPapan);
+$("#mk-latar").addEventListener("click", tutupPapan);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && mkCell) tutupPapan();
+});
+document.querySelectorAll(".tab-btn, #threek-seg .seg-btn").forEach((b) => b.addEventListener("click", tutupPapan));
+
+// ---------- Kehadiran: carian nama murid ----------
+// Taip sebahagian nama → senarai ditapis & disusun ikut padanan paling tepat:
+// nama bermula dgn carian > perkataan bermula dgn carian > semua perkataan carian sepadan awalan
+// perkataan nama (cth. "adam nau") > mengandungi carian. Enter = tandakan murid teratas tidak hadir.
+// Baris yg disorok kekal dlm DOM, jadi tanda tidak hadir tetap disimpan.
+function skorNama(nama, q) {
+  const n = nama.toUpperCase();
+  const pecah = (t) => t.split(/[\s'@.\-]+/).filter(Boolean);
+  // Nama sendiri (sebelum BIN/BINTI/A/L/A/P) diutamakan berbanding nama bapa.
+  const diri = n.split(/\s(?:BIN|BINTI|BINTE|BT|A\/L|A\/P)\s/)[0];
+  const kataDiri = pecah(diri);
+  const kata = pecah(n);
+  const qk = q.split(/\s+/).filter(Boolean);
+  if (n.startsWith(q)) return 100;
+  if (kataDiri.some((k) => k.startsWith(q))) return 85;
+  if (qk.length > 1 && qk.every((w) => kata.some((k) => k.startsWith(w)))) return 70;
+  if (kata.some((k) => k.startsWith(q))) return 50;
+  if (n.includes(q)) return 30;
+  return 0;
+}
+
+function cariMurid() {
+  const q = $("#murid-cari").value.replace(/\s+/g, " ").trim().toUpperCase();
+  const rows = [...studentList.querySelectorAll(".student-row")];
+  rows.forEach((r, i) => r.dataset.asal ??= String(i));
+  $("#murid-cari-kosong").hidden = !q;
+  if (!q) {
+    rows.sort((a, b) => a.dataset.asal - b.dataset.asal).forEach((r) => {
+      r.hidden = false;
+      r.classList.remove("murid-tepat");
+      studentList.appendChild(r);
+    });
+    $("#murid-cari-info").textContent = "";
+    return;
+  }
+  const skor = rows.map((r) => ({ r, s: skorNama(r.dataset.name || "", q) }));
+  skor.sort((a, b) => b.s - a.s || a.r.dataset.asal - b.r.dataset.asal);
+  let jumpa = 0;
+  skor.forEach(({ r, s }, i) => {
+    r.hidden = s === 0;
+    r.classList.toggle("murid-tepat", s > 0 && i === 0);
+    if (s) jumpa++;
+    studentList.appendChild(r);
+  });
+  $("#murid-cari-info").textContent = jumpa
+    ? `${jumpa} padanan — tekan Enter untuk tandakan murid teratas (berbingkai) tidak hadir.`
+    : "Tiada nama sepadan.";
+}
+
+$("#murid-cari").addEventListener("input", cariMurid);
+$("#murid-cari").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  const top = studentList.querySelector(".student-row.murid-tepat");
+  if (!top) return;
+  const chk = top.querySelector(".absent-check");
+  if (!chk.checked) {
+    chk.checked = true;
+    chk.dispatchEvent(new Event("change"));
+  }
+  $("#murid-cari").value = "";
+  cariMurid();
+  top.scrollIntoView({ block: "center", behavior: "smooth" });
+  top.classList.add("murid-kilat");
+  setTimeout(() => top.classList.remove("murid-kilat"), 1200);
+});
+$("#murid-cari-kosong").addEventListener("click", () => {
+  $("#murid-cari").value = "";
+  cariMurid();
+  $("#murid-cari").focus();
+});

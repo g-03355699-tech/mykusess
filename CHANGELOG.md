@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.33.0 — 30 Nov 2026
+- **Guruku dalam MyKUSESS (percubaan)**: antara muka Guruku V1.48 kini turut dihoskan di `mykusess.web.app/guruku/`, supaya ia dibuka di dalam MyKUSESS yang dipasang di telefon tanpa bar pelayar (butang x, alamat dan anak panah) yang muncul apabila jubin membuka domain lain
+- Data Guruku kekal dalam projek Firebase `hadirkusess`; `gurukusess.web.app` terus berfungsi seperti biasa dan jubin Guruku belum ditukar. Log masuk di alamat baharu memerlukan `mykusess.web.app` dalam Authorized domains projek `hadirkusess`
+- `tools/salin-guruku.js` menyalin antara muka daripada repo HadirKUSESS dan menolak kod yang mengandaikan Guruku berada di akar domain
+
 ## 1.32.0 — 30 Nov 2026
 - **Jubin utama dan sub-jubin** (portal): beberapa jubin boleh dikumpulkan di bawah satu jubin utama supaya halaman Utama tidak penuh. Jubin utama memaparkan bilangan aplikasinya; apabila ditekan, senarai sub-jubin dipaparkan dengan nama dan ringkasan
 - Dalam senarai itu, menekan baris **terus masuk** ke aplikasi; butang **(i)** membuka penerangan penuh, dengan butang kembali ke senarai. Lencana BARU dan nota amaran sub-jubin turut dipaparkan

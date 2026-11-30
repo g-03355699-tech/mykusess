@@ -84,6 +84,17 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   sub-jubin dikemas kini bersama. Jangan letak jubin utama dalam `APPS_LALAI`: ujian portal app lain menekan jubin lalai terus.
 - **Ujian**: `tests/portal/uji-ui.js` (Firestore tiruan `FIRESTORE_TIRUAN`, data dalam `localStorage.uji_fs`).
 
+## Guruku dalam MyKUSESS (percubaan, v1.33)
+- `public/guruku/` ialah **salinan** antara muka Guruku (repo `g-03355699-tech/HadirKUSESS`, projek Firebase `hadirkusess`).
+  **Jangan sunting di sini**: ubah dalam repo HadirKUSESS, kemudian `node tools/salin-guruku.js [folder repo]` (lalai
+  `_migrasi/HadirKUSESS`, folder yang diabaikan git) dan deploy hosting MyKUSESS. Guruku ada versi, CLAUDE.md dan changelog sendiri.
+- Tujuan: alamat yang sama dengan portal, supaya iPhone tidak membukanya dalam pelayar dalaman (bar x / alamat / anak panah).
+- Guruku berada dalam subfolder di sini: kodnya mesti memakai laluan relatif (`new URL("...", location.href)`), bukan
+  `location.origin + "/"`; skrip salinan menolak kod sebegitu. Log masuk Google memerlukan `mykusess.web.app` dalam Authorized
+  domains projek `hadirkusess` (hanya pengguna boleh menambahnya). Sesi dan cache terikat pada alamat: guru log masuk semula sekali.
+- `gurukusess.web.app` masih hidup dan jubin Guruku masih menghala ke situ sehingga percubaan disahkan oleh pengguna. Tiada ujian
+  automatik untuk `public/guruku/` (ia memerlukan Firebase sebenar); semak dengan memuat halaman.
+
 ## e-Relief: peraturan semasa (v1.6)
 - **Akses**: emel log masuk dicari pada semua lajur tab `UsersGuru` (sheet guru); nama pada baris itu digunakan untuk
   borang, Rekod Saya dan lampiran. Emel pada baris guru yang berlainan (cth emel pejabat) ditolak. Admin = `ER_ADMIN_EMEL`.

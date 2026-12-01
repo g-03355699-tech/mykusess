@@ -137,6 +137,29 @@ async function uji(nama, fn) {
     await page.evaluate((e) => localStorage.setItem('uji_emel', e), emel);
     await page.click(sel || '#btnLogMasuk');
   }
+  /**
+   * Bar tab mesti muat dalam kad. Fon Google disekat dalam ujian dan fon gantian lebih sempit daripada Poppins, jadi ukuran
+   * dibuat dengan Verdana, yang hampir selebar Poppins (lihat tests/out/reka-bentuk/ukur-tab.js untuk ukuran dengan Poppins sebenar).
+   */
+  async function semakBarTab(page, bilTab, lebarSenarai) {
+    const asal = page.viewportSize();
+    const fonLebar = await page.addStyleTag({ content: 'body, button { font-family: Verdana, sans-serif !important; }' });
+    for (const lebar of lebarSenarai) {
+      await page.setViewportSize({ width: lebar, height: asal.height });
+      const u = await page.evaluate(() => {
+        const bar = document.querySelector('.tab-modul'), butang = [...bar.querySelectorAll('button')].filter((b) => b.offsetParent), kad = bar.getBoundingClientRect();
+        const luar = Math.max(...butang.map((b) => b.getBoundingClientRect().right)) - kad.right, limpah = bar.scrollWidth - bar.clientWidth;
+        butang.forEach((b) => { b.style.flex = '0 0 auto'; });
+        const gaya = getComputedStyle(bar);
+        const perlu = butang.reduce((j, b) => j + b.getBoundingClientRect().width, 0) + (parseFloat(gaya.columnGap) || 0) * (butang.length - 1) + parseFloat(gaya.paddingLeft) + parseFloat(gaya.paddingRight);
+        butang.forEach((b) => { b.style.flex = ''; });
+        return { tab: butang.length, limpah, luar, ruang: Math.round(kad.width - perlu), halaman: document.documentElement.scrollWidth - window.innerWidth };
+      });
+      assert.ok(u.tab === bilTab && u.limpah <= 0 && u.luar <= 0 && u.halaman <= 0 && u.ruang >= 8, 'bar tab pada lebar ' + lebar + ' px: ' + JSON.stringify(u));
+    }
+    await fonLebar.evaluate((el) => el.remove());
+    await page.setViewportSize(asal);
+  }
   const tangkap = (page, nama, penuh) => page.screenshot({ path: path.join(OUT, nama + '.png'), fullPage: !!penuh });
   const barisAkhir = () => sh.d[sh.d.length - 1];
 
@@ -335,6 +358,32 @@ async function uji(nama, fn) {
     // tab ditinggalkan dan dibuka semula: kekal pada paparan yang dipilih
     await g.page.click('.tab-modul [data-tab="Senarai"]'); await g.page.click('.tab-modul [data-tab="Penggantian"]');
     assert.ok(await nampak(g.page, '#pgKadSemua')); assert.strictEqual(await g.page.locator('#pgSenarai .pg-baris').count(), 5);
+  });
+  await uji('tekan teks tarikh → kalendar peranti; tarikh yang dipilih terus dimuat; nilai kosong diabaikan', async () => {
+    await g.page.evaluate(() => { window.__pemilih = 0; HTMLInputElement.prototype.showPicker = function () { window.__pemilih++; }; });
+    assert.strictEqual(await g.page.inputValue('#pgPilih'), '2026-06-15');
+    // input tarikh lut sinar menutup seluruh butang tarikh, jadi sentuhan di mana-mana pada teks membuka kalendar
+    const kotak = await g.page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), a = r('.pg-tarikh'), b = r('#pgPilih');
+      return [Math.abs(a.width - b.width) <= 2, Math.abs(a.height - b.height) <= 2, a.height >= 40, getComputedStyle(document.querySelector('#pgPilih')).opacity]; });
+    assert.deepStrictEqual(kotak, [true, true, true, '0']);
+    await g.page.click('#pgLabel', { force: true });
+    assert.strictEqual(await g.page.evaluate(() => window.__pemilih), 1);                     // komputer: showPicker() dipanggil
+    await g.page.fill('#pgPilih', '2026-06-16');
+    await g.page.waitForFunction(() => document.getElementById('pgLabel').textContent === 'Selasa, 16 Jun 2026');
+    assert.strictEqual(await g.page.textContent('#pgBilSemua'), '1'); assert.strictEqual(bilGanti(), 3);              // hari yang baru dilihat: daripada simpanan
+    await g.page.fill('#pgPilih', '2026-07-01');
+    await g.page.waitForFunction(() => document.getElementById('pgLabel').textContent === 'Rabu, 1 Jul 2026' && document.getElementById('pgBilSemua').textContent === '0');
+    assert.strictEqual(await g.page.textContent('#pgLabelKecil'), 'Kembali ke hari ini'); assert.strictEqual(bilGanti(), 4);
+    await g.page.fill('#pgPilih', '');                                                         // butang Kosongkan dalam kalendar
+    assert.strictEqual(await g.page.inputValue('#pgPilih'), '2026-07-01'); assert.strictEqual(await g.page.textContent('#pgLabel'), 'Rabu, 1 Jul 2026');
+    assert.strictEqual(bilGanti(), 4);
+    await g.page.click('#tabPenggantian .nav-tempoh .ikon-btn >> nth=1');
+    await g.page.waitForFunction(() => document.getElementById('pgLabel').textContent === 'Khamis, 2 Jul 2026');
+    assert.strictEqual(await g.page.inputValue('#pgPilih'), '2026-07-02');                    // anak panah dan kalendar sentiasa seiring
+    await g.page.click('#pgLabelKecil .pg-kini');
+    await g.page.waitForFunction(() => document.getElementById('pgBilSemua').textContent === '5');
+    assert.strictEqual(await g.page.inputValue('#pgPilih'), '2026-06-15');
+    await tangkap(g.page, 'erelief-24-penggantian-pilih-tarikh');
   });
   await uji('tab Penggantian tiada dalam Sheet: amaran dipaparkan, app tidak rosak', async () => {
     const tab = p.ss.sheets.Penggantian;
@@ -818,6 +867,8 @@ async function uji(nama, fn) {
     assert.strictEqual(await a.page.locator('.tab-modul button:visible').count(), 7);
     assert.strictEqual(await a.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     assert.ok(await a.page.evaluate(() => [...document.querySelectorAll('.tab-modul button')].every((b) => b.scrollWidth <= b.clientWidth + 1)));
+    await semakBarTab(a.page, 7, [320, 360, 390, 414, 480, 700, 799, 800, 1000]);
+    await a.page.setViewportSize({ width: 360, height: 780 });
     await tangkap(a.page, 'erelief-14-admin-7-tab-telefon');
     await a.page.click('.tab-modul [data-tab="RekodSaya"]');
     await a.page.waitForFunction(() => /tiada dalam senarai guru sekolah/.test(document.getElementById('rsSenarai').textContent));
@@ -980,6 +1031,12 @@ async function uji(nama, fn) {
     assert.ok(await t.page.evaluate(() => [...document.querySelectorAll('.tab-modul button, #pgSuis button')].every((b) => b.scrollWidth <= b.clientWidth + 1)));
     assert.ok(await t.page.evaluate(() => [...document.querySelectorAll('#pgSuis button')].every((b) => b.getBoundingClientRect().height <= 44)));          // label suis satu baris
     assert.ok(!(await nampak(t.page, '.pg-kepala')));
+    await semakBarTab(t.page, 6, [320, 340, 360, 390, 430]);                    // guru: 6 tab
+    await t.page.evaluate(() => { window.__pemilih = 0; HTMLInputElement.prototype.showPicker = function () { window.__pemilih++; }; });
+    await t.page.tap('#pgLabel', { force: true });
+    assert.deepStrictEqual(await t.page.evaluate(() => [window.__pemilih, document.activeElement.id]), [0, 'pgPilih']);          // telefon: input disentuh terus, kalendar peranti dibuka oleh pelayar
+    await t.page.evaluate(() => document.activeElement.blur());
+    assert.ok(await t.page.evaluate(() => { const r = document.querySelector('.pg-tarikh').getBoundingClientRect(); return r.height >= 40 && r.right <= window.innerWidth; }));
     const sasaran = (sel) => t.page.locator(sel).first().evaluate((b) => { const r = b.getBoundingClientRect(), s = getComputedStyle(b, '::after'); return [r.width - 2 * parseFloat(s.left), r.height - 2 * parseFloat(s.top)]; });
     assert.deepStrictEqual(await sasaran('#pgSaya .pg-ikon[data-kal]'), [44, 44]);
     await tangkap(t.page, 'erelief-21-telefon-penggantian-saya', true);

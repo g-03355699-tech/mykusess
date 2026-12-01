@@ -39,9 +39,9 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    atau push, dan laporkan keadaan (sudah di-deploy? di-commit? di-push?) dengan jelas selepas setiap langkah.
 
 ## Status semasa (kemas kini 1 Dis 2026)
-**Versi hidup**: portal 1.34.0 · e-Relief 1.7.0 (antara muka dan API, deployment @9) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.34.1 · e-Relief 1.7.1 (antara muka dan API, deployment @10) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
-`main` = hosting; semak `git status` untuk commit yang belum di-push ke GitHub;
+`main` = GitHub = hosting;
 Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
 
 **Jubin hidup (Firestore)**: 16 jubin. Guruku sudah menghala ke `guruku/` (ujian pengguna pada iPhone lulus). Satu jubin utama
@@ -49,7 +49,8 @@ Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
 sebenar. Wardenku masih `https://wardenkusess.web.app`.
 
 **Kerja tertangguh dan keputusan yang menunggu pengguna**:
-0. **e-Relief 1.7.0 (tab Penggantian), hidup sejak 1 Dis 2026**: belum disahkan dengan data sebenar. Minta pengguna menjalankan
+0. **e-Relief 1.7 (tab Penggantian), hidup sejak 1 Dis 2026**: pengguna sudah melihat rekod sebenar dipaparkan (25 Nov 2026: 25 kelas), tetapi
+   padanan nama guru ganti, nombor WhatsApp dan kalendar telefon belum disahkan. Minta pengguna menjalankan
    `ereliefUji` (log lajur tab `Penggantian` yang dikesan, bilangan nama guru ganti yang dikenali dalam UsersGuru dan bilangan guru
    yang ada nombor WhatsApp), dan menguji simpan ke kalendar pada iPhone dan Android sebenar. Nilai lajur `Status` selain `Ganti`
    belum diketahui: kini dipaparkan sebagai cip, dan sebagai teks merah jika `Guru Ganti` kosong.
@@ -180,7 +181,11 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   hari; tab itu DIBACA SAHAJA (diisi oleh penyusun jadual ganti, bukan oleh app ini). `saya` = nama `Guru Ganti` sama dengan nama
   pengguna dalam UsersGuru; `ws` = nombor WhatsApp guru ganti daripada lajur telefon UsersGuru (`guru_().tel`). Antara muka:
   objek `G`, paparan lalai `saya`, jawapan disimpan 2 minit sahaja (`G_SEGAR_MS`), kalendar dibina dalam pelayar seperti Takwimku
-  (`pautanGoogle`, `teksIcs`). Data ujian: `isiGanti` dan `isiTelefon` dalam `tests/erelief/mock-gas.js`.
+  (`pautanGoogle`, `teksIcs`). Data ujian: `isiGanti` dan `isiTelefon` dalam `tests/erelief/mock-gas.js`. Tarikh dipilih melalui input
+  tarikh lut sinar di atas teks tarikh (`.pg-tarikh`, `pilihTarikhG`; `showPicker()` hanya pada komputer).
+- **Bar tab** (v1.7.1): 6 tab, 7 untuk admin (`.tab-modul.tujuh`). Ujian menyekat fon Google dan fon gantian lebih sempit daripada
+  Poppins, jadi limpahan tidak kelihatan di sana: `semakBarTab` (uji-ui.js) mengukur dengan Verdana, dan
+  `node out/reka-bentuk/ukur-tab.js` (dalam `tests/`, perlu internet) mengukur dengan Poppins sebenar. Jalankan selepas menambah tab.
 
 ## e-Booking: peraturan semasa (v1.0)
 - **Kelas berbilang pilihan** (`EB_BERBILANG`): borang memaparkan kelas asas sahaja dan guru boleh memilih lebih daripada

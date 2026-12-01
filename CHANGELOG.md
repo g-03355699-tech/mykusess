@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.34.1 — 1 Dis 2026
+- e-Relief v1.7.1: **pembetulan** — bar tab melimpah keluar kad apabila ada 7 tab (admin, dengan Tetapan) pada komputer, dan 6 tab pada tablet. Bar kini muat pada semua lebar skrin: label di sebelah ikon pada komputer, ikon di atas label pada telefon dan tablet, dan label lebih kecil pada telefon admin
+- Tab Penggantian: **tekan tarikh** untuk membuka kalendar dan memilih mana-mana hari terus. Anak panah dan **Kembali ke hari ini** kekal
+- Ujian bar tab kini diukur dengan fon selebar Poppins (ujian menyekat fon Google, jadi limpahan itu tidak dikesan sebelum ini); `tests/out/reka-bentuk/ukur-tab.js` mengukur dengan Poppins sebenar
+
 ## 1.34.0 — 1 Dis 2026
 - e-Relief v1.7.0: tab baharu **Penggantian** — jadual guru ganti yang dibaca daripada tab `Penggantian` dalam Google Sheet e-Relief. Tab dibuka pada hari ini; anak panah menukar hari
 - **Penggantian saya** (paparan lalai): kelas yang guru itu gantikan, dengan waktu, masa, kelas, subjek, bilik, guru yang digantikan dan catatan. **Semua**: semua penggantian hari itu, dikumpul mengikut guru yang tiada; kelas sendiri berlatar kuning bertanda **Saya**, kelas tanpa guru ganti bertanda merah

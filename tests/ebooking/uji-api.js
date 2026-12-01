@@ -47,7 +47,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
     assert.strictEqual(d.peranan, 'GURU'); assert.strictEqual(d.nama, 'HAZLIZA BINTI ABD HALIM'); assert.strictEqual(d.admin, false);
     sama(d.guru, []);
-    assert.strictEqual(d.kini, '2026-11-16 10:00:00'); assert.strictEqual(d.versi, '1.0.2');
+    assert.strictEqual(d.kini, '2026-11-16 10:00:00'); assert.strictEqual(d.versi, '1.0.3');
     assert.strictEqual(d.tetapan.maksMinit, 120); assert.strictEqual(d.tetapan.hariAwal, 2); assert.strictEqual(d.tetapan.tempoh, 'minggu');
     sama([d.senaraiAwal.dari, d.senaraiAwal.hingga, d.senaraiAwal.rekod.length], ['2026-11-16', '2026-11-22', 7]);
   });

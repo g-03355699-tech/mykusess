@@ -31,7 +31,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini.
  */
 
-const VERSI = '1.0.2';
+const VERSI = '1.0.3';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const EB_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';

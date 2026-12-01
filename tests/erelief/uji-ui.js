@@ -475,11 +475,14 @@ async function uji(nama, fn) {
     assert.ok(await nampak(g.page, '#btnPdfGanti'));
     const pdf = await muatTurun(g.page, '#btnPdfGanti');
     assert.strictEqual(pdf.nama, 'Jadual-Penggantian-2026-06-18.pdf');
+    // fon PDF = Poppins (sama dengan antara muka), dibenamkan sebagai subset: fail kekal kecil
+    const mentah = fs.readFileSync(pdf.laluan);
+    assert.ok(mentah.includes('/BaseFont /Poppins'), 'Poppins tidak dibenamkan'); assert.ok(mentah.length < 120000, 'saiz PDF: ' + mentah.length);
     const hasil = await lakarPdf(pdf.laluan, 'erelief-27-pdf-penggantian');
     assert.strictEqual(hasil.halaman, 1);
     const teks = hasil.teks.join(' ');
     ['JADUAL PENGGANTIAN GURU', 'Khamis, 18 Jun 2026', 'SM Sains Kuala Selangor', 'Kelas perlu diganti', 'Guru tiada', 'Belum ada guru ganti', 'Senarai penggantian', '13 kelas',
-      'Waktu', 'Masa', 'Kelas', 'Subjek', 'Bilik', 'Guru tidak hadir', 'Guru ganti', 'Catatan', '07:30-08:30', 'BADDMATH', 'BELUM DITETAPKAN', 'NOR HAMIDAH BINTI AHMAD', 'Bawa buku teks',
+      'Waktu', 'Masa', 'Kelas', 'Subjek', 'Bilik', 'Guru tidak hadir', 'Guru ganti', 'Catatan', '07:30–08:30', 'BADDMATH', 'BELUM DITETAPKAN', 'NOR HAMIDAH BINTI AHMAD', 'Bawa buku teks',
       'Dijana daripada e-Relief MyKUSESS pada 15 Jun 2026', 'Halaman 1 / 1'].forEach((x) => assert.ok(teks.includes(x), 'tiada dalam PDF: ' + x + '\n' + teks));
     assert.ok(/MAIZATUL ILMA BINTI ISMAIL\s+\(CTR\)/.test(teks) && /AZIZAH BINTI ALI\s+\(INVIGILATE\)/.test(teks), teks);
     assert.strictEqual((teks.match(/BK\.|BADDMATH/g) || []).length, 13);                       // 13 baris kelas
@@ -777,7 +780,7 @@ async function uji(nama, fn) {
     const pdf = await lakarPdf(f.laluan, 'erelief-21-pdf-rekod-saya');
     assert.strictEqual(pdf.halaman, 1);
     ['REKOD KETIDAKHADIRAN GURU', 'NOR HAMIDAH BINTI AHMAD', 'Tahun 2026 - SM Sains Kuala Selangor', 'Rekod tahun 2026', 'Jumlah hari tiada', 'Borang diisi lewat', 'Hari tiada mengikut bulan',
-      'Mengikut sebab', 'Senarai rekod', '17 Jun 2026 - 19 Jun 2026', 'Kursus (KURSUS)', 'IPG Kampus Ipoh', 'PDF, Gambar', '(LEWAT)', 'Guru tiada pada waktu ke 1 hingga 4 (07:30-09:30)',
+      'Mengikut sebab', 'Senarai rekod', '17 Jun 2026 - 19 Jun 2026', 'Kursus (KURSUS)', 'IPG Kampus Ipoh', 'PDF, Gambar', '(LEWAT)', 'Guru tiada pada waktu ke 1 hingga 4 (07:30–09:30)',
       'Dijana daripada e-Relief MyKUSESS pada 15 Jun 2026', 'Halaman 1 / 1'].forEach((t) => assert.ok(pdf.teks[0].includes(t), 'PDF tiada teks: ' + t));
     assert.ok(/PDF disimpan: Rekod-Saya-2026/.test(await g.page.textContent('#mesej')));
   });
@@ -984,6 +987,23 @@ async function uji(nama, fn) {
     await g.page.click('#segAnalisis [data-jenis="hadir"]');
     await g.page.waitForSelector('#aRekod');
     assert.strictEqual((await muatTurun(g.page, '#btnPdfAnalisis')).nama, 'Analisis-e-Relief-2026-06.pdf');
+  });
+
+  await uji('fail fon Poppins tidak dapat dimuat (cth tiada internet): PDF tetap dijana dengan Helvetica', async () => {
+    await g.page.route('**/erelief/vendor/fon/**', (r) => r.abort());
+    await g.page.evaluate(() => { janjiFonPdf = null; });
+    await g.page.click('.tab-modul [data-tab="Penggantian"]'); await g.page.click('#pgSuis [data-paparan="semua"]');
+    await g.page.waitForSelector('#btnPdfGanti:not(.tersembunyi)');
+    const pdf = await muatTurun(g.page, '#btnPdfGanti');
+    const mentah = fs.readFileSync(pdf.laluan);
+    assert.ok(!mentah.includes('/BaseFont /Poppins'), 'Poppins tidak sepatutnya ada');
+    const hasil = await lakarPdf(pdf.laluan, 'erelief-31-pdf-tanpa-poppins');
+    assert.ok(/JADUAL PENGGANTIAN GURU/.test(hasil.teks[0]) && /07:30-08:30/.test(hasil.teks[0]), hasil.teks[0].slice(0, 300));          // tanda "–" ditukar kepada "-" untuk Helvetica
+    await g.page.unroute('**/erelief/vendor/fon/**');
+    await g.page.evaluate(() => { janjiFonPdf = null; });
+    const semula = await muatTurun(g.page, '#btnPdfGanti');
+    assert.ok(fs.readFileSync(semula.laluan).includes('/BaseFont /Poppins'));                 // fon dicuba semula pada PDF berikutnya
+    await g.page.click('#pgSuis [data-paparan="saya"]');
   });
 
   console.log('\n== Panduan ==');

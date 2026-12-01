@@ -338,6 +338,7 @@ async function uji(nama, fn) {
   });
   await uji('Simpan PDF Rekod Saya (tahun): fail dimuat turun dan mengandungi senarai tempahan', async () => {
     const f = await muatTurun(g.page, '#btnPdfRekod');
+    assert.ok(fs.readFileSync(f.laluan).includes('/BaseFont /Poppins'), 'PDF tidak membenamkan fon Poppins');          // fon PDF = fon antara muka
     assert.strictEqual(f.nama, 'Tempahan-Saya-2026-NOR-HAMIDAH-BINTI-AHMAD.pdf');
     const pdf = await lakarPdf(f.laluan, 'ebooking-08-pdf-rekod-saya');
     assert.strictEqual(pdf.halaman, 1);

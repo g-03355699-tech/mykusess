@@ -881,7 +881,7 @@ function tukarTab(t) {
   if (t === 'Tempah') { lukisBorang(); muatHari(B.tarikh); }
   if (t === 'RekodSaya') muatRekodSaya();
   if (t === 'Analisis') muatAnalisis();
-  if (t === 'RekodSaya' || t === 'Analisis') muatJsPdf().catch(() => {});      // sediakan penjana PDF lebih awal (dimuat sekali sahaja)
+  if (t === 'RekodSaya' || t === 'Analisis') { muatJsPdf().catch(() => {}); muatFonPdf(); }      // sediakan penjana PDF lebih awal (dimuat sekali sahaja)
   window.scrollTo({ top: 0 });
 }
 /** Buang semua data yang disimpan sementara (selepas tempahan dibuat / diubah / dipadam, tetapan diubah, atau butang muat semula). */
@@ -1597,18 +1597,52 @@ function muatJsPdf() {
   });
   return janjiJsPdf;
 }
-/** Fon PDF terbina dalam (Helvetica) hanya menyokong aksara Latin-1. */
-const teksPdf = s => String(s == null ? '' : s).replace(/[\u2013\u2014]/g, '-').replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'")
-  .replace(/\u00B7/g, '-').replace(/\u2026/g, '...').replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+/* ---------- Fon PDF: Poppins (sama dengan antara muka), dibenamkan dalam PDF ----------
+ * Dua fail TTF (biasa dan separa tebal; lesen SIL OFL, lihat /erelief/vendor/fon/OFL.txt) dimuat sekali apabila PDF pertama dijana.
+ * jsPDF hanya membenamkan aksara yang digunakan. Jika fail fon gagal dimuat (cth tiada internet), PDF tetap dijana dengan Helvetica. */
+let janjiFonPdf = null, PDF_POPPINS = false;
+/** Poppins lebih lebar daripada Helvetica (purata 9%): saiz dikecilkan sedikit supaya susun atur PDF yang sama kekal muat. */
+const SKALA_POPPINS = 0.92;
+function muatFonPdf() {
+  if (!janjiFonPdf) {
+    const ambil = async nama => {
+      const r = await fetch('/erelief/vendor/fon/' + nama);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const bait = new Uint8Array(await r.arrayBuffer());
+      let s = '';
+      for (let i = 0; i < bait.length; i += 0x8000) s += String.fromCharCode.apply(null, bait.subarray(i, i + 0x8000));
+      return btoa(s);
+    };
+    janjiFonPdf = Promise.all([ambil('Poppins-Regular.ttf'), ambil('Poppins-SemiBold.ttf')]).then(f => ({ biasa: f[0], tebal: f[1] }))
+      .catch(() => { janjiFonPdf = null; return null; });
+  }
+  return janjiFonPdf;
+}
+/** Teks yang selamat untuk fon PDF semasa. Poppins: Latin + tanda baca biasa (– — · … “ ” ‘ ’ •). Helvetica terbina dalam: Latin-1 sahaja. */
+const teksPdf = s => {
+  const t = String(s == null ? '' : s);
+  if (PDF_POPPINS) return t.replace(/[^\x20-\x7E\xA0-\u024F\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026]/g, '');
+  return t.replace(/[\u2013\u2014]/g, '-').replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'")
+    .replace(/\u00B7/g, '-').replace(/\u2026/g, '...').replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+};
 const teksBiasa = html => { const el = document.createElement('div'); el.innerHTML = html; return el.textContent; };
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 
 /** Alat melukis halaman A4 (unit mm). P.y = kedudukan menegak semasa. */
-function alatPdf(JsPDF) {
+function alatPdf(JsPDF, fon) {
   const doc = new JsPDF({ unit: 'mm', format: 'a4', compress: true });
+  PDF_POPPINS = false;
+  if (fon) {
+    try {
+      doc.addFileToVFS('Poppins-Regular.ttf', fon.biasa); doc.addFont('Poppins-Regular.ttf', 'Poppins', 'normal');
+      doc.addFileToVFS('Poppins-SemiBold.ttf', fon.tebal); doc.addFont('Poppins-SemiBold.ttf', 'Poppins', 'bold');
+      PDF_POPPINS = true;
+    } catch (e) { PDF_POPPINS = false; }
+  }
+  const poppins = PDF_POPPINS;
   const P = { doc, kiri: 14, lebar: 182, y: 14, bawah: 281 };
   const tinggiBaris = saiz => saiz * 0.3528 * 1.32;
-  P.fon = (saiz, tebal) => { doc.setFont('helvetica', tebal ? 'bold' : 'normal'); doc.setFontSize(saiz); };
+  P.fon = (saiz, tebal) => { doc.setFont(poppins ? 'Poppins' : 'helvetica', tebal ? 'bold' : 'normal'); doc.setFontSize(poppins ? saiz * SKALA_POPPINS : saiz); };
   P.teks = (s, x, y, o) => { o = o || {}; P.fon(o.saiz || 9, o.tebal); doc.setTextColor(...rgb(o.warna || '#1b1f24')); doc.text(teksPdf(s), x, y, { align: o.jajar || 'left' }); };
   P.pecah = (s, w, saiz, tebal) => { P.fon(saiz, tebal); return doc.splitTextToSize(teksPdf(s), w); };
   /** Teks berbilang baris dalam lebar w; pulangkan tinggi yang digunakan. */
@@ -1710,7 +1744,7 @@ function alatPdf(JsPDF) {
     });
     doc.setFillColor(255, 255, 255); doc.circle(cx, cy, r * 0.64, 'F');
     P.teks(tengah, cx, cy + 1.3, { saiz: 12.5, tebal: true, jajar: 'center' });
-    P.teks(bawah, cx, cy + 5, { saiz: 6, warna: '#5f6670', jajar: 'center' });
+    P.teks(bawah, cx, cy + 4.7, { saiz: 5.2, warna: '#5f6670', jajar: 'center' });
   };
   /** Petunjuk warna dalam lebar w; pulangkan tinggi. items: [{warna, nama, nilai}] */
   P.petunjuk = (items, x, y, w) => {
@@ -1802,7 +1836,7 @@ async function pdfRekodSaya(btn) {
   await denganButang(btn, async () => {
     const d = R.data, j = julatR();
     if (!d || R.kunci !== j.dari + '|' + j.hingga) throw new Error('Rekod belum selesai dimuatkan. Cuba lagi sebentar.');
-    const P = alatPdf(await muatJsPdf()), rekod = d.rekod, minit = rekod.reduce((a, r) => a + r.minit, 0);
+    const P = alatPdf(await muatJsPdf(), await muatFonPdf()), rekod = d.rekod, minit = rekod.reduce((a, r) => a + r.minit, 0);
     const tempoh = R.mod === 'semasa' ? 'Hari ini dan akan datang (' + tarikhPendek(j.dari) + ' - ' + tarikhPendek(j.hingga) + ')' : j.label;
     P.kepala('Rekod tempahan bilik khas', d.nama, tempoh + ' - ' + (D.sekolah || ''));
     P.statistik([{ nilai: rekod.length, label: 'Tempahan', warna: '#86198f' }, { nilai: jamBil(minit), kecil: 'jam', label: 'Jumlah masa ditempah', warna: '#0891b2' },
@@ -1826,7 +1860,7 @@ async function pdfAnalisis(btn) {
   await denganButang(btn, async () => {
     const L = A.lap, d = A.data;
     if (!L || !d || d.tahun !== A.tahun) throw new Error('Analisis belum selesai dimuatkan. Cuba lagi sebentar.');
-    const P = alatPdf(await muatJsPdf()), doc = P.doc, j = L.j, k = L.k, dulu = L.dulu, kini = hariIni(), pct = a => peratus(a, k.tempahan);
+    const P = alatPdf(await muatJsPdf(), await muatFonPdf()), doc = P.doc, j = L.j, k = L.k, dulu = L.dulu, kini = hariIni(), pct = a => peratus(a, k.tempahan);
     const beza = (a, b) => { if (!b) return ''; const p = Math.round((a - b) / b * 100); return (p > 0 ? 'naik ' : p < 0 ? 'turun ' : 'sama, ') + Math.abs(p) + '% berbanding ' + j.dulu.label; };
     P.kepala('Analisis tempahan bilik khas', j.label, (D.sekolah || '') + ' - data setakat ' + masaPapar(kiniTeks()));
     P.statistik([

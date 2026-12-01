@@ -80,6 +80,11 @@ Tab Rekod Saya dan Analisis, serta paparan Semua dalam tab Penggantian, mempunya
 `public/erelief/vendor/jspdf.umd.min.js`, dimuat hanya apabila tab itu dibuka), jadi tidak bergantung pada fungsi cetak
 telefon. Di komputer fail dimuat turun terus; di telefon pilihan Muat turun / Kongsi / Buka dipaparkan.
 
+Fon PDF ialah **Poppins** (fon antara muka), dibenamkan daripada `public/erelief/vendor/fon/Poppins-Regular.ttf` dan
+`Poppins-SemiBold.ttf` (lesen SIL OFL, `OFL.txt` di folder yang sama; dikongsi dengan e-Booking). jsPDF membenamkan aksara yang
+digunakan sahaja. Poppins lebih lebar daripada Helvetica, jadi saiz teks didarab `SKALA_POPPINS` (0.92) supaya susun atur yang sama
+kekal muat. Jika fail fon gagal dimuat, PDF dijana dengan Helvetica terbina dalam dan tanda seperti “–” ditukar kepada “-”.
+
 ## Tidak sepanjang hari (waktu)
 Di atas medan Nota, butang **Ya** membuka pemilih 16 waktu (masa daripada `ERELIEF_CFG.waktu` dalam
 `public/erelief/config.js`). Ayat `Guru tiada pada waktu ke X hingga Y (HH:MM–HH:MM).` diletakkan di hadapan Nota;
@@ -141,7 +146,7 @@ Perlu relief dan Jenis Dokumen. Medan baharu (lajur baharu) tidak boleh ditambah
 ## Pasang (sekali sahaja)
 Akaun yang deploy mesti boleh **edit** Sheet rekod dan dua folder lampiran, dan **lihat** sheet guru.
 1. `clasp create --type standalone --title "e-Relief MyKUSESS API"` (simpan `appsscript.json` folder ini dahulu),
-   `clasp push -f`, `clasp deploy -d "e-Relief API v1.8.0"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
+   `clasp push -f`, `clasp deploy -d "e-Relief API v1.8.1"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
    **Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone**.
 2. Dalam editor, jalankan fungsi **`ereliefUji`** → benarkan akses. Log memaparkan lajur yang dikesan, bilangan guru,
    jenis kunci lajur Nama, zon masa Sheet dan nama dua folder.

@@ -22,7 +22,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
 1. **Klon**: `git clone https://github.com/g-03355699-tech/mykusess` (cabang `main`). Semua kerja sudah di-push; tiada apa yang
    hanya ada di PC lama kecuali folder `tests/out/` (tangkapan skrin, tidak diperlukan).
 2. **Ujian**: `cd tests && npm install` (diuji dengan Node 24). Amaran npm bahawa skrip pasang `canvas` disekat boleh diabaikan:
-   semua ujian lulus tanpanya. `npm test` mengambil ±4 minit; kali terakhir 380 ujian API dan 238 ujian pelayar, semua lulus.
+   semua ujian lulus tanpanya. `npm test` mengambil ±4 minit; kali terakhir 380 ujian API dan 239 ujian pelayar, semua lulus.
 3. **Firebase**: `npm i -g firebase-tools`, kemudian `firebase login` dengan akaun admin projek `mykusess`
    (`ibrahim.kadri@kusess.edu.my`). Semak: `firebase login:list`.
 4. **clasp** (hanya jika fail `.gs` berubah): `npm i -g @google/clasp`, kemudian `clasp login` dengan akaun yang boleh membuka projek
@@ -39,7 +39,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    atau push, dan laporkan keadaan (sudah di-deploy? di-commit? di-push?) dengan jelas selepas setiap langkah.
 
 ## Status semasa (kemas kini 1 Dis 2026)
-**Versi hidup**: portal 1.35.0 · e-Relief 1.8.0 (antara muka dan API, deployment @12) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.35.1 · e-Relief 1.8.1 (antara muka dan API, deployment @13) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = GitHub = hosting;
 Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
@@ -92,7 +92,8 @@ baharu, mesej commit dan jawapan kepada pengguna ditulis dalam **Bahasa Melayu**
 - **Data kekal dalam Google Sheet / Drive pengguna**; Firestore hanya untuk portal (jubin `apps`, makluman, tetapan).
 - **Kebenaran dikuatkuasakan di pelayan** (`.gs`), bukan di antara muka. Setiap peraturan akses mesti ada ujian API.
 - Tiada pustaka luar dalam antara muka, kecuali `public/erelief/vendor/jspdf.umd.min.js` (PDF; dimuat bila perlu;
-  dikongsi oleh e-Relief dan e-Booking) dan `public/warga/vendor/qrcode.js` (kod QR; dimuat bila perlu).
+  dikongsi oleh e-Relief dan e-Booking), fon PDF `public/erelief/vendor/fon/` (Poppins, dikongsi oleh dua app itu) dan
+  `public/warga/vendor/qrcode.js` (kod QR; dimuat bila perlu).
 - e-Booking dibina daripada e-Relief: CSS, ikon, utiliti, log masuk, carta dan alat PDF adalah salinan yang sama dengan
   warna tema ditukar. Pembetulan pada bahagian kongsi itu patut dibuat dalam kedua-dua fail.
 - Ujian e-Booking, Wargaku, Takwimku dan Kelasku menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip`,
@@ -179,6 +180,10 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Tidak sepanjang hari**: ayat "Guru tiada pada waktu ke X hingga Y (masa)." di hadapan Nota; jadual waktu dalam
   `ERELIEF_CFG.waktu`.
 - **PDF**: dijana dalam pelayar (`alatPdf`, `pdfRekodSaya`, `pdfAnalisis`, `pdfPenggantian`); jangan guna `window.print()`.
+- **Fon PDF** (v1.8.1, juga e-Booking 1.0.3): Poppins dibenamkan (`muatFonPdf`, fail dalam `public/erelief/vendor/fon/`, lesen OFL);
+  semua teks melalui `P.fon`, yang mendarab saiz dengan `SKALA_POPPINS` (0.92) kerana Poppins lebih lebar. `teksPdf` menapis aksara
+  mengikut fon semasa (`PDF_POPPINS`); fail fon gagal dimuat → Helvetica. Poppins tiada ▲ ▼ →. Selepas mengubah PDF, lihat tangkapan
+  `tests/out/erelief-*-pdf-*.png` dan `ebooking-*-pdf-*.png`. Belum ditukar: SiDIA, Guruku (repo HadirKUSESS) dan Kelasku (PDF pelayan).
 - **Penggantian** (v1.7): `penggantian(tarikh)` membaca tab `Penggantian` (lajur `ER_LAJUR_GANTI`, dipadankan ikut tajuk) bagi satu
   hari; tab itu DIBACA SAHAJA (diisi oleh penyusun jadual ganti, bukan oleh app ini). `saya` = nama `Guru Ganti` sama dengan nama
   pengguna dalam UsersGuru; `ws` = nombor WhatsApp guru ganti daripada lajur telefon UsersGuru (`guru_().tel`). Antara muka:

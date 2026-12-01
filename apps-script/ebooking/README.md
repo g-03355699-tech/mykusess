@@ -93,7 +93,7 @@ padat tanpa nota), `tempah(d)`, `kemaskini(id, d)`, `padam(id)`, `simpanTetapan(
 ## Pasang (sekali sahaja)
 Akaun yang deploy mesti boleh **EDIT** Google Sheet `167l6bqv…` (bukan sekadar lihat).
 1. `clasp create --type standalone --title "MyKUSESS e-Booking API"` (simpan `appsscript.json` folder ini dahulu),
-   `clasp push -f`, `clasp deploy -d "e-Booking API v1.0.2"`.
+   `clasp push -f`, `clasp deploy -d "e-Booking API v1.0.3"`.
 2. Dalam editor, jalankan fungsi **`ebookingUji`** → benarkan akses. Selagi langkah ini belum dibuat, URL `/exec`
    memulangkan HTTP 403 dan app memaparkan "Pelayan e-Booking belum dibenarkan". Log memaparkan lajur yang dikesan,
    sama ada akaun boleh menulis, contoh baris yang dibaca, bilik dan pilihan dalam rekod, bilangan guru dan jenis kunci

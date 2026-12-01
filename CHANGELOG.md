@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.35.1 — 1 Dis 2026
+- e-Relief v1.8.1 dan e-Booking v1.0.3: semua PDF (Rekod Saya, Analisis, Jadual penggantian, Analisis penggantian) kini memakai fon **Poppins**, sama dengan paparan app; sebelum ini Helvetica
+- Fon dibenamkan dalam PDF, jadi rupanya sama pada mana-mana peranti. Hanya aksara yang digunakan dibenamkan, jadi saiz fail bertambah sedikit sahaja. Tanda “–” kini dipaparkan seperti dalam app
+- Dua fail fon (`public/erelief/vendor/fon/`, lesen SIL OFL) dimuat hanya apabila tab yang ada butang PDF dibuka. Jika fail fon tidak dapat dimuat, PDF tetap dijana dengan Helvetica
+
 ## 1.35.0 — 1 Dis 2026
 - e-Relief v1.8.0: tab **Analisis** kini ada dua pilihan, **Ketidakhadiran** (analisis sedia ada) dan **Penggantian** (baharu). Bulan, tahun dan “Setahun” dikongsi oleh kedua-duanya
 - **Analisis penggantian** dikira daripada tab `Penggantian` dalam Google Sheet: kelas dan waktu diganti (dengan perbandingan bulan atau tahun sebelumnya), guru yang mengganti, kemuncak sehari, kelas yang belum ada guru ganti, purata sehari dan purata waktu seorang guru ganti

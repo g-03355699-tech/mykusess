@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.34.2 — 1 Dis 2026
+- e-Relief v1.7.2: dalam tab **Senarai**, **tekan tarikh** untuk membuka kalendar, sama seperti tab Penggantian. Paparan melompat ke hari, minggu atau bulan yang mengandungi tarikh yang dipilih; anak panah kekal
+- Butang tarikh (Senarai dan Penggantian) kekal satu baris pada telefon sempit: sebelum ini tarikh yang panjang terpecah dua baris pada skrin 360 px ke bawah
+
 ## 1.34.1 — 1 Dis 2026
 - e-Relief v1.7.1: **pembetulan** — bar tab melimpah keluar kad apabila ada 7 tab (admin, dengan Tetapan) pada komputer, dan 6 tab pada tablet. Bar kini muat pada semua lebar skrin: label di sebelah ikon pada komputer, ikon di atas label pada telefon dan tablet, dan label lebih kecil pada telefon admin
 - Tab Penggantian: **tekan tarikh** untuk membuka kalendar dan memilih mana-mana hari terus. Anak panah dan **Kembali ke hari ini** kekal

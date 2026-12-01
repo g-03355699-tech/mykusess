@@ -273,15 +273,20 @@
     .pg-ringkasan:empty { display: none; }
     .pg-ringkasan b { color: var(--teks); font-weight: 600; }
     .pg-ringkasan .belum, .pg-ringkasan.amaran { color: var(--merah); font-weight: 600; }
-    .pg-tarikh { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 4px 12px; border-radius: 10px;
+    /* butang tarikh (tab Senarai dan Penggantian): tekan → kalendar peranti, melalui input tarikh lut sinar di atas teks */
+    .pilih-tarikh { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 4px 12px; border-radius: 10px;
       border: 1px solid var(--garis); background: #fff; cursor: pointer; max-width: 100%; }
-    .pg-tarikh:hover { background: var(--jubin); }
-    .pg-tarikh:focus-within { outline: 3px solid var(--aksen); outline-offset: 2px; }
-    .pg-tarikh .ik { width: 18px; height: 18px; color: var(--utama); }
+    .pilih-tarikh:hover { background: var(--jubin); }
+    .pilih-tarikh:focus-within { outline: 3px solid var(--aksen); outline-offset: 2px; }
+    .pilih-tarikh .ik { width: 18px; height: 18px; color: var(--utama); }
     /* input[type=date] ditulis penuh supaya mengatasi gaya umum input borang (min-height 48 px, jidar) yang ditakrif kemudian */
-    .pg-tarikh input[type=date] { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 10px; opacity: 0; cursor: pointer; }
-    .pg-tarikh input[type=date]::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
-    #tabPenggantian .label-t small { margin-top: 2px; }
+    .pilih-tarikh input[type=date] { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 10px; opacity: 0; cursor: pointer; }
+    .pilih-tarikh input[type=date]::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
+    .pilih-tarikh + small { margin-top: 2px; }
+    .pilih-tarikh > span { white-space: nowrap; }
+    /* telefon sempit: label terpanjang (cth "Jumaat, 25 Sep 2026") mesti kekal satu baris di antara dua anak panah */
+    @media (max-width: 400px) { .pilih-tarikh { font-size: 14px; gap: 5px; padding: 4px 8px; } .pilih-tarikh .ik { width: 16px; height: 16px; } }
+    @media (max-width: 359px) { .nav-tempoh { gap: 6px; } .pilih-tarikh { font-size: 12.5px; padding: 4px 7px; } .pilih-tarikh .ik { display: none; } }
     .pg-kini { border: 0; background: none; padding: 4px 6px; font-size: 12px; font-weight: 600; color: var(--aksen-teks); text-decoration: underline; cursor: pointer; }
     .pg-ringkas { background: var(--aksen-lembut); color: var(--aksen-teks); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; margin-bottom: 10px; }
     .pg-kepala, .pg-baris { display: grid; grid-template-columns: 104px minmax(0, 1fr) minmax(0, 1.25fr); gap: 4px 12px; }
@@ -482,7 +487,11 @@
           </div>
           <div class="nav-tempoh">
             <button class="ikon-btn" onclick="anjak(-1)" title="Sebelum" aria-label="Tempoh sebelum"><span data-ik="kiri"></span></button>
-            <div class="label-t"><span id="labelTempoh"></span><small id="labelTempohKecil"></small></div>
+            <div class="label-t">
+              <label class="pilih-tarikh" title="Pilih tarikh"><span data-ik="kalendar"></span><span id="labelTempoh"></span>
+                <input type="date" id="sPilih" aria-label="Pilih tarikh senarai" onclick="bukaPemilih(this)" onchange="pilihTarikhS(this.value)"></label>
+              <small id="labelTempohKecil"></small>
+            </div>
             <button class="ikon-btn" onclick="anjak(1)" title="Selepas" aria-label="Tempoh selepas"><span data-ik="kanan"></span></button>
           </div>
           <div class="stat3" id="statSenarai"></div>
@@ -504,8 +513,8 @@
             <button class="ikon-btn" onclick="anjakG(-1)" title="Hari sebelum" aria-label="Hari sebelum"><span data-ik="kiri"></span></button>
             <div class="label-t">
               <!-- tekan tarikh → kalendar peranti (input tarikh lut sinar di atas teks) -->
-              <label class="pg-tarikh" title="Pilih tarikh"><span data-ik="kalendar"></span><span id="pgLabel"></span>
-                <input type="date" id="pgPilih" aria-label="Pilih tarikh penggantian" onclick="bukaPemilihG(this)" onchange="pilihTarikhG(this.value)"></label>
+              <label class="pilih-tarikh" title="Pilih tarikh"><span data-ik="kalendar"></span><span id="pgLabel"></span>
+                <input type="date" id="pgPilih" aria-label="Pilih tarikh penggantian" onclick="bukaPemilih(this)" onchange="pilihTarikhG(this.value)"></label>
               <small id="pgLabelKecil"></small>
             </div>
             <button class="ikon-btn" onclick="anjakG(1)" title="Hari selepas" aria-label="Hari selepas"><span data-ik="kanan"></span></button>
@@ -940,6 +949,12 @@ function julat() {
   return { dari: awal, hingga: akhir, label: BULAN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(), kecil: hariIni().slice(0, 7) === awal.slice(0, 7) ? 'Bulan ini' : '' };
 }
 function setMod(m) { S.mod = m; S.sauh = hariIni(); muatSenarai(); }
+/** Tarikh dipilih daripada kalendar peranti: paparan melompat ke hari, minggu atau bulan yang mengandungi tarikh itu. Nilai kosong diabaikan. */
+function pilihTarikhS(t) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t) || isNaN(keUtc(t))) { $('sPilih').value = S.sauh; return; }
+  if (t === S.sauh) return;
+  S.sauh = t; muatSenarai();
+}
 function anjak(n) {
   if (S.mod === 'hari') S.sauh = tambahHari(S.sauh, n);
   else if (S.mod === 'minggu') S.sauh = tambahHari(S.sauh, 7 * n);
@@ -951,7 +966,7 @@ async function muatSenarai() {
   const j = julat(), kunci = j.dari + '|' + j.hingga;
   S.kunci = kunci;
   document.querySelectorAll('#segTempoh button').forEach(b => b.classList.toggle('on', b.dataset.mod === S.mod));
-  $('labelTempoh').textContent = j.label; $('labelTempohKecil').textContent = j.kecil;
+  $('labelTempoh').textContent = j.label; $('labelTempohKecil').textContent = j.kecil; $('sPilih').value = S.sauh;
   $('legendaJam').textContent = jamPapar(T.jamLewat);
   if (S.cache[kunci]) { S.data = S.cache[kunci]; return lukisSenarai(); }
   $('senarai').innerHTML = '<div class="muat"><div class="putar"></div>Memuatkan…</div>';
@@ -1055,8 +1070,8 @@ function pilihTarikhG(t) {
   if (t === G.tarikh) return;
   G.tarikh = t; muatPenggantian();
 }
-/** Tekan teks tarikh: buka kalendar. Telefon membukanya sendiri apabila input disentuh; pelayar komputer memerlukan showPicker(). */
-function bukaPemilihG(inp) {
+/** Tekan teks tarikh (Senarai dan Penggantian): buka kalendar. Telefon membukanya sendiri apabila input disentuh; pelayar komputer memerlukan showPicker(). */
+function bukaPemilih(inp) {
   if (perantiSentuh() || typeof inp.showPicker !== 'function') return;
   try { inp.showPicker(); } catch (e) {}
 }
@@ -2253,7 +2268,7 @@ function lukisPanduan() {
       <div class="contoh">Contoh: cuti bermula hari Rabu. Borang mesti diisi sebelum ${esc(jam)} hari Selasa.</div>
       <p>Borang yang diisi selepas itu masih diterima tetapi direkod sebagai <b style="color:var(--merah)">LEWAT</b>: amaran dipaparkan semasa mengisi, dan nama anda berwarna merah dalam tab Senarai. Peraturan ini terpakai kepada semua sebab, termasuk cuti sakit dan kecemasan.</p>`) +
     bhg('senarai', 'Tab Senarai', `
-      <p>Paparan lalai ialah minggu semasa. Pilih <b>Hari</b>, <b>Minggu</b> atau <b>Bulan</b>, dan gunakan anak panah untuk ke tempoh sebelum atau selepas. Cuti berbilang hari muncul dalam setiap tempoh yang ditindihnya.</p>
+      <p>Paparan lalai ialah minggu semasa. Pilih <b>Hari</b>, <b>Minggu</b> atau <b>Bulan</b>. <b>Tekan tarikh</b> untuk memilih mana-mana hari daripada kalendar (paparan melompat ke hari, minggu atau bulan yang mengandunginya), atau gunakan anak panah untuk ke tempoh sebelum atau selepas. Cuti berbilang hari muncul dalam setiap tempoh yang ditindihnya.</p>
       <p>Tekan nama guru untuk melihat maklumat penuh. Gunakan kotak carian untuk mencari nama atau sebab.</p>
       <p>Rekod anda sendiri dipaparkan dalam kotak berlatar kuning dengan tanda <b>Saya</b>. Nama berwarna merah bermaksud borang diisi lewat.</p>`) +
     bhg('tukar', 'Tab Penggantian', `

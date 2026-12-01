@@ -261,6 +261,41 @@ async function uji(nama, fn) {
     assert.strictEqual(await g.page.locator('#senarai .rekod').count(), 1);
     await g.page.fill('#cari', '');
   });
+  await uji('tab Senarai: tekan teks tarikh → kalendar peranti; paparan melompat ke hari, minggu atau bulan yang mengandungi tarikh itu', async () => {
+    await g.page.evaluate(() => { window.__pemilih = 0; HTMLInputElement.prototype.showPicker = function () { window.__pemilih++; }; });
+    const bilSenarai = () => panggilan.filter((x) => x === 'senarai').length, sebelum = bilSenarai();
+    assert.strictEqual(await g.page.inputValue('#sPilih'), '2026-06-15');
+    const kotak = await g.page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), a = r('#tabSenarai .pilih-tarikh'), b = r('#sPilih');
+      return [Math.abs(a.width - b.width) <= 2, Math.abs(a.height - b.height) <= 2, a.height >= 40, getComputedStyle(document.querySelector('#sPilih')).opacity]; });
+    assert.deepStrictEqual(kotak, [true, true, true, '0']);
+    await g.page.click('#labelTempoh', { force: true });
+    assert.strictEqual(await g.page.evaluate(() => window.__pemilih), 1);
+    // Bulan: 28 Mei → Mei 2026
+    await g.page.fill('#sPilih', '2026-05-28');
+    await g.page.waitForFunction(() => document.getElementById('labelTempoh').textContent === 'Mei 2026' && document.querySelectorAll('#senarai .rekod').length === 1);
+    assert.deepStrictEqual(await g.page.locator('#senarai .rekod .nama').allTextContents(), ['NOR FAWAZZAHIN BIN SHAARI']);
+    assert.strictEqual(bilSenarai(), sebelum);                                                 // bulan yang sudah dimuat: daripada simpanan
+    // Hari: 10 Jun
+    await g.page.click('#segTempoh [data-mod="hari"]');
+    await g.page.waitForFunction(() => document.getElementById('labelTempoh').textContent === 'Isnin, 15 Jun 2026');
+    assert.strictEqual(await g.page.inputValue('#sPilih'), '2026-06-15');                     // menukar tempoh kembali ke hari ini
+    await g.page.fill('#sPilih', '2026-06-10');
+    await g.page.waitForFunction(() => document.getElementById('labelTempoh').textContent === 'Rabu, 10 Jun 2026' && document.querySelectorAll('#senarai .rekod').length === 1);
+    assert.deepStrictEqual(await g.page.locator('#senarai .rekod .nama').allTextContents(), ['HAZLIZA BINTI ABD HALIM']);
+    assert.strictEqual(await g.page.textContent('#labelTempohKecil'), '');
+    await g.page.click('#tabSenarai .nav-tempoh .ikon-btn >> nth=1');
+    await g.page.waitForFunction(() => document.getElementById('labelTempoh').textContent === 'Khamis, 11 Jun 2026');
+    assert.strictEqual(await g.page.inputValue('#sPilih'), '2026-06-11');                     // anak panah dan kalendar seiring
+    // Minggu: mana-mana hari dalam minggu itu
+    await g.page.click('#segTempoh [data-mod="minggu"]');
+    await g.page.fill('#sPilih', '2026-06-11');
+    await g.page.waitForFunction(() => /^8 Jun – 14 Jun 2026$/.test(document.getElementById('labelTempoh').textContent) && document.querySelectorAll('#senarai .rekod').length === 1);
+    await g.page.fill('#sPilih', '');                                                          // butang Kosongkan dalam kalendar: diabaikan
+    assert.strictEqual(await g.page.inputValue('#sPilih'), '2026-06-11'); assert.strictEqual(await g.page.textContent('#labelTempoh'), '8 Jun – 14 Jun 2026');
+    await g.page.click('#segTempoh [data-mod="bulan"]');
+    await g.page.waitForFunction(() => document.querySelectorAll('#senarai .rekod').length === 3);
+    assert.strictEqual(await g.page.textContent('#labelTempoh'), 'Jun 2026');
+  });
 
   console.log('\n== Penggantian ==');
   const bilGanti = () => panggilan.filter((x) => x === 'penggantian').length;
@@ -363,7 +398,7 @@ async function uji(nama, fn) {
     await g.page.evaluate(() => { window.__pemilih = 0; HTMLInputElement.prototype.showPicker = function () { window.__pemilih++; }; });
     assert.strictEqual(await g.page.inputValue('#pgPilih'), '2026-06-15');
     // input tarikh lut sinar menutup seluruh butang tarikh, jadi sentuhan di mana-mana pada teks membuka kalendar
-    const kotak = await g.page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), a = r('.pg-tarikh'), b = r('#pgPilih');
+    const kotak = await g.page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), a = r('#tabPenggantian .pilih-tarikh'), b = r('#pgPilih');
       return [Math.abs(a.width - b.width) <= 2, Math.abs(a.height - b.height) <= 2, a.height >= 40, getComputedStyle(document.querySelector('#pgPilih')).opacity]; });
     assert.deepStrictEqual(kotak, [true, true, true, '0']);
     await g.page.click('#pgLabel', { force: true });
@@ -959,6 +994,7 @@ async function uji(nama, fn) {
     await logGoogle(t.page, HAMIDAH);
     await t.page.waitForSelector('#senarai .rekod');
     assert.ok(!(await nampak(t.page, '.kepala-jadual')));
+    assert.ok(await t.page.evaluate(() => { const r = document.querySelector('#tabSenarai .pilih-tarikh').getBoundingClientRect(); return r.height >= 40 && r.height <= 42 && r.right <= window.innerWidth; }));
     assert.strictEqual(await t.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     await tangkap(t.page, 'erelief-07-telefon-senarai');
     await t.page.click('.tab-modul [data-tab="Borang"]');
@@ -1036,7 +1072,7 @@ async function uji(nama, fn) {
     await t.page.tap('#pgLabel', { force: true });
     assert.deepStrictEqual(await t.page.evaluate(() => [window.__pemilih, document.activeElement.id]), [0, 'pgPilih']);          // telefon: input disentuh terus, kalendar peranti dibuka oleh pelayar
     await t.page.evaluate(() => document.activeElement.blur());
-    assert.ok(await t.page.evaluate(() => { const r = document.querySelector('.pg-tarikh').getBoundingClientRect(); return r.height >= 40 && r.right <= window.innerWidth; }));
+    assert.ok(await t.page.evaluate(() => { const r = document.querySelector('#tabPenggantian .pilih-tarikh').getBoundingClientRect(); return r.height >= 40 && r.height <= 42 && r.right <= window.innerWidth; }));
     const sasaran = (sel) => t.page.locator(sel).first().evaluate((b) => { const r = b.getBoundingClientRect(), s = getComputedStyle(b, '::after'); return [r.width - 2 * parseFloat(s.left), r.height - 2 * parseFloat(s.top)]; });
     assert.deepStrictEqual(await sasaran('#pgSaya .pg-ikon[data-kal]'), [44, 44]);
     await tangkap(t.page, 'erelief-21-telefon-penggantian-saya', true);

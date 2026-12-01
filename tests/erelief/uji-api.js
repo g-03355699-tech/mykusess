@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.8.3');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.8.4');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -752,7 +752,7 @@ console.log('\n== Penggantian: jadual guru ganti (tab Penggantian, dibaca sahaja
     const d = hari(HAMIDAH, '2026-12-04');
     sama([d.tarikh, d.kini, d.amaran], ['2026-12-04', '2026-12-04 07:00:00', '']);
     sama(d.rekod.map((r) => r.waktu), ['1–2', '3', '5–6', '7', '9–10']);
-    sama(d.rekod[0], { id: '2026-12-04|AZIZAH|2|1', waktu: '1–2', masa: '07:30–08:30', tiada: AZIZAH, sebab: 'INVIGILATE', kelas: 'T2', subjek: 'FOL', bilik: 'BK.2N',
+    sama(d.rekod[0], { id: '2026-12-04|AZIZAH|2|1', waktu: '1–2', masa: '07:30–08:30', tiada: AZIZAH, kodTiada: 'AZIZAH', sebab: 'INVIGILATE', kelas: 'T2', subjek: 'FOL', bilik: 'BK.2N',
       ganti: AZMEER, status: 'Ganti', catatan: '', saya: false, ws: '' });
     assert.strictEqual(d.rekod[2].catatan, 'Latihan dalam Classroom');
     sama(hari(HAMIDAH, '2026-12-03').rekod.map((r) => r.kelas), ['T1']);
@@ -805,10 +805,10 @@ console.log('\n== Penggantian: jadual guru ganti (tab Penggantian, dibaca sahaja
   uji('tajuk lajur sedikit berbeza / susunan lain masih dikesan; nama tab tidak peka huruf', () => {
     const q = muatPelayan(); isiData(q); q.jam = '2026-12-04 07:00:00';
     const s = q.ss.insertSheet('penggantian');
-    s.d = [['guru pengganti', 'KELAS', 'Tarikh Ganti', 'Guru Tiada', 'waktu', 'Mata Pelajaran', 'Nota'],
-      [NAMA_H, 'T2', '2026-12-04', AZIZAH, '1–2', 'FOL', 'Bawa buku teks']];
+    s.d = [['guru pengganti', 'KELAS', 'Tarikh Ganti', 'Guru Tiada', 'waktu', 'Mata Pelajaran', 'Nota', 'Kod Guru Tiada'],
+      [NAMA_H, 'T2', '2026-12-04', AZIZAH, '1–2', 'FOL', 'Bawa buku teks', ' AZ ']];
     const r = q.panggil(tokenUji(HAMIDAH), 'penggantian', '2026-12-04').rekod;
-    sama(r, [{ id: '2026-12-04|2', waktu: '1–2', masa: '', tiada: AZIZAH, sebab: '', kelas: 'T2', subjek: 'FOL', bilik: '', ganti: NAMA_H, status: '', catatan: 'Bawa buku teks', saya: true, ws: '' }]);
+    sama(r, [{ id: '2026-12-04|2', waktu: '1–2', masa: '', tiada: AZIZAH, kodTiada: 'AZ', sebab: '', kelas: 'T2', subjek: 'FOL', bilik: '', ganti: NAMA_H, status: '', catatan: 'Bawa buku teks', saya: true, ws: '' }]);
   });
   uji('analisisGanti: baris padat tahun dipilih + tahun sebelumnya; kamus; waktu sebagai nombor; "saya" = indeks pengguna', () => {
     sh.d.push(['2025-03-10', 'Isnin', '2', '08:00–08:30', AZIZAH, 'AZIZAH', 'MC', 'T1', 'BM', 'BK.1A', NAMA_S, 'SALIZA', 'Ganti', 'rahsia catatan', 'id-2025']);

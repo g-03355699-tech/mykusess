@@ -520,22 +520,26 @@ async function uji(nama, fn) {
     assert.deepStrictEqual(await terbuka(), ['AZIZAH']);
     await tangkap(g.page, 'erelief-26-penggantian-tertutup', true);
   });
-  await uji('Simpan PDF di bawah senarai Semua: jadual penggantian hari itu, semua kelas walaupun kumpulan tertutup', async () => {
+  await uji('Simpan PDF di bawah senarai Semua: PDF "Jadual Ganti" (reka bentuk Jadualku, fon Inter), semua kelas walaupun kumpulan tertutup', async () => {
     assert.ok(await nampak(g.page, '#btnPdfGanti'));
     const pdf = await muatTurun(g.page, '#btnPdfGanti');
-    assert.strictEqual(pdf.nama, 'Jadual-Penggantian-2026-06-18.pdf');
-    // fon PDF = Poppins (sama dengan antara muka), dibenamkan sebagai subset: fail kekal kecil
+    assert.strictEqual(pdf.nama, 'Jadual-Ganti-2026-06-18.pdf');
+    // fon PDF = Inter (empat berat, seperti PDF Jadualku), dibenamkan sebagai subset: fail kekal kecil
     const mentah = fs.readFileSync(pdf.laluan);
-    assert.ok(mentah.includes('/BaseFont /Poppins'), 'Poppins tidak dibenamkan'); assert.ok(mentah.length < 120000, 'saiz PDF: ' + mentah.length);
+    ['Regular', 'Medium', 'SemiBold', 'Bold'].forEach((b) => assert.ok(mentah.includes('/BaseFont /Inter-' + b), 'Inter-' + b + ' tidak dibenamkan'));
+    assert.ok(!mentah.includes('/BaseFont /Poppins')); assert.ok(mentah.length < 120000, 'saiz PDF: ' + mentah.length);
     const hasil = await lakarPdf(pdf.laluan, 'erelief-27-pdf-penggantian');
-    assert.strictEqual(hasil.halaman, 1);
-    const teks = hasil.teks.join(' ');
-    ['JADUAL PENGGANTIAN GURU', 'Khamis, 18 Jun 2026', 'SM Sains Kuala Selangor', 'Kelas perlu diganti', 'Guru tiada', 'Belum ada guru ganti', 'Senarai penggantian', '13 kelas',
-      'Waktu', 'Masa', 'Kelas', 'Subjek', 'Bilik', 'Guru tidak hadir', 'Guru ganti', 'Catatan', '07:30–08:30', 'BADDMATH', 'BELUM DITETAPKAN', 'NOR HAMIDAH BINTI AHMAD', 'Bawa buku teks',
-      'Dijana daripada e-Relief MyKUSESS pada 15 Jun 2026', 'Halaman 1 / 1'].forEach((x) => assert.ok(teks.includes(x), 'tiada dalam PDF: ' + x + '\n' + teks));
-    assert.ok(/MAIZATUL ILMA BINTI ISMAIL\s+\(CTR\)/.test(teks) && /AZIZAH BINTI ALI\s+\(INVIGILATE\)/.test(teks), teks);
-    assert.strictEqual((teks.match(/BK\.|BADDMATH/g) || []).length, 13);                       // 13 baris kelas
-    // hari tanpa penggantian: tiada butang PDF
+    assert.strictEqual(hasil.halaman, 2);
+    const teks = hasil.teks.join(' '), padat = teks.replace(/\s+/g, '');                       // tajuk berjarak huruf diekstrak dengan ruang: banding tanpa ruang
+    ['SM SAINS KUALA SELANGOR', 'Jadual Ganti', 'Khamis, 18 Jun 2026', '5 GURU TIDAK HADIR', '13 WAKTU DIGANTI', 'PENGGANTIAN', 'TIDAK HADIR', 'WAKTU', 'SEBAB', 'SUBJEK', 'KELAS', 'GURU GANTI',
+      'TANDATANGAN', 'SENARAI IKUT GURU GANTI', 'MASA', 'BILIK', 'MENGGANTI', '07:30–08:30', 'BADDMATH', 'Belum ditetapkan', 'NOR HAMIDAH BINTI AHMAD', 'MAIZATUL ILMA BINTI ISMAIL CTR',
+      'AZIZAH BINTI ALI INVIGILATE', 'ANIS SYAHMI BINTI MOHD ASRI INT PROG', '4 slot', 'Dijana 15 Jun 2026', 'Halaman 1 daripada 2', 'Halaman 2 daripada 2']
+      .forEach((x) => assert.ok(padat.includes(x.replace(/\s+/g, '')), 'tiada dalam PDF: ' + x + '\n' + teks));
+    assert.ok(/e-ReliefMyKUSESSv\d+\.\d+\.\d+·SMSainsKualaSelangor/.test(padat), teks);    // kaki: nama dan versi modul
+    assert.strictEqual((teks.match(/BK\.|BADDMATH/g) || []).length, 13 + 12);                  // 13 baris penggantian + 12 baris dalam senarai ikut guru ganti (1 belum ada guru ganti)
+    // bentuk "case" Inter (ciri calt, seperti PDF contoh): tanda antara digit / huruf besar dinaikkan; antara huruf kecil kekal
+    assert.deepStrictEqual(await g.page.evaluate(() => ['08:30–09:30', '3–4', 'e-Relief', '(GPK 1)', '(abC)', 'A - B', 'a-b', '10:07 PG']
+      .map((s) => [...kesInter(s)].map((c, i) => (c === s[i] ? '.' : 'K')).join(''))), ['..K..K..K..', '.K.', '........', 'K.....K', '.....', '..K..', '...', '..K.....']);
     await g.page.fill('#pgPilih', '2026-06-17');
     await g.page.waitForFunction(() => document.getElementById('pgBilSemua').textContent === '0');
     assert.ok(!(await nampak(g.page, '#btnPdfGanti'))); assert.ok(!(await nampak(g.page, '#pgAlat')));
@@ -1038,20 +1042,24 @@ async function uji(nama, fn) {
     assert.strictEqual((await muatTurun(g.page, '#btnPdfAnalisis')).nama, 'Analisis-e-Relief-2026-06.pdf');
   });
 
-  await uji('fail fon Poppins tidak dapat dimuat (cth tiada internet): PDF tetap dijana dengan Helvetica', async () => {
+  await uji('fail fon tidak dapat dimuat (cth tiada internet): PDF tetap dijana dengan Helvetica; tanpa jadual kerning: Inter tetap dipakai', async () => {
     await g.page.route('**/erelief/vendor/fon/**', (r) => r.abort());
-    await g.page.evaluate(() => { janjiFonPdf = null; });
+    await g.page.evaluate(() => { janjiFonPdf = null; janjiFonInter = null; });
     await g.page.click('.tab-modul [data-tab="Penggantian"]'); await g.page.click('#pgSuis [data-paparan="semua"]');
     await g.page.waitForSelector('#btnPdfGanti:not(.tersembunyi)');
     const pdf = await muatTurun(g.page, '#btnPdfGanti');
     const mentah = fs.readFileSync(pdf.laluan);
-    assert.ok(!mentah.includes('/BaseFont /Poppins'), 'Poppins tidak sepatutnya ada');
-    const hasil = await lakarPdf(pdf.laluan, 'erelief-31-pdf-tanpa-poppins');
-    assert.ok(/JADUAL PENGGANTIAN GURU/.test(hasil.teks[0]) && /07:30-08:30/.test(hasil.teks[0]), hasil.teks[0].slice(0, 300));          // tanda "–" ditukar kepada "-" untuk Helvetica
+    assert.ok(!mentah.includes('/BaseFont /Inter') && !mentah.includes('/BaseFont /Poppins'), 'fon benaman tidak sepatutnya ada');
+    const hasil = await lakarPdf(pdf.laluan, 'erelief-31-pdf-tanpa-fon');
+    assert.ok(/Jadual Ganti/.test(hasil.teks[0]) && /07:30-08:30/.test(hasil.teks[0]), hasil.teks[0].slice(0, 300));          // tanda "–" ditukar kepada "-" untuk Helvetica
     await g.page.unroute('**/erelief/vendor/fon/**');
-    await g.page.evaluate(() => { janjiFonPdf = null; });
-    const semula = await muatTurun(g.page, '#btnPdfGanti');
-    assert.ok(fs.readFileSync(semula.laluan).includes('/BaseFont /Poppins'));                 // fon dicuba semula pada PDF berikutnya
+    await g.page.route('**/erelief/vendor/fon/Inter-kerning.json', (r) => r.abort());
+    await g.page.evaluate(() => { janjiFonPdf = null; janjiFonInter = null; });
+    const tanpaKerning = await muatTurun(g.page, '#btnPdfGanti');
+    assert.ok(fs.readFileSync(tanpaKerning.laluan).includes('/BaseFont /Inter-Bold'));        // fon dicuba semula pada PDF berikutnya
+    assert.ok(/07:30–08:30/.test((await lakarPdf(tanpaKerning.laluan, 'erelief-31-pdf-tanpa-kerning')).teks[0]));
+    await g.page.unroute('**/erelief/vendor/fon/Inter-kerning.json');
+    await g.page.evaluate(() => { janjiFonInter = null; });
     await g.page.click('#pgSuis [data-paparan="saya"]');
   });
 

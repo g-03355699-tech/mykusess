@@ -39,7 +39,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    atau push, dan laporkan keadaan (sudah di-deploy? di-commit? di-push?) dengan jelas selepas setiap langkah.
 
 ## Status semasa (kemas kini 1 Dis 2026)
-**Versi hidup**: portal 1.35.3 · e-Relief 1.8.3 (antara muka dan API, deployment @15) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.35.4 · e-Relief 1.8.4 (antara muka dan API, deployment @16) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting; semak `git status` untuk commit yang belum di-push ke GitHub;
 Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
@@ -92,7 +92,8 @@ baharu, mesej commit dan jawapan kepada pengguna ditulis dalam **Bahasa Melayu**
 - **Data kekal dalam Google Sheet / Drive pengguna**; Firestore hanya untuk portal (jubin `apps`, makluman, tetapan).
 - **Kebenaran dikuatkuasakan di pelayan** (`.gs`), bukan di antara muka. Setiap peraturan akses mesti ada ujian API.
 - Tiada pustaka luar dalam antara muka, kecuali `public/erelief/vendor/jspdf.umd.min.js` (PDF; dimuat bila perlu;
-  dikongsi oleh e-Relief dan e-Booking), fon PDF `public/erelief/vendor/fon/` (Poppins, dikongsi oleh dua app itu) dan
+  dikongsi oleh e-Relief dan e-Booking), fon PDF `public/erelief/vendor/fon/` (Poppins, dikongsi oleh dua app itu; Inter dan
+  `Inter-kerning.json` untuk PDF Jadual Ganti e-Relief) dan
   `public/warga/vendor/qrcode.js` (kod QR; dimuat bila perlu).
 - e-Booking dibina daripada e-Relief: CSS, ikon, utiliti, log masuk, carta dan alat PDF adalah salinan yang sama dengan
   warna tema ditukar. Pembetulan pada bahagian kongsi itu patut dibuat dalam kedua-dua fail.
@@ -189,6 +190,14 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   semua teks melalui `P.fon`, yang mendarab saiz dengan `SKALA_POPPINS` (0.92) kerana Poppins lebih lebar. `teksPdf` menapis aksara
   mengikut fon semasa (`PDF_POPPINS`); fail fon gagal dimuat → Helvetica. Poppins tiada ▲ ▼ →. Selepas mengubah PDF, lihat tangkapan
   `tests/out/erelief-*-pdf-*.png` dan `ebooking-*-pdf-*.png`. Belum ditukar: SiDIA, Guruku (repo HadirKUSESS) dan Kelasku (PDF pelayan).
+- **PDF Jadual Ganti** (v1.8.4; `pdfPenggantian` → `lukisJadualGanti`): mesti SAMA dengan PDF "Jadual Ganti" Jadualku (fon Inter,
+  ukuran, kedudukan setiap huruf); hanya warna aksen (`W.utama`, `W.aksen`) dan kaki berbeza. Tidak memakai `alatPdf`: unit pt, enjin
+  teks sendiri yang meniru @react-pdf/textkit (larian + `kesInter` + kerning `Inter-kerning.json`, Knuth–Plass `pecah`, `rapatkan`),
+  teks ditulis dengan `TJ` mentah. Lebar bekas lajur (`L1`, `L2`) = jarak lajur − 10; jangan ubah tanpa membandingkan semula.
+  Pengesahan (fail contoh dan alat dalam `tests/out/reka-bentuk/`, tidak dijejak git kerana mengandungi nama guru sebenar):
+  `node out/reka-bentuk/banding-jadual-ganti.js` (dalam `tests/`) menjana PDF dengan data contoh; bandingkan kedudukan glif
+  dengan pypdf (sasaran: semua glif badan ≤ 0.001 pt) dan PNG. `... banding-jadual-ganti.js sukar` = data had (nama panjang, medan
+  kosong). Fon / kerning dijana oleh `tests/out/reka-bentuk/inter/subset.js` dan `kerning.js` (lihat README e-Relief).
 - **Penggantian** (v1.7): `penggantian(tarikh)` membaca tab `Penggantian` (lajur `ER_LAJUR_GANTI`, dipadankan ikut tajuk) bagi satu
   hari; tab itu DIBACA SAHAJA (diisi oleh penyusun jadual ganti, bukan oleh app ini). `saya` = nama `Guru Ganti` sama dengan nama
   pengguna dalam UsersGuru; `ws` = nombor WhatsApp guru ganti daripada lajur telefon UsersGuru (`guru_().tel`). Antara muka:

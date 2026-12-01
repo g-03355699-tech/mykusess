@@ -67,7 +67,7 @@ Menggantikan app AppSheet e-Relief; rekod kekal dalam Google Sheet dan folder Dr
 | Tab | Kegunaan |
 |---|---|
 | Senarai | Guru yang tiada di sekolah mengikut hari, minggu (lalai) atau bulan. Nama merah = borang diisi lewat |
-| Penggantian | Jadual guru ganti satu hari (lalai hari ini) daripada tab `Penggantian`. **Penggantian saya** (lalai) dengan ikon simpan ke kalendar; **Semua** (kumpulan mengikut guru yang tiada, boleh dilipat) dengan ikon WhatsApp guru ganti dan **Simpan PDF** |
+| Penggantian | Jadual guru ganti satu hari (lalai hari ini) daripada tab `Penggantian`. **Penggantian saya** (lalai) dengan ikon simpan ke kalendar; **Semua** (kumpulan mengikut guru yang tiada, boleh dilipat) dengan ikon WhatsApp guru ganti dan **Simpan PDF** (Jadual Ganti: reka bentuk Jadualku, fon Inter, lajur tandatangan) |
 | Borang | Nama diisi automatik; sebab, tarikh, penganjur, tempat, relief, lampiran PDF / gambar, nota. Butang **Ya** memilih waktu (1–16) jika tidak sepanjang hari |
 | Rekod Saya | Rekod guru itu bagi tahun semasa; **Tambah lampiran**; **Simpan PDF** |
 | Analisis | Infografik mengikut bulan atau setahun, dua pilihan: **Ketidakhadiran** (tab `e-Relief`) dan **Penggantian** (tab `Penggantian`); **Simpan PDF** |

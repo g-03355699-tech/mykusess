@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.35.4 — 1 Dis 2026
+- e-Relief v1.8.4, tab Penggantian → **Simpan PDF**: PDF kini mengikut reka bentuk **Jadual Ganti** Jadualku — kepala dengan bilangan guru tidak hadir dan waktu diganti, kotak **Guru tidak hadir**, jadual **Penggantian** dikumpul mengikut guru yang tidak hadir dengan lajur **Tandatangan**, dan **Senarai ikut guru ganti**. Nama fail `Jadual-Ganti-<tarikh>.pdf`
+- Fon **Inter** (Regular, Medium, SemiBold, Bold) seperti PDF asal, dibenamkan dalam fail. Saiz, jarak, pemecahan baris dan kedudukan setiap huruf disamakan dengan PDF contoh (beza kedudukan huruf di bawah 0.001 pt pada keempat-empat halaman contoh). Yang berbeza hanya warna aksen (tema e-Relief) dan kaki halaman: `e-Relief MyKUSESS v<versi> · <sekolah>`
+- Senarai guru tidak hadir kini merangkumi guru dalam rekod e-Relief hari itu yang tiada kelas untuk diganti. Kod guru (lajur `Kod Tidak Hadir`) dipaparkan di bawah namanya; API `penggantian` memulangkan medan baharu `kodTiada`
+- Lajur Catatan tidak lagi dipaparkan dalam PDF ini (tiada dalam reka bentuk asal); ia kekal dalam app. PDF lain (Rekod Saya, Analisis) tidak berubah dan kekal Poppins
+- Fail baharu `public/erelief/vendor/fon/Inter-*.ttf` dan `Inter-kerning.json` (lesen SIL OFL), dimuat hanya apabila tab Penggantian dibuka. Jika gagal dimuat, PDF tetap dijana dengan Helvetica
+
 ## 1.35.3 — 1 Dis 2026
 - e-Relief v1.8.3, tab Senarai: rekod yang tiada lampiran bukti (tiada PDF dan tiada gambar) kini bertanda **Tiada lampiran** di bawah sebab, berwarna ambar. Tanda ini kelihatan kepada semua guru. Petunjuk di bawah senarai menyatakan bilangannya
 - Secara lalai semua sebab memerlukan lampiran. **Tetapan → Lampiran bukti** (admin): tandakan sebab yang tidak memerlukan lampiran untuk mengecualikannya

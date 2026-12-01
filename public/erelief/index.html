@@ -980,7 +980,8 @@ function tukarTab(t) {
   if (t === 'Borang') kemasLewat();
   if (t === 'RekodSaya') muatRekodSaya();
   if (t === 'Analisis') muatAnalisis();
-  if (t === 'RekodSaya' || t === 'Analisis' || t === 'Penggantian') { muatJsPdf().catch(() => {}); muatFonPdf(); }      // sediakan penjana PDF lebih awal (dimuat sekali sahaja)
+  if (t === 'RekodSaya' || t === 'Analisis' || t === 'Penggantian') { muatJsPdf().catch(() => {}); muatFonPdf(); }
+  if (t === 'Penggantian') muatFonInter();                                   // fon PDF Jadual Ganti      // sediakan penjana PDF lebih awal (dimuat sekali sahaja)
   window.scrollTo({ top: 0 });
 }
 /** Buang semua data yang disimpan sementara (selepas borang dihantar, tetapan diubah, atau butang muat semula). */
@@ -2424,28 +2425,508 @@ async function pdfRekodSaya(btn) {
   }, 'Menjana PDF…');
 }
 
-/* ---------- PDF: Jadual penggantian (semua kelas pada hari itu, mengikut guru yang tiada) ---------- */
+/* ---------- PDF: Jadual Ganti (semua penggantian pada hari itu) ----------
+ * Reka bentuk, fon (Inter 4.001) dan ukuran mengikut PDF "Jadual Ganti" Jadualku, diukur daripada fail contoh (unit pt, A4, asal di kiri atas):
+ * jalur atas 5 pt; kepala (sekolah, tajuk, tarikh, dua kotak angka); kotak GURU TIDAK HADIR dua lajur; jadual PENGGANTIAN dikumpul mengikut
+ * guru yang tidak hadir (lajur tandatangan kosong); jadual SENARAI IKUT GURU GANTI; kaki pada setiap halaman. Hanya warna aksen ditukar kepada
+ * tema e-Relief. Tinggi baris = saiz × 1.21 (hhea Inter); teks dipusatkan menegak dalam baris seperti dalam contoh. */
+let janjiFonInter = null;
+const FON_INTER = { Regular: 'Inter-Regular.ttf', Medium: 'Inter-Medium.ttf', SemiBold: 'Inter-SemiBold.ttf', Bold: 'Inter-Bold.ttf' };
+/** Empat berat Inter (subset Latin, lesen SIL OFL: /erelief/vendor/fon/Inter-LICENSE.txt) dan jadual kerningnya, dimuat sekali. Gagal dimuat → null (PDF memakai Helvetica). */
+function muatFonInter() {
+  if (!janjiFonInter) {
+    const ambil = async nama => {
+      const r = await fetch('/erelief/vendor/fon/' + nama);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const bait = new Uint8Array(await r.arrayBuffer());
+      let s = '';
+      for (let i = 0; i < bait.length; i += 0x8000) s += String.fromCharCode.apply(null, bait.subarray(i, i + 0x8000));
+      return btoa(s);
+    };
+    // jadual kerning (pasangan huruf → unit fon /2048): jsPDF tidak membaca kerning daripada fail fon; tanpanya PDF tetap dijana, cuma jarak huruf kurang rapi
+    const kerning = fetch('/erelief/vendor/fon/Inter-kerning.json').then(r => r.ok ? r.json() : null).catch(() => null);
+    const berat = Object.keys(FON_INTER);
+    janjiFonInter = Promise.all([kerning].concat(berat.map(b => ambil(FON_INTER[b])))).then(f => { const o = { kern: f[0] }; berat.forEach((b, i) => { o[b] = f[i + 1]; }); return o; })
+      .catch(() => { janjiFonInter = null; return null; });
+  }
+  return janjiFonInter;
+}
+/** Kod sebab: teks dalam kurungan terakhir ("Kursus (KURSUS)" → "KURSUS"); tanpa kurungan → teks asal. */
+const kodSebab = s => { const m = /\(([^()]+)\)\s*$/.exec(s || ''); return ruang(m ? m[1] : s); };
+/**
+ * Guru yang tidak hadir pada hari itu, mengikut abjad: guru dalam jadual penggantian + guru dalam rekod e-Relief hari itu (jika dapat dibaca).
+ * Guru yang tiada untuk beberapa waktu sahaja (ayat "waktu ke X hingga Y" dalam nota) ditanda "slot X–Y".
+ */
+function guruTiadaGanti(rekodGanti, rekodRelief) {
+  const peta = {}, kunci = s => ruang(s).toLowerCase();
+  rekodGanti.forEach(r => {
+    if (!r.tiada || r.tiada === '-') return;
+    const x = peta[kunci(r.tiada)] = peta[kunci(r.tiada)] || { nama: r.tiada, sebab: '', slot: '' };
+    if (!x.sebab) x.sebab = ruang(r.sebab);
+  });
+  (rekodRelief || []).forEach(r => {
+    if (!ruang(r.nama)) return;
+    const x = peta[kunci(r.nama)] = peta[kunci(r.nama)] || { nama: ruang(r.nama), sebab: '', slot: '' };
+    if (!x.sebab) x.sebab = kodSebab(r.sebab);
+    const m = /waktu ke[- ]?(\d+)(?:\s*hingga\s*(?:ke[- ]?)?(\d+))?/i.exec(r.nota || '');
+    if (m && !x.slot) x.slot = 'slot ' + m[1] + (m[2] && m[2] !== m[1] ? '–' + m[2] : '');
+  });
+  return Object.keys(peta).map(k => peta[k]).sort((a, b) => a.nama.localeCompare(b.nama));
+}
+
+/* <kes-inter> (blok ini juga dimuat oleh tests/out/reka-bentuk/inter/kerning.js untuk disahkan terhadap enjin susun atur fon) */
+/** Tanda yang mempunyai bentuk "case" dalam Inter; indeks i → token U+E000 + i. */
+const KES_INTER = '{}[]()*@\u00d7+\u00b1\u00f7=\u2013\u2014-\u2022:~<>';
+/**
+ * Bentuk "case" Inter (ciri OpenType `calt`, yang dipakai oleh PDF contoh): tanda seperti : – - ( ) + di sebelah huruf besar atau digit diganti
+ * dengan bentuk yang dinaikkan ke tengah tinggi huruf besar (cth "08:30–09:30", "3–4", "(GPK 1)"). Peraturan disalin daripada sumber Inter 4.1
+ * (src/features/calt.fea, bahagian "smiley" dan "case"); gantian anak panah ("->") tidak disokong. Pulangkan `s` dengan tanda yang diganti
+ * ditukar kepada token U+E000 + indeks dalam KES_INTER.
+ */
+function kesInter(s) {
+  const B = /[A-Z0-9\u00c0-\u00d6\u00d8-\u00de&!?|$%\u00a1-\u00a3\u00a5\u00b6\u00bf\u00bc-\u00be]/, K = /[a-z\u00df-\u00f6\u00f8-\u00ff]/, keluar = [];
+  const besar = c => c !== undefined && B.test(c), kecil = c => c !== undefined && K.test(c), kosong = c => c === ' ' || c === '\u00a0';
+  const tanda = c => c !== undefined && KES_INTER.indexOf(c) >= 0, kes = c => c !== undefined && c >= '\ue000' && c <= '\uf8ff';
+  const token = c => String.fromCharCode(0xe000 + KES_INTER.indexOf(c));
+  const sengkang = c => c !== undefined && ('-\u2013\u2014\u2022'.indexOf(c) >= 0 || (kes(c) && '-\u2013\u2014\u2022'.indexOf(KES_INTER[c.charCodeAt(0) - 0xe000]) >= 0));
+  for (let i = 0; i < s.length; i++) {
+    const x = s[i], d = k => keluar[i - k], n = k => s[i + k];                  // d(k): token ke-k sebelum (sudah diproses); n(k): aksara ke-k selepas
+    if (!tanda(x)) { keluar.push(x); continue; }
+    const buka = '([{'[')]}'.indexOf(x)], dalamKurung = t => buka !== undefined && [3, 4, 5, 6, 7].some(k => d(k) === t);
+    const besarSelepasRuang = j => besar(n(j)) || (kosong(n(j)) && (besar(n(j + 1)) || (kosong(n(j + 1)) && besar(n(j + 2)))));
+    let ganti;
+    if (x === ':' && sengkang(n(1)) && n(2) === ')') ganti = true;                                                        // :-)
+    else if ('-\u2013\u2014\u2022'.indexOf(x) >= 0 && (d(1) === ':' || d(1) === token(':')) && n(1) === ')') ganti = true;
+    else if (x === ')' && (d(2) === ':' || d(2) === token(':')) && sengkang(d(1))) ganti = true;
+    else if (dalamKurung(buka)) ganti = false;                                                                            // "(abC)": kurungan kekal kecil
+    else if (besar(d(1))) ganti = !(kecil(n(1)) || (kosong(n(1)) && (kecil(n(2)) || (kosong(n(2)) && kecil(n(3))))));     // "3+" kecuali "3+x"
+    else {
+      let j = 1;
+      while (j < 5 && tanda(d(j))) j++;                                                                                  // "x-X", "x--X" …: kekal kecil
+      if (besar(n(1)) && kecil(d(j))) ganti = false;
+      else if (kecil(d(1)) && tanda(n(1)) && besar(n(2))) ganti = false;
+      else {
+        for (j = 1; j <= 5 && ganti === undefined; j++) { if (besar(n(j))) ganti = true; else if (!tanda(n(j))) break; }  // "+3", "--X"
+        if (ganti === undefined) {
+          ganti = (kosong(d(1)) && (besar(d(2)) || (kosong(d(2)) && besar(d(3)))) && besarSelepasRuang(1))                // "A - B"
+            || kes(d(1))                                                                                                 // berantai selepas bentuk kes
+            || dalamKurung(buka && token(buka));                                                                         // "(Abc)": tutup ikut buka
+        }
+      }
+    }
+    keluar.push(ganti ? token(x) : x);
+  }
+  return keluar.join('');
+}
+/* </kes-inter> */
+
+/** Lukis PDF Jadual Ganti. d = jawapan `penggantian`; rekodRelief = rekod e-Relief hari itu (atau []); fon = hasil muatFonInter (atau null). */
+function lukisJadualGanti(JsPDF, fon, d, rekodRelief) {
+  const doc = new JsPDF({ unit: 'pt', format: 'a4', compress: true });
+  let inter = false;
+  if (fon) {
+    try { Object.keys(FON_INTER).forEach(b => { doc.addFileToVFS(FON_INTER[b], fon[b]); doc.addFont(FON_INTER[b], 'Inter-' + b, 'normal'); }); inter = true; } catch (e) { inter = false; }
+  }
+  PDF_POPPINS = inter;                                   // teksPdf: fon Unicode (– · …) atau Latin-1 sahaja (Helvetica)
+  const LEBAR = doc.internal.pageSize.getWidth(), TINGGI = doc.internal.pageSize.getHeight();
+  const KIRI = 30, KANAN = LEBAR - 30, ATAS = 30, BAWAH = TINGGI - 45;          // kandungan berhenti 45 pt dari bawah (ruang kaki)
+  const NAIK = 0.96875, TB = 1.2099609;                                         // Inter: garis dasar = atas + NAIK × saiz; tinggi baris = TB × saiz
+  const W = { teks: '#0f172a', kelabu: '#475569', garis: '#cbd5e1', garisMuda: '#e2e8f0', latar: '#f1f5f9', utama: '#334155', aksen: '#d97706', merah: '#c62828' };
+  const HELVETICA = { Regular: 'normal', Medium: 'normal', SemiBold: 'bold', Bold: 'bold' };
+  const setFon = (berat, saiz) => { if (inter) doc.setFont('Inter-' + berat, 'normal'); else doc.setFont('helvetica', HELVETICA[berat]); doc.setFontSize(saiz); };
+
+  /* ===== Enjin teks: meniru susun atur PDF contoh (dijana dengan @react-pdf/textkit) supaya kedudukan setiap huruf sama =====
+   * 1. Larian: teks dibentuk dalam larian; larian baharu bermula pada sempadan bahagian dan pada huruf pertama jika teks bermula dengan bukan
+   *    huruf (digit, tanda baca). Dalam setiap larian: tanda di sebelah huruf besar / digit memakai bentuk "case" (kesInter), dan pasangan
+   *    glif dirapatkan mengikut Inter-kerning.json (unit fon /2048; dua kali ganda bagi larian tanpa huruf, seperti skrip DFLT fon ini).
+   *    jsPDF tidak membaca GSUB / GPOS fon, jadi kedua-duanya dilakukan di sini. Tiada kerning merentas larian.
+   * 2. Pemecahan baris: Knuth–Plass (ruang boleh mengecut 1/3 dan meregang 1/2 lebarnya; toleransi 4, 9 … 54), kemudian "best fit" jika gagal.
+   * 3. Baris yang lebih lebar daripada bekasnya dirapatkan: ruang dahulu (hingga 1 pt setiap satu), kemudian sela huruf (hingga 0.086 pt).
+   * Teks ditulis dengan operator TJ mentah ([<glif> pelarasan <glif> …]). Tanpa Inter (Helvetica): doc.text biasa, tiada kerning atau rapatan. */
+  const INF = 10000, KECUT_HURUF = -0.04296875, KECUT_RUANG = -0.5;
+  const jadualKern = inter && fon.kern && fon.kern.kes === KES_INTER ? fon.kern : null, emGlif = {};
+  const HURUF_LATIN = /[A-Za-z\u00aa\u00ba\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff]/;
+  const noPdf = n => String(Math.round(n * 1000) / 1000);
+  /** Warna tepat (jsPDF membundarkan warna isian dan garis kepada dua tempat perpuluhan): operator 'rg' (isian) atau 'RG' (garis). */
+  const warnaPdf = (hex, op) => rgb(hex).map(v => String(Math.round(v / 255 * 10000) / 10000)).join(' ') + ' ' + op;
+  const glifFon = c => doc.internal.getFont().metadata.characterToGlyph(c.charCodeAt(0));
+  /** Lebar glif (pecahan saiz fon) dalam fon semasa. Inter: lebar tepat glif `id` daripada fail fon; Helvetica: lebar aksara c. */
+  const lebarEm = (berat, id, c, saiz) => {
+    const k = berat + (inter ? id : c);
+    if (emGlif[k] === undefined) emGlif[k] = inter ? doc.internal.getFont().metadata.widthOfGlyph(id) / 1000 : doc.getTextWidth(c) / saiz;
+    return emGlif[k];
+  };
+  /** Bahagian teks: rentetan (gaya = o) atau senarai [{s, berat, saiz, warna, jarak}] (medan yang tiada diambil daripada o). Aksara tanpa glif dibuang. */
+  const bahagianTeks = (s, o) => (Array.isArray(s) ? s : [{ s }]).map(b => {
+    const g = Object.assign({ berat: o.berat, saiz: o.saiz, warna: o.warna || W.teks, jarak: o.jarak || 0 }, b);
+    g.s = teksPdf(g.s).replace(/\u00ad/g, '');                                  // sempang lembut tidak kelihatan
+    if (inter) { setFon(g.berat, g.saiz); g.s = g.s.split('').filter(glifFon).join(''); }
+    return g;
+  }).filter(g => g.s);
+  /** Glif satu teks: {c (aksara), id (glif Inter), g (bahagian), asas (lebar glif), maju (lebar + kerning + jarak huruf), larian, ruang}. */
+  const glifTeks = bahagian => {
+    const huruf = bahagian.map(b => b.s).join('').search(HURUF_LATIN), glif = [];
+    let mula = 0, larian = 0;
+    bahagian.forEach(b => {
+      setFon(b.berat, b.saiz);
+      const K = jadualKern && jadualKern[b.berat], potong = huruf > mula && huruf < mula + b.s.length ? huruf - mula : 0;
+      [b.s.slice(0, potong), b.s.slice(potong)].forEach(r => {
+        if (!r) return;
+        larian++;
+        const t = K ? kesInter(r) : r, ganda = HURUF_LATIN.test(r) ? 1 : 2, asasKern = c => K.sama[c] || c;
+        for (let i = 0; i < r.length; i++) {
+          const id = inter ? (t[i] !== r[i] ? K.gid[t.charCodeAt(i) - 0xe000] : glifFon(r[i])) : 0, asas = lebarEm(b.berat, id, r[i], b.saiz) * b.saiz;
+          const k = K && i + 1 < r.length ? (K.kern[asasKern(t[i]) + asasKern(t[i + 1])] || 0) * ganda / 2048 * b.saiz : 0;
+          glif.push({ c: r[i], id, g: b, asas, maju: asas + k + b.jarak, larian, ruang: r[i] === ' ' });
+        }
+      });
+      mula += b.s.length;
+    });
+    return glif;
+  };
+  const lebarBaris = b => b.reduce((j, g) => j + g.maju, 0);
+  const lebar = (s, berat, saiz, jarak) => lebarBaris(glifTeks(bahagianTeks(s, { berat, saiz, jarak })));
+  /** Rapatkan baris yang lebih lebar daripada bekasnya (lebar w); pulangkan baris dengan `maju` baharu. */
+  const rapatkan = (b, w) => {
+    const jurang = w - lebarBaris(b);
+    if (!inter || !(jurang < -1e-6) || b.length < 2) return b;
+    const hujungLarian = i => i === b.length - 1 || b[i + 1].larian !== b[i].larian;
+    const f = b.map((g, i) => (g.ruang ? { dulu: hujungLarian(i) ? 0 : KECUT_RUANG, lepas: KECUT_RUANG, p: 0 } : { dulu: KECUT_HURUF, lepas: KECUT_HURUF, p: 1 }));
+    b.forEach((g, i) => { if (g.ruang && hujungLarian(i) && i > 0 && b[i - 1].larian === g.larian) f[i - 1].lepas = 0; });
+    f[0].dulu = 0; f[f.length - 1].lepas = 0;
+    const jumlah = [0, 0], kadar = [0, 0];
+    f.forEach(x => { jumlah[x.p] += x.dulu + x.lepas; });
+    let baki = jurang;
+    for (let p = 0; p < 2; p++) {
+      if (!jumlah[p]) continue;
+      if (Math.abs(baki) <= Math.abs(jumlah[p])) { kadar[p] = baki / jumlah[p]; break; }
+      kadar[p] = 1; baki -= jumlah[p];
+    }
+    return b.map((g, i) => Object.assign({}, g, { maju: g.maju + f[i].lepas * kadar[f[i].p] + (i + 1 < f.length ? f[i + 1].dulu * kadar[f[i + 1].p] : 0) }));
+  };
+  /** Tulis satu baris glif bermula pada x, garis dasar y. */
+  const lukisBaris = (b, x, y) => {
+    for (let i = 0, j; i < b.length; i = j) {
+      const g = b[i].g;
+      for (j = i; j < b.length && b[j].g === g; j++);
+      const bhg = b.slice(i, j);
+      setFon(g.berat, g.saiz);
+      if (!inter) {
+        doc.setTextColor(...rgb(g.warna));
+        doc.text(bhg.map(q => q.c).join(''), x, y, g.jarak ? { charSpace: g.jarak } : undefined);
+      } else {
+        const f = doc.internal.getFont(), m = f.metadata, lebarPdf = m.Unicode.widths;
+        let tj = '', hex = '';
+        bhg.forEach((q, k) => {
+          // daftar glif untuk dibenamkan (seperti pdfEscape16 jsPDF, tetapi dengan id glif terus dan lebar tepat — jsPDF membundarkan ke bawah)
+          if (lebarPdf.indexOf(q.id) === -1) { lebarPdf.push(q.id, [Math.round(m.widthOfGlyph(q.id) * 100) / 100]); m.glyIdsUsed.push(q.id); m.toUnicode[q.id] = q.c.charCodeAt(0); }
+          hex += ('000' + q.id.toString(16)).slice(-4);
+          const laras = q.maju - q.asas - g.jarak;
+          if (k < bhg.length - 1 && Math.abs(laras) > 1e-4) { tj += '<' + hex + '> ' + noPdf(-laras / g.saiz * 1000) + ' '; hex = ''; }
+        });
+        doc.internal.write('BT', '/' + f.id, noPdf(g.saiz), 'Tf', warnaPdf(g.warna, 'rg'), noPdf(g.jarak), 'Tc',
+          noPdf(x), noPdf(TINGGI - y), 'Td', '[' + tj + '<' + hex + '>]', 'TJ', 'ET');
+      }
+      x += lebarBaris(bhg);
+    }
+  };
+  /** Teks sebaris pada garis dasar y. s: rentetan atau senarai bahagian. o: {berat, saiz, warna, jarak, jajar: 'kanan' | 'tengah', muat: lebar bekas} */
+  const teks = (s, x, y, o) => {
+    let b = glifTeks(bahagianTeks(s, o));
+    if (!b.length) return;
+    if (o.muat) b = rapatkan(b, o.muat);
+    const w = o.jajar ? lebarBaris(b) : 0;
+    lukisBaris(b, o.jajar === 'kanan' ? x - w : o.jajar === 'tengah' ? x - w / 2 : x, y);
+  };
+  /** Knuth–Plass: pulangkan indeks nod tempat baris dipecah ([0, …, nod terakhir]) atau [] jika tiada susunan dalam toleransi. */
+  const knuthPlass = (nod, w, toleransi) => {
+    let aktif = [{ pos: 0, dem: 0, kelas: 0, jum: { w: 0, regang: 0, kecut: 0 }, dulu: null }];
+    const jum = { w: 0, regang: 0, kecut: 0 };
+    const cuba = (n, idx) => {
+      const calon = [null, null, null, null], paksa = n.j === 'penalti' && n.penalti === -INF, kekal = [];
+      aktif.forEach(a => {
+        const lb = jum.w - a.jum.w + (n.j === 'penalti' ? n.w : 0);
+        let r = 0;
+        if (lb < w) { const st = jum.regang - a.jum.regang; r = st > 0 ? (w - lb) / st : INF; }
+        else if (lb > w) { const sh = jum.kecut - a.jum.kecut; r = sh > 0 ? (w - lb) / sh : INF; }
+        if (!(r < -1 || paksa)) kekal.push(a);
+        if (r >= -1 && r <= toleransi) {
+          const kelas = r < -0.5 ? 0 : r <= 0.5 ? 1 : r <= 1 ? 2 : 3;
+          const dem = Math.pow(10 + 100 * Math.pow(Math.abs(r), 3), 2) + (Math.abs(kelas - a.kelas) > 1 ? 3000 : 0) + a.dem;
+          if (!calon[kelas] || dem < calon[kelas].dem) calon[kelas] = { a, dem };
+        }
+      });
+      const lepas = { w: jum.w, regang: jum.regang, kecut: jum.kecut };           // jumlah di permulaan baris seterusnya: langkau gam selepas titik pecah
+      for (let i = idx; i < nod.length; i++) {
+        const m = nod[i];
+        if (m.j === 'gam') { lepas.w += m.w; lepas.regang += m.regang; lepas.kecut += m.kecut; }
+        else if (m.j === 'kotak' || (m.penalti === -INF && i > idx)) break;
+      }
+      aktif = kekal;
+      calon.forEach((c, kelas) => { if (c) aktif.push({ pos: idx, dem: c.dem, kelas, jum: lepas, dulu: c.a }); });
+    };
+    nod.forEach((n, idx) => {
+      if (n.j === 'kotak') jum.w += n.w;
+      else if (n.j === 'gam') { if (idx > 0 && nod[idx - 1].j === 'kotak') cuba(n, idx); jum.w += n.w; jum.regang += n.regang; jum.kecut += n.kecut; }
+      else cuba(n, idx);
+    });
+    if (!aktif.length) return [];
+    const titik = [];
+    for (let a = aktif.reduce((x, c) => (c.dem < x.dem ? c : x), aktif[0]); a; a = a.dulu) titik.push(a.pos);
+    return titik.reverse();
+  };
+  /** "Best fit": sandaran apabila Knuth–Plass gagal (cth satu perkataan lebih lebar daripada bekas). */
+  const bestFit = (nod, w) => {
+    const titik = [0];
+    let kira = 0, sub = nod;
+    while (sub.length) {
+      let pos = null, minBuruk = Infinity, lb = 0, st = 0, sh = 0, lebih = false;
+      for (let i = 0; i < sub.length; i++) {
+        const n = sub[i];
+        if (n.j !== 'penalti') lb += n.w;
+        if (n.j === 'gam') { st += n.regang; sh += n.kecut; }
+        if (lb - sh > w) {
+          if (pos === null) { let j = i === 0 ? 1 : i; while (j < sub.length && sub[j].j !== 'kotak') j++; pos = j - 1; }
+          lebih = true;
+          break;
+        }
+        if (n.j !== 'kotak') {
+          let r = 0;
+          if (lb < w) r = n.regang && st - n.regang > 0 ? (w - lb) / st : INF;
+          else if (lb > w) r = n.kecut && sh - n.kecut > 0 ? (w - lb) / sh : INF;
+          const buruk = 100 * Math.pow(Math.abs(r), 3) + (n.j === 'penalti' ? n.penalti : 0);
+          if (minBuruk >= buruk) { pos = i; minBuruk = buruk; }
+        }
+      }
+      if (!lebih || pos === null) break;
+      kira += pos; titik.push(kira); sub = sub.slice(pos + 1); kira++;
+    }
+    return titik;
+  };
+  /** Pecah teks kepada baris dalam bekas selebar w; setiap baris ialah senarai glif yang sedia dilukis (lukisBaris). o: gaya seperti `teks`. */
+  const pecah = (s, w, o) => {
+    const glif = glifTeks(bahagianTeks(Array.isArray(s) ? s : ruang(s), o)), nod = [];
+    for (let i = 0, j; i < glif.length; i = j) {
+      j = i + 1;
+      if (glif[i].ruang) { const lg = glif[i].maju; nod.push({ j: 'gam', w: lg, akhir: j, regang: lg / 2, kecut: lg / 3 }); continue; }
+      while (j < glif.length && !glif[j].ruang) j++;
+      nod.push({ j: 'kotak', w: lebarBaris(glif.slice(i, j)), akhir: j });
+    }
+    nod.push({ j: 'gam', w: 0, akhir: glif.length, regang: INF, kecut: 0 }, { j: 'penalti', w: 0, penalti: -INF });
+    let toleransi = 4, titik = knuthPlass(nod, w, toleransi);
+    while (!titik.length && toleransi < 50) { toleransi += 5; titik = knuthPlass(nod, w, toleransi); }
+    if (!titik.length || (titik.length === 1 && titik[0] === 0)) titik = bestFit(nod, w);
+    const baris = [];
+    let mula = 0;
+    titik.slice(1).forEach(t => { if (t === nod.length - 1) return; const akhir = nod[t].j === 'penalti' ? nod[t - 1].akhir : nod[t].akhir; baris.push(glif.slice(mula, akhir)); mula = akhir; });
+    baris.push(glif.slice(mula));
+    return baris.map(b => {                                                      // ruang di pangkal dan hujung baris tidak dikira dalam lebar
+      let a = 0, z = b.length;
+      while (a < z && b[a].ruang) a++;
+      while (z > a && b[z - 1].ruang) z--;
+      return rapatkan(b.slice(a, z), w);
+    }).filter(b => b.length);
+  };
+  /** Lukis baris-baris `pecah` bermula dari atas `a` (garis dasar baris pertama = a + NAIK × saiz), langkah menegak = tb. */
+  const lukisPerenggan = (baris, x, a, saiz, tb) => baris.forEach((b, k) => lukisBaris(b, x, a + k * (tb || TB * saiz) + NAIK * saiz));
+
+  const kotak = (x, y, w, h, warna) => { doc.internal.write(warnaPdf(warna, 'rg')); doc.rect(x, y, w, h, 'F'); };
+  /** Kotak bersempadan 0.75 pt dengan bucu bulat 4 pt (sempadan di dalam tepi kotak). */
+  const bingkai = (x, y, w, h) => { doc.internal.write(warnaPdf(W.garis, 'RG')); doc.setLineWidth(0.75); doc.roundedRect(x + 0.375, y + 0.375, w - 0.75, h - 0.75, 3.625, 3.625, 'S'); };
+  const jalurAtas = () => kotak(0, 0, LEBAR, 5, W.utama);
+  let y = ATAS;
+  const halamanBaharu = () => { doc.addPage(); jalurAtas(); y = ATAS; };
+  /** Tajuk bahagian (huruf besar berjarak): 14 pt di atas, 5 pt di bawah. */
+  const tajukBahagian = s => { y += 14; teks(s, KIRI, y + NAIK * 7.5, { berat: 'Bold', saiz: 7.5, warna: W.kelabu, jarak: 1 }); y += TB * 7.5 + 5; };
+  /** Kepala jadual: latar kelabu muda, sempadan atas dan bawah 0.75 pt. lajur: [[x, tajuk, lebar bekas]…] */
+  const kepalaJadual = lajur => {
+    const h = 0.75 + 4 + TB * 6.5 + 4 + 0.75;
+    kotak(KIRI, y, KANAN - KIRI, h, W.latar); kotak(KIRI, y, KANAN - KIRI, 0.75, W.garis); kotak(KIRI, y + h - 0.75, KANAN - KIRI, 0.75, W.garis);
+    lajur.forEach(l => teks(l[1], l[0], y + 4.75 + NAIK * 6.5, { berat: 'Bold', saiz: 6.5, warna: W.kelabu, jarak: 0.8, muat: l[2] }));
+    y += h;
+  };
+  const noWaktu = r => { const m = /\d+/.exec(r.waktu || ''); return m ? +m[0] : 999; };
+  const susunWaktu = (a, b) => noWaktu(a) - noWaktu(b) || (a.masa < b.masa ? -1 : a.masa > b.masa ? 1 : 0) || a.kelas.localeCompare(b.kelas);
+  const bilWaktu = r => { const w = julatWaktu(r); return w ? w[1] - w[0] + 1 : 1; };
+
+  const semua = d.rekod, tiada = guruTiadaGanti(semua, rekodRelief);
+  const t = keUtc(d.tarikh), tarikhPanjang = HARI[t.getUTCDay()] + ', ' + t.getUTCDate() + ' ' + BULAN[t.getUTCMonth()] + ' ' + t.getUTCFullYear();
+  const sekolah = D.sekolah || 'SM Sains Kuala Selangor';
+  doc.setProperties({ title: 'Jadual ganti ' + tarikhPanjang, author: sekolah, creator: 'e-Relief MyKUSESS ' + (D.versi || ERELIEF_CFG.versi) });
+
+  /* ----- kepala ----- */
+  jalurAtas();
+  teks(sekolah.toUpperCase(), KIRI, y + NAIK * 7.5, { berat: 'SemiBold', saiz: 7.5, warna: W.utama, jarak: 1.2 });
+  let ya = y + TB * 7.5 + 2;
+  teks('Jadual Ganti', KIRI, ya + NAIK * 22, { berat: 'Bold', saiz: 22 });
+  ya += TB * 22 + 1;
+  teks(tarikhPanjang, KIRI, ya + NAIK * 12, { berat: 'Medium', saiz: 12, warna: W.kelabu });
+  const bawahKepala = ya + TB * 12;
+  // dua kotak angka (guru tidak hadir, baris penggantian), dijajar ke bawah kepala dan ke kanan halaman
+  const tinggiKotak = 0.75 + 4 + TB * 15 + 1 + TB * 6.5 + 4 + 0.75;
+  const kotakAngka = [[String(tiada.length), 'GURU TIDAK HADIR', W.teks], [String(semua.length), 'WAKTU DIGANTI', W.aksen]];
+  let xk = KANAN;
+  kotakAngka.slice().reverse().forEach(k => {
+    const w = lebar(k[1], 'Medium', 6.5) + 17.5, x = xk - w, atas = bawahKepala - tinggiKotak;
+    bingkai(x, atas, w, tinggiKotak);
+    teks(k[0], x + w / 2, atas + 4.75 + NAIK * 15, { berat: 'Bold', saiz: 15, warna: k[2], jajar: 'tengah' });
+    teks(k[1], x + w / 2, atas + 4.75 + TB * 15 + 1 + NAIK * 6.5, { berat: 'Medium', saiz: 6.5, warna: W.kelabu, jajar: 'tengah' });
+    xk = x - 6;
+  });
+  y = bawahKepala;
+
+  /* ----- GURU TIDAK HADIR: kotak dua lajur, diisi lajur demi lajur; nama panjang bersambung ke baris seterusnya ----- */
+  if (tiada.length) {
+    tajukBahagian('GURU TIDAK HADIR');
+    const bilBaris = Math.ceil(tiada.length / 2), lajur = (KANAN - KIRI - 17.5) / 2;
+    const entri = tiada.map(g => {
+      const sebab = [g.sebab, g.slot].filter(Boolean).join(' · ');
+      const baris = pecah([{ s: g.nama }].concat(sebab ? [{ s: '  ', saiz: 7 }, { s: sebab, saiz: 7, warna: W.kelabu }] : []), lajur - 5, { berat: 'SemiBold', saiz: 8 });
+      const saiz = baris.map(b => b.reduce((m, q) => Math.max(m, q.g.saiz), 0));
+      return { baris, saiz, tinggi: 1.5 + saiz.reduce((j, z) => j + TB * z, 0) + 1.5 };
+    });
+    const tinggiLajur = [entri.slice(0, bilBaris), entri.slice(bilBaris)].map(l => l.reduce((j, e) => j + e.tinggi, 0));
+    const tinggi = 0.75 + 5 + Math.max(tinggiLajur[0], tinggiLajur[1]) + 5 + 0.75;
+    bingkai(KIRI, y, KANAN - KIRI, tinggi);
+    let ye = y + 5.75;
+    entri.forEach((e, i) => {
+      if (i === bilBaris) ye = y + 5.75;
+      let a = ye + 1.5;
+      e.baris.forEach((b, k) => { lukisBaris(b, KIRI + 8.75 + (i >= bilBaris ? lajur : 0), a + NAIK * e.saiz[k]); a += TB * e.saiz[k]; });
+      ye += e.tinggi;
+    });
+    y += tinggi;
+  }
+
+  /* ----- PENGGANTIAN: satu kumpulan bagi setiap guru yang tidak hadir; kumpulan tidak dipecahkan antara halaman ----- */
+  const X1 = { nama: 35, waktu: 147, sebab: 199, subjek: 247, kelas: 289, ganti: 347, tanda: 496.28 };
+  // lebar bekas teks setiap lajur = jarak ke lajur seterusnya − 10 (jarak dalam sel 5 pt kiri dan kanan); lajur nama: tolak garis pemisah 0.5 pt
+  const L1 = { nama: 101.5, waktu: 42, sebab: 38, subjek: 32, kelas: 48, ganti: 139.28, tanda: KANAN - 5 - 496.28 };
+  const kump = {}, susunan = [];
+  semua.forEach(r => { const n = r.tiada || '-'; if (!kump[n]) { kump[n] = []; susunan.push(n); } kump[n].push(r); });
+  susunan.sort((a, b) => a.localeCompare(b));
+  if (susunan.length) {
+    tajukBahagian('PENGGANTIAN');
+    kepalaJadual([[X1.nama, 'TIDAK HADIR', L1.nama], [X1.waktu, 'WAKTU', L1.waktu], [X1.sebab, 'SEBAB', L1.sebab], [X1.subjek, 'SUBJEK', L1.subjek], [X1.kelas, 'KELAS', L1.kelas],
+      [X1.ganti, 'GURU GANTI', L1.ganti], [X1.tanda, 'TANDATANGAN', L1.tanda]]);
+  }
+  susunan.forEach(nama => {
+    const baris = kump[nama].slice().sort(susunWaktu).map(r => {
+      const o = { r, masa: teksMasaGanti(r), sebab: pecah(r.sebab, L1.sebab, { berat: 'Medium', saiz: 7, warna: W.kelabu }), subjek: pecah(r.subjek, L1.subjek, { berat: 'Bold', saiz: 10.5 }),
+        kelas: pecah(r.kelas || '-', L1.kelas, { berat: 'SemiBold', saiz: 9.5 }), bilik: pecah(r.bilik, L1.kelas, { berat: 'Regular', saiz: 6.5, warna: W.kelabu }),
+        ganti: pecah(r.ganti || statusLain(r) || 'Belum ditetapkan', L1.ganti, { berat: 'SemiBold', saiz: 9, warna: r.ganti ? W.teks : W.merah }) };
+      o.tWaktu = TB * 11 + (o.masa ? 0.5 + TB * 6.5 : 0);
+      o.tSubjek = Math.max(1, o.subjek.length) * TB * 10.5;
+      o.tKelas = o.kelas.length * TB * 9.5 + (o.bilik.length ? 0.5 + o.bilik.length * TB * 6.5 : 0);
+      o.isi = Math.max(o.tWaktu, o.sebab.length * TB * 7, o.tSubjek, o.tKelas, o.ganti.length * TB * 9);
+      return o;
+    });
+    const barisNama = pecah(nama, L1.nama, { berat: 'Bold', saiz: 9 }), kod = pecah(baris[0].r.kodTiada, L1.nama, { berat: 'Regular', saiz: 7, warna: W.kelabu });
+    const tNama = barisNama.length * 11.25 + (kod.length ? 1.5 + kod.length * TB * 7 : 0);
+    const tBaris = baris.reduce((j, b) => j + b.isi + 6, 0) + 0.5 * (baris.length - 1);
+    const dalam = Math.max(tBaris, tNama + 8);                                  // sel nama: jarak 4 pt di atas dan di bawah
+    if (y + dalam + 0.75 > BAWAH && y > ATAS) halamanBaharu();
+    // nama dan kod, dipusatkan menegak dalam kumpulan
+    const an = y + (dalam - tNama) / 2;
+    lukisPerenggan(barisNama, X1.nama, an, 9, 11.25);
+    lukisPerenggan(kod, X1.nama, an + barisNama.length * 11.25 + 1.5, 7);
+    kotak(141.5, y, 0.5, dalam, W.garisMuda);                                   // garis pemisah di dalam tepi kanan sel nama
+    let yb = y;
+    baris.forEach((b, i) => {
+      const tengah = yb + 3 + b.isi / 2, r = b.r;
+      const a = tengah - b.tWaktu / 2;
+      teks(r.waktu || '-', X1.waktu, a + NAIK * 11, { berat: 'Bold', saiz: 11, muat: L1.waktu });
+      teks(b.masa, X1.waktu, a + TB * 11 + 0.5 + NAIK * 6.5, { berat: 'Regular', saiz: 6.5, warna: W.kelabu, muat: L1.waktu });
+      lukisPerenggan(b.sebab, X1.sebab, tengah - b.sebab.length * TB * 7 / 2, 7);
+      lukisPerenggan(b.subjek, X1.subjek, tengah - b.tSubjek / 2, 10.5);
+      lukisPerenggan(b.kelas, X1.kelas, tengah - b.tKelas / 2, 9.5);
+      lukisPerenggan(b.bilik, X1.kelas, tengah - b.tKelas / 2 + b.kelas.length * TB * 9.5 + 0.5, 6.5);
+      lukisPerenggan(b.ganti, X1.ganti, tengah - b.ganti.length * TB * 9 / 2, 9);
+      yb += b.isi + 6;
+      if (i < baris.length - 1) { kotak(142, yb, KANAN - 142, 0.5, W.garisMuda); yb += 0.5; }
+    });
+    y += dalam;
+    kotak(KIRI, y, KANAN - KIRI, 0.75, W.garis);
+    y += 0.75;
+  });
+
+  /* ----- SENARAI IKUT GURU GANTI ----- */
+  const X2 = { nama: 35, slot: 213, waktu: 223, masa: 253, kelas: 307, subjek: 347, bilik: 379, tiada: 429 };
+  const L2 = { nama: 150, sel: 178, waktu: 20, masa: 44, kelas: 30, subjek: 22, bilik: 40, tiada: KANAN - 5 - 429 };
+  const ikut = {}, susunGanti = [];
+  semua.forEach(r => { if (!r.ganti) return; if (!ikut[r.ganti]) { ikut[r.ganti] = []; susunGanti.push(r.ganti); } ikut[r.ganti].push(r); });
+  susunGanti.sort((a, b) => a.localeCompare(b));
+  const kumpGanti = susunGanti.map(nama => {
+    const barisNama = pecah(nama, L2.nama, { berat: 'Bold', saiz: 8 });
+    const baris = ikut[nama].slice().sort(susunWaktu).map((r, i) => {
+      const o = { r, kelas: pecah(r.kelas, L2.kelas, { berat: 'SemiBold', saiz: 7.5 }), subjek: pecah(r.subjek, L2.subjek, { berat: 'SemiBold', saiz: 7.5 }),
+        bilik: pecah(String(r.bilik || '').split('·').pop(), L2.bilik, { berat: 'Regular', saiz: 7.5 }),                  // "MUZIK · BMUZ" → "BMUZ"
+        tiada: pecah(r.tiada, L2.tiada, { berat: 'Regular', saiz: 7.5, warna: W.kelabu }) };
+      o.dalam = Math.max(i ? 0 : barisNama.length * TB * 8, Math.max(1, o.kelas.length, o.subjek.length, o.bilik.length, o.tiada.length) * TB * 7.5) + 4;
+      if (i) o.dalam = Math.max(o.dalam, 13.5);                                 // baris susulan: tinggi minimum 14 pt termasuk garis bawah
+      return o;
+    });
+    return { nama, barisNama, baris, slot: ikut[nama].reduce((j, r) => j + bilWaktu(r), 0), tinggi: 0.75 + baris.reduce((j, b) => j + b.dalam + 0.5, 0) };
+  });
+  if (kumpGanti.length) {
+    if (y + 14 + TB * 7.5 + 5 + 17.24 + kumpGanti[0].tinggi > BAWAH) halamanBaharu();
+    tajukBahagian('SENARAI IKUT GURU GANTI');
+    kepalaJadual([[X2.nama, 'GURU GANTI', L2.sel], [X2.waktu, 'WAKTU', L2.waktu], [X2.masa, 'MASA', L2.masa], [X2.kelas, 'KELAS', L2.kelas], [X2.subjek, 'SUBJEK', L2.subjek],
+      [X2.bilik, 'BILIK', L2.bilik], [X2.tiada, 'MENGGANTI', L2.tiada]]);
+  }
+  kumpGanti.forEach(g => {
+    if (y + g.tinggi > BAWAH && y > ATAS && g.tinggi <= BAWAH - ATAS) halamanBaharu();
+    g.baris.forEach((b, i) => {
+      if (y + (i ? 0 : 0.75) + b.dalam + 0.5 > BAWAH && y > ATAS) halamanBaharu();
+      if (!i) { kotak(KIRI, y, KANAN - KIRI, 0.75, W.garis); y += 0.75; }
+      const tengah = y + b.dalam / 2, r = b.r, atasSel = n => tengah - Math.max(1, n) * TB * 7.5 / 2;
+      if (!i) {
+        lukisPerenggan(g.barisNama, X2.nama, tengah - g.barisNama.length * TB * 8 / 2, 8);
+        teks([{ s: String(g.slot) }, { s: ' slot' }], X2.slot, tengah - TB * 6.5 / 2 + NAIK * 6.5, { berat: 'Regular', saiz: 6.5, warna: W.kelabu, jajar: 'kanan' });
+      }
+      teks(r.waktu || '-', X2.waktu, atasSel(1) + NAIK * 7.5, { berat: 'Bold', saiz: 7.5, muat: L2.waktu });
+      teks(teksMasaGanti(r), X2.masa, atasSel(1) + NAIK * 7.5, { berat: 'Regular', saiz: 7.5, muat: L2.masa });
+      lukisPerenggan(b.kelas, X2.kelas, atasSel(b.kelas.length), 7.5);
+      lukisPerenggan(b.subjek, X2.subjek, atasSel(b.subjek.length), 7.5);
+      lukisPerenggan(b.bilik, X2.bilik, atasSel(b.bilik.length), 7.5);
+      lukisPerenggan(b.tiada, X2.tiada, atasSel(b.tiada.length), 7.5);
+      y += b.dalam;
+      kotak(KIRI, y, KANAN - KIRI, 0.5, W.garisMuda);
+      y += 0.5;
+    });
+  });
+
+  /* ----- kaki setiap halaman: garis 0.5 pt, tiga teks (kiri, tengah, kanan) ----- */
+  const k = kiniTeks(), jam = +k.slice(11, 13);
+  const kiri = 'e-Relief MyKUSESS v' + (D.versi || ERELIEF_CFG.versi) + ' · ' + sekolah;
+  const tengahKaki = 'Dijana ' + tarikhPendek(k.slice(0, 10)) + ', ' + (jam % 12 === 0 ? 12 : jam % 12) + ':' + k.slice(14, 16) + (jam < 12 ? ' PG' : ' PTG');
+  const bil = doc.getNumberOfPages(), gayaKaki = { berat: 'Regular', saiz: 6.5, warna: W.kelabu }, dasarKaki = TINGGI - 20 - TB * 6.5 + NAIK * 6.5;
+  for (let i = 1; i <= bil; i++) {
+    doc.setPage(i);
+    const kanan = 'Halaman ' + i + ' daripada ' + bil;
+    const wk = lebar(kiri, 'Regular', 6.5), wt = lebar(tengahKaki, 'Regular', 6.5), wn = lebar(kanan, 'Regular', 6.5);
+    kotak(KIRI, dasarKaki - NAIK * 6.5 - 5 - 0.5, KANAN - KIRI, 0.5, W.garis);
+    teks(kiri, KIRI, dasarKaki, gayaKaki);
+    teks(tengahKaki, KIRI + wk + (KANAN - KIRI - wk - wt - wn) / 2, dasarKaki, gayaKaki);
+    teks(kanan, KANAN - wn, dasarKaki, gayaKaki);
+  }
+  return doc;
+}
+
 async function pdfPenggantian(btn) {
   await denganButang(btn, async () => {
     const d = G.data;
     if (!d || d.tarikh !== G.tarikh) throw new Error('Jadual belum selesai dimuatkan. Cuba lagi sebentar.');
     if (!d.rekod.length) throw new Error('Tiada penggantian untuk disimpan pada hari ini.');
-    const P = alatPdf(await muatJsPdf(), await muatFonPdf()), k = kumpulGanti(d.rekod), belum = d.rekod.filter(r => !r.ganti).length;
-    P.kepala('Jadual penggantian guru', tarikhPenuh(d.tarikh), D.sekolah || '');
-    P.statistik([{ nilai: d.rekod.length, label: 'Kelas perlu diganti', warna: '#334155' }, { nilai: k.susunan.length, label: 'Guru tiada', warna: '#d97706' },
-      { nilai: belum, label: 'Belum ada guru ganti', warna: '#c62828' }]);
-    P.tajuk('Senarai penggantian', d.rekod.length + ' kelas', { perlu: 30 });
-    P.jadual([{ tajuk: 'Waktu', w: 13 }, { tajuk: 'Masa', w: 21 }, { tajuk: 'Kelas', w: 14 }, { tajuk: 'Subjek', w: 16 }, { tajuk: 'Bilik', w: 20 },
-      { tajuk: 'Guru tidak hadir', w: 41 }, { tajuk: 'Guru ganti', w: 41, merah: true }, { tajuk: 'Catatan', w: 16 }],
-    [].concat(...k.susunan.map(nama => k.kump[nama])).map(r => ({
-      merah: !r.ganti,
-      sel: [r.waktu || '-', teksMasaGanti(r) || '-', r.kelas || '-', r.subjek || '-', r.bilik || '-', (r.tiada || '-') + (r.sebab ? ' (' + r.sebab + ')' : ''),
-        r.ganti || (statusLain(r) || 'Belum ditetapkan').toUpperCase(), [r.ganti ? statusLain(r) : '', ruang(r.catatan)].filter(Boolean).join('; ') || '-']
-    })));
-    P.perenggan('Disusun mengikut guru yang tidak hadir. Jadual ini boleh berubah: semak tab Penggantian dalam e-Relief untuk keadaan terkini.',
-      P.kiri, P.y + 2, P.lebar, { saiz: 7, warna: '#5f6670' });
-    P.kaki('Dijana daripada e-Relief MyKUSESS pada ' + masaPapar(kiniTeks()));
-    serahPdf(P.doc, 'Jadual-Penggantian-' + d.tarikh + '.pdf');
+    const [JsPDF, fon] = await Promise.all([muatJsPdf(), muatFonInter()]);
+    // guru yang tidak hadir tetapi tiada kelas untuk diganti hanya ada dalam rekod e-Relief hari itu; jika gagal dibaca, PDF tetap dijana
+    let rekodRelief = [];
+    try {
+      const kunci = d.tarikh + '|' + d.tarikh;
+      if (!S.cache[kunci]) S.cache[kunci] = await run('senarai', d.tarikh, d.tarikh);
+      rekodRelief = S.cache[kunci].rekod || [];
+    } catch (e) {}
+    serahPdf(lukisJadualGanti(JsPDF, fon, d, rekodRelief), 'Jadual-Ganti-' + d.tarikh + '.pdf');
   }, 'Menjana PDF…');
 }
 
@@ -2660,7 +3141,7 @@ function lukisPanduan() {
       <p>Jadual guru ganti (relief) yang disusun oleh pentadbir. Tab ini dibuka pada <b>hari ini</b>. <b>Tekan tarikh</b> untuk memilih mana-mana hari daripada kalendar, atau gunakan anak panah untuk hari sebelum atau selepas. <b>Kembali ke hari ini</b> membawa anda pulang.</p>
       <ul><li><b>Penggantian saya</b> (paparan lalai): kelas yang anda gantikan pada hari itu, dengan waktu, masa, kelas, subjek, bilik dan guru yang digantikan. Nombor pada butang menunjukkan bilangannya.</li>
       <li><b>Semua</b>: semua penggantian hari itu, dikumpul mengikut guru yang tiada. <b>Tekan nama guru</b> untuk membuka atau menutup senarai kelasnya; apabila senarai panjang, kumpulan bermula tertutup supaya kurang menatal, dan <b>Buka semua</b> memaparkan kesemuanya. Kelas yang anda gantikan berlatar kuning bertanda <b>Saya</b>; kelas yang belum ada guru ganti bertanda merah.</li>
-      <li><b>Simpan PDF</b>: butang di bawah senarai Semua menyimpan jadual penggantian hari itu sebagai fail PDF untuk dicetak atau dikongsi.</li>
+      <li><b>Simpan PDF</b>: butang di bawah senarai Semua menyimpan <b>Jadual Ganti</b> hari itu sebagai fail PDF untuk dicetak atau dikongsi: senarai guru tidak hadir, jadual penggantian dengan ruang tandatangan guru ganti, dan senarai mengikut guru ganti.</li>
       <li><b>Simpan ke kalendar</b>: dalam Penggantian saya, tekan ikon kalendar di bawah waktu. Pilih <b>Google Calendar (Android)</b>, atau <b>Kalendar iPhone (fail .ics)</b> dan buka fail yang dimuat turun. Fail itu membawa peringatan 10 minit sebelum kelas.</li>
       <li><b>WhatsApp guru ganti</b>: dalam Semua, tekan ikon WhatsApp hijau di sebelah nama guru ganti untuk membuka perbualan dengan butiran penggantian siap ditaip. Ikon hanya muncul jika nombor telefon guru itu ada dalam senarai guru.</li></ul>
       <p>Jadual ini hanya dipaparkan di sini; perubahan dibuat oleh penyusun jadual ganti.</p>`) +

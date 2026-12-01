@@ -85,6 +85,27 @@ Fon PDF ialah **Poppins** (fon antara muka), dibenamkan daripada `public/erelief
 digunakan sahaja. Poppins lebih lebar daripada Helvetica, jadi saiz teks didarab `SKALA_POPPINS` (0.92) supaya susun atur yang sama
 kekal muat. Jika fail fon gagal dimuat, PDF dijana dengan Helvetica terbina dalam dan tanda seperti “–” ditukar kepada “-”.
 
+### PDF Jadual Ganti (tab Penggantian, v1.8.4)
+**Simpan PDF** dalam paparan Semua menjana `Jadual-Ganti-<tarikh>.pdf`, yang meniru PDF "Jadual Ganti" Jadualku: kepala dengan dua
+kotak angka, kotak **Guru tidak hadir**, jadual **Penggantian** (dikumpul mengikut guru yang tidak hadir, dengan lajur
+**Tandatangan** kosong) dan **Senarai ikut guru ganti**. Hanya warna aksen dan kaki halaman berbeza (tema e-Relief;
+`e-Relief MyKUSESS v<versi> · <sekolah>`). Lajur `Catatan` tidak dipaparkan.
+
+- **Guru tidak hadir** = guru dalam tab `Penggantian` hari itu + guru dalam rekod e-Relief hari itu (`senarai(tarikh, tarikh)`), supaya
+  guru yang tiada kelas untuk diganti turut tersenarai. Sebab daripada e-Relief dipendekkan kepada teks dalam kurungan
+  (`Kursus (KURSUS)` → `KURSUS`); ayat "waktu ke X hingga Y" dalam Nota menjadi `slot X–Y`.
+- **Fon**: Inter 4.1 (Regular, Medium, SemiBold, Bold; lesen SIL OFL, `Inter-LICENSE.txt`), subset Latin dalam
+  `public/erelief/vendor/fon/Inter-*.ttf`. Fail ini hanya dipakai oleh PDF ini; PDF lain kekal Poppins.
+- **Susun atur teks** (`lukisJadualGanti`): PDF contoh dijana dengan @react-pdf, jadi enjin kecil dalam app meniru tiga perkara yang
+  jsPDF tidak lakukan: (1) kerning dan bentuk "case" Inter (`kesInter`; jadual `Inter-kerning.json`), (2) pemecahan baris
+  Knuth–Plass, (3) rapatan baris yang lebih lebar daripada lajurnya. Teks ditulis dengan operator `TJ` mentah.
+- **Had**: satu perkataan yang lebih lebar daripada lajurnya (cth kod subjek yang sangat panjang) tidak dipecahkan dan akan
+  melimpah ke lajur sebelah, seperti dalam reka bentuk asal. Aksara di luar Latin-1 tidak dipaparkan. Tanpa fail fon: Helvetica,
+  tanpa kerning.
+- **Menjana semula fon / kerning** (jarang perlu): `tests/out/reka-bentuk/inter/` (tidak dijejak git; perlukan `Inter-<berat>.ttf`
+  daripada Inter 4.1, `npm i fontkit subset-font`) → `node subset.js && node kerning.js`. `kerning.js` juga mengesahkan `kesInter`
+  dan kerning terhadap fontkit bagi ±60 000 teks. `Inter-kerning.json` mesti dijana bersama fail fon (ia menyimpan id glif).
+
 ## Tidak sepanjang hari (waktu)
 Di atas medan Nota, butang **Ya** membuka pemilih 16 waktu (masa daripada `ERELIEF_CFG.waktu` dalam
 `public/erelief/config.js`). Ayat `Guru tiada pada waktu ke X hingga Y (HH:MM–HH:MM).` diletakkan di hadapan Nota;
@@ -94,9 +115,9 @@ tiada lajur baharu dalam Sheet. Rekod itu masih dikira satu hari dalam Analisis.
 `penggantian(tarikh)` memulangkan jadual guru ganti bagi satu hari (lalai hari ini, waktu Malaysia) daripada tab **Penggantian**.
 Tab itu **dibaca sahaja**: ia diisi oleh penyusun jadual ganti, dan skrip ini tidak menulis apa-apa ke dalamnya.
 
-Lajur dipadankan ikut tajuk (susunan tidak penting): `Tarikh`, `Waktu`, `Masa`, `Guru Tidak Hadir`, `Sebab`, `Kelas`, `Subjek`,
-`Bilik`, `Guru Ganti`, `Status`, `Catatan`, `ID`. `Tarikh` dan `Guru Ganti` wajib; lajur lain (`Hari`, `Kod Tidak Hadir`,
-`Kod Ganti`) tidak digunakan. Contoh baris: `2026-12-04 | Jumaat | 1–2 | 07:30–08:30 | AZIZAH BINTI ALI | … | Ganti | | 2026-12-04|AZIZAH|0|2`.
+Lajur dipadankan ikut tajuk (susunan tidak penting): `Tarikh`, `Waktu`, `Masa`, `Guru Tidak Hadir`, `Kod Tidak Hadir`, `Sebab`,
+`Kelas`, `Subjek`, `Bilik`, `Guru Ganti`, `Status`, `Catatan`, `ID`. `Tarikh` dan `Guru Ganti` wajib; lajur lain (`Hari`,
+`Kod Ganti`) tidak digunakan. `Kod Tidak Hadir` (medan `kodTiada`, v1.8.4) hanya dipaparkan dalam PDF Jadual Ganti, di bawah nama guru. Contoh baris: `2026-12-04 | Jumaat | 1–2 | 07:30–08:30 | AZIZAH BINTI ALI | … | Ganti | | 2026-12-04|AZIZAH|0|2`.
 
 - **Kelajuan**: lajur Tarikh sahaja dibaca untuk mencari baris hari itu, kemudian baris itu sahaja dibaca.
 - **Saya**: rekod ditanda `saya` apabila nama dalam `Guru Ganti` sama dengan nama pengguna dalam UsersGuru (tanpa mengira huruf
@@ -148,7 +169,7 @@ Perlu relief dan Jenis Dokumen. Medan baharu (lajur baharu) tidak boleh ditambah
 ## Pasang (sekali sahaja)
 Akaun yang deploy mesti boleh **edit** Sheet rekod dan dua folder lampiran, dan **lihat** sheet guru.
 1. `clasp create --type standalone --title "e-Relief MyKUSESS API"` (simpan `appsscript.json` folder ini dahulu),
-   `clasp push -f`, `clasp deploy -d "e-Relief API v1.8.3"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
+   `clasp push -f`, `clasp deploy -d "e-Relief API v1.8.4"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
    **Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone**.
 2. Dalam editor, jalankan fungsi **`ereliefUji`** → benarkan akses. Log memaparkan lajur yang dikesan, bilangan guru,
    jenis kunci lajur Nama, zon masa Sheet dan nama dua folder.

@@ -37,7 +37,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.8.3';
+const VERSI = '1.8.4';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -90,6 +90,7 @@ const ER_LAJUR_GANTI = [
   ['waktu', 'Waktu', /^waktu/],
   ['masa', 'Masa', /^masa/],
   ['tiada', 'Guru Tidak Hadir', /^guru (tidak hadir|tiada)/],
+  ['kodTiada', 'Kod Tidak Hadir', /^kod (guru )?(tidak hadir|tiada)/],
   ['sebab', 'Sebab', /^sebab/],
   ['kelas', 'Kelas', /^kelas/],
   ['subjek', 'Subjek', /^(subjek|mata pelajaran)/],
@@ -783,7 +784,8 @@ function teksSel_(v) { return v instanceof Date ? teksMasa_(v).slice(11, 16) : r
 /**
  * Jadual penggantian (guru ganti) bagi SATU hari; lalai hari ini (waktu Malaysia).
  * Lajur Tarikh sahaja dibaca untuk mencari baris hari itu, kemudian baris itu sahaja dibaca.
- * Setiap rekod: {id, waktu, masa, tiada, sebab, kelas, subjek, bilik, ganti, status, catatan, saya, ws}.
+ * Setiap rekod: {id, waktu, masa, tiada, kodTiada, sebab, kelas, subjek, bilik, ganti, status, catatan, saya, ws}.
+ *   kodTiada = kod ringkas guru yang tidak hadir (lajur Kod Tidak Hadir), dipaparkan di bawah namanya dalam PDF Jadual Ganti.
  *   saya = pengguna ialah guru ganti; ws = nombor WhatsApp guru ganti (UsersGuru), kosong untuk pengguna sendiri.
  * Disusun mengikut waktu. `amaran` diisi jika tab atau lajur wajib tiada.
  */
@@ -814,7 +816,7 @@ function bacaGanti_(hari, saya) {
     const milik = !!ganti && !!saya.guru && (guruSama_(g, iG, saya) || kecil_(ganti) === namaSaya);
     out.rekod.push({
       id: ruang_(ambil('id')) || hari + '|' + b, waktu: teksSel_(ambil('waktu')), masa: teksSel_(ambil('masa')),
-      tiada: iT === undefined ? tiada : g.nama[iT], sebab: ruang_(ambil('sebab')), kelas, subjek: ruang_(ambil('subjek')),
+      tiada: iT === undefined ? tiada : g.nama[iT], kodTiada: ruang_(ambil('kodTiada')), sebab: ruang_(ambil('sebab')), kelas, subjek: ruang_(ambil('subjek')),
       bilik: ruang_(ambil('bilik')), ganti: iG === undefined ? ganti : g.nama[iG], status: ruang_(ambil('status')),
       catatan: String(ambil('catatan') || '').trim(), saya: milik, ws: milik || iG === undefined ? '' : ((g.tel || [])[iG] || '')
     });

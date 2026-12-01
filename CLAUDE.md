@@ -267,6 +267,11 @@ firebase deploy --only hosting --project mykusess
 cd apps-script/<app> && clasp push -f && clasp deploy -i <ID deployment> -d "<app> API vX.Y.Z"
 ```
 ID deployment ada dalam `apps-script/<app>/README.md`; sentiasa guna `-i` supaya URL `/exec` kekal.
+**GitHub Actions** (`.github/workflows/deploy.yml`, panduan `.github/DEPLOY.md`): deploy manual (workflow_dispatch) daripada `main`
+tanpa PC: ujian → `clasp push` + `clasp deploy -i` (ID daripada `public/<app>/config.js`) → hosting → semak versi hidup. Menolak push
+jika kod dalam editor Apps Script tiada dalam sejarah git (pilihan `paksa`). Rahsia `CLASPRC_JSON` dan `FIREBASE_SERVICE_ACCOUNT`.
+Pembantu boleh memulakannya dengan `gh api -X POST repos/g-03355699-tech/mykusess/actions/workflows/deploy.yml/dispatches -f ref=main
+-f 'inputs[apps]=erelief'` — tetapi hanya selepas pengguna meluluskan deploy itu.
 Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-ui.js` memuat `tests/pelindung.js`
 (Edge 158+ dengan playwright-core 1.49: `TargetClosedError` dalaman semasa muat turun diabaikan).
 

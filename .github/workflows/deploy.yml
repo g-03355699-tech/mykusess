@@ -1,0 +1,185 @@
+# Deploy MyKUSESS: API Apps Script (clasp) dan Firebase Hosting.
+# Dijalankan secara manual sahaja (Actions → "Deploy MyKUSESS" → Run workflow), daripada cabang main.
+# Urutan: ujian → API Apps Script (supaya antara muka baharu tidak memanggil API lama) → hosting → semak versi hidup.
+# Rahsia yang diperlukan (Settings → Secrets and variables → Actions): lihat .github/DEPLOY.md.
+name: Deploy MyKUSESS
+
+on:
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: "API Apps Script yang hendak di-deploy, dipisah koma (sidia, pbdku, erelief, ebooking, warga, takwimku, kelasku) atau 'semua'. Kosong = tiada."
+        required: false
+        default: ""
+        type: string
+      hosting:
+        description: "Deploy Firebase Hosting (mykusess.web.app)"
+        required: true
+        default: true
+        type: boolean
+      ujian:
+        description: "Ujian sebelum deploy"
+        required: true
+        default: api
+        type: choice
+        options: [api, penuh, tiada]
+      paksa:
+        description: "Teruskan walaupun kod dalam editor Apps Script tiada dalam sejarah git (suntingan terus dalam editor akan DITIMPA)"
+        required: true
+        default: false
+        type: boolean
+
+concurrency:
+  group: deploy-mykusess
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ujian:
+    name: Ujian (${{ inputs.ujian }})
+    if: github.ref == 'refs/heads/main' && inputs.ujian != 'tiada'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: tests
+      - name: Ujian API
+        run: npm run api
+        working-directory: tests
+      - name: Ujian pelayar (Chrome)
+        if: inputs.ujian == 'penuh'
+        run: npm run ui
+        working-directory: tests
+
+  apps-script:
+    name: API Apps Script
+    needs: ujian
+    # jalan juga jika ujian dilangkau (ujian = tiada), tetapi tidak jika ujian gagal
+    if: always() && github.ref == 'refs/heads/main' && inputs.apps != '' && (needs.ujian.result == 'success' || needs.ujian.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # sejarah penuh: kod dalam editor dibandingkan dengan semua versi .gs dalam git
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i -g @google/clasp@3
+      - name: Kelayakan clasp
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then echo "::error::Rahsia CLASPRC_JSON tiada. Lihat .github/DEPLOY.md."; exit 1; fi
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          chmod 600 ~/.clasprc.json
+      - name: Push dan deploy
+        env:
+          APPS: ${{ inputs.apps }}
+          PAKSA: ${{ inputs.paksa }}
+        run: |
+          set -euo pipefail
+          SEMUA="sidia pbdku erelief ebooking warga takwimku kelasku"
+          senarai=$(echo "$APPS" | tr ',' ' ' | tr 'A-Z' 'a-z')
+          [ "$(echo $senarai)" = "semua" ] && senarai="$SEMUA"
+          for app in $senarai; do
+            case " $SEMUA " in *" $app "*) ;; *) echo "::error::App tidak dikenali: $app"; exit 1 ;; esac
+          done
+          for app in $senarai; do
+            echo "::group::$app"
+            dir="apps-script/$app"
+            gs=$(ls "$dir"/*.gs | head -1)
+            id=$(grep -o 'macros/s/[^/]*/exec' "public/$app/config.js" | cut -d/ -f3)
+            versi=$(grep -o 'versi: *"[^"]*"' "public/$app/config.js" | head -1 | cut -d'"' -f2)
+            [ -n "$id" ] && [ -n "$versi" ] || { echo "::error::ID deployment / versi tidak dijumpai dalam public/$app/config.js"; exit 1; }
+
+            # 1. Kod dalam editor mesti sama dengan salah satu versi dalam git (jika tidak, ada suntingan terus dalam editor)
+            tmp=$(mktemp -d)
+            cp "$dir/.clasp.json" "$tmp/"
+            (cd "$tmp" && clasp pull >/dev/null)
+            hidup=$(ls "$tmp" | grep -E '\.(js|gs)$' | head -1 || true)
+            if [ -n "$hidup" ]; then
+              blob=$(git hash-object "$tmp/$hidup")
+              blobs=$(git log --format= --raw --no-abbrev -- "$gs" | awk '{print $4}')
+              if grep -qx "$blob" <<< "$blobs"; then
+                echo "Kod dalam editor sama dengan versi dalam git."
+              elif [ "$PAKSA" = "true" ]; then
+                echo "::warning::$app: kod dalam editor tiada dalam sejarah git; DITIMPA kerana paksa = true."
+              else
+                echo "::error::$app: kod dalam editor Apps Script tiada dalam sejarah git (mungkin disunting terus dalam editor). Salin suntingan itu ke repo dahulu, atau jalankan semula dengan paksa = true."
+                diff -u "$gs" "$tmp/$hidup" | head -80 || true
+                exit 1
+              fi
+            fi
+            # 2. Skop OAuth baharu = pengguna perlu menekan Run sekali di editor skrip
+            if [ -f "$tmp/appsscript.json" ]; then
+              lama=$(node -e 'console.log(JSON.stringify((require(process.argv[1]).oauthScopes||[]).sort()))' "$tmp/appsscript.json")
+              baru=$(node -e 'console.log(JSON.stringify((require(process.argv[1]).oauthScopes||[]).sort()))' "$PWD/$dir/appsscript.json")
+              if [ "$lama" != "$baru" ]; then
+                echo "::warning::$app: skop OAuth berubah. Buka editor Apps Script dan tekan Run sekali (fungsi ...Uji) untuk membenarkan akses."
+                echo "- **$app**: skop OAuth berubah, tekan **Run** sekali di editor skrip" >> "$GITHUB_STEP_SUMMARY"
+              fi
+            fi
+            rm -rf "$tmp"
+
+            # 3. Push + deploy ke deployment yang sama (URL /exec kekal)
+            (cd "$dir" && clasp push -f && clasp deploy -i "$id" -d "$app API v$versi (GitHub Actions ${GITHUB_SHA::7})")
+
+            # 4. Semak versi hidup
+            ok=""
+            for cuba in 1 2 3 4 5 6; do
+              hidupV=$(curl -sL "https://script.google.com/macros/s/$id/exec" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).versi||"")}catch(e){console.log("")}})' || true)
+              if [ "$hidupV" = "$versi" ]; then ok=1; break; fi
+              sleep 10
+            done
+            if [ -z "$ok" ]; then echo "::error::$app: versi hidup '$hidupV', dijangka '$versi'"; exit 1; fi
+            echo "- **$app** API v$versi hidup" >> "$GITHUB_STEP_SUMMARY"
+            echo "::endgroup::"
+          done
+      - name: Buang kelayakan
+        if: always()
+        run: rm -f ~/.clasprc.json
+
+  hosting:
+    name: Firebase Hosting
+    needs: [ujian, apps-script]
+    if: always() && github.ref == 'refs/heads/main' && inputs.hosting && (needs.ujian.result == 'success' || needs.ujian.result == 'skipped') && (needs.apps-script.result == 'success' || needs.apps-script.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Kelayakan Firebase
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "::error::Rahsia FIREBASE_SERVICE_ACCOUNT tiada. Lihat .github/DEPLOY.md."; exit 1; fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - name: Deploy hosting
+        run: npx -y firebase-tools@14 deploy --only hosting --project mykusess --non-interactive -m "GitHub Actions ${GITHUB_SHA::7}"
+      - name: Semak versi hidup
+        run: |
+          set -euo pipefail
+          sleep 5
+          for f in public/config.js public/*/config.js; do
+            rel=${f#public/}
+            dijangka=$(grep -o 'versi: *"[^"]*"' "$f" | head -1 | cut -d'"' -f2 || true)
+            [ -n "$dijangka" ] || continue
+            hidup=$(curl -s "https://mykusess.web.app/$rel?t=$(date +%s)" | grep -o 'versi: *"[^"]*"' | head -1 | cut -d'"' -f2 || true)
+            if [ "$hidup" = "$dijangka" ]; then echo "- $rel: v$hidup" >> "$GITHUB_STEP_SUMMARY"
+            else echo "::error::$rel: hidup '$hidup', dijangka '$dijangka'"; exit 1; fi
+          done
+      - name: Buang kelayakan
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"

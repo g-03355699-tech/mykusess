@@ -290,4 +290,30 @@ function isiData(p, opts) {
   p.sandbox.DriveApp.getFolderById(ID_IMEJ).createFile(nb(JPG_UJI, 'image/jpeg', 'lama2.jpg'));
 }
 
-module.exports = { muatPelayan, buatSpreadsheet, isiData, tokenUji, PDF_UJI, JPG_UJI, PNG_UJI, KEPALA, ID_REKOD, ID_GURU, ID_PDF, ID_IMEJ };
+/** Tajuk lajur tab Penggantian seperti dalam Google Sheet sebenar (termasuk lajur kosong di kanan). */
+const KEPALA_GANTI = ['Tarikh', 'Hari', 'Waktu', 'Masa', 'Guru Tidak Hadir', 'Kod Tidak Hadir', 'Sebab', 'Kelas', 'Subjek', 'Bilik', 'Guru Ganti', 'Kod Ganti',
+  'Status', 'Catatan', 'ID', '', '', ''];
+const HARI_GANTI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+/**
+ * Isi tab Penggantian. Setiap rekod: [tarikh "yyyy-mm-dd", waktu "1–2", masa "07:30–08:30", guru tidak hadir, sebab, kelas,
+ * subjek, bilik, guru ganti, status, catatan]. Hari, kod dan ID dijana seperti dalam Sheet sebenar.
+ */
+function isiGanti(p, rekod, namaTab) {
+  const sh = p.ss.insertSheet(namaTab || 'Penggantian', 1122334455);
+  const kod = (nama) => String(nama || '').split(' ').filter((x) => !/^(NOR|MOHD|MUHAMMAD|SITI|NUR)$/.test(x))[0] || '';
+  sh.d = [KEPALA_GANTI.slice()];
+  (rekod || []).forEach((r, i) => {
+    const [tarikh, waktu, masa, tiada, sebab, kelas, subjek, bilik, ganti, status, catatan] = r;
+    sh.d.push([tarikh, HARI_GANTI[new Date(tarikh + 'T00:00:00Z').getUTCDay()] || '', waktu, masa, tiada, kod(tiada), sebab, kelas, subjek, bilik, ganti, kod(ganti),
+      status === undefined ? (ganti ? 'Ganti' : '') : status, catatan || '', tarikh + '|' + kod(tiada) + '|' + i + '|' + String(waktu).replace(/\D.*$/, '')]);
+  });
+  return sh;
+}
+/** Tambah lajur "No Telefon" pada UsersGuru: {nama guru: nombor}. */
+function isiTelefon(p, peta) {
+  const d = p.ssGuru.sheets.UsersGuru.d, kepala = d.findIndex((b) => b.indexOf('Nama') >= 0), lajur = d[kepala].length, iNama = d[kepala].indexOf('Nama');
+  d[kepala][lajur] = 'No Telefon';
+  d.forEach((b, i) => { if (i > kepala) b[lajur] = peta[b[iNama]] || ''; });
+}
+
+module.exports = { muatPelayan, buatSpreadsheet, isiData, isiGanti, isiTelefon, tokenUji, PDF_UJI, JPG_UJI, PNG_UJI, KEPALA, KEPALA_GANTI, ID_REKOD, ID_GURU, ID_PDF, ID_IMEJ };

@@ -62,11 +62,12 @@ Menggantikan app AppSheet e-Relief; rekod kekal dalam Google Sheet dan folder Dr
 - **Log masuk**: Firebase Authentication (Google). Emel log masuk dicari pada semua lajur tab `UsersGuru`
   (ID DELIMa `@moe-dl.edu.my` atau `@kusess.edu.my`); nama pada baris itu digunakan untuk semua proses. Akaun lain ditolak.
 - **Data**: tab `e-Relief` dalam Google Sheet sedia ada (lajur sama seperti AppSheet) dan dua folder Drive lampiran,
-  melalui API `apps-script/erelief/Erelief.gs`.
+  melalui API `apps-script/erelief/Erelief.gs`. Tab `Penggantian` dalam Sheet yang sama dibaca sahaja (jadual guru ganti).
 
 | Tab | Kegunaan |
 |---|---|
 | Senarai | Guru yang tiada di sekolah mengikut hari, minggu (lalai) atau bulan. Nama merah = borang diisi lewat |
+| Penggantian | Jadual guru ganti satu hari (lalai hari ini) daripada tab `Penggantian`. **Penggantian saya** (lalai) dengan ikon simpan ke kalendar; **Semua** dengan ikon WhatsApp guru ganti |
 | Borang | Nama diisi automatik; sebab, tarikh, penganjur, tempat, relief, lampiran PDF / gambar, nota. Butang **Ya** memilih waktu (1–16) jika tidak sepanjang hari |
 | Rekod Saya | Rekod guru itu bagi tahun semasa; **Tambah lampiran**; **Simpan PDF** |
 | Analisis | Infografik mengikut bulan atau setahun; **Simpan PDF** |
@@ -75,7 +76,7 @@ Menggantikan app AppSheet e-Relief; rekod kekal dalam Google Sheet dan folder Dr
 
 | Siapa | Boleh |
 |---|---|
-| Guru (emel dalam `UsersGuru`) | Isi borang (untuk diri sendiri atau, melalui **Tukar**, bagi pihak guru lain), lihat Senarai / Analisis, dan **menambah lampiran** pada rekod sendiri. Butiran lain rekod tidak boleh diubah selepas dihantar |
+| Guru (emel dalam `UsersGuru`) | Isi borang (untuk diri sendiri atau, melalui **Tukar**, bagi pihak guru lain), lihat Senarai / Penggantian / Analisis, dan **menambah lampiran** pada rekod sendiri. Butiran lain rekod tidak boleh diubah selepas dihantar |
 | Admin MyKUSESS (`ER_ADMIN_EMEL` dalam `Erelief.gs`) | Semua di atas + Tetapan, **kemas kini** butiran rekod, ganti lampiran, dan **padam** rekod (baris dipindahkan ke tab `e-Relief Dipadam`, lampiran ke Tong Sampah Drive) |
 
 Peraturan lewat: borang untuk cuti hari berikutnya mesti diisi sebelum jam 2:00 petang (boleh diubah dalam Tetapan).

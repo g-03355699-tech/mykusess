@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.34.0 — 1 Dis 2026
+- e-Relief v1.7.0: tab baharu **Penggantian** — jadual guru ganti yang dibaca daripada tab `Penggantian` dalam Google Sheet e-Relief. Tab dibuka pada hari ini; anak panah menukar hari
+- **Penggantian saya** (paparan lalai): kelas yang guru itu gantikan, dengan waktu, masa, kelas, subjek, bilik, guru yang digantikan dan catatan. **Semua**: semua penggantian hari itu, dikumpul mengikut guru yang tiada; kelas sendiri berlatar kuning bertanda **Saya**, kelas tanpa guru ganti bertanda merah
+- **Simpan ke kalendar**: ikon kecil di bawah waktu dalam Penggantian saya. Google Calendar (Android) atau fail `.ics` (iPhone, Outlook) dengan peringatan 10 minit sebelum kelas
+- **WhatsApp guru ganti**: ikon kecil di sebelah nama guru ganti dalam paparan Semua, dengan butiran penggantian siap ditaip. Nombor diambil daripada lajur telefon tab `UsersGuru`; tiada ikon untuk diri sendiri atau guru tanpa nombor
+- Tab `Penggantian` dibaca sahaja: lajur Tarikh dibaca untuk mencari baris hari itu, kemudian baris itu sahaja dibaca. Bar tab kini memuatkan 6 tab (7 untuk admin) tanpa label terpecah
+- Panduan dalam e-Relief, halaman Panduan MyKUSESS dan penerangan jubin e-Relief dikemas kini
+
 ## 1.33.2 — 30 Nov 2026
 - **Guruku V1.49**: kepala laman utama Guruku kini seragam dengan modul lain. Logonya dilukis dengan gaya yang sama (garisan putih dengan lencana bulat), dan butang kembali ke jubin MyKUSESS memakai **ikon rumah** seperti Takwimku, Kelasku dan Wargaku
 - Dalam halaman Guruku yang lain (Guru, Ketua, Admin, Panduan, Pengenalan), butang ke Dashboard kini memakai anak panah kembali, supaya ikon rumah hanya bermaksud MyKUSESS

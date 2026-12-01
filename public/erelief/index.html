@@ -88,9 +88,12 @@
     .tab-modul button { flex: 1; border: 0; background: none; border-radius: 10px; min-height: 44px; font-size: 13.5px; font-weight: 500; color: var(--kelabu);
       display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; }
     .tab-modul button.on { background: var(--utama); color: #fff; font-weight: 600; }
-    @media (max-width: 620px) {       /* 5–6 tab pada telefon: ikon di atas label */
+    @media (min-width: 621px) {       /* 6–7 tab: lebar mengikut label supaya tiada label terpecah dua baris */
+      .tab-modul button { flex: 1 1 auto; white-space: nowrap; padding: 0 8px; }
+    }
+    @media (max-width: 620px) {       /* 6–7 tab pada telefon: ikon di atas label, lebar mengikut label */
       .tab-modul { gap: 2px; padding: 5px; }
-      .tab-modul button { flex-direction: column; gap: 3px; font-size: 10.5px; min-height: 54px; padding: 6px 2px; line-height: 1.15; }
+      .tab-modul button { flex: 1 1 auto; flex-direction: column; gap: 3px; font-size: 10px; min-height: 54px; padding: 6px 2px; line-height: 1.15; }
     }
 
     /* rekod saya */
@@ -248,6 +251,59 @@
       .rekod .hari::after { content: " hari"; }
     }
 
+    /* penggantian (jadual guru ganti): suis Penggantian saya | Semua, baris waktu-kelas-guru ganti */
+    .pg-suis { margin-top: 12px; }
+    .pg-suis button { display: flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; padding: 0 6px; }
+    .pg-suis .bil { background: var(--lencana); color: var(--teks); border-radius: 999px; font-size: 11.5px; font-weight: 600; padding: 1px 8px; }
+    .pg-suis .bil:empty { display: none; }
+    .pg-suis button.on .bil.ada { background: var(--aksen); color: #fff; }
+    .pg-ringkasan { font-size: 12.5px; color: var(--kelabu); text-align: center; margin-top: 10px; line-height: 1.5; }
+    .pg-ringkasan:empty { display: none; }
+    .pg-ringkasan b { color: var(--teks); font-weight: 600; }
+    .pg-ringkasan .belum, .pg-ringkasan.amaran { color: var(--merah); font-weight: 600; }
+    .pg-kini { border: 0; background: none; padding: 4px 6px; font-size: 12px; font-weight: 600; color: var(--aksen-teks); text-decoration: underline; cursor: pointer; }
+    .pg-ringkas { background: var(--aksen-lembut); color: var(--aksen-teks); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; margin-bottom: 10px; }
+    .pg-kepala, .pg-baris { display: grid; grid-template-columns: 104px minmax(0, 1fr) minmax(0, 1.25fr); gap: 4px 12px; }
+    .pg-kepala { font-size: 11.5px; color: var(--kelabu); font-weight: 600; padding: 0 12px 0 16px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .3px; }
+    .pg-baris { align-items: center; background: var(--jubin); border-left: 4px solid var(--utama); border-radius: 4px 10px 10px 4px; padding: 10px 12px; margin-bottom: 6px;
+      font-size: 13.5px; min-height: 52px; }
+    .pg-baris.milik { background: var(--aksen-lembut); border-left-color: var(--aksen); }
+    .pg-baris.kosong-g { border-left-color: var(--merah); }
+    .pg-waktu b { display: block; font-weight: 600; white-space: nowrap; }
+    .pg-waktu small { display: block; font-size: 11.5px; color: var(--kelabu); white-space: nowrap; }
+    .pg-kelas b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+    .pg-kelas span { display: block; font-size: 12.5px; color: #3b4350; overflow-wrap: anywhere; }
+    .pg-ganti { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .pg-ganti .pg-teks { min-width: 0; flex: 1; overflow-wrap: anywhere; color: #3b4350; }
+    .pg-ganti small { display: block; font-size: 11px; color: var(--kelabu); text-transform: uppercase; letter-spacing: .3px; font-weight: 600; }
+    .pg-ganti b { font-weight: 600; color: var(--teks); }
+    .pg-ganti .belum { color: var(--merah); font-weight: 600; }
+    .pg-ganti .pg-sbb { display: block; font-size: 12px; color: var(--kelabu); }
+    .pg-ganti .cip.status { background: var(--lencana); color: var(--teks); margin-left: 6px; }
+    .pg-catatan { grid-column: 2 / -1; font-size: 12px; color: var(--kelabu); line-height: 1.45; overflow-wrap: anywhere; }
+    .pg-sebab { font-size: 12px; color: var(--kelabu); margin: -4px 4px 6px; overflow-wrap: anywhere; }
+    /* ikon kecil: simpan ke kalendar (bawah waktu) dan WhatsApp guru ganti; ::after meluaskan sasaran sentuh kepada 44 px */
+    .pg-ikon { position: relative; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--garis); background: #fff; color: var(--utama);
+      display: inline-grid; place-items: center; cursor: pointer; flex-shrink: 0; padding: 0; text-decoration: none; }
+    .pg-ikon::after { content: ""; position: absolute; inset: -5px; }
+    .pg-ikon .ik { width: 18px; height: 18px; }
+    .pg-ikon:hover { background: var(--jubin); }
+    .pg-waktu .pg-ikon { margin-top: 6px; border-color: #e7c88f; color: var(--aksen-teks); }
+    .pg-ikon.ws { background: #0f7a6e; border-color: #0f7a6e; color: #fff; border-radius: 50%; }
+    .pg-ikon.ws:hover, .pg-ikon.ws:focus-visible { background: #0b5f56; }
+    @media (max-width: 620px) {
+      .pg-kepala { display: none; }
+      .pg-baris { grid-template-columns: 84px minmax(0, 1fr); }
+      .pg-baris .pg-waktu { grid-row: 1 / span 3; align-self: start; }
+      .pg-baris .pg-ganti { grid-column: 2; font-size: 12.5px; }
+      .pg-ganti small { display: inline; text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 400; }
+      .pg-ganti small::after { content: ": "; }
+      .pg-catatan { grid-column: 2; }
+      .pg-suis button { font-size: 12.5px; gap: 5px; }
+    }
+    #skPilihan { display: flex; flex-direction: column; }
+    #skPilihan.ios #skBlokIcs { order: -1; }
+
     /* borang */
     label.tajuk { display: block; font-size: 13px; font-weight: 500; margin: 14px 0 6px; }
     label.tajuk .wajib { color: var(--aksen); font-weight: 700; margin-left: 2px; }
@@ -386,6 +442,7 @@
     <div id="vApp" class="tersembunyi">
       <div class="tab-modul" role="tablist">
         <button data-tab="Senarai" class="on" onclick="tukarTab('Senarai')"><span data-ik="senarai"></span>Senarai</button>
+        <button data-tab="Penggantian" onclick="tukarTab('Penggantian')"><span data-ik="tukar"></span>Penggantian</button>
         <button data-tab="Borang" onclick="tukarTab('Borang')"><span data-ik="borang"></span>Borang</button>
         <button data-tab="RekodSaya" onclick="tukarTab('RekodSaya')"><span data-ik="rekodSaya"></span>Rekod Saya</button>
         <button data-tab="Analisis" onclick="tukarTab('Analisis')"><span data-ik="carta"></span>Analisis</button>
@@ -415,6 +472,32 @@
           <div id="senarai"><div class="muat"><div class="putar"></div>Memuatkan…</div></div>
           <div class="legenda"><i></i><span>Nama berwarna merah bermaksud borang diisi lewat, iaitu selepas jam <b id="legendaJam"></b> pada hari sebelum cuti bermula.</span></div>
           <div class="legenda tersembunyi" id="legendaSaya" style="margin-top:4px"><i class="saya"></i><span>Kotak berlatar kuning bertanda “Saya” ialah rekod anda sendiri.</span></div>
+        </section>
+      </div>
+
+      <!-- Tab: Penggantian (jadual guru ganti satu hari, dibaca daripada tab Penggantian dalam Google Sheet) -->
+      <div id="tabPenggantian" class="tersembunyi">
+        <section class="kad">
+          <h2>Jadual penggantian</h2>
+          <div class="nav-tempoh" style="margin-top:0">
+            <button class="ikon-btn" onclick="anjakG(-1)" title="Hari sebelum" aria-label="Hari sebelum"><span data-ik="kiri"></span></button>
+            <div class="label-t"><span id="pgLabel"></span><small id="pgLabelKecil"></small></div>
+            <button class="ikon-btn" onclick="anjakG(1)" title="Hari selepas" aria-label="Hari selepas"><span data-ik="kanan"></span></button>
+          </div>
+          <div class="segmen pg-suis" id="pgSuis" role="group" aria-label="Paparan penggantian">
+            <button type="button" data-paparan="saya" onclick="setPaparanG('saya')">Penggantian saya<span class="bil" id="pgBilSaya"></span></button>
+            <button type="button" data-paparan="semua" onclick="setPaparanG('semua')">Semua<span class="bil" id="pgBilSemua"></span></button>
+          </div>
+          <div class="pg-ringkasan" id="pgRingkasan"></div>
+        </section>
+        <section class="kad" id="pgKadSaya">
+          <div id="pgSaya"><div class="muat"><div class="putar"></div>Memuatkan…</div></div>
+        </section>
+        <section class="kad tersembunyi" id="pgKadSemua">
+          <div class="medan" style="margin:0 0 12px"><span data-ik="cari"></span><input type="search" id="pgCari" placeholder="Cari guru, kelas atau subjek" autocomplete="off" oninput="lukisPenggantian()"></div>
+          <div class="pg-kepala"><span>Waktu</span><span>Kelas &amp; subjek</span><span>Guru ganti</span></div>
+          <div id="pgSenarai"></div>
+          <div class="legenda tersembunyi" id="pgLegenda"><i class="saya"></i><span>Kotak berlatar kuning bertanda “Saya” ialah kelas yang anda gantikan.</span></div>
         </section>
       </div>
 
@@ -547,6 +630,25 @@
     </div>
   </div>
 
+  <!-- Simpan penggantian ke kalendar: Google Calendar (Android) atau fail .ics (iPhone, Outlook dan lain-lain) -->
+  <div class="modal tersembunyi" id="modalKalendar" onclick="if (event.target === this) tutupModal('modalKalendar')">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="skTajuk">
+      <h3 id="skTajuk">Simpan ke kalendar</h3>
+      <div class="kecil" id="skAkt"></div>
+      <div id="skPilihan">
+        <div id="skBlokGoogle">
+          <a class="btn" id="skGoogle" target="_blank" rel="noopener" onclick="tutupModal('modalKalendar')"><span data-ik="kalendar"></span>Google Calendar (Android)</a>
+          <div class="nota">Membuka Google Calendar dengan penggantian ini siap diisi. Tekan <b>Simpan</b> di sana.</div>
+        </div>
+        <div id="skBlokIcs">
+          <button class="btn garis" type="button" id="skIcs"><span data-ik="muatTurun"></span>Kalendar iPhone (fail .ics)</button>
+          <div class="nota">Untuk kalendar iPhone, Outlook dan lain-lain: buka fail yang dimuat turun, kemudian tekan <b>Tambah</b>. Peringatan 10 minit sebelum kelas disertakan.</div>
+        </div>
+      </div>
+      <button class="btn sekunder" type="button" onclick="tutupModal('modalKalendar')">Tutup</button>
+    </div>
+  </div>
+
   <!-- Modal pengesahan -->
   <div class="modal tersembunyi" id="modalSah">
     <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="sahTajuk">
@@ -592,6 +694,9 @@ const IKON = {
   kalendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   jam: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   tukar: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+  kalendarTambah: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>',
+  muatTurun: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  whatsapp: '<path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/>',
   soalan: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17v.01"/>'
 };
 const ik = n => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${IKON[n] || ''}</svg>`;
@@ -624,7 +729,7 @@ function mesej(teks, jenis) {
 }
 function tutupModal(id) { $(id).classList.add('tersembunyi'); document.body.style.overflow = ''; }
 function bukaModal(id) { $(id).classList.remove('tersembunyi'); document.body.style.overflow = 'hidden'; }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') ['modalRekod', 'modalPdf', 'modalWaktu'].forEach(id => { if (!$(id).classList.contains('tersembunyi')) tutupModal(id); }); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') ['modalRekod', 'modalPdf', 'modalWaktu', 'modalKalendar'].forEach(id => { if (!$(id).classList.contains('tersembunyi')) tutupModal(id); }); });
 function sahkan({ tajuk, isi, ok = 'Teruskan', bahaya = false }) {
   return new Promise(selesai => {
     $('sahTajuk').textContent = tajuk; $('sahIsi').innerHTML = isi || '';
@@ -709,7 +814,7 @@ function mulaAuth() {
     if (FB.sedia && uid === FB.uid) return;
     FB.sedia = true; FB.uid = uid;
     D = null; kosongkanCache(); R.tahun = 0; A.tahun = 0; B = borangKosong(); B_DRAF = null;
-    ['modalRekod', 'modalSah', 'modalPdf', 'modalWaktu'].forEach(tutupModal);
+    ['modalRekod', 'modalSah', 'modalPdf', 'modalWaktu', 'modalKalendar'].forEach(tutupModal);
     mula();
   });
 }
@@ -746,6 +851,7 @@ async function mula() {
   $('subTajuk').innerHTML = esc(D.nama) + (D.admin ? ' · Admin' : '') + '<span class="sek"> · ' + esc(D.sekolah || '') + '</span>';
   $('tabBtnTetapan').classList.toggle('tersembunyi', !D.admin);
   S.mod = T.tempoh; S.sauh = hariIni(); kosongkanCache();
+  G.tarikh = hariIni(); G.paparan = 'saya'; G.data = null;      // tab Penggantian: hari ini, paparan Penggantian saya
   // senarai tempoh lalai tiba bersama muatAwal: tab Senarai dipaparkan tanpa panggilan kedua ke pelayan
   if (D.senaraiAwal) S.cache[D.senaraiAwal.dari + '|' + D.senaraiAwal.hingga] = D.senaraiAwal;
   if (!R.tahun) R.tahun = +hariIni().slice(0, 4);
@@ -779,8 +885,9 @@ function tunjukTiada(d) {
 function tukarTab(t) {
   tabSemasa = t;
   document.querySelectorAll('.tab-modul button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  ['Senarai', 'Borang', 'RekodSaya', 'Analisis', 'Panduan', 'Tetapan'].forEach(x => $('tab' + x).classList.toggle('tersembunyi', x !== t));
+  ['Senarai', 'Penggantian', 'Borang', 'RekodSaya', 'Analisis', 'Panduan', 'Tetapan'].forEach(x => $('tab' + x).classList.toggle('tersembunyi', x !== t));
   if (t === 'Senarai') muatSenarai();
+  if (t === 'Penggantian') muatPenggantian();
   if (t === 'Borang') kemasLewat();
   if (t === 'RekodSaya') muatRekodSaya();
   if (t === 'Analisis') muatAnalisis();
@@ -788,7 +895,7 @@ function tukarTab(t) {
   window.scrollTo({ top: 0 });
 }
 /** Buang semua data yang disimpan sementara (selepas borang dihantar, tetapan diubah, atau butang muat semula). */
-function kosongkanCache() { S.cache = {}; R.cache = {}; A.cache = {}; }
+function kosongkanCache() { S.cache = {}; R.cache = {}; A.cache = {}; G.cache = {}; }
 function segar() { kosongkanCache(); mula(); }
 
 /* ======================= SENARAI ======================= */
@@ -907,6 +1014,178 @@ async function bukaLampiran(btn, id, medan) {
     document.body.appendChild(a); a.click(); a.remove();
     mesej('Dokumen dimuat turun: ' + (f.nama || 'lampiran.pdf'));
   }, 'Membuka…');
+}
+
+/* ======================= PENGGANTIAN (jadual guru ganti; tab Penggantian dalam Google Sheet, dibaca sahaja) ======================= */
+const G = { tarikh: '', paparan: 'saya', cache: {}, data: null };
+const G_SEGAR_MS = 2 * 60000;        // jadual ganti boleh berubah pada hari itu: jawapan disimpan 2 minit sahaja
+
+function anjakG(n) { G.tarikh = tambahHari(G.tarikh || hariIni(), n); muatPenggantian(); }
+function hariIniG() { G.tarikh = hariIni(); muatPenggantian(); }
+function setPaparanG(p) { G.paparan = p; lukisPenggantian(); }
+
+async function muatPenggantian() {
+  if (!G.tarikh) G.tarikh = hariIni();
+  const t = G.tarikh, simpan = G.cache[t];
+  $('pgLabel').textContent = tarikhPenuh(t);
+  $('pgLabelKecil').innerHTML = t === hariIni() ? 'Hari ini' : '<button type="button" class="pg-kini" onclick="hariIniG()">Kembali ke hari ini</button>';
+  if (simpan && Date.now() - simpan.pada < G_SEGAR_MS) { G.data = simpan.r; return lukisPenggantian(); }
+  G.data = null; lukisPenggantian();
+  try {
+    const r = await run('penggantian', t);
+    G.cache[t] = { r, pada: Date.now() };
+    if (G.tarikh !== t) return;          // pengguna sudah beralih ke hari lain
+    G.data = r; lukisPenggantian();
+  } catch (e) {
+    if (e.tiadaAkses) return mula();
+    if (G.tarikh !== t) return;
+    const ralat = `<div class="kosong">${esc(e.message)}<br><button class="btn kecil-b sekunder" style="margin-top:10px" onclick="muatPenggantian()">Cuba lagi</button></div>`;
+    $('pgSaya').innerHTML = ralat; $('pgSenarai').innerHTML = ralat;
+  }
+}
+
+/** Waktu pertama dan terakhir satu penggantian daripada teks lajur Waktu ("1–2" → [1, 2]); null jika tiada nombor. */
+function julatWaktu(r) {
+  const m = String(r.waktu || '').match(/\d+/g);
+  if (!m) return null;
+  const a = +m[0], b = +m[m.length - 1];
+  return [a, b < a ? a : b];
+}
+/** Masa mula dan tamat ("HH:MM") daripada lajur Masa; jika kosong, daripada jadual waktu sekolah (ERELIEF_CFG.waktu); null jika tiada. */
+function julatMasa(r) {
+  const m = /(\d{1,2})[:.](\d{2})\D+(\d{1,2})[:.](\d{2})/.exec(r.masa || '');
+  if (m) {
+    let j1 = +m[1], j2 = +m[3];
+    if (j1 < 7) j1 += 12;                         // "1:00–2:00" ditulis dalam format 12 jam: waktu petang
+    if (j2 < j1 || j2 < 7) j2 += 12;
+    return j1 < 24 && j2 < 24 ? [dua(j1) + ':' + m[2], dua(j2) + ':' + m[4]] : null;
+  }
+  const w = julatWaktu(r), jadual = ERELIEF_CFG.waktu || [];
+  return w && jadual[w[0] - 1] && jadual[w[1] - 1] ? [jadual[w[0] - 1][0], jadual[w[1] - 1][1]] : null;
+}
+const labelWaktu = r => (r.waktu ? 'Waktu ' + r.waktu : 'Waktu -');
+const teksMasaGanti = r => r.masa || (julatMasa(r) || []).join('–');
+const kelasSubjek = r => [r.kelas, r.subjek].filter(Boolean).join(' · ');
+const statusLain = r => (r.status && !/^ganti$/i.test(r.status) ? r.status : '');
+const cariGanti = id => ((G.data && G.data.rekod) || []).find(x => x.id === id);
+
+/** Mesej WhatsApp yang sedia ditaip untuk guru ganti (pengirim boleh mengubahnya sebelum menghantar). */
+function mesejGanti(r) {
+  const masa = teksMasaGanti(r);
+  return 'Assalamualaikum dan salam sejahtera, ' + r.ganti + '.\n\nMakluman penggantian kelas pada ' + tarikhPenuh(G.data.tarikh) + ':\n' +
+    [r.waktu || masa ? 'Waktu: ' + (r.waktu || '') + (masa ? (r.waktu ? ' (' + masa + ')' : masa) : '') : '', r.kelas ? 'Kelas: ' + r.kelas : '', r.subjek ? 'Subjek: ' + r.subjek : '',
+      r.bilik ? 'Bilik: ' + r.bilik : '', r.tiada ? 'Menggantikan: ' + r.tiada : '', r.catatan ? 'Catatan: ' + r.catatan : ''].filter(Boolean).join('\n') +
+    '\n\nDaripada ' + D.nama + ', ' + (D.sekolah || 'SM Sains Kuala Selangor') + '.';
+}
+
+/** Satu baris penggantian. `untukSaya`: paparan Penggantian saya (ikon kalendar di bawah waktu, guru yang digantikan di kanan). */
+function barisGanti(r, untukSaya) {
+  const masa = teksMasaGanti(r), lain = statusLain(r);
+  let ganti;
+  if (untukSaya) {
+    ganti = `<span class="pg-teks"><small>Menggantikan</small><b>${esc(r.tiada || '-')}</b>${r.sebab ? `<span class="pg-sbb">${esc(r.sebab)}</span>` : ''}</span>`;
+  } else if (r.ganti) {
+    ganti = `<span class="pg-teks"><small>Guru ganti</small><b>${esc(r.ganti)}</b>${r.saya ? '<span class="cip saya">Saya</span>' : ''}${lain ? `<span class="cip status">${esc(lain)}</span>` : ''}</span>` +
+      (r.ws && !r.saya ? `<a class="pg-ikon ws" href="https://wa.me/${esc(r.ws)}?text=${encodeURIComponent(mesejGanti(r))}" target="_blank" rel="noopener noreferrer" title="WhatsApp ${esc(r.ganti)}" aria-label="Hantar WhatsApp kepada ${esc(r.ganti)}">${ik('whatsapp')}</a>` : '');
+  } else {
+    ganti = `<span class="pg-teks"><small>Guru ganti</small><span class="belum">${esc(lain || 'Belum ditetapkan')}</span></span>`;
+  }
+  return `<div class="pg-baris${r.saya ? ' milik' : ''}${r.ganti ? '' : ' kosong-g'}" data-id="${esc(r.id)}">
+    <span class="pg-waktu"><b>${esc(labelWaktu(r))}</b><small>${esc(masa)}</small>${untukSaya ? `<button type="button" class="pg-ikon" data-kal="${esc(r.id)}" title="Simpan ke kalendar" aria-label="Simpan ke kalendar: ${esc(labelWaktu(r) + ' ' + kelasSubjek(r))}">${ik('kalendarTambah')}</button>` : ''}</span>
+    <span class="pg-kelas"><b>${esc(r.kelas || '-')}</b><span>${esc([r.subjek, r.bilik].filter(Boolean).join(' · '))}</span></span>
+    <span class="pg-ganti">${ganti}</span>
+    ${r.catatan ? `<span class="pg-catatan">Catatan: ${esc(r.catatan)}</span>` : ''}</div>`;
+}
+
+function lukisPenggantian() {
+  document.querySelectorAll('#pgSuis button').forEach(b => { const on = b.dataset.paparan === G.paparan; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('pgKadSaya').classList.toggle('tersembunyi', G.paparan !== 'saya');
+  $('pgKadSemua').classList.toggle('tersembunyi', G.paparan !== 'semua');
+  const d = G.data;
+  if (!d) {
+    const muat = '<div class="muat"><div class="putar"></div>Memuatkan…</div>';
+    $('pgBilSaya').textContent = ''; $('pgBilSemua').textContent = ''; $('pgRingkasan').innerHTML = '';
+    $('pgSaya').innerHTML = muat; $('pgSenarai').innerHTML = muat;
+    return;
+  }
+  const semua = d.rekod, saya = semua.filter(r => r.saya), belum = semua.filter(r => !r.ganti).length;
+  const bila = d.tarikh === hariIni() ? 'pada hari ini' : 'pada ' + tarikhPendek(d.tarikh);
+  $('pgBilSaya').textContent = saya.length; $('pgBilSaya').classList.toggle('ada', saya.length > 0);
+  $('pgBilSemua').textContent = semua.length;
+  $('pgRingkasan').classList.toggle('amaran', !!d.amaran);
+  $('pgRingkasan').innerHTML = d.amaran ? esc(d.amaran) : !semua.length ? '' :
+    `<b>${semua.length}</b> kelas perlu diganti · <b>${new Set(semua.map(r => r.tiada)).size}</b> guru tiada` + (belum ? ` · <span class="belum">${belum} belum ada guru ganti</span>` : '');
+
+  // Penggantian saya
+  const bilWaktu = saya.reduce((jumlah, r) => { const w = julatWaktu(r); return jumlah + (w ? w[1] - w[0] + 1 : 1); }, 0);
+  $('pgSaya').innerHTML = saya.length
+    ? `<div class="pg-ringkas">Anda menggantikan <b>${saya.length} kelas</b> (${bilWaktu} waktu) ${bila}.</div>` + saya.map(r => barisGanti(r, true)).join('')
+    : `<div class="kosong">${D.dalamSenarai ? 'Anda tiada penggantian ' + bila + '.' : 'Akaun ini tiada dalam senarai guru, jadi tiada penggantian peribadi.'}</div>`;
+  $('pgSaya').querySelectorAll('[data-kal]').forEach(b => { b.onclick = () => pilihKalendar(cariGanti(b.dataset.kal)); });
+
+  // Semua: dikumpul mengikut guru yang tiada (susunan waktu pertama)
+  const q = ruang($('pgCari').value).toLowerCase();
+  const tapis = q ? semua.filter(r => [r.tiada, r.ganti, r.kelas, r.subjek, r.bilik].join(' ').toLowerCase().indexOf(q) >= 0) : semua;
+  $('pgLegenda').classList.toggle('tersembunyi', !saya.length);
+  if (!tapis.length) {
+    $('pgSenarai').innerHTML = `<div class="kosong">${q ? 'Tiada padanan untuk carian ini.' : 'Tiada penggantian direkodkan ' + bila + '.'}</div>`;
+    return;
+  }
+  const kump = {}, susunan = [];
+  tapis.forEach(r => { const k = r.tiada || '-'; if (!kump[k]) { kump[k] = []; susunan.push(k); } kump[k].push(r); });
+  $('pgSenarai').innerHTML = susunan.map((nama, i) => `
+    <div class="kump-tajuk"${i ? '' : ' style="padding-top:2px"'}><span>${esc(nama)}</span><span class="bil">${kump[nama].length}</span></div>
+    ${kump[nama][0].sebab ? `<div class="pg-sebab">${esc(kump[nama][0].sebab)}</div>` : ''}
+    ${kump[nama].map(r => barisGanti(r, false)).join('')}`).join('');
+}
+
+/* ----- Simpan penggantian ke kalendar: Google Calendar (Android) atau fail .ics (iPhone, Outlook) ----- */
+/** Penggantian → acara kalendar {id, tarikh, tajuk, tempat, catatan, masa: [mula, tamat] | null}. */
+function acaraGanti(r) {
+  const masa = teksMasaGanti(r);
+  return {
+    id: r.id, tarikh: G.data.tarikh, tajuk: 'Ganti kelas ' + (kelasSubjek(r) || labelWaktu(r)), tempat: r.bilik || '', masa: julatMasa(r),
+    catatan: [r.tiada ? 'Menggantikan: ' + r.tiada + (r.sebab ? ' (' + r.sebab + ')' : '') : '', labelWaktu(r) + (masa ? ' (' + masa + ')' : ''), r.bilik ? 'Bilik: ' + r.bilik : '',
+      r.catatan ? 'Catatan: ' + r.catatan : ''].filter(Boolean).join('\n') + '\n\ne-Relief ' + (D.sekolah || 'SM Sains Kuala Selangor') + ':\n' + (D.url || location.origin + '/erelief/')
+  };
+}
+/** Mula dan tamat dalam bentuk iCalendar: bermasa → UTC (Malaysia = UTC+8); tanpa masa → sepanjang hari (tarikh tamat tidak termasuk). */
+function julatKal(a) {
+  const utc = m => new Date(Date.parse(a.tarikh + 'T' + m + ':00Z') - 8 * 3600000).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  return a.masa ? [utc(a.masa[0]), utc(a.masa[1])] : [a.tarikh.replace(/-/g, ''), tambahHari(a.tarikh, 1).replace(/-/g, '')];
+}
+/** Pautan yang membuka Google Calendar (app di Android, laman web di tempat lain) dengan penggantian ini siap diisi. */
+function pautanGoogle(a) {
+  const p = new URLSearchParams({ action: 'TEMPLATE', text: a.tajuk, dates: julatKal(a).join('/'), details: a.catatan });
+  if (a.tempat) p.set('location', a.tempat);
+  return 'https://calendar.google.com/calendar/render?' + p;
+}
+/** Fail .ics satu penggantian (kalendar iPhone, Outlook, Google Calendar), dengan peringatan 10 minit sebelum kelas. */
+function teksIcs(a) {
+  const lari = s => String(s || '').replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n'), j = julatKal(a);
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MyKUSESS//e-Relief//MS', 'BEGIN:VEVENT', 'UID:' + String(a.id).replace(/[^A-Za-z0-9._-]+/g, '-') + '@erelief.mykusess',
+    'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z']
+    .concat(a.masa ? ['DTSTART:' + j[0], 'DTEND:' + j[1]] : ['DTSTART;VALUE=DATE:' + j[0], 'DTEND;VALUE=DATE:' + j[1]],
+      ['SUMMARY:' + lari(a.tajuk), a.tempat ? 'LOCATION:' + lari(a.tempat) : '', 'DESCRIPTION:' + lari(a.catatan)],
+      a.masa ? ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + lari(a.tajuk), 'TRIGGER:-PT10M', 'END:VALARM'] : [],
+      ['END:VEVENT', 'END:VCALENDAR']).filter(Boolean).join('\r\n') + '\r\n';
+}
+function muatTurunIcs(a) {
+  const u = URL.createObjectURL(new Blob([teksIcs(a)], { type: 'text/calendar;charset=utf-8' })), p = document.createElement('a');
+  p.href = u; p.download = (a.tajuk + ' ' + a.tarikh).replace(/[^A-Za-z0-9 _-]+/g, ' ').trim().slice(0, 60).replace(/\s+/g, '-') + '.ics';
+  document.body.appendChild(p); p.click(); p.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+/** Popup Simpan ke kalendar. Pada iPhone / iPad pilihan fail .ics diletak dahulu. */
+function pilihKalendar(r) {
+  if (!r) return;
+  const a = acaraGanti(r), ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $('skAkt').textContent = a.tajuk + ' · ' + tarikhPenuh(a.tarikh) + (a.masa ? ' · ' + a.masa.join('–') : '');
+  $('skGoogle').href = pautanGoogle(a);
+  $('skIcs').onclick = () => { tutupModal('modalKalendar'); muatTurunIcs(a); };
+  $('skPilihan').classList.toggle('ios', ios);
+  $('skGoogle').classList.toggle('garis', ios); $('skIcs').classList.toggle('garis', !ios);
+  bukaModal('modalKalendar');
 }
 
 /* ======================= BORANG ======================= */
@@ -1919,7 +2198,7 @@ function lukisPanduan() {
   $('panduanIsi').innerHTML = '<h2>Panduan e-Relief</h2>' +
     bhg('soalan', 'Apa itu e-Relief?', `
       <p>e-Relief ialah borang ketidakhadiran guru ${esc(D.sekolah || '')}. Guru yang tidak hadir ke sekolah, atau tidak dapat masuk kelas kerana tugas rasmi, mengisi borang ini supaya pentadbir dapat menyusun guru ganti (relief).</p>
-      <ul><li><b>Senarai</b>: guru yang tiada di sekolah mengikut hari, minggu atau bulan.</li><li><b>Borang</b>: isi ketidakhadiran anda.</li>
+      <ul><li><b>Senarai</b>: guru yang tiada di sekolah mengikut hari, minggu atau bulan.</li><li><b>Penggantian</b>: jadual guru ganti hari ini, termasuk kelas yang anda gantikan.</li><li><b>Borang</b>: isi ketidakhadiran anda.</li>
       <li><b>Rekod Saya</b>: rekod anda sendiri bagi tahun semasa; tambah lampiran dan simpan sebagai PDF.</li><li><b>Analisis</b>: infografik ringkasan semua rekod mengikut bulan atau tahun.</li></ul>
       <p>Rekod disimpan dalam Google Sheet sekolah dan lampiran dalam Google Drive sekolah.</p>`, true) +
     bhg('borang', 'Cara mengisi borang', `
@@ -1939,6 +2218,13 @@ function lukisPanduan() {
       <p>Paparan lalai ialah minggu semasa. Pilih <b>Hari</b>, <b>Minggu</b> atau <b>Bulan</b>, dan gunakan anak panah untuk ke tempoh sebelum atau selepas. Cuti berbilang hari muncul dalam setiap tempoh yang ditindihnya.</p>
       <p>Tekan nama guru untuk melihat maklumat penuh. Gunakan kotak carian untuk mencari nama atau sebab.</p>
       <p>Rekod anda sendiri dipaparkan dalam kotak berlatar kuning dengan tanda <b>Saya</b>. Nama berwarna merah bermaksud borang diisi lewat.</p>`) +
+    bhg('tukar', 'Tab Penggantian', `
+      <p>Jadual guru ganti (relief) yang disusun oleh pentadbir. Tab ini dibuka pada <b>hari ini</b>; gunakan anak panah untuk hari sebelum atau selepas, dan <b>Kembali ke hari ini</b> untuk pulang.</p>
+      <ul><li><b>Penggantian saya</b> (paparan lalai): kelas yang anda gantikan pada hari itu, dengan waktu, masa, kelas, subjek, bilik dan guru yang digantikan. Nombor pada butang menunjukkan bilangannya.</li>
+      <li><b>Semua</b>: semua penggantian hari itu, dikumpul mengikut guru yang tiada. Kelas yang anda gantikan berlatar kuning bertanda <b>Saya</b>; kelas yang belum ada guru ganti bertanda merah.</li>
+      <li><b>Simpan ke kalendar</b>: dalam Penggantian saya, tekan ikon kalendar di bawah waktu. Pilih <b>Google Calendar (Android)</b>, atau <b>Kalendar iPhone (fail .ics)</b> dan buka fail yang dimuat turun. Fail itu membawa peringatan 10 minit sebelum kelas.</li>
+      <li><b>WhatsApp guru ganti</b>: dalam Semua, tekan ikon WhatsApp hijau di sebelah nama guru ganti untuk membuka perbualan dengan butiran penggantian siap ditaip. Ikon hanya muncul jika nombor telefon guru itu ada dalam senarai guru.</li></ul>
+      <p>Jadual ini hanya dipaparkan di sini; perubahan dibuat oleh penyusun jadual ganti.</p>`) +
     bhg('rekodSaya', 'Tab Rekod Saya', `
       <p>Rekod ketidakhadiran anda sendiri bagi tahun semasa: bilangan rekod, jumlah hari, bilangan borang lewat, serta pecahan mengikut bulan dan sebab. Gunakan anak panah untuk melihat tahun lain.</p>
       <p>Tekan mana-mana rekod untuk maklumat penuh dan lampiran. Rekod yang diisi oleh guru lain bagi pihak anda turut dipaparkan.</p>

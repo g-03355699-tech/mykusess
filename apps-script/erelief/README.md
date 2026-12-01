@@ -7,6 +7,7 @@ sebagai API JSON nipis ke Google Sheet & Drive.
 | Data | Lokasi | Pemalar |
 |---|---|---|
 | Rekod | Google Sheet `1XU3BRvK…`, tab **e-Relief** | `ER_SPREADSHEET_ID`, `ER_TAB` |
+| Jadual penggantian (dibaca sahaja) | Sheet yang sama, tab **Penggantian** | `ER_TAB_GANTI`, `ER_LAJUR_GANTI` |
 | Lampiran PDF | Folder Drive `1pTDfgWY…` | `ER_FOLDER_PDF` |
 | Lampiran gambar | Folder Drive `1h4j1MOt…` | `ER_FOLDER_IMEJ` |
 | Senarai guru | Sheet guru `167l6bqv…`, tab **UsersGuru** | `ER_GURU_SPREADSHEET_ID`, `ER_GURU_TAB` |
@@ -25,7 +26,7 @@ Sama seperti app AppSheet sedia ada, dan dipadankan **ikut tajuk lajur** (susuna
 ## Akses
 | Akaun | Hasil |
 |---|---|
-| Mana-mana emel pada baris guru dalam tab **UsersGuru** (semua lajur: ID DELIMa, emel @kusess.edu.my) | Guru: senarai, butiran, hantar borang (untuk diri sendiri atau bagi pihak guru lain), Rekod Saya, Analisis, Panduan |
+| Mana-mana emel pada baris guru dalam tab **UsersGuru** (semua lajur: ID DELIMa, emel @kusess.edu.my) | Guru: senarai, penggantian, butiran, hantar borang (untuk diri sendiri atau bagi pihak guru lain), Rekod Saya, Analisis, Panduan |
 | Emel dalam `ER_ADMIN_EMEL` (admin MyKUSESS) | Semua di atas + tab **Tetapan** + buka semua lampiran + kemas kini dan padam rekod |
 | Lain-lain | Amaran "tiada dalam senarai guru"; tiada data dipulangkan |
 
@@ -84,6 +85,27 @@ Di atas medan Nota, butang **Ya** membuka pemilih 16 waktu (masa daripada `ERELI
 `public/erelief/config.js`). Ayat `Guru tiada pada waktu ke X hingga Y (HH:MM–HH:MM).` diletakkan di hadapan Nota;
 tiada lajur baharu dalam Sheet. Rekod itu masih dikira satu hari dalam Analisis.
 
+## Penggantian (jadual guru ganti)
+`penggantian(tarikh)` memulangkan jadual guru ganti bagi satu hari (lalai hari ini, waktu Malaysia) daripada tab **Penggantian**.
+Tab itu **dibaca sahaja**: ia diisi oleh penyusun jadual ganti, dan skrip ini tidak menulis apa-apa ke dalamnya.
+
+Lajur dipadankan ikut tajuk (susunan tidak penting): `Tarikh`, `Waktu`, `Masa`, `Guru Tidak Hadir`, `Sebab`, `Kelas`, `Subjek`,
+`Bilik`, `Guru Ganti`, `Status`, `Catatan`, `ID`. `Tarikh` dan `Guru Ganti` wajib; lajur lain (`Hari`, `Kod Tidak Hadir`,
+`Kod Ganti`) tidak digunakan. Contoh baris: `2026-12-04 | Jumaat | 1–2 | 07:30–08:30 | AZIZAH BINTI ALI | … | Ganti | | 2026-12-04|AZIZAH|0|2`.
+
+- **Kelajuan**: lajur Tarikh sahaja dibaca untuk mencari baris hari itu, kemudian baris itu sahaja dibaca.
+- **Saya**: rekod ditanda `saya` apabila nama dalam `Guru Ganti` sama dengan nama pengguna dalam UsersGuru (tanpa mengira huruf
+  besar/kecil dan ruang berlebihan). Nama yang ejaannya berbeza daripada UsersGuru tidak dikenali.
+- **WhatsApp**: `ws` ialah nombor guru ganti daripada lajur telefon UsersGuru (tajuk mengandungi tel / phone / hp / bimbit /
+  whatsapp; bukan pejabat, rumah atau faks), dalam bentuk `wa.me` (`60…`). Kosong untuk pengguna sendiri, guru tanpa nombor
+  yang sah, dan nama yang tiada dalam UsersGuru. Semua guru UsersGuru boleh melihat jadual ini, jadi nombor itu sampai kepada mereka.
+- **Status**: `Ganti` ialah keadaan biasa. Nilai lain dipaparkan sebagai cip; jika `Guru Ganti` kosong, status (atau "Belum
+  ditetapkan") dipaparkan dengan warna merah.
+- **Kalendar**: antara muka membina pautan Google Calendar dan fail `.ics` daripada `Masa` (`HH:MM–HH:MM`); jika `Masa` kosong,
+  masa diambil daripada `ERELIEF_CFG.waktu` mengikut `Waktu`. Tiada panggilan pelayan.
+- Jika tab atau lajur wajib tiada, `amaran` dipulangkan dan dipaparkan dalam app. `ereliefUji` melogkan lajur yang dikesan,
+  bilangan guru ganti yang dikenali dalam UsersGuru dan bilangan guru yang ada nombor WhatsApp.
+
 ## Rekod Saya
 `rekodSaya(tahun)` memulangkan rekod guru yang log masuk (sebagai guru yang tidak hadir, termasuk yang diisi oleh orang lain
 bagi pihaknya) yang bertindih dengan tahun itu. Lalai tahun semasa; anak panah menukar tahun.
@@ -109,7 +131,7 @@ Perlu relief dan Jenis Dokumen. Medan baharu (lajur baharu) tidak boleh ditambah
 ## Pasang (sekali sahaja)
 Akaun yang deploy mesti boleh **edit** Sheet rekod dan dua folder lampiran, dan **lihat** sheet guru.
 1. `clasp create --type standalone --title "e-Relief MyKUSESS API"` (simpan `appsscript.json` folder ini dahulu),
-   `clasp push -f`, `clasp deploy -d "e-Relief API v1.6.0"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
+   `clasp push -f`, `clasp deploy -d "e-Relief API v1.7.0"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
    **Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone**.
 2. Dalam editor, jalankan fungsi **`ereliefUji`** → benarkan akses. Log memaparkan lajur yang dikesan, bilangan guru,
    jenis kunci lajur Nama, zon masa Sheet dan nama dua folder.
@@ -122,5 +144,5 @@ Kemas kini skrip: `clasp push -f` → `clasp deploy -i <deploymentId> -d "…"` 
 ```
 cd tests && npm install
 node erelief/uji-api.js   # API, kebenaran, peraturan lewat, keserasian lajur/kunci/zon masa
-node erelief/uji-ui.js    # pelayar hujung-ke-hujung (senarai, borang, kemas kini, lampiran, rekod saya, analisis, PDF, panduan, tetapan)
+node erelief/uji-ui.js    # pelayar hujung-ke-hujung (senarai, penggantian, borang, kemas kini, lampiran, rekod saya, analisis, PDF, panduan, tetapan)
 ```

@@ -22,6 +22,8 @@
  *     emel admin) dan lampirannya dialihkan ke Tong Sampah Drive.
  *   - Rekod Saya: rekod guru yang log masuk sahaja. Analisis: ringkasan semua rekod (tanpa nota, tempat, emel
  *     atau lampiran) untuk semua guru dalam UsersGuru, sama seperti tab Senarai.
+ *   - Penggantian: jadual guru ganti satu hari daripada tab "Penggantian" (dibaca sahaja) untuk semua guru dalam
+ *     UsersGuru. Nombor WhatsApp guru ganti diambil daripada lajur telefon UsersGuru.
  *
  * KELAJUAN — hanya rekod dalam tempoh yang diminta dibaca penuh: lajur Nama & tarikh dibaca dahulu untuk mencari
  * baris yang berkenaan, kemudian baris itu sahaja dibaca. Senarai tempoh lalai dihantar bersama muatAwal.
@@ -33,7 +35,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.6.0';
+const VERSI = '1.7.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -41,6 +43,8 @@ const ER_TAB = 'e-Relief';
 const ER_TAB_GID = 620543778;
 /** Rekod yang dipadam oleh admin dipindahkan ke tab ini (dicipta apabila rekod pertama dipadam). */
 const ER_TAB_DIPADAM = 'e-Relief Dipadam';
+/** Tab jadual penggantian (guru ganti). DIBACA SAHAJA oleh skrip ini; diisi oleh penyusun jadual ganti. */
+const ER_TAB_GANTI = 'Penggantian';
 /** Folder Google Drive untuk lampiran. */
 const ER_FOLDER_PDF = '1pTDfgWYmVX2eDPTkSZH_v3-BBUr0A4P_';
 const ER_FOLDER_IMEJ = '1h4j1MOtU8x2MOG8UoqT07FSOQCV_Cna0';
@@ -77,6 +81,25 @@ const ER_LAJUR = [
   ['dokumen', 'Muat Naik Dokumen', /^muat naik dokumen/],
   ['imej', 'Muat Naik Imej', /^muat naik (imej|gambar)/]
 ];
+
+/** Lajur tab Penggantian: [kunci, tajuk lajur dalam Sheet, pola pengesanan jika tajuk sedikit berbeza]. */
+const ER_LAJUR_GANTI = [
+  ['tarikh', 'Tarikh', /^tarikh/],
+  ['waktu', 'Waktu', /^waktu/],
+  ['masa', 'Masa', /^masa/],
+  ['tiada', 'Guru Tidak Hadir', /^guru (tidak hadir|tiada)/],
+  ['sebab', 'Sebab', /^sebab/],
+  ['kelas', 'Kelas', /^kelas/],
+  ['subjek', 'Subjek', /^(subjek|mata pelajaran)/],
+  ['bilik', 'Bilik', /^(bilik|tempat)/],
+  ['ganti', 'Guru Ganti', /^guru (ganti|pengganti|relief)/],
+  ['status', 'Status', /^status/],
+  ['catatan', 'Catatan', /^(catatan|nota)/],
+  ['id', 'ID', /^id$/]
+];
+/** Lajur telefon bimbit guru dalam UsersGuru (cth "No Telefon", "NoTelefon"); talian pejabat / rumah / faks tidak dikira. */
+const ER_POLA_TEL = /tel|phone|\bhp\b|bimbit|whatsapp/i;
+const ER_POLA_TEL_BUKAN = /pejabat|ofis|office|rumah|faks|fax|sekolah/i;
 
 /** Tetapan lalai borang. Admin MyKUSESS boleh mengubahnya dalam tab Tetapan (disimpan dalam Script Properties).
  *  Nilai pilihan mesti sama tepat dengan data sedia ada dalam Sheet (cth "Cuti Kecemasan  (EL)" ada dua ruang). */
@@ -119,7 +142,7 @@ let SESI_ = null;
 let SS_ = null;
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
-const ER_API = { muatAwal, senarai, rekodSaya, analisis, hantar, kemaskini, padam, lampiran, simpanTetapan };
+const ER_API = { muatAwal, senarai, penggantian, rekodSaya, analisis, hantar, kemaskini, padam, lampiran, simpanTetapan };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -220,17 +243,33 @@ function emelDalam_(teks) {
 }
 
 /**
- * Baca tab UsersGuru: {baris: [[sel…]], nama: [...], emel: [[emel…]], petaEmel: {emel: indeks}, lajurNama, ralat}.
+ * Nombor untuk wa.me (kod negara tanpa +) daripada sel telefon Malaysia; '' jika tiada nombor yang sah.
+ * Sel boleh mengandungi lebih daripada satu nombor (dipisah / , ; atau "atau"): nombor bimbit (601…) diutamakan,
+ * selainnya nombor sah yang pertama.
+ */
+function nomborWs_(sel) {
+  const sah = [];
+  String(sel == null ? '' : sel).split(/[\/,;]|\batau\b/i).forEach(bahagian => {
+    let d = bahagian.replace(/\D/g, '');
+    if (/^0\d{8,10}$/.test(d)) d = '6' + d;              // 019-111 2222 → 60191112222
+    else if (/^1\d{8,9}$/.test(d)) d = '60' + d;         // sifar di hadapan hilang dalam Sheet: 191112222
+    if (/^\d{10,15}$/.test(d)) sah.push(d);
+  });
+  return sah.filter(d => /^601/.test(d))[0] || sah[0] || '';
+}
+
+/**
+ * Baca tab UsersGuru: {baris: [[sel…]], nama: [...], emel: [[emel…]], tel: [nombor wa.me…], petaEmel: {emel: indeks}, lajurNama, ralat}.
  * Setiap baris guru mesti ada nama dan sekurang-kurangnya satu emel. SEMUA emel pada baris itu (mana-mana lajur, cth
  * ID DELIMa @moe-dl.edu.my dan emel @kusess.edu.my) merujuk guru yang sama, jadi guru boleh log masuk dengan mana-mana
  * satu. Emel yang muncul pada baris guru yang BERLAINAN (cth emel pejabat) tidak dikira akaun peribadi (petaEmel = -1).
- * Dicache 10 minit (ralat 2 minit).
+ * `tel` = nombor WhatsApp daripada lajur telefon bimbit (jika ada), untuk butang WhatsApp guru ganti. Dicache 10 minit (ralat 2 minit).
  */
 function guru_() {
-  const cache = CacheService.getScriptCache(), kunci = 'er_guru_v2';
+  const cache = CacheService.getScriptCache(), kunci = 'er_guru_v3';
   const simpan = cache.get(kunci);
   if (simpan) { try { return JSON.parse(simpan); } catch (e) {} }
-  const out = { baris: [], nama: [], emel: [], petaEmel: {}, lajurNama: -1, ralat: '' };
+  const out = { baris: [], nama: [], emel: [], tel: [], petaEmel: {}, lajurNama: -1, ralat: '' };
   try {
     const ss = SpreadsheetApp.openById(ER_GURU_SPREADSHEET_ID);
     let sh = ss.getSheetByName(ER_GURU_TAB);
@@ -243,6 +282,7 @@ function guru_() {
       if (j >= 0) { kepala = i; out.lajurNama = j; }
     }
     if (kepala < 0) throw new Error('Lajur "Nama" tidak dijumpai dalam tab ' + ER_GURU_TAB + '.');
+    const lajurTel = v[kepala].map((x, j) => j).filter(j => ER_POLA_TEL.test(v[kepala][j]) && !ER_POLA_TEL_BUKAN.test(v[kepala][j]));
     for (let r = kepala + 1; r < v.length; r++) {
       const nama = ruang_(v[r][out.lajurNama]);
       const emelBaris = [];
@@ -252,6 +292,7 @@ function guru_() {
       out.baris.push(v[r].slice(0, 20).map(x => String(x).trim()));     // sel mentah: nilai kunci ditulis tepat seperti dalam Sheet
       out.nama.push(nama);
       out.emel.push(emelBaris);
+      out.tel.push(lajurTel.map(j => nomborWs_(v[r][j])).filter(String)[0] || '');
       emelBaris.forEach(e => {
         const sedia = out.petaEmel[e];
         if (sedia === undefined) out.petaEmel[e] = i;
@@ -694,6 +735,76 @@ function senarai(dari, hingga) {
   return { dari, hingga, kini: masaKini_(), jamLewat: t.jamLewat, rekod };
 }
 
+/* ============================ API: penggantian (tab Penggantian, dibaca sahaja) ============================ */
+
+/** Tab Penggantian + peta lajur {kunci: indeks}. Nama tab dipadankan tanpa mengira huruf besar/kecil. Tiada apa-apa ditulis. */
+function tabGanti_() {
+  const ss = ss_();
+  let sh = ss.getSheetByName(ER_TAB_GANTI);
+  if (!sh) sh = ss.getSheets().find(x => kecil_(x.getName()) === kecil_(ER_TAB_GANTI)) || null;
+  if (!sh) return { sh: null, peta: {}, lebar: 0 };
+  const kepala = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(x => kecil_(ruang_(x)));
+  const peta = {};
+  ER_LAJUR_GANTI.forEach(l => { const i = kepala.indexOf(kecil_(l[1])); if (i >= 0) peta[l[0]] = i; });
+  ER_LAJUR_GANTI.forEach(l => {
+    if (peta[l[0]] !== undefined) return;
+    const diguna = Object.keys(peta).map(k => peta[k]);
+    const i = kepala.findIndex((h, n) => h && diguna.indexOf(n) < 0 && l[2].test(h));
+    if (i >= 0) peta[l[0]] = i;
+  });
+  // lebar = hingga lajur terakhir yang dikenali sahaja (lajur kosong / lajur lain di kanan tidak dibaca)
+  const idx = Object.keys(peta).map(k => peta[k]);
+  return { sh, peta, lebar: idx.length ? Math.max.apply(null, idx) + 1 : 0 };
+}
+
+/** Sel Waktu / Masa sebagai teks (sel masa sebenar → "HH:mm"). */
+function teksSel_(v) { return v instanceof Date ? teksMasa_(v).slice(11, 16) : ruang_(v); }
+
+/**
+ * Jadual penggantian (guru ganti) bagi SATU hari; lalai hari ini (waktu Malaysia).
+ * Lajur Tarikh sahaja dibaca untuk mencari baris hari itu, kemudian baris itu sahaja dibaca.
+ * Setiap rekod: {id, waktu, masa, tiada, sebab, kelas, subjek, bilik, ganti, status, catatan, saya, ws}.
+ *   saya = pengguna ialah guru ganti; ws = nombor WhatsApp guru ganti (UsersGuru), kosong untuk pengguna sendiri.
+ * Disusun mengikut waktu. `amaran` diisi jika tab atau lajur wajib tiada.
+ */
+function penggantian(tarikh) {
+  const saya = wajibGuru_(), kini = masaKini_();
+  const hari = tarikh === undefined || tarikh === null || tarikh === '' ? kini.slice(0, 10) : String(tarikh);
+  if (!tarikhSah_(hari)) throw new Error('Tarikh penggantian tidak sah.');
+  return Object.assign({ tarikh: hari, kini }, bacaGanti_(hari, saya));
+}
+
+/** Rekod penggantian hari `hari` untuk pengguna `saya` (hasil wajibGuru_) → {rekod, amaran}. */
+function bacaGanti_(hari, saya) {
+  const out = { rekod: [], amaran: '' };
+  const t = tabGanti_();
+  if (!t.sh) { out.amaran = 'Tab "' + ER_TAB_GANTI + '" tidak dijumpai dalam Google Sheet e-Relief.'; return out; }
+  const tiadaLajur = ['tarikh', 'ganti'].filter(k => t.peta[k] === undefined).map(k => ER_LAJUR_GANTI.find(l => l[0] === k)[1]);
+  if (tiadaLajur.length) { out.amaran = 'Lajur "' + tiadaLajur.join('", "') + '" tidak dijumpai dalam tab ' + ER_TAB_GANTI + '.'; return out; }
+  const n = bilBaris_(t);
+  if (n < 1) return out;
+  const lajurTarikh = bacaLajur_(t, ['tarikh'], 2, n).tarikh, baris = [];
+  for (let i = 0; i < n; i++) if (teksTarikh_(lajurTarikh[i]) === hari) baris.push(i + 2);
+  const mentah = bacaBaris_(t, baris), g = guru_(), peta = petaGuru_(g, g.lajurNama);
+  const namaSaya = kecil_(ruang_(saya.nama));
+  baris.forEach(b => {
+    const r = mentah[b], ambil = k => (t.peta[k] === undefined ? '' : r[t.peta[k]]);
+    const tiada = ruang_(ambil('tiada')), ganti = ruang_(ambil('ganti')), kelas = ruang_(ambil('kelas'));
+    if (!tiada && !ganti && !kelas) return;                       // baris tanpa butiran
+    const iT = peta[kecil_(tiada)], iG = peta[kecil_(ganti)];
+    const milik = !!ganti && !!saya.guru && (guruSama_(g, iG, saya) || kecil_(ganti) === namaSaya);
+    out.rekod.push({
+      id: ruang_(ambil('id')) || hari + '|' + b, waktu: teksSel_(ambil('waktu')), masa: teksSel_(ambil('masa')),
+      tiada: iT === undefined ? tiada : g.nama[iT], sebab: ruang_(ambil('sebab')), kelas, subjek: ruang_(ambil('subjek')),
+      bilik: ruang_(ambil('bilik')), ganti: iG === undefined ? ganti : g.nama[iG], status: ruang_(ambil('status')),
+      catatan: String(ambil('catatan') || '').trim(), saya: milik, ws: milik || iG === undefined ? '' : ((g.tel || [])[iG] || '')
+    });
+  });
+  const no = x => { const m = /\d+/.exec(x.waktu); return m ? +m[0] : 999; };
+  out.rekod.sort((a, b) => no(a) - no(b) || (a.masa < b.masa ? -1 : a.masa > b.masa ? 1 : 0) || a.kelas.localeCompare(b.kelas));
+  return out;
+}
+
 /**
  * Rekod Saya: semua rekod guru yang log masuk (sebagai guru yang tidak hadir) yang bertindih dengan tahun `tahun`.
  * Admin yang tiada dalam UsersGuru tiada rekod peribadi (dalamSenarai: false).
@@ -1113,12 +1224,33 @@ function ereliefUji() {
       ER_LAJUR.filter(l => t.peta[l[0]] !== undefined).map(l => l[1] + '=' + String.fromCharCode(65 + t.peta[l[0]])).join(', '),
       tiada.length ? ' | TIADA (akan ditambah di hujung): ' + tiada.join(', ') : '');
   }
-  CacheService.getScriptCache().remove('er_guru_v2');
+  CacheService.getScriptCache().remove('er_guru_v3');
   const g = guru_(), t1 = Date.now(), rekod = bacaRekod_('0000-01-01', '9999-12-31').rekod, t2 = Date.now();
   const mingguIni = julatLalai_('minggu', masaKini_().slice(0, 10));
   const bilMinggu = bacaRekod_(mingguIni.dari, mingguIni.hingga).rekod.length;
   Logger.log('Masa bacaan: semua rekod %s ms | minggu ini (%s rekod) %s ms', t2 - t1, bilMinggu, Date.now() - t2);
   Logger.log('Guru (tab %s): %s orang%s', ER_GURU_TAB, g.baris.length, g.ralat ? ' | RALAT: ' + g.ralat : '');
+  // tab Penggantian: lajur yang dikesan, bilangan baris, nama guru yang dikenali dan nombor WhatsApp yang tersedia
+  const tg = tabGanti_();
+  if (!tg.sh) Logger.log('AMARAN: tab "%s" tidak dijumpai — tab Penggantian dalam app akan memaparkan amaran.', ER_TAB_GANTI);
+  else {
+    const tiadaG = ER_LAJUR_GANTI.filter(l => tg.peta[l[0]] === undefined).map(l => l[1]);
+    const nG = bilBaris_(tg), ambilG = Math.min(300, nG), petaNama = petaGuru_(g, g.lajurNama);
+    Logger.log('Tab %s: %s baris | lajur dikesan: %s%s', tg.sh.getName(), nG,
+      ER_LAJUR_GANTI.filter(l => tg.peta[l[0]] !== undefined).map(l => l[1] + '=' + (tg.peta[l[0]] + 1)).join(', '),
+      tiadaG.length ? ' | TIADA: ' + tiadaG.join(', ') : '');
+    if (ambilG && tg.peta.ganti !== undefined) {
+      const L = bacaLajur_(tg, ['tarikh', 'ganti'], nG - ambilG + 2, ambilG);
+      const nama = L.ganti.map(x => kecil_(ruang_(x))).filter(String);
+      Logger.log('Penggantian (%s baris terakhir): tarikh sah %s | guru ganti dikenali dalam UsersGuru %s/%s | contoh tarikh "%s" → %s',
+        ambilG, L.tarikh.filter(x => teksTarikh_(x)).length, nama.filter(x => petaNama[x] !== undefined).length, nama.length,
+        L.tarikh[ambilG - 1], teksTarikh_(L.tarikh[ambilG - 1]));
+    }
+    Logger.log('Nombor WhatsApp guru (lajur telefon UsersGuru): %s/%s guru', (g.tel || []).filter(String).length, g.baris.length);
+    const hariIni = bacaGanti_(masaKini_().slice(0, 10), { nama: '', guru: null });
+    Logger.log('Penggantian hari ini: %s rekod%s%s', hariIni.rekod.length, hariIni.amaran ? ' | AMARAN: ' + hariIni.amaran : '',
+      hariIni.rekod.length ? ' | contoh: ' + JSON.stringify(Object.assign({}, hariIni.rekod[0], { ws: hariIni.rekod[0].ws ? '(ada)' : '' })) : '');
+  }
   const domain = {};
   Object.keys(g.petaEmel).forEach(e => { const d = e.split('@')[1]; domain[d] = (domain[d] || 0) + 1; });
   Logger.log('Emel yang dikenali sebagai akaun guru: %s alamat %s | dikongsi lebih seorang guru (ditolak): %s',

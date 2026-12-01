@@ -6,8 +6,8 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.33.2",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
-  tarikhVersi: "30 Nov 2026",
+  versi: "1.34.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  tarikhVersi: "1 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
   headerBaris1: "Dashboard • Portal • Aplikasi",
@@ -69,9 +69,9 @@ const APPS_LALAI = [
   {
     // e-Relief: dihoskan dalam portal ini (public/erelief/), hanya guru dalam tab UsersGuru
     id: "erelief", nama: "e-Relief", ikon: "calendar-user", warna: "#334155",
-    ringkas: "Borang guru tidak hadir & senarai relief",
-    penerangan: "Untuk guru SM Sains Kuala Selangor.\n\n1. Isi borang jika anda tidak hadir ke sekolah atau tidak dapat masuk kelas (cuti, kursus, mesyuarat, urusan rasmi dan lain-lain). Jika tiada untuk beberapa waktu sahaja, pilih waktu mula dan akhir.\n2. Semak senarai guru yang tiada pada hari, minggu atau bulan semasa.\n3. Rekod Saya: lihat rekod anda, tambah lampiran kemudian (surat panggilan, sijil cuti sakit) dan simpan sebagai PDF.\n4. Analisis: infografik ketidakhadiran mengikut bulan atau tahun.\n\nBorang untuk cuti hari berikutnya perlu diisi sebelum 2:00 petang. Selepas dihantar, guru hanya boleh menambah lampiran; perubahan lain dan pemadaman dibuat oleh admin.\n\nLog masuk dengan ID DELIMa atau emel @kusess.edu.my yang didaftarkan dalam senarai guru.",
-    versiPenerangan: 2,     // naikkan apabila ringkas/penerangan diubah: Admin → Jubin menawarkan "Kemas kini penerangan" untuk jubin dalam Firestore
+    ringkas: "Borang guru tidak hadir & jadual penggantian",
+    penerangan: "Untuk guru SM Sains Kuala Selangor.\n\n1. Isi borang jika anda tidak hadir ke sekolah atau tidak dapat masuk kelas (cuti, kursus, mesyuarat, urusan rasmi dan lain-lain). Jika tiada untuk beberapa waktu sahaja, pilih waktu mula dan akhir.\n2. Semak senarai guru yang tiada pada hari, minggu atau bulan semasa.\n3. Penggantian: jadual guru ganti hari ini. Lihat kelas yang anda gantikan, simpan ke kalendar telefon, dan hubungi guru ganti melalui WhatsApp.\n4. Rekod Saya: lihat rekod anda, tambah lampiran kemudian (surat panggilan, sijil cuti sakit) dan simpan sebagai PDF.\n5. Analisis: infografik ketidakhadiran mengikut bulan atau tahun.\n\nBorang untuk cuti hari berikutnya perlu diisi sebelum 2:00 petang. Selepas dihantar, guru hanya boleh menambah lampiran; perubahan lain dan pemadaman dibuat oleh admin.\n\nLog masuk dengan ID DELIMa atau emel @kusess.edu.my yang didaftarkan dalam senarai guru.",
+    versiPenerangan: 3,     // naikkan apabila ringkas/penerangan diubah: Admin → Jubin menawarkan "Kemas kini penerangan" untuk jubin dalam Firestore
     pengguna: "Guru", url: "erelief/", nota: "", susunan: 6, aktif: true, baru: true,
   },
   {

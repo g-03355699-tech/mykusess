@@ -1,7 +1,7 @@
 /* Ujian API e-Relief (apps-script/erelief/Erelief.gs) dalam Node dengan Google tiruan.
  * Guna: node tests/erelief/uji-api.js */
 const assert = require('assert');
-const { muatPelayan, isiData, tokenUji, PDF_UJI, JPG_UJI, PNG_UJI, KEPALA, ID_PDF, ID_IMEJ } = require('./mock-gas');
+const { muatPelayan, isiData, isiGanti, isiTelefon, tokenUji, PDF_UJI, JPG_UJI, PNG_UJI, KEPALA, ID_PDF, ID_IMEJ } = require('./mock-gas');
 
 let lulus = 0; const gagalList = [];
 function uji(nama, fn) {
@@ -31,7 +31,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     tolak(() => p.panggil(tokenUji(HAMIDAH, { __sig: 'palsu' }), 'senarai', '2026-11-01', '2026-11-30'), /^SESI_TAMAT/);
     tolak(() => p.panggil(tokenUji(HAMIDAH, { aud: 'lain' }), 'muatAwal'), /^AKSES_DITOLAK/);
     tolak(() => p.panggil(tokenUji(HAMIDAH, { firebase: { sign_in_provider: 'password' } }), 'muatAwal'), /^AKSES_DITOLAK/);
-    ['guru_', 'bacaRekod_', 'tetapan_', 'failLampiran_', 'wajibGuru_', 'sahToken_', 'ereliefUji', 'doPost', 'constructor', ''].forEach((f) =>
+    ['guru_', 'bacaRekod_', 'bacaGanti_', 'tabGanti_', 'tetapan_', 'failLampiran_', 'wajibGuru_', 'sahToken_', 'ereliefUji', 'doPost', 'constructor', ''].forEach((f) =>
       tolak(() => p.panggil(tokenUji(ADMIN), f), /Fungsi tidak dikenali/));
   });
   uji('guru dalam UsersGuru (emel tidak peka huruf): peranan GURU, senarai nama guru, tetapan lalai', () => {
@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.6.0');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.7.0');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -55,6 +55,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
       tolak(() => p.panggil(tokenUji(e), 'kemaskini', '2026-11-23 09:15:02|2', { nota: 'x' }, {}), /^TIADA_AKSES/);
       tolak(() => p.panggil(tokenUji(e), 'padam', '2026-11-23 09:15:02|2'), /^TIADA_AKSES/);
       tolak(() => p.panggil(tokenUji(e), 'analisis', 2026), /^TIADA_AKSES/);
+      tolak(() => p.panggil(tokenUji(e), 'penggantian', '2026-11-30'), /^TIADA_AKSES/);
     });
     assert.strictEqual(p.ss.sheets['e-Relief'].d.length, 5);
   });
@@ -715,6 +716,95 @@ console.log('\n== Padam rekod (admin MyKUSESS) ==');
     sama([p.panggil(tokenUji(ADMIN), 'padam', idNama('NOR HAMIDAH BINTI AHMAD')).lampiranDibuang, pdf.dibuang, imej.dibuang], [2, true, true]);
     const h = p.panggil(tokenUji(ADMIN), 'padam', senaraiNov(ADMIN).find((r) => r.mula === '2026-12-02').id);
     sama([h.lampiranDibuang, h.lampiranGagal, luar.dibuang], [0, 0, false]);
+  });
+}
+
+console.log('\n== Penggantian: jadual guru ganti (tab Penggantian, dibaca sahaja) ==');
+{
+  const p = muatPelayan(); isiData(p); p.jam = '2026-12-04 07:00:00';
+  const AZIZAH = 'AZIZAH BINTI ALI', AZMEER = 'MUHAMMAD AZMEER BIN JAAFAR', NAMA_H = 'NOR HAMIDAH BINTI AHMAD', NAMA_S = 'SALIZA BINTI ABDUL GHANI', NAMA_F = 'NOR FAWAZZAHIN BIN SHAARI';
+  isiTelefon(p, { [NAMA_H]: '012-345 6701', [NAMA_S]: '0193456703 / 03-3289 1234', [NAMA_F]: 'tiada' });
+  const sh = isiGanti(p, [
+    ['2026-12-03', '1–2', '07:30–08:30', AZIZAH, 'KURSUS', 'T1', 'BM', 'BK.1A', NAMA_H],
+    ['2026-12-04', '5–6', '09:30–10:30', AZIZAH, 'INVIGILATE', 'T4', 'FOL', 'BK.4N', NAMA_S, 'Ganti', 'Latihan dalam Classroom'],
+    ['2026-12-04', '1–2', '07:30–08:30', AZIZAH, 'INVIGILATE', 'T2', 'FOL', 'BK.2N', AZMEER],
+    ['2026-12-04', '3', '08:30–09:00', 'HAZLIZA BINTI ABD HALIM', 'MC', 'T5', 'MM', 'BK.5B', '  nor hamidah   binti ahmad ', 'Ganti'],
+    ['2026-12-04', '9–10', '11:30–12:30', 'HAZLIZA BINTI ABD HALIM', 'MC', 'T3', 'MM', 'BK.3B', '', 'Tiada guru'],
+    ['2026-12-04', '7', '10:30–11:00', 'HAZLIZA BINTI ABD HALIM', 'MC', 'T1', 'MM', 'BK.1B', NAMA_F, 'Gabung'],
+    ['2026-12-07', '1', '07:30–08:00', AZIZAH, 'CRK', 'T2', 'FOL', 'BK.2N', NAMA_H],
+  ]);
+  const hari = (emel, t) => p.panggil(tokenUji(emel), 'penggantian', t);
+
+  uji('satu hari sahaja, disusun mengikut waktu; butiran lengkap daripada lajur Sheet sebenar', () => {
+    const d = hari(HAMIDAH, '2026-12-04');
+    sama([d.tarikh, d.kini, d.amaran], ['2026-12-04', '2026-12-04 07:00:00', '']);
+    sama(d.rekod.map((r) => r.waktu), ['1–2', '3', '5–6', '7', '9–10']);
+    sama(d.rekod[0], { id: '2026-12-04|AZIZAH|2|1', waktu: '1–2', masa: '07:30–08:30', tiada: AZIZAH, sebab: 'INVIGILATE', kelas: 'T2', subjek: 'FOL', bilik: 'BK.2N',
+      ganti: AZMEER, status: 'Ganti', catatan: '', saya: false, ws: '' });
+    assert.strictEqual(d.rekod[2].catatan, 'Latihan dalam Classroom');
+    sama(hari(HAMIDAH, '2026-12-03').rekod.map((r) => r.kelas), ['T1']);
+    sama(hari(HAMIDAH, '2026-12-05').rekod, []);
+  });
+  uji('tanpa tarikh: hari ini mengikut jam pelayan (waktu Malaysia)', () => {
+    sama(hari(HAMIDAH).tarikh, '2026-12-04'); sama(hari(HAMIDAH, '').rekod.length, 5);
+    p.jam = '2026-12-07 06:00:00'; sama([hari(HAMIDAH).tarikh, hari(HAMIDAH).rekod.length], ['2026-12-07', 1]); p.jam = '2026-12-04 07:00:00';
+  });
+  uji('"saya" = pengguna ialah guru ganti (nama dipadankan tanpa mengira huruf dan ruang); guru lain tidak', () => {
+    sama(hari(HAMIDAH, '2026-12-04').rekod.map((r) => r.saya), [false, true, false, false, false]);
+    assert.strictEqual(hari(HAMIDAH, '2026-12-04').rekod[1].ganti, NAMA_H);            // nama dipaparkan seperti dalam UsersGuru
+    sama(hari(SALIZA, '2026-12-04').rekod.map((r) => r.saya), [false, false, true, false, false]);
+    sama(hari(HAZLIZA, '2026-12-04').rekod.map((r) => r.saya), [false, false, false, false, false]);      // guru yang tiada bukan guru ganti
+    sama(hari(ADMIN, '2026-12-04').rekod.map((r) => r.saya), [false, false, false, false, false]);        // admin tiada dalam UsersGuru
+  });
+  uji('nombor WhatsApp guru ganti daripada lajur telefon UsersGuru; tiada untuk diri sendiri, guru tanpa nombor atau nama yang tidak dikenali', () => {
+    const d = hari(HAMIDAH, '2026-12-04').rekod;
+    sama(d.map((r) => r.ws), ['', '', '60193456703', '', '']);       // Azmeer tiada dalam UsersGuru; Hamidah = saya; Fawaz tiada nombor sah
+    sama(hari(SALIZA, '2026-12-04').rekod.map((r) => r.ws), ['', '60123456701', '', '', '']);
+    sama(['012-345 6701', '+60 19-111 2222', '191112222', '03-3289 1234 / 0171234567', 'tiada', ''].map((x) => p.nilai('nomborWs_')(x)),
+      ['60123456701', '60191112222', '60191112222', '60171234567', '', '']);          // nombor bimbit diutamakan daripada talian tetap
+  });
+  uji('tiada guru ganti: nama kosong dan status dikekalkan untuk dipaparkan', () => {
+    const r = hari(HAMIDAH, '2026-12-04').rekod[4];
+    sama([r.ganti, r.status, r.saya, r.ws], ['', 'Tiada guru', false, '']);
+    assert.strictEqual(hari(HAMIDAH, '2026-12-04').rekod[3].status, 'Gabung');
+  });
+  uji('lajur tarikh sahaja dibaca untuk mencari baris, kemudian baris hari itu sahaja; lajur kosong di kanan tidak dibaca', () => {
+    for (let i = 0; i < 400; i++) sh.d.splice(1, 0, ['2026-11-0' + (1 + i % 9), 'Isnin', '1', '07:30–08:00', AZIZAH, 'AZIZAH', 'CRK', 'T1', 'BM', 'BK.1A', NAMA_F, 'FAWAZZAHIN', 'Ganti', '', 'lama|' + i]);
+    sh.selDibaca = 0; sh.bilBacaan = 0;
+    assert.strictEqual(hari(HAMIDAH, '2026-12-04').rekod.length, 5);
+    const semua = (sh.d.length - 1) * 15;
+    assert.ok(sh.selDibaca < semua / 5, sh.selDibaca + ' sel dibaca daripada ' + semua); assert.ok(sh.bilBacaan <= 4, 'bacaan: ' + sh.bilBacaan);
+    sh.d.splice(1, 400);
+  });
+  uji('tarikh sebagai sel tarikh sebenar atau teks gaya lain; sel Masa sebagai sel masa', () => {
+    sh.d.push([p.sel('2026-12-08 00:00:00'), 'Selasa', '2', p.sel('2026-12-08 08:00:00'), AZIZAH, 'AZIZAH', 'CRK', 'T2', 'FOL', 'BK.2N', NAMA_S, 'SALIZA', 'Ganti', '', '']);
+    sh.d.push(['12/8/2026', 'Selasa', '4', '09:00–09:30', AZIZAH, 'AZIZAH', 'CRK', 'T3', 'FOL', 'BK.3N', NAMA_F, 'FAWAZZAHIN', 'Ganti', '', '']);
+    const d = hari(HAMIDAH, '2026-12-08').rekod;
+    sama(d.map((r) => [r.waktu, r.masa, r.kelas]), [['2', '08:00', 'T2'], ['4', '09:00–09:30', 'T3']]);
+    assert.ok(/^2026-12-08\|\d+$/.test(d[0].id), d[0].id);            // tiada ID dalam Sheet: tarikh|baris
+  });
+  uji('tarikh tidak sah ditolak; tiada apa-apa ditulis ke tab Penggantian', () => {
+    const sebelum = JSON.stringify(sh.d);
+    ['2026-13-01', '4/12/2026', 'esok', 20261204, {}].forEach((t) => tolak(() => hari(HAMIDAH, t), /Tarikh penggantian tidak sah/));
+    hari(HAMIDAH, '2026-12-04'); hari(ADMIN, '2026-12-04');
+    assert.strictEqual(JSON.stringify(sh.d), sebelum);
+  });
+  uji('tajuk lajur sedikit berbeza / susunan lain masih dikesan; nama tab tidak peka huruf', () => {
+    const q = muatPelayan(); isiData(q); q.jam = '2026-12-04 07:00:00';
+    const s = q.ss.insertSheet('penggantian');
+    s.d = [['guru pengganti', 'KELAS', 'Tarikh Ganti', 'Guru Tiada', 'waktu', 'Mata Pelajaran', 'Nota'],
+      [NAMA_H, 'T2', '2026-12-04', AZIZAH, '1–2', 'FOL', 'Bawa buku teks']];
+    const r = q.panggil(tokenUji(HAMIDAH), 'penggantian', '2026-12-04').rekod;
+    sama(r, [{ id: '2026-12-04|2', waktu: '1–2', masa: '', tiada: AZIZAH, sebab: '', kelas: 'T2', subjek: 'FOL', bilik: '', ganti: NAMA_H, status: '', catatan: 'Bawa buku teks', saya: true, ws: '' }]);
+  });
+  uji('tab Penggantian tiada, atau lajur wajib tiada: amaran yang jelas, bukan ralat', () => {
+    const q = muatPelayan(); isiData(q); q.jam = '2026-12-04 07:00:00';
+    let d = q.panggil(tokenUji(HAMIDAH), 'penggantian', '2026-12-04');
+    sama([d.rekod, d.amaran], [[], 'Tab "Penggantian" tidak dijumpai dalam Google Sheet e-Relief.']);
+    q.ss.insertSheet('Penggantian').d = [['Tarikh', 'Waktu', 'Kelas'], ['2026-12-04', '1', 'T1']];
+    d = q.panggil(tokenUji(HAMIDAH), 'penggantian', '2026-12-04');
+    sama([d.rekod, d.amaran], [[], 'Lajur "Guru Ganti" tidak dijumpai dalam tab Penggantian.']);
+    assert.strictEqual(q.ss.sheets['e-Relief'].d.length, 5);
   });
 }
 

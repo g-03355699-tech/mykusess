@@ -7,7 +7,7 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const { chromium } = require('playwright-core');
-const { muatPelayan, isiData, PDF_UJI, JPG_UJI, ID_PDF, ID_IMEJ } = require('./mock-gas');
+const { muatPelayan, isiData, isiGanti, isiTelefon, PDF_UJI, JPG_UJI, ID_PDF, ID_IMEJ } = require('./mock-gas');
 const { FIREBASE_TIRUAN } = require('../sidia/pelayan');
 
 const AKAR = path.join(__dirname, '..', '..', 'public');
@@ -22,7 +22,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
 let lulus = 0; const gagalList = [];
 async function uji(nama, fn) {
   try { await fn(); lulus++; console.log('  ok  ' + nama); }
-  catch (e) { gagalList.push(nama); console.log('GAGAL ' + nama + '\n      ' + String((e && e.message) || e).split('\n').slice(0, 3).join('\n      ')); }
+  catch (e) { gagalList.push(nama); console.log('GAGAL ' + nama + '\n      ' + String((e && e.message) || e).split('\n').slice(0, process.env.RALAT_PENUH ? 60 : 3).join('\n      ')); }
 }
 
 (async () => {
@@ -35,6 +35,16 @@ async function uji(nama, fn) {
   sh.d.push(['6/8/2026 9:00:00', 'HAZLIZA BINTI ABD HALIM', 'Pengawas Peperiksaan Awam (INVIGILATE)', '6/10/2026', '6/12/2026', 'KPM', '', '', 'Ya', 'hazliza@kusess.edu.my', '', '', '']);
   sh.d.push(['6/12/2026 9:00:00', 'NOR HAMIDAH BINTI AHMAD', 'Urusan Rasmi di Luar (EXT PROG)', '6/15/2026', '6/15/2026', 'PPD', 'PPD Kuala Selangor', 'Mesyuarat kurikulum', 'Ya', HAMIDAH, 'Surat Panggilan', 'e-Relief_Files_/lama1.pdf', '']);
   sh.d.push(['6/15/2026 7:30:00', 'SALIZA BINTI ABDUL GHANI', 'Appointment/time slip (APPO)', '6/15/2026', '6/15/2026', '', 'Hospital Tanjong Karang', '', 'Ya', 'g-10000003@moe-dl.edu.my', '', '', 'e-Relief_Images/lama2.jpg']);
+  // tab Penggantian: Hamidah menggantikan dua kelas hari ini; satu kelas belum ada guru ganti; esok tiada penggantian untuknya
+  isiTelefon(p, { 'NOR HAMIDAH BINTI AHMAD': '0123456701', 'HAZLIZA BINTI ABD HALIM': '019-345 6702' });
+  isiGanti(p, [
+    ['2026-06-15', '1–2', '07:30–08:30', 'SALIZA BINTI ABDUL GHANI', 'APPO', 'T2', 'FOL', 'BK.2N', 'NOR HAMIDAH BINTI AHMAD', 'Ganti', 'Latihan dalam Classroom'],
+    ['2026-06-15', '5–6', '09:30–10:30', 'SALIZA BINTI ABDUL GHANI', 'APPO', 'T4', 'BM', 'BK.4N', 'HAZLIZA BINTI ABD HALIM'],
+    ['2026-06-15', '7', '10:30–11:00', 'AZIZAH BINTI ALI', 'INVIGILATE', 'T1', 'SEJ', 'BK.1A', 'NOR HAMIDAH BINTI AHMAD'],
+    ['2026-06-15', '9–10', '11:30–12:30', 'AZIZAH BINTI ALI', 'INVIGILATE', 'T3', 'SEJ', 'BK.3B', ''],
+    ['2026-06-15', '11', '12:30–13:00', 'AZIZAH BINTI ALI', 'INVIGILATE', 'T5', 'SEJ', 'BK.5C', 'NOR FAWAZZAHIN BIN SHAARI'],
+    ['2026-06-16', '3', '08:30–09:00', 'AZIZAH BINTI ALI', 'INVIGILATE', 'T2', 'SEJ', 'BK.2N', 'NOR FAWAZZAHIN BIN SHAARI'],
+  ]);
   const blob = (b64, jenis, nama) => p.sandbox.Utilities.newBlob(p.sandbox.Utilities.base64Decode(b64), jenis, nama);
   p.sandbox.DriveApp.getFolderById(ID_PDF).createFile(blob(PDF_UJI, 'application/pdf', 'lama1.pdf'));
   p.sandbox.DriveApp.getFolderById(ID_IMEJ).createFile(blob(JPG_UJI, 'image/jpeg', 'lama2.jpg'));
@@ -227,6 +237,116 @@ async function uji(nama, fn) {
     await g.page.fill('#cari', 'hazliza');
     assert.strictEqual(await g.page.locator('#senarai .rekod').count(), 1);
     await g.page.fill('#cari', '');
+  });
+
+  console.log('\n== Penggantian ==');
+  const bilGanti = () => panggilan.filter((x) => x === 'penggantian').length;
+  await uji('tab Penggantian: hari ini, paparan lalai Penggantian saya dengan bilangan pada suis', async () => {
+    await g.page.click('.tab-modul [data-tab="Penggantian"]');
+    await g.page.waitForSelector('#pgSaya .pg-baris');
+    await g.page.evaluate(() => { document.getElementById('mesej').className = 'mesej'; });      // mesej ujian terdahulu: tidak perlu dalam tangkapan skrin
+    assert.strictEqual(await g.page.textContent('#pgLabel'), 'Isnin, 15 Jun 2026'); assert.strictEqual(await g.page.textContent('#pgLabelKecil'), 'Hari ini');
+    assert.deepStrictEqual(await g.page.locator('#pgSuis button').evaluateAll((els) => els.map((b) => [b.dataset.paparan, b.classList.contains('on'), b.querySelector('.bil').textContent])),
+      [['saya', true, '2'], ['semua', false, '5']]);
+    assert.ok(await nampak(g.page, '#pgKadSaya')); assert.ok(!(await nampak(g.page, '#pgKadSemua')));
+    assert.strictEqual((await g.page.textContent('#pgRingkasan')).replace(/\s+/g, ' '), '5 kelas perlu diganti · 2 guru tiada · 1 belum ada guru ganti');
+    assert.strictEqual(await g.page.textContent('#pgSaya .pg-ringkas'), 'Anda menggantikan 2 kelas (3 waktu) pada hari ini.');
+    const baris = await g.page.locator('#pgSaya .pg-baris').evaluateAll((els) => els.map((b) => [b.querySelector('.pg-waktu b').textContent, b.querySelector('.pg-waktu small').textContent,
+      b.querySelector('.pg-kelas b').textContent, b.querySelector('.pg-kelas span').textContent, b.querySelector('.pg-ganti b').textContent, b.classList.contains('milik')]));
+    assert.deepStrictEqual(baris, [['Waktu 1–2', '07:30–08:30', 'T2', 'FOL · BK.2N', 'SALIZA BINTI ABDUL GHANI', true], ['Waktu 7', '10:30–11:00', 'T1', 'SEJ · BK.1A', 'AZIZAH BINTI ALI', true]]);
+    assert.ok(/Catatan: Latihan dalam Classroom/.test(await g.page.locator('#pgSaya .pg-baris').nth(0).textContent()));
+    // ikon kalendar kecil di bawah waktu bagi setiap penggantian saya; tiada ikon WhatsApp dalam paparan ini
+    assert.strictEqual(await g.page.locator('#pgSaya .pg-waktu .pg-ikon[data-kal]').count(), 2); assert.strictEqual(await g.page.locator('#pgSaya .pg-ikon.ws').count(), 0);
+    assert.ok(await g.page.locator('#pgSaya .pg-waktu').first().evaluate((w) => w.querySelector('.pg-ikon').getBoundingClientRect().top >= w.querySelector('small').getBoundingClientRect().bottom));
+    assert.strictEqual(bilGanti(), 1);
+    await tangkap(g.page, 'erelief-19-penggantian-saya');
+  });
+  await uji('ikon kalendar → Simpan ke kalendar: pautan Google Calendar dan fail .ics dengan masa Malaysia yang betul', async () => {
+    await g.page.locator('#pgSaya .pg-ikon[data-kal]').first().click();
+    await g.page.waitForSelector('#modalKalendar:not(.tersembunyi)');
+    assert.strictEqual(await g.page.textContent('#skAkt'), 'Ganti kelas T2 · FOL · Isnin, 15 Jun 2026 · 07:30–08:30');
+    const u = new URL(await g.page.getAttribute('#skGoogle', 'href'));
+    assert.strictEqual(u.origin + u.pathname, 'https://calendar.google.com/calendar/render');
+    assert.deepStrictEqual([u.searchParams.get('action'), u.searchParams.get('text'), u.searchParams.get('dates'), u.searchParams.get('location')],
+      ['TEMPLATE', 'Ganti kelas T2 · FOL', '20260614T233000Z/20260615T003000Z', 'BK.2N']);              // 07:30–08:30 waktu Malaysia = 23:30–00:30 UTC
+    const butiran = u.searchParams.get('details');
+    assert.ok(/^Menggantikan: SALIZA BINTI ABDUL GHANI \(APPO\)\nWaktu 1–2 \(07:30–08:30\)\nBilik: BK\.2N\nCatatan: Latihan dalam Classroom\n\ne-Relief SM Sains Kuala Selangor:\nhttps:\/\/mykusess\.web\.app\/erelief\/$/.test(butiran), butiran);
+    const ics = await muatTurun(g.page, '#skIcs');
+    assert.strictEqual(ics.nama, 'Ganti-kelas-T2-FOL-2026-06-15.ics');
+    const teks = fs.readFileSync(ics.laluan, 'utf8');
+    ['BEGIN:VCALENDAR\r\n', 'UID:2026-06-15-SALIZA-0-1@erelief.mykusess\r\n', 'DTSTART:20260614T233000Z\r\n', 'DTEND:20260615T003000Z\r\n', 'SUMMARY:Ganti kelas T2 · FOL\r\n', 'LOCATION:BK.2N\r\n',
+      'DESCRIPTION:Menggantikan: SALIZA BINTI ABDUL GHANI (APPO)\\nWaktu 1–2 (07:30–08:30)', 'BEGIN:VALARM\r\n', 'TRIGGER:-PT10M\r\n', 'END:VEVENT\r\nEND:VCALENDAR\r\n']
+      .forEach((x) => assert.ok(teks.includes(x), 'tiada dalam .ics: ' + JSON.stringify(x) + '\n' + teks));
+    assert.ok(!(await nampak(g.page, '#modalKalendar')));
+    // penggantian kedua (satu waktu): 10:30–11:00
+    await g.page.locator('#pgSaya .pg-ikon[data-kal]').nth(1).click();
+    assert.strictEqual(new URL(await g.page.getAttribute('#skGoogle', 'href')).searchParams.get('dates'), '20260615T023000Z/20260615T030000Z');
+    await g.page.keyboard.press('Escape');
+    assert.ok(!(await nampak(g.page, '#modalKalendar')));
+  });
+  await uji('paparan Semua: dikumpul mengikut guru yang tiada; kelas saya bertanda; ikon WhatsApp hanya untuk guru ganti lain yang ada nombor', async () => {
+    await g.page.click('#pgSuis [data-paparan="semua"]');
+    assert.ok(await nampak(g.page, '#pgKadSemua')); assert.ok(!(await nampak(g.page, '#pgKadSaya')));
+    assert.deepStrictEqual((await g.page.locator('#pgSenarai .kump-tajuk').allTextContents()).map((x) => x.replace(/\s+/g, ' ').trim()), ['SALIZA BINTI ABDUL GHANI2', 'AZIZAH BINTI ALI3']);          // nama + bilangan kelas
+    assert.deepStrictEqual(await g.page.locator('#pgSenarai .pg-sebab').allTextContents(), ['APPO', 'INVIGILATE']);
+    const baris = await g.page.locator('#pgSenarai .pg-baris').evaluateAll((els) => els.map((b) => [b.querySelector('.pg-waktu b').textContent, b.querySelector('.pg-kelas b').textContent,
+      (b.querySelector('.pg-ganti b') || b.querySelector('.pg-ganti .belum')).textContent, b.classList.contains('milik'), !!b.querySelector('.cip.saya'), b.classList.contains('kosong-g'), !!b.querySelector('.pg-ikon.ws')]));
+    assert.deepStrictEqual(baris, [
+      ['Waktu 1–2', 'T2', 'NOR HAMIDAH BINTI AHMAD', true, true, false, false],             // saya: tiada ikon WhatsApp
+      ['Waktu 5–6', 'T4', 'HAZLIZA BINTI ABD HALIM', false, false, false, true],
+      ['Waktu 7', 'T1', 'NOR HAMIDAH BINTI AHMAD', true, true, false, false],
+      ['Waktu 9–10', 'T3', 'Belum ditetapkan', false, false, true, false],
+      ['Waktu 11', 'T5', 'NOR FAWAZZAHIN BIN SHAARI', false, false, false, false]]);         // tiada nombor telefon: tiada ikon
+    assert.strictEqual(await g.page.locator('#pgSenarai [data-kal]').count(), 0);            // ikon kalendar hanya dalam Penggantian saya
+    const ws = g.page.locator('#pgSenarai .pg-ikon.ws');
+    const pautan = new URL(await ws.getAttribute('href'));
+    assert.strictEqual(pautan.origin + pautan.pathname, 'https://wa.me/60193456702');
+    assert.strictEqual(pautan.searchParams.get('text'), 'Assalamualaikum dan salam sejahtera, HAZLIZA BINTI ABD HALIM.\n\nMakluman penggantian kelas pada Isnin, 15 Jun 2026:\n' +
+      'Waktu: 5–6 (09:30–10:30)\nKelas: T4\nSubjek: BM\nBilik: BK.4N\nMenggantikan: SALIZA BINTI ABDUL GHANI\n\nDaripada NOR HAMIDAH BINTI AHMAD, SM Sains Kuala Selangor.');
+    assert.deepStrictEqual([await ws.getAttribute('target'), await ws.getAttribute('aria-label')], ['_blank', 'Hantar WhatsApp kepada HAZLIZA BINTI ABD HALIM']);
+    assert.strictEqual(await g.page.locator('#pgSenarai .pg-baris.milik').first().evaluate((b) => getComputedStyle(b).backgroundColor), 'rgb(255, 244, 220)');
+    assert.strictEqual(await g.page.locator('#pgSenarai .pg-baris.kosong-g .belum').evaluate((b) => getComputedStyle(b).color), MERAH);
+    assert.ok(await nampak(g.page, '#pgLegenda'));
+    await tangkap(g.page, 'erelief-20-penggantian-semua', true);
+    await g.page.fill('#pgCari', 'sej');
+    assert.strictEqual(await g.page.locator('#pgSenarai .pg-baris').count(), 3);
+    await g.page.fill('#pgCari', 'tiada padanan');
+    assert.strictEqual(await g.page.textContent('#pgSenarai .kosong'), 'Tiada padanan untuk carian ini.');
+    await g.page.fill('#pgCari', '');
+    assert.strictEqual(bilGanti(), 1);                                                        // tukar paparan & carian: tiada panggilan pelayan
+  });
+  await uji('hari lain: anak panah, tiada penggantian saya, Kembali ke hari ini tanpa panggilan pelayan baharu', async () => {
+    await g.page.click('#tabPenggantian .nav-tempoh .ikon-btn >> nth=1');
+    await g.page.waitForFunction(() => document.getElementById('pgBilSemua').textContent === '1');
+    assert.strictEqual(await g.page.textContent('#pgLabel'), 'Selasa, 16 Jun 2026'); assert.strictEqual(await g.page.textContent('#pgLabelKecil'), 'Kembali ke hari ini');
+    assert.strictEqual(await g.page.textContent('#pgBilSaya'), '0');
+    assert.strictEqual(await g.page.locator('#pgSenarai .pg-baris').count(), 1); assert.ok(!(await nampak(g.page, '#pgLegenda')));
+    await g.page.click('#pgSuis [data-paparan="saya"]');
+    assert.strictEqual(await g.page.textContent('#pgSaya .kosong'), 'Anda tiada penggantian pada 16 Jun 2026.');
+    await g.page.click('#tabPenggantian .nav-tempoh .ikon-btn >> nth=1');
+    await g.page.waitForFunction(() => document.getElementById('pgBilSemua').textContent === '0');
+    assert.strictEqual(await g.page.textContent('#pgRingkasan'), '');
+    await g.page.click('#pgSuis [data-paparan="semua"]');
+    assert.strictEqual(await g.page.textContent('#pgSenarai .kosong'), 'Tiada penggantian direkodkan pada 17 Jun 2026.');
+    assert.strictEqual(bilGanti(), 3);
+    await g.page.click('#pgLabelKecil .pg-kini');
+    await g.page.waitForFunction(() => document.getElementById('pgBilSemua').textContent === '5');
+    assert.strictEqual(await g.page.textContent('#pgLabelKecil'), 'Hari ini'); assert.strictEqual(bilGanti(), 3);
+    // tab ditinggalkan dan dibuka semula: kekal pada paparan yang dipilih
+    await g.page.click('.tab-modul [data-tab="Senarai"]'); await g.page.click('.tab-modul [data-tab="Penggantian"]');
+    assert.ok(await nampak(g.page, '#pgKadSemua')); assert.strictEqual(await g.page.locator('#pgSenarai .pg-baris').count(), 5);
+  });
+  await uji('tab Penggantian tiada dalam Sheet: amaran dipaparkan, app tidak rosak', async () => {
+    const tab = p.ss.sheets.Penggantian;
+    delete p.ss.sheets.Penggantian;
+    await g.page.click('#tabPenggantian .nav-tempoh .ikon-btn >> nth=0');
+    await g.page.waitForFunction(() => /tidak dijumpai/.test(document.getElementById('pgRingkasan').textContent));
+    assert.strictEqual(await g.page.textContent('#pgRingkasan'), 'Tab "Penggantian" tidak dijumpai dalam Google Sheet e-Relief.');
+    assert.strictEqual(await g.page.locator('#pgRingkasan').evaluate((b) => getComputedStyle(b).color), MERAH);
+    p.ss.sheets.Penggantian = tab;
+    await g.page.click('#pgLabelKecil .pg-kini');
+    await g.page.waitForFunction(() => document.getElementById('pgBilSemua').textContent === '5');
+    await g.page.click('#pgSuis [data-paparan="saya"]');
   });
 
   console.log('\n== Borang ==');
@@ -573,7 +693,7 @@ async function uji(nama, fn) {
     const namaTambah = ['AHMAD FAUZI BIN ISMAIL', 'SITI NURHALIZA BINTI RAZAK', 'TAN MEI LING', 'RAJESWARI A/P MUTHU', 'MOHD HAFIZ BIN ZAINAL', 'NURUL AIN BINTI KAMAL', 'LIM CHEE KEONG',
       'ZURAIDAH BINTI OSMAN', 'KHAIRUL ANUAR BIN SALLEH', 'FARAH NADIA BINTI YUSOF', 'ROSLAN BIN HASHIM', 'AMINAH BINTI DAUD', 'SYED AZMAN BIN SYED ALI', 'NORLIZA BINTI MAT ISA', 'WONG SIEW FUN', 'HASNAH BINTI IBRAHIM'];
     namaTambah.forEach((n, i) => guruTab.d.push(['G1' + ('0' + i).slice(-2), n, 'g-2000' + ('000' + i).slice(-4) + '@moe-dl.edu.my', 'Guru']));
-    p.cache.delete('er_guru_v2');
+    p.cache.delete('er_guru_v3');
     const semuaNama = ['NOR HAMIDAH BINTI AHMAD', 'HAZLIZA BINTI ABD HALIM', 'SALIZA BINTI ABDUL GHANI', 'NOR FAWAZZAHIN BIN SHAARI'].concat(namaTambah);
     const sebabList = ['Kursus (KURSUS)', 'Kursus (KURSUS)', 'Cuti Sakit (MC)', 'Cuti Sakit (MC)', 'Cuti Sakit (MC)', 'Mesyuarat Di Luar (MEETING EXT)', 'Guru Pengiring Pelajar (IRING)', 'Guru Pengiring Pelajar (IRING)',
       'Cuti Rehat Khas (CRK)', 'Bengkel (BENGKEL)', 'Taklimat (TAKLIMAT)', 'Urusan Rasmi di Luar (EXT PROG)', 'Appointment/time slip (APPO)', 'Cuti Kecemasan  (EL)', 'Pengawas Peperiksaan Awam (INVIGILATE)', 'Lawatan Penandaarasan (VISIT)'];
@@ -634,7 +754,7 @@ async function uji(nama, fn) {
   console.log('\n== Panduan ==');
   await uji('tab Panduan: bahagian boleh dibuka; had masa lewat mengikut tetapan; tiada bahagian admin untuk guru', async () => {
     await g.page.click('.tab-modul [data-tab="Panduan"]');
-    assert.strictEqual(await g.page.locator('#panduanIsi details').count(), 9);
+    assert.strictEqual(await g.page.locator('#panduanIsi details').count(), 10);
     assert.strictEqual(await g.page.locator('#panduanIsi details[open]').count(), 1);
     assert.ok(!/Untuk admin MyKUSESS/.test(await g.page.textContent('#panduanIsi')));
     await g.page.locator('#panduanIsi summary', { hasText: 'Peraturan lewat' }).click();
@@ -689,16 +809,16 @@ async function uji(nama, fn) {
     await a.page.click('.tab-modul [data-tab="Senarai"]');
     assert.ok(/12:00 tengah hari/.test(await a.page.textContent('.legenda')));
   });
-  await uji('admin: Panduan menunjukkan had masa & label baharu serta bahagian admin; 6 tab muat pada skrin telefon', async () => {
+  await uji('admin: Panduan menunjukkan had masa & label baharu serta bahagian admin; 7 tab muat pada skrin telefon', async () => {
     await a.page.click('.tab-modul [data-tab="Panduan"]');
     const teks = await a.page.textContent('#panduanIsi');
     assert.ok(/jam 12:00 tengah hari pada hari sebelum cuti bermula/.test(teks) && /“Sebab tidak hadir”/.test(teks) && /Untuk admin MyKUSESS: tab Tetapan/.test(teks));
-    assert.strictEqual(await a.page.locator('#panduanIsi details').count(), 10);
+    assert.strictEqual(await a.page.locator('#panduanIsi details').count(), 11);
     await a.page.setViewportSize({ width: 360, height: 780 });
-    assert.strictEqual(await a.page.locator('.tab-modul button:visible').count(), 6);
+    assert.strictEqual(await a.page.locator('.tab-modul button:visible').count(), 7);
     assert.strictEqual(await a.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     assert.ok(await a.page.evaluate(() => [...document.querySelectorAll('.tab-modul button')].every((b) => b.scrollWidth <= b.clientWidth + 1)));
-    await tangkap(a.page, 'erelief-14-admin-6-tab-telefon');
+    await tangkap(a.page, 'erelief-14-admin-7-tab-telefon');
     await a.page.click('.tab-modul [data-tab="RekodSaya"]');
     await a.page.waitForFunction(() => /tiada dalam senarai guru sekolah/.test(document.getElementById('rsSenarai').textContent));
     await a.page.setViewportSize({ width: 1000, height: 1000 });
@@ -847,6 +967,31 @@ async function uji(nama, fn) {
     await tangkap(t.page, 'erelief-18-telefon-panduan');
     await t.page.click('#btnKeluar');
     await t.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+  });
+  await uji('telefon: tab Penggantian muat tanpa limpahan; ikon kalendar dan WhatsApp cukup besar untuk disentuh', async () => {
+    const tiadaLimpah = () => t.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    await logGoogle(t.page, HAMIDAH);
+    await t.page.waitForSelector('#vApp:not(.tersembunyi)');
+    await t.page.click('.tab-modul [data-tab="Penggantian"]');
+    await t.page.waitForSelector('#pgSaya .pg-baris');
+    await t.page.evaluate(() => { document.getElementById('mesej').className = 'mesej'; });
+    assert.ok(await t.page.locator('#pgSuis [data-paparan="saya"]').evaluate((b) => b.classList.contains('on')));     // lalai selepas log masuk semula
+    assert.strictEqual(await tiadaLimpah(), true);
+    assert.ok(await t.page.evaluate(() => [...document.querySelectorAll('.tab-modul button, #pgSuis button')].every((b) => b.scrollWidth <= b.clientWidth + 1)));
+    assert.ok(await t.page.evaluate(() => [...document.querySelectorAll('#pgSuis button')].every((b) => b.getBoundingClientRect().height <= 44)));          // label suis satu baris
+    assert.ok(!(await nampak(t.page, '.pg-kepala')));
+    const sasaran = (sel) => t.page.locator(sel).first().evaluate((b) => { const r = b.getBoundingClientRect(), s = getComputedStyle(b, '::after'); return [r.width - 2 * parseFloat(s.left), r.height - 2 * parseFloat(s.top)]; });
+    assert.deepStrictEqual(await sasaran('#pgSaya .pg-ikon[data-kal]'), [44, 44]);
+    await tangkap(t.page, 'erelief-21-telefon-penggantian-saya', true);
+    await t.page.locator('#pgSaya .pg-ikon[data-kal]').first().click();
+    await t.page.waitForSelector('#modalKalendar:not(.tersembunyi)');
+    await tangkap(t.page, 'erelief-22-telefon-simpan-kalendar');
+    await t.page.click('#modalKalendar .btn.sekunder');
+    await t.page.click('#pgSuis [data-paparan="semua"]');
+    assert.strictEqual(await tiadaLimpah(), true);
+    assert.deepStrictEqual(await sasaran('#pgSenarai .pg-ikon.ws'), [44, 44]);
+    assert.ok(await t.page.evaluate(() => [...document.querySelectorAll('#pgSenarai .pg-baris')].every((b) => b.getBoundingClientRect().right <= window.innerWidth)));
+    await tangkap(t.page, 'erelief-23-telefon-penggantian-semua', true);
   });
   await uji('tiada ralat JavaScript (telefon)', async () => assert.deepStrictEqual(t.ralat, []));
   await t.ctx.close();

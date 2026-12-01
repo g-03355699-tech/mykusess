@@ -37,7 +37,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.8.4';
+const VERSI = '1.8.5';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -169,9 +169,44 @@ function doPost(e) {
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function doGet() {
+function doGet(e) {
+  const q = (e && e.parameter) || {};
+  if (q.ics) return icsGet_(q);
   return ContentService.createTextOutput(JSON.stringify({ ok: true, app: 'e-Relief MyKUSESS API', versi: VERSI }))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ============================ Fail .ics (Simpan ke kalendar iPhone) ============================ */
+
+/**
+ * GET ?ics=1&t=tajuk&m=mula&a=tamat&l=tempat&d=catatan&u=id → satu acara iCalendar (text/calendar).
+ * iPhone hanya memaparkan "Tambah ke Kalendar" terus apabila fail .ics dibuka daripada URL sebenar dengan jenis
+ * text/calendar; fail yang dibina dalam pelayar (blob) dimuat turun. Tiada token dan tiada data Sheet dibaca:
+ * semua butiran datang daripada pautan (dibina oleh antara muka) dan hanya dibentuk semula sebagai acara.
+ * Masa: m/a sama ada "yyyyMMddTHHmmssZ" (UTC) atau "yyyyMMdd" (sepanjang hari, tarikh tamat tidak termasuk).
+ */
+function icsGet_(q) {
+  const teks = (v, maks, baris) => String(v == null ? '' : v).replace(baris ? /[\u0000-\u0009\u000B-\u001F\u007F]/g : /[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, maks);
+  const m = String(q.m || ''), a = String(q.a || ''), masa = /^\d{8}T\d{6}Z$/, hari = /^\d{8}$/;
+  const sah = (masa.test(m) && masa.test(a) || hari.test(m) && hari.test(a)) && a > m && tarikhSah_(m.slice(0, 4) + '-' + m.slice(4, 6) + '-' + m.slice(6, 8)) &&
+    tarikhSah_(a.slice(0, 4) + '-' + a.slice(4, 6) + '-' + a.slice(6, 8));
+  const tajuk = teks(q.t, 150);
+  if (!sah || !tajuk) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Pautan kalendar tidak sah.' })).setMimeType(ContentService.MimeType.JSON);
+  }
+  const ics = teksIcs_({ id: teks(q.u, 80) || m, tajuk, tempat: teks(q.l, 100), catatan: teks(q.d, 1500, true), mula: m, tamat: a, bermasa: masa.test(m) });
+  return ContentService.createTextOutput(ics).setMimeType(ContentService.MimeType.ICAL);
+}
+
+/** Teks iCalendar satu acara; sama dengan teksIcs dalam public/erelief/index.html (peringatan 10 minit jika bermasa). */
+function teksIcs_(a) {
+  const lari = s => String(s || '').replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MyKUSESS//e-Relief//MS', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    'UID:' + String(a.id).replace(/[^A-Za-z0-9._-]+/g, '-') + '@erelief.mykusess', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z']
+    .concat(a.bermasa ? ['DTSTART:' + a.mula, 'DTEND:' + a.tamat] : ['DTSTART;VALUE=DATE:' + a.mula, 'DTEND;VALUE=DATE:' + a.tamat],
+      ['SUMMARY:' + lari(a.tajuk), a.tempat ? 'LOCATION:' + lari(a.tempat) : '', 'DESCRIPTION:' + lari(a.catatan)],
+      a.bermasa ? ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + lari(a.tajuk), 'TRIGGER:-PT10M', 'END:VALARM'] : [],
+      ['END:VEVENT', 'END:VCALENDAR']).filter(Boolean).join('\r\n') + '\r\n';
 }
 
 function ss_() {

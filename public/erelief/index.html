@@ -728,8 +728,8 @@
           <div class="nota">Membuka Google Calendar dengan penggantian ini siap diisi. Tekan <b>Simpan</b> di sana.</div>
         </div>
         <div id="skBlokIcs">
-          <button class="btn garis" type="button" id="skIcs"><span data-ik="muatTurun"></span>Kalendar iPhone (fail .ics)</button>
-          <div class="nota">Untuk kalendar iPhone, Outlook dan lain-lain: buka fail yang dimuat turun, kemudian tekan <b>Tambah</b>. Peringatan 10 minit sebelum kelas disertakan.</div>
+          <button class="btn garis" type="button" id="skIcs"><span data-ik="muatTurun"></span>Fail kalendar (.ics)</button>
+          <div class="nota" id="skIcsNota">Untuk kalendar iPhone, Outlook dan lain-lain: buka fail yang dimuat turun, kemudian tekan <b>Tambah</b>. Peringatan 10 minit sebelum kelas disertakan.</div>
         </div>
       </div>
       <button class="btn sekunder" type="button" onclick="tutupModal('modalKalendar')">Tutup</button>
@@ -1308,12 +1308,23 @@ function pautanGoogle(a) {
 /** Fail .ics satu penggantian (kalendar iPhone, Outlook, Google Calendar), dengan peringatan 10 minit sebelum kelas. */
 function teksIcs(a) {
   const lari = s => String(s || '').replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n'), j = julatKal(a);
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MyKUSESS//e-Relief//MS', 'BEGIN:VEVENT', 'UID:' + String(a.id).replace(/[^A-Za-z0-9._-]+/g, '-') + '@erelief.mykusess',
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MyKUSESS//e-Relief//MS', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + String(a.id).replace(/[^A-Za-z0-9._-]+/g, '-') + '@erelief.mykusess',
     'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z']
     .concat(a.masa ? ['DTSTART:' + j[0], 'DTEND:' + j[1]] : ['DTSTART;VALUE=DATE:' + j[0], 'DTEND;VALUE=DATE:' + j[1]],
       ['SUMMARY:' + lari(a.tajuk), a.tempat ? 'LOCATION:' + lari(a.tempat) : '', 'DESCRIPTION:' + lari(a.catatan)],
       a.masa ? ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + lari(a.tajuk), 'TRIGGER:-PT10M', 'END:VALARM'] : [],
       ['END:VEVENT', 'END:VCALENDAR']).filter(Boolean).join('\r\n') + '\r\n';
+}
+/**
+ * Pautan .ics yang dihidang oleh API (GET, jenis text/calendar). Pada iPhone hanya fail daripada URL sebenar dibuka terus
+ * dalam paparan "Tambah ke Kalendar"; fail yang dibina dalam pelayar (blob) dimuat turun. Pelayan membina acara yang sama
+ * (teksIcs_ dalam Erelief.gs) daripada butiran dalam pautan ini.
+ */
+function urlIcs(a) {
+  const j = julatKal(a), p = new URLSearchParams({ ics: '1', t: a.tajuk, m: j[0], a: j[1], u: a.id });
+  if (a.tempat) p.set('l', a.tempat);
+  if (a.catatan) p.set('d', a.catatan);
+  return ERELIEF_CFG.apiUrl + (ERELIEF_CFG.apiUrl.indexOf('?') >= 0 ? '&' : '?') + p;
 }
 function muatTurunIcs(a) {
   const u = URL.createObjectURL(new Blob([teksIcs(a)], { type: 'text/calendar;charset=utf-8' })), p = document.createElement('a');
@@ -1327,7 +1338,11 @@ function pilihKalendar(r) {
   const a = acaraGanti(r), ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   $('skAkt').textContent = a.tajuk + ' · ' + tarikhPenuh(a.tarikh) + (a.masa ? ' · ' + a.masa.join('–') : '');
   $('skGoogle').href = pautanGoogle(a);
-  $('skIcs').onclick = () => { tutupModal('modalKalendar'); muatTurunIcs(a); };
+  // iPhone / iPad: buka .ics daripada API supaya kalendar iPhone terus memaparkan acara (tanpa muat turun); lain-lain: muat turun fail
+  $('skIcs').onclick = () => { tutupModal('modalKalendar'); if (ios && ERELIEF_CFG.apiUrl) location.href = urlIcs(a); else muatTurunIcs(a); };
+  $('skIcs').innerHTML = ios ? ik('kalendar') + 'Kalendar iPhone' : ik('muatTurun') + 'Fail kalendar (.ics)';
+  $('skIcsNota').innerHTML = ios ? 'Membuka acara ini dalam kalendar iPhone. Tekan <b>Tambah</b> (atau <b>Tambah Semua</b>). Peringatan 10 minit sebelum kelas disertakan.'
+    : 'Untuk kalendar iPhone, Outlook dan lain-lain: buka fail yang dimuat turun, kemudian tekan <b>Tambah</b>. Peringatan 10 minit sebelum kelas disertakan.';
   $('skPilihan').classList.toggle('ios', ios);
   $('skGoogle').classList.toggle('garis', ios); $('skIcs').classList.toggle('garis', !ios);
   bukaModal('modalKalendar');
@@ -3142,7 +3157,7 @@ function lukisPanduan() {
       <ul><li><b>Penggantian saya</b> (paparan lalai): kelas yang anda gantikan pada hari itu, dengan waktu, masa, kelas, subjek, bilik dan guru yang digantikan. Nombor pada butang menunjukkan bilangannya.</li>
       <li><b>Semua</b>: semua penggantian hari itu, dikumpul mengikut guru yang tiada. <b>Tekan nama guru</b> untuk membuka atau menutup senarai kelasnya; apabila senarai panjang, kumpulan bermula tertutup supaya kurang menatal, dan <b>Buka semua</b> memaparkan kesemuanya. Kelas yang anda gantikan berlatar kuning bertanda <b>Saya</b>; kelas yang belum ada guru ganti bertanda merah.</li>
       <li><b>Simpan PDF</b>: butang di bawah senarai Semua menyimpan <b>Jadual Ganti</b> hari itu sebagai fail PDF untuk dicetak atau dikongsi: senarai guru tidak hadir, jadual penggantian dengan ruang tandatangan guru ganti, dan senarai mengikut guru ganti.</li>
-      <li><b>Simpan ke kalendar</b>: dalam Penggantian saya, tekan ikon kalendar di bawah waktu. Pilih <b>Google Calendar (Android)</b>, atau <b>Kalendar iPhone (fail .ics)</b> dan buka fail yang dimuat turun. Fail itu membawa peringatan 10 minit sebelum kelas.</li>
+      <li><b>Simpan ke kalendar</b>: dalam Penggantian saya, tekan ikon kalendar di bawah waktu. Pilih <b>Google Calendar (Android)</b>, atau <b>Kalendar iPhone</b>: acara terus dibuka dalam kalendar iPhone, tekan <b>Tambah</b>. Pada komputer, pilihan <b>Fail kalendar (.ics)</b> memuat turun fail untuk Outlook dan lain-lain. Peringatan 10 minit sebelum kelas disertakan.</li>
       <li><b>WhatsApp guru ganti</b>: dalam Semua, tekan ikon WhatsApp hijau di sebelah nama guru ganti untuk membuka perbualan dengan butiran penggantian siap ditaip. Ikon hanya muncul jika nombor telefon guru itu ada dalam senarai guru.</li></ul>
       <p>Jadual ini hanya dipaparkan di sini; perubahan dibuat oleh penyusun jadual ganti.</p>`) +
     bhg('rekodSaya', 'Tab Rekod Saya', `

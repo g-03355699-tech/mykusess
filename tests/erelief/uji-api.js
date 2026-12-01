@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.8.4');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.8.5');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -860,6 +860,35 @@ console.log('\n== Penggantian: jadual guru ganti (tab Penggantian, dibaca sahaja
     const a = q.panggil(tokenUji(HAMIDAH), 'analisisGanti', 2026);
     sama([a.baris, a.amaran, a.saya], [[], 'Lajur "Guru Ganti" tidak dijumpai dalam tab Penggantian.', -1]);
     assert.strictEqual(q.ss.sheets['e-Relief'].d.length, 5);
+  });
+}
+
+console.log('\n== GET ?ics: fail kalendar untuk iPhone (tanpa token, tiada data Sheet) ==');
+{
+  const p = muatPelayan(); isiData(p);
+  uji('GET tanpa ics: versi; GET ics: acara text/calendar dengan masa, tempat, catatan dan peringatan 10 minit', () => {
+    const v = p.doGet({});
+    sama([v.jenis, JSON.parse(v.teks)], ['json', { ok: true, app: 'e-Relief MyKUSESS API', versi: '1.8.5' }]);
+    const r = p.doGet({ ics: '1', t: 'Ganti kelas 4N · BML', m: '20261111T003000Z', a: '20261111T013000Z', l: 'BK.4N', u: '2026-11-11-HANI-0-3',
+      d: 'Menggantikan: HANI NABILA (CTR)\nWaktu 3–4 (08:30–09:30); Bilik, BK.4N' });
+    assert.strictEqual(r.jenis, 'ical');
+    ['BEGIN:VCALENDAR\r\n', 'METHOD:PUBLISH\r\n', 'UID:2026-11-11-HANI-0-3@erelief.mykusess\r\n', 'DTSTART:20261111T003000Z\r\n', 'DTEND:20261111T013000Z\r\n',
+      'SUMMARY:Ganti kelas 4N · BML\r\n', 'LOCATION:BK.4N\r\n', 'DESCRIPTION:Menggantikan: HANI NABILA (CTR)\\nWaktu 3–4 (08:30–09:30)\\; Bilik\\, BK.4N\r\n',
+      'BEGIN:VALARM\r\n', 'TRIGGER:-PT10M\r\n', 'END:VEVENT\r\nEND:VCALENDAR\r\n']
+      .forEach((x) => assert.ok(r.teks.includes(x), 'tiada: ' + JSON.stringify(x) + '\n' + r.teks));
+    // sepanjang hari: tarikh sahaja, tanpa peringatan
+    const h = p.doGet({ ics: '1', t: 'Ganti kelas', m: '20261111', a: '20261112' }).teks;
+    assert.ok(h.includes('DTSTART;VALUE=DATE:20261111\r\nDTEND;VALUE=DATE:20261112\r\n') && !h.includes('VALARM') && !h.includes('LOCATION'), h);
+  });
+  uji('GET ics: aksara kawalan tidak boleh menyuntik baris iCalendar; pautan tidak sah → ralat JSON', () => {
+    const r = p.doGet({ ics: '1', t: 'A\r\nBEGIN:VEVENT', l: 'X\nY', m: '20261111T003000Z', a: '20261111T013000Z', u: 'a b/c' });
+    assert.strictEqual(r.teks.split('\r\n').filter((x) => x === 'BEGIN:VEVENT').length, 1, r.teks);
+    assert.ok(r.teks.includes('SUMMARY:A  BEGIN:VEVENT\r\n') && r.teks.includes('LOCATION:X Y\r\n') && r.teks.includes('UID:a-b-c@'), r.teks);
+    [{ t: 'x', m: '20261111T003000Z', a: '20261111' }, { t: 'x', m: '20261111', a: '20261111' }, { t: 'x', m: '20261340', a: '20261341' },
+      { t: '', m: '20261111', a: '20261112' }, { t: 'x', m: 'BEGIN', a: 'END' }].forEach((q) => {
+      const x = p.doGet(Object.assign({ ics: '1' }, q));
+      sama([x.jenis, JSON.parse(x.teks)], ['json', { ok: false, error: 'Pautan kalendar tidak sah.' }]);
+    });
   });
 }
 

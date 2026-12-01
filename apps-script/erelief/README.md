@@ -128,7 +128,13 @@ Lajur dipadankan ikut tajuk (susunan tidak penting): `Tarikh`, `Waktu`, `Masa`, 
 - **Status**: `Ganti` ialah keadaan biasa. Nilai lain dipaparkan sebagai cip; jika `Guru Ganti` kosong, status (atau "Belum
   ditetapkan") dipaparkan dengan warna merah.
 - **Kalendar**: antara muka membina pautan Google Calendar dan fail `.ics` daripada `Masa` (`HH:MM–HH:MM`); jika `Masa` kosong,
-  masa diambil daripada `ERELIEF_CFG.waktu` mengikut `Waktu`. Tiada panggilan pelayan.
+  masa diambil daripada `ERELIEF_CFG.waktu` mengikut `Waktu`.
+- **Kalendar iPhone** (v1.8.5): iPhone hanya memaparkan "Tambah ke Kalendar" terus apabila `.ics` dibuka daripada URL sebenar
+  dengan jenis `text/calendar`; fail blob yang dibina dalam pelayar dimuat turun. Pada iPhone / iPad butang **Kalendar iPhone**
+  membuka `GET /exec?ics=1&t=tajuk&m=mula&a=tamat&l=tempat&d=catatan&u=id` (`urlIcs`). `doGet` → `icsGet_` → `teksIcs_` membina
+  acara yang sama dengan `teksIcs` di antara muka (ubah kedua-duanya bersama). Tiada token dan tiada Sheet dibaca: butiran datang
+  daripada pautan; aksara kawalan dibuang (tiada suntikan baris iCalendar), panjang dihadkan, `m`/`a` mesti `yyyyMMddTHHmmssZ`
+  atau `yyyyMMdd`. Peranti lain masih memuat turun fail yang dibina dalam pelayar.
 - Jika tab atau lajur wajib tiada, `amaran` dipulangkan dan dipaparkan dalam app. `ereliefUji` melogkan lajur yang dikesan,
   bilangan guru ganti yang dikenali dalam UsersGuru dan bilangan guru yang ada nombor WhatsApp.
 

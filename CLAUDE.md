@@ -39,7 +39,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    atau push, dan laporkan keadaan (sudah di-deploy? di-commit? di-push?) dengan jelas selepas setiap langkah.
 
 ## Status semasa (kemas kini 1 Dis 2026)
-**Versi hidup**: portal 1.35.4 · e-Relief 1.8.4 (antara muka dan API, deployment @16) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.35.4 · e-Relief 1.8.4 (antara muka dan API, deployment @16; **1.8.5 / portal 1.35.5 dalam repo, belum di-deploy**: .ics iPhone daripada API) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting; semak `git status` untuk commit yang belum di-push ke GitHub;
 Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
@@ -209,6 +209,9 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   kelas → bermula tertutup kecuali kumpulan yang ada kelas pengguna; pilihan pengguna dalam `G.lipat` / `G.semuaBuka`, ditetapkan semula
   apabila hari bertukar. Baris `.pg-baris.padat` (dua baris pada telefon). `tests/out/reka-bentuk/tangkap-penggantian.js` menangkap
   senarai 25 kelas dengan Poppins sebenar.
+- **Kalendar iPhone** (v1.8.5): pada iPhone / iPad butang `#skIcs` membuka `urlIcs(a)` (GET `/exec?ics=1&…`; `doGet` → `icsGet_` →
+  `teksIcs_`, jenis `text/calendar`) supaya iPhone terus memaparkan Tambah ke Kalendar; fail blob dimuat turun sahaja. `teksIcs_` (.gs) dan
+  `teksIcs` (antara muka) mesti sama. Belum disahkan pada iPhone sebenar (Safari dan Chrome).
 - **Analisis penggantian** (v1.8.0): suis `#segAnalisis` (`A.jenis` = `hadir` | `ganti`); `analisisGanti(tahun)` memulangkan baris padat tab
   `Penggantian` (tahun dipilih + tahun sebelumnya; tanpa bilik, catatan, telefon). Kiraan dalam pelayar: `kiraGanti`, paparan
   `lukisAnalisisGanti`, PDF `pdfAnalisisGanti`; cache berasingan `A.cacheG`. Satu baris = satu kelas; waktu daripada lajur Waktu.

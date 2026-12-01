@@ -212,7 +212,7 @@ function muatPelayan(opts) {
     },
     LockService: { getScriptLock() { return { waitLock() {}, releaseLock() {} }; } },
     Logger: { log() {} },
-    ContentService: { MimeType: { JSON: 'json' }, createTextOutput(t) { return { teks: t, setMimeType() { return this; } }; } },
+    ContentService: { MimeType: { JSON: 'json', ICAL: 'ical' }, createTextOutput(t) { return { teks: t, jenis: 'teks', setMimeType(m) { this.jenis = m; return this; } }; } },
     Utilities: {
       DigestAlgorithm: { SHA_256: 'sha256' },
       computeDigest(a, s) { return Array.from(crypto.createHash('sha256').update(String(s), 'utf8').digest()).map((b) => (b > 127 ? b - 256 : b)); },
@@ -255,6 +255,7 @@ function muatPelayan(opts) {
   }
   return Object.assign(p, { sandbox, ss, ssGuru, drive, buatFolder, props, cache: cacheData, stat, panggil,
     doPostMentah: (badan) => sandbox.doPost({ postData: { contents: badan } }).teks,
+    doGet: (parameter) => sandbox.doGet({ parameter: parameter || {} }),
     nilai: (ungkapan) => vm.runInContext(ungkapan, sandbox), sel: (teks) => hurai(teks, ss.tz) });
 }
 

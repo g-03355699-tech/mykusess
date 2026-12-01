@@ -82,6 +82,13 @@ async function uji(nama, fn) {
       });
       return;
     }
+    if (url.pathname === '/__api' && req.method === 'GET') {          // fail .ics untuk iPhone (doGet ?ics=1)
+      panggilan.push('GET:' + (url.searchParams.get('ics') ? 'ics' : ''));
+      const r = p.doGet(Object.fromEntries(url.searchParams));
+      res.writeHead(200, { 'Content-Type': r.jenis === 'ical' ? 'text/calendar; charset=utf-8' : 'application/json' });
+      res.end(r.teks);
+      return;
+    }
     if (url.pathname === '/__kosong') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><html><body style="margin:8px;background:#888"></body></html>'); return; }
     if (url.pathname.startsWith('/__pdfjs/')) {
       res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
@@ -407,6 +414,38 @@ async function uji(nama, fn) {
     assert.strictEqual(new URL(await g.page.getAttribute('#skGoogle', 'href')).searchParams.get('dates'), '20260615T023000Z/20260615T030000Z');
     await g.page.keyboard.press('Escape');
     assert.ok(!(await nampak(g.page, '#modalKalendar')));
+  });
+  await uji('iPhone: Kalendar iPhone membuka .ics daripada API (URL sebenar, text/calendar), bukan fail yang dibina dalam pelayar', async () => {
+    const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1';
+    const awal = panggilan.length;        // panggilan konteks ini tidak dikira dalam ujian seterusnya (bilGanti)
+    const i = await konteks({ viewport: { width: 390, height: 844 }, userAgent: ua, hasTouch: true, isMobile: true });
+    await i.page.goto(asas + '/erelief/');
+    await logGoogle(i.page, HAMIDAH);
+    await i.page.waitForSelector('#vApp:not(.tersembunyi)');
+    await i.page.click('.tab-modul [data-tab="Penggantian"]');
+    await i.page.waitForSelector('#pgSaya .pg-ikon[data-kal]');
+    await i.page.locator('#pgSaya .pg-ikon[data-kal]').first().click();
+    await i.page.waitForSelector('#modalKalendar:not(.tersembunyi)');
+    assert.strictEqual((await i.page.textContent('#skIcs')).trim(), 'Kalendar iPhone');
+    assert.ok(/Membuka acara ini dalam kalendar iPhone/.test(await i.page.textContent('#skIcsNota')));
+    // pilihan iPhone di atas Google Calendar, dan butang utama (tidak bergaris)
+    assert.ok(await i.page.evaluate(() => document.getElementById('skBlokIcs').getBoundingClientRect().top < document.getElementById('skBlokGoogle').getBoundingClientRect().top));
+    assert.ok(!(await i.page.locator('#skIcs').evaluate((b) => b.classList.contains('garis'))));
+    await tangkap(i.page, 'erelief-19b-iphone-simpan-kalendar');
+    const [muat] = await Promise.all([i.page.waitForEvent('download'), i.page.click('#skIcs')]);
+    const u = new URL(muat.url());
+    assert.strictEqual(u.pathname, '/__api');
+    assert.deepStrictEqual([u.searchParams.get('ics'), u.searchParams.get('t'), u.searchParams.get('m'), u.searchParams.get('a'), u.searchParams.get('l')],
+      ['1', 'Ganti kelas T2 · FOL', '20260614T233000Z', '20260615T003000Z', 'BK.2N']);
+    const ke = path.join(OUT, 'erelief-iphone.ics'); await muat.saveAs(ke);
+    const teks = fs.readFileSync(ke, 'utf8');
+    ['BEGIN:VCALENDAR\r\n', 'UID:2026-06-15-SALIZA-0-1@erelief.mykusess\r\n', 'DTSTART:20260614T233000Z\r\n', 'DTEND:20260615T003000Z\r\n', 'SUMMARY:Ganti kelas T2 · FOL\r\n',
+      'LOCATION:BK.2N\r\n', 'DESCRIPTION:Menggantikan: SALIZA BINTI ABDUL GHANI (APPO)\\nWaktu 1–2 (07:30–08:30)', 'TRIGGER:-PT10M\r\n', 'END:VEVENT\r\nEND:VCALENDAR\r\n']
+      .forEach((x) => assert.ok(teks.includes(x), 'tiada dalam .ics: ' + JSON.stringify(x) + '\n' + teks));
+    assert.ok(panggilan.includes('GET:ics'));
+    assert.ok(!(await nampak(i.page, '#modalKalendar')) && (await nampak(i.page, '#vApp')));        // app kekal dibuka
+    await i.ctx.close();
+    panggilan.splice(awal);
   });
   await uji('paparan Semua: dikumpul mengikut guru yang tiada; kelas saya bertanda; ikon WhatsApp hanya untuk guru ganti lain yang ada nombor', async () => {
     await g.page.click('#pgSuis [data-paparan="semua"]');

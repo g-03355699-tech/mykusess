@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.35.5 — 1 Dis 2026
+- e-Relief v1.8.5, tab Penggantian → **Simpan ke kalendar** pada iPhone / iPad: butang **Kalendar iPhone** kini membuka acara terus dalam kalendar iPhone (paparan **Tambah**), tanpa fail dimuat turun dahulu. Sebelum ini fail .ics dibina dalam pelayar, jadi iPhone (terutamanya Chrome) hanya memuat turunnya
+- Fail .ics kini dihidang oleh API e-Relief (`GET /exec?ics=1&…`, jenis `text/calendar`); kandungannya sama, termasuk peringatan 10 minit sebelum kelas. Tiada log masuk dan tiada data Sheet dibaca untuk pautan ini
+- Pada komputer dan Android, butang itu bernama **Fail kalendar (.ics)** dan masih memuat turun fail seperti dahulu
+
 ## 1.35.4 — 1 Dis 2026
 - e-Relief v1.8.4, tab Penggantian → **Simpan PDF**: PDF kini mengikut reka bentuk **Jadual Ganti** Jadualku — kepala dengan bilangan guru tidak hadir dan waktu diganti, kotak **Guru tidak hadir**, jadual **Penggantian** dikumpul mengikut guru yang tidak hadir dengan lajur **Tandatangan**, dan **Senarai ikut guru ganti**. Nama fail `Jadual-Ganti-<tarikh>.pdf`
 - Fon **Inter** (Regular, Medium, SemiBold, Bold) seperti PDF asal, dibenamkan dalam fail. Saiz, jarak, pemecahan baris dan kedudukan setiap huruf disamakan dengan PDF contoh (beza kedudukan huruf di bawah 0.001 pt pada keempat-empat halaman contoh). Yang berbeza hanya warna aksen (tema e-Relief) dan kaki halaman: `e-Relief MyKUSESS v<versi> · <sekolah>`

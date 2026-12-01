@@ -243,6 +243,15 @@
     .rekod .nama .sejak { display: block; font-size: 11.5px; font-weight: 400; color: var(--kelabu); }      /* cuti yang bermula sebelum hari / tempoh yang dipaparkan */
     .rekod.lewat .nama .sejak { color: var(--kelabu); }
     .rekod .sebab { overflow-wrap: anywhere; }
+    /* penunjuk: rekod tanpa lampiran bukti (tiada PDF dan tiada gambar). Warna ambar supaya tidak dikelirukan dengan merah = lewat */
+    .rekod .tiada-lamp { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 11.5px; font-weight: 600; color: var(--aksen-teks); }
+    .rekod.lewat .sebab .tiada-lamp { color: var(--aksen-teks); }
+    .rekod .tiada-lamp .ik { width: 13px; height: 13px; stroke-width: 2.4; }
+    .legenda .ik { width: 14px; height: 14px; color: var(--aksen-teks); margin-top: 2px; }
+    /* Tetapan → Lampiran bukti: senarai semak sebab yang dikecualikan */
+    .senarai-semak { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0 14px; }
+    .senarai-semak .semak { white-space: normal; align-items: center; line-height: 1.35; }
+    .senarai-semak .semak input { flex-shrink: 0; }
     .rekod .hingga, .rekod .sebab { color: #3b4350; }
     .rekod.lewat { border-left-color: var(--merah); }
     .rekod.lewat .nama, .rekod.lewat .hingga, .rekod.lewat .sebab { color: var(--merah); }
@@ -532,6 +541,7 @@
           <div id="senarai"><div class="muat"><div class="putar"></div>Memuatkan…</div></div>
           <div class="legenda"><i></i><span>Nama berwarna merah bermaksud borang diisi lewat, iaitu selepas jam <b id="legendaJam"></b> pada hari sebelum cuti bermula.</span></div>
           <div class="legenda tersembunyi" id="legendaSaya" style="margin-top:4px"><i class="saya"></i><span>Kotak berlatar kuning bertanda “Saya” ialah rekod anda sendiri.</span></div>
+          <div class="legenda tersembunyi" id="legendaLampiran" style="margin-top:4px"><span data-ik="klip"></span><span><b id="bilTiadaLampiran"></b> rekod dalam tempoh ini bertanda “Tiada lampiran”: belum ada PDF atau gambar bukti.</span></div>
         </section>
       </div>
 
@@ -656,6 +666,12 @@
           <label class="tajuk" for="tPilJenis" id="tLblJenis">Jenis Dokumen</label><textarea id="tPilJenis" rows="5" spellcheck="false"></textarea>
         </section>
         <section class="kad">
+          <h2>Lampiran bukti</h2>
+          <p class="kecil" style="margin:-6px 0 8px">Secara lalai setiap rekod memerlukan lampiran (PDF atau gambar). Rekod tanpa lampiran bertanda <b>Tiada lampiran</b> dalam tab Senarai, untuk semua guru. Tandakan sebab yang <b>tidak</b> memerlukan lampiran:</p>
+          <div class="senarai-semak" id="tTanpaLampiran"></div>
+          <div class="nota" id="tTanpaLampiranNota"></div>
+        </section>
+        <section class="kad">
           <button class="btn" id="btnSimpanTetapan" onclick="simpanTetapan(this)" style="margin-top:0"><span data-ik="semak"></span>Simpan tetapan</button>
           <button class="btn sekunder" onclick="pulihLalai(this)"><span data-ik="muatSemula"></span>Pulih tetapan lalai</button>
           <div class="nota" id="tMaklumat"></div>
@@ -765,6 +781,7 @@ const IKON = {
   kalendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   jam: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   tukar: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+  klip: '<path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/>',
   kalendarTambah: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>',
   muatTurun: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
   whatsapp: '<path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/>',
@@ -1030,6 +1047,8 @@ function lukisSenarai() {
     (kini >= j.dari && kini <= j.hingga ? `<div class="aksen"><b>${hariIniBil}</b><span>Guru tiada hari ini</span></div>` : `<div><b>${new Set(semua.map(r => r.nama)).size}</b><span>Guru terlibat</span></div>`) +
     `<div class="${semua.some(r => r.lewat) ? 'merah' : ''}"><b>${semua.filter(r => r.lewat).length}</b><span>Diisi lewat</span></div>`;
   $('legendaSaya').classList.toggle('tersembunyi', !semua.some(milikSaya));
+  const bilTiadaLampiran = semua.filter(tiadaLampiran).length;
+  $('legendaLampiran').classList.toggle('tersembunyi', !bilTiadaLampiran); $('bilTiadaLampiran').textContent = bilTiadaLampiran;
   if (!tapis.length) {
     $('senarai').innerHTML = `<div class="kosong">${q ? 'Tiada padanan untuk carian ini.' : 'Tiada guru yang direkodkan tiada di sekolah dalam tempoh ini.'}</div>`;
     return;
@@ -1042,10 +1061,16 @@ function lukisSenarai() {
   $('senarai').innerHTML = Object.keys(kump).sort().reverse().map(t => `
     <div class="kump-tajuk"><span>${tajukKump(t)}</span><span class="bil">${kump[t].length}</span>${t === kini ? '<span class="hari-ini">Hari ini</span>' : ''}</div>
     ${kump[t].map(r => `<button type="button" class="rekod${r.lewat ? ' lewat' : ''}${milikSaya(r) ? ' milik' : ''}" data-id="${esc(r.id)}" ${r.lewat ? 'title="Borang diisi lewat"' : ''}>
-      <span class="nama">${esc(r.nama)}${milikSaya(r) ? '<span class="cip saya">Saya</span>' : ''}${r.mula < (t || j.dari) ? `<small class="sejak">sejak ${esc(tarikhPendek(r.mula))}</small>` : ''}</span><span class="hingga">${esc(tarikhPendek(r.hingga))}</span><span class="sebab">${esc(r.sebab)}</span><span class="hari">${r.hari}</span></button>`).join('')}`).join('');
+      <span class="nama">${esc(r.nama)}${milikSaya(r) ? '<span class="cip saya">Saya</span>' : ''}${r.mula < (t || j.dari) ? `<small class="sejak">sejak ${esc(tarikhPendek(r.mula))}</small>` : ''}</span><span class="hingga">${esc(tarikhPendek(r.hingga))}</span><span class="sebab">${esc(r.sebab)}${tiadaLampiran(r) ? `<small class="tiada-lamp">${ik('klip')}Tiada lampiran</small>` : ''}</span><span class="hari">${r.hari}</span></button>`).join('')}`).join('');
   $('senarai').querySelectorAll('.rekod').forEach(b => { b.onclick = () => bukaRekod(S.data.rekod.find(x => x.id === b.dataset.id)); });
 }
 
+/** Sebab dibandingkan tanpa mengira huruf besar/kecil dan ruang berlebihan (cth "Cuti Kecemasan  (EL)" ada dua ruang). */
+const kunciSebab = s => ruang(s).toLowerCase();
+/** Sebab ini dikecualikan daripada lampiran oleh admin (Tetapan → Lampiran bukti)? Lalai: tiada pengecualian. */
+const sebabTanpaLampiran = s => !!T && (T.tanpaLampiran || []).some(x => kunciSebab(x) === kunciSebab(s));
+/** Rekod yang sepatutnya ada lampiran bukti tetapi tiada: tiada PDF dan tiada gambar, dan sebabnya tidak dikecualikan. */
+const tiadaLampiran = r => !r.adaDokumen && !r.adaImej && !sebabTanpaLampiran(r.sebab);
 /** Rekod ini tentang pengguna sendiri? (nama guru pada rekod = nama pengguna dalam UsersGuru) */
 const milikSaya = r => !!D && D.dalamSenarai && ruang(r.nama).toLowerCase() === ruang(D.nama).toLowerCase();
 
@@ -2630,7 +2655,7 @@ function lukisPanduan() {
     bhg('senarai', 'Tab Senarai', `
       <p>Paparan lalai ialah minggu semasa. Pilih <b>Hari</b>, <b>Minggu</b> atau <b>Bulan</b>. <b>Tekan tarikh</b> untuk memilih mana-mana hari daripada kalendar (paparan melompat ke hari, minggu atau bulan yang mengandunginya), atau gunakan anak panah untuk ke tempoh sebelum atau selepas. Cuti berbilang hari muncul dalam setiap tempoh yang ditindihnya: dalam paparan Hari ia disenaraikan di bawah hari yang dipilih dengan catatan “sejak …”, dan dalam Minggu atau Bulan, cuti yang bermula lebih awal dikumpul di bawah “Bermula sebelum …”.</p>
       <p>Tekan nama guru untuk melihat maklumat penuh. Gunakan kotak carian untuk mencari nama atau sebab.</p>
-      <p>Rekod anda sendiri dipaparkan dalam kotak berlatar kuning dengan tanda <b>Saya</b>. Nama berwarna merah bermaksud borang diisi lewat.</p>`) +
+      <p>Rekod anda sendiri dipaparkan dalam kotak berlatar kuning dengan tanda <b>Saya</b>. Nama berwarna merah bermaksud borang diisi lewat. Tanda <b>Tiada lampiran</b> di bawah sebab bermaksud rekod itu belum ada PDF atau gambar bukti.</p>`) +
     bhg('tukar', 'Tab Penggantian', `
       <p>Jadual guru ganti (relief) yang disusun oleh pentadbir. Tab ini dibuka pada <b>hari ini</b>. <b>Tekan tarikh</b> untuk memilih mana-mana hari daripada kalendar, atau gunakan anak panah untuk hari sebelum atau selepas. <b>Kembali ke hari ini</b> membawa anda pulang.</p>
       <ul><li><b>Penggantian saya</b> (paparan lalai): kelas yang anda gantikan pada hari itu, dengan waktu, masa, kelas, subjek, bilik dan guru yang digantikan. Nombor pada butang menunjukkan bilangannya.</li>
@@ -2677,6 +2702,7 @@ function lukisPanduan() {
       <ul><li><b>Tetapan umum</b>: had masa lewat, teks amaran lewat, dan paparan lalai tab Senarai.</li>
       <li><b>Medan borang</b>: tukar label, sembunyikan medan atau jadikan wajib. Nama, sebab dan tarikh sentiasa wajib.</li>
       <li><b>Pilihan dalam borang</b>: satu pilihan setiap baris. Rekod lama tidak berubah apabila pilihan dibuang.</li>
+      <li><b>Lampiran bukti</b>: secara lalai setiap rekod memerlukan lampiran, dan rekod tanpa PDF atau gambar bertanda <b>Tiada lampiran</b> dalam tab Senarai. Tandakan sebab yang tidak memerlukan lampiran untuk mengecualikannya, kemudian simpan.</li>
       <li><b>Kemas kini rekod</b>: buka mana-mana rekod dalam Senarai dan tekan <b>Kemas kini rekod</b> untuk mengubah sebab, penganjur, tempat, relief, jenis dokumen, nota, atau mengganti lampiran. Nama dan tarikh tidak boleh diubah dalam app; ubah terus dalam Google Sheet jika perlu. Guru hanya boleh menambah lampiran.</li>
       <li><b>Padam rekod</b>: buka mana-mana rekod dalam Senarai dan tekan <b>Padam rekod</b>. Baris itu dipindahkan ke tab “e-Relief Dipadam” dalam Google Sheet (dengan masa dan emel anda) dan lampirannya dialihkan ke Tong Sampah Drive. Guru tidak nampak butang ini.</li></ul>
       <p>Menukar had masa lewat mengubah status lewat semua rekod, termasuk rekod lama, kerana status dikira daripada masa borang diisi. Medan atau lajur baharu tidak boleh ditambah dari app.</p>`) : '') +
@@ -2704,11 +2730,19 @@ function lukisTetapan() {
   $('tPilRelief').value = T.pilihan.relief.join('\n'); $('tPilJenis').value = T.pilihan.jenisDokumen.join('\n');
   $('tLblSebab').textContent = 'Pilihan "' + T.medan.sebab.label + '"'; $('tLblPenganjur').textContent = 'Pilihan "' + T.medan.penganjur.label + '"';
   $('tLblRelief').textContent = 'Pilihan "' + T.medan.relief.label + '"'; $('tLblJenis').textContent = 'Pilihan "' + T.medan.jenisDokumen.label + '"';
+  // sebab yang dikecualikan daripada lampiran: pilihan semasa + nilai tersimpan yang tiada lagi dalam pilihan
+  const dikecualikan = T.tanpaLampiran || [], pilihanSebab = T.pilihan.sebab.concat(dikecualikan.filter(x => !T.pilihan.sebab.some(y => kunciSebab(y) === kunciSebab(x))));
+  $('tTanpaLampiran').innerHTML = pilihanSebab.map(s => `<label class="semak"><input type="checkbox" data-sebab="${esc(s)}"${sebabTanpaLampiran(s) ? ' checked' : ''}>${esc(s)}</label>`).join('');
+  const kemasNotaLampiran = () => { const n = $('tTanpaLampiran').querySelectorAll('input:checked').length;
+    $('tTanpaLampiranNota').textContent = n ? n + ' sebab dikecualikan. Tekan Simpan tetapan untuk menguatkuasakannya.' : 'Tiada pengecualian: semua sebab memerlukan lampiran.'; };
+  $('tTanpaLampiran').querySelectorAll('input').forEach(c => { c.onchange = kemasNotaLampiran; });
+  kemasNotaLampiran();
   $('tMaklumat').textContent = T.dikemasKini ? 'Kali terakhir disimpan: ' + masaPapar(T.dikemasKini) + (T.oleh ? ' oleh ' + T.oleh : '') + '.' : 'Tetapan lalai sedang digunakan.';
 }
 function kumpulTetapan() {
   const baris = id => $(id).value.split('\n').map(x => x.replace(/\t/g, ' ').trim()).filter(Boolean);
   const t = { jamLewat: +$('tJam').value, tempoh: $('tTempoh').value, amaranLewat: $('tAmaran').value, medan: {},
+    tanpaLampiran: [...$('tTanpaLampiran').querySelectorAll('input:checked')].map(c => c.dataset.sebab),
     pilihan: { sebab: baris('tPilSebab'), penganjur: baris('tPilPenganjur'), relief: baris('tPilRelief'), jenisDokumen: baris('tPilJenis') } };
   $('tMedan').querySelectorAll('.baris-medan').forEach(b => {
     t.medan[b.dataset.medan] = { label: b.querySelector('input[type=text]').value, papar: b.querySelector('[data-jenis=papar]').checked, wajib: b.querySelector('[data-jenis=wajib]').checked };

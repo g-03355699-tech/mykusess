@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.8.2');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.8.3');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -238,6 +238,18 @@ console.log('\n== Tetapan borang (admin MyKUSESS) ==');
     sama([b[2], b[5], b[8], b[10]], ['Program Sekolah (PROG)', '', '', 'Memo']);
     tolak(() => p.panggil(tokenUji(HAMIDAH), 'hantar', borang({ mula: '2026-12-08', hingga: '2026-12-08', jenisDokumen: 'Sijil Cuti Sakit' }), {}), /tidak sah/);
     assert.strictEqual(p.panggil(tokenUji(HAMIDAH), 'senarai', '2026-11-25', '2026-11-25').rekod.find((x) => x.nama === 'NOR HAMIDAH BINTI AHMAD').lewat, false);
+  });
+  uji('tanpaLampiran: lalai kosong (semua sebab memerlukan lampiran); admin menyimpan pengecualian; pendua, kosong & nilai bukan senarai dibuang', () => {
+    p.panggil(tokenUji(ADMIN), 'simpanTetapan', null);
+    sama(p.panggil(tokenUji(HAMIDAH), 'muatAwal').tetapan.tanpaLampiran, []);
+    tolak(() => p.panggil(tokenUji(HAMIDAH), 'simpanTetapan', { tanpaLampiran: ['Cuti Rehat Khas (CRK)'] }), /^TIADA_AKSES/);
+    const s = p.panggil(tokenUji(ADMIN), 'simpanTetapan', { tanpaLampiran: ['Cuti Rehat Khas (CRK)', '  cuti rehat   khas (crk) ', '', null, 'Cuti Kecemasan  (EL)', 'X'.repeat(200)] });
+    sama(s.tanpaLampiran, ['Cuti Rehat Khas (CRK)', 'Cuti Kecemasan  (EL)', 'X'.repeat(120)]);          // ruang berganda asal dikekalkan
+    sama(p.panggil(tokenUji(HAMIDAH), 'muatAwal').tetapan.tanpaLampiran, s.tanpaLampiran);              // semua guru menerimanya
+    assert.strictEqual(s.pilihan.sebab.length, 23); assert.strictEqual(s.jamLewat, 14);                 // tetapan lain kekal lalai
+    sama(p.panggil(tokenUji(ADMIN), 'simpanTetapan', { tanpaLampiran: 'Cuti Rehat Khas (CRK)' }).tanpaLampiran, []);     // bukan senarai: diabaikan
+    sama(p.panggil(tokenUji(ADMIN), 'simpanTetapan', { tanpaLampiran: Array.from({ length: 80 }, (_, i) => 'Sebab ' + i) }).tanpaLampiran.length, 60);
+    sama(p.panggil(tokenUji(ADMIN), 'simpanTetapan', null).tanpaLampiran, []);
   });
   uji('medan teras tidak boleh disembunyikan; senarai pilihan kosong & nilai tidak sah ditolak / diabaikan; null = pulih lalai', () => {
     const t = p.panggil(tokenUji(ADMIN), 'muatAwal').tetapan;

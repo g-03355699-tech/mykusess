@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.35.3 — 1 Dis 2026
+- e-Relief v1.8.3, tab Senarai: rekod yang tiada lampiran bukti (tiada PDF dan tiada gambar) kini bertanda **Tiada lampiran** di bawah sebab, berwarna ambar. Tanda ini kelihatan kepada semua guru. Petunjuk di bawah senarai menyatakan bilangannya
+- Secara lalai semua sebab memerlukan lampiran. **Tetapan → Lampiran bukti** (admin): tandakan sebab yang tidak memerlukan lampiran untuk mengecualikannya
+
 ## 1.35.2 — 1 Dis 2026
 - e-Relief v1.8.2: **pembetulan** tab Senarai — dalam paparan **Hari**, cuti berbilang hari yang bermula lebih awal dipaparkan di bawah tajuk tarikh mula cutinya, jadi tarikh lain muncul selain hari yang dipilih. Kini hanya hari yang dipilih menjadi tajuk, dan rekod sebegitu bertanda “sejak <tarikh mula>”
 - Dalam paparan Minggu dan Bulan, cuti yang bermula sebelum tempoh itu kini dikumpul di bawah “Bermula sebelum …” dan bukan di bawah tarikh di luar tempoh

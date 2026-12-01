@@ -136,6 +136,8 @@ bulan atau tahun sebelumnya. Nama dipadankan dengan UsersGuru; ejaan yang berbez
 
 ## Tetapan (admin MyKUSESS)
 Disimpan dalam Script Properties (`ER_TETAPAN`): had masa lewat, teks amaran, paparan lalai senarai (hari/minggu/bulan; lalai minggu),
+sebab yang tidak memerlukan lampiran bukti (`tanpaLampiran`; lalai kosong, iaitu semua sebab memerlukan lampiran dan rekod tanpa PDF /
+gambar bertanda "Tiada lampiran" dalam tab Senarai untuk semua guru),
 label setiap medan, medan dipapar/wajib (Nama, Sebab dan tarikh sentiasa wajib), dan senarai pilihan Sebab, Penganjur,
 Perlu relief dan Jenis Dokumen. Medan baharu (lajur baharu) tidak boleh ditambah dari Tetapan.
 
@@ -146,7 +148,7 @@ Perlu relief dan Jenis Dokumen. Medan baharu (lajur baharu) tidak boleh ditambah
 ## Pasang (sekali sahaja)
 Akaun yang deploy mesti boleh **edit** Sheet rekod dan dua folder lampiran, dan **lihat** sheet guru.
 1. `clasp create --type standalone --title "e-Relief MyKUSESS API"` (simpan `appsscript.json` folder ini dahulu),
-   `clasp push -f`, `clasp deploy -d "e-Relief API v1.8.2"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
+   `clasp push -f`, `clasp deploy -d "e-Relief API v1.8.3"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
    **Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone**.
 2. Dalam editor, jalankan fungsi **`ereliefUji`** → benarkan akses. Log memaparkan lajur yang dikesan, bilangan guru,
    jenis kunci lajur Nama, zon masa Sheet dan nama dua folder.

@@ -39,9 +39,9 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    atau push, dan laporkan keadaan (sudah di-deploy? di-commit? di-push?) dengan jelas selepas setiap langkah.
 
 ## Status semasa (kemas kini 1 Dis 2026)
-**Versi hidup**: portal 1.35.2 · e-Relief 1.8.2 (antara muka dan API, deployment @14) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.35.3 · e-Relief 1.8.3 (antara muka dan API, deployment @15) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
-`main` = GitHub = hosting;
+`main` = hosting; semak `git status` untuk commit yang belum di-push ke GitHub;
 Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
 
 **Jubin hidup (Firestore)**: 16 jubin. Guruku sudah menghala ke `guruku/` (ujian pengguna pada iPhone lulus). Satu jubin utama
@@ -177,6 +177,9 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   `e-Relief Dipadam`, lampiran → Tong Sampah Drive).
 - **Kumpulan Senarai** (v1.8.2): paparan Hari = satu kumpulan bagi hari yang dipilih; Minggu / Bulan = mengikut tarikh mula, dan cuti yang
   bermula sebelum tempoh itu di bawah "Bermula sebelum …". Rekod yang bermula lebih awal daripada tajuknya bertanda `.sejak`.
+- **Tiada lampiran** (v1.8.3): rekod tanpa PDF dan tanpa gambar bertanda `.tiada-lamp` dalam tab Senarai untuk SEMUA guru (keputusan
+  pengguna), kecuali sebab dalam `tetapan.tanpaLampiran` (admin: Tetapan → Lampiran bukti; lalai kosong). Dikira di antara muka
+  (`tiadaLampiran`, `sebabTanpaLampiran`); sebab dibandingkan tanpa mengira huruf dan ruang berlebihan.
 - **Bacaan**: jangan baca seluruh tab; guna `cariBaris_` (lajur Nama & tarikh) kemudian `bacaBaris_`. Zon masa Sheet
   ditanya sekali setiap panggilan. `muatAwal` membawa senarai tempoh lalai (minggu).
 - **Tidak sepanjang hari**: ayat "Guru tiada pada waktu ke X hingga Y (masa)." di hadapan Nota; jadual waktu dalam

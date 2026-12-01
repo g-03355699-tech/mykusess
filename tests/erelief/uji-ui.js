@@ -233,8 +233,8 @@ async function uji(nama, fn) {
     const warna = (i) => g.page.locator('#senarai .rekod .nama').nth(i).evaluate((el) => getComputedStyle(el).color);
     assert.strictEqual(await warna(0), MERAH);                    // Saliza: diisi 7:30 pagi hari cuti
     assert.notStrictEqual(await warna(1), MERAH); assert.notStrictEqual(await warna(2), MERAH);
-    assert.strictEqual(await g.page.textContent('#tabSenarai .legenda:not(#legendaSaya)'), 'Nama berwarna merah bermaksud borang diisi lewat, iaitu selepas jam 2:00 petang pada hari sebelum cuti bermula.');
-    assert.strictEqual(await g.page.locator('#tabSenarai .legenda:not(#legendaSaya) > *').count(), 2);          // petak warna + satu blok teks (tidak terpecah kepada lajur)
+    assert.strictEqual(await g.page.textContent('#tabSenarai .legenda:not(#legendaSaya):not(#legendaLampiran)'), 'Nama berwarna merah bermaksud borang diisi lewat, iaitu selepas jam 2:00 petang pada hari sebelum cuti bermula.');
+    assert.strictEqual(await g.page.locator('#tabSenarai .legenda:not(#legendaSaya):not(#legendaLampiran) > *').count(), 2);          // petak warna + satu blok teks (tidak terpecah kepada lajur)
     await tangkap(g.page, 'erelief-02-senarai');
   });
   await uji('tekan nama → maklumat penuh; lampiran guru lain tidak boleh dibuka', async () => {
@@ -277,6 +277,21 @@ async function uji(nama, fn) {
     await g.page.fill('#cari', 'hazliza');
     assert.strictEqual(await g.page.locator('#senarai .rekod').count(), 1);
     await g.page.fill('#cari', '');
+  });
+  await uji('rekod tanpa lampiran bukti (tiada PDF dan tiada gambar) bertanda "Tiada lampiran"; rekod yang ada lampiran tidak', async () => {
+    // Jun: Saliza (gambar) dan Hamidah (PDF) ada lampiran; Hazliza tiada
+    const tanda = () => g.page.locator('#senarai .rekod').evaluateAll((els) => els.map((b) => [b.querySelector('.nama').textContent.replace(/Saya$/, '').split(' ')[0], !!b.querySelector('.sebab .tiada-lamp')]));
+    assert.deepStrictEqual(await tanda(), [['SALIZA', false], ['NOR', false], ['HAZLIZA', true]]);
+    assert.strictEqual(await g.page.textContent('#senarai .tiada-lamp'), 'Tiada lampiran');
+    assert.ok(await nampak(g.page, '#legendaLampiran'));
+    assert.strictEqual(await g.page.textContent('#legendaLampiran'), '1 rekod dalam tempoh ini bertanda “Tiada lampiran”: belum ada PDF atau gambar bukti.');
+    assert.notStrictEqual(await g.page.locator('#senarai .tiada-lamp').evaluate((el) => getComputedStyle(el).color), MERAH);       // ambar, bukan merah (merah = lewat)
+    await tangkap(g.page, 'erelief-33-senarai-tiada-lampiran', true);
+    await g.page.click('#segTempoh [data-mod="minggu"]');                       // minggu ini: kedua-dua rekod ada lampiran
+    await g.page.waitForFunction(() => document.querySelectorAll('#senarai .rekod').length === 2);
+    assert.strictEqual(await g.page.locator('#senarai .tiada-lamp').count(), 0); assert.ok(!(await nampak(g.page, '#legendaLampiran')));
+    await g.page.click('#segTempoh [data-mod="bulan"]');
+    await g.page.waitForFunction(() => document.querySelectorAll('#senarai .rekod').length === 3);
   });
   await uji('tab Senarai: tekan teks tarikh → kalendar peranti; paparan melompat ke hari, minggu atau bulan yang mengandungi tarikh itu', async () => {
     await g.page.evaluate(() => { window.__pemilih = 0; HTMLInputElement.prototype.showPicker = function () { window.__pemilih++; }; });
@@ -1073,6 +1088,38 @@ async function uji(nama, fn) {
     assert.ok(await a.page.locator('#tMedan [data-medan="nama"] [data-jenis="wajib"]').isDisabled());
     await tangkap(a.page, 'erelief-05-tetapan', true);
   });
+  await uji('Tetapan → Lampiran bukti: lalai tiada pengecualian; admin mengecualikan satu sebab → tanda "Tiada lampiran" hilang bagi sebab itu sahaja', async () => {
+    assert.strictEqual(await a.page.locator('#tTanpaLampiran input').count(), 23); assert.strictEqual(await a.page.locator('#tTanpaLampiran input:checked').count(), 0);
+    assert.strictEqual(await a.page.textContent('#tTanpaLampiranNota'), 'Tiada pengecualian: semua sebab memerlukan lampiran.');
+    const tanda = async () => { await a.page.click('.tab-modul [data-tab="Senarai"]'); await a.page.click('#segTempoh [data-mod="bulan"]');
+      await a.page.waitForSelector('#senarai .rekod');
+      return a.page.locator('#senarai .rekod').evaluateAll((els) => els.map((b) => [b.querySelector('.sebab').firstChild.textContent, !!b.querySelector('.tiada-lamp')])); };
+    const sebelum = await tanda(), bertanda = sebelum.filter((x) => x[1]);
+    assert.ok(bertanda.length >= 2, 'rekod bertanda: ' + JSON.stringify(sebelum));
+    const sebab = bertanda[0][0], bilSebab = bertanda.filter((x) => x[0] === sebab).length;
+    assert.ok(bilSebab < bertanda.length, 'perlu sekurang-kurangnya dua sebab berbeza yang bertanda');
+    assert.strictEqual(await a.page.textContent('#bilTiadaLampiran'), String(bertanda.length));
+    await a.page.click('#tabBtnTetapan');
+    await a.page.locator('#tTanpaLampiran .semak', { hasText: sebab }).locator('input').check();
+    assert.strictEqual(await a.page.textContent('#tTanpaLampiranNota'), '1 sebab dikecualikan. Tekan Simpan tetapan untuk menguatkuasakannya.');
+    await tangkap(a.page, 'erelief-34-tetapan-lampiran-bukti', true);
+    await a.page.click('#btnSimpanTetapan');
+    await a.page.waitForFunction(() => /Tetapan disimpan/.test(document.getElementById('mesej').textContent));
+    assert.deepStrictEqual(JSON.parse(p.props.get('ER_TETAPAN')).tanpaLampiran, [sebab]);
+    const selepas = await tanda();
+    assert.deepStrictEqual(selepas.filter((x) => x[0] === sebab).map((x) => x[1]), sebelum.filter((x) => x[0] === sebab).map(() => false));       // sebab itu: tiada tanda lagi
+    assert.deepStrictEqual(selepas.filter((x) => x[0] !== sebab), sebelum.filter((x) => x[0] !== sebab));                                      // sebab lain: tidak berubah
+    assert.strictEqual(await a.page.textContent('#bilTiadaLampiran'), String(bertanda.length - bilSebab));
+    // pulihkan: buang pengecualian
+    await a.page.click('#tabBtnTetapan');
+    assert.strictEqual(await a.page.locator('#tTanpaLampiran input:checked').count(), 1);
+    await a.page.locator('#tTanpaLampiran input:checked').uncheck();
+    await a.page.click('#btnSimpanTetapan');
+    await a.page.waitForFunction(() => JSON.stringify((D.tetapan || {}).tanpaLampiran) === '[]');
+    assert.deepStrictEqual(await tanda(), sebelum);
+    await a.page.click('#segTempoh [data-mod="minggu"]');
+    await a.page.click('#tabBtnTetapan');
+  });
   await uji('ubah had masa, label, pilihan & sembunyikan medan → disimpan dan borang terus berubah', async () => {
     await a.page.selectOption('#tJam', '12');
     await a.page.selectOption('#tTempoh', 'bulan');
@@ -1220,13 +1267,13 @@ async function uji(nama, fn) {
     const tiadaLimpah = () => t.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     // petunjuk di bawah senarai (telefon): satu perenggan yang mengalir di sebelah petak merah, bukan beberapa lajur
     await t.page.click('.tab-modul [data-tab="Senarai"]');
-    await t.page.waitForSelector('#tabSenarai .legenda:not(#legendaSaya)');
+    await t.page.waitForSelector('#tabSenarai .legenda:not(#legendaSaya):not(#legendaLampiran)');
     const lg = await t.page.evaluate(() => {
-      const el = document.querySelector('#tabSenarai .legenda:not(#legendaSaya)'), sp = el.querySelector('span').getBoundingClientRect();
+      const el = document.querySelector('#tabSenarai .legenda:not(#legendaSaya):not(#legendaLampiran)'), sp = el.querySelector('span').getBoundingClientRect();
       return { anak: el.children.length, lebarTeks: sp.width, lebar: el.getBoundingClientRect().width };
     });
     assert.ok(lg.anak === 2 && lg.lebarTeks > lg.lebar * 0.85, JSON.stringify(lg));
-    await t.page.locator('#tabSenarai .legenda:not(#legendaSaya)').screenshot({ path: path.join(OUT, 'erelief-26-telefon-petunjuk.png') });
+    await t.page.locator('#tabSenarai .legenda:not(#legendaSaya):not(#legendaLampiran)').screenshot({ path: path.join(OUT, 'erelief-26-telefon-petunjuk.png') });
     await t.page.locator('#tabSenarai section.kad').nth(1).screenshot({ path: path.join(OUT, 'erelief-27-telefon-senarai-saya.png') });
     await t.page.click('.tab-modul [data-tab="RekodSaya"]');
     await t.page.waitForSelector('#rsSenarai .rs-baris');

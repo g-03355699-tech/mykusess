@@ -37,7 +37,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.8.2';
+const VERSI = '1.8.3';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -108,6 +108,9 @@ const ER_POLA_TEL_BUKAN = /pejabat|ofis|office|rumah|faks|fax|sekolah/i;
 const ER_TETAPAN_LALAI = {
   jamLewat: 14,
   tempoh: 'minggu',
+  // Sebab yang TIDAK memerlukan lampiran bukti. Lalai kosong: semua sebab memerlukan lampiran, dan rekod tanpa PDF / gambar
+  // bertanda "Tiada lampiran" dalam tab Senarai. Admin memilih pengecualian dalam tab Tetapan.
+  tanpaLampiran: [],
   amaranLewat: 'Borang untuk cuti hari berikutnya perlu diisi sebelum jam {jam}. Permohonan ini direkod sebagai LEWAT.',
   medan: {
     nama: { label: 'Nama', wajib: true, papar: true },
@@ -356,6 +359,14 @@ function kemasTetapan_(t) {
       if (!out.medan[k].papar) out.medan[k].wajib = false;
     }
   });
+  if (Array.isArray(t.tanpaLampiran)) {
+    const ada = {};
+    t.tanpaLampiran.forEach(x => {
+      const v = String(x == null ? '' : x).replace(/[\r\n\t]+/g, ' ').trim().slice(0, 120), n = kecil_(ruang_(v));
+      if (!v || ada[n] || out.tanpaLampiran.length >= 60) return;
+      ada[n] = 1; out.tanpaLampiran.push(v);
+    });
+  }
   const pilihan = t.pilihan && typeof t.pilihan === 'object' ? t.pilihan : {};
   Object.keys(out.pilihan).forEach(k => {
     if (!Array.isArray(pilihan[k])) return;

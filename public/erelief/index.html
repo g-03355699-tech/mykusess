@@ -240,6 +240,8 @@
       cursor: pointer; color: var(--teks); font-size: 13.5px; min-height: 48px; }
     .rekod:hover { background: #e9edf2; }
     .rekod .nama { font-weight: 600; overflow-wrap: anywhere; }
+    .rekod .nama .sejak { display: block; font-size: 11.5px; font-weight: 400; color: var(--kelabu); }      /* cuti yang bermula sebelum hari / tempoh yang dipaparkan */
+    .rekod.lewat .nama .sejak { color: var(--kelabu); }
     .rekod .sebab { overflow-wrap: anywhere; }
     .rekod .hingga, .rekod .sebab { color: #3b4350; }
     .rekod.lewat { border-left-color: var(--merah); }
@@ -1032,12 +1034,15 @@ function lukisSenarai() {
     $('senarai').innerHTML = `<div class="kosong">${q ? 'Tiada padanan untuk carian ini.' : 'Tiada guru yang direkodkan tiada di sekolah dalam tempoh ini.'}</div>`;
     return;
   }
-  const kump = {};
-  tapis.forEach(r => { (kump[r.mula] = kump[r.mula] || []).push(r); });
+  // Kumpulan: paparan Hari → satu kumpulan bagi hari yang dipilih (cuti berbilang hari yang bermula lebih awal masih di bawah hari itu);
+  // Minggu / Bulan → mengikut tarikh mula, dan cuti yang bermula sebelum tempoh itu dikumpul di bawah "Bermula sebelum …" (kunci '').
+  const hari = S.mod === 'hari', kump = {};
+  tapis.forEach(r => { const k = hari ? j.dari : r.mula < j.dari ? '' : r.mula; (kump[k] = kump[k] || []).push(r); });
+  const tajukKump = t => (t ? esc(tarikhPenuh(t)) : 'Bermula sebelum ' + esc(tarikhPendek(j.dari)));
   $('senarai').innerHTML = Object.keys(kump).sort().reverse().map(t => `
-    <div class="kump-tajuk"><span>${esc(tarikhPenuh(t))}</span><span class="bil">${kump[t].length}</span>${t === kini ? '<span class="hari-ini">Hari ini</span>' : ''}</div>
+    <div class="kump-tajuk"><span>${tajukKump(t)}</span><span class="bil">${kump[t].length}</span>${t === kini ? '<span class="hari-ini">Hari ini</span>' : ''}</div>
     ${kump[t].map(r => `<button type="button" class="rekod${r.lewat ? ' lewat' : ''}${milikSaya(r) ? ' milik' : ''}" data-id="${esc(r.id)}" ${r.lewat ? 'title="Borang diisi lewat"' : ''}>
-      <span class="nama">${esc(r.nama)}${milikSaya(r) ? '<span class="cip saya">Saya</span>' : ''}</span><span class="hingga">${esc(tarikhPendek(r.hingga))}</span><span class="sebab">${esc(r.sebab)}</span><span class="hari">${r.hari}</span></button>`).join('')}`).join('');
+      <span class="nama">${esc(r.nama)}${milikSaya(r) ? '<span class="cip saya">Saya</span>' : ''}${r.mula < (t || j.dari) ? `<small class="sejak">sejak ${esc(tarikhPendek(r.mula))}</small>` : ''}</span><span class="hingga">${esc(tarikhPendek(r.hingga))}</span><span class="sebab">${esc(r.sebab)}</span><span class="hari">${r.hari}</span></button>`).join('')}`).join('');
   $('senarai').querySelectorAll('.rekod').forEach(b => { b.onclick = () => bukaRekod(S.data.rekod.find(x => x.id === b.dataset.id)); });
 }
 
@@ -2623,7 +2628,7 @@ function lukisPanduan() {
       <div class="contoh">Contoh: cuti bermula hari Rabu. Borang mesti diisi sebelum ${esc(jam)} hari Selasa.</div>
       <p>Borang yang diisi selepas itu masih diterima tetapi direkod sebagai <b style="color:var(--merah)">LEWAT</b>: amaran dipaparkan semasa mengisi, dan nama anda berwarna merah dalam tab Senarai. Peraturan ini terpakai kepada semua sebab, termasuk cuti sakit dan kecemasan.</p>`) +
     bhg('senarai', 'Tab Senarai', `
-      <p>Paparan lalai ialah minggu semasa. Pilih <b>Hari</b>, <b>Minggu</b> atau <b>Bulan</b>. <b>Tekan tarikh</b> untuk memilih mana-mana hari daripada kalendar (paparan melompat ke hari, minggu atau bulan yang mengandunginya), atau gunakan anak panah untuk ke tempoh sebelum atau selepas. Cuti berbilang hari muncul dalam setiap tempoh yang ditindihnya.</p>
+      <p>Paparan lalai ialah minggu semasa. Pilih <b>Hari</b>, <b>Minggu</b> atau <b>Bulan</b>. <b>Tekan tarikh</b> untuk memilih mana-mana hari daripada kalendar (paparan melompat ke hari, minggu atau bulan yang mengandunginya), atau gunakan anak panah untuk ke tempoh sebelum atau selepas. Cuti berbilang hari muncul dalam setiap tempoh yang ditindihnya: dalam paparan Hari ia disenaraikan di bawah hari yang dipilih dengan catatan “sejak …”, dan dalam Minggu atau Bulan, cuti yang bermula lebih awal dikumpul di bawah “Bermula sebelum …”.</p>
       <p>Tekan nama guru untuk melihat maklumat penuh. Gunakan kotak carian untuk mencari nama atau sebab.</p>
       <p>Rekod anda sendiri dipaparkan dalam kotak berlatar kuning dengan tanda <b>Saya</b>. Nama berwarna merah bermaksud borang diisi lewat.</p>`) +
     bhg('tukar', 'Tab Penggantian', `

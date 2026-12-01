@@ -22,7 +22,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
 1. **Klon**: `git clone https://github.com/g-03355699-tech/mykusess` (cabang `main`). Semua kerja sudah di-push; tiada apa yang
    hanya ada di PC lama kecuali folder `tests/out/` (tangkapan skrin, tidak diperlukan).
 2. **Ujian**: `cd tests && npm install` (diuji dengan Node 24). Amaran npm bahawa skrip pasang `canvas` disekat boleh diabaikan:
-   semua ujian lulus tanpanya. `npm test` mengambil ±4 minit; kali terakhir 380 ujian API dan 239 ujian pelayar, semua lulus.
+   semua ujian lulus tanpanya. `npm test` mengambil ±4 minit; kali terakhir 380 ujian API dan 240 ujian pelayar, semua lulus.
 3. **Firebase**: `npm i -g firebase-tools`, kemudian `firebase login` dengan akaun admin projek `mykusess`
    (`ibrahim.kadri@kusess.edu.my`). Semak: `firebase login:list`.
 4. **clasp** (hanya jika fail `.gs` berubah): `npm i -g @google/clasp`, kemudian `clasp login` dengan akaun yang boleh membuka projek
@@ -39,7 +39,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    atau push, dan laporkan keadaan (sudah di-deploy? di-commit? di-push?) dengan jelas selepas setiap langkah.
 
 ## Status semasa (kemas kini 1 Dis 2026)
-**Versi hidup**: portal 1.35.1 · e-Relief 1.8.1 (antara muka dan API, deployment @13) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.35.2 · e-Relief 1.8.2 (antara muka dan API, deployment @14) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = GitHub = hosting;
 Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
@@ -175,6 +175,8 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   ruang yang masih kosong dalam rekod sendiri (serta Jenis Dokumen jika kosong). Tiada pengubahan atau pemadaman lain.
 - **Admin**: Tetapan, kemas kini butiran rekod (bukan nama / tarikh), ganti lampiran, padam rekod (baris → tab
   `e-Relief Dipadam`, lampiran → Tong Sampah Drive).
+- **Kumpulan Senarai** (v1.8.2): paparan Hari = satu kumpulan bagi hari yang dipilih; Minggu / Bulan = mengikut tarikh mula, dan cuti yang
+  bermula sebelum tempoh itu di bawah "Bermula sebelum …". Rekod yang bermula lebih awal daripada tajuknya bertanda `.sejak`.
 - **Bacaan**: jangan baca seluruh tab; guna `cariBaris_` (lajur Nama & tarikh) kemudian `bacaBaris_`. Zon masa Sheet
   ditanya sekali setiap panggilan. `muatAwal` membawa senarai tempoh lalai (minggu).
 - **Tidak sepanjang hari**: ayat "Guru tiada pada waktu ke X hingga Y (masa)." di hadapan Nota; jadual waktu dalam

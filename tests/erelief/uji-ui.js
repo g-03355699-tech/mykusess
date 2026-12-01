@@ -314,6 +314,40 @@ async function uji(nama, fn) {
     assert.strictEqual(await g.page.textContent('#labelTempoh'), 'Jun 2026');
   });
 
+  await uji('paparan Hari: hanya tarikh yang dipilih menjadi tajuk; cuti berbilang hari yang bermula lebih awal bertanda "sejak …"', async () => {
+    const tajuk = () => g.page.locator('#senarai .kump-tajuk').evaluateAll((els) => els.map((el) => [...el.children].map((x) => x.textContent.trim()).join(' ')));
+    await g.page.click('#segTempoh [data-mod="hari"]');
+    await g.page.fill('#sPilih', '2026-06-11');                                // Hazliza bercuti 10–12 Jun
+    await g.page.waitForFunction(() => document.getElementById('labelTempoh').textContent === 'Khamis, 11 Jun 2026' && document.querySelectorAll('#senarai .rekod').length === 1);
+    assert.deepStrictEqual(await tajuk(), ['Khamis, 11 Jun 2026 1']);          // dahulu: "Rabu, 10 Jun 2026" (tarikh mula cuti)
+    assert.strictEqual(await g.page.textContent('#senarai .rekod .nama'), 'HAZLIZA BINTI ABD HALIMsejak 10 Jun 2026');
+    assert.strictEqual(await g.page.textContent('#senarai .rekod .hingga'), '12 Jun 2026');
+    await tangkap(g.page, 'erelief-32-senarai-hari-sejak');
+    await g.page.click('#tabSenarai .nav-tempoh .ikon-btn >> nth=0');          // 10 Jun: hari cuti bermula, tiada catatan "sejak"
+    await g.page.waitForFunction(() => document.getElementById('labelTempoh').textContent === 'Rabu, 10 Jun 2026');
+    assert.deepStrictEqual(await tajuk(), ['Rabu, 10 Jun 2026 1']); assert.strictEqual(await g.page.locator('#senarai .sejak').count(), 0);
+    await g.page.click('#segTempoh [data-mod="hari"]');                         // hari ini: satu tajuk bertanda Hari ini
+    await g.page.waitForFunction(() => document.getElementById('labelTempoh').textContent === 'Isnin, 15 Jun 2026' && document.querySelectorAll('#senarai .rekod').length === 2);
+    assert.deepStrictEqual(await tajuk(), ['Isnin, 15 Jun 2026 2 Hari ini']);
+    // Minggu / Bulan: cuti yang bermula sebelum tempoh itu dikumpul di bawah "Bermula sebelum …", bukan di bawah tarikh di luar tempoh
+    const hasil = await g.page.evaluate(() => {
+      const simpan = { mod: S.mod, sauh: S.sauh, data: S.data };
+      const rekod = (id, nama, mula, hingga) => ({ id, nama, mula, hingga, sebab: 'Kursus (KURSUS)', hari: 1, lewat: false });
+      const lukis = (mod, sauh) => { S.mod = mod; S.sauh = sauh; S.data = { rekod: [rekod('a', 'GURU A', '2026-06-12', '2026-06-16'), rekod('b', 'GURU B', '2026-06-16', '2026-06-17'), rekod('c', 'GURU C', '2026-05-29', '2026-06-15')] };
+        lukisSenarai();
+        return [...document.querySelectorAll('#senarai .kump-tajuk, #senarai .rekod .nama')].map((el) => (el.classList.contains('kump-tajuk') ? [...el.children].map((x) => x.textContent.trim()).join(' ') : el.textContent.replace(/\s+/g, ' ').trim())); };
+      const keluar = { minggu: lukis('minggu', '2026-06-15'), bulan: lukis('bulan', '2026-06-15'), hari: lukis('hari', '2026-06-16') };
+      Object.assign(S, simpan);
+      return keluar;
+    });
+    assert.deepStrictEqual(hasil.minggu, ['Selasa, 16 Jun 2026 1', 'GURU B', 'Bermula sebelum 15 Jun 2026 2', 'GURU Asejak 12 Jun 2026', 'GURU Csejak 29 Mei 2026']);
+    assert.deepStrictEqual(hasil.bulan, ['Selasa, 16 Jun 2026 1', 'GURU B', 'Jumaat, 12 Jun 2026 1', 'GURU A', 'Bermula sebelum 1 Jun 2026 1', 'GURU Csejak 29 Mei 2026']);
+    assert.deepStrictEqual(hasil.hari, ['Selasa, 16 Jun 2026 3', 'GURU Asejak 12 Jun 2026', 'GURU B', 'GURU Csejak 29 Mei 2026']);
+    await g.page.click('#segTempoh [data-mod="bulan"]');
+    await g.page.waitForFunction(() => document.querySelectorAll('#senarai .rekod').length === 3);
+    assert.deepStrictEqual(await tajuk(), ['Isnin, 15 Jun 2026 2 Hari ini', 'Rabu, 10 Jun 2026 1']);        // dalam bulan yang sama: seperti dahulu
+  });
+
   console.log('\n== Penggantian ==');
   const bilGanti = () => panggilan.filter((x) => x === 'penggantian').length;
   await uji('tab Penggantian: hari ini, paparan lalai Penggantian saya dengan bilangan pada suis', async () => {

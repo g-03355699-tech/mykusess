@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.35.2 — 1 Dis 2026
+- e-Relief v1.8.2: **pembetulan** tab Senarai — dalam paparan **Hari**, cuti berbilang hari yang bermula lebih awal dipaparkan di bawah tajuk tarikh mula cutinya, jadi tarikh lain muncul selain hari yang dipilih. Kini hanya hari yang dipilih menjadi tajuk, dan rekod sebegitu bertanda “sejak <tarikh mula>”
+- Dalam paparan Minggu dan Bulan, cuti yang bermula sebelum tempoh itu kini dikumpul di bawah “Bermula sebelum …” dan bukan di bawah tarikh di luar tempoh
+
 ## 1.35.1 — 1 Dis 2026
 - e-Relief v1.8.1 dan e-Booking v1.0.3: semua PDF (Rekod Saya, Analisis, Jadual penggantian, Analisis penggantian) kini memakai fon **Poppins**, sama dengan paparan app; sebelum ini Helvetica
 - Fon dibenamkan dalam PDF, jadi rupanya sama pada mana-mana peranti. Hanya aksara yang digunakan dibenamkan, jadi saiz fail bertambah sedikit sahaja. Tanda “–” kini dipaparkan seperti dalam app

@@ -44,6 +44,23 @@ async function uji(nama, fn) {
     ['2026-06-15', '9–10', '11:30–12:30', 'AZIZAH BINTI ALI', 'INVIGILATE', 'T3', 'SEJ', 'BK.3B', ''],
     ['2026-06-15', '11', '12:30–13:00', 'AZIZAH BINTI ALI', 'INVIGILATE', 'T5', 'SEJ', 'BK.5C', 'NOR FAWAZZAHIN BIN SHAARI'],
     ['2026-06-16', '3', '08:30–09:00', 'AZIZAH BINTI ALI', 'INVIGILATE', 'T2', 'SEJ', 'BK.2N', 'NOR FAWAZZAHIN BIN SHAARI'],
+    // Mei: dua kelas, untuk perbandingan bulan lepas dalam Analisis penggantian
+    ['2026-05-20', '1–2', '07:30–08:30', 'AZIZAH BINTI ALI', 'MC', 'T1', 'BM', 'BK.1A', 'NOR HAMIDAH BINTI AHMAD'],
+    ['2026-05-21', '3', '08:30–09:00', 'AZIZAH BINTI ALI', 'MC', 'T2', 'BM', 'BK.2N', 'HAZLIZA BINTI ABD HALIM'],
+    // 18 Jun: senarai panjang (13 kelas, 5 guru tiada) untuk kumpulan yang boleh dilipat dan PDF
+    ['2026-06-18', '1–2', '07:30–08:30', 'MAIZATUL ILMA BINTI ISMAIL', 'CTR', '4B', 'BML', 'BK.4B', 'AINA ARRYSHAH BINTI MOHD FAIRUZ'],
+    ['2026-06-18', '5–6', '09:30–10:30', 'MAIZATUL ILMA BINTI ISMAIL', 'CTR', '3K', 'BML', 'BK.3K', 'HAZLIZA BINTI ABD HALIM'],
+    ['2026-06-18', '11–12', '12:30–13:30', 'MAIZATUL ILMA BINTI ISMAIL', 'CTR', '5M', 'BML', 'BK.5M', 'NURUL SYAKILLA BINTI RAMAI NOR'],
+    ['2026-06-18', '1–2', '07:30–08:30', 'ANIS SYAHMI BINTI MOHD ASRI', 'INT PROG', '4I', 'HIS', 'BK.4I', 'AHMAD ABQORY BIN ABDUL MUHAEMIN'],
+    ['2026-06-18', '9', '11:30–12:00', 'ANIS SYAHMI BINTI MOHD ASRI', 'INT PROG', '2A', 'HIS', 'BK.2A', 'NOR FAWAZZAHIN BIN SHAARI'],
+    ['2026-06-18', '3–4', '08:30–09:30', 'HASLINDA BINTI YUSOFF', 'TAKLIMAT', '4D', 'ADM', 'BADDMATH', 'HAZLIZA BINTI ABD HALIM'],
+    ['2026-06-18', '7–8', '10:30–11:30', 'HASLINDA BINTI YUSOFF', 'TAKLIMAT', '5D', 'ADM', 'BADDMATH', ''],
+    ['2026-06-18', '13', '14:00–14:30', 'HASLINDA BINTI YUSOFF', 'TAKLIMAT', '3D', 'MM', 'BK.3D', 'NOR FAWAZZAHIN BIN SHAARI'],
+    ['2026-06-18', '3–4', '08:30–09:30', 'SALIZA BINTI ABDUL GHANI', 'CTR', '4I', 'BML', 'BK.4I', 'AINA ARRYSHAH BINTI MOHD FAIRUZ'],
+    ['2026-06-18', '7', '10:30–11:00', 'SALIZA BINTI ABDUL GHANI', 'CTR', '1Z', 'BML', 'BK.1Z', 'NOR HAMIDAH BINTI AHMAD', 'Ganti', 'Bawa buku teks'],
+    ['2026-06-18', '5', '09:30–10:00', 'AZIZAH BINTI ALI', 'INVIGILATE', 'T1', 'SEJ', 'BK.1A', 'NOR FAWAZZAHIN BIN SHAARI'],
+    ['2026-06-18', '10', '12:00–12:30', 'AZIZAH BINTI ALI', 'INVIGILATE', 'T2', 'SEJ', 'BK.2N', 'HAZLIZA BINTI ABD HALIM'],
+    ['2026-06-18', '15–16', '15:00–16:00', 'AZIZAH BINTI ALI', 'INVIGILATE', 'T3', 'SEJ', 'BK.3B', 'AHMAD ABQORY BIN ABDUL MUHAEMIN'],
   ]);
   const blob = (b64, jenis, nama) => p.sandbox.Utilities.newBlob(p.sandbox.Utilities.base64Decode(b64), jenis, nama);
   p.sandbox.DriveApp.getFolderById(ID_PDF).createFile(blob(PDF_UJI, 'application/pdf', 'lama1.pdf'));
@@ -345,8 +362,12 @@ async function uji(nama, fn) {
   await uji('paparan Semua: dikumpul mengikut guru yang tiada; kelas saya bertanda; ikon WhatsApp hanya untuk guru ganti lain yang ada nombor', async () => {
     await g.page.click('#pgSuis [data-paparan="semua"]');
     assert.ok(await nampak(g.page, '#pgKadSemua')); assert.ok(!(await nampak(g.page, '#pgKadSaya')));
-    assert.deepStrictEqual((await g.page.locator('#pgSenarai .kump-tajuk').allTextContents()).map((x) => x.replace(/\s+/g, ' ').trim()), ['SALIZA BINTI ABDUL GHANI2', 'AZIZAH BINTI ALI3']);          // nama + bilangan kelas
-    assert.deepStrictEqual(await g.page.locator('#pgSenarai .pg-sebab').allTextContents(), ['APPO', 'INVIGILATE']);
+    // satu kumpulan bagi setiap guru yang tiada: nama, bilangan kelas, tanda Saya, bilangan tanpa guru ganti, sebab. Senarai pendek: semua terbuka
+    assert.deepStrictEqual(await g.page.locator('#pgSenarai .pg-kump').evaluateAll((els) => els.map((d) => [d.querySelector('.nm').textContent, d.querySelector('.bil').textContent,
+      !!d.querySelector('summary .cip.saya'), (d.querySelector('.tiada-g') || {}).textContent || '', d.querySelector('.sbb').textContent, d.open])),
+    [['SALIZA BINTI ABDUL GHANI', '2', true, '', 'APPO', true], ['AZIZAH BINTI ALI', '3', true, '1 belum ada guru ganti', 'INVIGILATE', true]]);
+    assert.strictEqual(await g.page.textContent('#pgLipat'), 'Tutup semua');
+    assert.ok(await g.page.evaluate(() => document.getElementById('btnPdfGanti').getBoundingClientRect().top >= document.getElementById('pgSenarai').getBoundingClientRect().bottom));      // butang PDF di bawah senarai
     const baris = await g.page.locator('#pgSenarai .pg-baris').evaluateAll((els) => els.map((b) => [b.querySelector('.pg-waktu b').textContent, b.querySelector('.pg-kelas b').textContent,
       (b.querySelector('.pg-ganti b') || b.querySelector('.pg-ganti .belum')).textContent, b.classList.contains('milik'), !!b.querySelector('.cip.saya'), b.classList.contains('kosong-g'), !!b.querySelector('.pg-ikon.ws')]));
     assert.deepStrictEqual(baris, [
@@ -419,6 +440,57 @@ async function uji(nama, fn) {
     await g.page.waitForFunction(() => document.getElementById('pgBilSemua').textContent === '5');
     assert.strictEqual(await g.page.inputValue('#pgPilih'), '2026-06-15');
     await tangkap(g.page, 'erelief-24-penggantian-pilih-tarikh');
+  });
+  await uji('senarai panjang: kumpulan bermula tertutup (kecuali kelas saya); tekan nama, Buka semua / Tutup semua, carian', async () => {
+    const terbuka = () => g.page.locator('#pgSenarai .pg-kump').evaluateAll((els) => els.filter((d) => d.open).map((d) => d.dataset.nama.split(' ')[0]));
+    const barisNampak = () => g.page.locator('#pgSenarai .pg-baris:visible').count();
+    await g.page.fill('#pgPilih', '2026-06-18');
+    await g.page.waitForFunction(() => document.getElementById('pgBilSemua').textContent === '13');
+    assert.strictEqual((await g.page.textContent('#pgRingkasan')).replace(/\s+/g, ' '), '13 kelas perlu diganti · 5 guru tiada · 1 belum ada guru ganti');
+    assert.deepStrictEqual(await g.page.locator('#pgSenarai .pg-kump .nm').allTextContents(),
+      ['MAIZATUL ILMA BINTI ISMAIL', 'ANIS SYAHMI BINTI MOHD ASRI', 'HASLINDA BINTI YUSOFF', 'SALIZA BINTI ABDUL GHANI', 'AZIZAH BINTI ALI']);
+    assert.deepStrictEqual(await terbuka(), ['SALIZA']);                     // lebih 10 kelas: hanya kumpulan yang ada kelas saya terbuka
+    assert.strictEqual(await barisNampak(), 2);
+    assert.ok(await nampak(g.page, '#pgAlat')); assert.strictEqual(await g.page.textContent('#pgLipat'), 'Buka semua');
+    assert.strictEqual(await g.page.locator('#pgSenarai .pg-kump[data-nama="HASLINDA BINTI YUSOFF"] .tiada-g').textContent(), '1 belum ada guru ganti');
+    const tinggiTertutup = await g.page.evaluate(() => document.getElementById('pgSenarai').getBoundingClientRect().height);
+    await g.page.click('#pgSenarai .pg-kump[data-nama="MAIZATUL ILMA BINTI ISMAIL"] summary');
+    assert.deepStrictEqual(await terbuka(), ['MAIZATUL', 'SALIZA']); assert.strictEqual(await barisNampak(), 5);
+    await g.page.fill('#pgCari', 'abqory');                                     // carian membuka padanan sahaja
+    assert.deepStrictEqual(await terbuka(), ['ANIS', 'AZIZAH']); assert.strictEqual(await barisNampak(), 2); assert.ok(!(await nampak(g.page, '#pgAlat')));
+    await g.page.fill('#pgCari', '');
+    assert.deepStrictEqual(await terbuka(), ['MAIZATUL', 'SALIZA']);           // pilihan pengguna dikekalkan selepas carian
+    await g.page.click('#pgLipat');
+    assert.strictEqual((await terbuka()).length, 5); assert.strictEqual(await barisNampak(), 13); assert.strictEqual(await g.page.textContent('#pgLipat'), 'Tutup semua');
+    const tinggiTerbuka = await g.page.evaluate(() => document.getElementById('pgSenarai').getBoundingClientRect().height);
+    assert.ok(tinggiTertutup < tinggiTerbuka / 2, tinggiTertutup + ' vs ' + tinggiTerbuka);
+    await tangkap(g.page, 'erelief-25-penggantian-senarai-panjang', true);
+    await g.page.click('#pgLipat');
+    assert.deepStrictEqual(await terbuka(), []); assert.strictEqual(await barisNampak(), 0); assert.strictEqual(await g.page.textContent('#pgLipat'), 'Buka semua');
+    await g.page.click('#pgSenarai .pg-kump[data-nama="AZIZAH BINTI ALI"] summary');
+    assert.deepStrictEqual(await terbuka(), ['AZIZAH']);
+    await tangkap(g.page, 'erelief-26-penggantian-tertutup', true);
+  });
+  await uji('Simpan PDF di bawah senarai Semua: jadual penggantian hari itu, semua kelas walaupun kumpulan tertutup', async () => {
+    assert.ok(await nampak(g.page, '#btnPdfGanti'));
+    const pdf = await muatTurun(g.page, '#btnPdfGanti');
+    assert.strictEqual(pdf.nama, 'Jadual-Penggantian-2026-06-18.pdf');
+    const hasil = await lakarPdf(pdf.laluan, 'erelief-27-pdf-penggantian');
+    assert.strictEqual(hasil.halaman, 1);
+    const teks = hasil.teks.join(' ');
+    ['JADUAL PENGGANTIAN GURU', 'Khamis, 18 Jun 2026', 'SM Sains Kuala Selangor', 'Kelas perlu diganti', 'Guru tiada', 'Belum ada guru ganti', 'Senarai penggantian', '13 kelas',
+      'Waktu', 'Masa', 'Kelas', 'Subjek', 'Bilik', 'Guru tidak hadir', 'Guru ganti', 'Catatan', '07:30-08:30', 'BADDMATH', 'BELUM DITETAPKAN', 'NOR HAMIDAH BINTI AHMAD', 'Bawa buku teks',
+      'Dijana daripada e-Relief MyKUSESS pada 15 Jun 2026', 'Halaman 1 / 1'].forEach((x) => assert.ok(teks.includes(x), 'tiada dalam PDF: ' + x + '\n' + teks));
+    assert.ok(/MAIZATUL ILMA BINTI ISMAIL\s+\(CTR\)/.test(teks) && /AZIZAH BINTI ALI\s+\(INVIGILATE\)/.test(teks), teks);
+    assert.strictEqual((teks.match(/BK\.|BADDMATH/g) || []).length, 13);                       // 13 baris kelas
+    // hari tanpa penggantian: tiada butang PDF
+    await g.page.fill('#pgPilih', '2026-06-17');
+    await g.page.waitForFunction(() => document.getElementById('pgBilSemua').textContent === '0');
+    assert.ok(!(await nampak(g.page, '#btnPdfGanti'))); assert.ok(!(await nampak(g.page, '#pgAlat')));
+    await g.page.click('#pgLabelKecil .pg-kini');
+    await g.page.waitForFunction(() => document.getElementById('pgBilSemua').textContent === '5');
+    assert.strictEqual(await g.page.locator('#pgSenarai .pg-kump[open]').count(), 2);          // hari lain: lipatan ditetapkan semula; senarai pendek terbuka
+    assert.strictEqual(await g.page.textContent('#pgLipat'), 'Tutup semua');
   });
   await uji('tab Penggantian tiada dalam Sheet: amaran dipaparkan, app tidak rosak', async () => {
     const tab = p.ss.sheets.Penggantian;
@@ -835,6 +907,85 @@ async function uji(nama, fn) {
     await tajukA('Tahun 2026');
   });
 
+  await uji('Analisis: suis Ketidakhadiran | Penggantian; Penggantian dikira daripada tab Penggantian dan dibandingkan dengan bulan lepas', async () => {
+    await g.page.selectOption('#aTahun', '2026'); await g.page.selectOption('#aBulan', '6');
+    await g.page.waitForFunction(() => document.getElementById('aTajuk') && document.getElementById('aTajuk').textContent === 'Jun 2026');
+    assert.deepStrictEqual(await g.page.locator('#segAnalisis button').evaluateAll((els) => els.map((b) => [b.textContent, b.classList.contains('on')])), [['Ketidakhadiran', true], ['Penggantian', false]]);
+    assert.strictEqual(await g.page.textContent('#aKepala'), 'Analisis ketidakhadiran guru'); assert.ok(await g.page.locator('#aRekod').count());
+    const sebelum = panggilan.filter((x) => x === 'analisisGanti').length;
+    await g.page.click('#segAnalisis [data-jenis="ganti"]');
+    await g.page.waitForSelector('#gKelas');
+    assert.strictEqual(await g.page.textContent('#aKepala'), 'Analisis penggantian guru'); assert.strictEqual(await g.page.textContent('.an-hero .kicker'), 'Analisis penggantian guru');
+    assert.strictEqual(await g.page.textContent('#aTajuk'), 'Jun 2026'); assert.strictEqual(await g.page.locator('#aRekod').count(), 0);
+    // Jun: 15 Jun (5 kelas, 8 waktu) + 16 Jun (1, 1) + 18 Jun (13, 21) = 19 kelas, 30 waktu; Mei: 2 kelas, 3 waktu
+    const kpi = await g.page.locator('.an-kpi > div').evaluateAll((els) => els.map((d) => d.textContent.replace(/\s+/g, ' ').trim()));
+    assert.deepStrictEqual(kpi, ['19Kelas diganti▲ 850% berbanding Mei 2026', '30Waktu diganti▲ 900% berbanding Mei 2026', '6 / 20Guru mengganti (30%)', '13Kemuncak kelas diganti sehari (18 Jun)']);
+    const stat = async (id) => (await g.page.textContent(id)).replace(/\s+/g, ' ').trim();
+    assert.deepStrictEqual([await stat('#gBelum'), await stat('#gTiada'), await stat('#gPurata'), await stat('#gPurataGuru')], ['2 (11%)', '5', '0.5', '4.3']);        // purata: 5 kelas / 11 hari bekerja (1–15 Jun); 26 waktu / 6 guru
+    assert.strictEqual(panggilan.filter((x) => x === 'analisisGanti').length, sebelum + 1);
+    const sorotan = await g.page.locator('#gSorotan li').allTextContents();
+    assert.ok(/Paling banyak penggantian pada Khamis, 18 Jun 2026: 13 kelas\./.test(sorotan[0]), sorotan[0]);
+    assert.ok(/Guru yang paling banyak mengganti ialah HAZLIZA BINTI ABD HALIM: 7 waktu \(4 kelas\)\./.test(sorotan[1]), sorotan[1]);
+    assert.ok(/Anda mengganti 4 waktu \(3 kelas\): kedudukan ke-3 daripada 6 guru yang mengganti\./.test(sorotan[2]), sorotan[2]);
+    assert.ok(sorotan.some((x) => /Sebab utama kelas perlu diganti ialah INVIGILATE: 7 kelas \(37%\)\./.test(x)), sorotan.join(' | '));
+    assert.ok(sorotan.some((x) => /2 kelas \(11%\) belum ada guru ganti\./.test(x)), sorotan.join(' | '));
+    assert.ok(sorotan.some((x) => /Waktu yang paling kerap diganti ialah waktu ke-\d+ \(\d\d:\d\d–\d\d:\d\d\): \d+ kali\./.test(x)), sorotan.join(' | '));
+  });
+  await uji('Analisis penggantian: carta harian, guru ganti bertanda Saya, guru tidak hadir, sebab, waktu, hari, kelas & subjek', async () => {
+    assert.strictEqual(await g.page.locator('#gTrend .lajur .l').count(), 30);
+    assert.deepStrictEqual(await g.page.locator('#gTrend .lajur .l b').allTextContents(), ['5', '1', '13']);
+    assert.strictEqual(await g.page.locator('#gTrend .lajur .l.kini').count(), 1);
+    const ganti = await g.page.locator('#gGantiSenarai .b').evaluateAll((els) => els.map((b) => b.querySelector('.atas').textContent.replace(/\s+/g, ' ').trim()));
+    assert.deepStrictEqual(ganti, ['1HAZLIZA BINTI ABD HALIM7 waktu · 4 kelas', '2NOR FAWAZZAHIN BIN SHAARI5 waktu · 5 kelas', '3NOR HAMIDAH BINTI AHMADSaya4 waktu · 3 kelas',
+      '4AHMAD ABQORY BIN ABDUL MUHAEMIN4 waktu · 2 kelas', '5AINA ARRYSHAH BINTI MOHD FAIRUZ4 waktu · 2 kelas', '6NURUL SYAKILLA BINTI RAMAI NOR2 waktu · 1 kelas']);
+    assert.strictEqual(await g.page.locator('#gGantiSenarai .cip.saya').count(), 1);
+    const tiada = await g.page.locator('#gTiadaSenarai .b .atas').evaluateAll((els) => els.map((b) => b.textContent.replace(/\s+/g, ' ').trim()));
+    assert.deepStrictEqual(tiada.slice(0, 2), ['1AZIZAH BINTI ALI7 kelas · 9 waktu · 3 hari', '2SALIZA BINTI ABDUL GHANI4 kelas · 7 waktu · 2 hari']);
+    assert.strictEqual(tiada.length, 5);
+    assert.deepStrictEqual((await g.page.locator('#gSebab .b .atas').allTextContents()).map((x) => x.replace(/\s+/g, ' ').trim()),
+      ['INVIGILATE7 kelas · 9 waktu', 'CTR5 kelas · 9 waktu', 'TAKLIMAT3 kelas · 5 waktu', 'APPO2 kelas · 4 waktu', 'INT PROG2 kelas · 3 waktu']);
+    assert.strictEqual(await g.page.locator('#gSlot .lajur .l').count(), 16); assert.strictEqual(await g.page.locator('#gHari .lajur .l').count(), 7);
+    assert.ok(await g.page.locator('#gKelasSenarai .b').count() >= 8); assert.ok(await g.page.locator('#gSubjek .b').count() >= 5);
+    assert.strictEqual(await g.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    await tangkap(g.page, 'erelief-28-analisis-penggantian', true);
+  });
+  await uji('Analisis penggantian: Setahun → lajur bulan, tekan Mei; bulan tanpa data; kembali ke Ketidakhadiran tanpa panggilan baharu', async () => {
+    const bilG = () => panggilan.filter((x) => x === 'analisisGanti').length, bilA = () => panggilan.filter((x) => x === 'analisis').length, g0 = bilG(), a0 = bilA();
+    await g.page.selectOption('#aBulan', '0');
+    await g.page.waitForFunction(() => document.getElementById('aTajuk').textContent === 'Tahun 2026');
+    assert.strictEqual(await g.page.textContent('#gKelas'), '21'); assert.strictEqual(await g.page.locator('#gTrend .lajur .l').count(), 12);
+    assert.deepStrictEqual(await g.page.locator('#gTrend .lajur .l b').allTextContents(), ['2', '19']);
+    await g.page.locator('#gTrend .lajur .l[data-klik="5"]').click();
+    await g.page.waitForFunction(() => document.getElementById('aTajuk').textContent === 'Mei 2026');
+    assert.strictEqual(await g.page.textContent('#gKelas'), '2'); assert.strictEqual((await g.page.textContent('#gBelum')).replace(/\s+/g, ' ').trim(), '0 (0%)');
+    assert.ok((await g.page.locator('#gSorotan li').allTextContents()).some((x) => /Semua kelas dalam tempoh ini ada guru ganti\./.test(x)));
+    await g.page.selectOption('#aBulan', '3');
+    await g.page.waitForFunction(() => document.getElementById('aTajuk').textContent === 'Mac 2026');
+    assert.strictEqual(await g.page.textContent('#analisisIsi .kosong'), 'Tiada penggantian direkodkan dalam Mac 2026.');
+    assert.strictEqual(bilG(), g0);                                             // tukar bulan dalam tahun yang sama: tiada panggilan pelayan
+    await g.page.click('#segAnalisis [data-jenis="hadir"]');
+    await g.page.waitForSelector('#aRekod');
+    assert.strictEqual(await g.page.textContent('#aKepala'), 'Analisis ketidakhadiran guru'); assert.strictEqual(await g.page.textContent('#aTajuk'), 'Mac 2026');
+    assert.strictEqual(await g.page.locator('#gKelas').count(), 0); assert.strictEqual(bilA(), a0);
+    await g.page.click('#segAnalisis [data-jenis="ganti"]'); await g.page.selectOption('#aBulan', '6');
+    await g.page.waitForFunction(() => document.getElementById('gKelas') && document.getElementById('gKelas').textContent === '19');
+  });
+  await uji('Analisis penggantian → Simpan PDF: infografik penggantian dengan senarai guru ganti', async () => {
+    const pdf = await muatTurun(g.page, '#btnPdfAnalisis');
+    assert.strictEqual(pdf.nama, 'Analisis-Penggantian-2026-06.pdf');
+    const hasil = await lakarPdf(pdf.laluan, 'erelief-29-pdf-analisis-penggantian');
+    const teks = hasil.teks.join(' ');
+    ['ANALISIS PENGGANTIAN GURU', 'Jun 2026', 'Kelas diganti', 'Waktu diganti', 'Guru mengganti', 'naik 850%', 'Kelas belum ada guru ganti', 'Sorotan',
+      'Paling banyak penggantian pada Khamis, 18 Jun 2026: 13 kelas.', 'Kelas diganti setiap hari', 'Mengikut waktu', 'Purata kelas diganti mengikut hari', 'Mengapa kelas perlu diganti',
+      'Kelas yang paling kerap diganti', 'Subjek', 'Guru yang mengganti', 'HAZLIZA BINTI ABD HALIM', 'Guru tidak hadir yang kelasnya diganti', 'MAIZATUL ILMA BINTI ISMAIL', 'Cara kiraan']
+      .forEach((x) => assert.ok(teks.includes(x), 'tiada dalam PDF: ' + x));
+    assert.ok(hasil.halaman >= 1 && hasil.halaman <= 3, 'halaman: ' + hasil.halaman);
+    // kembali ke Ketidakhadiran: PDF ketidakhadiran seperti biasa
+    await g.page.click('#segAnalisis [data-jenis="hadir"]');
+    await g.page.waitForSelector('#aRekod');
+    assert.strictEqual((await muatTurun(g.page, '#btnPdfAnalisis')).nama, 'Analisis-e-Relief-2026-06.pdf');
+  });
+
   console.log('\n== Panduan ==');
   await uji('tab Panduan: bahagian boleh dibuka; had masa lewat mengikut tetapan; tiada bahagian admin untuk guru', async () => {
     await g.page.click('.tab-modul [data-tab="Panduan"]');
@@ -1083,8 +1234,20 @@ async function uji(nama, fn) {
     await t.page.click('#pgSuis [data-paparan="semua"]');
     assert.strictEqual(await tiadaLimpah(), true);
     assert.deepStrictEqual(await sasaran('#pgSenarai .pg-ikon.ws'), [44, 44]);
+    // baris padat: dua baris teks sahaja (tanpa catatan), jauh lebih rendah daripada kad Penggantian saya
+    const tinggiBaris = await t.page.locator('#pgSenarai .pg-baris').evaluateAll((els) => els.filter((b) => !b.querySelector('.pg-catatan')).map((b) => Math.round(b.getBoundingClientRect().height)));
+    assert.ok(tinggiBaris.length === 4 && tinggiBaris.every((h) => h <= 60), 'tinggi baris padat: ' + tinggiBaris.join());
+    assert.ok(await t.page.locator('#pgSenarai .pg-baris.ada-ws').first().evaluate((b) => { const i = b.querySelector('.pg-ikon.ws').getBoundingClientRect(), k = b.querySelector('.pg-ganti b').getBoundingClientRect(); return i.left >= k.right - 1 && i.right <= b.getBoundingClientRect().right; }));
+    assert.ok(await nampak(t.page, '#btnPdfGanti'));
     assert.ok(await t.page.evaluate(() => [...document.querySelectorAll('#pgSenarai .pg-baris')].every((b) => b.getBoundingClientRect().right <= window.innerWidth)));
     await tangkap(t.page, 'erelief-23-telefon-penggantian-semua', true);
+    // Analisis → Penggantian pada telefon: suis dua pilihan dan infografik muat tanpa limpahan
+    await t.page.click('.tab-modul [data-tab="Analisis"]');
+    await t.page.click('#segAnalisis [data-jenis="ganti"]');
+    await t.page.waitForSelector('#gKelas');
+    assert.strictEqual(await tiadaLimpah(), true);
+    assert.ok(await t.page.evaluate(() => [...document.querySelectorAll('#segAnalisis button')].every((b) => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().height <= 44)));
+    await tangkap(t.page, 'erelief-30-telefon-analisis-penggantian', true);
   });
   await uji('tiada ralat JavaScript (telefon)', async () => assert.deepStrictEqual(t.ralat, []));
   await t.ctx.close();

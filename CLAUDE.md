@@ -22,7 +22,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
 1. **Klon**: `git clone https://github.com/g-03355699-tech/mykusess` (cabang `main`). Semua kerja sudah di-push; tiada apa yang
    hanya ada di PC lama kecuali folder `tests/out/` (tangkapan skrin, tidak diperlukan).
 2. **Ujian**: `cd tests && npm install` (diuji dengan Node 24). Amaran npm bahawa skrip pasang `canvas` disekat boleh diabaikan:
-   semua ujian lulus tanpanya. `npm test` mengambil ±4 minit; kali terakhir 377 ujian API dan 230 ujian pelayar, semua lulus.
+   semua ujian lulus tanpanya. `npm test` mengambil ±4 minit; kali terakhir 380 ujian API dan 238 ujian pelayar, semua lulus.
 3. **Firebase**: `npm i -g firebase-tools`, kemudian `firebase login` dengan akaun admin projek `mykusess`
    (`ibrahim.kadri@kusess.edu.my`). Semak: `firebase login:list`.
 4. **clasp** (hanya jika fail `.gs` berubah): `npm i -g @google/clasp`, kemudian `clasp login` dengan akaun yang boleh membuka projek
@@ -39,7 +39,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    atau push, dan laporkan keadaan (sudah di-deploy? di-commit? di-push?) dengan jelas selepas setiap langkah.
 
 ## Status semasa (kemas kini 1 Dis 2026)
-**Versi hidup**: portal 1.34.2 · e-Relief 1.7.2 (antara muka dan API, deployment @11) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.35.0 · e-Relief 1.8.0 (antara muka dan API, deployment @12) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = GitHub = hosting;
 Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
@@ -53,7 +53,9 @@ sebenar. Wardenku masih `https://wardenkusess.web.app`.
    padanan nama guru ganti, nombor WhatsApp dan kalendar telefon belum disahkan. Minta pengguna menjalankan
    `ereliefUji` (log lajur tab `Penggantian` yang dikesan, bilangan nama guru ganti yang dikenali dalam UsersGuru dan bilangan guru
    yang ada nombor WhatsApp), dan menguji simpan ke kalendar pada iPhone dan Android sebenar. Nilai lajur `Status` selain `Ganti`
-   belum diketahui: kini dipaparkan sebagai cip, dan sebagai teks merah jika `Guru Ganti` kosong.
+   belum diketahui: kini dipaparkan sebagai cip, dan sebagai teks merah jika `Guru Ganti` kosong. Dua keputusan reka bentuk yang pengguna
+   belum sahkan: kumpulan dalam paparan Semua bermula tertutup apabila lebih 10 kelas (`G_PANJANG`), dan senarai guru yang mengganti
+   dalam Analisis penggantian kelihatan kepada semua guru. Analisis penggantian (v1.8.0) juga belum disahkan dengan Sheet sebenar.
 1. **Wardenku ke dalam MyKUSESS** (langkah seterusnya yang dipersetujui, sama seperti Guruku). Pengguna belum berkongsi repo Wardenku.
    Yang diketahui daripada laman hidup: projek Firebase `e-outing-kusess`; satu `index.html` besar (±330 KB) + `kiosk.html`,
    `panduan.html`, `pengenalan.html`, `css/style.css`; laluan relatif; Firebase compat 10.13.0 (Auth popup + Firestore) dan panggilan
@@ -163,7 +165,7 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   Aplikasi lain yang dipindahkan dengan cara yang sama (cth Wardenku) ditambah ke `APP_PINDAH`. Tiada ujian automatik untuk
   `public/guruku/` sendiri (ia memerlukan Firebase sebenar); semak dengan memuat halaman.
 
-## e-Relief: peraturan semasa (v1.7)
+## e-Relief: peraturan semasa (v1.8)
 - **Akses**: emel log masuk dicari pada semua lajur tab `UsersGuru` (sheet guru); nama pada baris itu digunakan untuk
   borang, Rekod Saya dan lampiran. Emel pada baris guru yang berlainan (cth emel pejabat) ditolak. Admin = `ER_ADMIN_EMEL`.
 - **Lewat**: borang untuk cuti bermula hari H lewat jika diisi selepas `jamLewat` (lalai 14:00) pada H-1; dikira
@@ -176,7 +178,7 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   ditanya sekali setiap panggilan. `muatAwal` membawa senarai tempoh lalai (minggu).
 - **Tidak sepanjang hari**: ayat "Guru tiada pada waktu ke X hingga Y (masa)." di hadapan Nota; jadual waktu dalam
   `ERELIEF_CFG.waktu`.
-- **PDF**: dijana dalam pelayar (`alatPdf`, `pdfRekodSaya`, `pdfAnalisis`); jangan guna `window.print()`.
+- **PDF**: dijana dalam pelayar (`alatPdf`, `pdfRekodSaya`, `pdfAnalisis`, `pdfPenggantian`); jangan guna `window.print()`.
 - **Penggantian** (v1.7): `penggantian(tarikh)` membaca tab `Penggantian` (lajur `ER_LAJUR_GANTI`, dipadankan ikut tajuk) bagi satu
   hari; tab itu DIBACA SAHAJA (diisi oleh penyusun jadual ganti, bukan oleh app ini). `saya` = nama `Guru Ganti` sama dengan nama
   pengguna dalam UsersGuru; `ws` = nombor WhatsApp guru ganti daripada lajur telefon UsersGuru (`guru_().tel`). Antara muka:
@@ -184,6 +186,13 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   (`pautanGoogle`, `teksIcs`). Data ujian: `isiGanti` dan `isiTelefon` dalam `tests/erelief/mock-gas.js`. Tarikh dipilih melalui input
   tarikh lut sinar di atas teks tarikh (`.pilih-tarikh`, `bukaPemilih`; `showPicker()` hanya pada komputer): `pilihTarikhG` dalam
   Penggantian dan `pilihTarikhS` dalam Senarai (v1.7.2; melompat ke hari / minggu / bulan yang mengandungi tarikh itu).
+- **Paparan Semua** (v1.7.3): kumpulan `<details class="pg-kump">` bagi setiap guru yang tiada (`kumpulGanti`); lebih daripada `G_PANJANG` (10)
+  kelas → bermula tertutup kecuali kumpulan yang ada kelas pengguna; pilihan pengguna dalam `G.lipat` / `G.semuaBuka`, ditetapkan semula
+  apabila hari bertukar. Baris `.pg-baris.padat` (dua baris pada telefon). `tests/out/reka-bentuk/tangkap-penggantian.js` menangkap
+  senarai 25 kelas dengan Poppins sebenar.
+- **Analisis penggantian** (v1.8.0): suis `#segAnalisis` (`A.jenis` = `hadir` | `ganti`); `analisisGanti(tahun)` memulangkan baris padat tab
+  `Penggantian` (tahun dipilih + tahun sebelumnya; tanpa bilik, catatan, telefon). Kiraan dalam pelayar: `kiraGanti`, paparan
+  `lukisAnalisisGanti`, PDF `pdfAnalisisGanti`; cache berasingan `A.cacheG`. Satu baris = satu kelas; waktu daripada lajur Waktu.
 - **Bar tab** (v1.7.1): 6 tab, 7 untuk admin (`.tab-modul.tujuh`). Ujian menyekat fon Google dan fon gantian lebih sempit daripada
   Poppins, jadi limpahan tidak kelihatan di sana: `semakBarTab` (uji-ui.js) mengukur dengan Verdana, dan
   `node out/reka-bentuk/ukur-tab.js` (dalam `tests/`, perlu internet) mengukur dengan Poppins sebenar. Jalankan selepas menambah tab.

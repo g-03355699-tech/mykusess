@@ -6,7 +6,7 @@ const { muatPelayan, isiData, isiGanti, isiTelefon, tokenUji, PDF_UJI, JPG_UJI, 
 let lulus = 0; const gagalList = [];
 function uji(nama, fn) {
   try { fn(); lulus++; console.log('  ok  ' + nama); }
-  catch (e) { gagalList.push(nama); console.log('GAGAL ' + nama + '\n      ' + String((e && e.message) || e).split('\n')[0]); }
+  catch (e) { gagalList.push(nama); console.log('GAGAL ' + nama + '\n      ' + String((e && e.message) || e).split('\n').slice(0, process.env.RALAT_PENUH ? 60 : 1).join('\n      ')); }
 }
 function tolak(fn, pola) {
   let err = null;
@@ -31,7 +31,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     tolak(() => p.panggil(tokenUji(HAMIDAH, { __sig: 'palsu' }), 'senarai', '2026-11-01', '2026-11-30'), /^SESI_TAMAT/);
     tolak(() => p.panggil(tokenUji(HAMIDAH, { aud: 'lain' }), 'muatAwal'), /^AKSES_DITOLAK/);
     tolak(() => p.panggil(tokenUji(HAMIDAH, { firebase: { sign_in_provider: 'password' } }), 'muatAwal'), /^AKSES_DITOLAK/);
-    ['guru_', 'bacaRekod_', 'bacaGanti_', 'tabGanti_', 'tetapan_', 'failLampiran_', 'wajibGuru_', 'sahToken_', 'ereliefUji', 'doPost', 'constructor', ''].forEach((f) =>
+    ['guru_', 'bacaRekod_', 'bacaGanti_', 'tabGanti_', 'amaranTabGanti_', 'tetapan_', 'failLampiran_', 'wajibGuru_', 'sahToken_', 'ereliefUji', 'doPost', 'constructor', ''].forEach((f) =>
       tolak(() => p.panggil(tokenUji(ADMIN), f), /Fungsi tidak dikenali/));
   });
   uji('guru dalam UsersGuru (emel tidak peka huruf): peranan GURU, senarai nama guru, tetapan lalai', () => {
@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.7.2');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.8.0');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -56,6 +56,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
       tolak(() => p.panggil(tokenUji(e), 'padam', '2026-11-23 09:15:02|2'), /^TIADA_AKSES/);
       tolak(() => p.panggil(tokenUji(e), 'analisis', 2026), /^TIADA_AKSES/);
       tolak(() => p.panggil(tokenUji(e), 'penggantian', '2026-11-30'), /^TIADA_AKSES/);
+      tolak(() => p.panggil(tokenUji(e), 'analisisGanti', 2026), /^TIADA_AKSES/);
     });
     assert.strictEqual(p.ss.sheets['e-Relief'].d.length, 5);
   });
@@ -797,6 +798,46 @@ console.log('\n== Penggantian: jadual guru ganti (tab Penggantian, dibaca sahaja
     const r = q.panggil(tokenUji(HAMIDAH), 'penggantian', '2026-12-04').rekod;
     sama(r, [{ id: '2026-12-04|2', waktu: '1–2', masa: '', tiada: AZIZAH, sebab: '', kelas: 'T2', subjek: 'FOL', bilik: '', ganti: NAMA_H, status: '', catatan: 'Bawa buku teks', saya: true, ws: '' }]);
   });
+  uji('analisisGanti: baris padat tahun dipilih + tahun sebelumnya; kamus; waktu sebagai nombor; "saya" = indeks pengguna', () => {
+    sh.d.push(['2025-03-10', 'Isnin', '2', '08:00–08:30', AZIZAH, 'AZIZAH', 'MC', 'T1', 'BM', 'BK.1A', NAMA_S, 'SALIZA', 'Ganti', 'rahsia catatan', 'id-2025']);
+    sh.d.push(['2024-01-08', 'Isnin', '1', '07:30–08:00', AZIZAH, 'AZIZAH', 'MC', 'T1', 'BM', 'BK.1A', NAMA_S, 'SALIZA', 'Ganti', '', 'id-2024']);
+    const a = p.panggil(tokenUji(HAMIDAH), 'analisisGanti', 2026);
+    sama([a.tahun, a.dari, a.hingga, a.kini, a.amaran, a.bilGuru], [2026, '2025-01-01', '2026-12-31', '2026-12-04 07:00:00', '', 4]);          // guru UsersGuru yang ada emel
+    sama(a.julatTahun, [2024, 2026]);
+    sama(a.baris.map((b) => b[0]).sort(), ['2025-03-10', '2026-12-03', '2026-12-04', '2026-12-04', '2026-12-04', '2026-12-04', '2026-12-04', '2026-12-07', '2026-12-08', '2026-12-08']);
+    sama(a.tiada, [AZIZAH, 'HAZLIZA BINTI ABD HALIM']); sama(a.ganti, [NAMA_H, NAMA_S, AZMEER, NAMA_F]);
+    sama(a.sebab, ['KURSUS', 'INVIGILATE', 'MC', 'CRK']); sama(a.status, ['Ganti', 'Tiada guru', 'Gabung']);
+    assert.strictEqual(a.ganti[a.saya], NAMA_H);
+    const dis4 = a.baris.filter((b) => b[0] === '2026-12-04');
+    // [tarikh, iTiada, iGanti, iSebab, iKelas, iSubjek, waktuMula, waktuAkhir, iStatus]
+    sama(dis4.map((b) => [a.tiada[b[1]].split(' ')[0], b[2] < 0 ? '' : a.ganti[b[2]].split(' ').slice(0, 2).join(' '), a.kelas[b[4]], a.subjek[b[5]], b[6], b[7], a.status[b[8]]]), [
+      ['AZIZAH', 'SALIZA BINTI', 'T4', 'FOL', 5, 6, 'Ganti'],
+      ['AZIZAH', 'MUHAMMAD AZMEER', 'T2', 'FOL', 1, 2, 'Ganti'],
+      ['HAZLIZA', 'NOR HAMIDAH', 'T5', 'MM', 3, 3, 'Ganti'],
+      ['HAZLIZA', '', 'T3', 'MM', 9, 10, 'Tiada guru'],
+      ['HAZLIZA', 'NOR FAWAZZAHIN', 'T1', 'MM', 7, 7, 'Gabung']]);
+    assert.strictEqual(p.panggil(tokenUji(SALIZA), 'analisisGanti', 2026).ganti[p.panggil(tokenUji(SALIZA), 'analisisGanti', 2026).saya], NAMA_S);
+    assert.strictEqual(p.panggil(tokenUji(ADMIN), 'analisisGanti', 2026).saya, -1);            // admin tiada dalam UsersGuru
+    assert.strictEqual(p.panggil(tokenUji(HAZLIZA), 'analisisGanti', 2026).saya, -1);          // tidak pernah menjadi guru ganti
+  });
+  uji('analisisGanti: tiada bilik, catatan, ID atau nombor telefon dihantar; tahun lain; tahun tidak sah ditolak; tab tidak ditulis', () => {
+    const sebelum = JSON.stringify(sh.d), teks = JSON.stringify(p.panggil(tokenUji(HAMIDAH), 'analisisGanti', 2026));
+    ['BK.2N', 'BK.4N', 'rahsia catatan', 'Latihan dalam Classroom', 'id-2025', '60193456703', '0193456703', '2026-12-04|AZIZAH'].forEach((x) => assert.ok(teks.indexOf(x) < 0, 'terdedah: ' + x));
+    const a25 = p.panggil(tokenUji(HAMIDAH), 'analisisGanti', 2025);
+    sama(a25.baris.map((b) => b[0]), ['2025-03-10', '2024-01-08']); sama(a25.julatTahun, [2024, 2026]); assert.strictEqual(a25.saya, -1);
+    sama(p.panggil(tokenUji(HAMIDAH), 'analisisGanti', 2030).baris, []);
+    ['abc', 1999, 2101, 2026.5, null].forEach((t) => tolak(() => p.panggil(tokenUji(HAMIDAH), 'analisisGanti', t), /Tahun tidak sah/));
+    assert.strictEqual(JSON.stringify(sh.d), sebelum);
+    sh.d.splice(sh.d.length - 2, 2);
+  });
+  uji('analisisGanti: lajur tarikh dibaca dahulu; baris di luar dua tahun itu tidak dibaca penuh', () => {
+    for (let i = 0; i < 300; i++) sh.d.splice(1, 0, ['2023-0' + (1 + i % 9) + '-1' + (i % 9), 'Isnin', '1', '07:30–08:00', AZIZAH, 'AZIZAH', 'CRK', 'T1', 'BM', 'BK.1A', NAMA_F, 'FAWAZZAHIN', 'Ganti', '', 'lama|' + i]);
+    sh.selDibaca = 0; sh.bilBacaan = 0;
+    const a = p.panggil(tokenUji(HAMIDAH), 'analisisGanti', 2026);
+    assert.strictEqual(a.baris.length, 9); sama(a.julatTahun, [2023, 2026]);
+    assert.ok(sh.selDibaca < (sh.d.length - 1) * 15 / 4, sh.selDibaca + ' sel dibaca'); assert.ok(sh.bilBacaan <= 4, 'bacaan: ' + sh.bilBacaan);
+    sh.d.splice(1, 300);
+  });
   uji('tab Penggantian tiada, atau lajur wajib tiada: amaran yang jelas, bukan ralat', () => {
     const q = muatPelayan(); isiData(q); q.jam = '2026-12-04 07:00:00';
     let d = q.panggil(tokenUji(HAMIDAH), 'penggantian', '2026-12-04');
@@ -804,6 +845,8 @@ console.log('\n== Penggantian: jadual guru ganti (tab Penggantian, dibaca sahaja
     q.ss.insertSheet('Penggantian').d = [['Tarikh', 'Waktu', 'Kelas'], ['2026-12-04', '1', 'T1']];
     d = q.panggil(tokenUji(HAMIDAH), 'penggantian', '2026-12-04');
     sama([d.rekod, d.amaran], [[], 'Lajur "Guru Ganti" tidak dijumpai dalam tab Penggantian.']);
+    const a = q.panggil(tokenUji(HAMIDAH), 'analisisGanti', 2026);
+    sama([a.baris, a.amaran, a.saya], [[], 'Lajur "Guru Ganti" tidak dijumpai dalam tab Penggantian.', -1]);
     assert.strictEqual(q.ss.sheets['e-Relief'].d.length, 5);
   });
 }

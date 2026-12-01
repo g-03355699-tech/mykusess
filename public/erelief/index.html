@@ -307,7 +307,24 @@
     .pg-ganti .pg-sbb { display: block; font-size: 12px; color: var(--kelabu); }
     .pg-ganti .cip.status { background: var(--lencana); color: var(--teks); margin-left: 6px; }
     .pg-catatan { grid-column: 2 / -1; font-size: 12px; color: var(--kelabu); line-height: 1.45; overflow-wrap: anywhere; }
-    .pg-sebab { font-size: 12px; color: var(--kelabu); margin: -4px 4px 6px; overflow-wrap: anywhere; }
+    /* paparan Semua: satu kumpulan bagi setiap guru yang tiada; tekan nama untuk membuka / menutup kelasnya (kurang tatal apabila senarai panjang) */
+    .pg-alat { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--kelabu); margin: -4px 0 4px; }
+    .pg-lipat { border: 0; background: none; color: var(--utama); font-size: 12.5px; font-weight: 600; text-decoration: underline; padding: 6px 2px; min-height: 36px; cursor: pointer; margin-left: auto; white-space: nowrap; }
+    .pg-kump { border-top: 1px solid #edf0f3; }
+    .pg-kump:first-child { border-top: 0; }
+    .pg-kump summary { list-style: none; cursor: pointer; position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; min-height: 44px; padding: 8px 28px 8px 4px;
+      font-size: 13.5px; font-weight: 600; }
+    .pg-kump summary::-webkit-details-marker { display: none; }
+    .pg-kump summary::after { content: ""; position: absolute; right: 8px; top: 50%; width: 8px; height: 8px; margin-top: -6px; border-right: 2px solid var(--kelabu); border-bottom: 2px solid var(--kelabu); transform: rotate(45deg); }
+    .pg-kump[open] summary::after { transform: rotate(-135deg); margin-top: -2px; }
+    .pg-kump summary:hover { background: var(--jubin); border-radius: 10px; }
+    .pg-kump summary .nm { overflow-wrap: anywhere; }
+    .pg-kump summary .bil { background: var(--lencana); border-radius: 999px; font-size: 11.5px; font-weight: 600; padding: 1px 8px; }
+    .pg-kump summary .sbb { font-size: 12px; font-weight: 400; color: var(--kelabu); overflow-wrap: anywhere; }
+    .pg-kump summary .cip.saya { margin-left: 0; }
+    .pg-kump summary .tiada-g { background: var(--merah-lembut); color: var(--merah); border-radius: 999px; font-size: 11px; font-weight: 600; padding: 1px 8px; white-space: nowrap; }
+    .pg-kump .isi-k { padding: 4px 0 8px; }
+    #btnPdfGanti { margin-top: 14px; }
     /* ikon kecil: simpan ke kalendar (bawah waktu) dan WhatsApp guru ganti; ::after meluaskan sasaran sentuh kepada 44 px */
     .pg-ikon { position: relative; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--garis); background: #fff; color: var(--utama);
       display: inline-grid; place-items: center; cursor: pointer; flex-shrink: 0; padding: 0; text-decoration: none; }
@@ -326,6 +343,17 @@
       .pg-ganti small::after { content: ": "; }
       .pg-catatan { grid-column: 2; }
       .pg-suis button { font-size: 12.5px; gap: 5px; }
+      /* baris padat (paparan Semua pada telefon): baris 1 = waktu, masa, kelas, subjek, bilik; baris 2 = guru ganti; ikon WhatsApp di kanan */
+      .pg-baris.padat { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 8px; position: relative; min-height: 0; padding: 7px 10px; margin-bottom: 4px; font-size: 12.5px; }
+      .pg-baris.padat.ada-ws { padding-right: 54px; }
+      .pg-baris.padat .pg-waktu, .pg-baris.padat .pg-kelas { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
+      .pg-baris.padat .pg-waktu b, .pg-baris.padat .pg-waktu small, .pg-baris.padat .pg-kelas b, .pg-baris.padat .pg-kelas span { display: inline; }
+      .pg-baris.padat .pg-kelas span { font-size: 12.5px; }
+      .pg-baris.padat .pg-ganti { flex: 0 0 100%; font-size: 13px; }
+      .pg-baris.padat .pg-ganti small { display: none; }
+      .pg-baris.padat .pg-ganti .pg-teks::before { content: "\2192\00a0"; color: var(--kelabu); }
+      .pg-baris.padat .pg-ikon.ws { position: absolute; right: 10px; top: 50%; margin-top: -17px; }
+      .pg-baris.padat .pg-catatan { flex: 0 0 100%; }
     }
     #skPilihan { display: flex; flex-direction: column; }
     #skPilihan.ios #skBlokIcs { order: -1; }
@@ -530,9 +558,11 @@
         </section>
         <section class="kad tersembunyi" id="pgKadSemua">
           <div class="medan" style="margin:0 0 12px"><span data-ik="cari"></span><input type="search" id="pgCari" placeholder="Cari guru, kelas atau subjek" autocomplete="off" oninput="lukisPenggantian()"></div>
+          <div class="pg-alat tersembunyi" id="pgAlat"><span id="pgAlatTeks"></span><button type="button" class="pg-lipat" id="pgLipat" onclick="lipatSemuaG()"></button></div>
           <div class="pg-kepala"><span>Waktu</span><span>Kelas &amp; subjek</span><span>Guru ganti</span></div>
           <div id="pgSenarai"></div>
           <div class="legenda tersembunyi" id="pgLegenda"><i class="saya"></i><span>Kotak berlatar kuning bertanda “Saya” ialah kelas yang anda gantikan.</span></div>
+          <button class="btn garis tersembunyi" id="btnPdfGanti" onclick="pdfPenggantian(this)"><span data-ik="pdf"></span>Simpan PDF</button>
         </section>
       </div>
 
@@ -576,8 +606,12 @@
       <!-- Tab: Analisis -->
       <div id="tabAnalisis" class="tersembunyi">
         <section class="kad tanpa-cetak">
-          <h2>Analisis ketidakhadiran guru</h2>
-          <p class="kecil" style="margin:-6px 0 10px">Pilih bulan dan tahun. Pilih “Setahun” untuk analisis sepanjang tahun.</p>
+          <h2 id="aKepala">Analisis ketidakhadiran guru</h2>
+          <div class="segmen" id="segAnalisis" role="group" aria-label="Jenis analisis">
+            <button type="button" data-jenis="hadir" onclick="setJenisA('hadir')">Ketidakhadiran</button>
+            <button type="button" data-jenis="ganti" onclick="setJenisA('ganti')">Penggantian</button>
+          </div>
+          <p class="kecil" style="margin:10px 0 10px">Pilih bulan dan tahun. Pilih “Setahun” untuk analisis sepanjang tahun.</p>
           <div class="nav-tempoh" style="margin-top:0">
             <button class="ikon-btn" onclick="anjakA(-1)" title="Sebelum" aria-label="Tempoh sebelum"><span data-ik="kiri"></span></button>
             <select id="aBulan" aria-label="Bulan" onchange="pilihA()"></select>
@@ -887,7 +921,7 @@ async function mula() {
   $('tabBtnTetapan').classList.toggle('tersembunyi', !D.admin);
   document.querySelector('.tab-modul').classList.toggle('tujuh', !!D.admin);
   S.mod = T.tempoh; S.sauh = hariIni(); kosongkanCache();
-  G.tarikh = hariIni(); G.paparan = 'saya'; G.data = null;      // tab Penggantian: hari ini, paparan Penggantian saya
+  G.tarikh = hariIni(); G.paparan = 'saya'; G.data = null; G.lipat = {}; G.semuaBuka = null; G.lipatTarikh = '';      // tab Penggantian: hari ini, paparan Penggantian saya
   // senarai tempoh lalai tiba bersama muatAwal: tab Senarai dipaparkan tanpa panggilan kedua ke pelayan
   if (D.senaraiAwal) S.cache[D.senaraiAwal.dari + '|' + D.senaraiAwal.hingga] = D.senaraiAwal;
   if (!R.tahun) R.tahun = +hariIni().slice(0, 4);
@@ -927,11 +961,11 @@ function tukarTab(t) {
   if (t === 'Borang') kemasLewat();
   if (t === 'RekodSaya') muatRekodSaya();
   if (t === 'Analisis') muatAnalisis();
-  if (t === 'RekodSaya' || t === 'Analisis') muatJsPdf().catch(() => {});      // sediakan penjana PDF lebih awal (dimuat sekali sahaja)
+  if (t === 'RekodSaya' || t === 'Analisis' || t === 'Penggantian') muatJsPdf().catch(() => {});      // sediakan penjana PDF lebih awal (dimuat sekali sahaja)
   window.scrollTo({ top: 0 });
 }
 /** Buang semua data yang disimpan sementara (selepas borang dihantar, tetapan diubah, atau butang muat semula). */
-function kosongkanCache() { S.cache = {}; R.cache = {}; A.cache = {}; G.cache = {}; }
+function kosongkanCache() { S.cache = {}; R.cache = {}; A.cache = {}; A.cacheG = {}; G.cache = {}; }
 function segar() { kosongkanCache(); mula(); }
 
 /* ======================= SENARAI ======================= */
@@ -1059,7 +1093,8 @@ async function bukaLampiran(btn, id, medan) {
 }
 
 /* ======================= PENGGANTIAN (jadual guru ganti; tab Penggantian dalam Google Sheet, dibaca sahaja) ======================= */
-const G = { tarikh: '', paparan: 'saya', cache: {}, data: null };
+const G = { tarikh: '', paparan: 'saya', cache: {}, data: null, lipat: {}, semuaBuka: null, lipatTarikh: '' };
+const G_PANJANG = 10;                // lebih daripada ini: kumpulan dalam paparan Semua bermula tertutup supaya kurang tatal
 const G_SEGAR_MS = 2 * 60000;        // jadual ganti boleh berubah pada hari itu: jawapan disimpan 2 minit sahaja
 
 function anjakG(n) { G.tarikh = tambahHari(G.tarikh || hariIni(), n); muatPenggantian(); }
@@ -1143,7 +1178,7 @@ function barisGanti(r, untukSaya) {
   } else {
     ganti = `<span class="pg-teks"><small>Guru ganti</small><span class="belum">${esc(lain || 'Belum ditetapkan')}</span></span>`;
   }
-  return `<div class="pg-baris${r.saya ? ' milik' : ''}${r.ganti ? '' : ' kosong-g'}" data-id="${esc(r.id)}">
+  return `<div class="pg-baris${untukSaya ? '' : ' padat'}${!untukSaya && r.ws && !r.saya ? ' ada-ws' : ''}${r.saya ? ' milik' : ''}${r.ganti ? '' : ' kosong-g'}" data-id="${esc(r.id)}">
     <span class="pg-waktu"><b>${esc(labelWaktu(r))}</b><small>${esc(masa)}</small>${untukSaya ? `<button type="button" class="pg-ikon" data-kal="${esc(r.id)}" title="Simpan ke kalendar" aria-label="Simpan ke kalendar: ${esc(labelWaktu(r) + ' ' + kelasSubjek(r))}">${ik('kalendarTambah')}</button>` : ''}</span>
     <span class="pg-kelas"><b>${esc(r.kelas || '-')}</b><span>${esc([r.subjek, r.bilik].filter(Boolean).join(' · '))}</span></span>
     <span class="pg-ganti">${ganti}</span>
@@ -1159,9 +1194,12 @@ function lukisPenggantian() {
     const muat = '<div class="muat"><div class="putar"></div>Memuatkan…</div>';
     $('pgBilSaya').textContent = ''; $('pgBilSemua').textContent = ''; $('pgRingkasan').innerHTML = '';
     $('pgSaya').innerHTML = muat; $('pgSenarai').innerHTML = muat;
+    $('pgAlat').classList.add('tersembunyi'); $('btnPdfGanti').classList.add('tersembunyi');
     return;
   }
+  if (G.lipatTarikh !== d.tarikh) { G.lipatTarikh = d.tarikh; G.lipat = {}; G.semuaBuka = null; }
   const semua = d.rekod, saya = semua.filter(r => r.saya), belum = semua.filter(r => !r.ganti).length;
+  $('btnPdfGanti').classList.toggle('tersembunyi', !semua.length);
   const bila = d.tarikh === hariIni() ? 'pada hari ini' : 'pada ' + tarikhPendek(d.tarikh);
   $('pgBilSaya').textContent = saya.length; $('pgBilSaya').classList.toggle('ada', saya.length > 0);
   $('pgBilSemua').textContent = semua.length;
@@ -1181,16 +1219,39 @@ function lukisPenggantian() {
   const tapis = q ? semua.filter(r => [r.tiada, r.ganti, r.kelas, r.subjek, r.bilik].join(' ').toLowerCase().indexOf(q) >= 0) : semua;
   $('pgLegenda').classList.toggle('tersembunyi', !saya.length);
   if (!tapis.length) {
+    $('pgAlat').classList.add('tersembunyi');
     $('pgSenarai').innerHTML = `<div class="kosong">${q ? 'Tiada padanan untuk carian ini.' : 'Tiada penggantian direkodkan ' + bila + '.'}</div>`;
     return;
   }
-  const kump = {}, susunan = [];
-  tapis.forEach(r => { const k = r.tiada || '-'; if (!kump[k]) { kump[k] = []; susunan.push(k); } kump[k].push(r); });
-  $('pgSenarai').innerHTML = susunan.map((nama, i) => `
-    <div class="kump-tajuk"${i ? '' : ' style="padding-top:2px"'}><span>${esc(nama)}</span><span class="bil">${kump[nama].length}</span></div>
-    ${kump[nama][0].sebab ? `<div class="pg-sebab">${esc(kump[nama][0].sebab)}</div>` : ''}
-    ${kump[nama].map(r => barisGanti(r, false)).join('')}`).join('');
+  const k = kumpulGanti(tapis), panjang = semua.length > G_PANJANG;
+  // senarai panjang: kumpulan bermula tertutup (kecuali kumpulan yang ada kelas saya); carian membuka semua padanan
+  const buka = nama => (q ? true : G.lipat[nama] !== undefined ? G.lipat[nama] : G.semuaBuka !== null ? G.semuaBuka : !panjang || k.kump[nama].some(r => r.saya));
+  $('pgAlat').classList.toggle('tersembunyi', !!q || k.susunan.length < 2);
+  $('pgAlatTeks').textContent = 'Tekan nama guru untuk melihat kelasnya';
+  $('pgSenarai').innerHTML = k.susunan.map(nama => {
+    const kelas = k.kump[nama], tiadaGanti = kelas.filter(r => !r.ganti).length;
+    return `<details class="pg-kump" data-nama="${esc(nama)}"${buka(nama) ? ' open' : ''}>
+      <summary><span class="nm">${esc(nama)}</span><span class="bil">${kelas.length}</span>${kelas.some(r => r.saya) ? '<span class="cip saya">Saya</span>' : ''}${tiadaGanti ? `<span class="tiada-g">${tiadaGanti} belum ada guru ganti</span>` : ''}${kelas[0].sebab ? `<span class="sbb">${esc(kelas[0].sebab)}</span>` : ''}</summary>
+      <div class="isi-k">${kelas.map(r => barisGanti(r, false)).join('')}</div></details>`;
+  }).join('');
+  // ingat pilihan pengguna bagi setiap kumpulan (klik berlaku sebelum keadaan <details> bertukar)
+  $('pgSenarai').querySelectorAll('.pg-kump > summary').forEach(s => { s.onclick = () => { if (!q) G.lipat[s.parentNode.dataset.nama] = !s.parentNode.open; setTimeout(kemasLipatG, 0); }; });
+  kemasLipatG();
 }
+/** Label butang Buka semua / Tutup semua mengikut keadaan kumpulan pada skrin. */
+function kemasLipatG() {
+  const kump = [...$('pgSenarai').querySelectorAll('.pg-kump')], semuaBuka = kump.length > 0 && kump.every(x => x.open);
+  $('pgLipat').textContent = semuaBuka ? 'Tutup semua' : 'Buka semua';
+  $('pgLipat').dataset.buka = semuaBuka ? '0' : '1';
+}
+/** Kelas dikumpul mengikut guru yang tiada, dalam susunan waktu pertama → {susunan: [nama…], kump: {nama: [rekod…]}}. */
+function kumpulGanti(senarai) {
+  const kump = {}, susunan = [];
+  senarai.forEach(r => { const n = r.tiada || '-'; if (!kump[n]) { kump[n] = []; susunan.push(n); } kump[n].push(r); });
+  return { susunan, kump };
+}
+/** Butang Buka semua / Tutup semua. */
+function lipatSemuaG() { G.semuaBuka = $('pgLipat').dataset.buka === '1'; G.lipat = {}; lukisPenggantian(); }
 
 /* ----- Simpan penggantian ke kalendar: Google Calendar (Android) atau fail .ics (iPhone, Outlook) ----- */
 /** Penggantian → acara kalendar {id, tarikh, tajuk, tempat, catatan, masa: [mula, tamat] | null}. */
@@ -1663,7 +1724,9 @@ function lukisRekodSaya() {
 }
 
 /* ======================= ANALISIS ======================= */
-const A = { bulan: 0 /* 0 = setahun, 1–12 = bulan */, tahun: 0, cache: {}, data: null, lap: null, semuaGuru: false };
+/* Dua jenis analisis: 'hadir' = ketidakhadiran (tab e-Relief), 'ganti' = penggantian (tab Penggantian). Bulan dan tahun dikongsi. */
+const A = { bulan: 0 /* 0 = setahun, 1–12 = bulan */, tahun: 0, cache: {}, data: null, lap: null, semuaGuru: false,
+  jenis: 'hadir', cacheG: {}, dataG: null, lapG: null, semuaGanti: false, semuaTiada: false };
 
 /** Tempoh yang dipilih dan tempoh sebelumnya (untuk perbandingan). */
 function julatA() {
@@ -1682,11 +1745,12 @@ function anjakA(n) {
   muatAnalisis();
 }
 function pilihA() { A.bulan = +$('aBulan').value; A.tahun = +$('aTahun').value; muatAnalisis(); }
+function setJenisA(j) { A.jenis = j === 'ganti' ? 'ganti' : 'hadir'; muatAnalisis(); }
 
 function lukisPilihanA() {
   $('aBulan').innerHTML = '<option value="0">Setahun</option>' + BULAN.map((b, i) => `<option value="${i + 1}">${b}</option>`).join('');
   $('aBulan').value = String(A.bulan);
-  const kini = +hariIni().slice(0, 4), jt = (A.data && A.data.julatTahun) || [kini, kini];
+  const d = A.jenis === 'ganti' ? A.dataG : A.data, kini = +hariIni().slice(0, 4), jt = (d && d.julatTahun) || [kini, kini];
   const dari = Math.min(jt[0], kini - 1, A.tahun), hingga = Math.max(jt[1], kini, A.tahun);
   let h = '';
   for (let y = hingga; y >= dari; y--) h += `<option value="${y}">${y}</option>`;
@@ -1694,19 +1758,22 @@ function lukisPilihanA() {
 }
 
 async function muatAnalisis() {
-  const y = A.tahun;
+  const y = A.tahun, ganti = A.jenis === 'ganti', cache = ganti ? A.cacheG : A.cache, masihSama = () => A.tahun === y && (A.jenis === 'ganti') === ganti;
+  document.querySelectorAll('#segAnalisis button').forEach(b => { const on = b.dataset.jenis === A.jenis; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('aKepala').textContent = ganti ? 'Analisis penggantian guru' : 'Analisis ketidakhadiran guru';
+  const terima = r => { if (ganti) A.dataG = r; else A.data = r; lukisPilihanA(); if (ganti) lukisAnalisisGanti(); else lukisAnalisis(); };
   lukisPilihanA();
-  if (A.cache[y]) { A.data = A.cache[y]; lukisPilihanA(); return lukisAnalisis(); }
-  A.lap = null;
+  if (cache[y]) return terima(cache[y]);
+  if (ganti) A.lapG = null; else A.lap = null;
   $('analisisIsi').innerHTML = '<section class="kad"><div class="muat"><div class="putar"></div>Mengira analisis…</div></section>';
   try {
-    const r = await run('analisis', y);
-    A.cache[y] = r;
-    if (A.tahun !== y) return;          // pengguna sudah beralih ke tahun lain
-    A.data = r; lukisPilihanA(); lukisAnalisis();
+    const r = await run(ganti ? 'analisisGanti' : 'analisis', y);
+    cache[y] = r;
+    if (!masihSama()) return;          // pengguna sudah beralih ke tahun atau jenis analisis lain
+    terima(r);
   } catch (e) {
     if (e.tiadaAkses) return mula();
-    if (A.tahun === y) $('analisisIsi').innerHTML = `<section class="kad"><div class="kosong">${esc(e.message)}<br><button class="btn kecil-b sekunder" style="margin-top:10px" onclick="muatAnalisis()">Cuba lagi</button></div></section>`;
+    if (masihSama()) $('analisisIsi').innerHTML = `<section class="kad"><div class="kosong">${esc(e.message)}<br><button class="btn kecil-b sekunder" style="margin-top:10px" onclick="muatAnalisis()">Cuba lagi</button></div></section>`;
   }
 }
 
@@ -1893,9 +1960,161 @@ function lukisAnalisis() {
   if ($('aSemuaGuru')) $('aSemuaGuru').onclick = () => { A.semuaGuru = !A.semuaGuru; lukisAnalisis(); };
 }
 
+/* ======================= ANALISIS PENGGANTIAN (tab Penggantian) ======================= */
+/**
+ * Kira analisis penggantian bagi baris dalam [dari, hingga]. Satu baris = satu kelas yang perlu diganti.
+ * d = jawapan API `analisisGanti`; baris: [tarikh, iTiada, iGanti (-1 = tiada), iSebab, iKelas, iSubjek, waktuMula, waktuAkhir, iStatus].
+ * Waktu = bilangan waktu dalam baris itu ("1–2" = 2 waktu; tanpa nombor waktu dikira 1).
+ */
+function kiraGanti(d, dari, hingga, kini) {
+  const n = bezaHari(dari, hingga) + 1;
+  const o = { dari, hingga, kelas: 0, waktu: 0, belum: 0, waktuAda: 0, sehari: new Array(n).fill(0), slot: new Array(17).fill(0), bulan: new Array(12).fill(0) };
+  const ganti = {}, tiada = {}, sebab = {}, kelas = {}, subjek = {};
+  const tambah = (m, i, nama, w) => { const x = m[i] = m[i] || { i, nama, kelas: 0, waktu: 0 }; x.kelas++; x.waktu += w; return x; };
+  d.baris.forEach(r => {
+    const t = r[0];
+    if (t < dari || t > hingga) return;
+    const w = r[6] ? r[7] - r[6] + 1 : 1;
+    o.kelas++; o.waktu += w; o.sehari[bezaHari(dari, t)]++; o.bulan[+t.slice(5, 7) - 1]++;
+    if (r[2] < 0) o.belum++; else { tambah(ganti, r[2], d.ganti[r[2]], w); o.waktuAda += w; }
+    const g = tambah(tiada, r[1], d.tiada[r[1]], w);
+    (g.set = g.set || new Set()).add(t);
+    tambah(sebab, r[3], d.sebab[r[3]] || '(Tiada sebab)', w);
+    if (d.kelas[r[4]]) tambah(kelas, r[4], d.kelas[r[4]], w);
+    if (d.subjek[r[5]]) tambah(subjek, r[5], d.subjek[r[5]], w);
+    if (r[6]) for (let s = r[6]; s <= Math.min(r[7], 16); s++) o.slot[s]++;
+  });
+  const susun = (m, kunci) => Object.keys(m).map(x => m[x]).sort((a, b) => b[kunci] - a[kunci] || b.kelas - a.kelas || b.waktu - a.waktu || a.nama.localeCompare(b.nama));
+  o.ganti = susun(ganti, 'waktu');
+  o.tiada = susun(tiada, 'kelas').map(x => ({ i: x.i, nama: x.nama, kelas: x.kelas, waktu: x.waktu, hari: x.set.size }));
+  o.sebab = susun(sebab, 'kelas'); o.kls = susun(kelas, 'kelas'); o.subjek = susun(subjek, 'kelas');
+  o.hariAda = o.sehari.filter(Boolean).length;
+  const maks = Math.max(0, ...o.sehari);
+  o.puncak = { bil: maks, tarikh: maks ? o.sehari.map((x, k) => (x === maks ? tambahHari(dari, k) : '')).filter(Boolean) : [] };
+  // purata dikira hingga hari ini sahaja jika tempoh masih berjalan
+  const had = kini >= dari && kini <= hingga ? kini : hingga, hadK = bezaHari(dari, had), w0 = (keUtc(dari).getUTCDay() + 6) % 7;   // 0 = Isnin
+  const dow = Array.from({ length: 7 }, () => [0, 0]);
+  let jumlahKerja = 0, bilKerja = 0;
+  for (let k = 0; k <= hadK; k++) {
+    const w = (w0 + k) % 7;
+    dow[w][0] += o.sehari[k]; dow[w][1]++;
+    if (w < 5) { jumlahKerja += o.sehari[k]; bilKerja++; }
+  }
+  o.dow = dow.map(x => (x[1] ? x[0] / x[1] : 0));
+  o.purataKerja = bilKerja ? jumlahKerja / bilKerja : 0;
+  o.setakat = had !== hingga;
+  o.purataGuru = o.ganti.length ? o.waktuAda / o.ganti.length : 0;
+  o.slotMaks = o.slot.reduce((m, x, s) => (x > o.slot[m] ? s : m), 0);
+  return o;
+}
+
+function lukisAnalisisGanti() {
+  const d = A.dataG; if (!d) return;
+  const j = julatA(), kini = hariIni(), setahun = !A.bulan;
+  const k = kiraGanti(d, j.dari, j.hingga, kini), dulu = kiraGanti(d, j.dulu.dari, j.dulu.hingga, kini);
+  const beza = (a, b) => { if (!b) return ''; const p = Math.round((a - b) / b * 100); return `<em>${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${Math.abs(p)}% berbanding ${esc(j.dulu.label)}</em>`; };
+  const pct = a => peratus(a, k.kelas);
+  const puncakTeks = k.puncak.bil ? tarikhPendek(k.puncak.tarikh[0]).replace(/ \d{4}$/, '') + (k.puncak.tarikh.length > 1 ? ' +' + (k.puncak.tarikh.length - 1) : '') : '';
+  const adaJumlah = d.bilGuru >= k.ganti.length;
+
+  let h = `<section class="an-hero"><div class="kicker">Analisis penggantian guru</div><h2 id="aTajuk">${esc(j.label)}</h2>
+    <div class="sub">${esc(D.sekolah || '')} · data setakat ${esc(masaPapar(kiniTeks()))}</div>
+    <div class="an-kpi">
+      <div><b id="gKelas">${k.kelas}</b><span>Kelas diganti</span>${beza(k.kelas, dulu.kelas)}</div>
+      <div><b id="gWaktu">${k.waktu}</b><span>Waktu diganti</span>${beza(k.waktu, dulu.waktu)}</div>
+      <div><b id="gGuru">${k.ganti.length}${adaJumlah ? `<small> / ${d.bilGuru}</small>` : ''}</b><span>Guru mengganti${adaJumlah ? ' (' + peratus(k.ganti.length, d.bilGuru) + '%)' : ''}</span></div>
+      <div><b id="gPuncak">${k.puncak.bil}</b><span>Kemuncak kelas diganti sehari${puncakTeks ? ' (' + esc(puncakTeks) + ')' : ''}</span></div>
+    </div></section>`;
+
+  A.lapG = { j, k, dulu, setahun, sorotan: [] };
+  if (d.amaran || !k.kelas) {
+    $('analisisIsi').innerHTML = h + `<section class="kad"><div class="kosong">${d.amaran ? esc(d.amaran) : 'Tiada penggantian direkodkan dalam ' + esc(j.label) + '.'}</div></section>`;
+    return;
+  }
+
+  h += `<div class="an-stat">
+    <div class="merah"><b id="gBelum">${k.belum} <small>(${pct(k.belum)}%)</small></b><span>Kelas belum ada guru ganti</span></div>
+    <div class="aksen"><b id="gTiada">${k.tiada.length}</b><span>Guru tidak hadir yang kelasnya diganti</span></div>
+    <div><b id="gPurata">${perpuluhan(k.purataKerja)}</b><span>Purata kelas diganti sehari, Isnin–Jumaat${k.setakat ? ' (setakat hari ini)' : ''}</span></div>
+    <div class="hijau"><b id="gPurataGuru">${perpuluhan(k.purataGuru)}</b><span>Purata waktu seorang guru ganti</span></div></div>`;
+
+  /* --- sorotan --- */
+  const s = [];
+  s.push(['naik', `Paling banyak penggantian pada <b>${esc(tarikhPenuh(k.puncak.tarikh[0]))}</b>${k.puncak.tarikh.length > 1 ? ` dan ${k.puncak.tarikh.length - 1} hari lain` : ''}: <b>${k.puncak.bil} kelas</b>.`]);
+  if (k.ganti.length) s.push(['pengguna', `Guru yang paling banyak mengganti ialah <b>${esc(k.ganti[0].nama)}</b>: ${k.ganti[0].waktu} waktu (${k.ganti[0].kelas} kelas).`]);
+  const kedudukan = k.ganti.findIndex(x => x.i === d.saya);
+  if (kedudukan >= 0) s.push(['rekodSaya', `Anda mengganti <b>${k.ganti[kedudukan].waktu} waktu</b> (${k.ganti[kedudukan].kelas} kelas): kedudukan ke-${kedudukan + 1} daripada ${k.ganti.length} guru yang mengganti.`]);
+  else if (D.dalamSenarai) s.push(['rekodSaya', 'Anda tiada penggantian dalam tempoh ini.']);
+  s.push(['tag', `Sebab utama kelas perlu diganti ialah <b>${esc(k.sebab[0].nama)}</b>: ${k.sebab[0].kelas} kelas (${pct(k.sebab[0].kelas)}%).`]);
+  if (k.slotMaks) { const m = (ERELIEF_CFG.waktu || [])[k.slotMaks - 1];
+    s.push(['jam', `Waktu yang paling kerap diganti ialah <b>waktu ke-${k.slotMaks}</b>${m ? ' (' + m[0] + '–' + m[1] + ')' : ''}: ${k.slot[k.slotMaks]} kali.`]); }
+  if (setahun) { const m = k.bulan.indexOf(Math.max(...k.bulan)); s.push(['kalendar', `Bulan paling banyak penggantian ialah <b>${BULAN[m]}</b>: ${k.bulan[m]} kelas.`]); }
+  const wMaks = k.dow.indexOf(Math.max(...k.dow));
+  if (k.dow[wMaks] > 0) s.push(['kalendar', `Hari <b>${HARI_ISNIN[wMaks]}</b> mencatat purata tertinggi: ${perpuluhan(k.dow[wMaks])} kelas diganti.`]);
+  s.push(k.belum ? ['amaran', `<b>${k.belum} kelas</b> (${pct(k.belum)}%) belum ada guru ganti.`] : ['semak', 'Semua kelas dalam tempoh ini ada guru ganti.']);
+  A.lapG.sorotan = s;
+  h += `<section class="kad"><h2>Sorotan</h2><ul class="sorotan" id="gSorotan">${s.map(x => `<li>${ik(x[0])}<span>${x[1]}</span></li>`).join('')}</ul></section>`;
+
+  /* --- trend --- */
+  if (setahun) {
+    h += `<section class="kad"><h2>Kelas diganti setiap bulan <small>tekan lajur untuk analisis bulan itu</small></h2><div id="gTrend">` +
+      cartaLajur(k.bulan.map((x, m) => ({ label: BLN[m], nilai: x, klik: String(m + 1), tajuk: BULAN[m] + ' ' + A.tahun + ': ' + x + ' kelas diganti',
+        kelas: kini.slice(0, 7) === A.tahun + '-' + dua(m + 1) ? 'kini' : '' }))) + '</div></section>';
+  } else {
+    h += `<section class="kad"><h2>Kelas diganti setiap hari <small>bilangan kelas</small></h2><div id="gTrend">` +
+      cartaLajur(k.sehari.map((x, i) => { const t = tambahHari(j.dari, i), w = keUtc(t).getUTCDay(), hm = w === 0 || w === 6;
+        return { label: String(i + 1), nilai: x, tajuk: tarikhPenuh(t) + ': ' + x + ' kelas diganti', kelas: (t === kini ? 'kini' : hm ? 'hm' : ''),
+          kelasLabel: (hm ? 'hm ' : '') + (i === 0 || (i + 1) % 5 === 0 ? 'tunjuk' : '') }; }), { padat: true }) +
+      `</div><div class="petunjuk" style="grid-auto-flow:column;justify-content:start;gap:14px;margin-top:10px"><div><i style="background:${WARNA.utama}"></i><span>Isnin–Jumaat</span></div><div><i style="background:${WARNA.kelabu}"></i><span>Sabtu & Ahad</span></div>${kini >= j.dari && kini <= j.hingga ? `<div><i style="background:${WARNA.aksen}"></i><span>Hari ini</span></div>` : ''}</div></section>`;
+  }
+
+  /* --- guru ganti --- */
+  const had = 10, senaraiGanti = A.semuaGanti ? k.ganti : k.ganti.slice(0, had);
+  h += `<section class="kad"><h2>Guru yang mengganti <small>${k.ganti.length} guru · mengikut waktu</small></h2><div id="gGantiSenarai">${k.ganti.length ? barMendatar(senaraiGanti.map(x => ({ nama: x.nama, nilai: x.waktu,
+    kanan: `${x.i === d.saya ? '<span class="cip saya" style="margin:0 6px 0 0">Saya</span>' : ''}${x.waktu} waktu · ${x.kelas} kelas` })), { nombor: true, tonjol: true }) : '<div class="kosong">Tiada guru ganti ditetapkan dalam tempoh ini.</div>'}</div>
+    ${k.ganti.length > had ? `<button class="btn sekunder tanpa-cetak" id="gSemuaGanti">${A.semuaGanti ? 'Papar ' + had + ' teratas sahaja' : 'Papar semua ' + k.ganti.length + ' guru'}</button>` : ''}</section>`;
+
+  /* --- guru tidak hadir & sebab --- */
+  const senaraiTiada = A.semuaTiada ? k.tiada : k.tiada.slice(0, had);
+  h += `<section class="kad"><h2>Guru tidak hadir yang kelasnya diganti <small>${k.tiada.length} guru</small></h2><div id="gTiadaSenarai">${barMendatar(senaraiTiada.map(x => ({ nama: x.nama, nilai: x.kelas,
+    kanan: `${x.kelas} kelas · ${x.waktu} waktu · ${x.hari} hari` })), { nombor: true })}</div>
+    ${k.tiada.length > had ? `<button class="btn sekunder tanpa-cetak" id="gSemuaTiada">${A.semuaTiada ? 'Papar ' + had + ' teratas sahaja' : 'Papar semua ' + k.tiada.length + ' guru'}</button>` : ''}</section>`;
+  const atas = k.sebab.slice(0, 8), lain = k.sebab.slice(8);
+  const barisSebab = atas.map(x => ({ nama: x.nama, nilai: x.kelas, kanan: `${x.kelas} kelas · ${x.waktu} waktu` }));
+  if (lain.length) { const kl = lain.reduce((a, x) => a + x.kelas, 0), wk = lain.reduce((a, x) => a + x.waktu, 0);
+    barisSebab.push({ nama: 'Lain-lain (' + lain.length + ' sebab)', nilai: kl, kanan: `${kl} kelas · ${wk} waktu` }); }
+  h += `<section class="kad"><h2>Mengapa kelas perlu diganti <small>${k.sebab.length} sebab</small></h2><div id="gSebab">${barMendatar(barisSebab, { tonjol: true })}</div></section>`;
+
+  /* --- waktu & hari dalam minggu --- */
+  const adaSlot = k.slot.some(Boolean);
+  h += `<div class="an-grid2">
+    <section class="kad"><h2>Mengikut waktu <small>bilangan penggantian</small></h2><div id="gSlot">${adaSlot ? cartaLajur(k.slot.slice(1).map((x, i) => ({ label: String(i + 1), nilai: x,
+      tajuk: 'Waktu ke-' + (i + 1) + ': ' + x + ' penggantian', kelas: i + 1 === k.slotMaks ? 'kini' : '' })), { pendek: true }) : '<div class="kosong">Lajur Waktu tiada nombor waktu.</div>'}</div></section>
+    <section class="kad"><h2>Purata kelas diganti mengikut hari</h2><div id="gHari">${cartaLajur(k.dow.map((x, w) => ({ label: HR_ISNIN[w], nilai: x, teks: perpuluhan(x),
+      tajuk: HARI_ISNIN[w] + ': purata ' + perpuluhan(x) + ' kelas diganti', kelas: w > 4 ? 'hm' : '', kelasLabel: w > 4 ? 'hm' : '' })), { pendek: true })}</div></section></div>`;
+
+  /* --- kelas & subjek --- */
+  const barAtas = (senarai, satu) => { const a = senarai.slice(0, 8), l = senarai.slice(8), b = a.map(x => ({ nama: x.nama, nilai: x.kelas, kanan: `${x.kelas} kali · ${x.waktu} waktu` }));
+    if (l.length) { const kl = l.reduce((p, x) => p + x.kelas, 0), wk = l.reduce((p, x) => p + x.waktu, 0); b.push({ nama: 'Lain-lain (' + l.length + ' ' + satu + ')', nilai: kl, kanan: `${kl} kali · ${wk} waktu` }); }
+    return b; };
+  if (k.kls.length || k.subjek.length) h += `<div class="an-grid2">
+    <section class="kad"><h2>Kelas yang paling kerap diganti <small>${k.kls.length} kelas</small></h2><div id="gKelasSenarai">${k.kls.length ? barMendatar(barAtas(k.kls, 'kelas')) : '<div class="kosong">Tiada nama kelas.</div>'}</div></section>
+    <section class="kad"><h2>Subjek <small>${k.subjek.length} subjek</small></h2><div id="gSubjek">${k.subjek.length ? barMendatar(barAtas(k.subjek, 'subjek')) : '<div class="kosong">Tiada subjek.</div>'}</div></section></div>`;
+
+  h += `<p class="kecil" style="padding:0 6px">Cara kiraan: satu baris dalam jadual penggantian dikira satu kelas diganti. Waktu dikira daripada lajur Waktu (cth “1–2” ialah 2 waktu; baris tanpa nombor waktu dikira 1 waktu). Purata sehari dikira untuk Isnin hingga Jumaat dan tidak mengecualikan cuti umum dan cuti sekolah. Nama guru dipadankan dengan senarai guru sekolah; ejaan yang berbeza dikira sebagai guru berlainan.</p>`;
+
+  $('analisisIsi').innerHTML = h;
+  $('analisisIsi').querySelectorAll('[data-klik]').forEach(el => {
+    const pergi = () => { A.bulan = +el.dataset.klik; muatAnalisis(); window.scrollTo({ top: 0 }); };
+    el.onclick = pergi; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pergi(); } };
+  });
+  if ($('gSemuaGanti')) $('gSemuaGanti').onclick = () => { A.semuaGanti = !A.semuaGanti; lukisAnalisisGanti(); };
+  if ($('gSemuaTiada')) $('gSemuaTiada').onclick = () => { A.semuaTiada = !A.semuaTiada; lukisAnalisisGanti(); };
+}
+
 /* ======================= PDF (dijana dalam pelayar; tidak bergantung pada fungsi cetak telefon) ======================= */
 let janjiJsPdf = null;
-/** Pustaka jsPDF dimuat hanya apabila diperlukan (tab Rekod Saya / Analisis). */
+/** Pustaka jsPDF dimuat hanya apabila diperlukan (tab Rekod Saya / Analisis / Penggantian). */
 function muatJsPdf() {
   if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
   if (!janjiJsPdf) janjiJsPdf = new Promise((ok, gagal) => {
@@ -2141,8 +2360,34 @@ async function pdfRekodSaya(btn) {
   }, 'Menjana PDF…');
 }
 
+/* ---------- PDF: Jadual penggantian (semua kelas pada hari itu, mengikut guru yang tiada) ---------- */
+async function pdfPenggantian(btn) {
+  await denganButang(btn, async () => {
+    const d = G.data;
+    if (!d || d.tarikh !== G.tarikh) throw new Error('Jadual belum selesai dimuatkan. Cuba lagi sebentar.');
+    if (!d.rekod.length) throw new Error('Tiada penggantian untuk disimpan pada hari ini.');
+    const P = alatPdf(await muatJsPdf()), k = kumpulGanti(d.rekod), belum = d.rekod.filter(r => !r.ganti).length;
+    P.kepala('Jadual penggantian guru', tarikhPenuh(d.tarikh), D.sekolah || '');
+    P.statistik([{ nilai: d.rekod.length, label: 'Kelas perlu diganti', warna: '#334155' }, { nilai: k.susunan.length, label: 'Guru tiada', warna: '#d97706' },
+      { nilai: belum, label: 'Belum ada guru ganti', warna: '#c62828' }]);
+    P.tajuk('Senarai penggantian', d.rekod.length + ' kelas', { perlu: 30 });
+    P.jadual([{ tajuk: 'Waktu', w: 13 }, { tajuk: 'Masa', w: 21 }, { tajuk: 'Kelas', w: 14 }, { tajuk: 'Subjek', w: 16 }, { tajuk: 'Bilik', w: 20 },
+      { tajuk: 'Guru tidak hadir', w: 41 }, { tajuk: 'Guru ganti', w: 41, merah: true }, { tajuk: 'Catatan', w: 16 }],
+    [].concat(...k.susunan.map(nama => k.kump[nama])).map(r => ({
+      merah: !r.ganti,
+      sel: [r.waktu || '-', teksMasaGanti(r) || '-', r.kelas || '-', r.subjek || '-', r.bilik || '-', (r.tiada || '-') + (r.sebab ? ' (' + r.sebab + ')' : ''),
+        r.ganti || (statusLain(r) || 'Belum ditetapkan').toUpperCase(), [r.ganti ? statusLain(r) : '', ruang(r.catatan)].filter(Boolean).join('; ') || '-']
+    })));
+    P.perenggan('Disusun mengikut guru yang tidak hadir. Jadual ini boleh berubah: semak tab Penggantian dalam e-Relief untuk keadaan terkini.',
+      P.kiri, P.y + 2, P.lebar, { saiz: 7, warna: '#5f6670' });
+    P.kaki('Dijana daripada e-Relief MyKUSESS pada ' + masaPapar(kiniTeks()));
+    serahPdf(P.doc, 'Jadual-Penggantian-' + d.tarikh + '.pdf');
+  }, 'Menjana PDF…');
+}
+
 /* ---------- PDF: Analisis ---------- */
 async function pdfAnalisis(btn) {
+  if (A.jenis === 'ganti') return pdfAnalisisGanti(btn);
   await denganButang(btn, async () => {
     const L = A.lap, d = A.data;
     if (!L || !d || d.tahun !== A.tahun) throw new Error('Analisis belum selesai dimuatkan. Cuba lagi sebentar.');
@@ -2243,6 +2488,82 @@ async function pdfAnalisis(btn) {
   }, 'Menjana PDF…');
 }
 
+/* ---------- PDF: Analisis penggantian ---------- */
+async function pdfAnalisisGanti(btn) {
+  await denganButang(btn, async () => {
+    const L = A.lapG, d = A.dataG;
+    if (!L || !d || d.tahun !== A.tahun) throw new Error('Analisis belum selesai dimuatkan. Cuba lagi sebentar.');
+    const P = alatPdf(await muatJsPdf()), doc = P.doc, j = L.j, k = L.k, dulu = L.dulu, kini = hariIni(), pct = a => peratus(a, k.kelas);
+    const beza = (a, b) => { if (!b) return ''; const p = Math.round((a - b) / b * 100); return (p > 0 ? 'naik ' : p < 0 ? 'turun ' : 'sama, ') + Math.abs(p) + '% berbanding ' + j.dulu.label; };
+    const adaJumlah = d.bilGuru >= k.ganti.length;
+    P.kepala('Analisis penggantian guru', j.label, (D.sekolah || '') + ' - data setakat ' + masaPapar(kiniTeks()));
+    P.statistik([
+      { nilai: k.kelas, label: 'Kelas diganti', nota: beza(k.kelas, dulu.kelas) },
+      { nilai: k.waktu, label: 'Waktu diganti', nota: beza(k.waktu, dulu.waktu) },
+      { nilai: k.ganti.length, kecil: adaJumlah ? '/ ' + d.bilGuru : '', label: 'Guru mengganti' + (adaJumlah ? ' (' + peratus(k.ganti.length, d.bilGuru) + '%)' : '') },
+      { nilai: k.puncak.bil, label: 'Kemuncak kelas diganti sehari' + (k.puncak.bil ? ' (' + tarikhPendek(k.puncak.tarikh[0]).replace(/ \d{4}$/, '') + (k.puncak.tarikh.length > 1 ? ' +' + (k.puncak.tarikh.length - 1) : '') + ')' : '') }
+    ], { latar: '#334155', teks: '#ffffff', kelabu: '#dbe2ea', notaWarna: '#fcd9a3', tinggi: 23 });
+
+    if (d.amaran || !k.kelas) {
+      P.perenggan(d.amaran || 'Tiada penggantian direkodkan dalam ' + j.label + '.', P.kiri, P.y + 6, P.lebar, { saiz: 10, warna: '#5f6670' });
+    } else {
+      P.statistik([
+        { nilai: k.belum, kecil: '(' + pct(k.belum) + '%)', label: 'Kelas belum ada guru ganti', warna: '#c62828' },
+        { nilai: k.tiada.length, label: 'Guru tidak hadir yang kelasnya diganti', warna: '#d97706' },
+        { nilai: perpuluhan(k.purataKerja), label: 'Purata kelas diganti sehari, Isnin-Jumaat' + (k.setakat ? ' (setakat hari ini)' : ''), warna: '#334155' },
+        { nilai: perpuluhan(k.purataGuru), label: 'Purata waktu seorang guru ganti', warna: '#1e7a3a' }
+      ]);
+
+      P.tajuk('Sorotan');
+      L.sorotan.forEach(x => {
+        const baris = P.pecah(teksBiasa(x[1]), P.lebar - 6, 8.5);
+        P.perlu(baris.length * 4 + 2);
+        doc.setFillColor(...rgb('#d97706')); doc.circle(P.kiri + 1.4, P.y + 1.6, 0.9, 'F');
+        doc.setTextColor(...rgb('#1b1f24'));
+        baris.forEach((b, i) => doc.text(b, P.kiri + 5, P.y + 2.8 + i * 4));
+        P.y += baris.length * 4 + 1.6;
+      });
+
+      if (L.setahun) {
+        P.tajuk('Kelas diganti setiap bulan', '', { perlu: 52 });
+        P.lajur(k.bulan.map((x, m) => ({ label: BLN[m], nilai: x, warna: kini.slice(0, 7) === A.tahun + '-' + dua(m + 1) ? '#d97706' : '#334155' })), { h: 34 });
+      } else {
+        P.tajuk('Kelas diganti setiap hari', 'bilangan kelas - kelabu: Sabtu & Ahad', { perlu: 52 });
+        P.lajur(k.sehari.map((x, i) => { const t = tambahHari(j.dari, i), w = keUtc(t).getUTCDay(), hm = w === 0 || w === 6;
+          return { label: String(i + 1), nilai: x, warna: t === kini ? '#d97706' : hm ? '#94a3b8' : '#334155', warnaLabel: hm ? '#94a3b8' : '#5f6670' }; }), { h: 34, saizNilai: 6, saizLabel: 6 });
+      }
+
+      /* dua lajur: mengikut waktu | purata mengikut hari */
+      const w2 = 86, x2 = P.kiri + P.lebar - w2;
+      P.perlu(46); P.y += 3;
+      const y0 = P.y;
+      P.tajuk('Mengikut waktu', 'bilangan penggantian', { x: P.kiri, w: w2, y: y0 }); P.tajuk('Purata kelas diganti mengikut hari', '', { x: x2, w: w2, y: y0 });
+      P.lajur(k.slot.slice(1).map((x, i) => ({ label: String(i + 1), nilai: x, warna: i + 1 === k.slotMaks ? '#d97706' : '#334155' })), { x: P.kiri, w: w2, y: y0 + 9, h: 24, saizNilai: 6, saizLabel: 6 });
+      P.lajur(k.dow.map((x, w) => ({ label: HR_ISNIN[w], nilai: x, teks: perpuluhan(x), warna: w > 4 ? '#94a3b8' : '#334155' })), { x: x2, w: w2, y: y0 + 9, h: 24 });
+      P.y = y0 + 43;
+
+      P.tajuk('Mengapa kelas perlu diganti', k.sebab.length + ' sebab');
+      P.bar(k.sebab.map(x => ({ nama: x.nama, nilai: x.kelas, kanan: x.kelas + ' kelas - ' + x.waktu + ' waktu' })), { tonjol: true });
+      if (k.kls.length) { P.tajuk('Kelas yang paling kerap diganti', k.kls.length + ' kelas');
+        P.bar(k.kls.slice(0, 10).map(x => ({ nama: x.nama, nilai: x.kelas, kanan: x.kelas + ' kali - ' + x.waktu + ' waktu' }))); }
+      if (k.subjek.length) { P.tajuk('Subjek', k.subjek.length + ' subjek');
+        P.bar(k.subjek.slice(0, 10).map(x => ({ nama: x.nama, nilai: x.kelas, kanan: x.kelas + ' kali - ' + x.waktu + ' waktu' }))); }
+
+      P.tajuk('Guru yang mengganti', k.ganti.length + ' guru - mengikut waktu', { perlu: 30 });
+      if (k.ganti.length) P.jadual([{ tajuk: 'Bil', w: 10 }, { tajuk: 'Nama guru ganti', w: 112 }, { tajuk: 'Waktu', w: 30, jajar: 'right' }, { tajuk: 'Kelas', w: 30, jajar: 'right' }],
+        k.ganti.map((x, i) => ({ sel: [String(i + 1), x.nama, String(x.waktu), String(x.kelas)] })));
+      P.tajuk('Guru tidak hadir yang kelasnya diganti', k.tiada.length + ' guru', { perlu: 30 });
+      P.jadual([{ tajuk: 'Bil', w: 10 }, { tajuk: 'Nama guru', w: 94 }, { tajuk: 'Kelas diganti', w: 28, jajar: 'right' }, { tajuk: 'Waktu', w: 24, jajar: 'right' }, { tajuk: 'Hari', w: 26, jajar: 'right' }],
+        k.tiada.map((x, i) => ({ sel: [String(i + 1), x.nama, String(x.kelas), String(x.waktu), String(x.hari)] })));
+      P.perlu(14);
+      P.perenggan('Cara kiraan: satu baris dalam jadual penggantian dikira satu kelas diganti. Waktu dikira daripada lajur Waktu (cth "1-2" ialah 2 waktu; baris tanpa nombor waktu dikira 1 waktu). Purata sehari dikira untuk Isnin hingga Jumaat dan tidak mengecualikan cuti umum dan cuti sekolah.',
+        P.kiri, P.y + 2, P.lebar, { saiz: 7, warna: '#5f6670' });
+    }
+    P.kaki('Dijana daripada e-Relief MyKUSESS pada ' + masaPapar(kiniTeks()));
+    serahPdf(doc, 'Analisis-Penggantian-' + (L.setahun ? A.tahun : A.tahun + '-' + dua(A.bulan)) + '.pdf');
+  }, 'Menjana PDF…');
+}
+
 /* ======================= PANDUAN ======================= */
 function lukisPanduan() {
   if (!T) return;
@@ -2274,7 +2595,8 @@ function lukisPanduan() {
     bhg('tukar', 'Tab Penggantian', `
       <p>Jadual guru ganti (relief) yang disusun oleh pentadbir. Tab ini dibuka pada <b>hari ini</b>. <b>Tekan tarikh</b> untuk memilih mana-mana hari daripada kalendar, atau gunakan anak panah untuk hari sebelum atau selepas. <b>Kembali ke hari ini</b> membawa anda pulang.</p>
       <ul><li><b>Penggantian saya</b> (paparan lalai): kelas yang anda gantikan pada hari itu, dengan waktu, masa, kelas, subjek, bilik dan guru yang digantikan. Nombor pada butang menunjukkan bilangannya.</li>
-      <li><b>Semua</b>: semua penggantian hari itu, dikumpul mengikut guru yang tiada. Kelas yang anda gantikan berlatar kuning bertanda <b>Saya</b>; kelas yang belum ada guru ganti bertanda merah.</li>
+      <li><b>Semua</b>: semua penggantian hari itu, dikumpul mengikut guru yang tiada. <b>Tekan nama guru</b> untuk membuka atau menutup senarai kelasnya; apabila senarai panjang, kumpulan bermula tertutup supaya kurang menatal, dan <b>Buka semua</b> memaparkan kesemuanya. Kelas yang anda gantikan berlatar kuning bertanda <b>Saya</b>; kelas yang belum ada guru ganti bertanda merah.</li>
+      <li><b>Simpan PDF</b>: butang di bawah senarai Semua menyimpan jadual penggantian hari itu sebagai fail PDF untuk dicetak atau dikongsi.</li>
       <li><b>Simpan ke kalendar</b>: dalam Penggantian saya, tekan ikon kalendar di bawah waktu. Pilih <b>Google Calendar (Android)</b>, atau <b>Kalendar iPhone (fail .ics)</b> dan buka fail yang dimuat turun. Fail itu membawa peringatan 10 minit sebelum kelas.</li>
       <li><b>WhatsApp guru ganti</b>: dalam Semua, tekan ikon WhatsApp hijau di sebelah nama guru ganti untuk membuka perbualan dengan butiran penggantian siap ditaip. Ikon hanya muncul jika nombor telefon guru itu ada dalam senarai guru.</li></ul>
       <p>Jadual ini hanya dipaparkan di sini; perubahan dibuat oleh penyusun jadual ganti.</p>`) +
@@ -2291,14 +2613,18 @@ function lukisPanduan() {
       <p>Guru hanya boleh <b>menambah</b> lampiran. Sebab, tarikh, penganjur, tempat, relief dan nota kekal seperti yang dihantar, dan lampiran yang sudah ada tidak boleh diganti. Butang Tambah lampiran hilang apabila rekod sudah ada PDF dan gambar.</p>
       <p>Untuk membetulkan butiran lain, mengganti lampiran atau memadam rekod, hubungi admin MyKUSESS.</p>`) +
     bhg('carta', 'Tab Analisis', `
-      <p>Infografik ringkasan semua rekod. Pilih bulan dan tahun, atau “Setahun” untuk sepanjang tahun.</p>
+      <p>Infografik ringkasan semua rekod. Pilih <b>Ketidakhadiran</b> (borang guru tiada) atau <b>Penggantian</b> (jadual guru ganti), kemudian bulan dan tahun, atau “Setahun” untuk sepanjang tahun.</p>
       <ul><li><b>Hari guru tiada</b>: jumlah hari semua guru tiada. Seorang guru yang tiada selama 3 hari dikira 3.</li>
       <li><b>Kemuncak sehari</b>: bilangan guru paling ramai tiada pada hari yang sama.</li>
       <li><b>▲ ▼</b>: perbandingan dengan bulan atau tahun sebelumnya.</li>
       <li>Hari dikira sebagai hari kalendar (termasuk hujung minggu), sama seperti Bil Hari dalam borang.</li>
       <li>Purata sehari dikira untuk Isnin hingga Jumaat; cuti umum dan cuti sekolah tidak dikecualikan.</li>
       <li>Dalam paparan Setahun, tekan lajur bulan untuk terus ke analisis bulan itu.</li>
-      <li>Tekan <b>Simpan PDF</b> untuk menyimpan infografik sebagai fail PDF (boleh dicetak atau dikongsi kemudian).</li></ul>`) +
+      <li>Tekan <b>Simpan PDF</b> untuk menyimpan infografik sebagai fail PDF (boleh dicetak atau dikongsi kemudian).</li></ul>
+      <p><b>Penggantian</b> dikira daripada jadual guru ganti:</p>
+      <ul><li><b>Kelas diganti</b>: setiap baris jadual penggantian dikira satu kelas. <b>Waktu diganti</b>: bilangan waktu, contohnya “1–2” ialah 2 waktu.</li>
+      <li><b>Guru yang mengganti</b>: disusun mengikut bilangan waktu; baris anda bertanda <b>Saya</b>, dan Sorotan menyatakan kedudukan anda.</li>
+      <li>Turut dipaparkan: guru tidak hadir yang kelasnya diganti, sebab, waktu dan hari yang paling kerap, kelas dan subjek, serta kelas yang belum ada guru ganti.</li></ul>`) +
     bhg('kunci', 'Lampiran dan privasi', `
       <p>Semua guru dalam senarai guru sekolah boleh melihat Senarai dan Analisis. Lampiran (PDF dan gambar) hanya boleh dibuka oleh guru berkenaan, orang yang mengisi borang itu, dan admin MyKUSESS.</p>
       <p>Emel orang yang mengisi direkodkan pada setiap borang. Selepas dihantar, rekod hanya boleh diubah atau dipadam oleh admin MyKUSESS; guru hanya boleh menambah lampiran.</p>`) +

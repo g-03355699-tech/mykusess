@@ -24,6 +24,8 @@
  *     atau lampiran) untuk semua guru dalam UsersGuru, sama seperti tab Senarai.
  *   - Penggantian: jadual guru ganti satu hari daripada tab "Penggantian" (dibaca sahaja) untuk semua guru dalam
  *     UsersGuru. Nombor WhatsApp guru ganti diambil daripada lajur telefon UsersGuru.
+ *   - Analisis penggantian: ringkasan tab "Penggantian" (tanpa bilik, catatan atau nombor telefon) untuk semua guru
+ *     dalam UsersGuru, sama seperti Analisis ketidakhadiran.
  *
  * KELAJUAN — hanya rekod dalam tempoh yang diminta dibaca penuh: lajur Nama & tarikh dibaca dahulu untuk mencari
  * baris yang berkenaan, kemudian baris itu sahaja dibaca. Senarai tempoh lalai dihantar bersama muatAwal.
@@ -35,7 +37,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.7.2';
+const VERSI = '1.8.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -142,7 +144,7 @@ let SESI_ = null;
 let SS_ = null;
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
-const ER_API = { muatAwal, senarai, penggantian, rekodSaya, analisis, hantar, kemaskini, padam, lampiran, simpanTetapan };
+const ER_API = { muatAwal, senarai, penggantian, rekodSaya, analisis, analisisGanti, hantar, kemaskini, padam, lampiran, simpanTetapan };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -757,6 +759,13 @@ function tabGanti_() {
   return { sh, peta, lebar: idx.length ? Math.max.apply(null, idx) + 1 : 0 };
 }
 
+/** Amaran jika tab Penggantian atau lajur wajibnya (Tarikh, Guru Ganti) tiada; '' jika lengkap. */
+function amaranTabGanti_(t) {
+  if (!t.sh) return 'Tab "' + ER_TAB_GANTI + '" tidak dijumpai dalam Google Sheet e-Relief.';
+  const tiadaLajur = ['tarikh', 'ganti'].filter(k => t.peta[k] === undefined).map(k => ER_LAJUR_GANTI.find(l => l[0] === k)[1]);
+  return tiadaLajur.length ? 'Lajur "' + tiadaLajur.join('", "') + '" tidak dijumpai dalam tab ' + ER_TAB_GANTI + '.' : '';
+}
+
 /** Sel Waktu / Masa sebagai teks (sel masa sebenar → "HH:mm"). */
 function teksSel_(v) { return v instanceof Date ? teksMasa_(v).slice(11, 16) : ruang_(v); }
 
@@ -778,9 +787,8 @@ function penggantian(tarikh) {
 function bacaGanti_(hari, saya) {
   const out = { rekod: [], amaran: '' };
   const t = tabGanti_();
-  if (!t.sh) { out.amaran = 'Tab "' + ER_TAB_GANTI + '" tidak dijumpai dalam Google Sheet e-Relief.'; return out; }
-  const tiadaLajur = ['tarikh', 'ganti'].filter(k => t.peta[k] === undefined).map(k => ER_LAJUR_GANTI.find(l => l[0] === k)[1]);
-  if (tiadaLajur.length) { out.amaran = 'Lajur "' + tiadaLajur.join('", "') + '" tidak dijumpai dalam tab ' + ER_TAB_GANTI + '.'; return out; }
+  out.amaran = amaranTabGanti_(t);
+  if (out.amaran) return out;
   const n = bilBaris_(t);
   if (n < 1) return out;
   const lajurTarikh = bacaLajur_(t, ['tarikh'], 2, n).tarikh, baris = [];
@@ -854,6 +862,61 @@ function analisis(tahun) {
     tahun: y, dari, hingga, kini: masaKini_(), jamLewat: t.jamLewat, bilGuru, julatTahun: [Math.max(2000, tMin), Math.min(2100, tMaks)],
     guru: kamus.guru, sebab: kamus.sebab, relief: kamus.relief, penganjur: kamus.penganjur, baris
   };
+}
+
+/**
+ * Data analisis penggantian: baris padat tab Penggantian bagi tahun `tahun` DAN tahun sebelumnya (untuk perbandingan).
+ * Kiraan dibuat oleh antara muka supaya bulan/tahun boleh ditukar tanpa memanggil pelayan semula.
+ *   baris: [tarikh, iTiada, iGanti (-1 = tiada guru ganti), iSebab, iKelas, iSubjek, waktuMula, waktuAkhir, iStatus]
+ *   waktuMula / waktuAkhir = nombor waktu daripada lajur Waktu ("1–2" → 1, 2; 0 jika tiada nombor)
+ *   saya = indeks pengguna dalam kamus `ganti` (-1 jika dia tiada penggantian dalam tempoh itu)
+ * Lajur Tarikh dibaca dahulu untuk mencari baris dua tahun itu; baris lain tidak dibaca penuh.
+ * Bilik, catatan, ID dan nombor telefon tidak dihantar.
+ */
+function analisisGanti(tahun) {
+  const saya = wajibGuru_(), y = tahunSah_(tahun);
+  const dari = (y - 1) + '-01-01', hingga = y + '-12-31', g = guru_();
+  const kamus = { tiada: [], ganti: [], sebab: [], kelas: [], subjek: [], status: [] }, cari = { tiada: {}, ganti: {}, sebab: {}, kelas: {}, subjek: {}, status: {} };
+  const kod = (k, v) => {
+    const n = kecil_(v);
+    if (cari[k][n] === undefined) { cari[k][n] = kamus[k].length; kamus[k].push(v); }
+    return cari[k][n];
+  };
+  const out = {
+    tahun: y, dari, hingga, kini: masaKini_(), bilGuru: g.nama.map(kecil_).filter((x, n, a) => a.indexOf(x) === n).length, julatTahun: [y, y],
+    tiada: kamus.tiada, ganti: kamus.ganti, sebab: kamus.sebab, kelas: kamus.kelas, subjek: kamus.subjek, status: kamus.status, baris: [], saya: -1, amaran: ''
+  };
+  const t = tabGanti_();
+  out.amaran = amaranTabGanti_(t);
+  if (out.amaran) return out;
+  const n = bilBaris_(t);
+  if (n < 1) return out;
+  const lajurTarikh = bacaLajur_(t, ['tarikh'], 2, n).tarikh, nombor = [], tarikhBaris = {};
+  let tMin = y, tMaks = y;
+  for (let i = 0; i < n; i++) {
+    const tk = teksTarikh_(lajurTarikh[i]);
+    if (!tk) continue;
+    const th = +tk.slice(0, 4);
+    if (th < tMin) tMin = th;
+    if (th > tMaks) tMaks = th;
+    if (tk < dari || tk > hingga) continue;
+    nombor.push(i + 2); tarikhBaris[i + 2] = tk;
+  }
+  out.julatTahun = [Math.max(2000, tMin), Math.min(2100, tMaks)];
+  const mentah = bacaBaris_(t, nombor), peta = petaGuru_(g, g.lajurNama), namaSaya = kecil_(ruang_(saya.nama));
+  nombor.forEach(b => {
+    const r = mentah[b], ambil = k => (t.peta[k] === undefined ? '' : r[t.peta[k]]);
+    const tiada = ruang_(ambil('tiada')), ganti = ruang_(ambil('ganti')), kelas = ruang_(ambil('kelas'));
+    if (!tiada && !ganti && !kelas) return;                       // baris tanpa butiran
+    const iT = peta[kecil_(tiada)], iG = peta[kecil_(ganti)];
+    const w = (teksSel_(ambil('waktu')).match(/\d+/g) || []).map(Number).filter(x => x >= 1 && x <= 30);
+    const w1 = w.length ? w[0] : 0, w2 = w.length ? Math.max(w1, w[w.length - 1]) : 0;
+    const kodGanti = ganti ? kod('ganti', iG === undefined ? ganti : g.nama[iG]) : -1;
+    if (ganti && saya.guru && (guruSama_(g, iG, saya) || kecil_(ganti) === namaSaya)) out.saya = kodGanti;
+    out.baris.push([tarikhBaris[b], kod('tiada', iT === undefined ? (tiada || '-') : g.nama[iT]), kodGanti, kod('sebab', ruang_(ambil('sebab'))), kod('kelas', kelas),
+      kod('subjek', ruang_(ambil('subjek'))), w1, w2, kod('status', ruang_(ambil('status')))]);
+  });
+  return out;
 }
 
 /* ============================ API: hantar borang ============================ */

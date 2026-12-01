@@ -1,5 +1,17 @@
 # Log Perubahan MyKUSESS
 
+## 1.35.0 — 1 Dis 2026
+- e-Relief v1.8.0: tab **Analisis** kini ada dua pilihan, **Ketidakhadiran** (analisis sedia ada) dan **Penggantian** (baharu). Bulan, tahun dan “Setahun” dikongsi oleh kedua-duanya
+- **Analisis penggantian** dikira daripada tab `Penggantian` dalam Google Sheet: kelas dan waktu diganti (dengan perbandingan bulan atau tahun sebelumnya), guru yang mengganti, kemuncak sehari, kelas yang belum ada guru ganti, purata sehari dan purata waktu seorang guru ganti
+- Sorotan, carta harian atau bulanan, senarai **guru yang mengganti** mengikut waktu (baris pengguna bertanda **Saya**, dengan kedudukannya), guru tidak hadir yang kelasnya diganti, sebab, penggantian mengikut waktu dan hari, serta kelas dan subjek yang paling kerap diganti
+- **Simpan PDF** dalam pilihan Penggantian menjana infografik penggantian
+- API baharu `analisisGanti(tahun)`: data padat tahun dipilih dan tahun sebelumnya, tanpa bilik, catatan atau nombor telefon; tab `Penggantian` dibaca sahaja
+
+## 1.34.3 — 1 Dis 2026
+- e-Relief v1.7.3, tab Penggantian, paparan **Semua** kurang menatal: pada telefon setiap kelas kini dua baris sahaja (waktu, masa, kelas, subjek dan bilik pada baris pertama; guru ganti pada baris kedua; ikon WhatsApp di kanan)
+- Setiap guru yang tiada ialah satu kumpulan yang boleh dibuka dan ditutup dengan menekan namanya. Apabila ada lebih daripada 10 kelas, kumpulan bermula tertutup (kecuali kumpulan yang ada kelas pengguna sendiri); **Buka semua** / **Tutup semua** menukar kesemuanya, dan carian membuka padanan. Nama kumpulan memaparkan bilangan kelas, tanda **Saya** dan bilangan kelas yang belum ada guru ganti
+- **Simpan PDF** di bawah senarai Semua: jadual penggantian hari itu (semua kelas, mengikut guru yang tidak hadir) sebagai fail PDF
+
 ## 1.34.2 — 1 Dis 2026
 - e-Relief v1.7.2: dalam tab **Senarai**, **tekan tarikh** untuk membuka kalendar, sama seperti tab Penggantian. Paparan melompat ke hari, minggu atau bulan yang mengandungi tarikh yang dipilih; anak panah kekal
 - Butang tarikh (Senarai dan Penggantian) kekal satu baris pada telefon sempit: sebelum ini tarikh yang panjang terpecah dua baris pada skrin 360 px ke bawah

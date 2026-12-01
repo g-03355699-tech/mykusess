@@ -76,7 +76,7 @@ dipulihkan dalam 30 hari). Fail yang bukan milik akaun skrip mungkin tidak dapat
 melaporkannya. Untuk memulihkan rekod, salin barisnya dari tab `e-Relief Dipadam` kembali ke tab `e-Relief`.
 
 ## PDF
-Tab Rekod Saya dan Analisis mempunyai butang **Simpan PDF**. PDF dijana dalam pelayar dengan jsPDF 4.2.1 (MIT,
+Tab Rekod Saya dan Analisis, serta paparan Semua dalam tab Penggantian, mempunyai butang **Simpan PDF**. PDF dijana dalam pelayar dengan jsPDF 4.2.1 (MIT,
 `public/erelief/vendor/jspdf.umd.min.js`, dimuat hanya apabila tab itu dibuka), jadi tidak bergantung pada fungsi cetak
 telefon. Di komputer fail dimuat turun terus; di telefon pilihan Muat turun / Kongsi / Buka dipaparkan.
 
@@ -119,6 +119,16 @@ Cara kiraan: hari = hari kalendar dalam tempoh yang dipilih (termasuk hujung min
 dikira sekali sehari walaupun ada dua rekod; purata sehari = Isnin–Jumaat, hingga hari ini jika tempoh masih berjalan,
 tanpa mengecualikan cuti umum/cuti sekolah; perbandingan ▲▼ = bulan atau tahun sebelumnya.
 
+### Analisis penggantian
+`analisisGanti(tahun)` memulangkan baris padat tab **Penggantian** bagi tahun itu dan tahun sebelumnya:
+`[tarikh, iTiada, iGanti (-1 = tiada guru ganti), iSebab, iKelas, iSubjek, waktuMula, waktuAkhir, iStatus]`, dengan kamus `tiada`,
+`ganti`, `sebab`, `kelas`, `subjek`, `status`, serta `saya` (indeks pengguna dalam `ganti`, -1 jika tiada). Bilik, catatan, ID dan nombor
+telefon tidak dihantar. Lajur Tarikh dibaca dahulu; baris di luar dua tahun itu tidak dibaca penuh. Semua guru UsersGuru boleh melihatnya.
+
+Cara kiraan (antara muka): satu baris = satu kelas diganti; waktu = bilangan waktu daripada lajur Waktu (`1–2` = 2; tanpa nombor = 1);
+guru yang mengganti disusun mengikut waktu; purata sehari = Isnin–Jumaat, hingga hari ini jika tempoh masih berjalan; perbandingan ▲▼ =
+bulan atau tahun sebelumnya. Nama dipadankan dengan UsersGuru; ejaan yang berbeza dikira sebagai guru berlainan.
+
 ## Tetapan (admin MyKUSESS)
 Disimpan dalam Script Properties (`ER_TETAPAN`): had masa lewat, teks amaran, paparan lalai senarai (hari/minggu/bulan; lalai minggu),
 label setiap medan, medan dipapar/wajib (Nama, Sebab dan tarikh sentiasa wajib), dan senarai pilihan Sebab, Penganjur,
@@ -131,7 +141,7 @@ Perlu relief dan Jenis Dokumen. Medan baharu (lajur baharu) tidak boleh ditambah
 ## Pasang (sekali sahaja)
 Akaun yang deploy mesti boleh **edit** Sheet rekod dan dua folder lampiran, dan **lihat** sheet guru.
 1. `clasp create --type standalone --title "e-Relief MyKUSESS API"` (simpan `appsscript.json` folder ini dahulu),
-   `clasp push -f`, `clasp deploy -d "e-Relief API v1.7.2"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
+   `clasp push -f`, `clasp deploy -d "e-Relief API v1.8.0"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
    **Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone**.
 2. Dalam editor, jalankan fungsi **`ereliefUji`** → benarkan akses. Log memaparkan lajur yang dikesan, bilangan guru,
    jenis kunci lajur Nama, zon masa Sheet dan nama dua folder.
@@ -144,5 +154,5 @@ Kemas kini skrip: `clasp push -f` → `clasp deploy -i <deploymentId> -d "…"` 
 ```
 cd tests && npm install
 node erelief/uji-api.js   # API, kebenaran, peraturan lewat, keserasian lajur/kunci/zon masa
-node erelief/uji-ui.js    # pelayar hujung-ke-hujung (senarai, penggantian, borang, kemas kini, lampiran, rekod saya, analisis, PDF, panduan, tetapan)
+node erelief/uji-ui.js    # pelayar hujung-ke-hujung (senarai, penggantian, borang, kemas kini, lampiran, rekod saya, analisis ketidakhadiran & penggantian, PDF, panduan, tetapan)
 ```

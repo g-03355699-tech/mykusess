@@ -32,11 +32,11 @@ console.log('\n== Akses: borang terbuka, senarai untuk admin sahaja ==');
 {
   const p = baharu();
   uji('orang awam: muatAwal tanpa token memulangkan maklumat asas sahaja; tiada tab dicipta', () => {
-    sama(p.panggil('', 'muatAwal'), { versi: '1.0.0', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/delima/', domain: 'moe-dl.edu.my', admin: false });
+    sama(p.panggil('', 'muatAwal'), { versi: '1.0.1', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/delima/', domain: 'moe-dl.edu.my', admin: false });
     assert.strictEqual(tab(p, 'Reset DELIMa'), undefined);
   });
   uji('guru yang log masuk bukan admin: tiada senarai; fungsi admin ditolak', () => {
-    sama(p.panggil(tg, 'muatAwal'), { versi: '1.0.0', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/delima/', domain: 'moe-dl.edu.my', admin: false, emel: HAMIDAH });
+    sama(p.panggil(tg, 'muatAwal'), { versi: '1.0.1', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/delima/', domain: 'moe-dl.edu.my', admin: false, emel: HAMIDAH });
     [['senarai'], ['bilMenunggu'], ['selesai', 'dl1'], ['tolak', 'dl1']].forEach((a) => {
       tolak(() => p.panggil(tg, ...a), /^TIADA_AKSES: Hanya admin MyKUSESS boleh/);
       tolak(() => p.panggil('', ...a), /^SESI_TAMAT/);
@@ -93,9 +93,14 @@ console.log('\n== Murid: nama penuh + ID DELIMa + No. KP ==');
     assert.ok(!/HASSAN|INTAN|T2|1234/.test(mesej[0]));
     assert.strictEqual(barisMohon(p).length, 3);
   });
-  uji('murid tanpa No. KP dalam rekod tidak dapat disahkan; ID guru dalam borang murid tidak sepadan', () => {
-    tolak(() => mohon(p, { jenis: 'murid', nama: 'RAJ A/L KUMAR', idDelima: 'm-1000005@moe-dl.edu.my', kp: '120505101235' }), /^TIDAK_SEPADAN/);
+  uji('murid tanpa No. KP dalam tab Users: No. KP disemak dalam tab APDM (nama yang sama); ID guru dalam borang murid tidak sepadan', () => {
+    tolak(() => mohon(p, { jenis: 'murid', nama: 'RAJ A/L KUMAR', idDelima: 'm-1000005@moe-dl.edu.my', kp: '120505101299' }), /^TIDAK_SEPADAN/);
+    assert.ok(POLA_KL.test(mohon(p, { jenis: 'murid', nama: 'Raj al Kumar', idDelima: 'm-1000005@moe-dl.edu.my', kp: '120505101235' }).kataLaluan));
     tolak(() => mohon(p, { jenis: 'murid', nama: 'NOR HAMIDAH BINTI AHMAD', idDelima: HAMIDAH, kp: '800101101234' }), /^TIDAK_SEPADAN/);
+    // No. KP dalam tab Users diutamakan: No. KP APDM yang berbeza bagi nama yang sama tidak diterima
+    tab(p, 'APDM').d[1][1] = '130101101200';
+    tolak(() => mohon(p, Object.assign({}, AHMAD, { idDelima: 'm-1000001', kp: '130101101200' })), /^TIDAK_SEPADAN/);
+    tab(p, 'APDM').d[1][1] = '130101-10-1231';
   });
   uji('input tidak sah ditolak sebelum rekod dibaca; ID bukan @moe-dl.edu.my ditolak', () => {
     const baca = () => tab(p, 'Users').bilBacaan;
@@ -113,6 +118,51 @@ console.log('\n== Murid: nama penuh + ID DELIMa + No. KP ==');
   uji('tab Users dan UsersGuru tidak diubah', () => {
     tab(p, 'Users').d[3][KEPALA_MURID.indexOf('No KP')] = '050303101233';
     assert.strictEqual(JSON.stringify([tab(p, 'Users').d, tab(p, 'UsersGuru').d]), sebelum);
+  });
+}
+
+console.log('\n== Tab Users tanpa lajur No. KP (keadaan sebenar): No. KP daripada tab APDM ==');
+{
+  const TANPA_KP = KEPALA_MURID.filter((h) => h !== 'No KP');
+  const p = baharu({ kepalaMurid: TANPA_KP });
+  const sebelum = JSON.stringify([tab(p, 'Users').d, tab(p, 'APDM').d]);
+  uji('nama + ID DELIMa sepadan dengan tab Users dan No. KP sepadan dengan baris APDM yang senama → kata laluan sementara', () => {
+    const h = mohon(p, { jenis: 'murid', nama: 'ahmad bin ali', idDelima: 'm-1000001', kp: '130101101231' });      // APDM: 130101-10-1231
+    assert.ok(POLA_KL.test(h.kataLaluan));
+    sama(barisMohon(p)[0].slice(2, 8), ['Murid', 'AHMAD BIN ALI', 'm-1000001@moe-dl.edu.my', 'T1 BERLIAN', h.kataLaluan, 'Menunggu']);
+    assert.ok(POLA_KL.test(mohon(p, { jenis: 'murid', nama: 'SITI AISYAH BINTI OMAR', idDelima: 'm-1000002@moe-dl.edu.my', kp: '130202-10-1232' }).kataLaluan));
+    // ejaan berbeza antara dua tab (Users: BINTI, APDM: BT) dianggap nama yang sama
+    assert.ok(POLA_KL.test(mohon(p, { jenis: 'murid', nama: 'Nur Iman bt Hassan', idDelima: 'm-1000004@moe-dl.edu.my', kp: '120404101234' }).kataLaluan));
+    sama(barisMohon(p).map((r) => r[3]), ['AHMAD BIN ALI', 'SITI AISYAH BINTI OMAR', 'NUR IMAN BINTI HASSAN']);
+  });
+  uji('No. KP murid lain, ID DELIMa murid lain, nama salah, murid tiada dalam APDM → mesej yang sama; tiada baris ditulis', () => {
+    const mesej = [
+      { jenis: 'murid', nama: 'RAJ A/L KUMAR', idDelima: 'm-1000005@moe-dl.edu.my', kp: '130101101231' },          // No. KP Ahmad
+      { jenis: 'murid', nama: 'RAJ A/L KUMAR', idDelima: 'm-1000001@moe-dl.edu.my', kp: '120505101235' },          // nama + No. KP Raj dengan ID Ahmad
+      { jenis: 'murid', nama: 'AHMAD BIN ALI', idDelima: 'm-1000005@moe-dl.edu.my', kp: '130101101231' },          // nama + No. KP Ahmad dengan ID Raj
+      { jenis: 'murid', nama: 'RAJ KUMAR', idDelima: 'm-1000005@moe-dl.edu.my', kp: '120505101235' },              // nama tidak penuh
+      { jenis: 'murid', nama: 'CHONG WEI MING', idDelima: 'm-1000003@moe-dl.edu.my', kp: '050303101233' },         // tiada dalam APDM
+      { jenis: 'murid', nama: 'ALUMNI BIN LAMA', idDelima: 'm-0900006@moe-dl.edu.my', kp: '070606101236' }         // bekas murid: tiada dalam APDM
+    ].map((d) => tolak(() => mohon(p, d), /^TIDAK_SEPADAN: Maklumat yang diisi tidak sepadan dengan rekod sekolah/));
+    assert.strictEqual(new Set(mesej).size, 1);
+    assert.strictEqual(barisMohon(p).length, 3);
+    assert.ok(POLA_KL.test(mohon(p, { jenis: 'murid', nama: 'RAJ A/L KUMAR', idDelima: 'm-1000005@moe-dl.edu.my', kp: '120505101235' }).kataLaluan));
+  });
+  uji('dua murid senama dalam tab Users (ID berlainan): No. KP APDM tidak boleh membuka mana-mana akaun; baris berulang bagi ID yang sama dibenarkan', () => {
+    const q = baharu({ kepalaMurid: TANPA_KP }), u = tab(q, 'Users').d;
+    const kembar = u[1].slice(); kembar[TANPA_KP.indexOf('Emel')] = 'm-1000099@moe-dl.edu.my';
+    u.push(kembar);
+    tolak(() => mohon(q, { jenis: 'murid', nama: 'AHMAD BIN ALI', idDelima: 'm-1000099@moe-dl.edu.my', kp: '130101101231' }), /^TIDAK_SEPADAN/);
+    tolak(() => mohon(q, { jenis: 'murid', nama: 'AHMAD BIN ALI', idDelima: 'm-1000001@moe-dl.edu.my', kp: '130101101231' }), /^TIDAK_SEPADAN/);
+    u[u.length - 1][TANPA_KP.indexOf('Emel')] = 'm-1000001@moe-dl.edu.my';          // baris kedua bagi murid yang sama
+    assert.ok(POLA_KL.test(mohon(q, { jenis: 'murid', nama: 'AHMAD BIN ALI', idDelima: 'm-1000001@moe-dl.edu.my', kp: '130101101231' }).kataLaluan));
+  });
+  uji('tab APDM hanya dibaca apabila ID dan nama sudah sepadan; tab Users dan APDM tidak diubah', () => {
+    const a = tab(p, 'APDM'); a.bilBacaan = 0;
+    tolak(() => mohon(p, { jenis: 'murid', nama: 'ORANG LAIN', idDelima: 'm-1000001@moe-dl.edu.my', kp: '130101101231' }), /^TIDAK_SEPADAN/);
+    tolak(() => mohon(p, { jenis: 'murid', nama: 'AHMAD BIN ALI', idDelima: 'm-7777777@moe-dl.edu.my', kp: '130101101231' }), /^TIDAK_SEPADAN/);
+    assert.strictEqual(a.bilBacaan, 0);
+    assert.strictEqual(JSON.stringify([tab(p, 'Users').d, tab(p, 'APDM').d]), sebelum);
   });
 }
 
@@ -238,8 +288,11 @@ console.log('\n== Rekod sekolah tidak dapat dibaca ==');
     const a = baharu({ murid: false });
     const m = tolak(() => mohon(a, AHMAD), /^RALAT_SISTEM: Rekod sekolah tidak dapat disemak buat masa ini/);
     assert.ok(!/Users|Tab|lajur/i.test(m));
-    const b = baharu({ kepalaMurid: KEPALA_MURID.filter((h) => h !== 'No KP') });
+    const b = baharu({ kepalaMurid: KEPALA_MURID.filter((h) => h !== 'No KP'), apdm: false });       // tiada No. KP dalam Users dan tiada tab APDM
     tolak(() => mohon(b, AHMAD), /^RALAT_SISTEM/);
+    const b2 = baharu({ kepalaMurid: KEPALA_MURID.filter((h) => h !== 'No KP') });
+    tab(b2, 'APDM').d[0][1] = 'CATATAN';                                                                  // tab APDM tanpa lajur No. KP
+    tolak(() => mohon(b2, AHMAD), /^RALAT_SISTEM/);
     const c = baharu();
     tab(c, 'UsersGuru').d[1][4] = 'Catatan';
     tolak(() => mohon(c, GURU), /^RALAT_SISTEM/);
@@ -253,14 +306,14 @@ console.log('\n== Diagnosis ==');
     const p = baharu(), log = [], sebelum = JSON.stringify([tab(p, 'Users').d, tab(p, 'UsersGuru').d]);
     p.sandbox.Logger.log = (...a) => log.push(a.join(' '));
     p.nilai('delimaUji')();
-    assert.ok(log.some((x) => /^Tab %s: %s baris data \(tajuk/.test(x)) && log.some((x) => /boleh memohon/.test(x)) && log.some((x) => /^Contoh kata laluan sementara/.test(x)) && log.some((x) => /Semakan token Firebase/.test(x)));
+    assert.ok(log.some((x) => /^Tab %s: %s baris data \(tajuk/.test(x)) && log.some((x) => /BOLEH MEMOHON/.test(x)) && log.some((x) => /boleh memohon/.test(x)) && log.some((x) => /^Contoh kata laluan sementara/.test(x)) && log.some((x) => /Semakan token Firebase/.test(x)));
     assert.ok(!log.some((x) => /RALAT/.test(x)), log.join('\n'));
     assert.strictEqual(JSON.stringify([tab(p, 'Users').d, tab(p, 'UsersGuru').d]), sebelum);
     sama(tab(p, 'Reset DELIMa').d.length, 1);
   });
   uji('GET /exec memulangkan versi', () => {
     const p = baharu();
-    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'ID DELIMa MyKUSESS API', versi: '1.0.0' });
+    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'ID DELIMa MyKUSESS API', versi: '1.0.1' });
   });
 }
 

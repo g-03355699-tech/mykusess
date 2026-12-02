@@ -24,7 +24,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    `tests/out/diagnosis/` (skrip sekali guna, cth `kira-panggilan.js` yang mengira panggilan perkhidmatan Google dalam `muatAwal`
    e-Relief) dan `tests/out/clasp-semak/` (salinan `clasp pull` untuk dibandingkan sebelum push).
 2. **Ujian**: `cd tests && npm install` (diuji dengan Node 24). Amaran npm bahawa skrip pasang `canvas` disekat boleh diabaikan:
-   semua ujian lulus tanpanya. `npm test` mengambil ±5 minit; kali terakhir (2 Dis 2026, v1.36.0) 457 ujian API dan 288 ujian pelayar,
+   semua ujian lulus tanpanya. `npm test` mengambil ±5 minit; kali terakhir (2 Dis 2026, v1.36.1) 461 ujian API dan 288 ujian pelayar,
    semua lulus. `npm test` berhenti pada fail ujian pertama yang gagal; jalankan fail itu sendiri dengan `RALAT_PENUH=1` untuk mesej penuh.
 3. **Firebase**: `npm i -g firebase-tools`, kemudian `firebase login` dengan akaun admin projek `mykusess`
    (`ibrahim.kadri@kusess.edu.my`). Semak: `firebase login:list`.
@@ -48,7 +48,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.36.0 · ID DELIMa 1.0.0 (antara muka hidup; API deployment @1 **menunggu pengguna menjalankan `delimaUji`** dan menambah jubin) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.36.1 · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
@@ -63,6 +63,7 @@ Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) 
 | 1.35.10 | e-Relief 1.9.2 | Paparan lalai tab Penggantian = PDF penggantian (admin boleh menukarnya); tekan tarikh → popup Lihat / Muat turun, tanpa kotak senarai di bawah kalendar |
 | 1.35.11 | Wargaku 1.4.0, e-Relief 1.9.3, e-Booking 1.0.4 | Wargaku: admin menyorok guru yang sudah berpindah (perkataan TPS atau secara individu). e-Relief: app dibuka serta-merta daripada salinan terakhir; `ereliefUji` menyenaraikan punca butang WhatsApp guru ganti tiada. Cache pelayan e-Relief diport ke e-Booking dan Wargaku. Guruku: `.md` tidak lagi dihoskan |
 | 1.36.0 | ID DELIMa 1.0.0 (modul baharu) | Borang awam reset kata laluan ID DELIMa: murid (nama + ID + No. KP) / guru (ID + telefon) → kata laluan sementara 8–12 aksara; admin menanda selesai; lencana bilangan menunggu pada jubin portal |
+| 1.36.1 | ID DELIMa 1.0.1 | Pembetulan: tab `Users` sebenar tiada No. KP, jadi No. KP murid kini disemak dalam tab `APDM` melalui nama yang sama |
 
 **Jubin hidup (Firestore)**: 16 jubin. Guruku sudah menghala ke `guruku/` (ujian pengguna pada iPhone lulus). Satu jubin utama
 `extapp` dengan sub-jubin Telegram, Infomurid dan KusessAppV2, dicipta oleh pengguna: ciri jubin utama berfungsi dengan Firestore
@@ -73,10 +74,13 @@ kumpulan dalam paparan Semua (tab Penggantian) bermula tertutup apabila lebih 10
 kelihatan kepada semua guru; e-Relief boleh menyimpan salinan terakhir `muatAwal` dalam peranti; fail `.md` Guruku ditutup daripada umum.
 
 **Menunggu pengesahan pengguna (daripada kerja 2 Dis 2026)**:
-- **ID DELIMa belum berfungsi sehingga pengguna** (1) membuka editor skrip (pautan dalam `apps-script/delima/README.md`), menjalankan
-  `delimaUji` dan membenarkan akses: sehingga itu `/exec` menjawab 403 dan borang memaparkan "Pelayan ID DELIMa belum dibenarkan";
-  (2) Admin → Jubin → **Tambah jubin ID DELIMa**. Selepas itu sahkan: GET `/exec` memulangkan versi, dan minta log `delimaUji` (lajur
-  No. KP / ID DELIMa tab `Users` dan lajur telefon `UsersGuru` yang dikesan, bilangan yang boleh memohon). Struktur sebenar belum disahkan.
+- **ID DELIMa** (dibenarkan oleh pengguna pada 2 Dis 2026; log `delimaUji` v1.0.0 diterima): Sheet bernama "DataKehadiran"; tab `Users`
+  1 769 baris dengan `Nama`, `Emel`, `Tahap/Tgkt`, `Kelas` dan TIADA No. KP; `UsersGuru` 123 guru, lajur telefon `NoTelefon`, 87 boleh
+  memohon. v1.0.1 menyemak No. KP dalam tab `APDM`. Jubin `delima` sudah ada dalam Firestore; API hidup disahkan (GET `/exec`, `mohon`
+  dengan ID yang tidak wujud → `TIDAK_SEPADAN` bagi murid dan guru: tab sebenar dapat dibaca). Masih menunggu: log `delimaUji` v1.0.1 (baris "BOLEH MEMOHON": berapa murid yang
+  namanya sepadan antara `Users` dan `APDM`) dan satu permohonan sebenar
+  hujung-ke-hujung (mohon → lencana → Tandakan selesai). Jika ramai murid "tiada nama yang sama", punca biasanya ejaan nama berbeza
+  antara dua tab: bincang dengan pengguna sebelum melonggarkan padanan nama (nama ialah satu-satunya pengikat No. KP kepada ID DELIMa).
 - **Belum disahkan dengan data sebenar** (pembantu tidak boleh membaca Sheet / Drive; minta log daripada pengguna):
   - **Guru yang disorok (Wargaku 1.4.0)**: tidak diketahui di mana "TPS" ditulis dalam UsersGuru sebenar (dalam nama, atau dalam lajur
     jawatan). Kedua-duanya dipadankan. Minta baris log "Guru yang disorok daripada senarai" daripada `wargaUji`, atau pengguna menyemak tab
@@ -331,7 +335,9 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Tujuan**: murid, ibu bapa dan guru yang lupa kata laluan ID DELIMa (`@moe-dl.edu.my`) memohon reset. Pemohon tidak boleh log masuk
   dengan Google, jadi `mohon` ialah **satu-satunya fungsi tulis tanpa token** dalam semua modul: jangan jadikan ia contoh untuk modul lain.
 - **Pengecam**: laluan `/delima/`, id jubin `delima`, `Delima.gs`, `DELIMA_CFG`, `DL_*`, `delimaUji`, tab `Reset DELIMa`, tema `#BE185D`.
-- **Padanan** (pelayan sahaja): murid = nama penuh + ID DELIMa + No. KP pada satu baris tab `Users` (`padanMurid_`); guru = ID DELIMa +
+- **Padanan** (pelayan sahaja): murid = nama penuh + ID DELIMa pada satu baris tab `Users`, dan No. KP pada baris itu atau (keadaan
+  sebenar: tab `Users` tiada No. KP) pada baris tab `APDM` yang namanya sama (`padanMurid_`, `namaApdm_`; ditolak jika nama itu dimiliki
+  lebih daripada seorang murid dalam `Users`); guru = ID DELIMa +
   nombor telefon pada satu baris `UsersGuru` (`padanGuru_`). Guru tanpa No. KP: keputusan pengguna (admin sendiri yang reset). Perbandingan
   melalui `kunciNama_` / `kunciKp_` / `kunciTel_`. Lajur dikesan daripada tajuk (`DL_POLA`); tetapan peranan lajur Wargaku tidak dibaca.
 - **Jangan dedahkan rekod sekolah kepada orang awam**: jawapan `mohon` hanya `{jenis, idDelima, kataLaluan, masa, sedia}`; `TIDAK_SEPADAN`

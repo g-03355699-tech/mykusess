@@ -5,7 +5,7 @@
 //  (apps-script/delima/Delima.gs).
 // ===============================================
 var DELIMA_CFG = {
-  versi: "1.0.0",          // samakan dengan VERSI dalam apps-script/delima/Delima.gs
+  versi: "1.0.1",          // samakan dengan VERSI dalam apps-script/delima/Delima.gs
   domain: "moe-dl.edu.my",
   // URL Web App (/exec) API ID DELIMa. Lihat apps-script/delima/README.md.
   apiUrl: "https://script.google.com/macros/s/AKfycbx05Koj3701LJLRFlKn6K5nnQMxKrxHlePprkv-v8fTI6CMcqjvmdFGMwmnq2v1x5xO/exec",

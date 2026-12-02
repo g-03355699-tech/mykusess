@@ -8,7 +8,7 @@ manual dalam konsol pentadbir DELIMa, kemudian menandakan permohonan itu selesai
 
 | Data | Lokasi | Pemalar |
 |---|---|---|
-| Rekod murid, rekod guru (dibaca sahaja) | Google Sheet Wargaku `167l6bqv…`, tab **Users** dan **UsersGuru** | `DL_SPREADSHEET_ID`, `DL_TAB` |
+| Rekod murid, rekod guru (dibaca sahaja) | Google Sheet Wargaku `167l6bqv…` ("DataKehadiran"), tab **Users** (nama, ID DELIMa, kelas), **APDM** (No. KP) dan **UsersGuru** | `DL_SPREADSHEET_ID`, `DL_TAB` |
 | Permohonan | Sheet yang sama, tab **Reset DELIMa** (dicipta oleh skrip; bukan jadual AppSheet) | `DL_TAB_MOHON`, `DL_KEPALA` |
 
 ## Lajur tab Reset DELIMa
@@ -25,8 +25,16 @@ Ditolak), `Diselesaikan Pada`, `Oleh`, `Catatan`. Dipadankan ikut tajuk lajur; l
 | Admin MyKUSESS (`DL_ADMIN_EMEL`), dengan token ID Firebase | + `senarai`, `selesai(id, catatan)`, `tolak(id, catatan)`, `bilMenunggu` |
 
 ## Padanan (`mohon`)
-- **Murid** `{jenis: 'murid', nama, idDelima, kp}`: baris tab Users yang mengandungi ID DELIMa itu (lajur bertajuk emel / e-mail /
-  delima) **dan** No. KP serta nama penuhnya sepadan (`padanMurid_`). Hanya lajur emel dibaca dahulu; baris calon sahaja dibaca penuh.
+- **Murid** `{jenis: 'murid', nama, idDelima, kp}` (`padanMurid_`): baris tab Users yang mengandungi ID DELIMa itu (lajur bertajuk
+  emel / e-mail / delima) **dan** nama penuhnya sepadan, dengan No. KP yang sepadan. Hanya lajur emel dibaca dahulu; baris calon
+  sahaja dibaca penuh. Sumber No. KP:
+  1. sel No. KP baris Users itu, jika tab Users ada lajur No. KP dan sel itu berisi; selainnya
+  2. tab **APDM** (`namaApdm_`, v1.0.1): mesti ada baris APDM dengan No. KP itu yang **namanya sama** dengan nama baris Users
+     (`kunciNama_`). Nama itulah yang mengikat No. KP kepada ID DELIMa, jadi laluan ini ditolak jika nama itu dimiliki oleh lebih
+     daripada seorang murid dalam tab Users (baris senama dengan ID DELIMa berlainan). Tab APDM hanya dibaca selepas ID dan nama sepadan.
+  **Keadaan sebenar (log `delimaUji`, 2 Dis 2026)**: tab Users (1 769 baris, termasuk bekas murid) hanya ada `Nama`, `Emel`,
+  `Tahap/Tgkt`, `Kelas` daripada lajur yang diperlukan: tiada No. KP, jadi semua murid disahkan melalui APDM. Murid yang tiada dalam
+  APDM (bekas murid), atau yang ejaan namanya berbeza antara dua tab, tidak dapat memohon: `delimaUji` melogkan bilangan dan contohnya.
 - **Guru** `{jenis: 'guru', idDelima, telefon}`: baris tab UsersGuru yang mengandungi ID DELIMa itu (mana-mana lajur) **dan** nombor
   telefon bimbitnya sepadan (`padanGuru_`; lajur telefon seperti e-Relief, tanpa pejabat / rumah / faks; sel boleh mengandungi
   beberapa nombor). Guru disahkan dengan nombor telefon sahaja: keputusan pengguna (2 Dis 2026), kerana admin sendiri yang reset.
@@ -71,7 +79,7 @@ Akaun yang deploy mesti boleh **EDIT** Google Sheet `167l6bqv…` (tab Reset DEL
    `clasp push -f`, `clasp deploy -d "ID DELIMa API v1.0.0"`. (Sudah dibuat pada 2 Dis 2026.)
 2. Dalam editor, jalankan fungsi **`delimaUji`** → benarkan akses. Selagi belum, URL `/exec` menjawab 403 dan borang memaparkan
    "Pelayan ID DELIMa belum dibenarkan". Log memaparkan lajur yang dikesan, bilangan murid dan guru yang boleh memohon, dan contoh
-   kata laluan.
+   kata laluan. (Sudah dibuat oleh pengguna pada 2 Dis 2026: lajur telefon guru `NoTelefon`, 87 daripada 123 guru boleh memohon.)
 3. MyKUSESS → **Admin → Jubin → Tambah jubin ID DELIMa**.
 
 Kemas kini skrip: `clasp push -f` → `clasp deploy -i <deploymentId> -d "…"` (URL kekal sama).

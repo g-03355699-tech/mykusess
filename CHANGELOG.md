@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.36.1 — 2 Dis 2026
+- ID DELIMa v1.0.1, **pembetulan**: tab `Users` sekolah tiada lajur No. KP (log `delimaUji`), jadi tiada murid dapat disahkan. No. KP murid kini disemak dalam tab **`APDM`**: nama penuh dan ID DELIMa mesti sepadan dengan tab `Users`, dan mesti ada baris `APDM` dengan No. KP itu yang namanya sama (ejaan setara seperti `BT` / `BINTI` diterima). Jika tab `Users` ada No. KP pada baris itu, nilai itu diutamakan
+- Nama yang dimiliki oleh lebih daripada seorang murid dalam tab `Users` (ID DELIMa berlainan) tidak boleh disahkan melalui `APDM`, supaya No. KP seorang murid tidak membuka akaun murid lain yang senama. Bekas murid (tiada dalam `APDM`) juga tidak dapat memohon
+- `delimaUji` kini melogkan tab `APDM` (lajur nama dan No. KP), bilangan murid yang **boleh memohon**, dan yang tidak boleh serta sebabnya (tiada nama yang sama dalam `APDM`, atau nama berulang)
+
 ## 1.36.0 — 2 Dis 2026
 **Modul baharu: ID DELIMa v1.0.0** (jubin **ID DELIMa**, `mykusess.web.app/delima/`)
 - Untuk murid, ibu bapa dan guru yang **lupa kata laluan ID DELIMa** (emel `@moe-dl.edu.my`). Borang terbuka tanpa log masuk

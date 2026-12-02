@@ -5,7 +5,8 @@
  * (emel @moe-dl.edu.my) tidak boleh log masuk dengan Google, jadi borang ini TERBUKA (tanpa log masuk):
  *
  *   - mohon (awam): pemohon membuktikan dirinya dengan maklumat dalam rekod sekolah (Google Sheet DL_SPREADSHEET_ID):
- *       murid → nama penuh + ID DELIMa + No. KP mesti sepadan dengan satu baris tab Users;
+ *       murid → nama penuh + ID DELIMa mesti sepadan dengan satu baris tab Users, dan No. KP dengan baris itu atau, jika tab
+ *               Users tiada No. KP (keadaan sebenar sekolah ini), dengan baris tab APDM yang namanya sama;
  *       guru  → ID DELIMa + nombor telefon mesti sepadan dengan satu baris tab UsersGuru.
  *     Jika sepadan, kata laluan sementara dijana (perkataan Melayu + nombor, 8–12 aksara), dipaparkan kepada pemohon dan
  *     direkodkan dalam tab DL_TAB_MOHON dengan status "Menunggu". Skrip ini TIDAK menukar kata laluan: admin menetapkannya
@@ -18,18 +19,18 @@
  *   - Percubaan yang gagal dihadkan bagi setiap ID DELIMa (DL_MAKS_GAGAL dalam DL_TEMPOH_GAGAL_SAAT) dan bagi seluruh sistem.
  *   - Permohonan berulang bagi ID yang masih menunggu memulangkan kata laluan sementara yang SAMA (tiada baris baharu).
  *   - Kata laluan sementara dipadam daripada tab apabila permohonan ditandakan selesai atau ditolak.
- *   - Tab Users dan UsersGuru dibaca sahaja.
+ *   - Tab Users, APDM dan UsersGuru dibaca sahaja.
  *
  * Deploy: Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone.
  * Akaun yang deploy mesti boleh EDIT Sheet ini (tab DL_TAB_MOHON dicipta). Jalankan delimaUji sekali dalam editor.
  */
 
-const VERSI = '1.0.0';
+const VERSI = '1.0.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
-/** Google Sheet yang sama dengan Wargaku: tab Users (murid) dan UsersGuru (guru). */
+/** Google Sheet yang sama dengan Wargaku: tab Users (murid: nama, ID DELIMa, kelas), APDM (murid: No. KP) dan UsersGuru (guru). */
 const DL_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
-const DL_TAB = { murid: 'Users', guru: 'UsersGuru' };
+const DL_TAB = { murid: 'Users', apdm: 'APDM', guru: 'UsersGuru' };
 const DL_GURU_TAB_GID = 92582127;
 /** Tab permohonan (dicipta oleh skrip ini). Bukan jadual AppSheet. */
 const DL_TAB_MOHON = 'Reset DELIMa';
@@ -256,23 +257,52 @@ function lajur_(jd, i) {
 }
 
 /**
- * Murid: baris tab Users yang ID DELIMa, No. KP DAN nama penuhnya sepadan → {nama, kelas}; null jika tiada.
+ * Tab APDM: kunci nama (kunciNama_) semua baris yang No. KP-nya = `kp` → {kunciNama: 1}. Hanya lajur No. KP dibaca penuh.
+ */
+function namaApdm_(kp) {
+  const ja = jadual_(DL_TAB.apdm), iNama = lajurPeranan_(ja, 'nama'), iKp = lajurPeranan_(ja, 'kp');
+  if (iNama < 0 || iKp < 0) throw new Error('Lajur nama atau No. KP tidak dijumpai dalam tab ' + DL_TAB.apdm + '.');
+  const out = Object.create(null);
+  lajur_(ja, iKp).forEach((sel, n) => {
+    if (kunciKp_(sel) === kp) out[kunciNama_(ja.sh.getRange(ja.mula + n, iNama + 1).getDisplayValue())] = 1;
+  });
+  return out;
+}
+
+/**
+ * Murid: baris tab Users yang mengandungi ID DELIMa itu DAN nama penuhnya sepadan, dengan No. KP yang sepadan → {nama, kelas};
+ * null jika tiada. No. KP disemak pada baris Users itu jika tab Users ada lajur No. KP dan sel itu berisi; selainnya pada tab
+ * APDM: mesti ada baris APDM dengan No. KP itu yang NAMANYA sama dengan nama baris Users (itulah yang mengikat No. KP kepada
+ * ID DELIMa). Laluan APDM ditolak jika nama itu dimiliki oleh lebih daripada seorang murid dalam tab Users (ID berlainan), kerana
+ * No. KP seorang tidak boleh membuka akaun murid lain yang senama.
  * Hanya lajur emel / ID DELIMa dibaca dahulu untuk mencari baris; baris yang sepadan sahaja dibaca penuh.
  */
 function padanMurid_(id, nama, kp) {
   const jd = jadual_(DL_TAB.murid);
   const iNama = lajurPeranan_(jd, 'nama'), iKp = lajurPeranan_(jd, 'kp');
   if (iNama < 0) throw new Error('Lajur nama tidak dijumpai dalam tab ' + DL_TAB.murid + '.');
-  if (iKp < 0) throw new Error('Lajur No. KP tidak dijumpai dalam tab ' + DL_TAB.murid + '.');
   const lajurEmel = jd.tajuk.map((h, i) => i).filter(i => DL_POLA_EMEL.test(kecil_(jd.tajuk[i])));
   if (!lajurEmel.length) throw new Error('Lajur ID DELIMa / emel tidak dijumpai dalam tab ' + DL_TAB.murid + '.');
   const calon = {};
   lajurEmel.forEach(i => lajur_(jd, i).forEach((sel, n) => { if (sel.indexOf('@') >= 0 && emelDalam_(sel).indexOf(id) >= 0) calon[n] = 1; }));
   const iT = lajurPeranan_(jd, 'tingkatan'), iK = lajurPeranan_(jd, 'kelas'), kNama = kunciNama_(nama);
   const baris = Object.keys(calon).map(Number).sort((a, b) => a - b);
+  let apdm = null;            // dibaca paling banyak sekali, dan hanya jika ada baris Users yang ID dan namanya sepadan
+  const sahApdm = () => {
+    if (apdm === null) {
+      apdm = false;
+      if (namaApdm_(kp)[kNama]) {
+        // nama ini mesti milik seorang murid sahaja dalam tab Users: semua baris senama membawa ID DELIMa ini
+        apdm = lajur_(jd, iNama).every((x, n) => kunciNama_(x) !== kNama || calon[n] === 1);
+      }
+    }
+    return apdm;
+  };
   for (let b = 0; b < baris.length; b++) {
     const r = jd.sh.getRange(jd.mula + baris[b], 1, 1, jd.lebar).getDisplayValues()[0];
-    if (kunciKp_(r[iKp]) && kunciKp_(r[iKp]) === kp && kunciNama_(r[iNama]) === kNama)
+    if (kunciNama_(r[iNama]) !== kNama) continue;
+    const kpBaris = iKp < 0 ? '' : kunciKp_(r[iKp]);
+    if (kpBaris ? kpBaris === kp : sahApdm())
       return { nama: ruang_(r[iNama]), kelas: ruang_([iT < 0 ? '' : r[iT], iK < 0 ? '' : r[iK]].join(' ')) };
   }
   return null;
@@ -502,22 +532,52 @@ function delimaUji() {
   try {
     const jd = jadual_(DL_TAB.murid), iNama = lajurPeranan_(jd, 'nama'), iKp = lajurPeranan_(jd, 'kp');
     const lajurEmel = jd.tajuk.map((h, i) => i).filter(i => DL_POLA_EMEL.test(kecil_(jd.tajuk[i])));
-    Logger.log('Tab %s: %s baris data (tajuk pada baris %s) | lajur nama: %s | lajur No. KP: %s | lajur ID DELIMa / emel: %s | tingkatan: %s | kelas: %s', DL_TAB.murid, jd.n, jd.mula - 1,
-      iNama < 0 ? 'TIADA' : '"' + jd.tajuk[iNama] + '"', iKp < 0 ? 'TIADA (murid tidak dapat disahkan)' : '"' + jd.tajuk[iKp] + '"',
+    Logger.log('Tab %s: %s baris data (tajuk pada baris %s) | lajur nama: %s | lajur No. KP: %s | lajur ID DELIMa / emel: %s | tingkatan: %s | kelas: %s', DL_TAB.murid, String(jd.n), String(jd.mula - 1),
+      iNama < 0 ? 'TIADA' : '"' + jd.tajuk[iNama] + '"', iKp < 0 ? 'tiada (No. KP disemak dalam tab ' + DL_TAB.apdm + ')' : '"' + jd.tajuk[iKp] + '"',
       lajurEmel.length ? lajurEmel.map(i => '"' + jd.tajuk[i] + '"').join(', ') : 'TIADA (murid tidak dapat disahkan)',
       lajurPeranan_(jd, 'tingkatan') < 0 ? 'tiada' : '"' + jd.tajuk[lajurPeranan_(jd, 'tingkatan')] + '"', lajurPeranan_(jd, 'kelas') < 0 ? 'tiada' : '"' + jd.tajuk[lajurPeranan_(jd, 'kelas')] + '"');
     if (iNama >= 0) {
       const nama = lajur_(jd, iNama), kp = lajur_(jd, iKp), ada = {};
       lajurEmel.forEach(i => lajur_(jd, i).forEach((sel, n) => { if (emelDalam_(sel).some(e => e.slice(e.indexOf('@') + 1) === DL_DOMAIN)) ada[n] = 1; }));
-      let murid = 0, lengkap = 0, kp12 = 0;
-      nama.forEach((x, n) => { if (!ruang_(x)) return; murid++; if (/^\d{12}$/.test(kunciKp_(kp[n]))) kp12++; if (ada[n] && kunciKp_(kp[n]).length >= 6) lengkap++; });
-      Logger.log('  %s murid | %s ada No. KP 12 digit | %s ada ID DELIMa @%s dan No. KP (boleh memohon)', murid, kp12, lengkap, DL_DOMAIN);
+      // tab APDM: nama → ada No. KP; nama yang berulang dalam tab Users tidak boleh disahkan melalui APDM
+      let namaKp = null, ralatApdm = '';
+      try {
+        const ja = jadual_(DL_TAB.apdm), aNama = lajurPeranan_(ja, 'nama'), aKp = lajurPeranan_(ja, 'kp');
+        Logger.log('Tab %s: %s baris data (tajuk pada baris %s) | lajur nama: %s | lajur No. KP: %s', DL_TAB.apdm, String(ja.n), String(ja.mula - 1),
+          aNama < 0 ? 'TIADA' : '"' + ja.tajuk[aNama] + '"', aKp < 0 ? 'TIADA' : '"' + ja.tajuk[aKp] + '"');
+        if (aNama >= 0 && aKp >= 0) {
+          namaKp = Object.create(null);
+          const an = lajur_(ja, aNama), ak = lajur_(ja, aKp);
+          let kp12 = 0;
+          an.forEach((x, n) => { const k = kunciKp_(ak[n]); if (!ruang_(x) || k.length < 6) return; namaKp[kunciNama_(x)] = 1; if (/^\d{12}$/.test(k)) kp12++; });
+          Logger.log('  %s murid APDM ada No. KP 12 digit', String(kp12));
+        }
+      } catch (e) { ralatApdm = e.message; Logger.log('Tab %s: RALAT %s', DL_TAB.apdm, e.message); }
+      const bilNama = Object.create(null);
+      nama.forEach(x => { const k = kunciNama_(x); if (k) bilNama[k] = (bilNama[k] || 0) + 1; });
+      let murid = 0, adaId = 0, kpUsers = 0, melaluiApdm = 0, tiadaApdm = 0, senama = 0;
+      const contohTiada = [];
+      nama.forEach((x, n) => {
+        if (!ruang_(x)) return;
+        murid++;
+        if (!ada[n]) return;
+        adaId++;
+        const k = kunciNama_(x);
+        if (kunciKp_(kp[n]).length >= 6) kpUsers++;
+        else if (namaKp && namaKp[k] && bilNama[k] === 1) melaluiApdm++;
+        else if (namaKp && namaKp[k]) senama++;
+        else { tiadaApdm++; if (contohTiada.length < 8) contohTiada.push(ruang_(x)); }
+      });
+      Logger.log('  %s murid dalam tab %s | %s ada ID DELIMa @%s | BOLEH MEMOHON: %s (No. KP dalam tab %s: %s; melalui nama yang sama dalam tab %s: %s)', String(murid), DL_TAB.murid,
+        String(adaId), DL_DOMAIN, String(kpUsers + melaluiApdm), DL_TAB.murid, String(kpUsers), DL_TAB.apdm, String(melaluiApdm));
+      Logger.log('  tidak boleh memohon: %s tiada nama yang sama dengan No. KP dalam tab %s (bekas murid, atau ejaan nama berbeza)%s | %s nama berulang dalam tab %s%s', String(tiadaApdm), DL_TAB.apdm,
+        contohTiada.length ? ', cth ' + contohTiada.join('; ') : '', String(senama), DL_TAB.murid, ralatApdm ? ' | APDM tidak dapat dibaca' : '');
     }
   } catch (e) { Logger.log('Tab %s: RALAT %s', DL_TAB.murid, e.message); }
   try {
     const jd = jadual_(DL_TAB.guru, DL_GURU_TAB_GID), iNama = lajurPeranan_(jd, 'nama');
     const lajurTel = jd.tajuk.map((h, i) => i).filter(i => DL_POLA_TEL.test(kecil_(jd.tajuk[i])) && !DL_POLA_TEL_BUKAN.test(kecil_(jd.tajuk[i])));
-    Logger.log('Tab %s: %s baris data | lajur nama: %s | lajur telefon bimbit: %s', DL_TAB.guru, jd.n, iNama < 0 ? 'TIADA' : '"' + jd.tajuk[iNama] + '"',
+    Logger.log('Tab %s: %s baris data | lajur nama: %s | lajur telefon bimbit: %s', DL_TAB.guru, String(jd.n), iNama < 0 ? 'TIADA' : '"' + jd.tajuk[iNama] + '"',
       lajurTel.length ? lajurTel.map(i => '"' + jd.tajuk[i] + '"').join(', ') : 'TIADA (guru tidak dapat disahkan)');
     const v = jd.n ? jd.sh.getRange(jd.mula, 1, jd.n, jd.lebar).getDisplayValues() : [];
     let guru = 0, lengkap = 0;
@@ -528,14 +588,14 @@ function delimaUji() {
       const adaTel = lajurTel.some(i => String(r[i]).split(/[\/,;]|\batau\b/i).some(x => /^\d{8,11}$/.test(kunciTel_(x))));
       if (adaId && adaTel) lengkap++;
     });
-    Logger.log('  %s guru | %s ada ID DELIMa @%s dan nombor telefon yang sah (boleh memohon)', guru, lengkap, DL_DOMAIN);
+    Logger.log('  %s guru | %s ada ID DELIMa @%s dan nombor telefon yang sah (boleh memohon)', String(guru), String(lengkap), DL_DOMAIN);
   } catch (e) { Logger.log('Tab %s: RALAT %s', DL_TAB.guru, e.message); }
   const t = tab_(true), semua = permohonan_(t);
-  Logger.log('Tab "%s": %s permohonan | %s menunggu', DL_TAB_MOHON, semua.length, semua.filter(x => x.status === DL_STATUS.tunggu).length);
+  Logger.log('Tab "%s": %s permohonan | %s menunggu', DL_TAB_MOHON, String(semua.length), String(semua.filter(x => x.status === DL_STATUS.tunggu).length));
   Logger.log('Contoh kata laluan sementara: %s', [1, 2, 3, 4, 5].map(() => kataLaluan_()).join(', '));
   DL_ADMIN_EMEL.forEach(e => Logger.log('Admin: %s', e));
   const kod = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + DL_FIREBASE_API_KEY, {
     method: 'post', contentType: 'application/json', payload: JSON.stringify({ idToken: 'a.b.c' }), muteHttpExceptions: true
   }).getResponseCode();
-  Logger.log('Semakan token Firebase: %s (400 = kunci API berfungsi)', kod);
+  Logger.log('Semakan token Firebase: %s (400 = kunci API berfungsi)', String(kod));
 }

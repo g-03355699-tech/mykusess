@@ -24,7 +24,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    `tests/out/diagnosis/` (skrip sekali guna, cth `kira-panggilan.js` yang mengira panggilan perkhidmatan Google dalam `muatAwal`
    e-Relief) dan `tests/out/clasp-semak/` (salinan `clasp pull` untuk dibandingkan sebelum push).
 2. **Ujian**: `cd tests && npm install` (diuji dengan Node 24). Amaran npm bahawa skrip pasang `canvas` disekat boleh diabaikan:
-   semua ujian lulus tanpanya. `npm test` mengambil ±5 minit; kali terakhir (2 Dis 2026, v1.36.1) 461 ujian API dan 288 ujian pelayar,
+   semua ujian lulus tanpanya. `npm test` mengambil ±5 minit; kali terakhir (2 Dis 2026, v1.36.2) 461 ujian API dan 300 ujian pelayar,
    semua lulus. `npm test` berhenti pada fail ujian pertama yang gagal; jalankan fail itu sendiri dengan `RALAT_PENUH=1` untuk mesej penuh.
 3. **Firebase**: `npm i -g firebase-tools`, kemudian `firebase login` dengan akaun admin projek `mykusess`
    (`ibrahim.kadri@kusess.edu.my`). Semak: `firebase login:list`.
@@ -48,7 +48,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.36.1 · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.36.2 (Enrolmen: butang PDF) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
@@ -64,6 +64,7 @@ Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) 
 | 1.35.11 | Wargaku 1.4.0, e-Relief 1.9.3, e-Booking 1.0.4 | Wargaku: admin menyorok guru yang sudah berpindah (perkataan TPS atau secara individu). e-Relief: app dibuka serta-merta daripada salinan terakhir; `ereliefUji` menyenaraikan punca butang WhatsApp guru ganti tiada. Cache pelayan e-Relief diport ke e-Booking dan Wargaku. Guruku: `.md` tidak lagi dihoskan |
 | 1.36.0 | ID DELIMa 1.0.0 (modul baharu) | Borang awam reset kata laluan ID DELIMa: murid (nama + ID + No. KP) / guru (ID + telefon) → kata laluan sementara 8–12 aksara; admin menanda selesai; lencana bilangan menunggu pada jubin portal |
 | 1.36.1 | ID DELIMa 1.0.1 | Pembetulan: tab `Users` sebenar tiada No. KP, jadi No. KP murid kini disemak dalam tab `APDM` melalui nama yang sama |
+| 1.36.2 | Portal (Enrolmen) | Butang PDF: infografik Enrolmen sebagai satu halaman A4 yang sama dengan paparan (`lukisDom` + `pdfKanvas`, tanpa pustaka) |
 
 **Jubin hidup (Firestore)**: 16 jubin. Guruku sudah menghala ke `guruku/` (ujian pengguna pada iPhone lulus). Satu jubin utama
 `extapp` dengan sub-jubin Telegram, Infomurid dan KusessAppV2, dicipta oleh pengguna: ciri jubin utama berfungsi dengan Firestore
@@ -162,7 +163,8 @@ baharu, mesej commit dan jawapan kepada pengguna ditulis dalam **Bahasa Melayu**
 cd tests && npm install              # sekali sahaja (playwright-core, pdf-lib, pdfjs-dist)
 node erelief/uji-api.js              # ujian API satu app (Google tiruan: tests/<app>/mock-gas.js)
 node erelief/uji-ui.js               # ujian pelayar (Edge/Chrome tanpa kepala); tangkapan skrin → tests/out/
-node portal/uji-ui.js                # ujian pelayar portal (Firestore tiruan dalam fail ujian itu)
+node portal/uji-ui.js                # ujian pelayar portal (Firestore tiruan: tests/portal/firestore-tiruan.js)
+node portal/uji-enrolmen.js          # modul Enrolmen portal: butang PDF, PDF lawan paparan piksel demi piksel
 npm run api | npm run ui | npm test  # semua app + portal
 
 firebase deploy --only hosting --project mykusess
@@ -209,6 +211,31 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   Admin → Jubin menawarkan **Tambah jubin …** apabila jubin itu tiada dalam Firestore. Ujian kumpulan portal (`berkumpulan()`) mengecualikan
   jubin baharu supaya senarai yang diharapkan tidak berubah.
 - **Ujian**: `tests/portal/uji-ui.js` (Firestore tiruan `FIRESTORE_TIRUAN`, data dalam `localStorage.uji_fs`).
+
+## Portal: PDF Enrolmen (v1.36.2)
+- **Permintaan pengguna**: PDF mesti sama 100% dengan paparan. Jadi PDF ialah IMEJ paparan itu, bukan susun atur yang dilukis semula secara
+  berasingan. Jangan gantikan dengan jsPDF vektor atau `window.print()` tanpa persetujuan pengguna.
+- **Aliran** (`public/index.html`): butang `#btnEnrPdf` → `enrPdf` → `enrKanvas()` menyalin `#enrIsi` (hero hingga baris sumber) ke bekas luar
+  skrin `.enr-pdf` selebar `ENR_PDF_LEBAR` 880 px (susun atur komputer; CSS `.enr-pdf …` mengulang peraturan `@media (min-width:640px)` kerana
+  media query mengikut lebar skrin, bukan bekas) dan menetapkan nombor akhir (bukan animasi kiraan) → `lukisDom()` → `pdfKanvas()` → `serahPdf()`.
+- **`lukisDom(akar, o)`**: membaca `getBoundingClientRect`, `getComputedStyle` dan `Range.getClientRects` (setiap aksara) daripada pelayar dan
+  melukis ke kanvas pada skala ≤ 3 (had 12 juta piksel). Disokong: latar pejal, `linear-gradient`, `border-radius` (elips, 999px), sempadan
+  satu warna (bentuk luar tolak kotak padding), `box-shadow` luar, `overflow` tersembunyi (klip), `opacity`, `<img>` (dimuat semula dengan
+  CORS), `<svg>` sebaris, teks (`letter-spacing`, `text-transform`, `text-overflow: ellipsis`), pseudo-unsur kotak (`position:absolute`, atau
+  item pertama bekas flex), dan susunan lukisan ringkas (unsur berposisi selepas kandungan biasa, mengikut `z-index`: sebab itu bayang hero
+  jatuh di atas kad di bawahnya). TIDAK disokong: `radial-gradient`, imej latar, `transform`, sempadan berbilang warna, teks menegak, klip
+  bagi unsur berposisi di dalam bekas `overflow` yang bukan konteksnya. **Jika CSS `enr-*` / `form-card` / `section-title` berubah, jalankan
+  `node portal/uji-enrolmen.js`**: ujian "SAMA DENGAN PAPARAN" membandingkan kanvas dengan tangkapan skrin pelayar dan gagal jika ada gaya
+  yang tidak disokong.
+- **Lekatan piksel**: seperti pelayar, tepi kotak dan bahagian atas baris teks dilekatkan pada petak (`petak`, lalai satu piksel kanvas);
+  garis dasar teks = atas baris (dilekatkan) + `fontBoundingBoxAscent` yang dibundarkan. Kanvas mesti berskala seragam (`ctx.scale(skala, skala)`):
+  regangan kecil pun menghasilkan tepi kabur.
+- **`pdfKanvas(kanvas, o)`**: menulis PDF 1.4 terus (tanpa jsPDF): satu halaman A4 berlatar warna halaman, imej RGB tanpa kehilangan
+  (`FlateDecode` + penapis PNG "Sub", melalui `CompressionStream`); pelayar tanpa `CompressionStream` (Safari < 16.4) menerima JPEG 0.95.
+  Imej muat lebar (jidar 20 pt) dan dikecilkan jika terlalu tinggi. ±0.7 MB bagi paparan lalai.
+- **`serahPdf`**: komputer → muat turun terus; telefon (`perantiSentuh`) → popup Muat turun / Kongsi / Buka PDF.
+- **Ujian**: `tests/portal/uji-enrolmen.js` (12 ujian; Poppins tempatan menggantikan Google Fonts; API enrolmen dan ikon tiruan). Belum diuji
+  pada iPhone / Android sebenar.
 
 ## Guruku dalam MyKUSESS (v1.33; ujian pengguna pada iPhone lulus 30 Nov 2026)
 - `public/guruku/` ialah **salinan** antara muka Guruku (repo `g-03355699-tech/HadirKUSESS`, projek Firebase `hadirkusess`).

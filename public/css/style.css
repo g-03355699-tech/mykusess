@@ -234,6 +234,16 @@ a.btn-wa:active{transform:scale(.96);}
 .hbar-t i{display:block; height:100%; border-radius:99px;}
 .hbar b{width:34px; text-align:right;}
 .enr-sumber{text-align:center; font-size:.66rem; color:var(--muted); margin:12px 0 0;}
+/* Butang PDF (di sebelah "Kembali ke Utama") dan bekas luar skrin untuk PDF: sentiasa susun atur komputer, tidak kira lebar skrin */
+.enr-atas{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px;}
+.enr-atas .back-link{margin:0;}
+.enr-pdf-btn{display:inline-flex; align-items:center; gap:5px; min-height:36px; padding:6px 14px; font-size:.76rem;}
+.enr-pdf-btn img{width:16px; height:16px;}
+.enr-pdf .enr-stats{grid-template-columns:repeat(4,1fr);}
+.enr-pdf .enr-jumlah{font-size:3.6rem;}
+.enr-pdf .enr-tk-bar{transition:none;}
+.pdf-pilih{display:flex; flex-direction:column; gap:8px; margin-top:14px;}
+.pdf-pilih .ghost-pautan{display:flex; align-items:center; justify-content:center; min-height:38px; border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--muted); font-size:.8rem; font-weight:600; text-decoration:none; background:var(--surface);}
 .man-row{background:var(--tile); border:1px solid var(--border); border-radius:12px; padding:8px; margin-bottom:8px; display:flex; flex-direction:column; gap:6px;}
 .man-row.off{opacity:.6;}
 .man-row input[type=text]{min-height:38px; padding:7px 9px; font-size:15px; background:#fff;}

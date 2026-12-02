@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.36.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.36.2",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "2 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -117,7 +117,7 @@ const APPS_LALAI = [
   {
     id: "enrolmen", nama: "Enrolmen", ikon: "chart-pie", warna: "#1B3A9E",
     ringkas: "Infografik enrolmen murid",
-    penerangan: "Statistik terkini murid SM Sains Kuala Selangor: jumlah murid, jantina, asrama, DLP, dan taburan mengikut tingkatan serta kelas.\n\nSumber data: APDM.",
+    penerangan: "Statistik terkini murid SM Sains Kuala Selangor: jumlah murid, jantina, asrama, DLP, dan taburan mengikut tingkatan serta kelas. Butang PDF menyimpan infografik ini sebagai fail PDF.\n\nSumber data: APDM.",
     pengguna: "Semua", url: "#enrolmen", nota: "", susunan: 12, aktif: true, baru: true,
   },
   {

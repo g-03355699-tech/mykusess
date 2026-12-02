@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.36.2 — 2 Dis 2026
+- **Enrolmen: butang PDF** di sebelah "Kembali ke Utama". Infografik disimpan sebagai satu halaman **PDF A4** yang sama dengan paparan: kad merah, kad statistik, bar tingkatan, jadual kelas, ikon, warna, bayang dan fon
+- PDF sentiasa memakai **susun atur komputer** (empat kad sebaris), walaupun butang ditekan pada telefon. Seksyen yang dipaparkan (cth Kaum, Agama) turut disertakan; infografik yang lebih tinggi dikecilkan supaya muat satu halaman
+- Cara ia dijana: kedudukan, warna dan fon setiap unsur dibaca terus daripada pelayar dan dilukis semula sebagai imej beresolusi cetak (±350 dpi), tanpa kehilangan kualiti. Kerana ia imej, teks dalam PDF tidak boleh dipilih atau dicari
+- Pada telefon, PDF yang siap dipaparkan dengan pilihan **Muat turun**, **Kongsi** dan **Buka PDF**; pada komputer ia dimuat turun terus. Nama fail `Enrolmen-Murid-<tarikh>.pdf`
+
 ## 1.36.1 — 2 Dis 2026
 - ID DELIMa v1.0.1, **pembetulan**: tab `Users` sekolah tiada lajur No. KP (log `delimaUji`), jadi tiada murid dapat disahkan. No. KP murid kini disemak dalam tab **`APDM`**: nama penuh dan ID DELIMa mesti sepadan dengan tab `Users`, dan mesti ada baris `APDM` dengan No. KP itu yang namanya sama (ejaan setara seperti `BT` / `BINTI` diterima). Jika tab `Users` ada No. KP pada baris itu, nilai itu diutamakan
 - Nama yang dimiliki oleh lebih daripada seorang murid dalam tab `Users` (ID DELIMa berlainan) tidak boleh disahkan melalui `APDM`, supaya No. KP seorang murid tidak membuka akaun murid lain yang senama. Bekas murid (tiada dalam `APDM`) juga tidak dapat memohon

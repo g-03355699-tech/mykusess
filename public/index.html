@@ -910,8 +910,9 @@ function renderEnrolmen(){
       <b ${/^\d+$/.test(n) ? `data-n="${n}"` : ''}>${esc(m.nilai)}</b><span>${esc(m.label)}</span>${m.sub ? `<small>${esc(m.sub)}</small>` : ''}</div>`; };
   const statKad = (ikon, w, n, label, sub) => `<div class="enr-stat" style="--w:${w}"><span class="enr-stat-i"><img src="${icUrl(ikon, w)}" alt=""></span>
     <b data-n="${n}">${fmt(n)}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
-  $app.innerHTML = `${atas}
+  $app.innerHTML = `<div class="enr-atas">${atas}<button type="button" class="chip-btn enr-pdf-btn" id="btnEnrPdf" onclick="enrPdf(this)"><img src="${icUrl('file-type-pdf', '#C8141C')}" alt="">PDF</button></div>
     ${!cfg.papar ? '<p class="note-line">👁️ Paparan ini <b>tersembunyi daripada awam</b> — hanya admin melihat pratonton.</p>' : ''}
+    <div id="enrIsi">
     <section class="enr-hero">
       <div class="enr-hero-teks">
         <span class="enr-label">${esc(cfg.tajuk)}</span>
@@ -948,10 +949,370 @@ function renderEnrolmen(){
     ${S.kaum ? `<div class="section-title"><h3>Kaum</h3></div><div class="form-card">${senaraiBar(d.kaum, '#C8141C')}</div>` : ''}
     ${S.agama ? `<div class="section-title"><h3>Agama</h3></div><div class="form-card">${senaraiBar(d.agama, '#0D9488')}</div>` : ''}
     ${cfg.catatan ? `<p class="note-line" style="margin-top:12px">${linkify(cfg.catatan)}</p>` : ''}
-    <p class="enr-sumber">Sumber: APDM · dikemas kini ${esc(tarikh)}</p>`;
+    <p class="enr-sumber">Sumber: APDM · dikemas kini ${esc(tarikh)}</p>
+    </div>`;
   // animasi kiraan
   $app.querySelectorAll('[data-n]').forEach(el => { const n = +el.dataset.n; if (!n) return; const t0 = performance.now();
     const f = t => { const k = Math.min(1, (t - t0) / 900); el.textContent = fmt(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+}
+
+/* ======================= ENROLMEN → PDF (sama dengan paparan) =======================
+ * Butang PDF dalam modul Enrolmen. Infografik disalin ke bekas luar skrin selebar ENR_PDF_LEBAR (susun atur komputer, tidak kira peranti),
+ * kemudian lukisDom() membaca kedudukan, warna, jejari, bayang dan fon SETIAP unsur daripada pelayar (getBoundingClientRect, getComputedStyle,
+ * Range.getClientRects bagi setiap aksara) dan melukisnya semula ke kanvas. Tiada susun atur yang dikira semula di sini, jadi PDF mengikut
+ * paparan. Kanvas itu dibungkus sebagai satu halaman A4 oleh pdfKanvas() (tanpa pustaka). Imej, bukan teks: teks dalam PDF tidak boleh dipilih.
+ * Yang disokong oleh lukisDom (cukup untuk infografik ini): latar pejal dan linear-gradient, border-radius (termasuk elips dan 999px), sempadan
+ * satu warna, box-shadow luar, overflow tersembunyi, opacity, <img>, <svg> sebaris, teks (letter-spacing, text-transform), pseudo-unsur
+ * ::before / ::after berbentuk kotak (berposisi absolute, atau item pertama bekas flex). Gaya lain diabaikan: uji semula jika CSS enr-* berubah. */
+const ENR_PDF_LEBAR = 880;            // .wrap 920 px − padding 2 × 20 px
+const ENR_PDF_JIDAR = 24;             // px di sekeliling infografik dalam kanvas (ruang untuk bayang kad)
+const ENR_PDF_MAKS_PIKSEL = 12e6;     // had luas kanvas (iPhone: 16.7 juta piksel)
+
+/** Warna gaya terkira → warna yang diterima kanvas ('color(srgb r g b / a)' daripada color-mix() → rgba()). */
+function warnaKanvas(w) {
+  const m = /^color\(srgb\s+([\d.e+-]+)\s+([\d.e+-]+)\s+([\d.e+-]+)(?:\s*\/\s*([\d.e+-]+%?))?\s*\)$/i.exec(String(w || '').trim());
+  if (!m) return w;
+  const a = m[4] === undefined ? 1 : /%$/.test(m[4]) ? parseFloat(m[4]) / 100 : +m[4];
+  return `rgba(${Math.round(m[1] * 255)}, ${Math.round(m[2] * 255)}, ${Math.round(m[3] * 255)}, ${a})`;
+}
+const warnaLutsinar = w => !w || w === 'transparent' || /^rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\)$/.test(w);
+/** Pecah senarai CSS pada koma aras atas (koma dalam rgb(...) dikekalkan). */
+function pecahKoma(s) {
+  const out = []; let d = 0, awal = 0;
+  for (let i = 0; i < s.length; i++) { const c = s[i]; if (c === '(') d++; else if (c === ')') d--; else if (c === ',' && !d) { out.push(s.slice(awal, i).trim()); awal = i + 1; } }
+  out.push(s.slice(awal).trim());
+  return out;
+}
+/** Jejari empat penjuru [[rx, ry] × 4] (kiri atas, kanan atas, kanan bawah, kiri bawah), dikecilkan seperti CSS apabila melebihi kotak. */
+function jejariKotak(g, w, h) {
+  const r = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'].map(k => {
+    const p = String(g[k] || '0px').split(/\s+/), nilai = (v, asas) => /%$/.test(v) ? parseFloat(v) / 100 * asas : parseFloat(v) || 0;
+    return [nilai(p[0], w), nilai(p[1] === undefined ? p[0] : p[1], h)];
+  });
+  const f = Math.min(1, w / ((r[0][0] + r[1][0]) || 1), w / ((r[3][0] + r[2][0]) || 1), h / ((r[0][1] + r[3][1]) || 1), h / ((r[1][1] + r[2][1]) || 1));
+  return r.map(x => [x[0] * f, x[1] * f]);
+}
+function laluanBulat(ctx, x, y, w, h, r) {
+  const S = Math.PI / 2, lengkung = (cx, cy, j, mula) => { if (j[0] > 0 && j[1] > 0) ctx.ellipse(cx, cy, j[0], j[1], 0, mula, mula + S); };
+  ctx.beginPath();
+  ctx.moveTo(x + r[0][0], y);
+  ctx.lineTo(x + w - r[1][0], y); lengkung(x + w - r[1][0], y + r[1][1], r[1], -S);
+  ctx.lineTo(x + w, y + h - r[2][1]); lengkung(x + w - r[2][0], y + h - r[2][1], r[2], 0);
+  ctx.lineTo(x + r[3][0], y + h); lengkung(x + r[3][0], y + h - r[3][1], r[3], S);
+  ctx.lineTo(x, y + r[0][1]); lengkung(x + r[0][0], y + r[0][1], r[0], 2 * S);
+  ctx.closePath();
+}
+/** 'linear-gradient(135deg, rgb(..) 0%, rgb(..) 70%)' → CanvasGradient bagi kotak itu; null jika bukan linear-gradient yang difahami. */
+function gradienKanvas(ctx, imej, x, y, w, h) {
+  const m = /^linear-gradient\((.*)\)$/.exec(String(imej || '').trim());
+  if (!m) return null;
+  const bhg = pecahKoma(m[1]);
+  let sudut = 180;
+  const arah = { 'to top': 0, 'to right': 90, 'to bottom': 180, 'to left': 270 };
+  if (/deg$/.test(bhg[0])) sudut = parseFloat(bhg.shift());
+  else if (/^to /.test(bhg[0])) { const a = arah[bhg.shift()]; if (a === undefined) return null; sudut = a; }
+  const hentian = bhg.map(b => { const p = /^(.*?)(?:\s+([\d.]+)%)?$/.exec(b); return { warna: warnaKanvas(p[1].trim()), pos: p[2] === undefined ? null : +p[2] / 100 }; });
+  if (hentian.length < 2) return null;
+  hentian.forEach((s, i) => { if (s.pos === null) s.pos = i === 0 ? 0 : i === hentian.length - 1 ? 1 : null; });
+  hentian.forEach((s, i) => { if (s.pos === null) { let j = i + 1; while (hentian[j].pos === null) j++; s.pos = hentian[i - 1].pos + (hentian[j].pos - hentian[i - 1].pos) / (j - i + 1); } });
+  const t = sudut * Math.PI / 180, dx = Math.sin(t), dy = -Math.cos(t), separuh = (Math.abs(w * dx) + Math.abs(h * dy)) / 2, cx = x + w / 2, cy = y + h / 2;
+  const gr = ctx.createLinearGradient(cx - dx * separuh, cy - dy * separuh, cx + dx * separuh, cy + dy * separuh);
+  try { hentian.forEach(s => gr.addColorStop(Math.max(0, Math.min(1, s.pos)), s.warna)); } catch (e) { return null; }
+  return gr;
+}
+/** Bayang luar pertama dalam box-shadow terkira ('rgba(..) 0px 2px 10px 0px') → {warna, x, y, kabur, kembang}; null jika tiada. */
+function bayangKotak(nilai) {
+  if (!nilai || nilai === 'none') return null;
+  const s = pecahKoma(nilai).filter(b => !/\binset\b/.test(b))[0];
+  if (!s) return null;
+  const warna = (/(rgba?\([^)]*\)|color\([^)]*\)|#[0-9a-f]+)/i.exec(s) || [])[1], n = s.replace(warna || '', '').trim().split(/\s+/).map(parseFloat);
+  if (!warna || n.length < 2 || n.some(isNaN)) return null;
+  return { warna: warnaKanvas(warna), x: n[0], y: n[1], kabur: n[2] || 0, kembang: n[3] || 0 };
+}
+/** Lukis latar, sempadan dan bayang satu kotak (k = {x, y, w, h} dalam px CSS) mengikut gaya terkira g. */
+function lukisKotak(ctx, k, g, skala) {
+  const latar = warnaKanvas(g.backgroundColor), gradien = g.backgroundImage && g.backgroundImage !== 'none' ? gradienKanvas(ctx, g.backgroundImage, k.x, k.y, k.w, k.h) : null;
+  const lebarS = ['Top', 'Right', 'Bottom', 'Left'].map(s => (g['border' + s + 'Style'] === 'none' ? 0 : parseFloat(g['border' + s + 'Width']) || 0));
+  const warnaS = ['Top', 'Right', 'Bottom', 'Left'].map((s, i) => (lebarS[i] ? warnaKanvas(g['border' + s + 'Color']) : ''));
+  const adaSempadan = lebarS.some((l, i) => l > 0 && !warnaLutsinar(warnaS[i])), adaLatar = !!gradien || !warnaLutsinar(latar);
+  if (!adaLatar && !adaSempadan) return;
+  const r = jejariKotak(g, k.w, k.h), isi = gradien || latar, by = bayangKotak(g.boxShadow);
+  if (by && adaLatar) {
+    // bayang dijatuhkan oleh bentuk kotak itu sendiri (legap), kemudian kotak dilukis di atasnya. Kabur dan anjakan bayang kanvas tidak
+    // mengikut transformasi, jadi didarab dengan skala.
+    ctx.save();
+    ctx.shadowColor = by.warna; ctx.shadowBlur = by.kabur * skala; ctx.shadowOffsetX = by.x * skala; ctx.shadowOffsetY = by.y * skala;
+    laluanBulat(ctx, k.x - by.kembang, k.y - by.kembang, k.w + 2 * by.kembang, k.h + 2 * by.kembang, r.map(j => [j[0] && j[0] + by.kembang, j[1] && j[1] + by.kembang]));
+    ctx.fillStyle = gradien ? gradien : latar; ctx.fill();
+    ctx.restore();
+  }
+  laluanBulat(ctx, k.x, k.y, k.w, k.h, r);
+  if (!adaSempadan) { ctx.fillStyle = isi; ctx.fill(); return; }
+  // sempadan = bentuk luar tolak kotak padding (jejari dalam = jejari luar − lebar sempadan), seperti CSS; satu warna sahaja disokong
+  ctx.save(); ctx.clip();
+  if (adaLatar) { ctx.fillStyle = isi; ctx.fillRect(k.x, k.y, k.w, k.h); }
+  const dalam = [[lebarS[3], lebarS[0]], [lebarS[1], lebarS[0]], [lebarS[1], lebarS[2]], [lebarS[3], lebarS[2]]].map((l, i) => [Math.max(0, r[i][0] - l[0]), Math.max(0, r[i][1] - l[1])]);
+  // hanya jalur di sisi yang bersempadan (setinggi lengkung penjurunya): di sisi lain bentuk luar dan dalam bertindih tepat, dan
+  // antialias dua tepi yang bertindih meninggalkan garis halus berwarna sempadan
+  ctx.beginPath();
+  if (lebarS[0]) ctx.rect(k.x, k.y, k.w, Math.max(lebarS[0], r[0][1], r[1][1]));
+  if (lebarS[2]) { const t = Math.max(lebarS[2], r[2][1], r[3][1]); ctx.rect(k.x, k.y + k.h - t, k.w, t); }
+  if (lebarS[3]) ctx.rect(k.x, k.y, Math.max(lebarS[3], r[0][0], r[3][0]), k.h);
+  if (lebarS[1]) { const t = Math.max(lebarS[1], r[1][0], r[2][0]); ctx.rect(k.x + k.w - t, k.y, t, k.h); }
+  ctx.clip();
+  ctx.beginPath();
+  ctx.rect(k.x - 1, k.y - 1, k.w + 2, k.h + 2);
+  const x = k.x + lebarS[3], y = k.y + lebarS[0], w = k.w - lebarS[3] - lebarS[1], h = k.h - lebarS[0] - lebarS[2], S = Math.PI / 2;
+  // kotak padding dilukis lawan arah supaya menjadi lubang (peraturan nonzero)
+  ctx.moveTo(x + dalam[0][0], y);
+  if (dalam[0][0] > 0 && dalam[0][1] > 0) ctx.ellipse(x + dalam[0][0], y + dalam[0][1], dalam[0][0], dalam[0][1], 0, -S, -2 * S, true);
+  ctx.lineTo(x, y + h - dalam[3][1]);
+  if (dalam[3][0] > 0 && dalam[3][1] > 0) ctx.ellipse(x + dalam[3][0], y + h - dalam[3][1], dalam[3][0], dalam[3][1], 0, 2 * S, S, true);
+  ctx.lineTo(x + w - dalam[2][0], y + h);
+  if (dalam[2][0] > 0 && dalam[2][1] > 0) ctx.ellipse(x + w - dalam[2][0], y + h - dalam[2][1], dalam[2][0], dalam[2][1], 0, S, 0, true);
+  ctx.lineTo(x + w, y + dalam[1][1]);
+  if (dalam[1][0] > 0 && dalam[1][1] > 0) ctx.ellipse(x + w - dalam[1][0], y + dalam[1][1], dalam[1][0], dalam[1][1], 0, 0, -S, true);
+  ctx.closePath();
+  ctx.fillStyle = warnaS.filter(Boolean).find(wn => !warnaLutsinar(wn)); ctx.fill();
+  ctx.restore();
+}
+/** <img> (dimuat semula dengan CORS supaya kanvas boleh dieksport) atau <svg> sebaris → Image yang sedia dilukis; null jika gagal. */
+function imejKanvas(el) {
+  return new Promise(ok => {
+    const im = new Image(), tamat = v => { clearTimeout(masa); ok(v); }, masa = setTimeout(() => ok(null), 5000);
+    im.onload = () => tamat(im); im.onerror = () => tamat(null);
+    if (el.tagName.toLowerCase() === 'svg') {
+      const s = el.cloneNode(true), r = el.getBoundingClientRect();
+      s.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); s.setAttribute('width', r.width); s.setAttribute('height', r.height);
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(s));
+    } else { im.crossOrigin = 'anonymous'; im.src = el.currentSrc || el.src; }
+  });
+}
+/**
+ * Lukis semula unsur `akar` (dan semua keturunannya) ke kanvas, tepat seperti yang disusun oleh pelayar.
+ * o = {latar (warna kanvas), jidar (px CSS di sekeliling), skalaMaks, petak}. → {kanvas, skala, lebar, tinggi} (lebar / tinggi dalam px CSS).
+ * Seperti pelayar, tepi kotak dan bahagian atas baris teks dilekatkan pada petak piksel: `petak` (px CSS) lalai = satu piksel kanvas.
+ * (Pelayar melekatkan pada piksel skrin, jadi kedudukan boleh berbeza daripada skrin sehingga setengah piksel skrin.)
+ */
+async function lukisDom(akar, o) {
+  const asal = akar.getBoundingClientRect(), jidar = o.jidar || 0, lebar = asal.width + 2 * jidar, tinggi = asal.height + 2 * jidar;
+  const skala = Math.max(1, Math.min(o.skalaMaks || 3, Math.sqrt(ENR_PDF_MAKS_PIKSEL / (lebar * tinggi))));
+  const kanvas = document.createElement('canvas');
+  kanvas.width = Math.ceil(lebar * skala); kanvas.height = Math.ceil(tinggi * skala);      // skala seragam: tiada regangan, tepi kotak kekal pada piksel
+  const ctx = kanvas.getContext('2d', { willReadFrequently: true });          // pdfKanvas membaca piksel jalur demi jalur
+  ctx.fillStyle = o.latar || '#fff'; ctx.fillRect(0, 0, kanvas.width, kanvas.height);
+  ctx.scale(skala, skala);
+  const imej = new Map(), julat = document.createRange();
+  await Promise.all([...akar.querySelectorAll('img, svg')].map(async el => { imej.set(el, await imejKanvas(el)); }));
+  // koordinat dikira dalam JS (ketepatan penuh) sebelum diserahkan kepada kanvas
+  const petak = o.petak || 1 / skala, lekat = v => Math.floor(v / petak + 0.5) * petak;
+  const kotak = r => { const x = lekat(r.left - asal.left), y = lekat(r.top - asal.top);
+    return { x: x + jidar, y: y + jidar, w: lekat(r.right - asal.left) - x, h: lekat(r.bottom - asal.top) - y }; };
+  const px = v => parseFloat(v) || 0;
+  function pseudo(el, jenis, g, rInduk, alfa) {
+    const k = { x: rInduk.left - asal.left, y: rInduk.top - asal.top, w: rInduk.width, h: rInduk.height };      // kotak induk tanpa lekatan
+    const p = getComputedStyle(el, jenis);
+    if (!p.content || p.content === 'none' || p.content === 'normal' || p.display === 'none') return;
+    const w = px(p.width), h = px(p.height);
+    if (!(w > 0 && h > 0)) return;                               // hanya pseudo-unsur berbentuk kotak
+    let x, y;
+    if (p.position === 'absolute') {
+      // kedudukan terpakai relatif kepada kotak padding induk
+      const kiri = parseFloat(p.left), atas = parseFloat(p.top), kanan = parseFloat(p.right), bawah = parseFloat(p.bottom);
+      x = !isNaN(kiri) ? k.x + px(g.borderLeftWidth) + kiri : !isNaN(kanan) ? k.x + k.w - px(g.borderRightWidth) - kanan - w : NaN;
+      y = !isNaN(atas) ? k.y + px(g.borderTopWidth) + atas : !isNaN(bawah) ? k.y + k.h - px(g.borderBottomWidth) - bawah - h : NaN;
+    } else if (/flex/.test(g.display) && jenis === '::before' && !/column/.test(g.flexDirection)) {
+      // item pertama bekas flex mendatar: tepi kiri kotak kandungan; menegak mengikut align-items
+      const atasK = k.y + px(g.borderTopWidth) + px(g.paddingTop), tinggiK = k.h - px(g.borderTopWidth) - px(g.borderBottomWidth) - px(g.paddingTop) - px(g.paddingBottom);
+      x = k.x + px(g.borderLeftWidth) + px(g.paddingLeft);
+      y = g.alignItems === 'center' ? atasK + (tinggiK - h) / 2 : /end/.test(g.alignItems) ? atasK + tinggiK - h : atasK;
+    }
+    if (isNaN(x) || isNaN(y)) return;
+    ctx.globalAlpha = alfa * (+p.opacity || 0);
+    const x0 = lekat(x), y0 = lekat(y);
+    lukisKotak(ctx, { x: x0 + jidar, y: y0 + jidar, w: lekat(x + w) - x0, h: lekat(y + h) - y0 }, p, skala);
+  }
+  function teks(n, g, alfa, el) {
+    const isi = n.nodeValue;
+    if (!/\S/.test(isi)) return;
+    ctx.globalAlpha = alfa;
+    ctx.font = `${g.fontStyle} ${g.fontWeight} ${g.fontSize} ${g.fontFamily}`;
+    ctx.fillStyle = warnaKanvas(g.color); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    // garis dasar: kotak teks pelayar = bahagian naik + turun fon (kedua-duanya dibundarkan oleh pelayar)
+    const m = ctx.measureText('Hg'), naik = Math.round(m.fontBoundingBoxAscent !== undefined ? m.fontBoundingBoxAscent : px(g.fontSize) * 0.94);
+    const ubah = g.textTransform;
+    // text-overflow: ellipsis — pelayar menyorok aksara yang tidak muat bersama "…"; Range masih memberi kedudukan aksara yang disorok
+    let had = Infinity, hujung = null;
+    if (g.textOverflow === 'ellipsis' && g.overflowX !== 'visible' && el.scrollWidth > el.clientWidth) {
+      const b = el.getBoundingClientRect();
+      had = b.right - px(g.borderRightWidth) - px(g.paddingRight) - ctx.measureText('\u2026').width;
+    }
+    let i = 0;
+    for (const aksara of isi) {                                  // setiap aksara dilukis pada kedudukan yang diberi oleh pelayar
+      const j = i + aksara.length;
+      if (/\S/.test(aksara) || had !== Infinity) {
+        julat.setStart(n, i); julat.setEnd(n, j);
+        const r = julat.getClientRects()[0];
+        if (r && r.right > had + 0.01) { if (hujung) ctx.fillText('\u2026', hujung.right - asal.left + jidar, lekat(hujung.top - asal.top) + jidar + naik); break; }
+        if (r && had !== Infinity) hujung = r;
+        if (r && r.width > 0 && /\S/.test(aksara)) {
+          // mendatar: kedudukan tepat (subpiksel); menegak: bahagian atas baris dilekatkan pada petak, seperti pelayar
+          const c = ubah === 'uppercase' ? aksara.toUpperCase() : ubah === 'lowercase' ? aksara.toLowerCase() : aksara;
+          ctx.fillText(c, r.left - asal.left + jidar, lekat(r.top - asal.top) + jidar + naik);
+        }
+      }
+      i = j;
+    }
+  }
+  // Susunan lukisan CSS (ringkas): dalam satu konteks tindanan, kandungan biasa dilukis dahulu; unsur berposisi (position bukan static)
+  // dilukis selepas itu mengikut z-index, kemudian susunan dokumen. Sebab itulah bayang kad hero (position: relative) jatuh DI ATAS kad
+  // di bawahnya. Setiap unsur berposisi (dan akar) dianggap satu konteks tindanan; `tangguh` = senarai unsur berposisi konteks semasa.
+  function unsur(el, alfa, tangguh, kini) {
+    const g = getComputedStyle(el);
+    if (tangguh && !kini && g.position !== 'static') { tangguh.push({ el, alfa, z: parseInt(g.zIndex, 10) || 0, i: tangguh.length }); return; }
+    if (g.display === 'none' || g.visibility === 'hidden') return;
+    const a = alfa * (g.opacity === '' ? 1 : +g.opacity), r = el.getBoundingClientRect(), k = kotak(r), tag = el.tagName.toLowerCase();
+    ctx.globalAlpha = a;
+    if (r.width > 0 && r.height > 0) lukisKotak(ctx, k, g, skala);
+    if (tag === 'img' || tag === 'svg') {
+      const im = imej.get(el);
+      if (im && r.width > 0 && r.height > 0) { ctx.globalAlpha = a; try { ctx.drawImage(im, k.x, k.y, k.w, k.h); } catch (e) {} }
+      return;
+    }
+    const klip = g.overflowX !== 'visible' || g.overflowY !== 'visible';
+    if (klip) {
+      const b = ['Top', 'Right', 'Bottom', 'Left'].map(s => px(g['border' + s + 'Width'])), j = jejariKotak(g, k.w, k.h);
+      ctx.save();
+      laluanBulat(ctx, k.x + b[3], k.y + b[0], k.w - b[3] - b[1], k.h - b[0] - b[2],
+        [[b[3], b[0]], [b[1], b[0]], [b[1], b[2]], [b[3], b[2]]].map((l, i) => [Math.max(0, j[i][0] - l[0]), Math.max(0, j[i][1] - l[1])]));
+      ctx.clip();
+    }
+    pseudo(el, '::before', g, r, a); pseudo(el, '::after', g, r, a);        // hiasan latar: di bawah kandungan
+    const konteks = kini || !tangguh, senarai = konteks ? [] : tangguh;
+    el.childNodes.forEach(n => { if (n.nodeType === 1) unsur(n, a, senarai); else if (n.nodeType === 3) teks(n, g, a, el); });
+    if (konteks) senarai.sort((p, q) => p.z - q.z || p.i - q.i).forEach(t => unsur(t.el, t.alfa, senarai, true));
+    if (klip) ctx.restore();
+  }
+  unsur(akar, 1, null, true);
+  ctx.globalAlpha = 1;
+  return { kanvas, skala, lebar, tinggi };
+}
+
+/** Kanvas infografik Enrolmen dalam susun atur komputer (880 px), dengan nombor akhir (bukan animasi kiraan). */
+async function enrKanvas(skalaMaks) {
+  const sumber = document.getElementById('enrIsi');
+  if (!sumber) throw new Error('Data enrolmen belum dipaparkan.');
+  const bekas = document.createElement('div');
+  bekas.className = 'enr-pdf'; bekas.setAttribute('aria-hidden', 'true');
+  bekas.style.cssText = 'position:absolute; left:-20000px; top:0; width:' + ENR_PDF_LEBAR + 'px;';
+  bekas.innerHTML = sumber.innerHTML;
+  bekas.querySelectorAll('[data-n]').forEach(el => { el.textContent = fmt(+el.dataset.n); });
+  document.body.appendChild(bekas);
+  try {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    return await lukisDom(bekas, { latar: getComputedStyle(document.body).backgroundColor, jidar: ENR_PDF_JIDAR, skalaMaks });
+  } finally { bekas.remove(); }
+}
+
+/**
+ * Satu halaman PDF A4 menegak yang berlatar `latar` dengan imej kanvas itu di bahagian atas (muat lebar; dikecilkan jika terlalu tinggi).
+ * Ditulis terus tanpa pustaka: imej RGB tanpa kehilangan (FlateDecode dengan penapis PNG "Sub") melalui CompressionStream; pelayar lama
+ * tanpa CompressionStream menerima JPEG berkualiti tinggi (DCTDecode). o = {tajuk, latar: 'rgb(r, g, b)', jidar (pt)}. → Blob.
+ */
+async function pdfKanvas(kanvas, o) {
+  const W = kanvas.width, H = kanvas.height, ctx = kanvas.getContext('2d'), kod = s => new TextEncoder().encode(s);
+  let data = null, kamus;
+  if (typeof CompressionStream === 'function') try {
+    const cs = new CompressionStream('deflate'), tulis = cs.writable.getWriter(), hasil = new Response(cs.readable).arrayBuffer(), JALUR = 128;
+    for (let y = 0; y < H; y += JALUR) {
+      const h = Math.min(JALUR, H - y), p = ctx.getImageData(0, y, W, h).data, baris = W * 3 + 1, out = new Uint8Array(baris * h);
+      for (let r = 0; r < h; r++) {
+        let j = r * baris, i = r * W * 4, a = 0, b = 0, c = 0;
+        out[j++] = 1;                                              // penapis PNG "Sub": beza dengan piksel di kiri
+        for (let x = 0; x < W; x++, i += 4) { out[j++] = (p[i] - a) & 255; out[j++] = (p[i + 1] - b) & 255; out[j++] = (p[i + 2] - c) & 255; a = p[i]; b = p[i + 1]; c = p[i + 2]; }
+      }
+      await tulis.write(out);
+    }
+    await tulis.close();
+    data = new Uint8Array(await hasil);
+    kamus = `/Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 3 /BitsPerComponent 8 /Columns ${W} >>`;
+  } catch (e) { console.warn('Mampatan PDF gagal, JPEG digunakan', e); data = null; }
+  if (!data) {
+    data = Uint8Array.from(atob(kanvas.toDataURL('image/jpeg', 0.95).split(',')[1]), c => c.charCodeAt(0));
+    kamus = '/Filter /DCTDecode';
+  }
+  const A4 = [595.28, 841.89], m = o.jidar === undefined ? 20 : o.jidar, n = v => (+v.toFixed(3)).toString();
+  let w = A4[0] - 2 * m, h = w * H / W;
+  if (h > A4[1] - 2 * m) { h = A4[1] - 2 * m; w = h * W / H; }
+  const rgb = (/(\d+)\D+(\d+)\D+(\d+)/.exec(o.latar || '') || [0, 255, 255, 255]).slice(1, 4).map(v => n(v / 255)).join(' ');
+  const kandungan = `${rgb} rg 0 0 ${n(A4[0])} ${n(A4[1])} re f q ${n(w)} 0 0 ${n(h)} ${n((A4[0] - w) / 2)} ${n(A4[1] - m - h)} cm /Im0 Do Q`;
+  const d = new Date(), dua = v => ('0' + v).slice(-2), tarikh = 'D:' + d.getFullYear() + dua(d.getMonth() + 1) + dua(d.getDate()) + dua(d.getHours()) + dua(d.getMinutes()) + dua(d.getSeconds());
+  const ascii = s => String(s || '').replace(/[^\x20-\x7E]/g, '').replace(/[\\()]/g, '\\$&');
+  const objek = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(A4[0])} ${n(A4[1])}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`,
+    [`<< /Length ${kandungan.length} >>\nstream\n`, kod(kandungan), '\nendstream'],
+    [`<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 ${kamus} /Length ${data.length} >>\nstream\n`, data, '\nendstream'],
+    `<< /Title (${ascii(o.tajuk)}) /Creator (MyKUSESS) /Producer (MyKUSESS) /CreationDate (${tarikh}) >>`
+  ];
+  const bhg = [kod('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')], ofset = [];
+  let pos = bhg[0].length;
+  const tambah = b => { const u = typeof b === 'string' ? kod(b) : b; bhg.push(u); pos += u.length; };
+  objek.forEach((ob, i) => { ofset.push(pos); tambah(`${i + 1} 0 obj\n`); (Array.isArray(ob) ? ob : [ob]).forEach(tambah); tambah('\nendobj\n'); });
+  const xref = pos;
+  tambah(`xref\n0 ${objek.length + 1}\n0000000000 65535 f \n` + ofset.map(v => ('0000000000' + v).slice(-10) + ' 00000 n \n').join('') +
+    `trailer\n<< /Size ${objek.length + 1} /Root 1 0 R /Info 6 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(bhg, { type: 'application/pdf' });
+}
+
+/** Telefon / tablet? Di situ muat turun terus kadang-kadang tidak memberi sebarang tanda, jadi pilihan dipaparkan. */
+function perantiSentuh() {
+  const mm = q => !!(window.matchMedia && matchMedia(q).matches);
+  return mm('(pointer: coarse)') || (navigator.maxTouchPoints > 0 && mm('(max-width: 820px)')) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+}
+let failPdf = null;            // PDF terakhir yang dijana: {nama, url, fail}
+function muatTurunPdf() {
+  if (!failPdf) return;
+  const a = document.createElement('a');
+  a.href = failPdf.url; a.download = failPdf.nama;
+  document.body.appendChild(a); a.click(); a.remove();
+  showToast('PDF disimpan: ' + failPdf.nama);
+}
+async function kongsiPdf() {
+  if (!failPdf || !failPdf.fail) return;
+  try { await navigator.share({ files: [failPdf.fail], title: failPdf.nama }); }
+  catch (e) { if (!e || e.name !== 'AbortError') showToast('Perkongsian tidak berjaya. Cuba butang Muat turun.'); }
+}
+/** Serah PDF: komputer → muat turun terus; telefon → popup dengan Muat turun / Kongsi / Buka PDF. */
+function serahPdf(blob, nama) {
+  if (failPdf) URL.revokeObjectURL(failPdf.url);
+  failPdf = { nama, url: URL.createObjectURL(blob), fail: null };
+  try { failPdf.fail = new File([blob], nama, { type: 'application/pdf' }); } catch (e) {}
+  if (!perantiSentuh()) return muatTurunPdf();
+  let bolehKongsi = false;
+  try { bolehKongsi = !!(failPdf.fail && navigator.canShare && navigator.canShare({ files: [failPdf.fail] })); } catch (e) {}
+  popup(`
+    <div class="pw-ikon" style="--w:#C8141C"><img src="${icUrl('file-type-pdf', '#C8141C')}" alt=""></div>
+    <div class="pw-nama">PDF sudah sedia</div>
+    <div class="pw-ringkas" id="pdfNama">${esc(nama)} · ${Math.max(1, Math.round(blob.size / 1024))} KB</div>
+    <div class="pdf-pilih">
+      <button type="button" class="primary" id="btnPdfMuatTurun" onclick="muatTurunPdf()">Muat turun</button>
+      ${bolehKongsi ? '<button type="button" class="ghost" id="btnPdfKongsi" onclick="kongsiPdf()">Kongsi / simpan ke aplikasi lain</button>' : ''}
+      <a class="ghost-pautan" id="pdfBuka" href="${failPdf.url}" target="_blank" rel="noopener">Buka PDF</a>
+    </div>`);
+}
+/** Butang PDF modul Enrolmen. */
+async function enrPdf(btn) {
+  const asal = btn.innerHTML;
+  btn.disabled = true; btn.textContent = 'Menjana PDF…';
+  try {
+    const h = await enrKanvas();
+    const t = new Date(), dua = v => ('0' + v).slice(-2);
+    const blob = await pdfKanvas(h.kanvas, { tajuk: enrCfg().tajuk + ' - ' + PORTAL.sekolah, latar: getComputedStyle(document.body).backgroundColor });
+    serahPdf(blob, 'Enrolmen-Murid-' + t.getFullYear() + '-' + dua(t.getMonth() + 1) + '-' + dua(t.getDate()) + '.pdf');
+  } catch (e) { console.error(e); showToast('PDF tidak dapat dijana: ' + ((e && e.message) || e)); }
+  finally { btn.disabled = false; btn.innerHTML = asal; }
 }
 
 /* ---------- Admin: Enrolmen ---------- */

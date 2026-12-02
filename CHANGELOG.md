@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.38.0 — 2 Dis 2026
+**Jadualku v1.1.0: admin memilih jadual yang tidak perlu dipaparkan**
+- Tab **Admin → Jadual yang disorok**: senarai semua jadual dengan kotak tanda. Jadual yang ditanda **tidak dipaparkan kepada guru dan murid** (senarai, carian dan fail PDF itu sendiri); fail dalam Google Drive tidak disentuh
+- **Carian** dan **penapis jenis** (Semua, Guru, Kelas, Bilik, Induk, Disorok) dengan bilangan masing-masing, serta butang **Sorok semua dalam senarai** dan **Papar semua dalam senarai** untuk sekumpulan jadual sekali gus. Contoh: taip `BILIK KELAS`, tekan **Sorok semua dalam senarai (25)**, kemudian **Simpan tetapan**
+- Pilihan itu mengikut **nama jadual**, jadi ia kekal apabila versi jadual baharu dimuat naik dengan nama yang sama. Untuk memaparkan semula: penapis **Disorok**, buang tandanya
+- Jadual yang disorok tidak lagi dikira dalam bilangan, tanda Baharu, tarikh kemas kini atau senarai "perlu semakan". Pilihan **Disorok** dalam senarai jenis fail digantikan oleh kad ini (pilihan lama dibawa bersama)
+
 ## 1.37.2 — 2 Dis 2026
 - Jadualku v1.0.2: selepas v1.0.1, **Run `jadualkuUji` tidak meminta kebenaran baharu** (Google kini membiarkan skrip berjalan dengan kebenaran lama), jadi Google Sheet sekolah masih tidak terbaca. `jadualkuUji` kini **meminta kebenaran yang belum diberi** sebaik sahaja dijalankan: tetingkap kebenaran dipaparkan, dan pautan kebenaran turut dicatat dalam log sebagai jalan kedua
 - Jika kebenaran Sheet masih belum diberi, `jadualkuUji` berhenti dengan arahan yang jelas dan tidak lagi meneruskan semakan dengan senyap

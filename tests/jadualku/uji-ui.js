@@ -87,6 +87,12 @@ async function uji(nama, fn) {
   const tiadaLimpah = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
   const tungguMesej = (page, teks, jenis) => page.waitForFunction(([x, j]) => { const m = document.getElementById('mesej'); return new RegExp('\\b' + j + '\\b').test(m.className) && m.textContent.indexOf(x) >= 0; }, [teks, jenis || 'ok']);
   const tab = (page) => page.$$eval('#tabModul button', (x) => x.map((b) => b.textContent.trim()));
+  /** Tekan Simpan tetapan dan tunggu jawapannya. Mesej lama dibuang dahulu (ia kekal 4.5 saat) supaya yang ditunggu ialah simpanan INI. */
+  async function simpanAdmin(page, ketuk) {
+    await page.evaluate(() => { const m = document.getElementById('mesej'); m.className = 'mesej'; m.textContent = ''; });
+    if (ketuk) await page.tap('#btnSimpanTetapan'); else await page.click('#btnSimpanTetapan');
+    await tungguMesej(page, 'Tetapan Jadualku disimpan.');
+  }
   const keTab = async (page, nama) => { await page.click('#tabModul button[data-tab="' + nama + '"]'); await page.waitForSelector('#tabModul button[data-tab="' + nama + '"].on'); };
   /** Log masuk "Google" tiruan dengan emel ini dan tunggu app (atau paparan akaun tidak dikenali). */
   async function masuk(page, emel, tunggu) {
@@ -114,7 +120,7 @@ async function uji(nama, fn) {
   await uji('tanpa log masuk: penerangan dan butang Log masuk dengan ID DELIMa; pelayan tidak dipanggil', async () => {
     await g.page.goto(asas + '/jadualku/');
     await g.page.waitForSelector('#btnLogMasuk');
-    assert.strictEqual(await g.page.textContent('#versi'), 'v1.0.2');
+    assert.strictEqual(await g.page.textContent('#versi'), 'v1.1.0');
     const teks = await g.page.textContent('#vMasuk');
     assert.ok(/ID DELIMa murid untuk melihat jadual waktu kelas/.test(teks) && /ID DELIMa guru untuk melihat semua jadual/.test(teks));
     for (const sel of ['#vApp', '#btnKeluar', '#btnSegar']) assert.ok(!(await nampak(g.page, sel)), sel);
@@ -381,13 +387,16 @@ async function uji(nama, fn) {
   });
   await uji('admin membetulkan jenis fail dan memadankan fail dengan guru; Simpan → jadual berubah serta-merta', async () => {
     await a.page.selectOption('select[data-jenis="TAN MEI LING"]', 'guru');
-    await a.page.selectOption('select[data-jenis="PSS"]', 'sorok');
+    assert.deepStrictEqual(await a.page.$$eval('select[data-jenis="PSS"] option', (x) => x.map((o) => o.value)), ['guru', 'kelas', 'bilik', 'induk']);
+    await a.page.fill('#aCariSorok', 'pss');                                                      // sorok satu jadual: cari, kemudian tandakan
+    assert.deepStrictEqual(await a.page.$$eval('#aSenaraiSorok .jw-pilih b', (x) => x.map((b) => b.textContent)), ['PSS']);
+    await a.page.check('#aSenaraiSorok input[data-sorok="PSS"]');
+    assert.strictEqual(await a.page.evaluate(() => document.activeElement.id === 'aCariSorok' || document.getElementById('aCariSorok').value), 'pss');
     await a.page.selectOption('select[data-milik="ZAINAB BINTI OMAR"]', 'IBRAHIM BIN KADRI');
     assert.ok(!(await a.page.isDisabled('#btnSimpanTetapan')));
-    await a.page.click('#btnSimpanTetapan');
-    await tungguMesej(a.page, 'Tetapan Jadualku disimpan.');
+    await simpanAdmin(a.page);
     const t = tetapan();
-    assert.deepStrictEqual([t.jenis, t.milik], [{ 'TAN MEI LING': 'guru', PSS: 'sorok' }, { 'ZAINAB BINTI OMAR': 'IBRAHIM BIN KADRI' }]);
+    assert.deepStrictEqual([t.jenis, t.milik, t.sorok], [{ 'TAN MEI LING': 'guru' }, { 'ZAINAB BINTI OMAR': 'IBRAHIM BIN KADRI' }, { PSS: 1 }]);
     assert.deepStrictEqual(await a.page.$$eval('.jw-status:not(.tiga) b', (x) => x.map((b) => b.textContent)), ['5', '5', '3', '2']);
     assert.deepStrictEqual(await a.page.$$eval('#aPerlu .nf b', (x) => x.map((b) => b.textContent)), ['2026 V4.16 TAN MEI LING.pdf']);
     await keTab(a.page, 'Saya');
@@ -406,13 +415,61 @@ async function uji(nama, fn) {
     await a.page.waitForSelector('#aSemua .jw-padan');
     assert.strictEqual(await a.page.$$eval('#aSemua .jw-padan', (x) => x.length), 16);
     assert.strictEqual(await a.page.inputValue('#aMakluman'), 'Jadual baharu selepas cuti penggal.');          // lukisan semula tidak membuang apa yang ditaip
-    await a.page.click('#btnSimpanTetapan');
-    await tungguMesej(a.page, 'Tetapan Jadualku disimpan.');
+    await simpanAdmin(a.page);
     const t = tetapan();
     assert.deepStrictEqual([t.lihat, t.kuasa, t.makluman, t.folder], ['sendiri', '2026-11-30', 'Jadual baharu selepas cuti penggal.', ID_FOLDER]);
     await keTab(a.page, 'Saya');
     const kuasa = await a.page.textContent('#kadKuasa');
     assert.ok(/Berkuat kuasa mulai 30 Nov 2026\./.test(kuasa) && /Jadual baharu selepas cuti penggal\./.test(kuasa), kuasa);
+  });
+  await uji('Jadual yang disorok: penapis jenis dengan bilangan, carian, Sorok semua dalam senarai; selepas Simpan guru tidak lagi melihatnya', async () => {
+    await keTab(a.page, 'Admin');
+    await a.page.fill('#aCariSorok', '');
+    assert.strictEqual(await a.page.textContent('#aBilSorok'), '1 daripada 16 disorok');
+    assert.deepStrictEqual(await a.page.$$eval('#aTapisSorok button', (x) => x.map((b) => b.textContent)), ['Semua16', 'Guru5', 'Kelas5', 'Bilik4', 'Induk2', 'Disorok1']);
+    assert.strictEqual(await a.page.$$eval('#aSenaraiSorok .jw-pilih', (x) => x.length), 16);
+    await a.page.click('#aTapisSorok [data-tapis="kelas"]');
+    assert.strictEqual(await a.page.$$eval('#aSenaraiSorok .jw-pilih', (x) => x.length), 5);
+    await a.page.locator('#aCariSorok').pressSequentially('nilam');
+    assert.strictEqual(await a.page.evaluate(() => document.activeElement.id), 'aCariSorok');                 // kotak carian tidak dilukis semula semasa menaip
+    assert.deepStrictEqual(await a.page.$$eval('#aSenaraiSorok .jw-pilih b', (x) => x.map((b) => b.textContent)), ['2 NILAM', '5 NILAM DLP']);
+    assert.strictEqual((await a.page.textContent('#aSorokSemua')).trim(), 'Sorok semua dalam senarai (2)');
+    assert.ok(await a.page.isDisabled('#aPaparSemua'));
+    await a.page.click('#aSorokSemua');
+    assert.deepStrictEqual(await a.page.$$eval('#aSenaraiSorok .jw-pilih', (x) => x.map((b) => [b.classList.contains('sorok'), b.querySelector('input').checked, b.querySelector('small').textContent])),
+      [[true, true, 'Kelas · disorok'], [true, true, 'Kelas · disorok']]);
+    assert.strictEqual(await a.page.textContent('#aBilSorok'), '3 daripada 16 disorok');
+    await tangkap(a.page, 'jadualku-23-admin-sorok', true);
+    await simpanAdmin(a.page);
+    assert.deepStrictEqual(tetapan().sorok, { PSS: 1, '2 NILAM': 1, '5 NILAM DLP': 1 });
+    assert.deepStrictEqual(await a.page.$$eval('.jw-status:not(.tiga) b', (x) => x.map((b) => b.textContent)), ['5', '3', '3', '2']);
+    await keTab(a.page, 'Kelas');
+    assert.deepStrictEqual(await a.page.$$eval('#kadKelas .jw-kls', (x) => x.map((b) => b.getAttribute('aria-label'))), ['1 BERLIAN', '1 DELIMA', '2 INTAN DLP']);
+    const g2 = await konteks({ viewport: { width: 1000, height: 900 } });
+    await masuk(g2.page, HAMIDAH);
+    await keTab(g2.page, 'Kelas');
+    assert.deepStrictEqual(await g2.page.$$eval('#kadKelas .jw-kls', (x) => x.map((b) => b.getAttribute('aria-label'))), ['1 BERLIAN', '1 DELIMA', '2 INTAN DLP']);
+    await g2.ctx.close();
+  });
+  await uji('papar semula: penapis Disorok menyenaraikan yang disorok; buang tanda satu jadual, atau Papar semua dalam senarai', async () => {
+    await keTab(a.page, 'Admin');
+    assert.strictEqual(await a.page.inputValue('#aCariSorok'), 'nilam');                           // carian dan penapis kekal selepas Simpan
+    await a.page.fill('#aCariSorok', '');
+    await a.page.click('#aTapisSorok [data-tapis="sorok"]');
+    assert.deepStrictEqual(await a.page.$$eval('#aSenaraiSorok .jw-pilih b', (x) => x.map((b) => b.textContent)), ['2 NILAM', '5 NILAM DLP', 'PSS']);
+    await a.page.uncheck('#aSenaraiSorok input[data-sorok="2 NILAM"]');
+    assert.deepStrictEqual(await a.page.$$eval('#aSenaraiSorok .jw-pilih', (x) => x.map((b) => b.classList.contains('sorok'))), [false, true, true]);      // baris kekal di tempatnya
+    assert.strictEqual(await a.page.textContent('#aBilSorok'), '2 daripada 16 disorok');
+    await a.page.fill('#aCariSorok', 'nilam');
+    assert.strictEqual((await a.page.textContent('#aPaparSemua')).trim(), 'Papar semua dalam senarai (1)');
+    await a.page.click('#aPaparSemua');
+    assert.ok(/Tiada jadual yang sepadan/.test(await a.page.textContent('#aSenaraiSorok')));
+    await simpanAdmin(a.page);
+    assert.deepStrictEqual(tetapan().sorok, { PSS: 1 });
+    await a.page.fill('#aCariSorok', '');
+    await a.page.click('#aTapisSorok [data-tapis="semua"]');
+    await keTab(a.page, 'Kelas');
+    assert.strictEqual(await a.page.$$eval('#kadKelas .jw-kls', (x) => x.length), 5);
   });
   await uji('pautan folder yang tidak sah: mesej ralat, tetapan tidak berubah, apa yang ditaip kekal', async () => {
     await keTab(a.page, 'Admin');
@@ -458,8 +515,7 @@ async function uji(nama, fn) {
     assert.strictEqual(await at.page.inputValue('#aFolder'), '');
     assert.ok(await tiadaLimpah(at.page));
     await at.page.fill('#aFolder', 'https://drive.google.com/drive/folders/' + ID_FOLDER + '?usp=drive_link');
-    await at.page.tap('#btnSimpanTetapan');
-    await tungguMesej(at.page, 'Tetapan Jadualku disimpan.');
+    await simpanAdmin(at.page, true);
     assert.ok(!(await nampak(at.page, '#amaran')));
     assert.deepStrictEqual(await at.page.$$eval('.jw-status:not(.tiga) b', (x) => x.map((b) => b.textContent)), ['4', '5', '5', '2']);
     assert.ok(await tiadaLimpah(at.page));

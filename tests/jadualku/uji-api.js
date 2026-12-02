@@ -48,13 +48,13 @@ console.log('\n== Akses: log masuk wajib ==');
   });
   uji('akaun yang bukan guru dan bukan murid: peranan TIADA tanpa sebarang jadual; fail ditolak tanpa membaca Drive', () => {
     const d = p.panggil(tokenUji(LUAR), 'muatAwal');
-    sama(d, { versi: '1.0.2', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
+    sama(d, { versi: '1.1.0', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
     tolak(() => p.panggil(tokenUji(LUAR), 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /^TIADA_AKSES: Akaun orang\.luar@gmail\.com tiada dalam senarai guru atau murid/);
     tolak(() => p.panggil(tokenUji(LUAR), 'simpanTetapan', {}), /^TIADA_AKSES: Hanya admin/);
     sama(p.stat.failDibaca, []);
   });
   uji('GET /exec memulangkan versi sahaja', () => {
-    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.0.2' });
+    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.1.0' });
   });
 }
 
@@ -213,7 +213,7 @@ console.log('\n== Admin: tetapan, pengelasan dan padanan ==');
   uji('admin menerima tetapan dan semakan: versi, bilangan mengikut jenis, fail yang diteka, guru tanpa jadual', () => {
     const d = p.panggil(ta, 'muatAwal');
     sama([d.peranan, d.admin, d.nama], ['GURU', true, 'IBRAHIM BIN KADRI']);
-    sama(d.tetapan, { folder: ID_FOLDER, lihat: 'semua', kuasa: '', versi: 'auto', makluman: '', jenis: {}, milik: {} });
+    sama(d.tetapan, { folder: ID_FOLDER, lihat: 'semua', kuasa: '', versi: 'auto', makluman: '', jenis: {}, milik: {}, sorok: {} });
     sama(d.semakan.bil, { guru: 4, kelas: 5, bilik: 5, induk: 2, sorok: 0 });
     sama(d.semakan.fail.filter((f) => f.agak).map((f) => f.nama), ['PSS', 'TAN MEI LING']);
     sama(d.semakan.fail.filter((f) => !f.padan).map((f) => f.nama), ['ZAINAB BINTI OMAR']);
@@ -221,9 +221,9 @@ console.log('\n== Admin: tetapan, pengelasan dan padanan ==');
     sama(d.semakan.guru, ['NOR HAMIDAH BINTI AHMAD', 'HAZLIZA BINTI ABD HALIM', 'SALIZA BINTI ABDUL GHANI', 'IBRAHIM BIN KADRI']);
     sama(d.milik, '');
   });
-  uji('admin menetapkan jenis fail: TAN MEI LING → guru, PSS → disorok (guru tidak melihatnya dan tidak boleh membukanya; admin masih boleh)', () => {
-    const d = tetapkan(p, { jenis: { 'TAN MEI LING': 'guru', PSS: 'sorok', 'ENTAH APA': 'jenis-palsu' } });
-    sama(d.tetapan.jenis, { 'TAN MEI LING': 'guru', PSS: 'sorok' });
+  uji('admin menetapkan jenis fail (TAN MEI LING → guru) dan menyorok PSS: guru tidak melihatnya dan tidak boleh membukanya; admin masih boleh', () => {
+    const d = tetapkan(p, { jenis: { 'TAN MEI LING': 'guru', 'ENTAH APA': 'jenis-palsu' }, sorok: { pss: 1 } });
+    sama([d.tetapan.jenis, d.tetapan.sorok], [{ 'TAN MEI LING': 'guru' }, { PSS: 1 }]);
     sama(d.semakan.bil, { guru: 5, kelas: 5, bilik: 3, induk: 2, sorok: 1 });
     const g = p.panggil(tg, 'muatAwal');
     sama([ikut(g, 'guru').indexOf('TAN MEI LING') >= 0, ikut(g, 'bilik')], [true, ['BILIK KULIAH 2', 'DEWAN BESAR', 'MAKMAL FIZIK 1']]);
@@ -263,6 +263,73 @@ console.log('\n== Admin: tetapan, pengelasan dan padanan ==');
     const d = p.panggil(ta, 'simpanTetapan', { folder: ID_FOLDER_LAIN });
     sama(d.jadual.map((b) => b.nama), ['RAHSIA']);
     tolak(() => p.panggil(tg, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /tidak dijumpai atau tidak dibenarkan/);
+  });
+}
+
+console.log('\n== Jadual yang disorok oleh admin ==');
+{
+  const SOROK = { '1 DELIMA': 1, 'NOR HAMIDAH BINTI AHMAD': 1, 'MAKMAL FIZIK 1': 1, 'JADUAL INDUK GURU': 1 };
+  const FAIL_SOROK = ['2026 V4.16 1 DELIMA.pdf', '2026 V4.16 NOR HAMIDAH BINTI AHMAD.pdf', '2026 V4.16 MAKMAL FIZIK 1.pdf', '2026 V4.16 JADUAL INDUK GURU.pdf'];
+  uji('jadual yang disorok (guru, kelas, bilik, induk) tiada dalam senarai guru dan murid, dan failnya ditolak tanpa membaca Drive', () => {
+    const p = baharu();
+    const a = tetapkan(p, { sorok: SOROK });
+    sama(a.tetapan.sorok, SOROK);
+    const g = p.panggil(tokenUji(HAZLIZA), 'muatAwal'), m = p.panggil(tm, 'muatAwal');
+    sama([ikut(g, 'guru'), ikut(g, 'kelas'), ikut(g, 'bilik'), ikut(g, 'induk')],
+      [['HAZLIZA BINTI ABD HALIM', 'SALIZA BINTI ABDUL GHANI', 'ZAINAB BINTI OMAR'], ['1 BERLIAN', '2 INTAN DLP', '2 NILAM', '5 NILAM DLP'], ['BILIK KULIAH 2', 'DEWAN BESAR', 'PSS', 'TAN MEI LING'], ['JADUAL INDUK KELAS']]);
+    sama(ikut(m, 'kelas'), ['1 BERLIAN', '2 INTAN DLP', '2 NILAM', '5 NILAM DLP']);
+    ['MAKMAL FIZIK', 'INDUK GURU', '1 DELIMA', 'NOR HAMIDAH'].forEach((x) => assert.ok(JSON.stringify(g).indexOf(x) < 0 && JSON.stringify(m).indexOf(x) < 0, x));
+    p.stat.failDibaca.length = 0;
+    FAIL_SOROK.forEach((n) => [tokenUji(HAZLIZA), tg, tm].forEach((t) => tolak(() => p.panggil(t, 'fail', idFail(p, n)), /tidak dijumpai atau tidak dibenarkan/)));
+    sama(p.stat.failDibaca, []);
+  });
+  uji('admin: jadual yang disorok tiada dalam senarai jadual tetapi bertanda dalam semakan; bilangan = yang dipaparkan; admin masih boleh membukanya', () => {
+    const p = baharu(), a = tetapkan(p, { sorok: SOROK });
+    sama(a.jadual.length, 12);
+    sama(a.semakan.bil, { guru: 3, kelas: 4, bilik: 4, induk: 1, sorok: 4 });
+    sama(a.semakan.fail.filter((f) => f.sorok).map((f) => [f.kunci, f.jenis]), [['NOR HAMIDAH BINTI AHMAD', 'guru'], ['1 DELIMA', 'kelas'], ['MAKMAL FIZIK 1', 'bilik'], ['JADUAL INDUK GURU', 'induk']]);
+    sama(a.semakan.fail.length, 16);
+    sama(p.panggil(ta, 'fail', idFail(p, FAIL_SOROK[0])).nama, FAIL_SOROK[0]);
+  });
+  uji('jadual sendiri yang disorok bukan lagi "Jadual saya" / "Kelas saya"; dengan lihat = sendiri murid kelas itu tidak menerima apa-apa', () => {
+    const p = baharu();
+    tetapkan(p, { sorok: { 'NOR HAMIDAH BINTI AHMAD': 1, '1 BERLIAN': 1 } });
+    sama([p.panggil(tg, 'muatAwal').milik, p.panggil(tm, 'muatAwal').milik, ikut(p.panggil(tm, 'muatAwal'), 'kelas').indexOf('1 BERLIAN')], ['', '', -1]);
+    tetapkan(p, { sorok: { '1 BERLIAN': 1 }, lihat: 'sendiri' });
+    sama([p.panggil(tm, 'muatAwal').jadual, p.panggil(tm, 'muatAwal').milik], [[], '']);
+    tolak(() => p.panggil(tm, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /tidak dijumpai atau tidak dibenarkan/);
+  });
+  uji('pilihan sorok mengikut nama jadual: kekal apabila versi baharu dimuat naik (id fail berubah); BT = BINTI', () => {
+    const p = baharu();
+    tetapkan(p, { sorok: { 'makmal fizik 1': 1, 'Hazliza bt. Abd Halim': 1 } });
+    sama(JSON.parse(p.props.get('JW_TETAPAN')).sorok, { 'MAKMAL FIZIK 1': 1, 'HAZLIZA BINTI ABD HALIM': 1 });
+    const baru = ['2026 V4.17 MAKMAL FIZIK 1.pdf', '2026 V4.17 HAZLIZA BINTI ABD HALIM.pdf', '2026 V4.17 1 BERLIAN.pdf'].map((n) => tambahFail(p, ID_FOLDER, n, '2026-12-02'));
+    majuJam(p, 61);
+    const g = p.panggil(tg, 'muatAwal', true);
+    sama([g.versiJadual, g.jadual.map((b) => b.nama)], ['2026 V4.17', ['1 BERLIAN']]);
+    tolak(() => p.panggil(tg, 'fail', baru[0].getId()), /tidak dijumpai atau tidak dibenarkan/);
+  });
+  uji('jadual yang disorok tidak dikira dalam tanda Baharu dan tarikh kemas kini terakhir', () => {
+    const p = baharu();
+    tetapkan(p, { sorok: { '2 INTAN DLP': 1, 'HAZLIZA BINTI ABD HALIM': 1 } });
+    const g = p.panggil(tg, 'muatAwal');
+    sama([g.kemasTerakhir, g.jadual.filter((b) => b.baharu)], ['2026-11-20', []]);
+  });
+  uji('tetapan lama (jenis "sorok", v1.0) dibaca sebagai senarai sorok; nilai tidak sah dibuang; papar semula = buang daripada senarai', () => {
+    const p = baharu();
+    p.props.set('JW_TETAPAN', JSON.stringify({ folder: ID_FOLDER, jenis: { PSS: 'sorok', 'TAN MEI LING': 'guru' } }));
+    let a = p.panggil(ta, 'muatAwal');
+    sama([a.tetapan.jenis, a.tetapan.sorok, a.semakan.bil.sorok], [{ 'TAN MEI LING': 'guru' }, { PSS: 1 }, 1]);
+    assert.ok(ikut(p.panggil(tg, 'muatAwal'), 'bilik').indexOf('PSS') < 0);
+    a = tetapkan(p, { sorok: { PSS: 0, 'BILIK KULIAH 2': 'ya', '': 1, 'DEWAN BESAR': false } });
+    sama(a.tetapan.sorok, { 'BILIK KULIAH 2': 1 });
+    a = tetapkan(p, { sorok: {} });
+    sama([a.tetapan.sorok, a.jadual.length, a.semakan.bil.sorok], [{}, 16, 0]);
+  });
+  uji('guru dan murid tidak boleh menyorok jadual', () => {
+    const p = baharu();
+    [tg, tm].forEach((t) => tolak(() => p.panggil(t, 'simpanTetapan', { folder: ID_FOLDER, sorok: { '1 DELIMA': 1 } }), /^TIADA_AKSES: Hanya admin/));
+    sama(ikut(p.panggil(tg, 'muatAwal'), 'kelas').length, 5);
   });
 }
 

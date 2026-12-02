@@ -50,7 +50,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.37.1 (jubin lalai Jadualku) · Jadualku 1.0.2 (antara muka dan API, deployment @3; **skop `spreadsheets` belum diberi oleh pengguna**: `/exec` hidup tetapi Sheet tidak terbaca sehingga `jadualkuUji` v1.0.2 dijalankan dan kebenaran diberi) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.38.0 (jubin lalai Jadualku) · Jadualku 1.1.0 (antara muka dan API, deployment @4; jadual yang disorok; **skop `spreadsheets` belum diberi oleh pengguna**: `/exec` hidup tetapi Sheet tidak terbaca sehingga `jadualkuUji` v1.0.2 dijalankan dan kebenaran diberi) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
@@ -67,6 +67,7 @@ Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) 
 | 1.36.0 | ID DELIMa 1.0.0 (modul baharu) | Borang awam reset kata laluan ID DELIMa: murid (nama + ID + No. KP) / guru (ID + telefon) → kata laluan sementara 8–12 aksara; admin menanda selesai; lencana bilangan menunggu pada jubin portal |
 | 1.36.1 | ID DELIMa 1.0.1 | Pembetulan: tab `Users` sebenar tiada No. KP, jadi No. KP murid kini disemak dalam tab `APDM` melalui nama yang sama |
 | 1.36.2 | Portal (Enrolmen) | Butang PDF: infografik Enrolmen sebagai satu halaman A4 yang sama dengan paparan (`lukisDom` + `pdfKanvas`, tanpa pustaka) |
+| 1.38.0 | Jadualku 1.1.0 | Admin memilih jadual yang tidak dipaparkan: tetapan `sorok` + kad **Jadual yang disorok** (carian, penapis jenis, sorok / papar semua dalam senarai). Permintaan pengguna selepas melihat 55 bilik (25 daripadanya `BILIK KELAS …`) |
 | 1.37.2 | Jadualku 1.0.2 | `jadualkuUji` meminta kebenaran yang belum diberi (`mintaKebenaran_`: `ScriptApp.requireAllScopes` + pautan dalam log); berhenti dengan arahan jika kebenaran Sheet tiada |
 | 1.37.1 | Jadualku 1.0.1 | Pembetulan: skop Sheet `spreadsheets.readonly` ditolak oleh `SpreadsheetApp.openById` (senarai guru dan murid tidak terbaca; 62 fail guru "perlu semakan"). Skop kini `spreadsheets`; amaran `amaranGuru_` untuk admin; fail guru tidak ditanda apabila senarai guru tidak terbaca |
 | 1.37.0 | Jadualku 1.0.0 (modul baharu) | Jadual waktu guru, kelas, bilik dan induk daripada PDF dalam satu folder Drive; jenis daripada nama fail; murid melihat kelas sahaja, guru semua; pemapar dengan zum / putar / sebelum-selepas; semat; tab Admin (folder, versi, capaian murid, padanan nama fail) |
@@ -483,8 +484,12 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   versi (`huraiNama_`, `bandingVersi_`; hanya versi terkini atau tetapan `versi`); tetapan `jenis` admin → INDUK → bermula dengan
   tingkatan 1–6 = kelas → nama UsersGuru = guru → kata bilik → nama orang (BIN / BINTI) = guru → padanan longgar guru → bilik
   (`agak`). Jangan jadikan fail tanpa tanda sebagai `kelas`: itu satu-satunya jenis yang dilihat murid.
-- **Kunci** `k` = jenis + nama tanpa awalan versi (`kunciNama_`): dipakai oleh tetapan `jenis` / `milik` dan oleh senarai semat di
-  peranti, supaya kekal apabila versi baharu dimuat naik (id fail Drive berubah).
+- **Kunci** `k` = jenis + nama tanpa awalan versi (`kunciNama_`): dipakai oleh tetapan `jenis` / `milik` / `sorok` dan oleh senarai semat
+  di peranti, supaya kekal apabila versi baharu dimuat naik (id fail Drive berubah).
+- **Disorok** (v1.1.0, permintaan pengguna): tetapan `sorok: {kunci: 1}` → butir `sorok: true` (jenisnya kekal). `bolehLihat_` menapisnya
+  untuk guru dan murid; `kelasSaya_`, `milik`, tanda Baharu dan `kemasTerakhir` tidak mengiranya; admin masih boleh `fail(id)`. Jenis
+  `'sorok'` v1.0 sudah tiada: `kemasTetapan_` memindahkannya ke `sorok`. Antara muka: `kadSorok` / `lukisSorok` / `lukisKepalaSorok`
+  (`S.sorokCari`, `S.sorokTapis`, draf `A.sorok`); menanda satu kotak hanya mengemas kini baris itu (senarai tidak melompat).
 - **Dibaca sahaja**: ujian API menolak sebarang kaedah tulis dalam `.gs`; skop `drive.readonly` + `spreadsheets`. Jangan tambah tulisan
   ke Sheet / Drive di sini; tetapan disimpan dalam Script Properties. **Jangan guna `spreadsheets.readonly`**: `SpreadsheetApp.openById`
   menolaknya pada pelayan sebenar (kesilapan v1.0.0; Google tiruan dalam ujian tidak menyemak skop). Sebelum menukar skop mana-mana

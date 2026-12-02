@@ -398,6 +398,20 @@
     .jw-padan select { min-height: 44px; font-size: 14px; padding-top: 6px; padding-bottom: 6px; }
     .jw-lipat { margin-top: 12px; border-top: 1px solid #e8eee9; }
     .jw-lipat summary { cursor: pointer; font-size: 13.5px; font-weight: 600; min-height: 48px; display: flex; align-items: center; color: var(--utama); }
+    /* kad "Jadual yang disorok": carian, penapis jenis, tindakan pukal dan senarai bertanda */
+    .jw-tapis { margin-top: 10px; }
+    .jw-tapis button { flex: 0 1 auto; min-height: 40px; padding: 5px 12px; font-size: 13px; white-space: nowrap; }
+    .jw-tapis button span { font-weight: 400; opacity: .75; margin-left: 4px; }
+    .jw-pukal { margin-top: 8px; }
+    .jw-pukal .btn { margin: 0; min-height: 44px; font-size: 13px; padding: 8px 10px; }
+    .jw-senarai-sorok { margin-top: 10px; max-height: 420px; overflow-y: auto; border: 1px solid var(--garis); border-radius: 12px; padding: 2px 12px; -webkit-overflow-scrolling: touch; }
+    .jw-pilih { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 6px 0; border-bottom: 1px solid #e8eee9; cursor: pointer; font-size: 13.5px; }
+    .jw-pilih:last-child { border-bottom: 0; }
+    .jw-pilih input { width: 22px; height: 22px; accent-color: var(--utama); flex-shrink: 0; margin: 0; }
+    .jw-pilih .nf { min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+    .jw-pilih .nf b { font-weight: 600; }
+    .jw-pilih .nf small { display: block; font-size: 11.5px; color: var(--kelabu); }
+    .jw-pilih.sorok .nf b { color: var(--kelabu); text-decoration: line-through; }
     /* butang Simpan terapung: hanya kelihatan apabila ada perubahan yang belum disimpan */
     .jw-simpan { position: sticky; bottom: 10px; z-index: 5; box-shadow: 0 6px 18px rgba(15,23,42,.28); }
     .jw-simpan:disabled { display: none; }
@@ -527,6 +541,7 @@ const IKON = {
   kanan: '<path d="M9 6l6 6-6 6"/>',
   hantar: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
   mata: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  mataTutup: '<path d="M3 3l18 18"/><path d="M10.6 5.1A9.7 9.7 0 0 1 12 5c6.4 0 10 7 10 7a17.5 17.5 0 0 1-3.2 4M6.4 6.5A17.4 17.4 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   rekodSaya: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 18a4.5 4.5 0 0 1 9 0"/>',
   buku: '<path d="M2 5h7a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H2zM22 5h-7a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H22z"/>',
   kalendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -661,7 +676,7 @@ function mulaAuth() {
 let D = null;              // jawapan muatAwal
 let A = null;              // draf tetapan (admin)
 let sesiMula = 0;
-const S = { tab: '', cari: '', buka: '', zum: 100, putar: false, semuaFail: false, kotor: false };
+const S = { tab: '', cari: '', buka: '', zum: 100, putar: false, semuaFail: false, kotor: false, sorokCari: '', sorokTapis: 'semua' };
 const LABEL = { guru: 'Guru', kelas: 'Kelas', bilik: 'Bilik', induk: 'Induk', sorok: 'Disorok' };
 const LABEL_JADUAL = { guru: 'Jadual waktu guru', kelas: 'Jadual waktu kelas', bilik: 'Jadual waktu bilik', induk: 'Jadual induk' };
 const IKON_JENIS = { guru: 'pengguna', kelas: 'topi', bilik: 'pintu', induk: 'induk' };
@@ -710,7 +725,7 @@ async function mula(segarkan) {
 /** Pasang jawapan muatAwal (juga jawapan simpanTetapan). */
 function pasang(d) {
   D = d; A = d.tetapan ? JSON.parse(JSON.stringify(d.tetapan)) : null; S.kotor = false;
-  if (A) A.folder = A.folder ? 'https://drive.google.com/drive/folders/' + A.folder : '';
+  if (A) { A.folder = A.folder ? 'https://drive.google.com/drive/folders/' + A.folder : ''; A.sorok = A.sorok || {}; }
   $('subTajuk').textContent = d.nama + (murid() && d.kelas ? ' · ' + d.kelas : '') + (d.admin ? ' · Admin' : '');
   $('amaran').textContent = d.amaran || ''; $('amaran').classList.toggle('tersembunyi', !d.amaran);
   paparan('vApp');
@@ -757,6 +772,7 @@ function lukisTab() {
   const lukis = { Saya: tabSaya, Guru: tabGuru, Kelas: tabKelas, Bilik: tabBilik, Induk: tabInduk, Panduan: tabPanduan, Admin: tabAdmin }[S.tab];
   $('isiTab').innerHTML = lukis ? lukis() : '';
   if ($('hasil')) lukisHasil();
+  lukisSorok();
   lukisLakar();
 }
 
@@ -888,7 +904,7 @@ function tabPanduan() {
 }
 
 /* ---------- Tab Admin ---------- */
-const JENIS_ADMIN = ['guru', 'kelas', 'bilik', 'induk', 'sorok'];
+const JENIS_ADMIN = ['guru', 'kelas', 'bilik', 'induk'];
 function barisFail(f) {
   const jenis = A.jenis[f.kunci] || f.auto, milik = A.milik[f.kunci] || '';
   const pilihJenis = `<select data-jenis="${esc(f.kunci)}" aria-label="Jenis jadual bagi ${esc(f.fail)}">` + JENIS_ADMIN.map(j =>
@@ -901,7 +917,7 @@ function barisFail(f) {
 }
 function tabAdmin() {
   // Senarai guru tidak dapat dibaca (k.ralatGuru): padanan fail guru tidak diketahui, jadi ia tidak dikira "perlu semakan"
-  const k = D.semakan, perlu = k.fail.filter(f => f.agak || (f.jenis === 'guru' && !f.padan)), bilGuru = n => (k.ralatGuru ? '–' : n);
+  const k = D.semakan, perlu = k.fail.filter(f => !A.sorok[f.kunci] && (f.agak || (f.jenis === 'guru' && !f.padan))), bilGuru = n => (k.ralatGuru ? '–' : n);
   const versi = ['auto'].concat(k.versiAda.map(v => v.tag));
   return `<section class="kad"><h2>${ik('folder')}Folder jadual waktu</h2>
       <label class="tajuk" style="margin-top:0" for="aFolder">Pautan folder Google Drive</label>
@@ -922,15 +938,53 @@ function tabAdmin() {
       <label class="tajuk" for="aMakluman">Makluman di bahagian atas (pilihan)</label>
       <input type="text" id="aMakluman" data-a="makluman" value="${esc(A.makluman)}" maxlength="300" placeholder="cth: Jadual baharu selepas cuti penggal.">
     </section>
+    ${kadSorok()}
     <section class="kad"><h2>Padanan nama fail<small>${k.ralatGuru ? 'senarai guru tidak dapat dibaca' : perlu.length ? perlu.length + ' perlu semakan' : 'semua dikenali'}</small></h2>
       ${k.ralatGuru ? `<div class="banner lewat" id="aRalatGuru" style="margin:0 0 12px">${ik('amaran')}<span>${esc(k.ralatGuru)}</span></div>` : ''}
       <div class="jw-status tiga"><div><b>${bilGuru(k.guru.length - k.guruTanpa.length)}</b><span>guru ada jadual</span></div><div class="${perlu.length ? 'kurang' : ''}"><b>${perlu.length}</b><span>fail perlu semakan</span></div><div class="${k.guruTanpa.length ? 'kurang' : ''}"><b>${bilGuru(k.guruTanpa.length)}</b><span>guru tanpa jadual</span></div></div>
-      <p class="nota">Fail guru dipadankan dengan nama dalam senarai guru (UsersGuru) supaya muncul sebagai “Jadual saya”. Fail yang namanya tidak dikenali diteka sebagai bilik: betulkan jenisnya di sini jika salah. <b>Disorok</b> = tidak dipaparkan kepada sesiapa.</p>
+      <p class="nota">Fail guru dipadankan dengan nama dalam senarai guru (UsersGuru) supaya muncul sebagai “Jadual saya”. Fail yang namanya tidak dikenali diteka sebagai bilik: betulkan jenisnya di sini jika salah. Jadual yang disorok tidak disenaraikan di sini.</p>
       <div id="aPerlu">${perlu.map(barisFail).join('')}</div>
       <details class="jw-lipat" id="aSemua"${S.semuaFail ? ' open' : ''}><summary>Semua fail (${k.fail.length})</summary><div>${S.semuaFail ? k.fail.map(barisFail).join('') : ''}</div></details>
       ${k.guruTanpa.length ? `<details class="jw-lipat"><summary>Guru tanpa jadual (${k.guruTanpa.length})</summary><p class="nota" style="margin:0 0 12px">${k.guruTanpa.map(esc).join(' · ')}</p></details>` : ''}
     </section>
     <button class="btn jw-simpan" type="button" id="btnSimpanTetapan" onclick="simpanTetapan(this)"${S.kotor ? '' : ' disabled'}>${ik('semak')}Simpan tetapan</button>`;
+}
+/* ---------- Admin: jadual yang disorok (tidak dipaparkan kepada sesiapa) ---------- */
+const TAPIS_SOROK = [['semua', 'Semua'], ['guru', 'Guru'], ['kelas', 'Kelas'], ['bilik', 'Bilik'], ['induk', 'Induk'], ['sorok', 'Disorok']];
+/** Jenis fail mengikut draf tetapan (jenis yang ditetapkan admin, selainnya jenis automatik). */
+const jenisDraf = f => A.jenis[f.kunci] || f.auto;
+const dalamTapis = (f, tapis) => (tapis === 'semua' ? true : tapis === 'sorok' ? !!A.sorok[f.kunci] : jenisDraf(f) === tapis);
+/** Fail yang sepadan dengan penapis jenis dan carian semasa. */
+function failSorokDitapis() {
+  const kata = ruang(S.sorokCari).toLowerCase().split(' ').filter(Boolean);
+  return D.semakan.fail.filter(f => dalamTapis(f, S.sorokTapis) && kata.every(x => (f.nama + ' ' + f.kunci).toLowerCase().indexOf(x) >= 0));
+}
+function kadSorok() {
+  return `<section class="kad" id="kadSorok"><h2>${ik('mataTutup')}Jadual yang disorok<small id="aBilSorok"></small></h2>
+      <p class="nota" style="margin-top:0">Tandakan jadual yang <b>tidak perlu dipaparkan</b>. Jadual yang disorok tidak kelihatan kepada guru dan murid; fail dalam Google Drive tidak disentuh. Pilihan ini mengikut nama jadual, jadi ia kekal apabila versi baharu dimuat naik.</p>
+      <div class="medan">${ik('cari')}<input type="search" id="aCariSorok" placeholder="Cari nama jadual, cth BILIK KELAS" autocomplete="off" value="${esc(S.sorokCari)}" aria-label="Cari nama jadual"></div>
+      <div class="pilih-butang jw-tapis" id="aTapisSorok"></div>
+      <div class="baris jw-pukal"><button class="btn garis" type="button" id="aSorokSemua" data-pukal="sorok"></button><button class="btn garis" type="button" id="aPaparSemua" data-pukal="papar"></button></div>
+      <div class="jw-senarai-sorok" id="aSenaraiSorok"></div>
+    </section>`;
+}
+/** Penapis, bilangan dan butang pukal kad itu (tanpa melukis semula senarai: tatal dan kotak carian kekal). */
+function lukisKepalaSorok() {
+  if (!$('kadSorok')) return;
+  const semua = D.semakan.fail, ditapis = failSorokDitapis(), bil = semua.filter(f => A.sorok[f.kunci]).length;
+  $('aBilSorok').textContent = bil ? bil + ' daripada ' + semua.length + ' disorok' : 'tiada yang disorok';
+  $('aTapisSorok').innerHTML = TAPIS_SOROK.map(t => `<button type="button" data-tapis="${t[0]}" class="${t[0] === S.sorokTapis ? 'on' : ''}" aria-pressed="${t[0] === S.sorokTapis}">${t[1]}<span>${semua.filter(f => dalamTapis(f, t[0])).length}</span></button>`).join('');
+  const bolehSorok = ditapis.filter(f => !A.sorok[f.kunci]).length, bolehPapar = ditapis.length - bolehSorok;
+  $('aSorokSemua').innerHTML = ik('mataTutup') + 'Sorok semua dalam senarai (' + bolehSorok + ')'; $('aSorokSemua').disabled = !bolehSorok;
+  $('aPaparSemua').innerHTML = ik('mata') + 'Papar semua dalam senarai (' + bolehPapar + ')'; $('aPaparSemua').disabled = !bolehPapar;
+}
+function lukisSorok() {
+  if (!$('kadSorok')) return;
+  const ditapis = failSorokDitapis();
+  $('aSenaraiSorok').innerHTML = ditapis.length ? ditapis.map(f => { const s = !!A.sorok[f.kunci];
+    return `<label class="jw-pilih${s ? ' sorok' : ''}" title="${esc(f.fail)}"><input type="checkbox" data-sorok="${esc(f.kunci)}"${s ? ' checked' : ''} aria-label="Sorok ${esc(f.nama)}"><span class="nf"><b>${esc(f.nama)}</b><small>${LABEL[jenisDraf(f)]}${s ? ' · disorok' : ''}</small></span></label>`; }).join('')
+    : `<div class="kosong">${S.sorokTapis === 'sorok' && !ruang(S.sorokCari) ? 'Tiada jadual yang disorok.' : 'Tiada jadual yang sepadan.'}</div>`;
+  lukisKepalaSorok();
 }
 function tandaKotor() { S.kotor = true; const b = $('btnSimpanTetapan'); if (b) b.disabled = false; }
 async function simpanTetapan(btn) {
@@ -1133,7 +1187,7 @@ async function kongsiFail() {
 
 /* ---------- Peristiwa ---------- */
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-tab],[data-buka],[data-semat],[data-muat],[data-lihat]');
+  const el = e.target.closest('[data-tab],[data-buka],[data-semat],[data-muat],[data-lihat],[data-tapis],[data-pukal]');
   if (!el) return;
   const d = el.dataset;
   if (d.tab) tukarTab(d.tab);
@@ -1141,14 +1195,28 @@ document.addEventListener('click', e => {
   else if (d.semat) togolSemat(d.semat);
   else if (d.muat) denganButang(el, async () => serahFail(await ambil(d.muat)), 'Memuat turun…');
   else if (d.lihat && A) { A.lihat = d.lihat; tandaKotor(); lukisTab(); }
+  else if (d.tapis && A) { S.sorokTapis = d.tapis; lukisSorok(); }
+  else if (d.pukal && A) {          // sorok / papar semua jadual dalam senarai yang sedang ditapis
+    failSorokDitapis().forEach(f => { if (d.pukal === 'sorok') A.sorok[f.kunci] = 1; else delete A.sorok[f.kunci]; });
+    tandaKotor(); lukisSorok();
+  }
 });
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'cari') { S.cari = el.value; lukisHasil(); return; }
+  if (el.id === 'aCariSorok') { S.sorokCari = el.value; lukisSorok(); return; }
   if (A && el.dataset.a && el.tagName === 'INPUT') { A[el.dataset.a] = el.value; tandaKotor(); }
 });
 document.addEventListener('change', e => {
   const el = e.target, d = el.dataset;
+  if (A && d.sorok && el.type === 'checkbox') {          // tanda satu jadual: baris itu sahaja dikemas kini (senarai tidak melompat)
+    if (el.checked) A.sorok[d.sorok] = 1; else delete A.sorok[d.sorok];
+    const baris = el.closest('.jw-pilih'), f = D.semakan.fail.find(x => x.kunci === d.sorok);
+    baris.classList.toggle('sorok', el.checked);
+    if (f) baris.querySelector('small').textContent = LABEL[jenisDraf(f)] + (el.checked ? ' · disorok' : '');
+    tandaKotor(); lukisKepalaSorok();
+    return;
+  }
   if (!A || el.tagName !== 'SELECT') return;
   if (d.a) { A[d.a] = el.value; tandaKotor(); return; }
   const f = (d.jenis || d.milik) && D.semakan.fail.find(x => x.kunci === (d.jenis || d.milik));

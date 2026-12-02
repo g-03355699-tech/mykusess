@@ -15,6 +15,7 @@
  *   - MURID : ID DELIMa murid dalam tab Users → jadual KELAS sahaja (semua kelas, atau kelas sendiri sahaja: tetapan `lihat`).
  *             Jadual guru, bilik dan induk tidak pernah dihantar kepada murid: senarai mahupun kandungan fail.
  *   - Akaun lain: tiada data (`peranan: TIADA`).
+ *   - Jadual yang admin pilih untuk disorok (tetapan `sorok`) tidak dihantar kepada guru atau murid: senarai mahupun kandungan fail.
  *
  * Folder Drive dan Google Sheet DIBACA SAHAJA: skrip ini tidak memanggil sebarang kaedah tulis (ujian API menyemaknya). Skop Drive
  * ialah drive.readonly. Skop Sheet terpaksa `spreadsheets` penuh kerana SpreadsheetApp.openById menolak spreadsheets.readonly
@@ -24,7 +25,7 @@
  * Akaun yang deploy mesti boleh membuka Google Sheet JW_SPREADSHEET_ID dan folder jadual. Jalankan jadualkuUji sekali dalam editor.
  */
 
-const VERSI = '1.0.2';
+const VERSI = '1.1.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 /** Google Sheet sekolah ("DataKehadiran"): tab UsersGuru (guru) dan Users (murid). Dibaca sahaja. */
@@ -56,9 +57,9 @@ const JW_CACHE_FAIL_SAAT = 300;           // senarai fail folder: 5 minit
 const JW_CACHE_KEPING = 30000;
 
 const JW_JENIS = ['guru', 'kelas', 'bilik', 'induk'];
-const JW_JENIS_ADMIN = ['guru', 'kelas', 'bilik', 'induk', 'sorok'];     // sorok = tidak dipaparkan kepada sesiapa
 const JW_LIHAT = ['semua', 'sendiri'];                                   // murid: semua kelas | kelas sendiri sahaja
-const JW_TETAPAN_LALAI = { folder: JW_FOLDER, lihat: 'semua', kuasa: '', versi: 'auto', makluman: '', jenis: {}, milik: {} };
+// sorok: {kunci nama fail: 1} = jadual yang admin pilih untuk TIDAK dipaparkan kepada sesiapa (v1.1.0; dahulu jenis 'sorok')
+const JW_TETAPAN_LALAI = { folder: JW_FOLDER, lihat: 'semua', kuasa: '', versi: 'auto', makluman: '', jenis: {}, milik: {}, sorok: {} };
 
 /** Pola tajuk lajur tab Users (sama seperti Wargaku dan ID DELIMa). */
 const JW_POLA = {
@@ -470,8 +471,11 @@ function kemasTetapan_(t) {
     });
     return o;
   };
-  out.jenis = peta(t.jenis, v => (JW_JENIS_ADMIN.indexOf(v) >= 0 ? v : ''));      // kunci nama fail → jenis yang ditetapkan admin
+  out.jenis = peta(t.jenis, v => (JW_JENIS.indexOf(v) >= 0 ? v : ''));            // kunci nama fail → jenis yang ditetapkan admin
   out.milik = peta(t.milik, v => kunciNama_(v).slice(0, 120));                     // kunci nama fail → kunci nama guru (UsersGuru)
+  out.sorok = peta(t.sorok, v => (v ? 1 : ''));                                    // kunci nama fail → 1: tidak dipaparkan kepada sesiapa
+  // tetapan v1.0: jenis 'sorok' → senarai sorok (jenis asal fail itu dikenali semula daripada namanya)
+  if (t.jenis && typeof t.jenis === 'object') Object.keys(t.jenis).slice(0, 2000).forEach(k => { if (t.jenis[k] === 'sorok' && kunciNama_(k)) out.sorok[kunciNama_(k).slice(0, 120)] = 1; });
   return out;
 }
 
@@ -595,7 +599,8 @@ function padanGuru_(g, kunci) {
 /**
  * Kelaskan fail folder → {butir: [...], tag (versi yang dipaparkan), versiAda: [{tag, bil}], ralat, dibaca, cara}.
  * Setiap butir: {id, fail (nama fail asal), nama (paparan), k (kunci nama, kekal antara versi), jenis, auto (jenis yang diteka),
- *   agak (jenis diteka tanpa tanda yang jelas), tkt, kelas, guru (indeks UsersGuru atau -1), tag, ubah, saiz}.
+ *   agak (jenis diteka tanpa tanda yang jelas), sorok (admin memilih untuk tidak memaparkannya), tkt, kelas, guru (indeks UsersGuru
+ *   atau -1), tag, ubah, saiz}.
  * Susunan penentuan jenis: tetapan admin (`jenis`) → kata INDUK → nama kelas (bermula dengan tingkatan) → nama guru dalam
  * UsersGuru → kata bilik (MAKMAL, BILIK, …) → nama orang (BIN / BINTI / A/L / A/P) → padanan longgar guru → bilik (agak).
  * Hanya fail versi yang dipaparkan (tetapan `versi`, lalai versi terkini) dan fail tanpa awalan versi dikekalkan.
@@ -611,7 +616,8 @@ function kelaskan_(s, t, g) {
     if (b.tag && b.tag !== tag) return;
     const kNama = kunciNama_(b.nama);
     if (!kNama) return;
-    const o = { id: b.id, fail: b.fail, nama: b.nama.toUpperCase(), k: kNama, jenis: '', auto: '', agak: false, tkt: 0, kelas: '', guru: -1, tag: b.tag, ubah: b.ubah, saiz: b.saiz };
+    const o = { id: b.id, fail: b.fail, nama: b.nama.toUpperCase(), k: kNama, jenis: '', auto: '', agak: false, sorok: !!t.sorok[kNama], tkt: 0, kelas: '', guru: -1,
+      tag: b.tag, ubah: b.ubah, saiz: b.saiz };
     const kls = kelasNama_(b.nama);
     let iGuru = g.ralat ? -1 : g.kunci.indexOf(kNama);
     if (JW_KATA_INDUK.test(kNama)) o.auto = 'induk';
@@ -643,12 +649,12 @@ function kelaskan_(s, t, g) {
     butir.push(o);
   });
   const susun = (a, b) => (a.tkt - b.tkt) || a.nama.localeCompare(b.nama);
-  butir.sort((a, b) => (JW_JENIS_ADMIN.indexOf(a.jenis) - JW_JENIS_ADMIN.indexOf(b.jenis)) || susun(a, b));
+  butir.sort((a, b) => (JW_JENIS.indexOf(a.jenis) - JW_JENIS.indexOf(b.jenis)) || susun(a, b));
   // Baharu: fail diubah dalam JW_HARI_BAHARU hari, selagi itu bukan kebanyakan fail (versi baharu dimuat naik sekali gus)
-  const had = Date.now() - JW_HARI_BAHARU * 86400000, nampak = butir.filter(b => b.jenis !== 'sorok');
+  const had = Date.now() - JW_HARI_BAHARU * 86400000, nampak = butir.filter(b => !b.sorok);
   const baru = nampak.filter(b => b.ubah >= had);
   const tanda = baru.length > 0 && baru.length * 2 <= nampak.length;
-  butir.forEach(b => { b.baharu = tanda && b.jenis !== 'sorok' && b.ubah >= had; });
+  butir.forEach(b => { b.baharu = tanda && !b.sorok && b.ubah >= had; });
   return { butir, tag, versiAda: versiAda.map(v => ({ tag: v.tag, bil: v.bil })), ralat: s.ralat, dibaca: s.dibaca, cara: s.cara };
 }
 
@@ -659,10 +665,13 @@ function semuaJadual_(segar) {
   return kelaskan_(s, tetapan_(), guru_());
 }
 
-/** Butir kelas bagi murid {tkt, kelas}: nama kelas yang sama tepat; jika tiada, satu-satunya kelas tingkatan itu yang perkataan pertamanya sama. */
+/**
+ * Butir kelas bagi murid {tkt, kelas}: nama kelas yang sama tepat; jika tiada, satu-satunya kelas tingkatan itu yang perkataan pertamanya
+ * sama. Jadual yang disorok tidak dikira.
+ */
 function kelasSaya_(butir, murid) {
   if (!murid || !murid.tkt || !murid.kelas) return null;
-  const kelas = butir.filter(b => b.jenis === 'kelas' && b.tkt === murid.tkt), kunci = kunciNama_(murid.kelas);
+  const kelas = butir.filter(b => b.jenis === 'kelas' && !b.sorok && b.tkt === murid.tkt), kunci = kunciNama_(murid.kelas);
   const tepat = kelas.filter(b => kunciNama_(b.kelas) === kunci);
   if (tepat.length) return tepat[0];
   const pertama = kunci.split(' ')[0], longgar = kelas.filter(b => kunciNama_(b.kelas).split(' ')[0] === pertama);
@@ -671,12 +680,13 @@ function kelasSaya_(butir, murid) {
 
 /**
  * Butir yang BOLEH dilihat oleh pengguna ini. Murid: jenis kelas sahaja (dan hanya kelas sendiri jika tetapan `lihat` = sendiri).
- * Guru: guru, kelas, bilik, induk. Admin: juga yang disorok. Setiap fungsi yang memulangkan jadual mesti melalui fungsi ini.
+ * Guru: guru, kelas, bilik, induk. Jadual yang disorok admin (b.sorok) tidak dilihat oleh sesiapa kecuali admin (yang boleh membukanya
+ * untuk semakan; ia tiada dalam senarai jadual admin). Setiap fungsi yang memulangkan jadual mesti melalui fungsi ini.
  */
 function bolehLihat_(s, J, t) {
-  if (s.peranan === 'GURU') return J.butir.filter(b => s.admin || b.jenis !== 'sorok');
+  if (s.peranan === 'GURU') return J.butir.filter(b => s.admin || !b.sorok);
   if (s.peranan !== 'MURID') return [];
-  const kelas = J.butir.filter(b => b.jenis === 'kelas');
+  const kelas = J.butir.filter(b => b.jenis === 'kelas' && !b.sorok);
   if (t.lihat !== 'sendiri') return kelas;
   const saya = kelasSaya_(J.butir, s.murid);
   return saya ? [saya] : [];
@@ -708,8 +718,8 @@ function muatAwal(segar) {
   const t = tetapan_(), J = semuaJadual_(segar === true), nampak = bolehLihat_(s, J, t);
   out.nama = s.nama; out.admin = s.admin; out.kini = masaKini_();
   out.versiJadual = J.tag; out.kuasa = t.kuasa; out.makluman = t.makluman;
-  out.jadual = nampak.filter(b => b.jenis !== 'sorok').map(butirPapar_);
-  out.kemasTerakhir = tarikhMs_(Math.max.apply(null, [0].concat(nampak.map(b => b.ubah))));
+  out.jadual = nampak.filter(b => !b.sorok).map(butirPapar_);
+  out.kemasTerakhir = tarikhMs_(Math.max.apply(null, [0].concat(nampak.filter(b => !b.sorok).map(b => b.ubah))));
   out.milik = '';
   if (s.peranan === 'MURID') {
     const saya = kelasSaya_(J.butir, s.murid);
@@ -717,7 +727,7 @@ function muatAwal(segar) {
     out.lihat = t.lihat;
     if (saya) out.milik = saya.id;
   } else if (s.guru) {
-    const saya = J.butir.filter(b => b.jenis === 'guru' && b.guru === s.guru.indeks)[0];
+    const saya = J.butir.filter(b => b.jenis === 'guru' && !b.sorok && b.guru === s.guru.indeks)[0];
     if (saya) out.milik = saya.id;
   }
   const amaran = [];
@@ -735,11 +745,12 @@ function muatAwal(segar) {
     const g = guru_(), ada = {};
     J.butir.forEach(b => { if (b.jenis === 'guru' && b.guru >= 0) ada[b.guru] = 1; });
     const bil = {};
-    JW_JENIS_ADMIN.forEach(j => { bil[j] = J.butir.filter(b => b.jenis === j).length; });
-    out.tetapan = { folder: t.folder, lihat: t.lihat, kuasa: t.kuasa, versi: t.versi, makluman: t.makluman, jenis: t.jenis, milik: t.milik };
+    JW_JENIS.forEach(j => { bil[j] = J.butir.filter(b => b.jenis === j && !b.sorok).length; });      // bilangan yang dipaparkan
+    bil.sorok = J.butir.filter(b => b.sorok).length;
+    out.tetapan = { folder: t.folder, lihat: t.lihat, kuasa: t.kuasa, versi: t.versi, makluman: t.makluman, jenis: t.jenis, milik: t.milik, sorok: t.sorok };
     out.semakan = {
       versiAda: J.versiAda, versiDipakai: J.tag, bil, cara: J.cara,
-      fail: J.butir.map(b => ({ id: b.id, kunci: kunciNama_(huraiNama_(b.fail).nama), fail: b.fail, nama: b.nama, jenis: b.jenis, auto: b.auto, agak: b.agak,
+      fail: J.butir.map(b => ({ id: b.id, kunci: kunciNama_(huraiNama_(b.fail).nama), fail: b.fail, nama: b.nama, jenis: b.jenis, auto: b.auto, agak: b.agak, sorok: b.sorok,
         padan: b.jenis !== 'guru' || b.guru >= 0 || !!g.ralat })),      // senarai guru tidak dapat dibaca: padanan tidak diketahui, jangan tandakan
       guru: g.nama.slice(), guruTanpa: g.nama.filter((n, i) => !ada[i]), ralatGuru: g.ralat ? amaranGuru_(g.ralat) : ''
     };
@@ -779,7 +790,7 @@ function fail(id) {
 
 /**
  * ADMIN: simpan tetapan {folder (pautan atau id), lihat, kuasa, versi, makluman, jenis: {kunci nama fail: jenis}, milik: {kunci nama
- * fail: nama guru}}. Folder mesti boleh dibuka oleh akaun yang deploy. → muatAwal yang baharu.
+ * fail: nama guru}, sorok: {kunci nama fail: 1}}. Folder mesti boleh dibuka oleh akaun yang deploy. → muatAwal yang baharu.
  */
 function simpanTetapan(t) {
   wajibAdmin_();
@@ -854,7 +865,7 @@ function jadualkuUji() {
     let namaFolder = 'TIDAK DAPAT DIBUKA';
     try { namaFolder = DriveApp.getFolderById(t.folder).getName(); } catch (e) {}
     const s = senaraiFail_(true), J = kelaskan_(s, t, g);
-    const ikut = j => J.butir.filter(b => b.jenis === j);
+    const ikut = j => J.butir.filter(b => (j === 'sorok' ? b.sorok : b.jenis === j && !b.sorok));
     const senaraiNama = a => (a.length ? a.slice(0, 40).join(' | ') + (a.length > 40 ? ' | … dan ' + (a.length - 40) + ' lagi' : '') : 'tiada');
     Logger.log('Folder jadual: "%s" (%s) | %s fail PDF (cara: %s)%s', namaFolder, t.folder, String(s.fail.length), s.cara || '-', s.ralat ? ' | RALAT: ' + s.ralat : '');
     Logger.log('Versi dalam folder: %s | dipaparkan: %s (tetapan: %s)', J.versiAda.map(v => v.tag + ' = ' + v.bil + ' fail').join(' ; ') || 'tiada awalan versi',
@@ -864,6 +875,7 @@ function jadualkuUji() {
     Logger.log('Kelas: %s', senaraiNama(ikut('kelas').map(b => b.nama)));
     Logger.log('Bilik: %s', senaraiNama(ikut('bilik').map(b => b.nama + (b.agak ? ' (diteka)' : ''))));
     Logger.log('Induk: %s', senaraiNama(ikut('induk').map(b => b.nama)));
+    Logger.log('Disorok oleh admin (tidak dipaparkan kepada sesiapa): %s', senaraiNama(ikut('sorok').map(b => b.nama)));
     Logger.log('Fail guru yang TIDAK SAMA dengan mana-mana nama UsersGuru (tidak muncul sebagai "Jadual saya"): %s',
       senaraiNama(ikut('guru').filter(b => b.guru < 0).map(b => b.nama)));
     const ada = {};

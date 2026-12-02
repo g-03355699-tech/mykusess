@@ -27,7 +27,7 @@ Bentuk nama fail sebenar (tangkapan skrin pengguna, 2 Dis 2026): `2026 V4.16 4 N
 2. **Jenis** (`kelaskan_`), mengikut susunan:
    | Susunan | Syarat pada nama (selepas awalan versi) | Jenis |
    |---|---|---|
-   | 1 | Admin menetapkan jenis fail itu (tetapan `jenis`) | guru / kelas / bilik / induk / **sorok** |
+   | 1 | Admin menetapkan jenis fail itu (tetapan `jenis`) | guru / kelas / bilik / induk |
    | 2 | Mengandungi `INDUK`, `MASTER` atau `KESELURUHAN` | induk |
    | 3 | Bermula dengan tingkatan 1–6: `4 NILAM DLP`, `T4 NILAM`, `4NILAM` (`kelasNama_`) | kelas |
    | 4 | Sama dengan nama seorang guru dalam UsersGuru (`kunciNama_`: `BT` = `BINTI`, `B` = `BIN`, `A/L` = `AL`) | guru |
@@ -41,6 +41,9 @@ Bentuk nama fail sebenar (tangkapan skrin pengguna, 2 Dis 2026): `2026 V4.16 4 N
    dan `TPS` bukan tingkatan semasa) dan nama kelas daripada lajur `Kelas`. Nama kelas mesti sama dengan fail; jika tiada, satu-satunya
    kelas tingkatan itu yang perkataan pertamanya sama diguna (`NILAM` → `4 NILAM DLP`).
 5. Dua fail bagi jadual yang sama (cth salinan): yang diubah paling akhir dikekalkan.
+6. **Disorok** (tetapan `sorok`, v1.1.0): jadual yang admin pilih untuk tidak dipaparkan. Jenisnya tetap dikenali (butir `sorok: true`),
+   tetapi ia tidak dihantar kepada guru atau murid (senarai dan kandungan fail), bukan "Jadual saya" / "Kelas saya" sesiapa, dan tidak
+   dikira dalam tanda Baharu atau tarikh kemas kini. Admin melihatnya dalam `semakan.fail` dan masih boleh membukanya.
 
 ## Siapa boleh apa
 Setiap panggilan mesti membawa token ID Firebase (log masuk Google). Tiada fungsi awam.
@@ -48,7 +51,7 @@ Setiap panggilan mesti membawa token ID Firebase (log masuk Google). Tiada fungs
 | Siapa | Dikenali melalui | Boleh |
 |---|---|---|
 | Guru | Emel pada satu baris tab UsersGuru (ID DELIMa atau emel lain pada baris itu) | Semua jadual: guru, kelas, bilik, induk |
-| Admin MyKUSESS | `JW_ADMIN_EMEL` | + jadual yang disorok, `simpanTetapan`, `tetapan` dan `semakan` dalam `muatAwal` |
+| Admin MyKUSESS | `JW_ADMIN_EMEL` | + `simpanTetapan`, `tetapan` dan `semakan` dalam `muatAwal`; boleh membuka jadual yang disorok |
 | Murid | ID DELIMa dalam lajur emel tab Users | Jadual **kelas** sahaja: semua kelas, atau kelas sendiri sahaja (tetapan `lihat`) |
 | Akaun lain | — | Tiada data (`peranan: TIADA`) |
 
@@ -69,8 +72,10 @@ Setiap panggilan mesti membawa token ID Firebase (log masuk Google). Tiada fungs
 | `makluman` | teks ringkas di bahagian atas (≤ 300 aksara) | kosong |
 | `jenis` | `{kunci nama fail: jenis}`: jenis yang ditetapkan admin | `{}` |
 | `milik` | `{kunci nama fail: nama guru}`: fail itu "Jadual saya" guru tersebut | `{}` |
+| `sorok` | `{kunci nama fail: 1}`: jadual yang tidak dipaparkan kepada sesiapa (tab Admin → Jadual yang disorok) | `{}` |
 
-Kunci nama fail = nama selepas awalan versi (`kunciNama_`), jadi tetapan `jenis` dan `milik` kekal apabila versi baharu dimuat naik.
+Kunci nama fail = nama selepas awalan versi (`kunciNama_`), jadi tetapan `jenis`, `milik` dan `sorok` kekal apabila versi baharu dimuat
+naik. Tetapan v1.0 yang menyimpan jenis `sorok` dibaca sebagai senarai `sorok` (`kemasTetapan_`).
 
 ## Cache
 | Apa | Tempoh | Nota |

@@ -189,7 +189,7 @@ Versi ID DELIMa: `DELIMA_CFG.versi` (`public/delima/config.js`) dan `VERSI` (`De
   `UsersGuru` menjadi "Jadual saya"), nama dengan MAKMAL / BILIK / DEWAN … = bilik, nama dengan INDUK = jadual induk. Awalan
   `<tahun> V<versi>` ialah versi: hanya versi terkini dipaparkan.
 - **Tab**: guru: Saya (jadual sendiri, carian merentas semua, pintasan yang disemat) · Guru · Kelas · Bilik · Induk · Panduan;
-  murid: Kelas · Panduan; admin: + Admin (folder, versi, capaian murid, tarikh berkuat kuasa, padanan nama fail).
+  murid: Kelas · Panduan; admin: + Admin (folder, versi, capaian murid, tarikh berkuat kuasa, jadual yang disorok, padanan nama fail).
 - **Pemapar**: halaman PDF dilukis dengan PDF.js (`public/kelasku/pustaka/`): zum, **Putar** (helaian melintang memenuhi skrin
   telefon), jadual sebelum / selepas, muat turun, kongsi, tab baharu.
 - **Dalam peranti**: hanya senarai jadual yang disemat (`localStorage`, nama jadual sahaja). PDF kekal dalam ingatan halaman.

@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.8.6');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.9.0');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -868,7 +868,7 @@ console.log('\n== GET ?ics: fail kalendar untuk iPhone (tanpa token, tiada data 
   const p = muatPelayan(); isiData(p);
   uji('GET tanpa ics: versi; GET ics: acara text/calendar dengan masa, tempat, catatan dan peringatan 10 minit', () => {
     const v = p.doGet({});
-    sama([v.jenis, JSON.parse(v.teks)], ['json', { ok: true, app: 'e-Relief MyKUSESS API', versi: '1.8.6' }]);
+    sama([v.jenis, JSON.parse(v.teks)], ['json', { ok: true, app: 'e-Relief MyKUSESS API', versi: '1.9.0' }]);
     const r = p.doGet({ ics: '1', t: 'Ganti kelas 4N · BML', m: '20261111T003000Z', a: '20261111T013000Z', l: 'BK.4N', u: '2026-11-11-HANI-0-3',
       d: 'Menggantikan: HANI NABILA (CTR)\nWaktu 3–4 (08:30–09:30); Bilik, BK.4N' });
     assert.strictEqual(r.jenis, 'ical');
@@ -1039,6 +1039,135 @@ const saatCache = (p, awalan) => [...p.cache.entries()].filter((x) => x[0].index
     sama(pecah('中'.repeat(100000)).map((x) => Buffer.byteLength(x, 'utf8')), [90000, 90000, 90000, 30000]);
     assert.strictEqual(ambil('uji_tiada'), null);
     p.cache.set('uji_rosak', { v: 'bukan format', t: Date.now() + 60000 }); assert.strictEqual(ambil('uji_rosak'), null);
+  });
+}
+
+console.log('\n== PDF penggantian: fail PDF dalam folder Google Drive, paparan kalendar (v1.9.0) ==');
+{
+  const ID_GANTI = '1_rwn7UyhVVfHQ87av9hn5sG96QeEGwbh', ID_BAHARU = '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789';
+  /** Pelayan dengan folder PDF penggantian: fail bertarikh dalam nama, tanpa tarikh, bukan PDF, dalam subfolder (2 aras), dan dalam tong sampah. */
+  const sedia = () => {
+    const p = muatPelayan(); isiData(p); p.jam = '2026-11-20 10:00:00';
+    const buat = (folder, nama, jenis, isi) => folder.createFile(p.sandbox.Utilities.newBlob(Array.from(Buffer.from(isi || '%PDF-1.4 ' + nama)), jenis || 'application/pdf', nama));
+    const akar = p.buatFolder(ID_GANTI, 'PDF Jadual Ganti'), tahun = p.buatFolder('sub-tahun-2026-xxxxxxxxxxxxxxxx', '2026'), bulan = p.buatFolder('sub-bulan-okt-xxxxxxxxxxxxxxxxx', 'Oktober'),
+      dalam = p.buatFolder('sub-aras-tiga-xxxxxxxxxxxxxxxxx', 'Arkib');
+    akar.sub = [tahun.id]; tahun.sub = [bulan.id]; bulan.sub = [dalam.id];
+    const f = {
+      a: buat(akar, 'Jadual-Ganti-2026-11-11.pdf'), b: buat(akar, 'Jadual Ganti 12.11.2026.pdf'), c: buat(akar, 'Relief 13 Nov 2026 (kemas kini).pdf'),
+      a2: buat(akar, 'Jadual-Ganti-2026-11-11 v2.pdf'), teks: buat(akar, 'catatan 2026-11-11.txt', 'text/plain', 'bukan pdf'), memo: buat(akar, 'Memo relief.pdf'),
+      tanpaAkhiran: buat(akar, 'Jadual 2026-11-14'), buang: buat(akar, 'Jadual-Ganti-2026-11-15.pdf'), okt: buat(bulan, 'Jadual-Ganti-2026-10-05.pdf'), arasTiga: buat(dalam, 'Jadual-Ganti-2026-09-01.pdf')
+    };
+    f.buang.dibuang = true;
+    f.memo.dicipta = Date.UTC(2026, 10, 20, 16, 30);                 // 21 Nov 2026, 12:30 pagi waktu Malaysia
+    p.buatFolder(ID_BAHARU, 'PDF Ganti 2027').createFile(p.sandbox.Utilities.newBlob([37, 80, 68, 70], 'application/pdf', 'Jadual-Ganti-2027-01-04.pdf'));
+    let buka = 0;
+    const asal = p.sandbox.DriveApp.getFolderById;
+    p.sandbox.DriveApp.getFolderById = (id) => { buka++; return asal(id); };
+    return { p, f, akar, bilBuka: () => { const n = buka; buka = 0; return n; } };
+  };
+  const tg = tokenUji(HAMIDAH), ta = tokenUji(ADMIN);
+  const SENARAI = [['Jadual-Ganti-2026-10-05.pdf', '2026-10-05', false], ['Jadual-Ganti-2026-11-11 v2.pdf', '2026-11-11', false], ['Jadual-Ganti-2026-11-11.pdf', '2026-11-11', false],
+    ['Jadual Ganti 12.11.2026.pdf', '2026-11-12', false], ['Relief 13 Nov 2026 (kemas kini).pdf', '2026-11-13', false], ['Jadual 2026-11-14', '2026-11-14', false], ['Memo relief.pdf', '2026-11-21', true]];
+  const ringkas = (d) => d.fail.map((x) => [x.nama, x.tarikh, x.anggaran]);
+
+  uji('tarikh daripada nama fail: pelbagai bentuk tarikh; nama tanpa tarikh yang sah → kosong', () => {
+    const p = muatPelayan(), f = p.nilai('tarikhNama_');
+    sama(['Jadual-Ganti-2026-11-11.pdf', 'Jadual Ganti 2026.11.5.pdf', 'relief_2026_01_09.PDF', 'Jadual Ganti 11-11-2026.pdf', 'JG 5.1.2026 (Isnin).pdf', 'Relief 11 Nov 2026.pdf',
+      'Jadual Ganti 3 Disember 2026.pdf', 'ganti11nov2026.pdf', 'JG 1 Mac 2026.pdf', 'JG 4 Ogos 2026.pdf', 'JG 15 August 2026.pdf', 'JadualGanti20261111.pdf', 'JadualGanti11112026.pdf',
+      'JG 20112026.pdf', 'JG 11-11-26.pdf', 'Relief 11-25-2026.pdf', 'Jadual Ganti 2026-11-11 hingga 2026-11-13.pdf', 'Tingkatan 5 - 12.11.2026.pdf'].map(f),
+    ['2026-11-11', '2026-11-05', '2026-01-09', '2026-11-11', '2026-01-05', '2026-11-11', '2026-12-03', '2026-11-11', '2026-03-01', '2026-08-04', '2026-08-15', '2026-11-11', '2026-11-11',
+      '2026-11-20', '2026-11-11', '2026-11-25', '2026-11-11', '2026-11-12']);
+    sama(['Memo relief.pdf', 'Jadual Ganti Minggu 45.pdf', 'Relief 2026.pdf', 'JG 31-02-2026.pdf', 'JG 2026-13-40.pdf', 'JG 32 Nov 2026.pdf', 'JG 11 Xyz 2026.pdf', 'Kelas 5A 1234567890.pdf', '', null].map(f),
+      ['', '', '', '', '', '', '', '', '', '']);
+  });
+  uji('pdfGanti: semua PDF dalam folder dan subfolder (dua aras) mengikut tarikh; bukan PDF, tong sampah dan aras ketiga diabaikan; nama tanpa tarikh → tarikh fail dicipta (waktu Malaysia)', () => {
+    const { p, f } = sedia();
+    const d = p.panggil(tg, 'pdfGanti');
+    sama(ringkas(d), SENARAI);
+    sama([d.kini, d.amaran, Object.keys(d).sort(), Object.keys(d.fail[0]).sort()], ['2026-11-20 10:00:00', '', ['amaran', 'fail', 'kini'], ['anggaran', 'id', 'nama', 'saiz', 'tarikh']]);
+    sama([d.fail[2].id, d.fail[2].saiz], [f.a.getId(), f.a.getSize()]);
+    assert.ok(!JSON.stringify(d).includes('1_rwn7Uy'), 'id folder tidak dihantar kepada guru');
+  });
+  uji('bukan guru ditolak (pdfGanti dan failPdfGanti); guru tidak menerima id folder dalam tetapan', () => {
+    const { p, f } = sedia();
+    [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
+      tolak(() => p.panggil(tokenUji(e), 'pdfGanti'), /^TIADA_AKSES/);
+      tolak(() => p.panggil(tokenUji(e), 'failPdfGanti', f.a.getId()), /^TIADA_AKSES/);
+    });
+    assert.strictEqual(p.panggil(tg, 'muatAwal').tetapan.folderPdfGanti, undefined);
+    assert.strictEqual(p.panggil(ta, 'muatAwal').tetapan.folderPdfGanti, ID_GANTI);
+    ['senaraiPdfGanti_', 'pdfRest_', 'pdfDriveApp_', 'tarikhNama_', 'idFolder_'].forEach((fn) => tolak(() => p.panggil(ta, fn), /Fungsi tidak dikenali/));
+  });
+  uji('senarai dicache 5 minit: panggilan seterusnya tidak membaca Drive; Muat semula membaca semula, paling kerap sekali seminit', () => {
+    const { p, akar, bilBuka } = sedia();
+    p.panggil(tg, 'pdfGanti');
+    assert.ok(bilBuka() >= 1);
+    sama(saatCache(p, 'er_pdfganti_v1'), [300]);
+    akar.createFile(p.sandbox.Utilities.newBlob([37, 80, 68, 70], 'application/pdf', 'Jadual-Ganti-2026-11-20.pdf'));
+    sama([ringkas(p.panggil(tokenUji(HAZLIZA), 'pdfGanti')).length, bilBuka()], [7, 0]);
+    sama([ringkas(p.panggil(tg, 'pdfGanti', true)).length, bilBuka()], [7, 0]);                      // ditekan dalam seminit: tidak dibaca semula
+    p.jam = '2026-11-20 10:02:00';
+    sama([ringkas(p.panggil(tg, 'pdfGanti')).length, bilBuka()], [7, 0]);                            // tanpa Muat semula: masih daripada cache
+    const d = p.panggil(tg, 'pdfGanti', true);
+    assert.ok(bilBuka() >= 1);
+    sama(ringkas(d).filter((x) => x[1] === '2026-11-20'), [['Jadual-Ganti-2026-11-20.pdf', '2026-11-20', false]]);
+  });
+  uji('Drive REST (jika tersedia) memberi senarai yang sama tanpa DriveApp', () => {
+    const a = sedia(), b = sedia();
+    b.p.rest = true;
+    const da = a.p.panggil(tg, 'pdfGanti'), db = b.p.panggil(tg, 'pdfGanti');
+    sama(db.fail.map((x) => [x.nama, x.tarikh, x.anggaran, x.saiz]), da.fail.map((x) => [x.nama, x.tarikh, x.anggaran, x.saiz]));
+    sama([a.bilBuka() > 0, b.bilBuka(), b.p.stat.rest >= 3, a.p.nilai('senaraiPdfGanti_')(false).cara, b.p.nilai('senaraiPdfGanti_')(false).cara], [true, 0, true, 'DriveApp', 'Drive REST']);
+  });
+  uji('folder tidak dapat dibuka: amaran yang jelas (butiran untuk admin sahaja), bukan ralat; dicuba semula selepas seminit', () => {
+    [false, true].forEach((rest) => {
+      const { p, akar } = sedia();
+      p.rest = rest; akar.tiadaAkses = true;
+      const d = p.panggil(tg, 'pdfGanti');
+      sama([d.fail, d.amaran], [[], 'Folder PDF penggantian tidak dapat dibuka. Hubungi admin MyKUSESS.']);
+      assert.ok(/^Folder PDF penggantian tidak dapat dibuka\. Semak pautan folder dalam tab Tetapan.*\(Folder tidak dapat dibuka: 1_rwn7Uy/.test(p.panggil(ta, 'pdfGanti').amaran));
+      sama(saatCache(p, 'er_pdfganti_v1'), [60]);
+      akar.tiadaAkses = false; p.jam = '2026-11-20 10:02:00';
+      sama([p.panggil(tg, 'pdfGanti', true).fail.length, p.panggil(tg, 'pdfGanti').amaran], [7, '']);
+    });
+  });
+  uji('failPdfGanti: kandungan PDF (base64) bagi fail dalam folder itu sahaja; fail lain, bukan PDF, tong sampah, terlalu besar dan id tidak sah ditolak', () => {
+    const { p, f } = sedia();
+    const d = p.panggil(tg, 'failPdfGanti', f.b.getId());
+    sama([d.nama, d.tarikh, d.jenis, Buffer.from(d.data, 'base64').toString()], ['Jadual Ganti 12.11.2026.pdf', '2026-11-12', 'application/pdf', '%PDF-1.4 Jadual Ganti 12.11.2026.pdf']);
+    assert.strictEqual(Buffer.from(p.panggil(tg, 'failPdfGanti', f.okt.getId()).data, 'base64').toString(), '%PDF-1.4 Jadual-Ganti-2026-10-05.pdf');        // subfolder
+    const lampiran = [...p.drive.fail.values()].find((x) => x.nama === 'lama1.pdf');                                 // PDF lampiran e-Relief: folder lain
+    [lampiran.id, f.teks.getId(), f.buang.getId(), f.arasTiga.getId(), 'fail-tidak-wujud-xxxxxxxxxxxx'].forEach((id) =>
+      tolak(() => p.panggil(tg, 'failPdfGanti', id), /Fail PDF tidak dijumpai dalam folder PDF penggantian/));
+    [undefined, null, '', 5, ['x'], { id: 1 }, 'a b', '../x', 'x'.repeat(101)].forEach((id) => tolak(() => p.panggil(tg, 'failPdfGanti', id), /Fail PDF tidak sah/));
+    f.c.bait = { length: 15 * 1024 * 1024 + 1 };
+    p.jam = '2026-11-20 10:02:00'; p.panggil(tg, 'pdfGanti', true);
+    tolak(() => p.panggil(tg, 'failPdfGanti', f.c.getId()), /terlalu besar untuk dibuka dalam e-Relief \(melebihi 15 MB\)/);
+    assert.ok([...p.drive.fail.values()].every((x) => !x.dibuang || x === f.buang), 'tiada fail dibuang');
+  });
+  uji('Tetapan: admin menukar folder dengan pautan Drive → senarai terus daripada folder baharu; pautan tidak sah / folder tanpa akses ditolak; guru tidak boleh', () => {
+    const { p } = sedia();
+    assert.strictEqual(p.panggil(tg, 'pdfGanti').fail.length, 7);
+    tolak(() => p.panggil(tg, 'simpanTetapan', { folderPdfGanti: ID_BAHARU }), /^TIADA_AKSES/);
+    tolak(() => p.panggil(ta, 'simpanTetapan', { folderPdfGanti: 'bukan pautan' }), /Pautan folder PDF penggantian tidak sah/);
+    tolak(() => p.panggil(ta, 'simpanTetapan', { folderPdfGanti: 'https://drive.google.com/drive/folders/1TiadaAksesFolderIniXXXXXXXXXXXXXX' }), /tidak dapat dibuka oleh e-Relief/);
+    assert.strictEqual(p.props.size, 0);
+    const t = p.panggil(ta, 'simpanTetapan', { jamLewat: 15, folderPdfGanti: 'https://drive.google.com/drive/folders/' + ID_BAHARU + '?usp=drive_link' });
+    sama([t.folderPdfGanti, t.jamLewat], [ID_BAHARU, 15]);
+    sama(ringkas(p.panggil(tg, 'pdfGanti')), [['Jadual-Ganti-2027-01-04.pdf', '2027-01-04', false]]);
+    // antara muka lama (tanpa medan folder): folder semasa dikekalkan; kosong → folder lalai; null → semua lalai
+    sama(p.panggil(ta, 'simpanTetapan', { jamLewat: 16 }).folderPdfGanti, ID_BAHARU);
+    sama(p.panggil(ta, 'simpanTetapan', { jamLewat: 16, folderPdfGanti: '' }).folderPdfGanti, ID_GANTI);
+    assert.strictEqual(p.panggil(tg, 'pdfGanti').fail.length, 7);
+    p.panggil(ta, 'simpanTetapan', { folderPdfGanti: ID_BAHARU });
+    sama([p.panggil(ta, 'simpanTetapan', null).folderPdfGanti, p.panggil(tg, 'pdfGanti').fail.length], [ID_GANTI, 7]);
+  });
+  uji('ereliefUji melog folder PDF penggantian, bilangan fail dan sumber tarikhnya', () => {
+    const { p } = sedia(), log = [];
+    p.sandbox.Logger.log = (...a) => log.push(a.join(' '));
+    p.nilai('ereliefUji')();
+    const baris = log.find((x) => /^PDF penggantian/.test(x));
+    assert.ok(/PDF Jadual Ganti/.test(baris) && / 7 /.test(baris) && /Memo relief\.pdf/.test(baris), baris);
   });
 }
 

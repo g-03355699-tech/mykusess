@@ -1,5 +1,14 @@
 # Log Perubahan MyKUSESS
 
+## 1.35.8 — 2 Dis 2026
+- e-Relief v1.9.0, tab Penggantian: dua pilihan di bahagian atas, **Jadual penggantian** (seperti sebelum ini) dan **PDF penggantian**
+- **PDF penggantian** memaparkan fail PDF jadual ganti yang disimpan dalam satu folder Google Drive sebagai **kalendar bulanan**. Tarikh yang ada PDF bertanda titik (atau bilangan, jika lebih daripada satu); tekan tarikh itu untuk senarai PDF hari itu, kemudian **Lihat** atau **Muat turun**
+- **Lihat** memaparkan PDF di dalam app (setiap halaman dilukis, jadi ia juga berfungsi pada telefon), dengan butang Muat turun, Kongsi dan Tab baharu. Anak panah menukar bulan tanpa memanggil pelayan; **Kembali ke bulan ini** membawa pulang
+- Tarikh setiap PDF diambil daripada **nama fail** (cth `Jadual-Ganti-2026-11-11.pdf`, `Jadual Ganti 11.11.2026.pdf`, `Relief 11 Nov 2026.pdf`, `20261111`). Jika nama fail tiada tarikh, tarikh fail itu dimuat naik ke Drive digunakan dan ditandakan begitu. Subfolder (dua aras) turut dibaca
+- **Tetapan → PDF penggantian** (admin): tampal pautan folder Google Drive untuk menukar folder. Pautan yang tidak sah, atau folder yang tidak dapat dibuka oleh e-Relief, ditolak semasa menyimpan
+- Senarai fail dicache 5 minit di pelayan; butang **Muat semula** membaca folder itu semula. Hanya fail PDF dalam folder itu dihidangkan, hanya kepada guru dalam UsersGuru, dan hingga 15 MB setiap fail. Folder itu dibaca sahaja
+- Folder mesti dikongsi dengan akaun Google yang deploy API e-Relief; jika tidak, tab itu memaparkan amaran. `ereliefUji` melogkan nama folder, bilangan PDF dan dari mana tarikhnya diambil
+
 ## 1.35.7 — 2 Dis 2026
 - Wargaku v1.3.0, tab Murid: butang **Eksport** dalam senarai murid sesuatu kelas. Pilih **CSV**, **Excel (.xlsx)** atau **PDF**; fail mengandungi nama, tahap/tingkatan, kelas, jantina, rumah sukan dan emel murid kelas itu, mengikut abjad. Nama fail `Senarai-Murid-<tingkatan>-<kelas>`
 - **PDF** memakai reka bentuk dan fon (Inter) PDF Jadual Ganti e-Relief dengan warna tema Wargaku: kepala dengan bilangan murid, lelaki dan perempuan; jadual bernombor; kaki halaman bertanda Sulit. Nama panjang bersambung ke baris kedua dan kepala jadual diulang pada halaman seterusnya

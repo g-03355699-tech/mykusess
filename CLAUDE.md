@@ -12,7 +12,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
 |---|---|---|---|
 | SiDIA (disiplin murid) | `public/sidia/` | `apps-script/sidia/Sidia.gs` | Google Sheet SiDIA |
 | PBDku (laporan PBD) | `public/pbdku/` | `apps-script/pbdku/Pbdku.gs` | Sheet PBDku + folder Drive PDF |
-| e-Relief (ketidakhadiran guru) | `public/erelief/` | `apps-script/erelief/Erelief.gs` | tab `e-Relief` + 2 folder Drive lampiran; tab `Penggantian` (dibaca sahaja) |
+| e-Relief (ketidakhadiran guru) | `public/erelief/` | `apps-script/erelief/Erelief.gs` | tab `e-Relief` + 2 folder Drive lampiran; tab `Penggantian` dan folder Drive PDF penggantian (dibaca sahaja) |
 | e-Booking (tempahan bilik khas) | `public/ebooking/` | `apps-script/ebooking/Ebooking.gs` | tab `DataBooking` (sheet guru; dikongsi dengan AppSheet) |
 | Wargaku (direktori guru & murid, guru sahaja) | `public/warga/` | `apps-script/warga/Warga.gs` | tab `UsersGuru`, `Users`, `APDM` (sheet guru) + folder gambar Drive |
 | Takwimku (takwim sekolah, untuk semua) | `public/takwimku/` | `apps-script/takwimku/Takwimku.gs` | Sheet Takwimku, tab `Takwim` + kalendar cuti Google (ICS) |
@@ -40,7 +40,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.35.7 · e-Relief 1.8.6 (antara muka dan API, deployment @18; cache pelayan untuk pembukaan lebih pantas) · Wargaku 1.3.0 (antara muka dan API, deployment @7; eksport senarai kelas) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.35.8 · e-Relief 1.9.0 (antara muka dan API, deployment @19; PDF penggantian sebagai kalendar bulanan, cache pelayan) · Wargaku 1.3.0 (antara muka dan API, deployment @7; eksport senarai kelas) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting; semak `git status` untuk commit yang belum di-push ke GitHub;
 Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
@@ -95,7 +95,8 @@ baharu, mesej commit dan jawapan kepada pengguna ditulis dalam **Bahasa Melayu**
 - Tiada pustaka luar dalam antara muka, kecuali `public/erelief/vendor/jspdf.umd.min.js` (PDF; dimuat bila perlu;
   dikongsi oleh e-Relief, e-Booking dan Wargaku), fon PDF `public/erelief/vendor/fon/` (Poppins, dikongsi oleh e-Relief dan
   e-Booking; Inter dan `Inter-kerning.json` untuk PDF Jadual Ganti e-Relief dan PDF senarai kelas Wargaku) dan
-  `public/warga/vendor/qrcode.js` (kod QR; dimuat bila perlu).
+  `public/warga/vendor/qrcode.js` (kod QR; dimuat bila perlu) dan PDF.js `public/kelasku/pustaka/` (Kelasku; juga pemapar PDF
+  penggantian e-Relief).
 - e-Booking dibina daripada e-Relief: CSS, ikon, utiliti, log masuk, carta dan alat PDF adalah salinan yang sama dengan
   warna tema ditukar. Pembetulan pada bahagian kongsi itu patut dibuat dalam kedua-dua fail.
 - Ujian e-Booking, Wargaku, Takwimku dan Kelasku menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip`,
@@ -168,7 +169,7 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   Aplikasi lain yang dipindahkan dengan cara yang sama (cth Wardenku) ditambah ke `APP_PINDAH`. Tiada ujian automatik untuk
   `public/guruku/` sendiri (ia memerlukan Firebase sebenar); semak dengan memuat halaman.
 
-## e-Relief: peraturan semasa (v1.8)
+## e-Relief: peraturan semasa (v1.9)
 - **Akses**: emel log masuk dicari pada semua lajur tab `UsersGuru` (sheet guru); nama pada baris itu digunakan untuk
   borang, Rekod Saya dan lampiran. Emel pada baris guru yang berlainan (cth emel pejabat) ditolak. Admin = `ER_ADMIN_EMEL`.
 - **Lewat**: borang untuk cuti bermula hari H lewat jika diisi selepas `jamLewat` (lalai 14:00) pada H-1; dikira
@@ -224,6 +225,15 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Analisis penggantian** (v1.8.0): suis `#segAnalisis` (`A.jenis` = `hadir` | `ganti`); `analisisGanti(tahun)` memulangkan baris padat tab
   `Penggantian` (tahun dipilih + tahun sebelumnya; tanpa bilik, catatan, telefon). Kiraan dalam pelayar: `kiraGanti`, paparan
   `lukisAnalisisGanti`, PDF `pdfAnalisisGanti`; cache berasingan `A.cacheG`. Satu baris = satu kelas; waktu daripada lajur Waktu.
+- **PDF penggantian** (v1.9.0): suis `#pgMod` di atas tab Penggantian (`PP.mod` = `jadual` | `pdf`; `muatTabGanti`). Folder Drive
+  `ER_FOLDER_PDF_GANTI` (tetapan `folderPdfGanti`; admin menampal pautan dalam Tetapan, id hanya dihantar kepada admin) DIBACA SAHAJA.
+  `pdfGanti(segar)` = semua PDF dalam folder + subfolder dua aras (`senaraiPdfGanti_`: Drive REST → `DriveApp`; cache 5 minit, dipecah
+  melalui `cacheSimpan_`); tarikh daripada nama fail (`tarikhNama_`, hari dahulu), selainnya tarikh fail dicipta (`anggaran`).
+  `failPdfGanti(id)` hanya menghidang id yang ada dalam senarai folder itu (≤ 15 MB): jangan longgarkan semakan ini. Antara muka:
+  kalendar `#ppKalendar` (Isnin dahulu, `lukisPdfGanti`), pemapar `#modalPdfLihat` melukis halaman dengan PDF.js
+  (`/kelasku/pustaka/`, dikongsi dengan Kelasku), `serahBlobPdf` untuk muat turun pada telefon; `lupakanPdfGanti()` dalam
+  `kosongkanCache`. Ujian memakai PDF sebenar yang dijana dengan pdf-lib. Belum disahkan dengan folder sebenar: sama ada akaun deploy
+  boleh membuka folder itu dan bentuk nama fail sebenar (minta baris log "PDF penggantian" daripada `ereliefUji`).
 - **Bar tab** (v1.7.1): 6 tab, 7 untuk admin (`.tab-modul.tujuh`). Ujian menyekat fon Google dan fon gantian lebih sempit daripada
   Poppins, jadi limpahan tidak kelihatan di sana: `semakBarTab` (uji-ui.js) mengukur dengan Verdana, dan
   `node out/reka-bentuk/ukur-tab.js` (dalam `tests/`, perlu internet) mengukur dengan Poppins sebenar. Jalankan selepas menambah tab.

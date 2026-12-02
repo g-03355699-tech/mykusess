@@ -10,6 +10,7 @@ sebagai API JSON nipis ke Google Sheet & Drive.
 | Jadual penggantian (dibaca sahaja) | Sheet yang sama, tab **Penggantian** | `ER_TAB_GANTI`, `ER_LAJUR_GANTI` |
 | Lampiran PDF | Folder Drive `1pTDfgWY…` | `ER_FOLDER_PDF` |
 | Lampiran gambar | Folder Drive `1h4j1MOt…` | `ER_FOLDER_IMEJ` |
+| PDF penggantian (dibaca sahaja) | Folder Drive `1_rwn7Uy…` (lalai; admin menukarnya dalam Tetapan) | `ER_FOLDER_PDF_GANTI`, tetapan `folderPdfGanti` |
 | Senarai guru | Sheet guru `167l6bqv…`, tab **UsersGuru** | `ER_GURU_SPREADSHEET_ID`, `ER_GURU_TAB` |
 
 ## Lajur tab e-Relief
@@ -163,6 +164,28 @@ Lajur dipadankan ikut tajuk (susunan tidak penting): `Tarikh`, `Waktu`, `Masa`, 
 - Jika tab atau lajur wajib tiada, `amaran` dipulangkan dan dipaparkan dalam app. `ereliefUji` melogkan lajur yang dikesan,
   bilangan guru ganti yang dikenali dalam UsersGuru dan bilangan guru yang ada nombor WhatsApp.
 
+## PDF penggantian (folder Google Drive, v1.9.0)
+Tab Penggantian mempunyai suis **Jadual penggantian | PDF penggantian**. PDF penggantian ialah kalendar bulanan fail PDF jadual
+ganti yang disimpan dalam satu folder Google Drive. Folder itu **dibaca sahaja**: skrip tidak menulis, menamakan semula atau memadam
+apa-apa di dalamnya.
+
+- **Folder**: tetapan `folderPdfGanti` (lalai `ER_FOLDER_PDF_GANTI`). Admin menampal pautan folder dalam Tetapan → PDF penggantian;
+  `simpanTetapan` menolak pautan yang tidak sah dan folder yang tidak dapat dibuka. Akaun yang deploy mesti boleh **melihat** folder itu.
+  Id folder hanya dihantar kepada admin.
+- **`pdfGanti(segar)`** → `{kini, fail: [{id, nama, tarikh, anggaran, saiz}], amaran}`: semua fail PDF dalam folder dan subfoldernya (dua
+  aras, cth tahun / bulan), mengikut tarikh. Disenaraikan melalui Drive REST jika tersedia, selainnya `DriveApp`. Dicache 5 minit
+  (`er_pdfganti_v1`); `segar = true` (butang Muat semula) membaca semula, paling kerap sekali seminit.
+- **Tarikh** (`tarikhNama_`): daripada nama fail, hari dahulu. Dikenali: `2026-11-11`, `11-11-2026`, `11.11.2026`, `11 Nov 2026`,
+  `11 November 2026`, `20261111`, `11112026`, `11-11-26`. Nama tanpa tarikh yang sah: tarikh fail dicipta dalam Drive (waktu Malaysia),
+  dengan `anggaran: true` supaya antara muka menyatakannya.
+- **`failPdfGanti(id)`** → `{nama, tarikh, jenis, data (base64)}`: hanya untuk id yang ada dalam senarai folder itu, jadi fail lain
+  dalam Drive (termasuk lampiran e-Relief) tidak boleh diminta melaluinya. Had 15 MB (`ER_MAKS_PDF_GANTI`).
+- **Antara muka**: senarai disimpan 2 minit dan kandungan PDF dalam ingatan sahaja (`PP`); bulan ditukar tanpa memanggil pelayan.
+  **Lihat** melukis setiap halaman dengan PDF.js (`/kelasku/pustaka/`, dikongsi dengan Kelasku, dimuat bila perlu), kerana pelayar
+  telefon tidak memaparkan PDF di dalam halaman. Jika PDF.js gagal, butang Muat turun dan Tab baharu kekal.
+- Jika folder tidak dapat dibuka, `amaran` dipaparkan (butiran teknikal untuk admin sahaja). `ereliefUji` melogkan nama folder,
+  bilangan fail PDF, cara senarai dibaca, dan berapa fail yang tarikhnya daripada nama fail.
+
 ## Rekod Saya
 `rekodSaya(tahun)` memulangkan rekod guru yang log masuk (sebagai guru yang tidak hadir, termasuk yang diisi oleh orang lain
 bagi pihaknya) yang bertindih dengan tahun itu. Lalai tahun semasa; anak panah menukar tahun.
@@ -190,6 +213,7 @@ bulan atau tahun sebelumnya. Nama dipadankan dengan UsersGuru; ejaan yang berbez
 Disimpan dalam Script Properties (`ER_TETAPAN`): had masa lewat, teks amaran, paparan lalai senarai (hari/minggu/bulan; lalai minggu),
 sebab yang tidak memerlukan lampiran bukti (`tanpaLampiran`; lalai kosong, iaitu semua sebab memerlukan lampiran dan rekod tanpa PDF /
 gambar bertanda "Tiada lampiran" dalam tab Senarai untuk semua guru),
+folder Google Drive PDF penggantian (`folderPdfGanti`, ditampal sebagai pautan),
 label setiap medan, medan dipapar/wajib (Nama, Sebab dan tarikh sentiasa wajib), dan senarai pilihan Sebab, Penganjur,
 Perlu relief dan Jenis Dokumen. Medan baharu (lajur baharu) tidak boleh ditambah dari Tetapan.
 

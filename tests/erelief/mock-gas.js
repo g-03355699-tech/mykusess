@@ -154,8 +154,8 @@ function muatPelayan(opts) {
       createFile(blob) {
         const fid = 'fail' + (++drive.bil) + crypto.randomBytes(12).toString('hex');
         const fail = {
-          id: fid, nama: blob.getName(), bait: blob.getBytes(), jenis: blob.getContentType(), folder: id, dibuang: false,
-          getId: () => fid, getName: () => fail.nama, getSize: () => fail.bait.length, getMimeType: () => fail.jenis,
+          id: fid, nama: blob.getName(), bait: blob.getBytes(), jenis: blob.getContentType(), folder: id, dibuang: false, dicipta: kini().getTime(),
+          getId: () => fid, getName: () => fail.nama, getSize: () => fail.bait.length, getMimeType: () => fail.jenis, getDateCreated: () => new DateAsli(fail.dicipta),
           getThumbnail: () => (fail.tanpaLakaran ? null : { getBytes: () => fail.bait.slice(0, 40), getName: () => fail.nama, getContentType: () => 'image/png' }),
           getBlob: () => ({ getBytes: () => fail.bait, getName: () => fail.nama, getContentType: () => fail.jenis }),
           getParents() { let i = 0; return { hasNext: () => i < 1, next: () => { i++; return drive.folder.get(fail.folder); } }; },
@@ -246,6 +246,15 @@ function muatPelayan(opts) {
           return resp(200, { users: [{ localId: pl.sub, email: pl.email, emailVerified: pl.email_verified === true }] });
         }
         if (/firestore/.test(url)) return resp(401);
+        if (/^https:\/\/www\.googleapis\.com\/drive\/v3\/files\?/.test(url)) {          // Drive REST (files.list): hanya jika p.rest; folder tanpa akses → senarai kosong
+          stat.rest = (stat.rest || 0) + 1;
+          if (!p.rest || ((o && o.headers) || {}).Authorization !== 'Bearer token-oauth-uji') return resp(403, { error: { message: 'accessNotConfigured' } });
+          const idFolder = /'([^']+)' in parents/.exec(decodeURIComponent(url))[1], folder = drive.folder.get(idFolder);
+          if (!folder || folder.tiadaAkses) return resp(200, { files: [] });
+          return resp(200, { files: [...drive.fail.values()].filter((f) => f.folder === idFolder && !f.dibuang)
+            .map((f) => ({ id: f.id, name: f.nama, mimeType: f.jenis, size: String(f.bait.length), createdTime: new DateAsli(f.dicipta).toISOString() }))
+            .concat((folder.sub || []).map((s) => ({ id: s, name: 'sub', mimeType: 'application/vnd.google-apps.folder' }))) });
+        }
         throw new Error('URL tidak dijangka: ' + url);
       },
     },

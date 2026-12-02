@@ -27,6 +27,9 @@
  *   - Analisis penggantian: ringkasan tab "Penggantian" (tanpa bilik, catatan atau nombor telefon) untuk semua guru
  *     dalam UsersGuru, sama seperti Analisis ketidakhadiran.
  *
+ *   - PDF penggantian: fail PDF jadual ganti dalam satu folder Google Drive (dibaca sahaja; admin menetapkan foldernya dalam
+ *     Tetapan) untuk semua guru dalam UsersGuru, dipaparkan sebagai kalendar bulanan. Hanya fail PDF dalam folder itu dihidangkan.
+ *
  * KELAJUAN — hanya rekod dalam tempoh yang diminta dibaca penuh: lajur Nama & tarikh dibaca dahulu untuk mencari
  * baris yang berkenaan, kemudian baris itu sahaja dibaca. Senarai tempoh lalai dihantar bersama muatAwal.
  * Senarai guru (UsersGuru) dicache 6 jam, token log masuk hingga tamat tempohnya, zon masa Sheet 6 jam; senarai guru,
@@ -39,7 +42,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.8.6';
+const VERSI = '1.9.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -52,6 +55,9 @@ const ER_TAB_GANTI = 'Penggantian';
 /** Folder Google Drive untuk lampiran. */
 const ER_FOLDER_PDF = '1pTDfgWYmVX2eDPTkSZH_v3-BBUr0A4P_';
 const ER_FOLDER_IMEJ = '1h4j1MOtU8x2MOG8UoqT07FSOQCV_Cna0';
+/** Folder PDF jadual ganti (tab Penggantian → PDF penggantian). Lalai; admin boleh menukarnya dalam tab Tetapan. Dibaca sahaja. */
+const ER_FOLDER_PDF_GANTI = '1_rwn7UyhVVfHQ87av9hn5sG96QeEGwbh';
+const ER_MAKS_PDF_GANTI = 15 * 1024 * 1024;     // PDF penggantian yang lebih besar tidak dihidangkan
 /** Sheet guru: hanya emel dalam tab ini boleh menggunakan e-Relief. */
 const ER_GURU_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
 const ER_GURU_TAB = 'UsersGuru';
@@ -77,6 +83,8 @@ const ER_CACHE_TOKEN_SAAT = 3600;        // token ID Firebase: hingga tamat temp
 const ER_CACHE_ZON = 'er_zon_v1';
 const ER_CACHE_ZON_SAAT = 21600;         // zon masa & lokaliti Sheet rekod: 6 jam
 const ER_CACHE_KUNCI_SAAT = 21600;       // lajur kunci UsersGuru (Ref AppSheet): 6 jam
+const ER_CACHE_PDF_GANTI = 'er_pdfganti_v1';
+const ER_CACHE_PDF_GANTI_SAAT = 300;     // senarai fail PDF penggantian: 5 minit
 const ER_CACHE_KEPING = 30000;           // aksara bagi setiap keping cache: ≤ 90 KB walaupun setiap aksara 3 bait
 
 /** Lajur tab e-Relief: [kunci, tajuk lajur dalam Sheet, pola pengesanan jika tajuk sedikit berbeza]. */
@@ -121,6 +129,7 @@ const ER_POLA_TEL_BUKAN = /pejabat|ofis|office|rumah|faks|fax|sekolah/i;
 const ER_TETAPAN_LALAI = {
   jamLewat: 14,
   tempoh: 'minggu',
+  folderPdfGanti: ER_FOLDER_PDF_GANTI,      // id folder Drive PDF penggantian
   // Sebab yang TIDAK memerlukan lampiran bukti. Lalai kosong: semua sebab memerlukan lampiran, dan rekod tanpa PDF / gambar
   // bertanda "Tiada lampiran" dalam tab Senarai. Admin memilih pengecualian dalam tab Tetapan.
   tanpaLampiran: [],
@@ -162,7 +171,7 @@ let GURU_ = null;          // senarai guru: dibaca (cache / Sheet) sekali sahaja
 let TETAPAN_ = null;       // tetapan borang: dibaca sekali sahaja bagi setiap panggilan
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
-const ER_API = { muatAwal, senarai, penggantian, rekodSaya, analisis, analisisGanti, hantar, kemaskini, padam, lampiran, simpanTetapan };
+const ER_API = { muatAwal, senarai, penggantian, pdfGanti, failPdfGanti, rekodSaya, analisis, analisisGanti, hantar, kemaskini, padam, lampiran, simpanTetapan };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -479,6 +488,12 @@ function wajibAdmin_() {
 /* ============================ Tetapan borang ============================ */
 
 function salin_(o) { return JSON.parse(JSON.stringify(o)); }
+/** ID folder Google Drive daripada pautan (…/folders/<id>, …?id=<id>) atau ID itu sendiri; '' jika tidak sah. */
+function idFolder_(x) {
+  const s = String(x == null ? '' : x).trim();
+  const m = /folders\/([A-Za-z0-9_-]{20,})/.exec(s) || /[?&]id=([A-Za-z0-9_-]{20,})/.exec(s) || /^([A-Za-z0-9_-]{20,})$/.exec(s);
+  return m ? m[1] : '';
+}
 
 /** Bersihkan tetapan yang dihantar admin (atau yang disimpan): hanya kunci yang dikenali, jenis & had yang sah. */
 function kemasTetapan_(t) {
@@ -487,6 +502,7 @@ function kemasTetapan_(t) {
   const jam = Number(t.jamLewat);
   if (isFinite(jam) && jam >= 0 && jam <= 23) out.jamLewat = Math.floor(jam);
   if (ER_TEMPOH.indexOf(t.tempoh) >= 0) out.tempoh = t.tempoh;
+  if (idFolder_(t.folderPdfGanti)) out.folderPdfGanti = idFolder_(t.folderPdfGanti);
   const amaran = ruang_(t.amaranLewat).slice(0, 300);
   if (amaran) out.amaranLewat = amaran;
   const medan = t.medan && typeof t.medan === 'object' ? t.medan : {};
@@ -539,14 +555,20 @@ function tetapan_() {
 function simpanTetapan(t) {
   const saya = wajibAdmin_();
   const p = PropertiesService.getScriptProperties();
-  if (t === null || t === undefined) { p.deleteProperty('ER_TETAPAN'); TETAPAN_ = null; return tetapan_(); }
+  if (t === null || t === undefined) { p.deleteProperty('ER_TETAPAN'); TETAPAN_ = null; try { CacheService.getScriptCache().remove(ER_CACHE_PDF_GANTI); } catch (e) {} return tetapan_(); }
   if (typeof t !== 'object') throw new Error('Tetapan tidak sah.');
   ['sebab', 'penganjur', 'relief', 'jenisDokumen'].forEach(k => {
     const s = t.pilihan && t.pilihan[k];
     if (s !== undefined && (!Array.isArray(s) || !s.filter(x => ruang_(x)).length)) throw new Error('Senarai pilihan "' + k + '" tidak boleh kosong.');
     if (Array.isArray(s) && s.length > 60) throw new Error('Terlalu banyak pilihan "' + k + '" (maksimum 60).');
   });
-  const kemas = kemasTetapan_(t);
+  if (ruang_(t.folderPdfGanti) && !idFolder_(t.folderPdfGanti)) throw new Error('Pautan folder PDF penggantian tidak sah. Tampal pautan folder Google Drive itu (…/folders/…).');
+  const kemas = kemasTetapan_(t), folderKini = tetapan_().folderPdfGanti;
+  if (t.folderPdfGanti === undefined) kemas.folderPdfGanti = folderKini;       // tidak dihantar (antara muka lama): folder semasa dikekalkan
+  if (kemas.folderPdfGanti !== folderKini) {
+    try { DriveApp.getFolderById(kemas.folderPdfGanti).getName(); }
+    catch (e) { throw new Error('Folder PDF penggantian itu tidak dapat dibuka oleh e-Relief. Kongsi folder itu (Pelihat) dengan akaun Google yang deploy API e-Relief, kemudian simpan semula.'); }
+  }
   kemas.dikemasKini = masaKini_();
   kemas.oleh = saya.emel;
   kemas.skema = 2;
@@ -554,6 +576,7 @@ function simpanTetapan(t) {
   if (teks.length > 9000) throw new Error('Tetapan terlalu panjang. Kurangkan bilangan atau panjang pilihan.');
   p.setProperty('ER_TETAPAN', teks);
   TETAPAN_ = null;
+  try { CacheService.getScriptCache().remove(ER_CACHE_PDF_GANTI); } catch (e) {}       // folder mungkin bertukar
   return tetapan_();
 }
 
@@ -854,7 +877,7 @@ function muatAwal(segar) {
   try { const j = julatLalai_(t.tempoh, kini.slice(0, 10)); senaraiAwal = senarai(j.dari, j.hingga); } catch (e) {}
   return Object.assign(asas, {
     peranan: 'GURU', admin, nama: saya ? saya.nama : (SESI_.nama || emel), dalamSenarai: !!saya,
-    guru: nama, tetapan: t, kini, senaraiAwal,
+    guru: nama, tetapan: admin ? t : Object.assign({}, t, { folderPdfGanti: undefined }), kini, senaraiAwal,       // id folder Drive hanya untuk admin (tab Tetapan)
     amaranGuru: g.ralat ? 'Senarai guru tidak dapat dibaca: ' + g.ralat : ''
   });
 }
@@ -1407,6 +1430,130 @@ function padam(id) {
   }
 }
 
+/* ============================ API: PDF penggantian (folder Google Drive, dibaca sahaja) ============================ */
+
+const ER_BULAN_NAMA = { jan: 1, januari: 1, january: 1, feb: 2, februari: 2, february: 2, mac: 3, mar: 3, march: 3, apr: 4, april: 4, mei: 5, may: 5, jun: 6, june: 6,
+  jul: 7, julai: 7, july: 7, ogo: 8, ogos: 8, aug: 8, august: 8, sep: 9, sept: 9, september: 9, okt: 10, oktober: 10, oct: 10, october: 10, nov: 11, november: 11,
+  dis: 12, disember: 12, dec: 12, december: 12 };
+
+/**
+ * Tarikh "yyyy-MM-dd" daripada nama fail PDF; '' jika tiada tarikh yang sah. Bentuk yang dikenali (pemisah - . _ / atau ruang):
+ * 2026-11-11, 11-11-2026, 11 Nov 2026 / 11 November 2026 / 11nov2026, 20261111, 11112026, dan tahun dua digit dengan pemisah (11-11-26).
+ * Hari ditulis dahulu (cara Malaysia); jika itu bukan tarikh yang sah, bulan dahulu dicuba (11-25-2026).
+ */
+function tarikhNama_(nama) {
+  const s = String(nama == null ? '' : nama).replace(/\.pdf$/i, ''), P = '[-._/ ]';
+  const sah = (y, b, h) => { const t = y + '-' + dua_(+b) + '-' + dua_(+h); return +y >= 2000 && +y <= 2100 && tarikhSah_(t) ? t : ''; };
+  let t = '';
+  const cuba = (pola, f) => { const re = new RegExp(pola, 'gi'); let m; while (!t && (m = re.exec(s))) t = f(m); };
+  cuba('(?<!\\d)(20\\d{2})' + P + '(\\d{1,2})' + P + '(\\d{1,2})(?!\\d)', m => sah(m[1], m[2], m[3]));
+  cuba('(?<!\\d)(\\d{1,2})' + P + '(\\d{1,2})' + P + '(20\\d{2})(?!\\d)', m => sah(m[3], m[2], m[1]) || sah(m[3], m[1], m[2]));
+  cuba('(?<!\\d)(\\d{1,2})' + P + '?([a-z]{3,9})' + P + '?(20\\d{2})(?!\\d)', m => (ER_BULAN_NAMA[m[2].toLowerCase()] ? sah(m[3], ER_BULAN_NAMA[m[2].toLowerCase()], m[1]) : ''));
+  cuba('(?<!\\d)(20\\d{2})(\\d{2})(\\d{2})(?!\\d)', m => sah(m[1], m[2], m[3]));
+  cuba('(?<!\\d)(\\d{2})(\\d{2})(20\\d{2})(?!\\d)', m => sah(m[3], m[2], m[1]));
+  cuba('(?<!\\d)(\\d{1,2})' + P + '(\\d{1,2})' + P + '(\\d{2})(?!\\d)', m => sah('20' + m[3], m[2], m[1]));
+  return t;
+}
+
+/** Fail dan subfolder dalam satu folder melalui Drive REST (pantas). null jika API tidak tersedia. */
+function pdfRest_(idFolder) {
+  const fail = [], sub = [];
+  let token = '';
+  do {
+    const url = 'https://www.googleapis.com/drive/v3/files?pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true' +
+      '&fields=' + encodeURIComponent('nextPageToken,files(id,name,mimeType,size,createdTime)') +
+      '&q=' + encodeURIComponent("'" + idFolder + "' in parents and trashed = false") + (token ? '&pageToken=' + encodeURIComponent(token) : '');
+    const r = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return null;
+    const j = JSON.parse(r.getContentText());
+    (j.files || []).forEach(f => {
+      if (f.mimeType === 'application/vnd.google-apps.folder') sub.push(f.id);
+      else fail.push({ id: f.id, nama: f.name, jenis: f.mimeType, saiz: Number(f.size) || 0, dicipta: f.createdTime ? new Date(f.createdTime).getTime() : 0 });
+    });
+    token = j.nextPageToken || '';
+  } while (token && fail.length < 5000);
+  return { fail, sub };
+}
+/** Sama, melalui DriveApp (lebih perlahan; digunakan jika Drive REST tidak tersedia). */
+function pdfDriveApp_(idFolder) {
+  const folder = DriveApp.getFolderById(idFolder), fail = [], sub = [];
+  const it = folder.getFiles();
+  while (it.hasNext() && fail.length < 5000) {
+    const f = it.next();
+    fail.push({ id: f.getId(), nama: f.getName(), jenis: f.getMimeType(), saiz: f.getSize(), dicipta: f.getDateCreated().getTime() });
+  }
+  const is = folder.getFolders();
+  while (is.hasNext() && sub.length < 60) sub.push(is.next().getId());
+  return { fail, sub };
+}
+
+/**
+ * Semua fail PDF dalam folder PDF penggantian (tetapan `folderPdfGanti`) dan subfoldernya (dua aras, cth tahun / bulan):
+ *   {folder, fail: [{id, nama, tarikh, anggaran, saiz}] (mengikut tarikh), cara, ralat, dibaca}
+ * tarikh = tarikh dalam nama fail (tarikhNama_). Nama tanpa tarikh: tarikh fail itu dicipta dalam Drive, waktu Malaysia (anggaran: true).
+ * Dicache 5 minit (ralat: 1 minit). `segar` = baca Drive semula sekarang. Folder dan failnya tidak diubah.
+ */
+function senaraiPdfGanti_(segar) {
+  const folder = tetapan_().folderPdfGanti;
+  if (!segar) {
+    const simpan = cacheAmbil_(ER_CACHE_PDF_GANTI);
+    if (simpan) { try { const c = JSON.parse(simpan); if (c && c.folder === folder && Array.isArray(c.fail)) return c; } catch (e) {} }
+  }
+  const out = { folder, fail: [], cara: '', ralat: '', dibaca: Date.now() };
+  let baki = 60;
+  const imbas = (id, aras) => {
+    let d = null;
+    try { d = pdfRest_(id); if (d) out.cara = out.cara || 'Drive REST'; } catch (e) {}
+    // Drive REST memulangkan senarai kosong (bukan ralat) bagi folder yang tidak boleh dibuka: sahkan dengan DriveApp
+    if (d && !aras && !d.fail.length && !d.sub.length) DriveApp.getFolderById(id).getName();
+    if (!d) { d = pdfDriveApp_(id); out.cara = 'DriveApp'; }
+    d.fail.forEach(f => {
+      if (f.jenis !== 'application/pdf' && !/\.pdf$/i.test(f.nama)) return;
+      const t = tarikhNama_(f.nama);
+      out.fail.push({ id: f.id, nama: ruang_(f.nama).slice(0, 150), tarikh: t || (f.dicipta ? Utilities.formatDate(new Date(f.dicipta), ER_TZ, 'yyyy-MM-dd') : ''),
+        anggaran: !t, saiz: Number(f.saiz) || 0 });
+    });
+    if (aras < 2) d.sub.forEach(s => { if (baki-- > 0) { try { imbas(s, aras + 1); } catch (e) {} } });
+  };
+  try { imbas(folder, 0); } catch (e) { out.ralat = String((e && e.message) || e).slice(0, 200); }
+  out.fail.sort((a, b) => (a.tarikh < b.tarikh ? -1 : a.tarikh > b.tarikh ? 1 : a.nama.localeCompare(b.nama)));
+  cacheSimpan_(ER_CACHE_PDF_GANTI, JSON.stringify(out), out.ralat ? 60 : ER_CACHE_PDF_GANTI_SAAT);
+  return out;
+}
+
+/**
+ * PDF penggantian untuk paparan kalendar: {kini, fail: [{id, nama, tarikh, anggaran, saiz}], amaran}. Semua guru UsersGuru.
+ * @param {boolean} [segar]  butang Muat semula ditekan: folder dibaca semula (paling kerap sekali seminit).
+ */
+function pdfGanti(segar) {
+  const saya = wajibGuru_();
+  let s = senaraiPdfGanti_(false);
+  if (segar === true && Date.now() - (s.dibaca || 0) >= 60000) s = senaraiPdfGanti_(true);
+  return { kini: masaKini_(), fail: s.fail.map(f => ({ id: f.id, nama: f.nama, tarikh: f.tarikh, anggaran: f.anggaran, saiz: f.saiz })),
+    amaran: !s.ralat ? '' : 'Folder PDF penggantian tidak dapat dibuka. ' + (saya.admin
+      ? 'Semak pautan folder dalam tab Tetapan, dan pastikan folder itu dikongsi dengan akaun Google yang deploy API e-Relief. (' + s.ralat + ')'
+      : 'Hubungi admin MyKUSESS.') };
+}
+
+/**
+ * Kandungan satu PDF penggantian (base64) untuk dipaparkan atau dimuat turun. Hanya fail PDF yang berada dalam folder PDF penggantian
+ * (atau subfoldernya) dihidangkan: id mesti ada dalam senarai folder itu.
+ */
+function failPdfGanti(id) {
+  wajibGuru_();
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{10,100}$/.test(id)) throw new Error('Fail PDF tidak sah.');
+  let s = senaraiPdfGanti_(false), f = s.fail.find(x => x.id === id);
+  if (!f && Date.now() - (s.dibaca || 0) >= 60000) { s = senaraiPdfGanti_(true); f = s.fail.find(x => x.id === id); }
+  if (!f) throw new Error('Fail PDF tidak dijumpai dalam folder PDF penggantian. Muat semula dan cuba lagi.');
+  const besar = 'Fail PDF ini terlalu besar untuk dibuka dalam e-Relief (melebihi ' + Math.round(ER_MAKS_PDF_GANTI / 1048576) + ' MB).';
+  if (f.saiz > ER_MAKS_PDF_GANTI) throw new Error(besar);
+  let bait;
+  try { bait = DriveApp.getFileById(id).getBlob().getBytes(); }
+  catch (e) { throw new Error('Fail PDF tidak dapat dibuka. Muat semula dan cuba lagi.'); }
+  if (bait.length > ER_MAKS_PDF_GANTI) throw new Error(besar);
+  return { id, nama: f.nama, tarikh: f.tarikh, jenis: 'application/pdf', data: Utilities.base64Encode(bait) };
+}
+
 /* ============================ API: lampiran ============================ */
 
 /** Cari fail lampiran daripada nilai sel: "Folder/nama.ext" (AppSheet / e-Relief), nama fail, atau pautan Drive. */
@@ -1505,6 +1652,15 @@ function ereliefUji() {
       rekod.length, lk + 1, lk === g.lajurNama ? 'nama guru' : 'kunci lain', kenal, rekod.length);
     if (rekod.length) Logger.log('Contoh rekod terakhir: %s', JSON.stringify(rekod[rekod.length - 1]));
   }
+  // PDF penggantian: folder, bilangan fail PDF dan dari mana tarikhnya diambil
+  try {
+    const sp = senaraiPdfGanti_(true), ikutNama = sp.fail.filter(f => !f.anggaran).length;
+    let namaFolder = 'TIDAK DAPAT DIBUKA';
+    try { namaFolder = DriveApp.getFolderById(sp.folder).getName(); } catch (e) {}
+    Logger.log('PDF penggantian: folder "%s" (%s) | %s fail PDF (cara: %s)%s | tarikh daripada nama fail: %s | daripada tarikh fail dicipta: %s | contoh: %s',
+      namaFolder, sp.folder, sp.fail.length, sp.cara || '-', sp.ralat ? ' | RALAT: ' + sp.ralat : '', ikutNama, sp.fail.length - ikutNama,
+      sp.fail.slice(-3).map(f => f.nama + ' → ' + f.tarikh + (f.anggaran ? ' (anggaran)' : '')).join(' ; ') || 'tiada');
+  } catch (e) { Logger.log('PDF penggantian: RALAT %s', e.message); }
   [['PDF', ER_FOLDER_PDF], ['gambar', ER_FOLDER_IMEJ]].forEach(x => {
     try { Logger.log('Folder %s: %s', x[0], DriveApp.getFolderById(x[1]).getName()); }
     catch (e) { Logger.log('RALAT folder %s: %s', x[0], e.message); }

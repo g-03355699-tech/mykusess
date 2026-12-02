@@ -114,9 +114,12 @@ kelihatan kepada semua guru; e-Relief boleh menyimpan salinan terakhir `muatAwal
   sebenar hujung-ke-hujung (mohon → lencana → Tandakan selesai). Jangan longgarkan padanan nama tanpa berbincang dengan pengguna: nama
   ialah satu-satunya pengikat No. KP kepada ID DELIMa.
 - **Belum disahkan dengan data sebenar** (pembantu tidak boleh membaca Sheet / Drive; minta log daripada pengguna):
-  - **Guru yang disorok (Wargaku 1.4.0)**: tidak diketahui di mana "TPS" ditulis dalam UsersGuru sebenar (dalam nama, atau dalam lajur
-    jawatan). Kedua-duanya dipadankan. Minta baris log "Guru yang disorok daripada senarai" daripada `wargaUji`, atau pengguna menyemak tab
-    Admin → Guru yang disorok. Jika TPS berada dalam lajur lain, tambah lajur itu ke `penyorok_` / `senaraiGuru_`.
+  - **TPS = telah pindah sekolah** (disahkan pengguna, 2 Dis 2026, daripada log `jadualkuUji`): guru yang sudah berpindah atau bersara
+    ditulis dengan awalan TPS pada NAMA dalam UsersGuru (cth `TPS JUNAIDAH BINTI ABDULLAH`), jadi `penyorok_` Wargaku memadankannya. Murid
+    yang sudah berpindah berada dalam kelas `TPS` (cth `3 TPS`; 39 murid) dengan tingkatan asal. Kedua-duanya MASIH boleh log masuk ke
+    semua modul (emel mereka kekal dalam senarai); pengguna meminta perkara jadual mereka diabaikan, dan belum meminta akses mereka disekat.
+    Kaunselor (cth MAIZIRA BINTI MAKHTAR, NOR ALWANI BINTI SULAIMAN) memang tiada jadual waktu. Fail jadual `CHOI HAE HYUNG` ialah guru luar
+    yang tidak menggunakan MyKUSESS: bukan ralat padanan.
   - **Eksport Wargaku**: tajuk sebenar lajur jantina dan rumah sukan dalam tab `Users` tidak diketahui (dikesan daripada tajuk; jika tiada,
     fail dijana tanpa lajur itu dan mesej menyatakannya; admin memilih lajur dalam Admin → Peranan lajur). Minta baris log "Eksport senarai
     kelas" daripada `wargaUji`. Fail Excel belum dibuka dalam Microsoft Excel sebenar (disahkan dengan openpyxl sahaja).

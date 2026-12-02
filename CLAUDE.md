@@ -50,7 +50,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.42.0 · Kelasku 3.8.0 (antara muka dan API; laporan yuran semua kelas untuk admin, bilangan sahaja) · penerangan semua jubin ditulis semula dalam 1.41.0 (butang Kemas kini semua penerangan) · Jadualku 1.2.0 (antara muka dan API, deployment @5; jadual yang disorok, versi lama untuk rujukan; **skop `spreadsheets` belum diberi oleh pengguna**: `/exec` hidup tetapi Sheet tidak terbaca sehingga `jadualkuUji` v1.0.2 dijalankan dan kebenaran diberi) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.2.0 (antara muka dan API; kalendar Pentadbiran) ·
+**Versi hidup**: portal 1.43.0 · Kelasku 3.9.0 (antara muka dan API, deployment @10; tab Admin: empat laporan semua kelas + tetapan admin) · penerangan semua jubin ditulis semula dalam 1.41.0 (butang Kemas kini semua penerangan) · Jadualku 1.2.0 (antara muka dan API, deployment @5; jadual yang disorok, versi lama untuk rujukan; **skop `spreadsheets` belum diberi oleh pengguna**: `/exec` hidup tetapi Sheet tidak terbaca sehingga `jadualkuUji` v1.0.2 dijalankan dan kebenaran diberi) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.2.0 (antara muka dan API; kalendar Pentadbiran) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
@@ -67,6 +67,7 @@ Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) 
 | 1.36.0 | ID DELIMa 1.0.0 (modul baharu) | Borang awam reset kata laluan ID DELIMa: murid (nama + ID + No. KP) / guru (ID + telefon) → kata laluan sementara 8–12 aksara; admin menanda selesai; lencana bilangan menunggu pada jubin portal |
 | 1.36.1 | ID DELIMa 1.0.1 | Pembetulan: tab `Users` sebenar tiada No. KP, jadi No. KP murid kini disemak dalam tab `APDM` melalui nama yang sama |
 | 1.36.2 | Portal (Enrolmen) | Butang PDF: infografik Enrolmen sebagai satu halaman A4 yang sama dengan paparan (`lukisDom` + `pdfKanvas`, tanpa pustaka) |
+| 1.43.0 | Kelasku 3.9.0 | Tab **Admin** (permintaan pengguna: tetapan dan laporan): laporan Yuran ikut kelas, Ikut jenis yuran, Kutipan (RM), Penggunaan; Tetapan admin `KL_ADMIN` (Akses laporan = `pelapor`, kadar dan jenis yuran permulaan untuk ruang baharu, senarai ruang guru); admin dikenali melalui ID DELIMa juga; ringkasan `KL_L_` v2 (amaun + penggunaan) |
 | 1.42.0 | Kelasku 3.8.0 | Laporan yuran semua kelas untuk admin MyKUSESS (permintaan pengguna): `laporanYuran(sejak)` memulangkan BILANGAN murid mengikut status bagi setiap kelas setiap ruang; ringkasan `KL_L_<id ruang>` ditulis oleh `muat_()`; `kiraLaporanRuang_` membaca Sheet ruang lain secara baca sahaja (`BACA_SAHAJA_`); antara muka `#vLaporan` (tab Laporan untuk admin, susunan, Kira semula berperingkat, Cetak) |
 | 1.41.0 | Portal | Penerangan popup semua jubin ditulis semula (`APPS_LALAI`, `versiPenerangan` dinaikkan) + `PENERANGAN_LAIN` untuk jubin ciptaan admin (`extapp`, `telegram`, `infomurid`, `kusessappv2`); Admin → Jubin → **Kemas kini semua penerangan** (`kemasSemuaPenerangan`) |
 | 1.40.0 | Takwimku 1.2.0 | Kalendar kelima **Pentadbiran** (ungu); `versiPenerangan` jubin Takwimku 2 |
@@ -157,7 +158,7 @@ kelihatan kepada semua guru; e-Relief boleh menyimpan salinan terakhir `muatAwal
    `icsGet_`, boleh dijadikan contoh), dan langganan seluruh takwim (`webcal://`).
    Pautan Google Calendar belum disahkan oleh pengguna pada telefon sebenar.
 4. **Kecil**: `npm audit` dalam `tests/` melaporkan 3 kelemahan (kebergantungan ujian sahaja, belum disentuh). Bahagian
-   "Kelasku: peraturan semasa" di bawah bertajuk v3.1 sedangkan Kelasku sudah 3.8.0 (hanya butir laporan admin ditambah): semak kod sebelum bergantung padanya.
+   "Kelasku: peraturan semasa" di bawah bertajuk v3.1 sedangkan Kelasku sudah 3.9.0 (hanya butir tab Admin ditambah): semak kod sebelum bergantung padanya.
 
 **Selesai (disahkan pengguna 30 Nov 2026)**: Wargaku, kemas kini gambar. Ralat "You do not have permission to call
 DriveApp.Folder.createFile" berpunca daripada kebenaran akaun deploy yang masih lama; ia hilang selepas pengguna menjalankan
@@ -585,17 +586,30 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   dalam permintaan (baca sahaja): fungsi baharu yang hanya membaca mesti ditambah ke `KL_BACA`; yang menulis jangan.
 - **Pautan penyata** ialah satu-satunya fail yang dikongsi secara awam (subfolder `Penyata`). Jangan masukkan pendapatan atau
   No. KP penuh ke dalam `penyataBahan_`; fungsi yang mengubah bayaran murid mesti memanggil `kemasPenyataSenyap_`.
-- **Laporan yuran semua kelas (v3.8.0, admin MyKUSESS sahaja)**: `laporanYuran(sejak)` memulangkan **bilangan sahaja**
-  (`ringkasYuran_`: murid, selesai, taja, separa, belum, dan `siap` bagi setiap yuran aktif, mengikut kelas). Jangan tambah nama
-  murid, No. KP, amaun, emel guru atau pautan Sheet ke dalam jawapannya (ada ujian API yang menyemaknya); permintaan untuk amaun
-  atau akses pentadbir lain perlu persetujuan pengguna dahulu. Ringkasan setiap ruang disimpan dalam Script Property
-  `KL_L_<id ruang>` oleh `muat_()` (`simpanLaporan_`: hanya ditulis apabila berubah atau selepas sejam), jadi laporan biasanya
-  tidak membuka Sheet sesiapa. `kiraLaporanRuang_` ialah **satu-satunya pengecualian** kepada "semua bacaan melalui `ss_()`
-  ruang sendiri": ia menukar `RUANG_ / SS_ / ARKIB_` sementara, menetapkan `BACA_SAHAJA_` (dengannya `sh_()` tidak mencipta tab
-  dan `baca_()` tidak menambah lajur) dan memulihkan semuanya dalam `finally`. Satu panggilan mengira ±20 saat
-  (`KL_MASA_LAPORAN`) dan memulangkan `tertunda`; antara muka (`muatLaporan`) menyambung dengan `sejak` yang sama. Status dalam
-  laporan mesti sama dengan `kira` di antara muka. Antara muka: `#vLaporan`, keadaan `LP` (dikosongkan oleh `kosongLaporan()`
-  apabila akaun bertukar), kelas jalur `j-selesai / j-taja / j-separa / j-belum` (bukan `.separa`, yang sudah dipakai oleh borang).
+- **Tab Admin (v3.9.0)**: `#vAdmin` dengan bahagian Laporan dan Tetapan. `saya.admin` = mana-mana emel peribadi pada baris
+  UsersGuru yang sama ada dalam `KL_ADMIN_EMEL` (jadi ID DELIMa admin juga admin); `saya.pelapor` = admin, atau guru dalam
+  `KL_ADMIN.pelapor` (`bolehLapor_`). Pelapor hanya boleh memanggil `laporanYuran`; `tetapanAdmin`, `simpanTetapanAdmin` dan
+  `senaraiRuang` kekal admin sahaja. Antara muka menghantar `tahun: ''` bagi fungsi dalam `FN_ADMIN` (tidak terikat pada arkib).
+- **Laporan semua kelas** (`laporanYuran(sejak)`): **agregat sahaja** mengikut kelas (`ringkasYuran_`: murid, selesai, taja,
+  separa, belum, `bayar`, `baki`, dan bagi setiap yuran aktif `siap / taja / separa / belum / bayar / baki`) dan penggunaan
+  setiap ruang (`gunaRuang_`: bilangan resit, surat, tarikh rekod terakhir; `aktif` = kali terakhir GURU itu membuka atau
+  merekod; `dicipta`; bilangan rakan). Jangan tambah nama murid, No. KP, rujukan resit, emel guru atau pautan Sheet (ada ujian
+  API yang menyemaknya). Ringkasan setiap ruang disimpan dalam Script Property `KL_L_<id ruang>` (`v: KL_VERSI_LAPORAN`;
+  naikkan versi itu apabila bentuknya berubah supaya ringkasan lama dikira semula) oleh `muat_()` melalui `simpanLaporan_`
+  (ditulis hanya apabila berubah atau cap `aktifMs` sudah lebih sejam), jadi laporan biasanya tidak membuka Sheet sesiapa.
+  `kiraLaporanRuang_` ialah **satu-satunya pengecualian** kepada "semua bacaan melalui `ss_()` ruang sendiri": ia menukar
+  `RUANG_ / SS_ / ARKIB_` sementara, menetapkan `BACA_SAHAJA_` (dengannya `sh_()` tidak mencipta tab dan `baca_()` tidak
+  menambah lajur) dan memulihkan semuanya dalam `finally`; ia mengekalkan `aktif` lama. Satu panggilan mengira ±20 saat
+  (`KL_MASA_LAPORAN`) dan memulangkan `tertunda`; antara muka (`muatLaporan`) menyambung dengan `sejak` yang sama.
+- **Antara muka laporan**: `agregatLaporan(d)` (jenis yuran digabung mengikut NAMA), empat pelukis `laporanKelas`,
+  `laporanYuranJenis`, `laporanKutipan`, `laporanGuna`, masing-masing memulangkan `{bil, ringkas, senarai, jadual}` (`jadual` =
+  jadual cetakan, disorok pada skrin). Status mesti sama dengan `kira`. Kelas jalur `j-selesai / j-taja / j-separa / j-belum`
+  (bukan `.separa`, yang sudah dipakai oleh borang). Keadaan `LP`, `AD`, `YL` dikosongkan oleh `kosongAdmin()` apabila akaun
+  bertukar.
+- **Tetapan admin** (Script Property `KL_ADMIN`: `{pelapor, lalai, yuran, masa, oleh}`): `yuranLalai_()` dan `tetapanLalai_()`
+  memberi nilai permulaan kepada `sediaTab_` (ruang BAHARU sahaja; `tetapan_()` ruang sedia ada masih memakai `TETAPAN_LALAI`
+  terbina sebagai sandaran). Nilai teks melalui `selamat_` sebelum ditulis ke Sheet. `simpanTetapanAdmin(d)` hanya mengubah
+  medan yang dihantar; `yuran: []` memulihkan `YURAN_LALAI`.
 
 ## Gaya kod
 - Ikut gaya fail sedia ada: nama BM ringkas, fungsi pembantu `.gs` berakhir dengan `_`, tiada pustaka baharu tanpa sebab.

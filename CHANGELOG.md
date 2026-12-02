@@ -1,5 +1,20 @@
 # Log Perubahan MyKUSESS
 
+## 1.43.0 — 2 Dis 2026
+**Kelasku v3.9.0: tab Admin (laporan dan tetapan)**
+- Tab **Laporan** (v3.8.0) menjadi tab **Admin** dengan dua bahagian: **Laporan** dan **Tetapan**. Admin kini dikenali dengan ID DELIMa atau emel @kusess.edu.my (baris yang sama dalam senarai guru)
+- **Empat laporan seluruh sekolah**, setiap satu boleh dicetak sebagai jadual:
+  - **Yuran ikut kelas**: murid selesai, ditaja, bayar separa dan belum bayar bagi setiap kelas (seperti v3.8.0)
+  - **Ikut jenis yuran**: bilangan murid yang telah membayar setiap jenis yuran (bayar penuh, ditaja, separa, belum), dengan pecahan mengikut kelas. Cetakan: satu baris setiap kelas, satu lajur setiap jenis yuran
+  - **Kutipan (RM)**: jumlah dikutip dan tertunggak bagi sekolah, setiap jenis yuran dan setiap kelas; susunan "Tertunggak tertinggi"
+  - **Penggunaan**: bilangan guru yang telah menggunakan Kelasku (daripada jumlah guru), kelas yang ada rekod, guru yang aktif dalam 30 hari, rakan guru, resit dan surat / MC yang direkod; bagi setiap guru: tarikh mula, rekod terakhir dan kali terakhir dibuka
+- Laporan kekal **ringkasan sahaja**: tiada nama murid, No. KP, resit atau surat. Berbeza daripada v3.8.0, jumlah kutipan dan tertunggak (RM) bagi setiap kelas kini disertakan
+- **Tetapan admin**:
+  - **Akses laporan**: benarkan guru lain (cth. pengetua, penolong kanan) melihat laporan. Mereka mendapat tab **Laporan** sahaja dan tidak boleh mengubah tetapan
+  - **Kadar permulaan** (had pendapatan, kadar harian rendah dan biasa, arahan bayaran) dan **Jenis yuran permulaan**: nilai yang diberi kepada guru yang baru mula menggunakan Kelasku. Guru sedia ada tidak terjejas
+  - **Ruang guru**: senarai guru dengan pautan Sheet dan folder (dipindahkan dari tab Tetapan)
+- Ringkasan kelas yang disimpan oleh v3.8.0 dikira semula secara automatik apabila laporan dibuka buat kali pertama
+
 ## 1.42.0 — 2 Dis 2026
 **Kelasku v3.8.0: laporan yuran semua kelas untuk admin**
 - Admin MyKUSESS mendapat tab **Laporan** dalam Kelasku (juga butang **Laporan yuran semua kelas** di Tetapan, dan pada skrin "Sediakan Kelasku" jika admin belum ada ruang sendiri). Guru lain tidak melihat tab ini, dan pelayan menolak panggilan mereka

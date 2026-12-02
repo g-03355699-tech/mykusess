@@ -5,7 +5,7 @@ Panduan untuk pembantu AI yang bekerja dalam repo ini. Baca fail ini dahulu, kem
 
 ## Projek
 **MyKUSESS** ialah portal aplikasi SM Sains Kuala Selangor (https://mykusess.web.app, projek Firebase `mykusess`,
-repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; tujuh app dihoskan di dalamnya, serta salinan
+repo `g-03355699-tech/mykusess`, cabang `main`). Portal memaparkan jubin; lapan app dihoskan di dalamnya (dan ID DELIMa), serta salinan
 antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam MyKUSESS"):
 
 | App | Antara muka | API (Apps Script) | Data |
@@ -17,6 +17,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
 | Wargaku (direktori guru & murid, guru sahaja) | `public/warga/` | `apps-script/warga/Warga.gs` | tab `UsersGuru`, `Users`, `APDM` (sheet guru) + folder gambar Drive |
 | Takwimku (takwim sekolah, untuk semua) | `public/takwimku/` | `apps-script/takwimku/Takwimku.gs` | Sheet Takwimku, tab `Takwim` + kalendar cuti Google (ICS) |
 | Kelasku (buku rekod guru kelas) | `public/kelasku/` | `apps-script/kelasku/Kelasku.gs` | satu Sheet + folder Drive bagi setiap guru (dicipta skrip); murid dari tab `APDM` |
+| Jadualku (jadual waktu guru, kelas, bilik; guru dan murid) | `public/jadualku/` | `apps-script/jadualku/Jadualku.gs` | satu folder Drive PDF jadual (dibaca sahaja); tab `UsersGuru` dan `Users` (dibaca sahaja) |
 
 ## Sambung kerja di PC lain
 1. **Klon**: `git clone https://github.com/g-03355699-tech/mykusess` (cabang `main`). Semua kerja sudah di-push; tiada apa yang
@@ -24,7 +25,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    `tests/out/diagnosis/` (skrip sekali guna, cth `kira-panggilan.js` yang mengira panggilan perkhidmatan Google dalam `muatAwal`
    e-Relief) dan `tests/out/clasp-semak/` (salinan `clasp pull` untuk dibandingkan sebelum push).
 2. **Ujian**: `cd tests && npm install` (diuji dengan Node 24). Amaran npm bahawa skrip pasang `canvas` disekat boleh diabaikan:
-   semua ujian lulus tanpanya. `npm test` mengambil ±5 minit; kali terakhir (2 Dis 2026, v1.36.2) 461 ujian API dan 300 ujian pelayar,
+   semua ujian lulus tanpanya. `npm test` mengambil ±5 minit; kali terakhir (2 Dis 2026, v1.37.0) 510 ujian API dan 326 ujian pelayar,
    semua lulus. `npm test` berhenti pada fail ujian pertama yang gagal; jalankan fail itu sendiri dengan `RALAT_PENUH=1` untuk mesej penuh.
 3. **Firebase**: `npm i -g firebase-tools`, kemudian `firebase login` dengan akaun admin projek `mykusess`
    (`ibrahim.kadri@kusess.edu.my`). Semak: `firebase login:list`.
@@ -48,7 +49,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.36.2 (Enrolmen: butang PDF) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.37.0 (jubin lalai Jadualku) · Jadualku 1.0.0 (antara muka dan API, deployment @1; **belum dibenarkan oleh pengguna**: `/exec` menjawab 403 sehingga `jadualkuUji` dijalankan) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
@@ -65,8 +66,9 @@ Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) 
 | 1.36.0 | ID DELIMa 1.0.0 (modul baharu) | Borang awam reset kata laluan ID DELIMa: murid (nama + ID + No. KP) / guru (ID + telefon) → kata laluan sementara 8–12 aksara; admin menanda selesai; lencana bilangan menunggu pada jubin portal |
 | 1.36.1 | ID DELIMa 1.0.1 | Pembetulan: tab `Users` sebenar tiada No. KP, jadi No. KP murid kini disemak dalam tab `APDM` melalui nama yang sama |
 | 1.36.2 | Portal (Enrolmen) | Butang PDF: infografik Enrolmen sebagai satu halaman A4 yang sama dengan paparan (`lukisDom` + `pdfKanvas`, tanpa pustaka) |
+| 1.37.0 | Jadualku 1.0.0 (modul baharu) | Jadual waktu guru, kelas, bilik dan induk daripada PDF dalam satu folder Drive; jenis daripada nama fail; murid melihat kelas sahaja, guru semua; pemapar dengan zum / putar / sebelum-selepas; semat; tab Admin (folder, versi, capaian murid, padanan nama fail) |
 
-**Jubin hidup (Firestore)**: 16 jubin. Guruku sudah menghala ke `guruku/` (ujian pengguna pada iPhone lulus). Satu jubin utama
+**Jubin hidup (Firestore)**: 16 jubin (jubin `jadualku` belum ditambah: hanya admin boleh, Admin → Jubin → Tambah jubin Jadualku). Guruku sudah menghala ke `guruku/` (ujian pengguna pada iPhone lulus). Satu jubin utama
 `extapp` dengan sub-jubin Telegram, Infomurid dan KusessAppV2, dicipta oleh pengguna: ciri jubin utama berfungsi dengan Firestore
 sebenar. Wardenku masih `https://wardenkusess.web.app`.
 
@@ -75,6 +77,17 @@ kumpulan dalam paparan Semua (tab Penggantian) bermula tertutup apabila lebih 10
 kelihatan kepada semua guru; e-Relief boleh menyimpan salinan terakhir `muatAwal` dalam peranti; fail `.md` Guruku ditutup daripada umum.
 
 **Menunggu pengesahan pengguna (daripada kerja 2 Dis 2026)**:
+- **Jadualku 1.0.0** (dibina 2 Dis 2026 selepas pratonton reka bentuk dipersetujui; pratonton dan penjananya dalam
+  `tests/out/reka-bentuk/jadualku/`, tidak dijejak git). Tiga langkah pengguna belum dibuat: (1) Run `jadualkuUji` dalam editor skrip
+  (skop baharu: `spreadsheets.readonly`, `drive.readonly`); (2) Admin → Jubin → **Tambah jubin Jadualku**; (3) tab Admin Jadualku →
+  tampal pautan folder jadual → Simpan. **Belum disahkan dengan data sebenar** (minta log `jadualkuUji` selepas langkah 3): bilangan
+  fail mengikut jenis; nama fail bilik dan jadual induk sebenar (tangkapan skrin pengguna hanya menunjukkan fail kelas dan guru:
+  `2026 V4.16 4 NILAM DLP.pdf`, `2026 V4.16 AYU DALILA BT KASIM.pdf`), jadi kata kunci bilik / induk ialah tekaan dan fail tanpa tanda
+  jatuh ke Bilik (diteka); fail guru yang tidak sama dengan UsersGuru; kelas murid dalam tab `Users` (nilai sebenar lajur `Kelas`, cth
+  sama ada `NILAM` atau `NILAM DLP`) lawan fail kelas; sama ada versi `V4.16` memang lebih baharu daripada `V4.9` (dibanding mengikut
+  bahagian nombor). Saiz dan orientasi PDF sebenar (A4 / A3) tidak diketahui: pemapar diuji dengan PDF A4 melintang rekaan sahaja.
+  Belum diuji pada iPhone / Android sebenar. Keputusan pengguna: murid melihat semua kelas atau kelas sendiri = tetapan admin (lalai
+  semua kelas); semua fail dalam satu folder, dibezakan oleh nama fail; senarai semat disimpan dalam peranti.
 - **ID DELIMa** (dibenarkan oleh pengguna pada 2 Dis 2026; log `delimaUji` v1.0.1 diterima): Sheet bernama "DataKehadiran"; tab `Users`
   1 769 baris (`Nama`, `Emel`, `Tahap/Tgkt`, `Kelas`; TIADA No. KP), 730 murid ada ID DELIMa; tab `APDM` 726 murid (`NAMA`,
   `NO. PENGENALAN`, semua 12 digit). **719 daripada 730 murid boleh memohon** melalui nama yang sama dalam `APDM`; 11 tidak (bekas murid
@@ -154,7 +167,7 @@ baharu, mesej commit dan jawapan kepada pengguna ditulis dalam **Bahasa Melayu**
   penggantian e-Relief).
 - e-Booking dibina daripada e-Relief: CSS, ikon, utiliti, log masuk, carta dan alat PDF adalah salinan yang sama dengan
   warna tema ditukar. Pembetulan pada bahagian kongsi itu patut dibuat dalam kedua-dua fail.
-- Ujian e-Booking, Wargaku, Takwimku, ID DELIMa dan Kelasku menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip`,
+- Ujian e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku dan Kelasku menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip`,
   `satuSheet` dan cangkuk `tambah`); `tests/warga/mock-gas.js` menambah Drive REST dan titik akhir lakaran tiruan;
   `tests/kelasku/mock-gas.js` menambah `SpreadsheetApp.create`, folder bersarang, perkongsian dan Sheet Kelasku lama.
 
@@ -447,6 +460,40 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Antara muka**: tab Guru, Murid (pohon tingkatan → kelas → senarai; carian ≥ 2 huruf merentas tingkatan; butang APDM
   dalam butiran), Panduan, Admin. Paparan maklumat (`modalOrang`) ada butang tutup terapung (`.tutup-apung`, sticky). Dibina daripada e-Booking (CSS, ikon, utiliti, log masuk).
 
+## Jadualku: peraturan semasa (v1.0)
+- **Pengecam**: laluan `/jadualku/`, id jubin `jadualku`, `Jadualku.gs`, `JADUALKU_CFG`, `JW_*`, `jadualkuUji`, Script Property `JW_TETAPAN`,
+  tema hijau zamrud `#166534` + aksen ambar `#B45309`. "Jadualku" juga nama app penyusun jadual pengguna yang menjana PDF itu (dan PDF
+  Jadual Ganti yang ditiru e-Relief): modul ini hanya MEMAPARKAN PDF, ia tidak membaca atau menjana kandungan jadual.
+- **Akses** (`siapa_`): guru = emel pada baris `UsersGuru` atau `JW_ADMIN_EMEL`; murid = ID DELIMa dalam lajur emel tab `Users`
+  (`murid_`, cache mengikut emel); selainnya `peranan: TIADA` tanpa data. Guru disemak dahulu. Tiada fungsi tanpa token.
+- **Satu pintu**: `bolehLihat_(siapa, jadual, tetapan)` menentukan butir yang boleh dilihat, dan dipakai oleh `muatAwal` (senarai) DAN
+  `fail` (kandungan PDF). Murid: jenis `kelas` sahaja; `lihat: 'sendiri'` → kelas sendiri sahaja. Fungsi baharu yang memulangkan jadual
+  mesti melaluinya, dengan ujian API bahawa murid tidak menerima jadual guru / bilik / induk (senarai, nama dan id fail).
+  `butirPapar_` sengaja tidak menghantar nama fail asal atau id folder.
+- **Jenis daripada nama fail** (`kelaskan_`; jadual susunan dalam `apps-script/jadualku/README.md`): awalan `<tahun> V<versi>` =
+  versi (`huraiNama_`, `bandingVersi_`; hanya versi terkini atau tetapan `versi`); tetapan `jenis` admin → INDUK → bermula dengan
+  tingkatan 1–6 = kelas → nama UsersGuru = guru → kata bilik → nama orang (BIN / BINTI) = guru → padanan longgar guru → bilik
+  (`agak`). Jangan jadikan fail tanpa tanda sebagai `kelas`: itu satu-satunya jenis yang dilihat murid.
+- **Kunci** `k` = jenis + nama tanpa awalan versi (`kunciNama_`): dipakai oleh tetapan `jenis` / `milik` dan oleh senarai semat di
+  peranti, supaya kekal apabila versi baharu dimuat naik (id fail Drive berubah).
+- **Dibaca sahaja**: skop `spreadsheets.readonly` + `drive.readonly`; ujian API menolak sebarang kaedah tulis dalam `.gs`. Jangan
+  tambah tulisan ke Sheet / Drive di sini; tetapan disimpan dalam Script Properties.
+- **Cache**: senarai fail 5 minit (`senaraiFail_`; Muat semula paling kerap sekali seminit), senarai guru 6 jam, murid mengikut emel
+  6 jam (bukan murid: 2 minit). Pembantu cache disalin daripada e-Relief (`cacheSimpan_` / `cacheAmbil_`).
+- **Antara muka** (`public/jadualku/index.html`, CSS asas dan corak log masuk daripada Wargaku, pemapar daripada e-Relief): guru: tab
+  Saya (`kadMilik` + lakaran halaman pertama `lukisLakar`, carian merentas semua `lukisHasil`, `kadSemat`) · Guru · Kelas · Bilik · Induk
+  (disorok jika tiada fail induk) · Panduan · Admin; murid: Kelas · Panduan. Peristiwa melalui atribut `data-buka`, `data-semat`,
+  `data-muat`, `data-tab` (satu pendengar `click`). Kotak carian tidak dilukis semula semasa menaip (hanya `#hasil`).
+- **Pemapar** (`buka`, `lukisHalaman`, `lukisKanvas`): PDF.js `/kelasku/pustaka/`; zum 50–400% = lebar CSS kanvas, dilukis semula pada
+  resolusi itu (had 4096 px lebar, 12 juta piksel); **Putar** = `rotation` PDF.js (+90°), bukan CSS transform; `langkah` = jadual
+  sebelum / selepas dalam jenis yang sama. Saiz semula tetingkap hanya melukis semula jika LEBAR berubah (bar alamat telefon).
+  PDF disimpan dalam ingatan (`FAIL`, had 30, `lupakanFail` apabila akaun bertukar / Muat semula); tiada PDF dalam localStorage.
+- **Semat**: `localStorage.jadualku_semat_v1` = `{uid: [k…]}` (keputusan pengguna); guru sahaja.
+- **Tab Admin**: draf `A` (salinan `D.tetapan`), butang `#btnSimpanTetapan` muncul apabila `S.kotor`; `simpanTetapan` memulangkan
+  `muatAwal` baharu → `pasang(d)`. `semakan.fail` = semua fail versi semasa dengan `auto`, `agak`, `padan`.
+- **Ujian**: `tests/jadualku/mock-gas.js` (data Wargaku + folder `FAIL_UJI`; `pdfKecil` menjana PDF sah untuk PDF.js; Drive REST dengan
+  `modifiedTime`), `uji-api.js`, `uji-ui.js` (termasuk jubin portal). `p.jam` mesti lebih awal daripada jam sebenar (token tiruan).
+
 ## Takwimku: peraturan semasa (v1.1)
 - **Untuk semua**: `muatAwal` dan `senarai` terbuka (tiada token). Jangan letak data peribadi dalam takwim. Tulisan
   (`simpan`, `padam`) hanya pentadbir dalam `TK_TETAPAN.pentadbir` dan `TK_ADMIN_EMEL`; tetapan dan `segerak` admin sahaja.
@@ -502,5 +549,6 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - Ikut gaya fail sedia ada: nama BM ringkas, fungsi pembantu `.gs` berakhir dengan `_`, tiada pustaka baharu tanpa sebab.
 - Tema: portal merah / biru logo SMSKS, SiDIA `#B7791F`, PBDku indigo `#4338CA`, e-Relief slate `#334155` + aksen ambar,
   e-Booking ungu plum `#86198F` + aksen sian `#0891B2`, Wargaku coklat bata `#9A3412` + aksen sian `#0E7490`,
-  Takwimku hijau teal `#0F766E` + aksen ambar `#B45309`, Kelasku biru laut `#12386B` + aksen ambar `#B45309`.
+  Takwimku hijau teal `#0F766E` + aksen ambar `#B45309`, Kelasku biru laut `#12386B` + aksen ambar `#B45309`,
+  ID DELIMa merah jambu `#BE185D`, Jadualku hijau zamrud `#166534` + aksen ambar `#B45309`.
 - Mesra telefon dahulu: sasaran sentuh ≥ 44 px, tiada tatal mendatar pada 360 px (ujian UI menyemaknya).

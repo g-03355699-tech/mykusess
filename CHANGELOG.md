@@ -1,5 +1,18 @@
 # Log Perubahan MyKUSESS
 
+## 1.37.0 — 2 Dis 2026
+**Modul baharu: Jadualku v1.0.0** (jubin **Jadualku**, `mykusess.web.app/jadualku/`)
+- Memaparkan **jadual waktu guru, kelas dan bilik**, serta jadual induk, daripada fail PDF dalam satu folder Google Drive. Log masuk dengan **ID DELIMa** diperlukan
+- **Murid** (ID DELIMa murid) melihat jadual waktu **kelas** sahaja: jadual kelas sendiri dipaparkan terus, dan kelas lain dalam senarai. **Guru** (ID DELIMa guru atau emel dalam senarai guru) melihat semua: guru, kelas, bilik dan induk. Akaun lain tidak melihat apa-apa. Peraturan ini dikuatkuasakan oleh pelayan, termasuk kandungan PDF
+- **Jenis jadual dikenali daripada nama fail**: `2026 V4.16 4 NILAM DLP.pdf` ialah kelas, `2026 V4.16 NAMA GURU.pdf` ialah guru, nama dengan MAKMAL / BILIK / DEWAN ialah bilik, nama dengan INDUK ialah jadual induk. Awalan tahun dan `V…` ialah versi: hanya **versi terkini** dipaparkan
+- **Guru, tab Saya**: jadual sendiri dengan gambar halaman pertama (nama fail yang sama dengan nama dalam senarai guru; `BT` = `BINTI`), satu kotak carian untuk guru, kelas dan bilik, dan pintasan jadual yang **disemat** (bintang). Senarai yang disemat disimpan dalam peranti sahaja
+- Tab **Guru** (senarai A–Z dengan carian), **Kelas** (mengikut tingkatan), **Bilik** dan **Induk**
+- **Pemapar PDF**: zum, butang **Putar** supaya helaian melintang memenuhi skrin telefon, anak panah ke jadual sebelum dan selepas, **Muat turun**, **Kongsi** dan **Tab baharu**
+- Tanda **Baharu** pada jadual yang failnya diganti dalam tempoh 7 hari, dan tarikh kemas kini terakhir di bahagian atas
+- **Admin MyKUSESS, tab Admin**: tampal pautan folder Google Drive, pilih versi yang dipaparkan, tetapkan sama ada murid melihat **semua kelas** atau **kelas sendiri sahaja**, tarikh berkuat kuasa dan makluman. **Padanan nama fail**: fail yang jenisnya diteka atau nama gurunya tiada dalam senarai guru disenaraikan untuk dibetulkan (jenis, guru, atau sorok)
+- Folder Drive dan Google Sheet sekolah **dibaca sahaja** (kebenaran skrip: lihat sahaja)
+- Untuk menghidupkannya: admin menjalankan `jadualkuUji` sekali dalam editor skrip, **Admin → Jubin → Tambah jubin Jadualku**, kemudian menampal pautan folder dalam tab Admin Jadualku
+
 ## 1.36.2 — 2 Dis 2026
 - **Enrolmen: butang PDF** di sebelah "Kembali ke Utama". Infografik disimpan sebagai satu halaman **PDF A4** yang sama dengan paparan: kad merah, kad statistik, bar tingkatan, jadual kelas, ikon, warna, bayang dan fon
 - PDF sentiasa memakai **susun atur komputer** (empat kad sebaris), walaupun butang ditekan pada telefon. Seksyen yang dipaparkan (cth Kaum, Agama) turut disertakan; infografik yang lebih tinggi dikecilkan supaya muat satu halaman

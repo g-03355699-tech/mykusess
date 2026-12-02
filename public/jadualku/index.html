@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Jadualku — SM Sains Kuala Selangor</title>
+  <meta name="description" content="Jadualku — jadual waktu guru, kelas dan bilik SM Sains Kuala Selangor">
+  <meta name="theme-color" content="#166534">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="manifest" href="/jadualku/manifest.json">
+  <link rel="icon" href="/jadualku/ikon/ikon.svg" type="image/svg+xml">
+  <link rel="icon" href="/jadualku/ikon/ikon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/jadualku/ikon/ikon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Jadualku">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Tema Jadualku: hijau zamrud + aksen ambar. Modul lain: SiDIA hijau teal, PBDku indigo, Wardenku biru, e-Relief kelabu batu,
+       e-Booking ungu plum, Wargaku coklat bata, Takwimku teal, ID DELIMa merah jambu. */
+    :root {
+      --utama: #166534; --utama-gelap: #14532d; --aksen: #b45309; --aksen-lembut: #fef3c7; --aksen-teks: #8a4b0a;
+      --latar: #f1f5f1; --kad: #fff; --teks: #1b1f24; --kelabu: #5f6670; --garis: #cddacf; --jubin: #f3f7f3; --lencana: #dcebdd;
+      --merah: #c62828; --merah-lembut: #fde8e6; --merah-garis: #f3b2ab; --hijau: #1e7a3a; --hijau-lembut: #e6f4ea;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--teks); background: var(--latar);
+      background-image: radial-gradient(circle at 15% 20%, rgba(22,101,52,.05) 0 120px, transparent 121px), radial-gradient(circle at 85% 75%, rgba(22,101,52,.05) 0 160px, transparent 161px);
+      min-height: 100vh; -webkit-text-size-adjust: 100%;
+    }
+    .tersembunyi { display: none !important; }
+    button, input, select, textarea { font-family: inherit; }
+    :focus-visible { outline: 3px solid var(--aksen); outline-offset: 2px; }
+
+    header { background: var(--utama); color: #fff; padding: 14px 16px; }
+    header .dalam { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+    header .logo { width: 44px; height: 44px; flex-shrink: 0; }
+    header h1 { margin: 0; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    header .versi { font-size: 10.5px; font-weight: 500; background: rgba(255,255,255,.16); padding: 2px 8px; border-radius: 999px; }
+    header .sub { font-size: 12px; opacity: .88; margin-top: 2px; overflow-wrap: anywhere; }
+    header .kanan-h { margin-left: auto; display: flex; gap: 8px; }
+    .btn-h { width: 40px; height: 40px; border-radius: 11px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff;
+      display: grid; place-items: center; cursor: pointer; text-decoration: none; }
+    .btn-h:hover { background: rgba(255,255,255,.22); }
+    .ik { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    main { max-width: 760px; margin: 0 auto; padding: 12px 12px 40px; }
+    .kad { background: var(--kad); border-radius: 16px; padding: 18px 16px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(27,31,36,.08); }
+    .kad h2 { margin: 0 0 12px; font-size: 16.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .kecil { font-size: 12.5px; color: var(--kelabu); line-height: 1.5; }
+    .mesej { display: none; padding: 11px 14px; border-radius: 12px; margin-bottom: 12px; font-size: 13.5px; background: var(--hijau-lembut); color: var(--hijau); }
+    .mesej.ok, .mesej.ralat { display: block; }
+    .mesej.ralat { background: var(--merah-lembut); color: var(--merah); }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1.5px solid transparent; border-radius: 12px; background: var(--utama); color: #fff;
+      font-weight: 600; font-size: 14.5px; padding: 11px 16px; min-height: 48px; cursor: pointer; text-decoration: none; width: 100%; margin-top: 10px; }
+    .btn:hover { background: var(--utama-gelap); }
+    .btn:disabled { opacity: .55; cursor: default; }
+    .btn.sekunder { background: var(--lencana); color: var(--teks); font-weight: 500; }
+    .btn.sekunder:hover { background: #cbe0cd; }
+    .btn.garis { background: #fff; color: var(--utama); border-color: var(--garis); font-weight: 500; }
+    .btn.merah { background: var(--merah); }
+    .btn.padam { background: #fff; color: var(--merah); border-color: var(--merah-garis); font-weight: 500; }
+    .btn.padam:hover { background: var(--merah-lembut); }
+    .btn.kecil-b { width: auto; min-height: 40px; padding: 8px 12px; font-size: 13px; margin: 0; }
+    .baris { display: flex; gap: 8px; }
+    .baris > * { flex: 1; }
+
+    .hero { text-align: center; padding: 26px 18px; }
+    .hero .ikon-hero { width: 64px; height: 64px; border-radius: 18px; background: var(--lencana); color: var(--utama); display: grid; place-items: center; margin: 0 auto 12px; }
+    .hero .ikon-hero .ik { width: 30px; height: 30px; }
+    .hero .ikon-hero.amaran { background: var(--merah-lembut); color: var(--merah); }
+    .hero h2 { justify-content: center; font-size: 18px; }
+    .hero p { margin: 0 0 6px; font-size: 13.5px; color: var(--kelabu); line-height: 1.6; }
+    .emel-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--jubin); border-radius: 999px; padding: 6px 12px; font-size: 13px; margin: 8px 0 4px; overflow-wrap: anywhere; }
+    .amaran-kotak { background: var(--merah-lembut); border: 1px solid var(--merah-garis); color: var(--merah); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; line-height: 1.55; text-align: left; margin: 12px 0 4px; }
+
+    .muat { text-align: center; color: var(--kelabu); font-size: 13.5px; padding: 26px 0; }
+    .putar { width: 28px; height: 28px; border: 3px solid rgba(22,101,52,.2); border-top-color: var(--utama); border-radius: 50%; margin: 0 auto 10px; animation: putar .8s linear infinite; }
+    .putar.kecil { width: 16px; height: 16px; border-width: 2px; margin: 0; display: inline-block; }
+    .putar.putih { border-color: rgba(255,255,255,.35); border-top-color: #fff; }
+    @keyframes putar { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .putar { animation-duration: 2.5s; } }
+
+    /* tab */
+    .tab-modul { display: flex; gap: 6px; background: var(--kad); border-radius: 14px; padding: 6px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(27,31,36,.08); }
+    .tab-modul button { flex: 1; border: 0; background: none; border-radius: 10px; min-height: 44px; font-size: 13.5px; font-weight: 500; color: var(--kelabu);
+      display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; }
+    .tab-modul button.on { background: var(--utama); color: #fff; font-weight: 600; }
+    @media (max-width: 620px) {       /* 5–6 tab pada telefon: ikon di atas label */
+      .tab-modul { gap: 2px; padding: 5px; }
+      .tab-modul button { flex-direction: column; gap: 3px; font-size: 10.5px; min-height: 54px; padding: 6px 2px; line-height: 1.15; }
+    }
+
+    /* panduan */
+    .panduan details { border-bottom: 1px solid #edf0f3; }
+    .panduan details:last-child { border-bottom: 0; }
+    .panduan summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 2px; font-weight: 600; font-size: 14.5px; min-height: 52px; }
+    .panduan summary::-webkit-details-marker { display: none; }
+    .panduan summary .lg { width: 32px; height: 32px; border-radius: 10px; background: var(--lencana); color: var(--utama); display: grid; place-items: center; flex-shrink: 0; }
+    .panduan summary::after { content: ""; margin-left: auto; margin-right: 6px; width: 8px; height: 8px; border-right: 2px solid var(--kelabu); border-bottom: 2px solid var(--kelabu); transform: rotate(45deg); flex-shrink: 0; }
+    .panduan details[open] summary::after { transform: rotate(-135deg); }
+    .panduan .isi { font-size: 13.5px; line-height: 1.65; color: #2b323b; padding: 0 2px 14px; }
+    .panduan .isi p { margin: 0 0 8px; }
+    .panduan .isi ol, .panduan .isi ul { margin: 0 0 8px; padding-left: 20px; }
+    .panduan .isi li { margin-bottom: 5px; }
+    .panduan .isi .contoh { background: var(--aksen-lembut); color: var(--aksen-teks); border-radius: 10px; padding: 9px 12px; margin: 8px 0; }
+
+    @media print {
+      header, footer, .tab-modul, .tanpa-cetak, #mesej { display: none !important; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: #fff; }
+      main { max-width: none; padding: 0; }
+      .kad, .an-stat > div { box-shadow: none; border: 1px solid var(--garis); break-inside: avoid; }
+      .an-stat > div { border-top-width: 4px; }
+      .an-hero { break-inside: avoid; }
+    }
+
+    /* senarai */
+    .segmen { display: flex; background: var(--jubin); border-radius: 12px; padding: 4px; gap: 4px; }
+    .segmen button { flex: 1; border: 0; background: none; border-radius: 9px; min-height: 40px; font-size: 13px; font-weight: 500; color: var(--kelabu); cursor: pointer; }
+    .segmen button.on { background: #fff; color: var(--teks); font-weight: 600; box-shadow: 0 1px 4px rgba(27,31,36,.14); }
+    .nav-tempoh { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+    .nav-tempoh .label-t { flex: 1; text-align: center; font-weight: 600; font-size: 15px; }
+    .nav-tempoh .label-t small { display: block; font-weight: 400; font-size: 12px; color: var(--kelabu); }
+    .ikon-btn { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--garis); background: #fff; color: var(--utama); display: grid; place-items: center; cursor: pointer; flex-shrink: 0; }
+    .ikon-btn:hover { background: var(--jubin); }
+    .medan { position: relative; margin-top: 10px; }
+    .medan .ik { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--kelabu); }
+    .stat3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .stat3 div { background: var(--jubin); border-radius: 12px; padding: 9px 10px; }
+    .stat3 b { display: block; font-size: 19px; line-height: 1.2; }
+    .stat3 span { font-size: 11.5px; color: var(--kelabu); }
+    .stat3 .merah b { color: var(--merah); }
+    .stat3 .aksen b { color: var(--aksen-teks); }
+
+    .kump-tajuk { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; padding: 12px 4px 6px; }
+    .kump-tajuk .bil { background: var(--lencana); border-radius: 999px; font-size: 11.5px; font-weight: 600; padding: 1px 8px; }
+    .kump-tajuk .hari-ini { background: var(--aksen-lembut); color: var(--aksen-teks); border-radius: 999px; font-size: 11px; font-weight: 600; padding: 1px 8px; }
+    .kepala-jadual, .rekod { display: grid; grid-template-columns: minmax(0, 1.5fr) 96px minmax(0, 1.3fr) 60px; gap: 10px; align-items: center; }
+    .kepala-jadual { font-size: 11.5px; color: var(--kelabu); font-weight: 600; padding: 0 12px 6px; text-transform: uppercase; letter-spacing: .3px; }
+    .kepala-jadual span:last-child, .rekod .hari { text-align: center; }
+    .rekod { width: 100%; border: 0; text-align: left; background: var(--jubin); border-left: 4px solid var(--utama); border-radius: 4px 10px 10px 4px; padding: 10px 12px; margin-bottom: 6px;
+      cursor: pointer; color: var(--teks); font-size: 13.5px; min-height: 48px; }
+    .rekod:hover { background: #e7efe8; }
+    .rekod .nama { font-weight: 600; overflow-wrap: anywhere; }
+    .rekod .sebab { overflow-wrap: anywhere; }
+    .rekod .hingga, .rekod .sebab { color: #3b4350; }
+    .rekod.lewat { border-left-color: var(--merah); }
+    .rekod.lewat .nama, .rekod.lewat .hingga, .rekod.lewat .sebab { color: var(--merah); }
+    .kosong { text-align: center; color: var(--kelabu); font-size: 13.5px; padding: 22px 8px; line-height: 1.6; }
+    /* petunjuk di bawah senarai: petak warna + SATU blok teks (teks dibalut <span> supaya tidak terpecah kepada lajur) */
+    .legenda { font-size: 12px; color: var(--kelabu); margin-top: 10px; display: flex; align-items: flex-start; gap: 7px; line-height: 1.5; }
+    .legenda i { width: 10px; height: 10px; border-radius: 3px; background: var(--merah); display: inline-block; flex-shrink: 0; margin-top: 4px; }
+    .legenda > span { min-width: 0; }
+    @media (max-width: 560px) {
+      .kepala-jadual { display: none; }
+      .rekod { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nama hari" "sebab hingga"; gap: 2px 10px; }
+      .rekod .nama { grid-area: nama; } .rekod .sebab { grid-area: sebab; font-size: 12.5px; }
+      .rekod .hingga { grid-area: hingga; font-size: 12px; text-align: right; white-space: nowrap; }
+      .rekod .hari { grid-area: hari; text-align: right; font-size: 12px; white-space: nowrap; }
+      .rekod .hingga::before { content: "hingga "; }
+      .rekod .hari::after { content: " hari"; }
+    }
+
+    /* borang */
+    label.tajuk { display: block; font-size: 13px; font-weight: 500; margin: 14px 0 6px; }
+    label.tajuk .wajib { color: var(--aksen); font-weight: 700; margin-left: 2px; }
+    input[type=text], input[type=date], input[type=time], input[type=search], input[type=number], select, textarea {
+      width: 100%; min-height: 48px; border: 1.5px solid var(--garis); border-radius: 12px; padding: 10px 12px; font-size: 16px; background: #fff; color: var(--teks);
+      -webkit-appearance: none; appearance: none; min-width: 0; }
+    textarea { min-height: 84px; resize: vertical; line-height: 1.5; }
+    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b4350' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 12px center; background-size: 18px; padding-right: 38px; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--utama); box-shadow: 0 0 0 3px rgba(22,101,52,.15); }
+    input[readonly] { background: var(--jubin); color: var(--kelabu); }
+    .medan input[type=search] { padding-left: 40px; }
+    .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .grid2 label.tajuk { margin-top: 14px; }
+    .pilih-butang { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pilih-butang.dua { flex-wrap: nowrap; }         /* dua pilihan (cth Ya / Tidak…) duduk sebaris */
+    .pilih-butang.dua button { min-width: 76px; }
+    .pilih-butang button { flex: 1 1 auto; border: 1.5px solid var(--garis); background: #fff; border-radius: 12px; min-height: 46px; padding: 7px 12px; font-size: 13.5px; color: var(--teks); cursor: pointer; text-align: center; line-height: 1.3; }
+    .pilih-butang button:hover { background: var(--jubin); }
+    .pilih-butang button.on { background: var(--utama); border-color: var(--utama); color: #fff; font-weight: 600; }
+    .zon-fail { border: 1.5px dashed var(--garis); border-radius: 12px; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px;
+      background: #fff; color: var(--kelabu); cursor: pointer; font-size: 13px; width: 100%; line-height: 1.3; text-align: left; }
+    .zon-fail:hover { background: var(--jubin); }
+    .fail-dipilih { display: flex; align-items: center; gap: 8px; background: var(--jubin); border-radius: 12px; padding: 5px 6px 5px 8px; font-size: 12.5px; min-height: 52px; }
+    .fail-dipilih img { width: 40px; height: 40px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+    .fail-dipilih .nf { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fail-dipilih .ikon-btn { width: 38px; height: 38px; border-radius: 10px; }
+    /* borang padat: grid dua lajur; .penuh merentas kedua-duanya; .tindan merentas pada telefon sahaja */
+    .bg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; }
+    .bg > .penuh { grid-column: 1 / -1; }
+    @media (max-width: 560px) { .bg > .tindan { grid-column: 1 / -1; } }
+    .bg label.tajuk { margin: 10px 0 4px; }
+    .bg input[type=text], .bg input[type=date], .bg select { min-height: 46px; padding-top: 8px; padding-bottom: 8px; }
+    .bg textarea { min-height: 62px; }
+    .bil-hari { float: right; font-size: 12px; font-weight: 400; color: var(--kelabu); background: var(--lencana); border-radius: 999px; padding: 0 8px; }
+    .bil-hari b { color: var(--teks); font-weight: 600; }
+    .siapa { display: flex; align-items: center; gap: 10px; background: var(--jubin); border-radius: 12px; padding: 8px 10px; margin-top: 10px; }
+    .siapa .lg { width: 36px; height: 36px; border-radius: 10px; background: var(--lencana); color: var(--utama); display: grid; place-items: center; flex-shrink: 0; }
+    .siapa .sp { flex: 1; min-width: 0; line-height: 1.3; }
+    .siapa .sp b { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+    .siapa .sp small { display: block; font-size: 11.5px; color: var(--kelabu); overflow-wrap: anywhere; }
+    .pautan { border: 0; background: none; color: var(--utama); font-size: 12.5px; font-weight: 600; text-decoration: underline; cursor: pointer; min-height: 44px; padding: 0 6px; flex-shrink: 0; }
+    @media (max-width: 560px) { header .sek { display: none; } }
+    .fail-dipilih .nf small { display: block; color: var(--kelabu); }
+    .banner { display: flex; gap: 10px; border-radius: 12px; padding: 11px 13px; font-size: 13.5px; line-height: 1.5; margin-top: 14px; }
+    .banner .ik { margin-top: 1px; }
+    .banner.lewat { background: var(--merah-lembut); border: 1px solid var(--merah-garis); color: var(--merah); }
+    .banner.maklum { background: var(--aksen-lembut); color: var(--aksen-teks); }
+    /* tidak sepanjang hari: baris di atas Nota + pemilih waktu */
+    .separa { display: flex; align-items: center; gap: 10px; background: var(--aksen-lembut); color: var(--aksen-teks); border-radius: 12px; padding: 6px 6px 6px 12px; margin-top: 12px; font-size: 13px; line-height: 1.4; }
+    .separa span { flex: 1; min-width: 0; }
+    .separa.ada { background: var(--lencana); color: var(--teks); font-weight: 500; }
+    .separa .btn { width: auto; min-width: 68px; min-height: 44px; margin: 0; padding: 8px 14px; font-size: 14px; flex-shrink: 0; }
+    .grid-waktu { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+    .grid-waktu button { border: 1.5px solid var(--garis); background: #fff; border-radius: 12px; min-height: 58px; padding: 5px 2px; cursor: pointer; color: var(--teks); line-height: 1.2; touch-action: manipulation; }
+    .grid-waktu button b { display: block; font-size: 18px; font-weight: 600; }
+    .grid-waktu button small { display: block; font-size: 10.5px; color: var(--kelabu); white-space: nowrap; }
+    .grid-waktu button:hover { background: var(--jubin); }
+    .grid-waktu button.dalam { background: var(--lencana); border-color: #9cc3a4; }
+    .grid-waktu button.hujung { background: var(--utama); border-color: var(--utama); color: #fff; }
+    .grid-waktu button.hujung small { color: #d9eedd; }
+    .w-ringkas { background: var(--jubin); border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 13.5px; line-height: 1.45; min-height: 44px; }
+    .w-ringkas b { font-weight: 600; }
+
+    /* tetapan */
+    .baris-medan { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid #edf0f3; }
+    .baris-medan:last-child { border-bottom: 0; }
+    .baris-medan .asal { grid-column: 1 / -1; font-size: 11.5px; color: var(--kelabu); margin-bottom: -4px; }
+    .semak { display: flex; align-items: center; gap: 6px; font-size: 13px; min-height: 44px; white-space: nowrap; }
+    .semak input { width: 20px; height: 20px; accent-color: var(--utama); }
+    .nota { font-size: 12px; color: var(--kelabu); margin-top: 6px; line-height: 1.5; }
+
+    /* modal */
+    .modal { position: fixed; inset: 0; background: rgba(8,32,17,.55); display: flex; align-items: flex-end; justify-content: center; z-index: 50; padding: 0; }
+    .modal .kotak { background: #fff; border-radius: 18px 18px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; }
+    @media (min-width: 600px) { .modal { align-items: center; padding: 20px; } .modal .kotak { border-radius: 18px; } }
+    /* Butang tutup (x) terapung: kekal di penjuru atas kanan semasa kandungan panjang (cth maklumat APDM) ditatal */
+    .tutup-apung { position: sticky; top: 0; height: 0; z-index: 5; display: flex; justify-content: flex-end; pointer-events: none; }
+    .tutup-apung button { pointer-events: auto; width: 44px; height: 44px; margin: -10px -12px 0 0; border-radius: 50%; border: 1px solid var(--garis); background: rgba(255,255,255,.96);
+      color: var(--teks); display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 10px rgba(8,32,17,.22); }
+    .tutup-apung button:hover { background: var(--lencana); }
+    .tutup-apung .ik { width: 22px; height: 22px; }
+    .modal h3 { margin: 0 0 4px; font-size: 17px; overflow-wrap: anywhere; }
+    .butiran { margin: 12px 0 0; }
+    .butiran div { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-bottom: 1px solid #edf0f3; font-size: 13.5px; }
+    .butiran dt { color: var(--kelabu); margin: 0; }
+    .butiran dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .cip { display: inline-block; border-radius: 999px; font-size: 11.5px; font-weight: 600; padding: 2px 9px; }
+    .cip.lewat { background: var(--merah-lembut); color: var(--merah); }
+    .cip.ok { background: var(--hijau-lembut); color: var(--hijau); }
+    .pratonton-imej { max-width: 100%; border-radius: 12px; margin-top: 12px; display: block; }
+    footer { text-align: center; font-size: 12px; color: var(--kelabu); padding: 0 12px 26px; }
+    footer a { color: var(--utama); }
+
+    /* pemapar PDF (sama seperti e-Relief) */
+.modal .kotak.pemapar { max-width: 900px; height: 92vh; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.pemapar .pl-kepala { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-bottom: 1px solid var(--garis); }
+.pemapar .pl-kepala h3 { flex: 1; min-width: 0; margin: 0; font-size: 15px; }
+.pemapar .pl-isi { flex: 1; min-height: 0; overflow: auto; background: #e2e8f0; padding: 8px; -webkit-overflow-scrolling: touch; }
+.pemapar .pl-isi canvas { display: block; width: 100%; height: auto; background: #fff; margin: 0 auto 8px; box-shadow: 0 1px 4px rgba(15,23,42,.18); }
+.pemapar .pl-isi .kosong, .pemapar .pl-isi .muat { background: #fff; border-radius: 12px; padding: 30px 14px; }
+.pemapar .pl-kaki { display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--garis); }
+.pemapar .pl-kaki .btn { flex: 1; margin: 0; min-height: 46px; font-size: 13.5px; gap: 6px; padding: 8px 6px; white-space: nowrap; }
+.pemapar .pl-kaki #plMuat { flex: 1.3; }
+
+    /* ===== Jadualku ===== */
+    .tab-modul.tujuh button { font-size: 12.5px; gap: 5px; }
+    @media (max-width: 620px) { .tab-modul.tujuh button { font-size: 9.5px; } }
+    .kad h2 small { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--kelabu); text-align: right; }
+    #amaran { margin: 0 0 12px; }
+    .jw-kuasa { display: flex; gap: 10px; align-items: flex-start; background: var(--aksen-lembut); color: var(--aksen-teks); border-radius: 12px;
+      padding: 10px 13px; font-size: 12.5px; line-height: 1.5; margin-bottom: 12px; }
+    .jw-kuasa .ik { width: 18px; height: 18px; margin-top: 1px; }
+    .jw-kuasa b { font-weight: 600; }
+    .jw-kuasa.kunci { background: var(--lencana); color: var(--utama-gelap); }
+
+    /* kad "Jadual saya" / "Kelas saya": lakaran halaman pertama PDF */
+    .jw-lakar { display: block; width: 100%; padding: 0; border: 1px solid var(--garis); border-radius: 12px; overflow: hidden; background: #fff; cursor: pointer;
+      position: relative; box-shadow: 0 1px 4px rgba(27,31,36,.1); }
+    .jw-lakar .isi { display: grid; place-items: center; aspect-ratio: 842 / 595; color: var(--kelabu); font-size: 12.5px; }
+    .jw-lakar .isi.sedia { display: block; aspect-ratio: auto; }
+    .jw-lakar canvas { display: block; width: 100%; height: auto; }
+    .jw-lakar .besarkan { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 5px; background: rgba(20,83,45,.92); color: #fff;
+      border-radius: 999px; font-size: 11.5px; font-weight: 500; padding: 5px 10px; }
+    .jw-lakar .besarkan .ik { width: 14px; height: 14px; }
+    .jw-milik { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+    .jw-milik .sp { flex: 1; min-width: 0; line-height: 1.35; }
+    .jw-milik .sp b { display: block; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+    .jw-milik .sp small { display: block; font-size: 12px; color: var(--kelabu); }
+    .jw-av { width: 40px; height: 40px; border-radius: 12px; background: var(--lencana); color: var(--utama); display: grid; place-items: center; font-weight: 600;
+      font-size: 13px; flex-shrink: 0; letter-spacing: .2px; }
+    .jw-av .ik { width: 20px; height: 20px; }
+    .jw-av.induk { background: var(--aksen-lembut); color: var(--aksen-teks); }
+
+    /* baris senarai: butang buka + butang semat */
+    .jw-baris { display: flex; align-items: stretch; background: var(--jubin); border-radius: 12px; margin-bottom: 6px; min-height: 58px; }
+    .jw-baris.saya { background: var(--aksen-lembut); }
+    .jw-buka { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; text-align: left; cursor: pointer; color: var(--teks);
+      font-size: 14px; padding: 8px 4px 8px 10px; border-radius: 12px; }
+    .jw-buka:hover { background: rgba(22,101,52,.06); }
+    .jw-buka .sp { flex: 1; min-width: 0; line-height: 1.3; }
+    .jw-buka .sp b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+    .jw-buka .sp small { display: block; font-size: 11.5px; color: var(--kelabu); }
+    .jw-semat { width: 46px; border: 0; background: none; color: #a3b3a6; display: grid; place-items: center; cursor: pointer; border-radius: 12px; flex-shrink: 0; }
+    .jw-semat:hover { background: rgba(22,101,52,.06); }
+    .jw-semat.on { color: var(--aksen); }
+    .jw-semat.on .ik { fill: currentColor; }
+    .jw-cip { display: inline-block; border-radius: 999px; font-size: 10.5px; font-weight: 600; padding: 1px 8px; background: var(--lencana); color: var(--utama-gelap);
+      vertical-align: middle; white-space: nowrap; }
+    .jw-cip.saya { background: var(--aksen); color: #fff; }
+    .jw-cip.baharu { background: #fde68a; color: #7a4a06; }
+    .jw-huruf { font-size: 12px; font-weight: 600; color: var(--kelabu); padding: 10px 6px 4px; letter-spacing: .4px; }
+    .jw-huruf:first-child { padding-top: 0; }
+
+    /* tab Kelas dan Bilik: grid butang */
+    .jw-tkt + .jw-tkt { margin-top: 14px; }
+    .jw-tkt h3 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--kelabu); text-transform: uppercase; letter-spacing: .5px; display: flex; align-items: center; gap: 8px; }
+    .jw-tkt h3::after { content: ""; flex: 1; height: 1px; background: var(--garis); }
+    .jw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .jw-grid.bilik { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .jw-kls { position: relative; border: 1.5px solid var(--garis); background: #fff; border-radius: 12px; min-height: 52px; padding: 6px 4px; font-size: 13px; font-weight: 600;
+      color: var(--teks); cursor: pointer; line-height: 1.2; overflow-wrap: anywhere; }
+    .jw-kls:hover { background: var(--jubin); }
+    .jw-kls small { display: block; font-size: 10px; font-weight: 500; color: var(--kelabu); margin-top: 2px; }
+    .jw-kls.saya { background: var(--utama); border-color: var(--utama); color: #fff; }
+    .jw-kls.saya small { color: #cfe8d5; }
+    .jw-kls .semat-titik { position: absolute; top: 4px; right: 5px; color: var(--aksen); }
+    .jw-kls .semat-titik .ik { width: 12px; height: 12px; fill: currentColor; }
+    .jw-kls.baharu::before { content: ""; position: absolute; top: 6px; left: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--aksen); }
+    .jw-kls.saya.baharu::before { background: #fde68a; }
+    @media (min-width: 621px) { .jw-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } .jw-grid.bilik { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+    /* pintasan disemat */
+    .jw-pintas { display: flex; flex-wrap: wrap; gap: 6px; }
+    .jw-pintas button { display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--garis); background: #fff; border-radius: 999px; min-height: 44px;
+      padding: 4px 14px 4px 6px; font-size: 13px; font-weight: 500; color: var(--teks); cursor: pointer; text-align: left; }
+    .jw-pintas button:hover { background: var(--jubin); }
+    .jw-pintas .bulat { width: 30px; height: 30px; border-radius: 50%; background: var(--lencana); color: var(--utama); display: grid; place-items: center; flex-shrink: 0; }
+    .jw-pintas .bulat .ik { width: 16px; height: 16px; }
+    .nota .ik { width: 13px; height: 13px; vertical-align: -2px; }
+
+    /* jadual induk */
+    .jw-induk { border: 1.5px solid var(--garis); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+    .jw-induk .atas { display: flex; align-items: center; gap: 10px; }
+    .jw-induk .atas .sp { flex: 1; min-width: 0; line-height: 1.35; }
+    .jw-induk .atas b { display: block; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+    .jw-induk .atas small { display: block; font-size: 12px; color: var(--kelabu); }
+    .jw-induk .baris { margin-top: 10px; }
+    .jw-induk .btn { margin: 0; min-height: 44px; font-size: 14px; }
+    .jw-petua { background: #fff; border-radius: 12px; padding: 11px 13px; font-size: 12.5px; color: var(--kelabu); line-height: 1.5; display: flex; gap: 9px; align-items: flex-start; }
+    .jw-petua .ik { width: 18px; height: 18px; color: var(--utama); margin-top: 1px; }
+    .jw-petua.jubin { background: var(--jubin); }
+
+    /* pemapar PDF: bar langkah (sebelum / selepas) dan kawalan zum */
+    .pemapar .pl-kepala h3 small { display: block; font-size: 11.5px; font-weight: 400; color: var(--kelabu); margin-top: 1px; }
+    .pemapar .pl-kepala .ikon-btn.semat.on { color: var(--aksen); border-color: #e9c98b; background: var(--aksen-lembut); }
+    .pemapar .pl-kepala .ikon-btn.semat.on .ik { fill: currentColor; }
+    .jw-langkah { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--garis); background: var(--jubin); }
+    .jw-langkah button { display: flex; align-items: center; gap: 2px; border: 0; background: none; color: var(--utama); font-size: 12.5px; font-weight: 600; min-height: 40px;
+      padding: 0 6px; cursor: pointer; border-radius: 10px; flex: 1; min-width: 0; }
+    .jw-langkah button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .jw-langkah button:last-child { justify-content: flex-end; }
+    .jw-langkah button:hover { background: var(--lencana); }
+    .jw-langkah button:disabled { visibility: hidden; }
+    .jw-langkah .kira { font-size: 11.5px; color: var(--kelabu); white-space: nowrap; flex-shrink: 0; }
+    .jw-pentas { position: relative; flex: 1; min-height: 0; display: flex; }
+    .jw-pentas .pl-isi { flex: 1; background: #dfe7e0; padding-bottom: 66px; }
+    .pemapar .pl-isi canvas { width: auto; max-width: none; }
+    .jw-zum { position: absolute; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 2px; background: rgba(255,255,255,.97); border: 1px solid var(--garis);
+      border-radius: 999px; padding: 3px; box-shadow: 0 3px 12px rgba(15,23,42,.22); }
+    .jw-zum button { width: 40px; height: 40px; border-radius: 50%; border: 0; background: none; color: var(--teks); display: grid; place-items: center; cursor: pointer; }
+    .jw-zum button:hover { background: var(--lencana); }
+    .jw-zum button:disabled { opacity: .35; cursor: default; }
+    .jw-zum button.on { background: var(--utama); color: #fff; }
+    .jw-zum .peratus { font-size: 12px; font-weight: 600; min-width: 42px; text-align: center; }
+    .jw-zum .pisah { width: 1px; height: 22px; background: var(--garis); margin: 0 2px; }
+    .pemapar .pl-kaki .btn:disabled { opacity: .5; }
+
+    /* admin */
+    .jw-status { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+    .jw-status.tiga { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
+    .jw-status div { background: var(--jubin); border-radius: 12px; padding: 9px 6px; text-align: center; }
+    .jw-status b { display: block; font-size: 19px; line-height: 1.2; }
+    .jw-status span { font-size: 11px; color: var(--kelabu); }
+    .jw-status .kurang b { color: var(--aksen); }
+    .jw-padan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid #e8eee9; font-size: 13px; }
+    .jw-padan:last-child { border-bottom: 0; }
+    .jw-padan .nf { overflow-wrap: anywhere; line-height: 1.35; }
+    .jw-padan .nf small { display: block; font-size: 11.5px; color: var(--kelabu); }
+    .jw-padan .pilih { display: grid; gap: 6px; }
+    .jw-padan select { min-height: 44px; font-size: 14px; padding-top: 6px; padding-bottom: 6px; }
+    .jw-lipat { margin-top: 12px; border-top: 1px solid #e8eee9; }
+    .jw-lipat summary { cursor: pointer; font-size: 13.5px; font-weight: 600; min-height: 48px; display: flex; align-items: center; color: var(--utama); }
+    /* butang Simpan terapung: hanya kelihatan apabila ada perubahan yang belum disimpan */
+    .jw-simpan { position: sticky; bottom: 10px; z-index: 5; box-shadow: 0 6px 18px rgba(15,23,42,.28); }
+    .jw-simpan:disabled { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="dalam">
+      <!-- Logo sama gaya dengan modul lain: glif putih (grid jadual waktu) + lencana berwarna (jam) -->
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="7" y="9" width="42" height="38" rx="5"/>
+        <path d="M7 21h42M7 34h25M21 9v38M35 9v17"/>
+        <circle cx="46" cy="46" r="12" fill="#b45309" stroke="#166534" stroke-width="2.4"/>
+        <path d="M46 39.5V46l4.2 2.6" stroke="#fff" stroke-width="2.4"/>
+      </svg>
+      <div style="min-width:0">
+        <h1>Jadualku <span class="versi" id="versi"></span></h1>
+        <div class="sub" id="subTajuk">Jadual waktu guru, kelas dan bilik</div>
+      </div>
+      <div class="kanan-h">
+        <a class="btn-h" href="/" title="MyKUSESS" aria-label="Kembali ke MyKUSESS"><span data-ik="rumah"></span></a>
+        <button class="btn-h tersembunyi" id="btnSegar" title="Muat semula" aria-label="Muat semula" onclick="segar()"><span data-ik="muatSemula"></span></button>
+        <button class="btn-h tersembunyi" id="btnKeluar" title="Log keluar / tukar akaun" aria-label="Log keluar atau tukar akaun" onclick="logKeluar()"><span data-ik="keluar"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="mesej" class="mesej" role="status"></div>
+
+    <section id="vMuat" class="kad"><div class="muat"><div class="putar"></div><span id="muatTeks">Menyemak log masuk…</span></div></section>
+
+    <!-- Belum log masuk -->
+    <section id="vMasuk" class="kad hero tersembunyi">
+      <div class="ikon-hero"><span data-ik="jadual"></span></div>
+      <h2>Jadual waktu sekolah</h2>
+      <p>Lihat jadual waktu guru, kelas dan bilik SM Sains Kuala Selangor.</p>
+      <p style="margin-top:10px"><b>Murid</b>: log masuk dengan ID DELIMa murid untuk melihat jadual waktu kelas.<br><b>Guru</b>: log masuk dengan ID DELIMa guru untuk melihat semua jadual.</p>
+      <button class="btn" id="btnLogMasuk" onclick="logMasukGoogle()"><span data-ik="pengguna"></span>Log masuk dengan ID DELIMa</button>
+      <p class="kecil" style="margin-top:12px">ID DELIMa ialah akaun Google …@moe-dl.edu.my. Lupa kata laluan? Guna jubin <a href="/delima/"><b>ID DELIMa</b></a> dalam MyKUSESS.</p>
+    </section>
+
+    <!-- Akaun tidak dikenali / ralat permulaan -->
+    <section id="vTiada" class="kad hero tersembunyi">
+      <div class="ikon-hero amaran"><span data-ik="amaran"></span></div>
+      <h2 id="tiadaTajuk">Akaun ini tidak dikenali</h2>
+      <div class="emel-chip" id="tiadaEmel"></div>
+      <div class="amaran-kotak" id="tiadaTeks" role="alert"></div>
+      <button class="btn" onclick="logMasukGoogle()"><span data-ik="pengguna"></span>Tukar akaun Google</button>
+      <button class="btn sekunder" id="btnCubaLagi" onclick="mula()"><span data-ik="muatSemula"></span>Cuba lagi</button>
+    </section>
+
+    <!-- App -->
+    <div id="vApp" class="tersembunyi">
+      <div class="tab-modul" id="tabModul" role="tablist"></div>
+      <div class="banner lewat tersembunyi" id="amaran" role="alert"></div>
+      <div id="isiTab"></div>
+    </div>
+  </main>
+
+  <footer><a href="/">MyKUSESS</a> · Jadualku · Google Drive + Firebase</footer>
+
+  <!-- Pemapar jadual: halaman PDF dilukis dengan PDF.js; sebelum / selepas, zum, putar, muat turun, kongsi atau tab baharu -->
+  <div class="modal tersembunyi" id="modalPdfLihat" onclick="if (event.target === this) tutupPemapar()">
+    <div class="kotak pemapar" role="dialog" aria-modal="true" aria-labelledby="plNama">
+      <div class="pl-kepala">
+        <span class="jw-av" id="plAv"></span>
+        <h3><span id="plNama"></span><small id="plSub"></small></h3>
+        <button type="button" class="ikon-btn semat tersembunyi" id="plSemat" title="Semat ke tab Saya" aria-label="Semat jadual ini" onclick="togolSemat(S.buka && butirId(S.buka).k)"><span data-ik="bintang"></span></button>
+        <button type="button" class="ikon-btn" id="plTutup" title="Tutup" aria-label="Tutup" onclick="tutupPemapar()"><span data-ik="tutup"></span></button>
+      </div>
+      <div class="jw-langkah" id="plLangkah">
+        <button type="button" id="plSblm" onclick="langkah(-1)" aria-label="Jadual sebelum"><span data-ik="kiri"></span><span id="plSblmNama"></span></button>
+        <span class="kira" id="plKira"></span>
+        <button type="button" id="plSlps" onclick="langkah(1)" aria-label="Jadual selepas"><span id="plSlpsNama"></span><span data-ik="kanan"></span></button>
+      </div>
+      <div class="jw-pentas">
+        <div class="pl-isi" id="plIsi"></div>
+        <div class="jw-zum" role="group" aria-label="Zum dan putar">
+          <button type="button" id="plKecil" title="Kecilkan" aria-label="Kecilkan" onclick="zum(-25)"><span data-ik="tolak"></span></button>
+          <span class="peratus" id="plPeratus">100%</span>
+          <button type="button" id="plBesar" title="Besarkan" aria-label="Besarkan" onclick="zum(25)"><span data-ik="tambah"></span></button>
+          <span class="pisah"></span>
+          <button type="button" id="plPutar" title="Putar helaian" aria-label="Putar helaian" aria-pressed="false" onclick="putar()"><span data-ik="putar"></span></button>
+        </div>
+      </div>
+      <div class="pl-kaki">
+        <button class="btn" type="button" id="plMuat"><span data-ik="muatTurun"></span>Muat turun</button>
+        <button class="btn garis tersembunyi" type="button" id="plKongsi"><span data-ik="hantar"></span>Kongsi</button>
+        <a class="btn garis" id="plBuka" target="_blank" rel="noopener"><span data-ik="mata"></span>Tab baharu</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fail sedia (telefon): muat turun / kongsi / buka -->
+  <div class="modal tersembunyi" id="modalFail" onclick="if (event.target === this) tutupModal('modalFail')">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="failTajuk">
+      <h3 id="failTajuk">Jadual sudah sedia</h3>
+      <div class="kecil" id="failNama" style="margin-top:4px;overflow-wrap:anywhere"></div>
+      <button class="btn" type="button" id="btnFailMuatTurun" onclick="muatTurunFail()"><span data-ik="muatTurun"></span>Muat turun</button>
+      <button class="btn garis tersembunyi" type="button" id="btnFailKongsi" onclick="kongsiFail()"><span data-ik="hantar"></span>Kongsi / simpan ke aplikasi lain</button>
+      <a class="btn garis" id="failBuka" target="_blank" rel="noopener"><span data-ik="mata"></span>Buka PDF</a>
+      <button class="btn sekunder" type="button" onclick="tutupModal('modalFail')">Tutup</button>
+    </div>
+  </div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="/firebase-config.js"></script>
+<script src="/jadualku/config.js"></script>
+<script>
+/* Jadualku (MyKUSESS) — kod app. Kebenaran dikuatkuasakan oleh API (apps-script/jadualku/Jadualku.gs): murid hanya menerima jadual
+ * kelas. Dalam peranti hanya senarai jadual yang disemat disimpan (localStorage, nama jadual sahaja); PDF kekal dalam ingatan halaman. */
+/* ---------- Ikon ---------- */
+const IKON = {
+  cari: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  tetapan: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  muatSemula: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+  pengguna: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  kunci: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  semak: '<path d="M5 12l5 5 9-10"/>',
+  amaran: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/>',
+  tutup: '<path d="M6 6l12 12M18 6L6 18"/>',
+  keluar: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  rumah: '<path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  kiri: '<path d="M15 6l-6 6 6 6"/>',
+  kanan: '<path d="M9 6l6 6-6 6"/>',
+  hantar: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
+  mata: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  rekodSaya: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 18a4.5 4.5 0 0 1 9 0"/>',
+  buku: '<path d="M2 5h7a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H2zM22 5h-7a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H22z"/>',
+  kalendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  soalan: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17v.01"/>',
+  pintu: '<path d="M3 21h18M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M14.5 12.5v.01"/>',
+  tambah: '<path d="M12 5v14M5 12h14"/>',
+  tolak: '<path d="M5 12h14"/>',
+  muatTurun: '<path d="M12 4v11M7 11l5 5 5-5M4 20h16"/>',
+  jadual: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>',
+  bintang: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>',
+  kumpulan: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
+  topi: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.2V16c3.5 2.6 8.5 2.6 12 0v-4.8M22 9v6"/>',
+  emel: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  induk: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  putar: '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 7a7 7 0 0 1 10 0M17.5 3.5V7H14"/>',
+  folder: '<path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'
+};
+const ik = n => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${IKON[n] || ''}</svg>`;
+function pasangIkon(akar) { (akar || document).querySelectorAll('[data-ik]').forEach(el => { el.outerHTML = ik(el.dataset.ik); }); }
+
+/* ---------- Utiliti ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ruang = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+const BLN = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+/** "2026-11-30" → "30 Nov 2026"; '' jika bukan tarikh. */
+const tarikhPendek = t => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t || ''); return m ? (+m[3]) + ' ' + BLN[+m[2] - 1] + ' ' + m[1] : ''; };
+const saizFail = n => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+/** Huruf pangkal dua perkataan pertama nama (tanpa BIN / BINTI / A/L / A/P). */
+const pangkal = nama => ruang(nama).split(' ').filter(p => /[A-Za-z0-9]/.test(p) && !/^(BIN|BINTI|BT|BTE|B|A\/P|A\/L)$/i.test(p)).slice(0, 2).map(p => p[0]).join('').toUpperCase() || '?';
+
+let pemasaMesej;
+function mesej(teks, jenis) {
+  const m = $('mesej'); m.textContent = teks; m.className = 'mesej ' + (jenis || 'ok');
+  clearTimeout(pemasaMesej); pemasaMesej = setTimeout(() => { m.className = 'mesej'; }, jenis === 'ralat' ? 9000 : 4500);
+  if ($('modalPdfLihat').classList.contains('tersembunyi')) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function tutupModal(id) { $(id).classList.add('tersembunyi'); if (document.querySelectorAll('.modal:not(.tersembunyi)').length === 0) document.body.style.overflow = ''; }
+function bukaModal(id) { $(id).classList.remove('tersembunyi'); document.body.style.overflow = 'hidden'; }
+async function denganButang(btn, kerja, teks) {
+  const asal = btn.innerHTML, putih = btn.classList.contains('garis') || btn.classList.contains('sekunder') ? '' : ' putih';
+  btn.disabled = true;
+  btn.innerHTML = `<span class="putar kecil${putih}"></span><span>${teks || 'Menyimpan…'}</span>`;
+  try { return await kerja(); }
+  catch (e) { if (e.tiadaAkses) return mula(); mesej(e.message, 'ralat'); }
+  finally { btn.disabled = false; btn.innerHTML = asal; }
+}
+function paparan(id) {
+  ['vMuat', 'vMasuk', 'vTiada', 'vApp'].forEach(v => $(v).classList.toggle('tersembunyi', v !== id));
+  const masuk = !!(FB.auth && FB.auth.currentUser);
+  $('btnKeluar').classList.toggle('tersembunyi', !masuk);
+  $('btnSegar').classList.toggle('tersembunyi', id !== 'vApp');
+}
+function keBlob(base64, jenis) {
+  const bin = atob(base64), arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: jenis });
+}
+
+/* ---------- Firebase (log masuk Google dengan ID DELIMa) ---------- */
+const FB = { auth: null, uid: null, sedia: false, ralat: '' };
+try { firebase.initializeApp(FIREBASE_CONFIG); FB.auth = firebase.auth(); } catch (e) { FB.ralat = String((e && e.message) || e); }
+const tanpaKod = t => String(t || '').replace(/^Error:\s*/, '').replace(/^[A-Z_]+:\s*/, '');
+
+/* ---------- API ----------
+ * Setiap panggilan dihantar bersama token ID Firebase; pelayan mengesahkannya dan menentukan sama ada pemanggil guru atau murid. */
+async function run(fn, ...arg) {
+  const u = FB.auth && FB.auth.currentUser;
+  if (!u) throw new Error('Sila log masuk dahulu.');
+  if (!JADUALKU_CFG.apiUrl) throw new Error('Pelayan Jadualku belum disambung (apiUrl kosong dalam jadualku/config.js).');
+  const panggil = async paksa => {
+    let tok;
+    try { tok = await u.getIdToken(!!paksa); }
+    catch (e) { throw new Error(/network/i.test(String((e && (e.code || e.message)) || '')) ? 'Tiada sambungan internet. Cuba lagi.' : 'SESI_TAMAT: Sesi log masuk tamat.'); }
+    let r;
+    try {
+      r = await fetch(JADUALKU_CFG.apiUrl, { method: 'POST', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // elak preflight CORS (Apps Script)
+        body: JSON.stringify({ fn, args: arg, idToken: tok }) });
+    } catch (e) { throw new Error('Tiada sambungan ke pelayan Jadualku. Semak internet anda dan cuba lagi.'); }
+    if (r.status === 401 || r.status === 403) throw new Error('Pelayan Jadualku belum dibenarkan (HTTP ' + r.status + '). Admin MyKUSESS perlu menjalankan fungsi jadualkuUji sekali dalam editor skrip untuk memberi kebenaran.');
+    if (!r.ok) throw new Error('Pelayan Jadualku sibuk (HTTP ' + r.status + '). Cuba lagi.');
+    let j;
+    try { j = JSON.parse(await r.text()); } catch (e) { throw new Error('Jawapan pelayan Jadualku tidak sah. Cuba lagi sebentar.'); }
+    if (!j || !j.ok) throw new Error((j && j.error) || 'Ralat pelayan.');
+    return j.data;
+  };
+  try {
+    try { return await panggil(false); }
+    catch (e) { if (!/^SESI_TAMAT/.test(e.message)) throw e; return await panggil(true); }
+  } catch (e) {
+    if (/^SESI_TAMAT/.test(e.message) && FB.auth.currentUser) FB.auth.signOut();
+    const err = new Error(tanpaKod(e.message)); err.tiadaAkses = /^TIADA_AKSES/.test(e.message);
+    throw err;
+  }
+}
+
+async function logMasukGoogle() {
+  if (!FB.auth) return mula();
+  const p = new firebase.auth.GoogleAuthProvider();
+  p.setCustomParameters({ prompt: 'select_account' });
+  const uidLama = FB.auth.currentUser ? FB.auth.currentUser.uid : null;
+  try {
+    const r = await FB.auth.signInWithPopup(p);
+    if (r && r.user && r.user.uid === uidLama) mula();
+  } catch (e) {
+    const kod = String((e && e.code) || '');
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].indexOf(kod) >= 0) return FB.auth.signInWithRedirect(p);
+    if (kod === 'auth/popup-closed-by-user') return;
+    mesej(kod === 'auth/network-request-failed' ? 'Tiada sambungan internet. Cuba lagi.' : 'Log masuk gagal: ' + (kod || tanpaKod(e && e.message)), 'ralat');
+  }
+}
+function logKeluar() { if (FB.auth) FB.auth.signOut(); }
+function mulaAuth() {
+  $('versi').textContent = 'v' + JADUALKU_CFG.versi;
+  if (!FB.auth) return mula();
+  paparan('vMuat');
+  FB.auth.getRedirectResult().catch(e => mesej('Log masuk gagal: ' + String((e && (e.code || e.message)) || e), 'ralat'));
+  FB.auth.onAuthStateChanged(u => {
+    const uid = u ? u.uid : null;
+    if (FB.sedia && uid === FB.uid) return;
+    FB.sedia = true; FB.uid = uid;
+    // akaun bertukar / log keluar: buang semua jadual daripada ingatan dan skrin
+    D = null; A = null; lupakanFail(); S.tab = ''; S.cari = ''; S.buka = '';
+    $('isiTab').innerHTML = ''; $('tabModul').innerHTML = ''; $('plIsi').innerHTML = '';
+    ['modalPdfLihat', 'modalFail'].forEach(tutupModal);
+    mula();
+  });
+}
+
+/* ---------- Keadaan ---------- */
+let D = null;              // jawapan muatAwal
+let A = null;              // draf tetapan (admin)
+let sesiMula = 0;
+const S = { tab: '', cari: '', buka: '', zum: 100, putar: false, semuaFail: false, kotor: false };
+const LABEL = { guru: 'Guru', kelas: 'Kelas', bilik: 'Bilik', induk: 'Induk', sorok: 'Disorok' };
+const LABEL_JADUAL = { guru: 'Jadual waktu guru', kelas: 'Jadual waktu kelas', bilik: 'Jadual waktu bilik', induk: 'Jadual induk' };
+const IKON_JENIS = { guru: 'pengguna', kelas: 'topi', bilik: 'pintu', induk: 'induk' };
+const murid = () => !!D && D.peranan === 'MURID';
+const ikut = jenis => (D ? D.jadual.filter(b => b.jenis === jenis) : []);
+const butirId = id => (D ? D.jadual.find(b => b.id === id) : null) || null;
+const avatar = b => (b.jenis === 'guru' ? esc(pangkal(b.nama)) : ik(IKON_JENIS[b.jenis]));
+
+/* ---------- Jadual yang disemat (dalam peranti sahaja; kunci = jenis + nama, jadi kekal apabila versi jadual bertukar) ---------- */
+const KUNCI_SEMAT = 'jadualku_semat_v1';
+function bacaSemat() {
+  try { const o = JSON.parse(localStorage.getItem(KUNCI_SEMAT) || '{}'), a = o && o[FB.uid]; return Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, 60) : []; }
+  catch (e) { return []; }
+}
+function tulisSemat(senarai) {
+  try { const o = JSON.parse(localStorage.getItem(KUNCI_SEMAT) || '{}') || {}; o[FB.uid] = senarai.slice(0, 60); localStorage.setItem(KUNCI_SEMAT, JSON.stringify(o)); } catch (e) {}
+}
+const disemat = k => bacaSemat().indexOf(k) >= 0;
+function togolSemat(k) {
+  if (!k || murid()) return;
+  const s = bacaSemat(), i = s.indexOf(k);
+  if (i >= 0) s.splice(i, 1); else s.push(k);
+  tulisSemat(s);
+  lukisTab();
+  if (S.buka) lukisKepalaPemapar();
+}
+
+/* ---------- Mula ---------- */
+async function mula(segarkan) {
+  if (!FB.auth) return tunjukTiada({ sebab: 'RALAT', ralat: 'Firebase gagal dimuatkan' + (FB.ralat ? ': ' + FB.ralat : '') + '. Semak sambungan internet dan muat semula halaman.' });
+  if (!FB.auth.currentUser) { $('subTajuk').textContent = 'Jadual waktu guru, kelas dan bilik'; return paparan('vMasuk'); }
+  const sesi = ++sesiMula;
+  $('muatTeks').textContent = 'Memuatkan jadual waktu…';
+  paparan('vMuat');
+  let d;
+  try { d = await run('muatAwal', segarkan === true); }
+  catch (e) {
+    if (sesi !== sesiMula || !FB.auth.currentUser) return;          // sesi tamat: onAuthStateChanged akan memaparkan log masuk
+    return tunjukTiada({ sebab: 'RALAT', ralat: e.message, emel: FB.auth.currentUser.email });
+  }
+  if (sesi !== sesiMula) return;
+  $('versi').textContent = 'v' + d.versi;
+  if (d.peranan !== 'GURU' && d.peranan !== 'MURID') return tunjukTiada(d);
+  pasang(d);
+}
+/** Pasang jawapan muatAwal (juga jawapan simpanTetapan). */
+function pasang(d) {
+  D = d; A = d.tetapan ? JSON.parse(JSON.stringify(d.tetapan)) : null; S.kotor = false;
+  if (A) A.folder = A.folder ? 'https://drive.google.com/drive/folders/' + A.folder : '';
+  $('subTajuk').textContent = d.nama + (murid() && d.kelas ? ' · ' + d.kelas : '') + (d.admin ? ' · Admin' : '');
+  $('amaran').textContent = d.amaran || ''; $('amaran').classList.toggle('tersembunyi', !d.amaran);
+  paparan('vApp');
+  const tab = senaraiTab();
+  tukarTab(tab.some(t => t[0] === S.tab) ? S.tab : tab[0][0], true);
+}
+function tunjukTiada(d) {
+  const sekolah = (d && d.sekolah) || 'SM Sains Kuala Selangor';
+  const peta = {
+    BUKAN_WARGA: ['Akaun ini tidak dikenali', 'Akaun ini tiada dalam senarai murid atau senarai guru ' + sekolah + '. Sila log masuk dengan ID DELIMa (…@moe-dl.edu.my) anda.'],
+    SEMAK_GAGAL: ['Akaun tidak dapat disemak', 'Senarai guru dan murid ' + sekolah + ' tidak dapat dibaca buat masa ini, jadi akaun anda tidak dapat disahkan. Cuba lagi sebentar atau hubungi admin MyKUSESS.'],
+    RALAT: ['Jadualku tidak dapat dibuka', (d && d.ralat) || 'Ralat tidak diketahui.']
+  }[d && d.sebab] || ['Akaun ini tidak dikenali', ''];
+  $('tiadaTajuk').textContent = peta[0];
+  $('tiadaTeks').textContent = peta[1];
+  $('tiadaEmel').classList.toggle('tersembunyi', !(d && d.emel));
+  $('tiadaEmel').innerHTML = d && d.emel ? ik('emel') + esc(d.emel) : '';
+  $('btnCubaLagi').classList.toggle('tersembunyi', !!d && d.sebab === 'BUKAN_WARGA');
+  $('subTajuk').textContent = 'Jadual waktu guru, kelas dan bilik';
+  paparan('vTiada');
+}
+function segar() { lupakanFail(); mula(true); }
+
+/* ---------- Tab ---------- */
+function senaraiTab() {
+  if (murid()) return [['Kelas', 'topi'], ['Panduan', 'buku']];
+  const t = [['Saya', 'rekodSaya'], ['Guru', 'kumpulan'], ['Kelas', 'topi'], ['Bilik', 'pintu']];
+  if (ikut('induk').length) t.push(['Induk', 'induk']);
+  t.push(['Panduan', 'buku']);
+  if (D.admin) t.push(['Admin', 'tetapan']);
+  return t;
+}
+function tukarTab(t, kekal) {
+  if (S.tab !== t) S.cari = '';
+  S.tab = t;
+  const tab = senaraiTab();
+  $('tabModul').className = 'tab-modul' + (tab.length > 6 ? ' tujuh' : '');
+  $('tabModul').innerHTML = tab.map(x => `<button type="button" role="tab" data-tab="${x[0]}" aria-selected="${x[0] === t}" class="${x[0] === t ? 'on' : ''}">${ik(x[1])}${x[0]}</button>`).join('');
+  lukisTab();
+  if (!kekal) window.scrollTo({ top: 0 });
+}
+function lukisTab() {
+  if (!D) return;
+  const lukis = { Saya: tabSaya, Guru: tabGuru, Kelas: tabKelas, Bilik: tabBilik, Induk: tabInduk, Panduan: tabPanduan, Admin: tabAdmin }[S.tab];
+  $('isiTab').innerHTML = lukis ? lukis() : '';
+  if ($('hasil')) lukisHasil();
+  lukisLakar();
+}
+
+/* ---------- Bahagian yang dikongsi ---------- */
+function kadKuasa() {
+  const bil = D.jadual.filter(b => b.baharu).length, bahagian = [];
+  if (D.versiJadual) bahagian.push('Jadual waktu <b>' + esc(D.versiJadual.replace(' ', ' · ')) + '</b>.');
+  if (D.kuasa) bahagian.push('<b>Berkuat kuasa mulai ' + tarikhPendek(D.kuasa) + '</b>.');
+  if (D.kemasTerakhir) bahagian.push('Kemas kini terakhir: ' + tarikhPendek(D.kemasTerakhir) + (bil ? ' (' + bil + ' jadual berubah, bertanda <span class="jw-cip baharu">Baharu</span>)' : '') + '.');
+  if (D.makluman) bahagian.push(esc(D.makluman));
+  return bahagian.length ? `<div class="jw-kuasa" id="kadKuasa">${ik('kalendar')}<span>${bahagian.join(' ')}</span></div>` : '';
+}
+const cipBaharu = b => (b.baharu ? ' <span class="jw-cip baharu">Baharu</span>' : '');
+function barisButir(b, denganJenis) {
+  const saya = D.milik === b.id, semat = murid() ? '' :
+    `<button class="jw-semat${disemat(b.k) ? ' on' : ''}" type="button" data-semat="${esc(b.k)}" title="${disemat(b.k) ? 'Buang semat' : 'Semat ke tab Saya'}" aria-label="${disemat(b.k) ? 'Buang semat' : 'Semat'} ${esc(b.nama)}" aria-pressed="${disemat(b.k)}">${ik('bintang')}</button>`;
+  return `<div class="jw-baris${saya ? ' saya' : ''}">
+    <button class="jw-buka" type="button" data-buka="${esc(b.id)}">
+      <span class="jw-av${b.jenis === 'induk' ? ' induk' : ''}">${avatar(b)}</span>
+      <span class="sp"><b>${esc(b.nama)}${saya ? ' <span class="jw-cip saya">Saya</span>' : ''}${cipBaharu(b)}</b>
+        <small>${denganJenis ? LABEL[b.jenis] + ' · ' : ''}Dikemas kini ${tarikhPendek(b.kemas)}</small></span>
+    </button>${semat}
+  </div>`;
+}
+/** Kad jadual sendiri (guru: Jadual saya; murid: Kelas saya) dengan lakaran halaman pertama. */
+function kadMilik(tajuk) {
+  const b = butirId(D.milik);
+  if (!b) {
+    const teks = murid()
+      ? (D.kelas ? 'Jadual waktu kelas <b>' + esc(D.kelas) + '</b> belum ada dalam folder jadual.' : 'Rekod sekolah tidak menunjukkan kelas semasa anda, jadi jadual kelas anda tidak dapat dipilih secara automatik.') +
+        (D.jadual.length ? ' Pilih kelas daripada senarai di bawah.' : '')
+      : 'Jadual waktu atas nama anda tidak dijumpai dalam folder jadual. Cari nama anda dalam tab <b>Guru</b> dan semat jadual itu, atau maklumkan admin MyKUSESS supaya nama fail dipadankan.';
+    return `<section class="kad" id="kadMilik"><h2>${tajuk}</h2><div class="jw-petua jubin">${ik('soalan')}<span>${teks}</span></div></section>`;
+  }
+  return `<section class="kad" id="kadMilik">
+    <h2>${tajuk}<small>PDF · ${saizFail(b.saiz)}</small></h2>
+    <button class="jw-lakar" type="button" data-buka="${esc(b.id)}" aria-label="Lihat ${esc(b.nama)}"><span class="isi" id="lakar" data-id="${esc(b.id)}"><span><span class="putar"></span>Memuatkan pratonton…</span></span><span class="besarkan">${ik('mata')}Tekan untuk besarkan</span></button>
+    <div class="jw-milik"><span class="jw-av">${avatar(b)}</span>
+      <span class="sp"><b>${esc(b.nama)}${cipBaharu(b)}</b><small>${LABEL_JADUAL[b.jenis]} · dikemas kini ${tarikhPendek(b.kemas)}</small></span></div>
+    <div class="baris"><button class="btn" type="button" data-buka="${esc(b.id)}">${ik('mata')}Lihat</button><button class="btn garis" type="button" data-muat="${esc(b.id)}">${ik('muatTurun')}Muat turun</button></div>
+  </section>`;
+}
+const medanCari = petunjuk => `<div class="medan" style="margin-top:0">${ik('cari')}<input type="search" id="cari" placeholder="${petunjuk}" autocomplete="off" value="${esc(S.cari)}" aria-label="${petunjuk}"></div>`;
+/** Semua perkataan carian mesti ada dalam nama jadual. */
+function padan(b, q) {
+  const kata = ruang(q).toLowerCase().split(' ').filter(Boolean), nama = b.nama.toLowerCase();
+  return kata.every(k => nama.indexOf(k) >= 0);
+}
+
+/* ---------- Tab Saya (guru) ---------- */
+function tabSaya() {
+  return kadKuasa() + `<section class="kad">${medanCari('Cari guru, kelas atau bilik')}<div id="hasil"></div></section><div id="bawahCari">${kadMilik('Jadual saya')}${kadSemat()}</div>`;
+}
+function kadSemat() {
+  const pintas = bacaSemat().map(k => D.jadual.find(b => b.k === k)).filter(Boolean);
+  return `<section class="kad" id="kadSemat"><h2>Disemat<small>${pintas.length} jadual</small></h2>
+    ${pintas.length ? '<div class="jw-pintas">' + pintas.map(b => `<button type="button" data-buka="${esc(b.id)}"><span class="bulat">${ik(IKON_JENIS[b.jenis])}</span>${esc(b.nama)}</button>`).join('') + '</div>' : ''}
+    <p class="nota"${pintas.length ? '' : ' style="margin-top:0"'}>Tekan ${ik('bintang')} pada mana-mana jadual (kelas yang anda ajar, makmal, rakan panitia) untuk menyematnya di sini. Senarai ini disimpan dalam peranti ini sahaja.</p></section>`;
+}
+/** Hasil carian / senarai di bawah kotak carian (tab Saya, Guru dan Bilik): dilukis semula tanpa menyentuh kotak carian. */
+function lukisHasil() {
+  const q = ruang(S.cari), kotak = $('hasil');
+  if (!kotak) return;
+  if (S.tab === 'Saya') {
+    const jumpa = q ? D.jadual.filter(b => padan(b, q)) : [];
+    $('bawahCari').classList.toggle('tersembunyi', !!q);
+    kotak.style.marginTop = q ? '12px' : '';
+    kotak.innerHTML = !q ? '' : jumpa.length ? jumpa.slice(0, 40).map(b => barisButir(b, true)).join('') + (jumpa.length > 40 ? `<div class="kosong">${jumpa.length - 40} lagi. Taip nama yang lebih tepat.</div>` : '')
+      : `<div class="kosong">Tiada jadual yang sepadan dengan “${esc(q)}”.</div>`;
+  } else if (S.tab === 'Guru') {
+    const senarai = ikut('guru').filter(b => padan(b, q));
+    let h = '', huruf = '';
+    senarai.forEach(b => { const a = (b.nama[0] || '').toUpperCase(); if (a !== huruf) { huruf = a; h += `<div class="jw-huruf">${esc(huruf)}</div>`; } h += barisButir(b); });
+    kotak.innerHTML = h || `<div class="kosong">${ikut('guru').length ? 'Tiada guru yang sepadan dengan “' + esc(q) + '”.' : 'Tiada jadual guru dalam folder jadual.'}</div>`;
+  } else if (S.tab === 'Bilik') {
+    const senarai = ikut('bilik').filter(b => padan(b, q));
+    kotak.innerHTML = senarai.length ? '<div class="jw-grid bilik">' + senarai.map(b =>
+      `<button type="button" class="jw-kls${b.baharu ? ' baharu' : ''}" data-buka="${esc(b.id)}">${esc(b.nama)}${disemat(b.k) ? '<span class="semat-titik">' + ik('bintang') + '</span>' : ''}</button>`).join('') + '</div>' +
+      '<div class="legenda"><i style="background:var(--aksen);border-radius:50%"></i><span>Titik jingga: jadual bilik itu berubah pada kemas kini terakhir. Bintang: jadual yang anda semat.</span></div>'
+      : `<div class="kosong">${ikut('bilik').length ? 'Tiada bilik yang sepadan dengan “' + esc(q) + '”.' : 'Tiada jadual bilik dalam folder jadual.'}</div>`;
+  }
+}
+
+/* ---------- Tab Guru, Kelas, Bilik, Induk ---------- */
+function tabGuru() {
+  return `<section class="kad"><h2>Jadual guru<small>${ikut('guru').length} guru</small></h2>${medanCari('Cari nama guru')}</section><section class="kad"><div id="hasil"></div></section>`;
+}
+function tabKelas() {
+  const kelas = ikut('kelas');
+  let h = '';
+  if (murid()) h += kadKuasa() + kadMilik('Kelas saya');
+  if (murid() && D.lihat === 'sendiri') return h + `<div class="jw-kuasa kunci">${ik('kunci')}<span>Akaun murid hanya boleh melihat jadual waktu kelas sendiri.</span></div>`;
+  h += `<section class="kad" id="kadKelas"><h2>${murid() ? 'Semua kelas' : 'Jadual kelas'}<small>${kelas.length} kelas</small></h2>`;
+  if (!kelas.length) return h + '<div class="kosong">Tiada jadual kelas dalam folder jadual.</div></section>';
+  const tingkatan = [...new Set(kelas.map(b => b.tkt))].sort((a, b) => (a || 99) - (b || 99));
+  tingkatan.forEach(t => {
+    h += `<div class="jw-tkt"><h3>${t ? 'Tingkatan ' + t : 'Lain-lain'}</h3><div class="jw-grid">` + kelas.filter(b => b.tkt === t).map(b =>
+      `<button type="button" class="jw-kls${b.id === D.milik ? ' saya' : ''}${b.baharu ? ' baharu' : ''}" data-buka="${esc(b.id)}" aria-label="${esc(b.nama)}">${esc(b.kelas || b.nama)}` +
+      `${b.id === D.milik ? '<small>Kelas saya</small>' : ''}${!murid() && disemat(b.k) ? '<span class="semat-titik">' + ik('bintang') + '</span>' : ''}</button>`).join('') + '</div></div>';
+  });
+  if (kelas.some(b => b.baharu)) h += `<div class="legenda"><i style="background:var(--aksen);border-radius:50%"></i><span>Titik jingga: jadual kelas itu berubah pada kemas kini terakhir (${tarikhPendek(D.kemasTerakhir)}).</span></div>`;
+  return h + '</section>';
+}
+function tabBilik() {
+  return `<section class="kad"><h2>Jadual bilik<small>${ikut('bilik').length} bilik</small></h2>${medanCari('Cari bilik atau makmal')}</section><section class="kad"><div id="hasil"></div></section>`;
+}
+function tabInduk() {
+  const induk = ikut('induk');
+  return `<section class="kad"><h2>Jadual induk<small>${induk.length} fail</small></h2>` + induk.map(b => `<div class="jw-induk">
+      <div class="atas"><span class="jw-av induk">${ik('induk')}</span><span class="sp"><b>${esc(b.nama)}${cipBaharu(b)}</b><small>PDF · ${saizFail(b.saiz)} · dikemas kini ${tarikhPendek(b.kemas)}</small></span></div>
+      <div class="baris"><button class="btn" type="button" data-buka="${esc(b.id)}">${ik('mata')}Lihat</button><button class="btn garis" type="button" data-muat="${esc(b.id)}">${ik('muatTurun')}Muat turun</button></div>
+    </div>`).join('') + `<div class="jw-petua jubin">${ik('soalan')}<span>Jadual induk ialah helaian besar. Pada telefon, tekan <b>Putar</b> dalam pemapar dan gunakan dua jari untuk zum, atau muat turun untuk dibuka pada komputer.</span></div></section>`;
+}
+function tabPanduan() {
+  const soal = murid() ? [
+    ['topi', 'Di mana jadual waktu kelas saya?', 'Jadual kelas anda dipaparkan di bahagian atas tab <b>Kelas</b>. Tekan gambar jadual atau butang <b>Lihat</b> untuk membesarkannya.'],
+    ['mata', 'Besarkan, putar dan muat turun', 'Dalam pemapar, guna butang − dan +, atau dua jari, untuk zum. Butang <b>Putar</b> memusingkan helaian supaya memenuhi skrin telefon. <b>Muat turun</b> menyimpan PDF dalam telefon anda.'],
+    ['kalendar', 'Jadual berubah?', 'Jadual di sini sentiasa versi terkini yang dimuat naik oleh sekolah. Tarikh kemas kini ditunjukkan di bahagian atas. Tekan butang muat semula di penjuru atas untuk menyemak jadual terbaharu.'],
+    ['kunci', 'Siapa boleh melihat apa?', 'Murid (ID DELIMa murid) boleh melihat jadual waktu kelas sahaja. Jadual guru, bilik dan jadual induk hanya untuk guru.']
+  ] : [
+    ['rekodSaya', 'Di mana jadual waktu saya?', 'Tab <b>Saya</b> terus memaparkan jadual waktu anda. Jika tiada, nama fail jadual anda tidak sama dengan nama dalam senarai guru: cari nama anda dalam tab <b>Guru</b> dan maklumkan admin MyKUSESS.'],
+    ['cari', 'Cari jadual guru, kelas atau bilik lain', 'Taip nama dalam kotak carian tab Saya, atau buka tab <b>Guru</b>, <b>Kelas</b> atau <b>Bilik</b> dan tekan nama yang dikehendaki. Dalam pemapar, anak panah di atas membawa ke jadual sebelum dan selepasnya.'],
+    ['bintang', 'Semat jadual yang kerap dilihat', 'Tekan bintang pada mana-mana jadual. Jadual yang disemat dipaparkan sebagai pintasan dalam tab Saya. Senarai itu disimpan dalam peranti ini sahaja.'],
+    ['mata', 'Besarkan, putar dan muat turun', 'Dalam pemapar, guna butang − dan +, atau dua jari, untuk zum. Butang <b>Putar</b> memusingkan helaian supaya memenuhi skrin telefon. <b>Muat turun</b> menyimpan PDF asal.'],
+    ['kalendar', 'Versi jadual dan tanda Baharu', 'Hanya versi terkini jadual waktu dipaparkan (cth 2026 · V4.16). Tanda <b>Baharu</b> bermaksud fail jadual itu diganti dalam tempoh 7 hari yang lalu.'],
+    ['kunci', 'Siapa boleh melihat apa?', 'Guru (ID DELIMa guru atau emel yang didaftarkan dalam senarai guru) melihat jadual guru, kelas, bilik dan jadual induk. Murid (ID DELIMa murid) melihat jadual kelas sahaja. Akaun lain tidak dapat melihat sebarang jadual.']
+  ];
+  return '<section class="kad panduan"><h2>Panduan</h2>' + soal.map((s, i) => `<details${i ? '' : ' open'}><summary><span class="lg">${ik(s[0])}</span>${s[1]}</summary><div class="isi"><p>${s[2]}</p></div></details>`).join('') + '</section>';
+}
+
+/* ---------- Tab Admin ---------- */
+const JENIS_ADMIN = ['guru', 'kelas', 'bilik', 'induk', 'sorok'];
+function barisFail(f) {
+  const jenis = A.jenis[f.kunci] || f.auto, milik = A.milik[f.kunci] || '';
+  const pilihJenis = `<select data-jenis="${esc(f.kunci)}" aria-label="Jenis jadual bagi ${esc(f.fail)}">` + JENIS_ADMIN.map(j =>
+    `<option value="${j}"${j === jenis ? ' selected' : ''}>${LABEL[j]}${j === f.auto ? (f.agak ? ' (diteka)' : ' (automatik)') : ''}</option>`).join('') + '</select>';
+  const pilihGuru = jenis !== 'guru' || (f.padan && f.jenis === 'guru' && !milik) ? '' :
+    `<select data-milik="${esc(f.kunci)}" aria-label="Guru bagi ${esc(f.fail)}"><option value="">Pilih guru…</option>` + D.semakan.guru.slice().sort().map(n =>
+      `<option value="${esc(n)}"${ruang(milik).toUpperCase() === ruang(n).toUpperCase() ? ' selected' : ''}>${esc(n)}</option>`).join('') + '</select>';
+  return `<div class="jw-padan"><span class="nf"><b>${esc(f.fail)}</b><small>${f.jenis === 'guru' && !f.padan ? 'Nama tiada dalam senarai guru' : f.agak ? 'Jenis diteka: ' + LABEL[f.auto] : LABEL[f.jenis]}</small></span>
+    <span class="pilih">${pilihJenis}${pilihGuru}</span></div>`;
+}
+function tabAdmin() {
+  const k = D.semakan, perlu = k.fail.filter(f => f.agak || (f.jenis === 'guru' && !f.padan));
+  const versi = ['auto'].concat(k.versiAda.map(v => v.tag));
+  return `<section class="kad"><h2>${ik('folder')}Folder jadual waktu</h2>
+      <label class="tajuk" style="margin-top:0" for="aFolder">Pautan folder Google Drive</label>
+      <input type="text" id="aFolder" data-a="folder" value="${esc(A.folder)}" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off" spellcheck="false">
+      <p class="nota">Folder dibaca sahaja dan mesti dikongsi dengan akaun Google yang deploy API Jadualku. Jenis jadual dikenali daripada nama fail, cth <b>2026 V4.16 4 NILAM DLP.pdf</b> (kelas) atau <b>2026 V4.16 NAMA GURU.pdf</b> (guru). Gantikan fail dalam folder itu dan jadual di sini berubah dalam masa 5 minit.</p>
+      <div class="jw-status"><div><b>${k.bil.guru}</b><span>Guru</span></div><div><b>${k.bil.kelas}</b><span>Kelas</span></div><div><b>${k.bil.bilik}</b><span>Bilik</span></div><div><b>${k.bil.induk}</b><span>Induk</span></div></div>
+      <label class="tajuk" for="aVersi">Versi yang dipaparkan</label>
+      <select id="aVersi" data-a="versi">${versi.map(v => `<option value="${esc(v)}"${v === A.versi ? ' selected' : ''}>${v === 'auto' ? 'Automatik: versi terkini' + (k.versiAda[0] ? ' (' + esc(k.versiAda[0].tag) + ')' : '') : esc(v) + ' · ' + k.versiAda.find(x => x.tag === v).bil + ' fail'}</option>`).join('')}
+        ${versi.indexOf(A.versi) < 0 ? `<option value="${esc(A.versi)}" selected>${esc(A.versi)} (tiada dalam folder)</option>` : ''}</select>
+      <p class="nota">Versi dibaca daripada awalan nama fail (tahun dan V…). Kini dipaparkan: <b>${esc(k.versiDipakai || 'fail tanpa versi')}</b>.</p>
+    </section>
+    <section class="kad"><h2>${ik('tetapan')}Tetapan paparan</h2>
+      <label class="tajuk" style="margin-top:0">Murid boleh melihat</label>
+      <div class="pilih-butang dua" id="aLihat"><button type="button" data-lihat="sendiri" class="${A.lihat === 'sendiri' ? 'on' : ''}" aria-pressed="${A.lihat === 'sendiri'}">Kelas sendiri sahaja</button><button type="button" data-lihat="semua" class="${A.lihat === 'semua' ? 'on' : ''}" aria-pressed="${A.lihat === 'semua'}">Semua kelas</button></div>
+      <p class="nota">Jadual guru, bilik dan jadual induk tidak pernah dihantar kepada akaun murid.</p>
+      <label class="tajuk" for="aKuasa">Jadual berkuat kuasa mulai (pilihan)</label>
+      <input type="date" id="aKuasa" data-a="kuasa" value="${esc(A.kuasa)}">
+      <label class="tajuk" for="aMakluman">Makluman di bahagian atas (pilihan)</label>
+      <input type="text" id="aMakluman" data-a="makluman" value="${esc(A.makluman)}" maxlength="300" placeholder="cth: Jadual baharu selepas cuti penggal.">
+    </section>
+    <section class="kad"><h2>Padanan nama fail<small>${perlu.length ? perlu.length + ' perlu semakan' : 'semua dikenali'}</small></h2>
+      <div class="jw-status tiga"><div><b>${k.guru.length - k.guruTanpa.length}</b><span>guru ada jadual</span></div><div class="${perlu.length ? 'kurang' : ''}"><b>${perlu.length}</b><span>fail perlu semakan</span></div><div class="${k.guruTanpa.length ? 'kurang' : ''}"><b>${k.guruTanpa.length}</b><span>guru tanpa jadual</span></div></div>
+      <p class="nota">Fail guru dipadankan dengan nama dalam senarai guru (UsersGuru) supaya muncul sebagai “Jadual saya”. Fail yang namanya tidak dikenali diteka sebagai bilik: betulkan jenisnya di sini jika salah. <b>Disorok</b> = tidak dipaparkan kepada sesiapa.</p>
+      ${k.ralatGuru ? `<div class="banner lewat">${ik('amaran')}<span>Senarai guru tidak dapat dibaca: ${esc(k.ralatGuru)}</span></div>` : ''}
+      <div id="aPerlu">${perlu.map(barisFail).join('')}</div>
+      <details class="jw-lipat" id="aSemua"${S.semuaFail ? ' open' : ''}><summary>Semua fail (${k.fail.length})</summary><div>${S.semuaFail ? k.fail.map(barisFail).join('') : ''}</div></details>
+      ${k.guruTanpa.length ? `<details class="jw-lipat"><summary>Guru tanpa jadual (${k.guruTanpa.length})</summary><p class="nota" style="margin:0 0 12px">${k.guruTanpa.map(esc).join(' · ')}</p></details>` : ''}
+    </section>
+    <button class="btn jw-simpan" type="button" id="btnSimpanTetapan" onclick="simpanTetapan(this)"${S.kotor ? '' : ' disabled'}>${ik('semak')}Simpan tetapan</button>`;
+}
+function tandaKotor() { S.kotor = true; const b = $('btnSimpanTetapan'); if (b) b.disabled = false; }
+async function simpanTetapan(btn) {
+  await denganButang(btn, async () => {
+    const d = await run('simpanTetapan', A);
+    lupakanFail();
+    pasang(d);
+    mesej('Tetapan Jadualku disimpan.');
+  });
+}
+
+/* ---------- Kandungan PDF: diambil daripada pelayan sekali, kemudian disimpan dalam ingatan halaman ---------- */
+const FAIL = {}, JANJI = {};
+const HAD_FAIL = 30;
+function lupakanFail() {
+  Object.keys(FAIL).forEach(k => { try { URL.revokeObjectURL(FAIL[k].url); if (FAIL[k].pdf) FAIL[k].pdf.destroy(); } catch (e) {} delete FAIL[k]; });
+  if (sedia) { URL.revokeObjectURL(sedia.url); sedia = null; }
+}
+/** → {nama, blob, url} */
+function ambil(id) {
+  if (FAIL[id]) { FAIL[id].guna = Date.now(); return Promise.resolve(FAIL[id]); }
+  if (!JANJI[id]) {
+    JANJI[id] = (async () => {
+      const uid = FB.uid, f = await run('fail', id);
+      if (uid !== FB.uid) throw new Error('Akaun bertukar. Cuba lagi.');
+      const blob = keBlob(f.data, 'application/pdf');
+      const kunci = Object.keys(FAIL);
+      if (kunci.length >= HAD_FAIL) {          // buang yang paling lama tidak digunakan (kecuali yang sedang dibuka dan jadual sendiri)
+        const buang = kunci.filter(k => k !== S.buka && k !== (D && D.milik)).sort((a, b) => FAIL[a].guna - FAIL[b].guna)[0];
+        if (buang) { try { URL.revokeObjectURL(FAIL[buang].url); if (FAIL[buang].pdf) FAIL[buang].pdf.destroy(); } catch (e) {} delete FAIL[buang]; }
+      }
+      FAIL[id] = { nama: /\.pdf$/i.test(f.nama) ? f.nama : f.nama + '.pdf', blob, url: URL.createObjectURL(blob), guna: Date.now(), pdf: null };
+      return FAIL[id];
+    })().finally(() => { delete JANJI[id]; });
+  }
+  return JANJI[id];
+}
+/* PDF.js (dikongsi dengan Kelasku dan e-Relief: /kelasku/pustaka/), dimuat bila perlu */
+let janjiPdfJs = null;
+function muatPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (!janjiPdfJs) janjiPdfJs = new Promise((ok, gagal) => {
+    const sk = document.createElement('script');
+    sk.src = '/kelasku/pustaka/pdf.min.js';
+    sk.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/kelasku/pustaka/pdf.worker.min.js'; ok(window.pdfjsLib); };
+    sk.onerror = () => { janjiPdfJs = null; gagal(new Error('Pemapar PDF tidak dapat dimuatkan.')); };
+    document.head.appendChild(sk);
+  });
+  return janjiPdfJs;
+}
+async function dokumen(f) {
+  if (!f.pdf) { const lib = await muatPdfJs(); f.pdf = await lib.getDocument({ data: new Uint8Array(await f.blob.arrayBuffer()) }).promise; }
+  return f.pdf;
+}
+/** Lukis satu halaman ke kanvas selebar `lebar` piksel CSS. `putaran` = darjah tambahan (0 atau 90). → kanvas */
+async function lukisKanvas(pdf, n, lebar, putaran) {
+  const hal = await pdf.getPage(n), sudut = ((hal.rotate || 0) + putaran) % 360;
+  const asas = hal.getViewport({ scale: 1, rotation: sudut }), nisbah = Math.min(2, window.devicePixelRatio || 1);
+  // had kanvas (telefon): lebar ≤ 4096 piksel dan luas ≤ 12 juta piksel
+  let skala = lebar / asas.width * nisbah;
+  skala = Math.min(skala, 4096 / asas.width, Math.sqrt(12e6 / (asas.width * asas.height)));
+  const vp = hal.getViewport({ scale: skala, rotation: sudut }), cv = document.createElement('canvas');
+  cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  cv.style.width = Math.round(lebar) + 'px'; cv.style.height = 'auto';
+  await hal.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+  return { cv, melintang: asas.width > asas.height };
+}
+
+/* ---------- Lakaran halaman pertama dalam kad Jadual saya / Kelas saya ---------- */
+async function lukisLakar() {
+  const kotak = $('lakar');
+  if (!kotak) return;
+  const id = kotak.dataset.id, gagal = () => { const k = $('lakar'); if (k && k.dataset.id === id) k.innerHTML = '<span>Pratonton tidak tersedia. Tekan <b>Lihat</b>.</span>'; };
+  try {
+    const f = await ambil(id);
+    if (!f.lakar) {
+      const pdf = await dokumen(f), k0 = $('lakar');
+      if (!k0 || k0.dataset.id !== id) return;
+      f.lakar = (await lukisKanvas(pdf, 1, Math.max(280, k0.clientWidth), 0)).cv;
+      f.lakar.style.width = ''; f.lakar.style.height = '';
+      f.lakar.setAttribute('role', 'img'); f.lakar.setAttribute('aria-label', 'Pratonton halaman pertama');
+    }
+    const k = $('lakar');
+    if (!k || k.dataset.id !== id) return;
+    k.innerHTML = ''; k.classList.add('sedia'); k.appendChild(f.lakar);
+  } catch (e) { if (e && e.tiadaAkses) return mula(); gagal(); }
+}
+
+/* ---------- Pemapar ---------- */
+let sesiPemapar = 0;
+const HAD_HALAMAN = 40;
+/** Jadual sejenis dalam susunan paparan (untuk anak panah sebelum / selepas). */
+const sejenis = b => ikut(b.jenis);
+function lukisKepalaPemapar() {
+  const b = butirId(S.buka);
+  if (!b) return;
+  const kumpulan = sejenis(b), i = kumpulan.indexOf(b), sblm = kumpulan[i - 1], slps = kumpulan[i + 1];
+  $('plAv').className = 'jw-av' + (b.jenis === 'induk' ? ' induk' : ''); $('plAv').innerHTML = avatar(b);
+  $('plNama').textContent = b.nama;
+  $('plSub').textContent = LABEL[b.jenis] + ' · dikemas kini ' + tarikhPendek(b.kemas);
+  $('plSemat').classList.toggle('tersembunyi', murid());
+  $('plSemat').classList.toggle('on', disemat(b.k)); $('plSemat').setAttribute('aria-pressed', disemat(b.k));
+  $('plLangkah').classList.toggle('tersembunyi', kumpulan.length < 2);
+  $('plSblm').disabled = !sblm; $('plSblmNama').textContent = sblm ? sblm.nama : '';
+  $('plSlps').disabled = !slps; $('plSlpsNama').textContent = slps ? slps.nama : '';
+  $('plKira').textContent = LABEL[b.jenis] + ' ' + (i + 1) + ' / ' + kumpulan.length;
+  $('plPeratus').textContent = S.zum + '%';
+  $('plKecil').disabled = S.zum <= 50; $('plBesar').disabled = S.zum >= 400;
+  $('plPutar').classList.toggle('on', S.putar); $('plPutar').setAttribute('aria-pressed', S.putar);
+}
+function butangFail(f) {
+  ['plMuat', 'plKongsi'].forEach(id => { $(id).disabled = !f; });
+  $('plBuka').classList.toggle('tersembunyi', !f);
+  if (!f) { $('plKongsi').classList.add('tersembunyi'); return; }
+  $('plBuka').href = f.url;
+  $('plMuat').onclick = () => { const a = document.createElement('a'); a.href = f.url; a.download = f.nama; document.body.appendChild(a); a.click(); a.remove(); };
+  let fail = null, bolehKongsi = false;
+  try { fail = new File([f.blob], f.nama, { type: 'application/pdf' }); bolehKongsi = !!(navigator.canShare && navigator.canShare({ files: [fail] })); } catch (e) {}
+  $('plKongsi').classList.toggle('tersembunyi', !bolehKongsi);
+  $('plKongsi').onclick = async () => { try { await navigator.share({ files: [fail], title: f.nama }); } catch (e) {} };
+}
+async function buka(id) {
+  const b = butirId(id);
+  if (!b) return;
+  S.buka = id; S.zum = 100; S.putar = false;
+  const sesi = ++sesiPemapar, isi = $('plIsi');
+  lukisKepalaPemapar(); butangFail(null);
+  isi.innerHTML = '<div class="muat"><div class="putar"></div>Membuka jadual…</div>';
+  bukaModal('modalPdfLihat');
+  try {
+    const f = await ambil(id);
+    if (sesi !== sesiPemapar) return;
+    butangFail(f);
+    await lukisHalaman();
+  } catch (e) {
+    if (sesi !== sesiPemapar) return;
+    if (e.tiadaAkses) { tutupPemapar(); return mula(); }
+    isi.innerHTML = `<div class="kosong">${esc(e.message)}<br><button class="btn kecil-b sekunder" style="margin-top:10px" type="button" data-buka="${esc(id)}">Cuba lagi</button></div>`;
+  }
+}
+/** Lukis semula semua halaman jadual yang sedang dibuka mengikut zum dan putaran semasa. */
+async function lukisHalaman() {
+  const sesi = ++sesiPemapar, isi = $('plIsi'), f = FAIL[S.buka];
+  if (!f) return;
+  lukisKepalaPemapar();
+  try {
+    const pdf = await dokumen(f);
+    if (sesi !== sesiPemapar) return;
+    const lebarBekas = Math.max(240, isi.clientWidth - 16), lebar = lebarBekas * S.zum / 100, had = Math.min(pdf.numPages, HAD_HALAMAN);
+    const serpihan = document.createDocumentFragment();
+    let melintang = false;
+    for (let n = 1; n <= had; n++) {
+      const k = await lukisKanvas(pdf, n, lebar, S.putar ? 90 : 0);
+      if (sesi !== sesiPemapar) return;
+      if (n === 1) melintang = k.melintang;
+      k.cv.setAttribute('role', 'img'); k.cv.setAttribute('aria-label', 'Halaman ' + n + ' daripada ' + pdf.numPages);
+      serpihan.appendChild(k.cv);
+    }
+    isi.innerHTML = ''; isi.appendChild(serpihan); isi.scrollTop = 0; isi.scrollLeft = 0;
+    if (pdf.numPages > had) isi.insertAdjacentHTML('beforeend', `<div class="kosong">${had} daripada ${pdf.numPages} halaman dipaparkan. Muat turun PDF untuk melihat semuanya.</div>`);
+    if (melintang && !S.putar && S.zum === 100 && lebarBekas < 560) isi.insertAdjacentHTML('beforeend', `<div class="jw-petua" id="plPetua">${ik('putar')}<span><b>Terlalu kecil?</b> Tekan butang Putar di bawah supaya helaian memenuhi skrin, atau guna dua jari untuk zum.</span></div>`);
+  } catch (e) {
+    if (sesi === sesiPemapar) isi.innerHTML = '<div class="kosong">PDF ini tidak dapat dipaparkan di sini. Tekan <b>Muat turun</b> atau <b>Tab baharu</b> untuk membukanya.</div>';
+  }
+}
+function zum(n) { const z = Math.max(50, Math.min(400, S.zum + n)); if (z === S.zum) return; S.zum = z; lukisHalaman(); }
+function putar() { S.putar = !S.putar; S.zum = 100; lukisHalaman(); }
+function langkah(n) { const b = butirId(S.buka); if (!b) return; const k = sejenis(b), s = k[k.indexOf(b) + n]; if (s) buka(s.id); }
+function tutupPemapar() { sesiPemapar++; S.buka = ''; $('plIsi').innerHTML = ''; tutupModal('modalPdfLihat'); }
+
+/* ---------- Muat turun: komputer → terus; telefon → pilihan muat turun / kongsi / buka ---------- */
+let sedia = null;
+function perantiSentuh() {
+  const mm = q => !!(window.matchMedia && matchMedia(q).matches);
+  return mm('(pointer: coarse)') || (navigator.maxTouchPoints > 0 && mm('(max-width: 820px)')) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+}
+function serahFail(f) {
+  sedia = { nama: f.nama, url: f.url, fail: null };
+  try { sedia.fail = new File([f.blob], f.nama, { type: 'application/pdf' }); } catch (e) {}
+  if (!perantiSentuh()) return muatTurunFail();
+  $('failNama').textContent = f.nama + ' · ' + saizFail(f.blob.size);
+  $('failBuka').href = f.url;
+  let bolehKongsi = false;
+  try { bolehKongsi = !!(sedia.fail && navigator.canShare && navigator.canShare({ files: [sedia.fail] })); } catch (e) {}
+  $('btnFailKongsi').classList.toggle('tersembunyi', !bolehKongsi);
+  bukaModal('modalFail');
+}
+function muatTurunFail() {
+  if (!sedia) return;
+  const a = document.createElement('a');
+  a.href = sedia.url; a.download = sedia.nama;
+  document.body.appendChild(a); a.click(); a.remove();
+  mesej('PDF disimpan: ' + sedia.nama);
+}
+async function kongsiFail() {
+  if (!sedia || !sedia.fail) return;
+  try { await navigator.share({ files: [sedia.fail], title: sedia.nama }); }
+  catch (e) { if (!e || e.name !== 'AbortError') mesej('Perkongsian tidak berjaya. Cuba butang Muat turun atau Buka PDF.', 'ralat'); }
+}
+
+/* ---------- Peristiwa ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-tab],[data-buka],[data-semat],[data-muat],[data-lihat]');
+  if (!el) return;
+  const d = el.dataset;
+  if (d.tab) tukarTab(d.tab);
+  else if (d.buka) buka(d.buka);
+  else if (d.semat) togolSemat(d.semat);
+  else if (d.muat) denganButang(el, async () => serahFail(await ambil(d.muat)), 'Memuat turun…');
+  else if (d.lihat && A) { A.lihat = d.lihat; tandaKotor(); lukisTab(); }
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'cari') { S.cari = el.value; lukisHasil(); return; }
+  if (A && el.dataset.a && el.tagName === 'INPUT') { A[el.dataset.a] = el.value; tandaKotor(); }
+});
+document.addEventListener('change', e => {
+  const el = e.target, d = el.dataset;
+  if (!A || el.tagName !== 'SELECT') return;
+  if (d.a) { A[d.a] = el.value; tandaKotor(); return; }
+  const f = (d.jenis || d.milik) && D.semakan.fail.find(x => x.kunci === (d.jenis || d.milik));
+  if (!f) return;
+  if (d.jenis) { if (el.value === f.auto) delete A.jenis[f.kunci]; else A.jenis[f.kunci] = el.value; if (el.value !== 'guru') delete A.milik[f.kunci]; }
+  else if (el.value) A.milik[f.kunci] = el.value; else delete A.milik[f.kunci];
+  tandaKotor(); lukisTab();
+});
+document.addEventListener('toggle', e => {
+  if (e.target.id !== 'aSemua' || e.target.open === S.semuaFail) return;
+  S.semuaFail = e.target.open; lukisTab();
+}, true);
+document.addEventListener('keydown', e => {
+  if (!$('modalFail').classList.contains('tersembunyi')) { if (e.key === 'Escape') tutupModal('modalFail'); return; }
+  if ($('modalPdfLihat').classList.contains('tersembunyi')) return;
+  if (e.key === 'Escape') tutupPemapar();
+  else if (e.key === 'ArrowLeft') langkah(-1);
+  else if (e.key === 'ArrowRight') langkah(1);
+});
+/* Tetingkap diubah saiz / telefon dipusing: lukis semula hanya jika LEBAR berubah (bar alamat telefon yang muncul atau hilang mengubah tinggi sahaja) */
+let pemasaSaiz = 0, lebarLama = window.innerWidth;
+window.addEventListener('resize', () => {
+  if (window.innerWidth === lebarLama) return;
+  lebarLama = window.innerWidth;
+  if (!S.buka || !FAIL[S.buka]) return;
+  clearTimeout(pemasaSaiz); pemasaSaiz = setTimeout(lukisHalaman, 250);
+});
+
+pasangIkon();
+mulaAuth();
+</script>
+</body>
+</html>

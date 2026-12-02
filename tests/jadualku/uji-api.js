@@ -1,0 +1,415 @@
+/* Ujian API Jadualku (apps-script/jadualku/Jadualku.gs) dalam Node dengan Google tiruan.
+ * Guna: node tests/jadualku/uji-api.js */
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const { muatPelayan, isiData, tambahFail, tokenUji, ID_FOLDER, ID_FOLDER_LAIN, FAIL_UJI } = require('./mock-gas');
+
+let lulus = 0; const gagalList = [];
+function uji(nama, fn) {
+  try { fn(); lulus++; console.log('  ok  ' + nama); }
+  catch (e) { gagalList.push(nama); console.log('GAGAL ' + nama + '\n      ' + String((e && e.message) || e).split('\n').slice(0, 14).join('\n      ')); }
+}
+function tolak(fn, pola) {
+  let err = null;
+  try { fn(); } catch (e) { err = e; }
+  assert.ok(err, 'sepatutnya ditolak');
+  assert.ok(err.api, 'ralat mesti datang daripada API: ' + err.message);
+  assert.ok(pola.test(err.message), 'mesej "' + err.message + '" tidak sepadan ' + pola);
+  return err.message;
+}
+const sama = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
+
+const ADMIN = 'ibrahim.kadri@kusess.edu.my', HAMIDAH = 'g-10000001@moe-dl.edu.my', HAZLIZA = 'hazliza@kusess.edu.my', SALIZA = 'g-10000003@moe-dl.edu.my';
+const AHMAD = 'm-1000001@moe-dl.edu.my', IMAN = 'm-1000004@moe-dl.edu.my', ALUMNI = 'm-0900006@moe-dl.edu.my', LUAR = 'orang.luar@gmail.com';
+const ta = tokenUji(ADMIN), tg = tokenUji(HAMIDAH), tm = tokenUji(AHMAD);
+function baharu(opts) { const p = muatPelayan(); isiData(p, opts); p.jam = '2026-12-02 10:00:00'; p.sandbox.console = { error() {}, log() {}, warn() {} }; return p; }
+const idFail = (p, nama) => p.failJadual[nama].getId();
+const ikut = (d, jenis) => d.jadual.filter((b) => b.jenis === jenis).map((b) => b.nama);
+const bait = (p, nama) => Buffer.from(Uint8Array.from(p.failJadual[nama].bait.map((b) => b & 255))).toString('base64');
+const majuJam = (p, saat) => { const d = new Date(Date.parse(p.jam.replace(' ', 'T') + '+08:00') + saat * 1000 + 8 * 3600000); p.jam = d.toISOString().slice(0, 19).replace('T', ' '); };
+const tetapkan = (p, t) => p.panggil(ta, 'simpanTetapan', Object.assign({ folder: ID_FOLDER }, t));
+
+console.log('\n== Akses: log masuk wajib ==');
+{
+  const p = baharu();
+  uji('tanpa token, token palsu atau token projek lain: semua fungsi ditolak', () => {
+    [['muatAwal'], ['fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')], ['simpanTetapan', {}]].forEach((a) => {
+      tolak(() => p.panggil('', ...a), /^SESI_TAMAT/);
+      tolak(() => p.panggil(tokenUji(HAMIDAH, { __sig: 'palsu' }), ...a), /^SESI_TAMAT/);
+      tolak(() => p.panggil(tokenUji(HAMIDAH, { aud: 'projek-lain' }), ...a), /^AKSES_DITOLAK/);
+      tolak(() => p.panggil(tokenUji(HAMIDAH, { firebase: { sign_in_provider: 'password' } }), ...a), /^AKSES_DITOLAK/);
+    });
+    sama(p.stat.failDibaca, []);
+  });
+  uji('fungsi dalaman tidak boleh dipanggil', () => {
+    ['siapa_', 'murid_', 'guru_', 'senaraiFail_', 'kelaskan_', 'semuaJadual_', 'bolehLihat_', 'tetapan_', 'kemasTetapan_', 'jadualkuUji', 'doPost', 'constructor', ''].forEach((f) =>
+      tolak(() => p.panggil(ta, f), /Fungsi tidak dikenali/));
+  });
+  uji('akaun yang bukan guru dan bukan murid: peranan TIADA tanpa sebarang jadual; fail ditolak tanpa membaca Drive', () => {
+    const d = p.panggil(tokenUji(LUAR), 'muatAwal');
+    sama(d, { versi: '1.0.0', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
+    tolak(() => p.panggil(tokenUji(LUAR), 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /^TIADA_AKSES: Akaun orang\.luar@gmail\.com tiada dalam senarai guru atau murid/);
+    tolak(() => p.panggil(tokenUji(LUAR), 'simpanTetapan', {}), /^TIADA_AKSES: Hanya admin/);
+    sama(p.stat.failDibaca, []);
+  });
+  uji('GET /exec memulangkan versi sahaja', () => {
+    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.0.0' });
+  });
+}
+
+console.log('\n== Murid (ID DELIMa murid): jadual kelas sahaja ==');
+{
+  const p = baharu();
+  uji('murid menerima jadual KELAS sahaja (versi terkini), dengan kelas sendiri sebagai milik; tiada nama guru, bilik atau induk dalam jawapan', () => {
+    const d = p.panggil(tm, 'muatAwal');
+    sama([d.peranan, d.nama, d.admin, d.kelas, d.lihat, d.versiJadual], ['MURID', 'AHMAD BIN ALI', false, '1 BERLIAN', 'semua', '2026 V4.16']);
+    sama(ikut(d, 'kelas'), ['1 BERLIAN', '1 DELIMA', '2 INTAN DLP', '2 NILAM', '5 NILAM DLP']);
+    sama(d.jadual.length, 5);
+    sama(d.milik, idFail(p, '2026 V4.16 1 BERLIAN.pdf'));
+    const teks = JSON.stringify(d);
+    ['HAMIDAH', 'HAZLIZA', 'SALIZA', 'ZAINAB', 'TAN MEI', 'MAKMAL', 'KULIAH', 'PSS', 'INDUK', 'DEWAN', 'tetapan', 'semakan', ID_FOLDER, '.pdf'].forEach((x) =>
+      assert.ok(teks.indexOf(x) < 0, 'jawapan murid mengandungi "' + x + '"'));
+    sama(Object.keys(d.jadual[0]).sort(), ['id', 'jenis', 'k', 'kelas', 'kemas', 'nama', 'saiz', 'tkt']);
+  });
+  uji('murid boleh membuka jadual kelas sendiri dan kelas lain: kandungan PDF yang betul', () => {
+    const f = p.panggil(tm, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf'));
+    sama([f.nama, f.jenis, f.data], ['2026 V4.16 1 BERLIAN.pdf', 'application/pdf', bait(p, '2026 V4.16 1 BERLIAN.pdf')]);
+    sama(p.panggil(tm, 'fail', idFail(p, '2026 V4.16 5 NILAM DLP.pdf')).data, bait(p, '2026 V4.16 5 NILAM DLP.pdf'));
+  });
+  uji('murid TIDAK boleh mengambil jadual guru, bilik, induk, versi lama atau fail luar folder walaupun mengetahui id fail; Drive tidak dibaca', () => {
+    p.stat.failDibaca.length = 0;
+    ['2026 V4.16 NOR HAMIDAH BINTI AHMAD.pdf', '2026 V4.16 ZAINAB BINTI OMAR.pdf', '2026 V4.16 TAN MEI LING.pdf', '2026 V4.16 MAKMAL FIZIK 1.pdf', '2026 V4.16 PSS.pdf',
+      '2026 V4.16 JADUAL INDUK GURU.pdf', '2026 V4.16 JADUAL INDUK KELAS.pdf', '2026 V4.16 DEWAN BESAR.pdf', '2026 V4.9 1 BERLIAN.pdf', '2025 V5.2 1 BERLIAN.pdf',
+      'nota.docx', 'rahsia.pdf'].forEach((n) => tolak(() => p.panggil(tm, 'fail', idFail(p, n)), /tidak dijumpai atau tidak dibenarkan/));
+    [null, 12345, '', 'x', '../../etc', 'a'.repeat(200), { id: 1 }].forEach((id) => tolak(() => p.panggil(tm, 'fail', id), /Jadual tidak sah/));
+    sama(p.stat.failDibaca, []);
+  });
+  uji('kelas murid dipadankan walaupun nama fail membawa tambahan (INTAN → 2 INTAN DLP)', () => {
+    const d = p.panggil(tokenUji(IMAN), 'muatAwal');
+    sama([d.nama, d.kelas, d.milik], ['NUR IMAN BINTI HASSAN', '2 INTAN', idFail(p, '2026 V4.16 2 INTAN DLP.pdf')]);
+  });
+  uji('bekas murid (T5 [2024]) dan murid tanpa tingkatan semasa: boleh melihat senarai kelas tetapi tiada kelas sendiri', () => {
+    const d = p.panggil(tokenUji(ALUMNI), 'muatAwal');
+    sama([d.peranan, d.kelas, d.milik, d.jadual.length], ['MURID', '', '', 5]);
+    const tps = p.panggil(tokenUji('m-1100007@moe-dl.edu.my'), 'muatAwal');
+    sama([tps.peranan, tps.kelas, tps.milik], ['MURID', '', '']);
+  });
+  uji('murid tidak boleh menyimpan tetapan', () => {
+    tolak(() => p.panggil(tm, 'simpanTetapan', { folder: ID_FOLDER, lihat: 'semua' }), /^TIADA_AKSES: Hanya admin/);
+    sama(JSON.parse(p.props.get('JW_TETAPAN')), { folder: ID_FOLDER });
+  });
+}
+
+console.log('\n== Murid: tetapan admin "kelas sendiri sahaja" ==');
+{
+  const p = baharu();
+  uji('lihat = sendiri: murid menerima jadual kelasnya sahaja dan tidak boleh membuka kelas lain', () => {
+    sama(tetapkan(p, { lihat: 'sendiri' }).tetapan.lihat, 'sendiri');
+    const d = p.panggil(tm, 'muatAwal');
+    sama([d.lihat, ikut(d, 'kelas'), d.milik], ['sendiri', ['1 BERLIAN'], idFail(p, '2026 V4.16 1 BERLIAN.pdf')]);
+    sama(p.panggil(tm, 'fail', d.milik).nama, '2026 V4.16 1 BERLIAN.pdf');
+    p.stat.failDibaca.length = 0;
+    ['2026 V4.16 1 DELIMA.pdf', '2026 V4.16 2 INTAN DLP.pdf', '2026 V4.16 NOR HAMIDAH BINTI AHMAD.pdf'].forEach((n) =>
+      tolak(() => p.panggil(tm, 'fail', idFail(p, n)), /tidak dijumpai atau tidak dibenarkan/));
+    sama(p.stat.failDibaca, []);
+  });
+  uji('lihat = sendiri: murid tanpa kelas yang sepadan tidak menerima sebarang jadual', () => {
+    const d = p.panggil(tokenUji(ALUMNI), 'muatAwal');
+    sama([d.peranan, d.jadual, d.milik], ['MURID', [], '']);
+    tolak(() => p.panggil(tokenUji(ALUMNI), 'fail', idFail(p, '2026 V4.16 5 NILAM DLP.pdf')), /tidak dijumpai atau tidak dibenarkan/);
+  });
+  uji('guru tidak terjejas oleh tetapan itu', () => {
+    sama(ikut(p.panggil(tg, 'muatAwal'), 'kelas').length, 5);
+  });
+}
+
+console.log('\n== Guru (ID DELIMa guru): semua jadual ==');
+{
+  const p = baharu();
+  let d;
+  uji('guru menerima jadual guru, kelas, bilik dan induk versi terkini; jenis dikenali daripada nama fail', () => {
+    d = p.panggil(tg, 'muatAwal');
+    sama([d.peranan, d.nama, d.admin, d.versiJadual, d.kini], ['GURU', 'NOR HAMIDAH BINTI AHMAD', false, '2026 V4.16', '2026-12-02 10:00:00']);
+    sama(ikut(d, 'guru'), ['HAZLIZA BINTI ABD HALIM', 'NOR HAMIDAH BINTI AHMAD', 'SALIZA BINTI ABDUL GHANI', 'ZAINAB BINTI OMAR']);
+    sama(ikut(d, 'kelas'), ['1 BERLIAN', '1 DELIMA', '2 INTAN DLP', '2 NILAM', '5 NILAM DLP']);
+    sama(ikut(d, 'bilik'), ['BILIK KULIAH 2', 'DEWAN BESAR', 'MAKMAL FIZIK 1', 'PSS', 'TAN MEI LING']);
+    sama(ikut(d, 'induk'), ['JADUAL INDUK GURU', 'JADUAL INDUK KELAS']);
+    sama(d.jadual.length, 16);
+    assert.ok(!('tetapan' in d) && !('semakan' in d) && !('lihat' in d));
+    assert.ok(JSON.stringify(d).indexOf(ID_FOLDER) < 0);
+  });
+  uji('"Jadual saya": nama fail yang sama dengan UsersGuru; BT = BINTI; nama tanpa BINTI dipadankan secara longgar', () => {
+    sama(d.milik, idFail(p, '2026 V4.16 NOR HAMIDAH BINTI AHMAD.pdf'));
+    sama(p.panggil(tokenUji(HAZLIZA), 'muatAwal').milik, idFail(p, '2026 V4.16 HAZLIZA BT ABD HALIM.pdf'));
+    sama(p.panggil(tokenUji(SALIZA), 'muatAwal').milik, idFail(p, '2026 V4.16 SALIZA ABDUL GHANI.pdf'));
+  });
+  uji('guru boleh membuka mana-mana jadual; nama fail asal untuk muat turun', () => {
+    ['2026 V4.16 NOR HAMIDAH BINTI AHMAD.pdf', '2026 V4.16 HAZLIZA BT ABD HALIM.pdf', '2026 V4.16 1 DELIMA.pdf', '2026 V4.16 MAKMAL FIZIK 1.pdf', '2026 V4.16 JADUAL INDUK GURU.pdf',
+      '2026 V4.16 DEWAN BESAR.pdf'].forEach((n) => sama(p.panggil(tg, 'fail', idFail(p, n)), { id: idFail(p, n), nama: n, jenis: 'application/pdf', data: bait(p, n) }));
+  });
+  uji('guru juga tidak boleh mengambil versi lama, fail bukan PDF atau fail di luar folder jadual', () => {
+    p.stat.failDibaca.length = 0;
+    ['2026 V4.9 1 BERLIAN.pdf', '2026 V4.9 NOR HAMIDAH BINTI AHMAD.pdf', '2025 V5.2 1 BERLIAN.pdf', 'nota.docx', 'rahsia.pdf'].forEach((n) =>
+      tolak(() => p.panggil(tg, 'fail', idFail(p, n)), /tidak dijumpai atau tidak dibenarkan/));
+    sama(p.stat.failDibaca, []);
+  });
+  uji('guru bukan admin tidak boleh menyimpan tetapan', () => {
+    tolak(() => p.panggil(tg, 'simpanTetapan', { folder: ID_FOLDER_LAIN }), /^TIADA_AKSES: Hanya admin/);
+    sama(JSON.parse(p.props.get('JW_TETAPAN')), { folder: ID_FOLDER });
+  });
+  uji('emel yang dikongsi oleh dua guru berlainan bukan akaun peribadi: ditolak', () => {
+    const q = baharu();
+    q.ss.sheets.UsersGuru.d.push(['G010', 'GURU SATU', 'pejabat@kusess.edu.my', 'Guru', '', '', ''], ['G011', 'GURU DUA', 'pejabat@kusess.edu.my', 'Guru', '', '', '']);
+    sama(q.panggil(tokenUji('pejabat@kusess.edu.my'), 'muatAwal').peranan, 'TIADA');
+  });
+  uji('guru yang baru ditambah ke UsersGuru dikenali selepas seminit (senarai guru dicache)', () => {
+    const q = baharu();
+    sama(q.panggil(tokenUji('g-10000099@moe-dl.edu.my'), 'muatAwal').peranan, 'TIADA');
+    q.ss.sheets.UsersGuru.d.push(['G099', 'GURU BAHARU BIN ALI', 'g-10000099@moe-dl.edu.my', 'Guru', '', '', '']);
+    sama(q.panggil(tokenUji('g-10000099@moe-dl.edu.my'), 'muatAwal').peranan, 'TIADA');
+    majuJam(q, 61);
+    [...q.cache.keys()].filter((k) => k.indexOf('jw_m_') === 0).forEach((k) => q.cache.delete(k));
+    const d2 = q.panggil(tokenUji('g-10000099@moe-dl.edu.my'), 'muatAwal');
+    sama([d2.peranan, d2.nama, d2.milik], ['GURU', 'GURU BAHARU BIN ALI', '']);
+  });
+}
+
+console.log('\n== Versi jadual (awalan nama fail) ==');
+{
+  uji('nama fail dipecahkan kepada tahun, versi dan nama; versi dibanding mengikut bahagian nombor (4.16 > 4.9)', () => {
+    const p = baharu(), h = p.nilai('huraiNama_'), b = p.nilai('bandingVersi_');
+    sama(h('2026 V4.16 4 NILAM DLP.pdf'), { tahun: 2026, versi: '4.16', tag: '2026 V4.16', nama: '4 NILAM DLP' });
+    sama(h('2026  v4.16   ADLIN FARAHIN BINTI ABU KHIR.PDF'), { tahun: 2026, versi: '4.16', tag: '2026 V4.16', nama: 'ADLIN FARAHIN BINTI ABU KHIR' });
+    sama(h('MAKMAL FIZIK 1.pdf'), { tahun: 0, versi: '', tag: '', nama: 'MAKMAL FIZIK 1' });
+    sama(h('2026 4 DELIMA.pdf'), { tahun: 0, versi: '', tag: '', nama: '2026 4 DELIMA' });
+    assert.ok(b({ tahun: 2026, versi: '4.16' }, { tahun: 2026, versi: '4.9' }) > 0 && b({ tahun: 2025, versi: '5.2' }, { tahun: 2026, versi: '4.9' }) < 0 && b({ tahun: 2026, versi: '4.16' }, { tahun: 2026, versi: '4.16' }) === 0);
+  });
+  uji('admin memilih versi lain: versi itu sahaja dipaparkan; kembali ke automatik = versi terkini', () => {
+    const p = baharu();
+    let d = tetapkan(p, { versi: '2026 V4.9' });
+    sama([d.versiJadual, d.tetapan.versi, d.jadual.map((b) => b.nama)], ['2026 V4.9', '2026 V4.9', ['NOR HAMIDAH BINTI AHMAD', '1 BERLIAN']]);
+    sama(d.semakan.versiAda, [{ tag: '2026 V4.16', bil: 16 }, { tag: '2026 V4.9', bil: 2 }, { tag: '2025 V5.2', bil: 1 }]);
+    sama(p.panggil(tg, 'fail', idFail(p, '2026 V4.9 1 BERLIAN.pdf')).nama, '2026 V4.9 1 BERLIAN.pdf');
+    tolak(() => p.panggil(tg, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /tidak dijumpai atau tidak dibenarkan/);
+    d = tetapkan(p, { versi: 'auto' });
+    sama([d.versiJadual, d.tetapan.versi, d.jadual.length], ['2026 V4.16', 'auto', 16]);
+    sama(tetapkan(p, { versi: '2030 V9.9' }).versiJadual, '2026 V4.16');            // versi yang tiada dalam folder: versi terkini dipakai
+  });
+  uji('fail tanpa awalan versi sentiasa dipaparkan; dua fail bagi jadual yang sama: yang diubah paling akhir', () => {
+    const p = baharu();
+    tambahFail(p, ID_FOLDER, '3 ZAMRUD.pdf', '2026-11-20');
+    const lama = tambahFail(p, ID_FOLDER, '2026 V4.16 1 DELIMA (1).pdf', '2026-11-10'), salinan = tambahFail(p, ID_FOLDER, '2026 V4.16  1  delima.pdf', '2026-11-25');
+    const d = p.panggil(tg, 'muatAwal');
+    sama(ikut(d, 'kelas'), ['1 BERLIAN', '1 DELIMA', '1 DELIMA (1)', '2 INTAN DLP', '2 NILAM', '3 ZAMRUD', '5 NILAM DLP']);
+    sama(d.jadual.filter((b) => b.nama === '1 DELIMA')[0].id, salinan.getId());
+    assert.ok(lama.getId() !== salinan.getId());
+  });
+}
+
+console.log('\n== Admin: tetapan, pengelasan dan padanan ==');
+{
+  const p = baharu();
+  uji('admin menerima tetapan dan semakan: versi, bilangan mengikut jenis, fail yang diteka, guru tanpa jadual', () => {
+    const d = p.panggil(ta, 'muatAwal');
+    sama([d.peranan, d.admin, d.nama], ['GURU', true, 'IBRAHIM BIN KADRI']);
+    sama(d.tetapan, { folder: ID_FOLDER, lihat: 'semua', kuasa: '', versi: 'auto', makluman: '', jenis: {}, milik: {} });
+    sama(d.semakan.bil, { guru: 4, kelas: 5, bilik: 5, induk: 2, sorok: 0 });
+    sama(d.semakan.fail.filter((f) => f.agak).map((f) => f.nama), ['PSS', 'TAN MEI LING']);
+    sama(d.semakan.fail.filter((f) => !f.padan).map((f) => f.nama), ['ZAINAB BINTI OMAR']);
+    sama(d.semakan.guruTanpa, ['IBRAHIM BIN KADRI']);
+    sama(d.semakan.guru, ['NOR HAMIDAH BINTI AHMAD', 'HAZLIZA BINTI ABD HALIM', 'SALIZA BINTI ABDUL GHANI', 'IBRAHIM BIN KADRI']);
+    sama(d.milik, '');
+  });
+  uji('admin menetapkan jenis fail: TAN MEI LING → guru, PSS → disorok (guru tidak melihatnya dan tidak boleh membukanya; admin masih boleh)', () => {
+    const d = tetapkan(p, { jenis: { 'TAN MEI LING': 'guru', PSS: 'sorok', 'ENTAH APA': 'jenis-palsu' } });
+    sama(d.tetapan.jenis, { 'TAN MEI LING': 'guru', PSS: 'sorok' });
+    sama(d.semakan.bil, { guru: 5, kelas: 5, bilik: 3, induk: 2, sorok: 1 });
+    const g = p.panggil(tg, 'muatAwal');
+    sama([ikut(g, 'guru').indexOf('TAN MEI LING') >= 0, ikut(g, 'bilik')], [true, ['BILIK KULIAH 2', 'DEWAN BESAR', 'MAKMAL FIZIK 1']]);
+    assert.ok(JSON.stringify(g).indexOf('PSS') < 0);
+    tolak(() => p.panggil(tg, 'fail', idFail(p, '2026 V4.16 PSS.pdf')), /tidak dijumpai atau tidak dibenarkan/);
+    sama(p.panggil(ta, 'fail', idFail(p, '2026 V4.16 PSS.pdf')).nama, '2026 V4.16 PSS.pdf');
+    assert.ok(ikut(p.panggil(ta, 'muatAwal'), 'bilik').indexOf('PSS') < 0);          // disorok: tiada dalam senarai jadual admin, hanya dalam semakan
+  });
+  uji('jenis yang ditetapkan admin tidak membuka jadual guru kepada murid: murid tetap menerima jenis kelas sahaja', () => {
+    const d = p.panggil(tm, 'muatAwal');
+    sama(d.jadual.map((b) => b.jenis).filter((j) => j !== 'kelas'), []);
+    tolak(() => p.panggil(tm, 'fail', idFail(p, '2026 V4.16 TAN MEI LING.pdf')), /tidak dijumpai atau tidak dibenarkan/);
+  });
+  uji('admin memadankan fail dengan guru (milik): fail itu menjadi "Jadual saya" guru tersebut dan memakai nama UsersGuru', () => {
+    const d = tetapkan(p, { jenis: { 'TAN MEI LING': 'guru' }, milik: { 'ZAINAB BINTI OMAR': 'Ibrahim bin Kadri', 'TAN MEI LING': 'TIADA GURU INI' } });
+    sama(d.milik, idFail(p, '2026 V4.16 ZAINAB BINTI OMAR.pdf'));
+    sama(d.semakan.guruTanpa, []);
+    sama(ikut(d, 'guru'), ['HAZLIZA BINTI ABD HALIM', 'IBRAHIM BIN KADRI', 'NOR HAMIDAH BINTI AHMAD', 'SALIZA BINTI ABDUL GHANI', 'TAN MEI LING']);
+    sama(d.semakan.fail.filter((f) => !f.padan).map((f) => f.nama), ['TAN MEI LING']);
+  });
+  uji('tarikh berkuat kuasa dan makluman disimpan dan dihantar kepada semua; nilai tidak sah ditolak atau dibuang', () => {
+    const d = tetapkan(p, { kuasa: '2026-11-30', makluman: '  Jadual   baharu  selepas cuti.  ', lihat: 'entah', kunciPalsu: 1 });
+    sama([d.kuasa, d.makluman, d.tetapan.lihat, 'kunciPalsu' in d.tetapan], ['2026-11-30', 'Jadual baharu selepas cuti.', 'semua', false]);
+    const m = p.panggil(tm, 'muatAwal');
+    sama([m.kuasa, m.makluman], ['2026-11-30', 'Jadual baharu selepas cuti.']);
+    tolak(() => tetapkan(p, { kuasa: '2026-02-31' }), /Tarikh berkuat kuasa tidak sah/);
+  });
+  uji('folder: pautan Google Drive diterima; pautan tidak sah dan folder yang tidak boleh dibuka ditolak tanpa mengubah tetapan', () => {
+    const sebelum = p.props.get('JW_TETAPAN');
+    tolak(() => p.panggil(ta, 'simpanTetapan', { folder: 'https://contoh.com/bukan-folder' }), /Pautan folder Google Drive tidak sah/);
+    tolak(() => p.panggil(ta, 'simpanTetapan', { folder: 'https://drive.google.com/drive/folders/folder-tiada-wujud-xxxxxxxxxxxx' }), /Folder itu tidak dapat dibuka/);
+    sama(p.props.get('JW_TETAPAN'), sebelum);
+    const d = p.panggil(ta, 'simpanTetapan', { folder: 'https://drive.google.com/drive/folders/' + ID_FOLDER + '?usp=sharing' });
+    sama([d.tetapan.folder, d.jadual.length], [ID_FOLDER, 16]);
+  });
+  uji('folder ditukar: jadual folder baharu dipaparkan serta-merta dan fail folder lama tidak lagi dihidangkan', () => {
+    const d = p.panggil(ta, 'simpanTetapan', { folder: ID_FOLDER_LAIN });
+    sama(d.jadual.map((b) => b.nama), ['RAHSIA']);
+    tolak(() => p.panggil(tg, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /tidak dijumpai atau tidak dibenarkan/);
+  });
+}
+
+console.log('\n== Folder: belum ditetapkan, tidak dapat dibuka, cache ==');
+{
+  uji('folder belum ditetapkan: tiada jadual; amaran berbeza untuk admin dan pengguna lain', () => {
+    const p = baharu({ tetapan: false });
+    const a = p.panggil(ta, 'muatAwal'), g = p.panggil(tg, 'muatAwal'), m = p.panggil(tm, 'muatAwal');
+    sama([a.jadual, g.jadual, m.jadual, m.milik], [[], [], [], '']);
+    assert.ok(/Buka tab Admin dan tampal pautan folder/.test(a.amaran) && /Hubungi admin MyKUSESS/.test(g.amaran) && /Hubungi admin MyKUSESS/.test(m.amaran));
+    sama(p.bilRest, 0);
+  });
+  uji('folder tidak dapat dibuka: amaran, tiada jadual, id folder tidak didedahkan kepada guru', () => {
+    const p = baharu();
+    p.drive.folder.get(ID_FOLDER).tiadaAkses = true;
+    const g = p.panggil(tg, 'muatAwal'), a = p.panggil(ta, 'muatAwal');
+    sama(g.jadual, []);
+    assert.ok(/tidak dapat dibuka\. Hubungi admin/.test(g.amaran) && JSON.stringify(g).indexOf(ID_FOLDER) < 0);
+    assert.ok(/pastikan folder itu dikongsi/.test(a.amaran));
+  });
+  uji('senarai folder dicache: panggilan berikutnya tidak membaca Drive; Muat semula membaca semula selepas seminit', () => {
+    const p = baharu();
+    p.panggil(tg, 'muatAwal');
+    const n = p.bilRest;
+    assert.ok(n >= 2);                                   // folder + subfolder
+    p.panggil(tg, 'muatAwal'); p.panggil(tm, 'muatAwal'); p.panggil(tg, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf'));
+    sama(p.bilRest, n);
+    const baru = tambahFail(p, ID_FOLDER, '2026 V4.16 3 ZAMRUD.pdf', '2026-12-02');
+    sama(ikut(p.panggil(tg, 'muatAwal', true), 'kelas').indexOf('3 ZAMRUD'), -1);        // belum seminit: salinan cache
+    sama(p.bilRest, n);
+    majuJam(p, 61);
+    const d = p.panggil(tg, 'muatAwal', true);
+    assert.ok(ikut(d, 'kelas').indexOf('3 ZAMRUD') >= 0 && p.bilRest > n);
+    sama(p.panggil(tg, 'fail', baru.getId()).nama, '2026 V4.16 3 ZAMRUD.pdf');
+  });
+  uji('fail yang baru dimuat naik boleh dibuka walaupun senarai cache belum memuatnya (selepas seminit)', () => {
+    const p = baharu();
+    p.panggil(tg, 'muatAwal');
+    const baru = tambahFail(p, ID_FOLDER, '2026 V4.16 3 ZAMRUD.pdf', '2026-12-02');
+    tolak(() => p.panggil(tg, 'fail', baru.getId()), /tidak dijumpai atau tidak dibenarkan/);
+    majuJam(p, 61);
+    sama(p.panggil(tg, 'fail', baru.getId()).nama, '2026 V4.16 3 ZAMRUD.pdf');
+  });
+  uji('Drive REST tidak tersedia: senarai dibaca melalui DriveApp dengan hasil yang sama', () => {
+    const p = baharu();
+    p.rest = false;
+    const d = p.panggil(tg, 'muatAwal');
+    sama([d.jadual.length, d.kemasTerakhir, ikut(d, 'bilik').indexOf('DEWAN BESAR') >= 0], [16, '2026-11-30', true]);
+  });
+  uji('murid dikenali daripada cache: tab Users tidak dibaca semula pada panggilan berikutnya', () => {
+    const p = baharu(), u = p.ss.sheets.Users;
+    p.panggil(tm, 'muatAwal');
+    const n = u.bilBacaan;
+    assert.ok(n > 0);
+    p.panggil(tm, 'muatAwal'); p.panggil(tm, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf'));
+    sama(u.bilBacaan, n);
+  });
+  uji('guru tidak menyebabkan tab Users dibaca', () => {
+    const p = baharu();
+    p.panggil(tg, 'muatAwal'); p.panggil(ta, 'muatAwal');
+    sama(p.ss.sheets.Users.bilBacaan, 0);
+  });
+  uji('tab Users tidak dapat dibaca: guru tetap berfungsi; akaun lain mendapat SEMAK_GAGAL (bukan "tiada dalam senarai")', () => {
+    const p = baharu();
+    p.ss.deleteSheet(p.ss.sheets.Users);
+    sama(p.panggil(tg, 'muatAwal').peranan, 'GURU');
+    sama([p.panggil(tm, 'muatAwal').peranan, p.panggil(tm, 'muatAwal').sebab], ['TIADA', 'SEMAK_GAGAL']);
+    tolak(() => p.panggil(tm, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /^TIADA_AKSES: Senarai guru dan murid tidak dapat disemak/);
+  });
+  uji('PDF melebihi 15 MB tidak dihidangkan', () => {
+    const p = baharu();
+    const besar = tambahFail(p, ID_FOLDER, '2026 V4.16 JADUAL INDUK BILIK.pdf', '2026-11-20', { bait: Buffer.alloc(15 * 1024 * 1024 + 1, 37) });
+    tolak(() => p.panggil(tg, 'fail', besar.getId()), /terlalu besar/);
+  });
+}
+
+console.log('\n== Tanda Baharu dan tarikh kemas kini ==');
+{
+  uji('fail yang diubah dalam 7 hari bertanda baharu, selagi itu bukan kebanyakan fail; kemasTerakhir = tarikh ubah paling akhir', () => {
+    const p = baharu(), d = p.panggil(tg, 'muatAwal');
+    sama(d.jadual.filter((b) => b.baharu).map((b) => b.nama), ['HAZLIZA BINTI ABD HALIM', '2 INTAN DLP']);
+    sama([d.kemasTerakhir, d.jadual.filter((b) => b.nama === '1 BERLIAN')[0].kemas, d.jadual.filter((b) => b.nama === '2 INTAN DLP')[0].kemas], ['2026-11-30', '2026-11-20', '2026-11-30']);
+    const m = p.panggil(tm, 'muatAwal');
+    sama(m.jadual.filter((b) => b.baharu).map((b) => b.nama), ['2 INTAN DLP']);
+  });
+  uji('versi baharu dimuat naik sekali gus (semua fail baru diubah): tiada tanda baharu', () => {
+    const p = baharu();
+    Object.keys(p.failJadual).forEach((n) => { p.failJadual[n].diubah = new Date('2026-12-01T04:00:00Z').getTime(); });
+    sama(p.panggil(tg, 'muatAwal').jadual.filter((b) => b.baharu), []);
+  });
+}
+
+console.log('\n== Pengelasan nama (fungsi dalaman) ==');
+{
+  const p = baharu();
+  uji('tingkatan semasa daripada sel Tahap/Tgkt; rekod lama dan TPS bukan tingkatan semasa', () => {
+    const t = p.nilai('tingkatan_');
+    sama(['T4', '4', 'Tingkatan 4', 'TINGKATAN EMPAT', 'T5 [2024]', 'TPS', '', 'T7', '14'].map(t), [4, 4, 4, 4, 0, 0, 0, 0, 0]);
+  });
+  uji('kelas murid: tingkatan dalam sel Kelas dibuang daripada nama kelas', () => {
+    const k = p.nilai('kelasMurid_');
+    sama([k('T4', 'NILAM DLP'), k('', '4 Nilam'), k('T4', '4 NILAM'), k('T5 [2024]', 'NILAM')],
+      [{ tkt: 4, kelas: 'NILAM DLP' }, { tkt: 4, kelas: 'NILAM' }, { tkt: 4, kelas: 'NILAM' }, { tkt: 0, kelas: 'NILAM' }]);
+  });
+  uji('nama kelas dalam nama fail bermula dengan tingkatan; nama guru dan bilik bukan kelas', () => {
+    const k = p.nilai('kelasNama_');
+    sama([k('4 NILAM DLP'), k('T4 nilam'), k('5BERLIAN'), k('ADLIN FARAHIN BINTI ABU KHIR'), k('MAKMAL FIZIK 1'), k('TAN WEI JIAN'), k('7 X')],
+      [{ tkt: 4, kelas: 'NILAM DLP' }, { tkt: 4, kelas: 'NILAM' }, { tkt: 5, kelas: 'BERLIAN' }, null, null, null, null]);
+  });
+  uji('padanan longgar guru hanya apabila seorang sahaja yang sepadan', () => {
+    const g = { kunci: ['NOR HAMIDAH BINTI AHMAD', 'NOR HAMIDAH BINTI AHMAD ZAKI', 'SITI BINTI ALI'] }, f = p.nilai('padanGuru_');
+    sama([f(g, 'NOR HAMIDAH BINTI AHMAD'), f(g, 'HAMIDAH AHMAD'), f(g, 'CG SITI ALI'), f(g, 'SITI'), f(g, 'ORANG LAIN BIN ALI')], [0, -1, 2, -1, -1]);
+  });
+}
+
+console.log('\n== Dibaca sahaja dan diagnosis ==');
+{
+  uji('skop OAuth readonly; skrip tidak memanggil sebarang kaedah tulis pada Sheet atau Drive', () => {
+    const akar = path.join(__dirname, '..', '..', 'apps-script', 'jadualku');
+    const manifes = JSON.parse(fs.readFileSync(path.join(akar, 'appsscript.json'), 'utf8')), kod = fs.readFileSync(path.join(akar, 'Jadualku.gs'), 'utf8');
+    sama(manifes.oauthScopes, ['https://www.googleapis.com/auth/spreadsheets.readonly', 'https://www.googleapis.com/auth/drive.readonly', 'https://www.googleapis.com/auth/script.external_request']);
+    sama([manifes.webapp.executeAs, manifes.webapp.access], ['USER_DEPLOYING', 'ANYONE_ANONYMOUS']);
+    sama(kod.match(/\.(setValues?|appendRow|deleteRow|insertSheet|createFile|setTrashed|setName|moveTo|setSharing|addEditor|clearContent)\(/g), null);
+  });
+  uji('data sekolah tidak diubah oleh mana-mana panggilan', () => {
+    const p = baharu(), sebelum = JSON.stringify([p.ss.sheets.Users.d, p.ss.sheets.UsersGuru.d]), bilFail = p.drive.fail.size;
+    p.panggil(ta, 'muatAwal', true); p.panggil(tg, 'muatAwal'); p.panggil(tm, 'muatAwal'); p.panggil(tm, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf'));
+    tetapkan(p, { lihat: 'sendiri', jenis: { PSS: 'sorok' } });
+    sama([JSON.stringify([p.ss.sheets.Users.d, p.ss.sheets.UsersGuru.d]) === sebelum, p.drive.fail.size, Object.keys(p.ss.sheets).sort()], [true, bilFail, ['APDM', 'Users', 'UsersGuru']]);
+  });
+  uji('jadualkuUji melog folder, versi, pengelasan, fail guru tanpa padanan dan kelas murid tanpa fail', () => {
+    const p = baharu(), log = [];
+    p.sandbox.Logger.log = (...a) => { let i = 1; log.push(String(a[0]).replace(/%s/g, () => a[i++])); };
+    p.nilai('jadualkuUji')();
+    const teks = log.join('\n');
+    [/Folder jadual: "Jadual Waktu 2026".*19 fail PDF/, /Versi dalam folder: 2026 V4\.16 = 16 fail ; 2026 V4\.9 = 2 fail ; 2025 V5\.2 = 1 fail \| dipaparkan: 2026 V4\.16/,
+      /Dikelaskan: 4 guru \| 5 kelas \| 5 bilik \| 2 induk \| 0 disorok/, /TIDAK SAMA dengan mana-mana nama UsersGuru.*ZAINAB BINTI OMAR/, /TANPA fail jadual: IBRAHIM BIN KADRI/,
+      /Bilik: .*PSS \(diteka\).*TAN MEI LING \(diteka\)/, /TANPA fail jadual kelas yang sepadan: tiada/, /Semakan token Firebase/].forEach((pola) => assert.ok(pola.test(teks), pola + '\n' + teks));
+    assert.ok(!/RALAT/.test(teks), teks);
+  });
+  uji('jadualkuUji sebelum folder ditetapkan: menyatakan folder belum ditetapkan, tanpa ralat', () => {
+    const p = baharu({ tetapan: false }), log = [];
+    p.sandbox.Logger.log = (...a) => { let i = 1; log.push(String(a[0]).replace(/%s/g, () => a[i++])); };
+    p.nilai('jadualkuUji')();
+    assert.ok(/Folder jadual: BELUM DITETAPKAN/.test(log.join('\n')) && !/RALAT/.test(log.join('\n')));
+  });
+}
+
+console.log('\n' + lulus + ' lulus, ' + gagalList.length + ' gagal');
+if (gagalList.length) { console.log('Gagal: ' + gagalList.join(' | ')); process.exit(1); }

@@ -34,6 +34,7 @@ function berkumpulan(ubah) {
     maklumat: { nama: 'Maklumat Sekolah', ikon: 'building-community', warna: '#1B3A9E', ringkas: '', kumpulan: true, aktif: true, susunan: 20 },
   };
   k.delima = null;            // ID DELIMa (jubin lalai sejak v1.36) tidak terlibat dalam ujian kumpulan: senarai di bawah kekal seperti asal
+  k.jadualku = null;          // begitu juga Jadualku (jubin lalai sejak v1.37)
   GURU.forEach((id) => { k[id] = { induk: 'guru' }; });
   MAKLUMAT.forEach((id) => { k[id] = { induk: 'maklumat' }; });
   Object.keys(ubah || {}).forEach((id) => { k[id] = ubah[id] === null ? null : Object.assign({}, k[id], ubah[id]); });
@@ -51,7 +52,7 @@ async function uji(nama, fn) {
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname === '/__kosong') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><title>kosong</title>'); return; }
     // aplikasi dalam portal (kelasku/, takwimku/ ...) tidak dimuat: hanya navigasinya yang diuji
-    if (/^\/(kelasku|sidia|erelief|ebooking|warga|takwimku|pbdku|guruku|delima)\/$/.test(url.pathname)) {
+    if (/^\/(kelasku|sidia|erelief|ebooking|warga|takwimku|pbdku|guruku|delima|jadualku)\/$/.test(url.pathname)) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><title>aplikasi ' + url.pathname + '</title>'); return;
     }
     let fail = decodeURIComponent(url.pathname);

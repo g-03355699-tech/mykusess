@@ -1,0 +1,109 @@
+# API Jadualku (Apps Script)
+
+Jadualku ialah modul MyKUSESS yang memaparkan **jadual waktu guru, kelas dan bilik** (serta jadual induk) sebagai PDF: antara muka
+di `public/jadualku/` (https://mykusess.web.app/jadualku/). Semua jadual ialah fail PDF dalam **satu folder Google Drive**; jenis
+setiap jadual dikenali daripada **nama fail**. `Jadualku.gs` menentukan siapa pengguna itu (guru atau murid), menyenaraikan jadual
+yang boleh dilihatnya dan menghidangkan PDF.
+
+| Data | Lokasi | Pemalar / tetapan |
+|---|---|---|
+| Jadual waktu (PDF, dibaca sahaja) | Satu folder Google Drive; subfolder satu aras turut diimbas | tetapan `folder` (admin: tab Admin); lalai `JW_FOLDER` (kosong) |
+| Guru, murid (dibaca sahaja) | Google Sheet rekod sekolah `167l6bqv…` ("DataKehadiran"), tab **UsersGuru** dan **Users** | `JW_SPREADSHEET_ID`, `JW_TAB_GURU`, `JW_TAB_MURID` |
+| Tetapan | Script Properties `JW_TETAPAN` | `JW_TETAPAN_LALAI` |
+
+Skrip ini **tidak menulis** ke Sheet atau Drive: skop OAuth ialah `spreadsheets.readonly` dan `drive.readonly`.
+
+## Nama fail → jenis jadual
+Bentuk nama fail sebenar (tangkapan skrin pengguna, 2 Dis 2026): `2026 V4.16 4 NILAM DLP.pdf`,
+`2026 V4.16 ADLIN FARAHIN BINTI ABU KHIR.pdf`, `2026 V4.16 AYU DALILA BT KASIM.pdf`.
+
+1. **Awalan versi** `<tahun> V<versi>` (`huraiNama_`): hanya fail **versi terkini** dipaparkan (`bandingVersi_`: tahun dahulu,
+   kemudian setiap bahagian nombor, jadi V4.16 lebih baharu daripada V4.9). Admin boleh memilih versi lain (tetapan `versi`).
+   Fail tanpa awalan versi sentiasa dipaparkan.
+2. **Jenis** (`kelaskan_`), mengikut susunan:
+   | Susunan | Syarat pada nama (selepas awalan versi) | Jenis |
+   |---|---|---|
+   | 1 | Admin menetapkan jenis fail itu (tetapan `jenis`) | guru / kelas / bilik / induk / **sorok** |
+   | 2 | Mengandungi `INDUK`, `MASTER` atau `KESELURUHAN` | induk |
+   | 3 | Bermula dengan tingkatan 1–6: `4 NILAM DLP`, `T4 NILAM`, `4NILAM` (`kelasNama_`) | kelas |
+   | 4 | Sama dengan nama seorang guru dalam UsersGuru (`kunciNama_`: `BT` = `BINTI`, `B` = `BIN`, `A/L` = `AL`) | guru |
+   | 5 | Mengandungi kata bilik: `MAKMAL`, `BILIK`, `DEWAN`, `BENGKEL`, `PUSAT`, `SURAU`, … (`JW_KATA_BILIK`) | bilik |
+   | 6 | Nama orang: mengandungi `BIN`, `BINTI`, `A/L`, `A/P`, `ANAK` | guru |
+   | 7 | Padanan longgar dengan seorang guru sahaja (`padanGuru_`: perkataan inti yang sama, tanpa BIN / BINTI / gelaran) | guru |
+   | 8 | Selainnya | bilik (**diteka**: admin menyemaknya dalam tab Admin) |
+3. **"Jadual saya"**: fail guru yang dipadankan dengan baris UsersGuru guru itu (padanan tepat, longgar, atau tetapan `milik` oleh
+   admin). Fail guru tanpa padanan tetap boleh dicari oleh semua guru, tetapi tidak muncul sebagai "Jadual saya" sesiapa.
+4. **"Kelas saya"** (murid, `kelasSaya_`): tingkatan daripada lajur `Tahap/Tgkt` (`T4`, `4`, `TINGKATAN 4`; nilai seperti `T5 [2024]`
+   dan `TPS` bukan tingkatan semasa) dan nama kelas daripada lajur `Kelas`. Nama kelas mesti sama dengan fail; jika tiada, satu-satunya
+   kelas tingkatan itu yang perkataan pertamanya sama diguna (`NILAM` → `4 NILAM DLP`).
+5. Dua fail bagi jadual yang sama (cth salinan): yang diubah paling akhir dikekalkan.
+
+## Siapa boleh apa
+Setiap panggilan mesti membawa token ID Firebase (log masuk Google). Tiada fungsi awam.
+
+| Siapa | Dikenali melalui | Boleh |
+|---|---|---|
+| Guru | Emel pada satu baris tab UsersGuru (ID DELIMa atau emel lain pada baris itu) | Semua jadual: guru, kelas, bilik, induk |
+| Admin MyKUSESS | `JW_ADMIN_EMEL` | + jadual yang disorok, `simpanTetapan`, `tetapan` dan `semakan` dalam `muatAwal` |
+| Murid | ID DELIMa dalam lajur emel tab Users | Jadual **kelas** sahaja: semua kelas, atau kelas sendiri sahaja (tetapan `lihat`) |
+| Akaun lain | — | Tiada data (`peranan: TIADA`) |
+
+- Guru disemak dahulu, kemudian murid. Emel yang muncul pada baris guru yang berlainan (cth emel pejabat) bukan akaun peribadi.
+- Bekas murid dan murid tanpa tingkatan semasa dikenali sebagai MURID tanpa "Kelas saya": mereka melihat senarai kelas jika
+  `lihat` = `semua`, dan tiada apa-apa jika `lihat` = `sendiri`.
+- **`bolehLihat_`** ialah satu-satunya pintu: `muatAwal` (senarai) dan `fail` (kandungan PDF) kedua-duanya melaluinya. Murid tidak
+  boleh mengambil jadual guru, bilik atau induk walaupun mengetahui id fail Drive. Jangan hidangkan fail tanpa melalui fungsi ini.
+- `fail(id)` hanya menghidang id yang ada dalam senarai folder jadual, versi yang dipaparkan, ≤ 15 MB.
+
+## Tetapan (`JW_TETAPAN`, admin: tab Admin)
+| Kunci | Nilai | Lalai |
+|---|---|---|
+| `folder` | id folder Drive (admin menampal pautan folder) | kosong: "Folder jadual waktu belum ditetapkan" |
+| `lihat` | `semua` (murid melihat semua kelas) atau `sendiri` (kelas sendiri sahaja) | `semua` |
+| `versi` | `auto` (versi terkini) atau cth `2026 V4.16` | `auto` |
+| `kuasa` | tarikh berkuat kuasa `yyyy-MM-dd` (pilihan; dipaparkan di bahagian atas) | kosong |
+| `makluman` | teks ringkas di bahagian atas (≤ 300 aksara) | kosong |
+| `jenis` | `{kunci nama fail: jenis}`: jenis yang ditetapkan admin | `{}` |
+| `milik` | `{kunci nama fail: nama guru}`: fail itu "Jadual saya" guru tersebut | `{}` |
+
+Kunci nama fail = nama selepas awalan versi (`kunciNama_`), jadi tetapan `jenis` dan `milik` kekal apabila versi baharu dimuat naik.
+
+## Cache
+| Apa | Tempoh | Nota |
+|---|---|---|
+| Senarai fail folder (`jw_fail_v1`) | 5 minit (ralat: 1 minit) | Butang Muat semula membaca semula, paling kerap sekali seminit; dipecah melalui `cacheSimpan_` |
+| Senarai guru (`jw_guru_v1`) | 6 jam | Emel tidak dikenali → UsersGuru dibaca semula, paling kerap sekali seminit; admin Muat semula → dibaca semula |
+| Murid mengikut emel (`jw_m_<cincang>`) | 6 jam jika dikenali, 2 minit jika tidak | Hanya lajur emel tab Users dibaca; baris yang sepadan sahaja dibaca penuh |
+| Token | hingga tamat tempoh (≤ sejam) | |
+
+Murid yang bertukar kelas dalam tab Users melihat kelas lamanya sebagai "Kelas saya" sehingga 6 jam.
+Tanda **Baharu** = fail diubah dalam 7 hari (`JW_HARI_BAHARU`), selagi itu bukan lebih separuh daripada semua fail (versi baharu yang
+dimuat naik sekali gus tidak menandakan semuanya).
+
+## Fungsi API
+`muatAwal(segar?)`, `fail(id)`, `simpanTetapan(t)`.
+
+## Projek semasa
+- Editor: https://script.google.com/d/1qfFECvC23JL6Lpfpm62Xuad9o_1O5EqOOjjkDR4IjJtCu5ujhT8jQjx_/edit (`.clasp.json`)
+- Web app: deployment `AKfycbyKTx4dzcv3aquqxtm7FgQ6F-s_On1GwhX5E2KuLtW8fXsU1A9kMG2uCdwpmiA4MgvF3A` (sudah dalam `public/jadualku/config.js`)
+
+## Pasang (sekali sahaja)
+Akaun yang deploy mesti boleh **membuka** Google Sheet `167l6bqv…` dan folder jadual (lihat sahaja sudah cukup).
+1. `clasp create --type standalone --title "MyKUSESS Jadualku API"` (simpan `appsscript.json` folder ini dahulu),
+   `clasp push -f`, `clasp deploy -d "Jadualku API v1.0.0"`. (Sudah dibuat pada 2 Dis 2026.)
+2. Dalam editor, jalankan fungsi **`jadualkuUji`** → benarkan akses. Selagi belum, URL `/exec` menjawab 403 dan app memaparkan
+   "Tiada sambungan ke pelayan Jadualku" / "belum dibenarkan".
+3. MyKUSESS → **Admin → Jubin → Tambah jubin Jadualku**.
+4. Buka Jadualku sebagai admin → tab **Admin** → tampal **pautan folder Google Drive** jadual waktu → **Simpan tetapan**.
+5. Jalankan `jadualkuUji` sekali lagi dan semak log: bilangan fail mengikut jenis, fail guru yang tidak sama dengan UsersGuru, guru
+   tanpa jadual, dan kelas murid tanpa fail jadual yang sepadan.
+
+Kemas kini skrip: `clasp push -f` → `clasp deploy -i <deploymentId> -d "…"` (URL kekal sama).
+
+## Ujian tempatan
+```
+cd tests && npm install
+node jadualku/uji-api.js   # akses guru / murid / akaun lain, pengelasan nama fail, versi, tetapan admin, cache, dibaca sahaja
+node jadualku/uji-ui.js    # pelayar hujung-ke-hujung: guru, murid (telefon), admin, pemapar PDF.js, jubin portal
+```
+Folder dan PDF ujian: `tests/jadualku/mock-gas.js` (`FAIL_UJI`, `pdfKecil`).

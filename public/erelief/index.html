@@ -920,13 +920,13 @@ function kiniTeks() {
 }
 const hariIni = () => kiniTeks().slice(0, 10);
 
-async function mula() {
+async function mula(segar) {
   if (!FB.auth) { return tunjukTiada({ sebab: 'RALAT', ralat: 'Firebase gagal dimuatkan' + (FB.ralat ? ': ' + FB.ralat : '') + '. Semak sambungan internet dan muat semula halaman.' }); }
   if (!FB.auth.currentUser) { $('subTajuk').textContent = 'Guru tiada di sekolah'; return paparan('vMasuk'); }
   $('muatTeks').textContent = 'Menyemak senarai guru…';
   paparan('vMuat');
   try {
-    D = await run('muatAwal');
+    D = await run('muatAwal', segar === true);     // segar: butang Muat semula (admin → pelayan membaca semula senarai guru)
   } catch (e) {
     if (!FB.auth.currentUser) return;                    // sesi tamat: onAuthStateChanged akan memaparkan log masuk
     return tunjukTiada({ sebab: 'RALAT', ralat: e.message, emel: FB.auth.currentUser.email });
@@ -986,7 +986,7 @@ function tukarTab(t) {
 }
 /** Buang semua data yang disimpan sementara (selepas borang dihantar, tetapan diubah, atau butang muat semula). */
 function kosongkanCache() { S.cache = {}; R.cache = {}; A.cache = {}; A.cacheG = {}; G.cache = {}; }
-function segar() { kosongkanCache(); mula(); }
+function segar() { kosongkanCache(); mula(true); }
 
 /* ======================= SENARAI ======================= */
 const S = { mod: 'minggu', sauh: '', cache: {}, data: null, kunci: '' };
@@ -3200,7 +3200,8 @@ function lukisPanduan() {
       <li><b>Pilihan dalam borang</b>: satu pilihan setiap baris. Rekod lama tidak berubah apabila pilihan dibuang.</li>
       <li><b>Lampiran bukti</b>: secara lalai setiap rekod memerlukan lampiran, dan rekod tanpa PDF atau gambar bertanda <b>Tiada lampiran</b> dalam tab Senarai. Tandakan sebab yang tidak memerlukan lampiran untuk mengecualikannya, kemudian simpan.</li>
       <li><b>Kemas kini rekod</b>: buka mana-mana rekod dalam Senarai dan tekan <b>Kemas kini rekod</b> untuk mengubah sebab, penganjur, tempat, relief, jenis dokumen, nota, atau mengganti lampiran. Nama dan tarikh tidak boleh diubah dalam app; ubah terus dalam Google Sheet jika perlu. Guru hanya boleh menambah lampiran.</li>
-      <li><b>Padam rekod</b>: buka mana-mana rekod dalam Senarai dan tekan <b>Padam rekod</b>. Baris itu dipindahkan ke tab “e-Relief Dipadam” dalam Google Sheet (dengan masa dan emel anda) dan lampirannya dialihkan ke Tong Sampah Drive. Guru tidak nampak butang ini.</li></ul>
+      <li><b>Padam rekod</b>: buka mana-mana rekod dalam Senarai dan tekan <b>Padam rekod</b>. Baris itu dipindahkan ke tab “e-Relief Dipadam” dalam Google Sheet (dengan masa dan emel anda) dan lampirannya dialihkan ke Tong Sampah Drive. Guru tidak nampak butang ini.</li>
+      <li><b>Senarai guru</b>: selepas mengubah senarai guru dalam Google Sheet (guru dibuang, nama atau nombor telefon ditukar), tekan butang <b>Muat semula</b> di bahagian atas supaya perubahan itu terus berkuat kuasa untuk semua guru. Tanpa itu, perubahan diambil dalam masa 6 jam. Guru yang baru ditambah boleh log masuk dalam masa seminit.</li></ul>
       <p>Menukar had masa lewat mengubah status lewat semua rekod, termasuk rekod lama, kerana status dikira daripada masa borang diisi. Medan atau lajur baharu tidak boleh ditambah dari app.</p>`) : '') +
     `<p class="kecil" style="margin:14px 2px 0">e-Relief v${esc(D.versi || ERELIEF_CFG.versi)} · MyKUSESS</p>`;
 }

@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.35.6 — 2 Dis 2026
+- e-Relief v1.8.6, **pembukaan app lebih pantas** (peringkat "Menyemak senarai guru…"). Tiada perubahan pada paparan
+- Senarai guru (tab `UsersGuru`) kini disimpan dalam cache pelayan selama **6 jam** (dahulu 10 minit) dan pengesahan log masuk hingga token tamat tempoh, paling lama sejam (dahulu 10 minit). Sebelum ini kebanyakan pembukaan app selepas 10 minit sunyi membuka Sheet guru, membaca seluruh tab itu dan mengesahkan token dengan Google semula
+- **Pembetulan**: senarai guru yang melebihi 100 KB (had cache Apps Script) gagal disimpan secara senyap, lalu `UsersGuru` dibaca pada setiap panggilan. Kini ia dipecah kepada beberapa keping. `ereliefUji` melogkan saiz senarai, bilangan keping, sama ada cache tersimpan, dan masa bacaan
+- Dalam satu panggilan, senarai guru dan tetapan dibaca sekali sahaja (dahulu 3 dan 2 kali); zon masa dan lokaliti Sheet dicache 6 jam, tetapi sentiasa dibaca semula sebelum borang ditulis
+- Perubahan `UsersGuru` berkuat kuasa: **guru baharu** dalam masa seminit (senarai dibaca semula apabila emel tidak dikenali); **guru dibuang, nama atau nombor telefon ditukar** apabila admin MyKUSESS menekan butang **Muat semula** dalam e-Relief, selainnya dalam masa 6 jam (dahulu 10 minit)
+
 ## 1.35.5 — 1 Dis 2026
 - e-Relief v1.8.5, tab Penggantian → **Simpan ke kalendar** pada iPhone / iPad: butang **Kalendar iPhone** kini membuka acara terus dalam kalendar iPhone (paparan **Tambah**), tanpa fail dimuat turun dahulu. Sebelum ini fail .ics dibina dalam pelayar, jadi iPhone (terutamanya Chrome) hanya memuat turunnya
 - Fail .ics kini dihidang oleh API e-Relief (`GET /exec?ics=1&…`, jenis `text/calendar`); kandungannya sama, termasuk peringatan 10 minit sebelum kelas. Tiada log masuk dan tiada data Sheet dibaca untuk pautan ini

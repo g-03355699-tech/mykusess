@@ -33,8 +33,25 @@ Sama seperti app AppSheet sedia ada, dan dipadankan **ikut tajuk lajur** (susuna
 Lampiran hanya boleh dibuka oleh guru berkenaan, pengisi borang, atau admin. Fail di luar dua folder lampiran tidak dihidangkan.
 
 Nama pada baris UsersGuru yang sepadan dengan emel log masuk digunakan untuk semua proses (borang, Rekod Saya, lampiran,
-kemas kini). Emel yang sama pada baris guru yang berlainan (cth emel pejabat) tidak dikira akaun peribadi. Senarai guru
-dicache 10 minit; `ereliefUji` mengosongkan cache dan melogkan bilangan emel yang dikenali serta sama ada admin dijumpai.
+kemas kini). Emel yang sama pada baris guru yang berlainan (cth emel pejabat) tidak dikira akaun peribadi.
+
+### Cache senarai guru (v1.8.6)
+Senarai guru dicache **6 jam** (`ER_CACHE_GURU_SAAT`; ralat bacaan 2 minit). Perubahan dalam tab UsersGuru berkuat kuasa seperti berikut:
+
+| Perubahan | Bila berkuat kuasa |
+|---|---|
+| Guru baharu ditambah | Dalam masa seminit: emel yang tiada dalam salinan cache menyebabkan UsersGuru dibaca semula (paling kerap sekali seminit) sebelum akaun itu ditolak |
+| Guru dibuang, nama atau nombor telefon ditukar | Apabila admin MyKUSESS menekan butang **Muat semula** dalam e-Relief (`muatAwal(true)`), atau `ereliefUji` dijalankan; selainnya dalam masa 6 jam |
+
+Guru yang dibuang daripada UsersGuru masih boleh menggunakan e-Relief sehingga salah satu perkara itu berlaku. Jika bacaan semula
+gagal (Sheet guru tidak dapat dibuka), salinan yang baik dikekalkan hingga tamat tempoh asalnya.
+
+Cache Apps Script menolak nilai melebihi 100 KB. Senarai guru disimpan melalui `cacheSimpan_` / `cacheAmbil_`, yang memecahkannya
+kepada keping 30 000 aksara (`er_guru_v4`, `er_guru_v4_1`, …). `ereliefUji` membaca UsersGuru semula dan melogkan saiz senarai,
+bilangan keping, sama ada cache itu dapat dibaca semula, masa bacaan, bilangan emel yang dikenali serta sama ada admin dijumpai.
+
+Token log masuk dicache hingga tamat tempohnya (paling lama sejam; dahulu 10 minit), jadi akaun yang dinyahaktifkan dalam Firebase
+masih diterima sehingga tokennya tamat.
 
 ## Peraturan lewat
 Borang untuk cuti bermula hari H dikira **lewat** jika diisi selepas jam `jamLewat` (lalai 14:00) pada hari H-1.
@@ -46,9 +63,17 @@ Tiada fungsi yang membaca keseluruhan tab. Untuk mana-mana tempoh (hari / minggu
    lama dahulu tetap dijumpai);
 2. baris yang sepadan sahaja dibaca penuh.
 
-Zon masa dan lokaliti Sheet ditanya sekali bagi setiap panggilan. `muatAwal` turut membawa senarai tempoh lalai, jadi app
-hanya memanggil pelayan sekali semasa dibuka. Setiap jawapan membawa `ms` (masa pemprosesan pelayan), dan `ereliefUji`
-melogkan masa bacaan semua rekod berbanding minggu ini.
+Senarai guru, tetapan dan zon masa dibaca sekali sahaja bagi setiap panggilan (`GURU_`, `TETAPAN_`, `ZON_`). Zon masa dan
+lokaliti Sheet dicache 6 jam (`er_zon_v1`), tetapi sentiasa dibaca daripada Sheet sebelum tarikh ditulis (`keSel_`), supaya zon masa
+yang baru ditukar tidak menghasilkan masa yang salah. Baris tajuk tab TIDAK dicache: tab ini dikongsi dengan AppSheet, dan peta
+lajur yang lapuk boleh menyebabkan lajur yang salah dibaca.
+
+`muatAwal` turut membawa senarai tempoh lalai, jadi app hanya memanggil pelayan sekali semasa dibuka. Setiap jawapan membawa `ms`
+(masa pemprosesan pelayan), dan `ereliefUji` melogkan masa bacaan semua rekod berbanding minggu ini.
+
+Bilangan panggilan perkhidmatan Google dalam `muatAwal` (diukur dengan Google tiruan): 12 apabila cache panas (dahulu 16), 25 apabila
+cache kosong (dahulu 26). Cache kosong kini jarang berlaku: sekali setiap 6 jam untuk senarai guru, dan sekali sejam bagi setiap guru
+untuk token.
 
 ## Borang
 Nama guru diisi secara automatik daripada UsersGuru mengikut emel log masuk. Pautan **Tukar** membuka senarai guru untuk

@@ -35,11 +35,12 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    Git Credential Manager "Select an account": pengguna sendiri mesti memilih akaun, dan push menunggu sehingga itu dibuat.
 6. **Guruku** (hanya jika perlu menyalin semula antara mukanya): `git clone https://github.com/g-03355699-tech/HadirKUSESS _migrasi/HadirKUSESS`
    (cabang `master`; folder `_migrasi/` diabaikan git), kemudian `node tools/salin-guruku.js`.
-7. **Kebenaran pengguna**: dalam sesi lalu pengguna meluluskan deploy, commit dan push satu demi satu. Tanya dahulu sebelum deploy
-   atau push, dan laporkan keadaan (sudah di-deploy? di-commit? di-push?) dengan jelas selepas setiap langkah.
+7. **Kebenaran pengguna** (arahan 2 Dis 2026): apa yang pengguna minta terus di-deploy, di-commit dan di-push **tanpa bertanya**,
+   kecuali pengguna meminta pratonton dahulu. Tetap laporkan keadaan (sudah di-deploy? di-commit? di-push?) dengan jelas selepas
+   setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
-## Status semasa (kemas kini 1 Dis 2026)
-**Versi hidup**: portal 1.35.4 · e-Relief 1.8.4 (antara muka dan API, deployment @16; **1.8.5 / portal 1.35.5 dalam repo, belum di-deploy**: .ics iPhone daripada API) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
+## Status semasa (kemas kini 2 Dis 2026)
+**Versi hidup**: portal 1.35.6 · e-Relief 1.8.6 (antara muka dan API, deployment @18; cache pelayan untuk pembukaan lebih pantas) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting; semak `git status` untuk commit yang belum di-push ke GitHub;
 Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
@@ -181,8 +182,16 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Tiada lampiran** (v1.8.3): rekod tanpa PDF dan tanpa gambar bertanda `.tiada-lamp` dalam tab Senarai untuk SEMUA guru (keputusan
   pengguna), kecuali sebab dalam `tetapan.tanpaLampiran` (admin: Tetapan → Lampiran bukti; lalai kosong). Dikira di antara muka
   (`tiadaLampiran`, `sebabTanpaLampiran`); sebab dibandingkan tanpa mengira huruf dan ruang berlebihan.
-- **Bacaan**: jangan baca seluruh tab; guna `cariBaris_` (lajur Nama & tarikh) kemudian `bacaBaris_`. Zon masa Sheet
-  ditanya sekali setiap panggilan. `muatAwal` membawa senarai tempoh lalai (minggu).
+- **Bacaan**: jangan baca seluruh tab; guna `cariBaris_` (lajur Nama & tarikh) kemudian `bacaBaris_`. `muatAwal` membawa senarai
+  tempoh lalai (minggu).
+- **Cache pelayan** (v1.8.6): `guru_()`, `tetapan_()` dan `zon_()` dibaca sekali bagi setiap panggilan (`GURU_`, `TETAPAN_`, `ZON_`,
+  dikosongkan dalam `doPost`; `simpanTetapan` mengosongkan `TETAPAN_`). Senarai guru dicache 6 jam melalui `cacheSimpan_` /
+  `cacheAmbil_` (keping 30 000 aksara, kerana CacheService menolak nilai > 100 KB): guna dua fungsi itu untuk sebarang nilai cache yang
+  boleh membesar. Emel tidak dikenali → `kenalGuru_` membaca UsersGuru semula (paling kerap sekali seminit, `guruBasi_`); admin menekan
+  Muat semula → `muatAwal(true)` → `guru_(true)`. Guru yang dibuang kekal ada akses hingga itu berlaku atau 6 jam. Token dicache hingga
+  tamat tempoh (≤ sejam). Zon masa / lokaliti dicache 6 jam, tetapi `keSel_` (tulisan) memaksa bacaan daripada Sheet. Baris tajuk tab
+  sengaja TIDAK dicache (tab dikongsi dengan AppSheet). Belum disahkan dengan Sheet sebenar: minta log `ereliefUji` (baris "Cache senarai
+  guru") dan `ms` panggilan `muatAwal`. Corak lama yang sama masih ada dalam e-Booking dan Wargaku (belum diubah).
 - **Tidak sepanjang hari**: ayat "Guru tiada pada waktu ke X hingga Y (masa)." di hadapan Nota; jadual waktu dalam
   `ERELIEF_CFG.waktu`.
 - **PDF**: dijana dalam pelayar (`alatPdf`, `pdfRekodSaya`, `pdfAnalisis`, `pdfPenggantian`); jangan guna `window.print()`.

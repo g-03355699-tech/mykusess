@@ -69,14 +69,14 @@ async function uji(nama, fn) {
   fs.writeFileSync(failPdf, Buffer.from(PDF_UJI, 'base64')); fs.writeFileSync(failPng, PNG);
 
   /* ---- pelayan: public/ + API tiruan ---- */
-  const panggilan = [];
+  const panggilan = [], argAwal = [];          // argAwal: argumen setiap panggilan muatAwal ([true] = butang Muat semula)
   const pelayan = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname === '/__api' && req.method === 'POST') {
       let badan = '';
       req.on('data', (c) => { badan += c; });
       req.on('end', () => {
-        try { panggilan.push(JSON.parse(badan).fn); } catch (e) {}
+        try { const j = JSON.parse(badan); panggilan.push(j.fn); if (j.fn === 'muatAwal') argAwal.push(j.args); } catch (e) {}
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(p.doPostMentah(badan));
       });
@@ -205,6 +205,7 @@ async function uji(nama, fn) {
     assert.ok((await g.page.textContent('#tiadaEmel')).includes(LUAR));
     assert.ok(!(await nampak(g.page, '#vApp')) && !(await nampak(g.page, '#btnCubaLagi')));
     assert.deepStrictEqual(panggilan, ['muatAwal']);
+    assert.deepStrictEqual(argAwal, [[false]]);                                        // pembukaan biasa: pelayan tidak diminta membaca semula senarai guru
     await tangkap(g.page, 'erelief-01-amaran-bukan-guru');
   });
   await uji('guru UsersGuru: paparan lalai = tab Senarai MINGGU semasa, tanpa panggilan kedua ke pelayan', async () => {
@@ -717,6 +718,7 @@ async function uji(nama, fn) {
     p.jam = '2026-06-15 14:30:00';
     await g.page.click('#btnSegar');
     await g.page.waitForSelector('#senarai .rekod');
+    assert.deepStrictEqual(argAwal[argAwal.length - 1], [true]);                       // butang Muat semula: muatAwal(true) (admin → UsersGuru dibaca semula)
     await g.page.click('.tab-modul [data-tab="Borang"]');
     assert.strictEqual(await g.page.inputValue('#fMula'), '2026-06-16');
     await g.page.waitForSelector('#bannerLewat:not(.tersembunyi)');
@@ -944,7 +946,7 @@ async function uji(nama, fn) {
     const namaTambah = ['AHMAD FAUZI BIN ISMAIL', 'SITI NURHALIZA BINTI RAZAK', 'TAN MEI LING', 'RAJESWARI A/P MUTHU', 'MOHD HAFIZ BIN ZAINAL', 'NURUL AIN BINTI KAMAL', 'LIM CHEE KEONG',
       'ZURAIDAH BINTI OSMAN', 'KHAIRUL ANUAR BIN SALLEH', 'FARAH NADIA BINTI YUSOF', 'ROSLAN BIN HASHIM', 'AMINAH BINTI DAUD', 'SYED AZMAN BIN SYED ALI', 'NORLIZA BINTI MAT ISA', 'WONG SIEW FUN', 'HASNAH BINTI IBRAHIM'];
     namaTambah.forEach((n, i) => guruTab.d.push(['G1' + ('0' + i).slice(-2), n, 'g-2000' + ('000' + i).slice(-4) + '@moe-dl.edu.my', 'Guru']));
-    p.cache.delete('er_guru_v3');
+    p.cache.delete('er_guru_v4');
     const semuaNama = ['NOR HAMIDAH BINTI AHMAD', 'HAZLIZA BINTI ABD HALIM', 'SALIZA BINTI ABDUL GHANI', 'NOR FAWAZZAHIN BIN SHAARI'].concat(namaTambah);
     const sebabList = ['Kursus (KURSUS)', 'Kursus (KURSUS)', 'Cuti Sakit (MC)', 'Cuti Sakit (MC)', 'Cuti Sakit (MC)', 'Mesyuarat Di Luar (MEETING EXT)', 'Guru Pengiring Pelajar (IRING)', 'Guru Pengiring Pelajar (IRING)',
       'Cuti Rehat Khas (CRK)', 'Bengkel (BENGKEL)', 'Taklimat (TAKLIMAT)', 'Urusan Rasmi di Luar (EXT PROG)', 'Appointment/time slip (APPO)', 'Cuti Kecemasan  (EL)', 'Pengawas Peperiksaan Awam (INVIGILATE)', 'Lawatan Penandaarasan (VISIT)'];

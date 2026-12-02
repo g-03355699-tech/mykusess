@@ -29,6 +29,8 @@
  *
  * KELAJUAN — hanya rekod dalam tempoh yang diminta dibaca penuh: lajur Nama & tarikh dibaca dahulu untuk mencari
  * baris yang berkenaan, kemudian baris itu sahaja dibaca. Senarai tempoh lalai dihantar bersama muatAwal.
+ * Senarai guru (UsersGuru) dicache 6 jam, token log masuk hingga tamat tempohnya, zon masa Sheet 6 jam; senarai guru,
+ * tetapan dan zon masa dibaca sekali sahaja bagi setiap panggilan. Admin menekan Muat semula → UsersGuru dibaca semula.
  *
  * LEWAT — borang untuk cuti yang bermula pada hari H dikira lewat jika diisi selepas jam `jamLewat` (lalai 14:00)
  * pada hari H-1. Status dikira daripada lajur Timestamp dan Tarikh cuti bermula (tiada lajur tambahan ditulis).
@@ -37,7 +39,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.8.5';
+const VERSI = '1.8.6';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -66,6 +68,16 @@ const ER_TZ = 'Asia/Kuala_Lumpur';
 const ER_MAKS_PDF = 5 * 1024 * 1024;
 const ER_MAKS_IMEJ = 5 * 1024 * 1024;
 const ER_MAKS_HARI = 366;
+
+/* Cache skrip (CacheService): paling lama 6 jam bagi setiap nilai, dan 100 KB bagi setiap kunci. */
+const ER_CACHE_GURU = 'er_guru_v4';
+const ER_CACHE_GURU_SAAT = 21600;        // senarai guru (tab UsersGuru): 6 jam
+const ER_CACHE_GURU_SEMAK_MS = 60000;    // emel tidak dikenali / admin menekan Muat semula: UsersGuru dibaca semula, paling kerap sekali seminit
+const ER_CACHE_TOKEN_SAAT = 3600;        // token ID Firebase: hingga tamat tempohnya (paling lama sejam)
+const ER_CACHE_ZON = 'er_zon_v1';
+const ER_CACHE_ZON_SAAT = 21600;         // zon masa & lokaliti Sheet rekod: 6 jam
+const ER_CACHE_KUNCI_SAAT = 21600;       // lajur kunci UsersGuru (Ref AppSheet): 6 jam
+const ER_CACHE_KEPING = 30000;           // aksara bagi setiap keping cache: ≤ 90 KB walaupun setiap aksara 3 bait
 
 /** Lajur tab e-Relief: [kunci, tajuk lajur dalam Sheet, pola pengesanan jika tajuk sedikit berbeza]. */
 const ER_LAJUR = [
@@ -146,6 +158,8 @@ const ER_TEMPOH = ['hari', 'minggu', 'bulan'];
 
 let SESI_ = null;
 let SS_ = null;
+let GURU_ = null;          // senarai guru: dibaca (cache / Sheet) sekali sahaja bagi setiap panggilan
+let TETAPAN_ = null;       // tetapan borang: dibaca sekali sahaja bagi setiap panggilan
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
 const ER_API = { muatAwal, senarai, penggantian, rekodSaya, analisis, analisisGanti, hantar, kemaskini, padam, lampiran, simpanTetapan };
@@ -155,7 +169,7 @@ function doPost(e) {
   let out;
   const t0 = Date.now();
   try {
-    SS_ = null; TAB_ = null; TZ_ = null; BULAN_DAHULU_ = null; SESI_ = null;     // tiada keadaan dibawa dari panggilan lain
+    SS_ = null; TAB_ = null; ZON_ = null; SESI_ = null; GURU_ = null; TETAPAN_ = null;     // tiada keadaan dibawa dari panggilan lain
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const fn = String(req.fn || '');
     if (!Object.prototype.hasOwnProperty.call(ER_API, fn)) throw new Error('Fungsi tidak dikenali: ' + fn);
@@ -214,6 +228,67 @@ function ss_() {
   return SS_;
 }
 
+/* ============================ Cache skrip (nilai besar dipecah) ============================ */
+
+/** Pecah teks kepada keping ≤ ER_CACHE_KEPING aksara (pasangan pengganti UTF-16 tidak dipisahkan). */
+function kepingCache_(teks) {
+  const keping = [];
+  let i = 0;
+  while (i < teks.length) {
+    let j = Math.min(teks.length, i + ER_CACHE_KEPING);
+    const kod = teks.charCodeAt(j - 1);
+    if (j < teks.length && kod >= 0xD800 && kod <= 0xDBFF) j--;
+    keping.push(teks.slice(i, j));
+    i = j;
+  }
+  return keping.length ? keping : [''];
+}
+
+/**
+ * Simpan teks dalam cache skrip. CacheService menolak nilai melebihi 100 KB (dahulu senarai guru yang besar gagal
+ * disimpan secara senyap, lalu UsersGuru dibaca pada setiap panggilan), jadi teks panjang dipecah kepada beberapa kunci
+ * (`kunci`, `kunci_1`, …). Keping pertama membawa bilangan keping dan cap set, supaya keping daripada simpanan yang
+ * berlainan tidak bercampur. Pulangkan true jika tersimpan.
+ */
+function cacheSimpan_(kunci, teks, saat) {
+  try {
+    const keping = kepingCache_(String(teks));
+    const cap = Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+    const semua = {};
+    semua[kunci] = keping.length + '|' + cap + '|' + keping[0];
+    for (let i = 1; i < keping.length; i++) semua[kunci + '_' + i] = cap + '|' + keping[i];
+    const cache = CacheService.getScriptCache();
+    if (keping.length === 1) cache.put(kunci, semua[kunci], saat);
+    else cache.putAll(semua, saat);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+/** Teks yang disimpan oleh cacheSimpan_; null jika tiada, tamat tempoh atau tidak lengkap. */
+function cacheAmbil_(kunci) {
+  try {
+    const cache = CacheService.getScriptCache(), kepala = cache.get(kunci);
+    const m = /^(\d+)\|([a-z0-9]+)\|/.exec(kepala || '');
+    if (!m) return null;
+    let teks = kepala.slice(m[0].length);
+    if (+m[1] > 1) {
+      const kunciLain = [];
+      for (let i = 1; i < +m[1]; i++) kunciLain.push(kunci + '_' + i);
+      const lain = cache.getAll(kunciLain);
+      for (let i = 0; i < kunciLain.length; i++) {
+        const v = lain[kunciLain[i]];
+        if (typeof v !== 'string' || v.indexOf(m[2] + '|') !== 0) return null;
+        teks += v.slice(m[2].length + 1);
+      }
+    }
+    return teks;
+  } catch (e) {
+    return null;
+  }
+}
+
 /* ============================ Pengesahan token Firebase ============================ */
 
 function b64Json_(part) {
@@ -226,7 +301,8 @@ function hex_(bytes) { return bytes.map(b => ('0' + (b & 255).toString(16)).slic
 
 /**
  * Sahkan token ID Firebase dan pulangkan sesi {email, nama, exp}. Token disahkan oleh Google sendiri
- * (accounts:lookup); jika kunci API disekat, Firestore REST digunakan sebagai sandaran. Dicache ≤10 minit.
+ * (accounts:lookup); jika kunci API disekat, Firestore REST digunakan sebagai sandaran. Dicache hingga token itu tamat
+ * tempoh (paling lama sejam), jadi akaun yang dinyahaktifkan dalam Firebase masih diterima sehingga tokennya tamat.
  */
 function sahToken_(idToken) {
   const t = String(idToken || ''), parts = t.split('.');
@@ -267,7 +343,7 @@ function sahToken_(idToken) {
   if (!email || !disahkan) throw new Error('AKSES_DITOLAK: Emel akaun ini belum disahkan.');
   if (!p.firebase || p.firebase.sign_in_provider !== 'google.com') throw new Error('AKSES_DITOLAK: Sila log masuk dengan akaun Google.');
   const sesi = { email, nama: String(p.name || '').trim().slice(0, 80), exp: p.exp };
-  try { cache.put(kunci, JSON.stringify(sesi), Math.max(1, Math.min(600, Math.floor(p.exp - kini / 1000)))); } catch (e) {}
+  try { cache.put(kunci, JSON.stringify(sesi), Math.max(1, Math.min(ER_CACHE_TOKEN_SAAT, Math.floor(p.exp - kini / 1000)))); } catch (e) {}
   return sesi;
 }
 
@@ -304,13 +380,20 @@ function nomborWs_(sel) {
  * Setiap baris guru mesti ada nama dan sekurang-kurangnya satu emel. SEMUA emel pada baris itu (mana-mana lajur, cth
  * ID DELIMa @moe-dl.edu.my dan emel @kusess.edu.my) merujuk guru yang sama, jadi guru boleh log masuk dengan mana-mana
  * satu. Emel yang muncul pada baris guru yang BERLAINAN (cth emel pejabat) tidak dikira akaun peribadi (petaEmel = -1).
- * `tel` = nombor WhatsApp daripada lajur telefon bimbit (jika ada), untuk butang WhatsApp guru ganti. Dicache 10 minit (ralat 2 minit).
+ * `tel` = nombor WhatsApp daripada lajur telefon bimbit (jika ada), untuk butang WhatsApp guru ganti.
+ * Dicache 6 jam (ralat 2 minit) dan diambil sekali sahaja bagi setiap panggilan. `segar` = baca UsersGuru semula sekarang;
+ * jika bacaan semula itu gagal, salinan yang baik dikekalkan. `dibaca` / `disemak` = bila UsersGuru dibaca / cuba dibaca.
  */
-function guru_() {
-  const cache = CacheService.getScriptCache(), kunci = 'er_guru_v3';
-  const simpan = cache.get(kunci);
-  if (simpan) { try { return JSON.parse(simpan); } catch (e) {} }
-  const out = { baris: [], nama: [], emel: [], tel: [], petaEmel: {}, lajurNama: -1, ralat: '' };
+function guru_(segar) {
+  if (GURU_ && !segar) return GURU_;
+  let lama = GURU_;
+  if (!lama) {
+    const simpan = cacheAmbil_(ER_CACHE_GURU);
+    if (simpan) { try { const c = JSON.parse(simpan); if (c && Array.isArray(c.baris) && c.petaEmel) lama = c; } catch (e) {} }
+  }
+  if (lama && !segar) { GURU_ = lama; return lama; }
+  const kini = Date.now();
+  const out = { baris: [], nama: [], emel: [], tel: [], petaEmel: {}, lajurNama: -1, ralat: '', dibaca: kini, disemak: kini };
   try {
     const ss = SpreadsheetApp.openById(ER_GURU_SPREADSHEET_ID);
     let sh = ss.getSheetByName(ER_GURU_TAB);
@@ -343,9 +426,21 @@ function guru_() {
   } catch (err) {
     out.ralat = String((err && err.message) || err);
   }
-  try { cache.put(kunci, JSON.stringify(out), out.ralat ? 120 : 600); } catch (e) {}
+  if (out.ralat && lama && !lama.ralat) {
+    // bacaan semula gagal: salinan yang baik kekal hingga tamat tempoh asalnya, dan percubaan seterusnya selepas seminit
+    lama.disemak = kini;
+    const baki = Math.floor(ER_CACHE_GURU_SAAT - (kini - (lama.dibaca || kini)) / 1000);
+    cacheSimpan_(ER_CACHE_GURU, JSON.stringify(lama), Math.max(60, Math.min(ER_CACHE_GURU_SAAT, baki)));
+    GURU_ = lama;
+    return lama;
+  }
+  cacheSimpan_(ER_CACHE_GURU, JSON.stringify(out), out.ralat ? 120 : ER_CACHE_GURU_SAAT);
+  GURU_ = out;
   return out;
 }
+
+/** Sudah lebih seminit sejak UsersGuru kali terakhir dibaca (atau cuba dibaca)? */
+function guruBasi_(g) { return Date.now() - (g.disemak || g.dibaca || 0) >= ER_CACHE_GURU_SEMAK_MS; }
 
 /** Guru bagi emel ini: {nama, indeks} atau null. */
 function guruIkutEmel_(g, emel) {
@@ -353,10 +448,20 @@ function guruIkutEmel_(g, emel) {
   return i < 0 ? null : { nama: g.nama[i], indeks: i };
 }
 
+/**
+ * Guru bagi emel log masuk → {g, saya}. Emel yang tiada dalam salinan cache (cth guru yang baru ditambah ke UsersGuru):
+ * UsersGuru dibaca semula, paling kerap sekali seminit, sebelum akaun itu ditolak.
+ */
+function kenalGuru_(emel) {
+  let g = guru_(), saya = guruIkutEmel_(g, emel);
+  if (!saya && !g.ralat && !adminTetap_(emel) && guruBasi_(g)) { g = guru_(true); saya = guruIkutEmel_(g, emel); }
+  return { g, saya };
+}
+
 /** Pengguna semasa mesti guru dalam UsersGuru atau admin MyKUSESS. Pulangkan {emel, nama, admin, guru}. */
 function wajibGuru_() {
   if (!SESI_ || !SESI_.email) throw new Error('SESI_TAMAT: Sila log masuk dengan akaun Google anda.');
-  const emel = SESI_.email, g = guru_(), saya = guruIkutEmel_(g, emel), admin = adminTetap_(emel);
+  const emel = SESI_.email, k = kenalGuru_(emel), g = k.g, saya = k.saya, admin = adminTetap_(emel);
   if (!saya && !admin) {
     throw new Error(g.ralat
       ? 'TIADA_AKSES: Senarai guru tidak dapat disemak buat masa ini. Cuba lagi sebentar atau hubungi admin MyKUSESS.'
@@ -420,11 +525,13 @@ function kemasTetapan_(t) {
 }
 
 function tetapan_() {
+  if (TETAPAN_) return TETAPAN_;
   let simpan = null;
   try { simpan = JSON.parse(PropertiesService.getScriptProperties().getProperty('ER_TETAPAN') || 'null'); } catch (e) {}
   const t = kemasTetapan_(simpan);
   if (simpan && simpan.skema !== 2) t.tempoh = ER_TETAPAN_LALAI.tempoh;     // disimpan sebelum v1.2: paparan lalai kini minggu
   if (simpan && simpan.dikemasKini) { t.dikemasKini = String(simpan.dikemasKini); t.oleh = String(simpan.oleh || ''); }
+  TETAPAN_ = t;
   return t;
 }
 
@@ -432,7 +539,7 @@ function tetapan_() {
 function simpanTetapan(t) {
   const saya = wajibAdmin_();
   const p = PropertiesService.getScriptProperties();
-  if (t === null || t === undefined) { p.deleteProperty('ER_TETAPAN'); return tetapan_(); }
+  if (t === null || t === undefined) { p.deleteProperty('ER_TETAPAN'); TETAPAN_ = null; return tetapan_(); }
   if (typeof t !== 'object') throw new Error('Tetapan tidak sah.');
   ['sebab', 'penganjur', 'relief', 'jenisDokumen'].forEach(k => {
     const s = t.pilihan && t.pilihan[k];
@@ -446,6 +553,7 @@ function simpanTetapan(t) {
   const teks = JSON.stringify(kemas);
   if (teks.length > 9000) throw new Error('Tetapan terlalu panjang. Kurangkan bilangan atau panjang pilihan.');
   p.setProperty('ER_TETAPAN', teks);
+  TETAPAN_ = null;
   return tetapan_();
 }
 
@@ -453,19 +561,31 @@ function simpanTetapan(t) {
 
 function dua_(n) { return ('0' + n).slice(-2); }
 function masaKini_() { return Utilities.formatDate(new Date(), ER_TZ, 'yyyy-MM-dd HH:mm:ss'); }
-/** Zon masa & lokaliti Sheet ditanya sekali sahaja bagi setiap panggilan (dahulu: sekali bagi setiap sel tarikh). */
-let TZ_ = null, BULAN_DAHULU_ = null;
-function tzSheet_() {
-  if (TZ_ === null) { try { TZ_ = ss_().getSpreadsheetTimeZone() || ER_TZ; } catch (e) { TZ_ = ER_TZ; } }
-  return TZ_;
-}
-/** Lokaliti Sheet menentukan sama ada teks "1/2/2026" bermaksud bulan/hari (en_US) atau hari/bulan. */
-function bulanDahulu_() {
-  if (BULAN_DAHULU_ === null) {
-    try { BULAN_DAHULU_ = /^en_(US|PH|CA)?$|^en$/i.test(String(ss_().getSpreadsheetLocale() || '')); } catch (e) { BULAN_DAHULU_ = false; }
+/**
+ * Zon masa & lokaliti Sheet rekod → {tz, bulanDahulu, segar}. Kedua-duanya tetapan Sheet yang hampir tidak pernah berubah:
+ * dicache 6 jam dan diambil sekali bagi setiap panggilan. `segar` = mesti dibaca daripada Sheet dalam panggilan ini
+ * (digunakan sebelum menulis tarikh, supaya zon masa yang baru ditukar tidak menghasilkan masa yang salah).
+ */
+let ZON_ = null;
+function zon_(segar) {
+  if (ZON_ && (!segar || ZON_.segar)) return ZON_;
+  const cache = CacheService.getScriptCache();
+  if (!segar) {
+    try {
+      const c = JSON.parse(cache.get(ER_CACHE_ZON) || 'null');
+      if (c && typeof c.tz === 'string' && c.tz) { ZON_ = { tz: c.tz, bulanDahulu: c.bulanDahulu === true, segar: false }; return ZON_; }
+    } catch (e) {}
   }
-  return BULAN_DAHULU_;
+  let tz = ER_TZ, bulanDahulu = false, lengkap = true;
+  try { tz = ss_().getSpreadsheetTimeZone() || ER_TZ; } catch (e) { lengkap = false; }
+  try { bulanDahulu = /^en_(US|PH|CA)?$|^en$/i.test(String(ss_().getSpreadsheetLocale() || '')); } catch (e) { lengkap = false; }
+  ZON_ = { tz, bulanDahulu, segar: true };
+  if (lengkap) { try { cache.put(ER_CACHE_ZON, JSON.stringify({ tz, bulanDahulu }), ER_CACHE_ZON_SAAT); } catch (e) {} }
+  return ZON_;
 }
+function tzSheet_(segar) { return zon_(segar).tz; }
+/** Lokaliti Sheet menentukan sama ada teks "1/2/2026" bermaksud bulan/hari (en_US) atau hari/bulan. */
+function bulanDahulu_() { return zon_().bulanDahulu; }
 /** Zon masa tetap UTC+8 (tiada waktu jimat siang): tarikh boleh dikira terus tanpa Utilities.formatDate. */
 const ZON_UTC8 = { 'Asia/Kuala_Lumpur': 1, 'Asia/Kuching': 1, 'Asia/Singapore': 1 };
 function tarikhSah_(s) {
@@ -511,7 +631,7 @@ function teksMasa_(v) {
 function teksTarikh_(v) { return teksMasa_(v).slice(0, 10); }
 
 /** Teks waktu Malaysia → Date yang dipaparkan dengan waktu yang sama dalam Sheet (walaupun zon Sheet berbeza). */
-function keSel_(teks) { return Utilities.parseDate(teks, tzSheet_(), 'yyyy-MM-dd HH:mm:ss'); }
+function keSel_(teks) { return Utilities.parseDate(teks, tzSheet_(true), 'yyyy-MM-dd HH:mm:ss'); }
 
 /**
  * Lewat? Borang untuk cuti bermula pada `mula` mesti diisi selewat-lewatnya jam `jam`:00 pada hari sebelumnya.
@@ -681,7 +801,7 @@ function rekodIkutId_(id) {
 /**
  * Lajur "Nama" dalam AppSheet ialah Ref ke jadual guru: nilai yang disimpan ialah KUNCI jadual itu (mungkin nama,
  * emel atau ID). Teka lajur kunci dengan memadankan nilai Nama 300 baris terakhir dengan setiap lajur UsersGuru.
- * Pulangkan indeks lajur kunci (lalai: lajur Nama). Jawapan dicache sejam.
+ * Pulangkan indeks lajur kunci (lalai: lajur Nama). Jawapan dicache 6 jam.
  */
 function lajurKunci_(g) {
   if (!g.baris.length) return g.lajurNama;
@@ -701,7 +821,7 @@ function lajurKunci_(g) {
     if (m > markah) { markah = m; terbaik = c; }
   }
   const hasil = markah >= Math.max(1, sampel.length * 0.5) ? terbaik : g.lajurNama;
-  try { cache.put(kunciCache, String(hasil), 3600); } catch (e) {}
+  try { cache.put(kunciCache, String(hasil), ER_CACHE_KUNCI_SAAT); } catch (e) {}
   return hasil;
 }
 
@@ -716,9 +836,15 @@ function petaGuru_(g, lajurKunci) {
 
 /* ============================ API: mula, senarai ============================ */
 
-/** Panggilan pertama: kenal pasti pengguna. Bukan guru UsersGuru → peranan TIADA (amaran di antara muka). */
-function muatAwal() {
-  const emel = SESI_.email, g = guru_(), saya = guruIkutEmel_(g, emel), admin = adminTetap_(emel);
+/**
+ * Panggilan pertama: kenal pasti pengguna. Bukan guru UsersGuru → peranan TIADA (amaran di antara muka).
+ * @param {boolean} [segar]  butang Muat semula ditekan: bagi admin MyKUSESS, UsersGuru dibaca semula (paling kerap sekali
+ *   seminit) supaya perubahan senarai guru / nombor telefon terus berkuat kuasa untuk semua guru.
+ */
+function muatAwal(segar) {
+  const emel = SESI_.email, admin = adminTetap_(emel);
+  if (segar === true && admin && guruBasi_(guru_())) guru_(true);
+  const k = kenalGuru_(emel), g = k.g, saya = k.saya;
   const asas = { emel, versi: VERSI, sekolah: NAMA_SEKOLAH, url: ER_URL };
   if (!saya && !admin) return Object.assign(asas, { peranan: 'TIADA', sebab: g.ralat ? 'SEMAK_GAGAL' : 'BUKAN_GURU' });
   const nama = g.nama.filter((x, i, a) => a.indexOf(x) === i).sort((a, b) => a.localeCompare(b));
@@ -1326,7 +1452,7 @@ function lampiran(id, medan) {
 /* ============================ Ujian (Run dari editor — juga meminta kebenaran) ============================ */
 
 function ereliefUji() {
-  Logger.log('Sheet rekod: %s | zon masa: %s | lokaliti: %s', ss_().getName(), tzSheet_(), ss_().getSpreadsheetLocale());
+  Logger.log('Sheet rekod: %s | zon masa: %s | lokaliti: %s', ss_().getName(), tzSheet_(true), ss_().getSpreadsheetLocale());
   const t = tabRekod_(false);
   if (!t.sh) Logger.log('AMARAN: tab "%s" belum wujud — akan dicipta apabila borang pertama dihantar.', ER_TAB);
   else {
@@ -1335,8 +1461,13 @@ function ereliefUji() {
       ER_LAJUR.filter(l => t.peta[l[0]] !== undefined).map(l => l[1] + '=' + String.fromCharCode(65 + t.peta[l[0]])).join(', '),
       tiada.length ? ' | TIADA (akan ditambah di hujung): ' + tiada.join(', ') : '');
   }
-  CacheService.getScriptCache().remove('er_guru_v3');
-  const g = guru_(), t1 = Date.now(), rekod = bacaRekod_('0000-01-01', '9999-12-31').rekod, t2 = Date.now();
+  // senarai guru: dibaca semula daripada UsersGuru (cache diganti), kemudian cache itu disemak
+  const g0 = Date.now(), g = guru_(true), g1 = Date.now();
+  const teksGuru = JSON.stringify(g), dariCache = cacheAmbil_(ER_CACHE_GURU), g2 = Date.now();
+  Logger.log('Cache senarai guru: %s aksara (%s bait) dalam %s keping | tersimpan dan dibaca semula: %s | baca UsersGuru %s ms, baca cache %s ms',
+    teksGuru.length, Utilities.newBlob(teksGuru).getBytes().length, kepingCache_(teksGuru).length,
+    dariCache === teksGuru ? 'YA' : 'TIDAK (UsersGuru akan dibaca pada setiap panggilan: maklumkan pembangun)', g1 - g0, g2 - g1);
+  const t1 = Date.now(), rekod = bacaRekod_('0000-01-01', '9999-12-31').rekod, t2 = Date.now();
   const mingguIni = julatLalai_('minggu', masaKini_().slice(0, 10));
   const bilMinggu = bacaRekod_(mingguIni.dari, mingguIni.hingga).rekod.length;
   Logger.log('Masa bacaan: semua rekod %s ms | minggu ini (%s rekod) %s ms', t2 - t1, bilMinggu, Date.now() - t2);

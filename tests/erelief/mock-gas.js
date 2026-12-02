@@ -203,9 +203,16 @@ function muatPelayan(opts) {
       getScriptCache() {
         return {
           get(k) { const e = cacheData.get(k); if (!e) return null; if (e.t < DateAsli.now()) { cacheData.delete(k); return null; } return e.v; },
-          put(k, v, s) { cacheData.set(k, { v: String(v), t: DateAsli.now() + (s || 600) * 1000 }); },
+          put(k, v, s) {
+            if (Buffer.byteLength(String(v), 'utf8') > 100 * 1024) throw new Error('Argument too large: value');     // had CacheService sebenar: 100 KB setiap kunci
+            stat.cachePut = (stat.cachePut || 0) + 1;
+            cacheData.set(k, { v: String(v), t: DateAsli.now() + (s || 600) * 1000, saat: s || 600 });
+          },
           getAll(ks) { const o = {}; ks.forEach((k) => { const v = this.get(k); if (v !== null) o[k] = v; }); return o; },
-          putAll(d, s) { Object.keys(d).forEach((k) => this.put(k, d[k], s)); },
+          putAll(d, s) {
+            Object.keys(d).forEach((k) => { if (Buffer.byteLength(String(d[k]), 'utf8') > 100 * 1024) throw new Error('Argument too large: value'); });
+            Object.keys(d).forEach((k) => this.put(k, d[k], s));
+          },
           remove(k) { cacheData.delete(k); },
         };
       },

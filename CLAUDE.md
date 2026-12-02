@@ -30,9 +30,13 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    Dengan clasp 3.x, `clasp deploy -i <ID> -d "..."` dan `clasp list-deployments` berfungsi seperti dalam README app.
    **Sebelum `clasp push -f`**: salin `.clasp.json` ke folder sementara, `clasp pull` di situ dan bandingkan dengan `git show HEAD:<fail .gs>`,
    supaya suntingan yang dibuat terus dalam editor tidak ditimpa; bandingkan juga `oauthScopes` (skop baharu = pengguna perlu Run).
-5. **Git**: PC baharu mungkin tiada identiti git. Commit terdahulu memakai `g-03355699-tech <g-03355699@moe-dl.edu.my>`
-   (`git config user.name` / `user.email`, atau `git -c user.name=... -c user.email=... commit`). `git push` membuka tetingkap
-   Git Credential Manager "Select an account": pengguna sendiri mesti memilih akaun, dan push menunggu sehingga itu dibuat.
+5. **Git**: projek ini sentiasa memakai akaun GitHub `g-03355699-tech` (arahan pengguna 2 Dis 2026), tanpa meminta pengguna memilih
+   akaun. Tetapan itu disimpan dalam `.git/config` setiap repo (tidak ikut ke PC lain), jadi pada PC baharu jalankan sekali dalam
+   folder projek dan dalam `_migrasi/HadirKUSESS`:
+   `git config --local credential.https://github.com.username g-03355699-tech`,
+   `git config --local user.name g-03355699-tech` dan `git config --local user.email g-03355699@moe-dl.edu.my`.
+   Tanpa tetapan pertama, `git push` membuka tetingkap Git Credential Manager "Select an account" jika PC itu menyimpan lebih daripada
+   satu akaun GitHub, dan push menunggu sehingga pengguna memilih. Akaun itu mesti sudah log masuk sekali dalam Git Credential Manager.
 6. **Guruku** (hanya jika perlu menyalin semula antara mukanya): `git clone https://github.com/g-03355699-tech/HadirKUSESS _migrasi/HadirKUSESS`
    (cabang `master`; folder `_migrasi/` diabaikan git), kemudian `node tools/salin-guruku.js`.
 7. **Kebenaran pengguna** (arahan 2 Dis 2026): apa yang pengguna minta terus di-deploy, di-commit dan di-push **tanpa bertanya**,

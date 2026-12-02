@@ -1066,7 +1066,7 @@ function tukarTab(t) {
   if (t === 'RekodSaya') muatRekodSaya();
   if (t === 'Analisis') muatAnalisis();
   if (t === 'RekodSaya' || t === 'Analisis' || t === 'Penggantian') { muatJsPdf().catch(() => {}); muatFonPdf(); }
-  if (t === 'Penggantian') muatFonInter();                                   // fon PDF Jadual Ganti      // sediakan penjana PDF lebih awal (dimuat sekali sahaja)
+  if (t === 'Penggantian' && D && D.admin) muatFonInter();                   // fon PDF Jadual Ganti (butang Simpan PDF: admin sahaja)      // sediakan penjana PDF lebih awal (dimuat sekali sahaja)
   window.scrollTo({ top: 0 });
 }
 /** Buang semua data yang disimpan sementara (selepas borang dihantar, tetapan diubah, atau butang muat semula). */
@@ -1454,7 +1454,7 @@ function lukisPenggantian() {
   }
   if (G.lipatTarikh !== d.tarikh) { G.lipatTarikh = d.tarikh; G.lipat = {}; G.semuaBuka = null; }
   const semua = d.rekod, saya = semua.filter(r => r.saya), belum = semua.filter(r => !r.ganti).length;
-  $('btnPdfGanti').classList.toggle('tersembunyi', !semua.length);
+  $('btnPdfGanti').classList.toggle('tersembunyi', !semua.length || !D.admin);          // Simpan PDF jadual ganti: admin MyKUSESS sahaja
   const bila = d.tarikh === hariIni() ? 'pada hari ini' : 'pada ' + tarikhPendek(d.tarikh);
   $('pgBilSaya').textContent = saya.length; $('pgBilSaya').classList.toggle('ada', saya.length > 0);
   $('pgBilSemua').textContent = semua.length;
@@ -3153,6 +3153,7 @@ function lukisJadualGanti(JsPDF, fon, d, rekodRelief) {
 }
 
 async function pdfPenggantian(btn) {
+  if (!D || !D.admin) return;                             // butang ini hanya dipaparkan kepada admin MyKUSESS
   await denganButang(btn, async () => {
     const d = G.data;
     if (!d || d.tarikh !== G.tarikh) throw new Error('Jadual belum selesai dimuatkan. Cuba lagi sebentar.');
@@ -3380,7 +3381,6 @@ function lukisPanduan() {
       <p>Jadual guru ganti (relief) yang disusun oleh pentadbir. Tab ini dibuka pada <b>hari ini</b>. <b>Tekan tarikh</b> untuk memilih mana-mana hari daripada kalendar, atau gunakan anak panah untuk hari sebelum atau selepas. <b>Kembali ke hari ini</b> membawa anda pulang.</p>
       <ul><li><b>Penggantian saya</b> (paparan lalai): kelas yang anda gantikan pada hari itu, dengan waktu, masa, kelas, subjek, bilik dan guru yang digantikan. Nombor pada butang menunjukkan bilangannya.</li>
       <li><b>Semua</b>: semua penggantian hari itu, dikumpul mengikut guru yang tiada. <b>Tekan nama guru</b> untuk membuka atau menutup senarai kelasnya; apabila senarai panjang, kumpulan bermula tertutup supaya kurang menatal, dan <b>Buka semua</b> memaparkan kesemuanya. Kelas yang anda gantikan berlatar kuning bertanda <b>Saya</b>; kelas yang belum ada guru ganti bertanda merah.</li>
-      <li><b>Simpan PDF</b>: butang di bawah senarai Semua menyimpan <b>Jadual Ganti</b> hari itu sebagai fail PDF untuk dicetak atau dikongsi: senarai guru tidak hadir, jadual penggantian dengan ruang tandatangan guru ganti, dan senarai mengikut guru ganti.</li>
       <li><b>Simpan ke kalendar</b>: dalam Penggantian saya, tekan ikon kalendar di bawah waktu. Pilih <b>Google Calendar (Android)</b>, atau <b>Kalendar iPhone</b>: acara terus dibuka dalam kalendar iPhone, tekan <b>Tambah</b>. Pada komputer, pilihan <b>Fail kalendar (.ics)</b> memuat turun fail untuk Outlook dan lain-lain. Peringatan 10 minit sebelum kelas disertakan.</li>
       <li><b>WhatsApp guru ganti</b>: dalam Semua, tekan ikon WhatsApp hijau di sebelah nama guru ganti untuk membuka perbualan dengan butiran penggantian siap ditaip. Ikon hanya muncul jika nombor telefon guru itu ada dalam senarai guru.</li></ul>
       <p>Jadual ini hanya dipaparkan di sini; perubahan dibuat oleh penyusun jadual ganti.</p>
@@ -3430,6 +3430,7 @@ function lukisPanduan() {
       <li><b>Kemas kini rekod</b>: buka mana-mana rekod dalam Senarai dan tekan <b>Kemas kini rekod</b> untuk mengubah sebab, penganjur, tempat, relief, jenis dokumen, nota, atau mengganti lampiran. Nama dan tarikh tidak boleh diubah dalam app; ubah terus dalam Google Sheet jika perlu. Guru hanya boleh menambah lampiran.</li>
       <li><b>Padam rekod</b>: buka mana-mana rekod dalam Senarai dan tekan <b>Padam rekod</b>. Baris itu dipindahkan ke tab “e-Relief Dipadam” dalam Google Sheet (dengan masa dan emel anda) dan lampirannya dialihkan ke Tong Sampah Drive. Guru tidak nampak butang ini.</li>
       <li><b>Senarai guru</b>: selepas mengubah senarai guru dalam Google Sheet (guru dibuang, nama atau nombor telefon ditukar), tekan butang <b>Muat semula</b> di bahagian atas supaya perubahan itu terus berkuat kuasa untuk semua guru. Tanpa itu, perubahan diambil dalam masa 6 jam. Guru yang baru ditambah boleh log masuk dalam masa seminit.</li>
+      <li><b>Simpan PDF jadual ganti</b>: dalam tab Penggantian → <b>Semua</b>, butang <b>Simpan PDF</b> di bawah senarai menyimpan <b>Jadual Ganti</b> hari itu sebagai fail PDF untuk dicetak atau dikongsi: senarai guru tidak hadir, jadual penggantian dengan ruang tandatangan guru ganti, dan senarai mengikut guru ganti. Butang ini hanya dipaparkan kepada admin.</li>
       <li><b>PDF penggantian</b>: dalam Tetapan, tampal pautan folder Google Drive yang menyimpan PDF jadual ganti, kemudian simpan. Letakkan tarikh dalam nama fail (cth <b>Jadual-Ganti-2026-11-11.pdf</b>) supaya PDF itu muncul pada tarikh yang betul dalam kalendar. Folder mesti dikongsi dengan akaun Google yang deploy API e-Relief; semua guru dalam senarai guru boleh melihat PDF di dalamnya melalui e-Relief.</li></ul>
       <p>Menukar had masa lewat mengubah status lewat semua rekod, termasuk rekod lama, kerana status dikira daripada masa borang diisi. Medan atau lajur baharu tidak boleh ditambah dari app.</p>`) : '') +
     `<p class="kecil" style="margin:14px 2px 0">e-Relief v${esc(D.versi || ERELIEF_CFG.versi)} · MyKUSESS</p>`;

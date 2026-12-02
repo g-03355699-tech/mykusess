@@ -102,7 +102,8 @@ dipulihkan dalam 30 hari). Fail yang bukan milik akaun skrip mungkin tidak dapat
 melaporkannya. Untuk memulihkan rekod, salin barisnya dari tab `e-Relief Dipadam` kembali ke tab `e-Relief`.
 
 ## PDF
-Tab Rekod Saya dan Analisis, serta paparan Semua dalam tab Penggantian, mempunyai butang **Simpan PDF**. PDF dijana dalam pelayar dengan jsPDF 4.2.1 (MIT,
+Tab Rekod Saya dan Analisis mempunyai butang **Simpan PDF**; paparan Semua dalam tab Penggantian juga, tetapi hanya untuk admin
+MyKUSESS (v1.9.1; `D.admin` dalam `lukisPenggantian` dan `pdfPenggantian`). PDF dijana dalam pelayar dengan jsPDF 4.2.1 (MIT,
 `public/erelief/vendor/jspdf.umd.min.js`, dimuat hanya apabila tab itu dibuka), jadi tidak bergantung pada fungsi cetak
 telefon. Di komputer fail dimuat turun terus; di telefon pilihan Muat turun / Kongsi / Buka dipaparkan.
 
@@ -112,7 +113,7 @@ digunakan sahaja. Poppins lebih lebar daripada Helvetica, jadi saiz teks didarab
 kekal muat. Jika fail fon gagal dimuat, PDF dijana dengan Helvetica terbina dalam dan tanda seperti “–” ditukar kepada “-”.
 
 ### PDF Jadual Ganti (tab Penggantian, v1.8.4)
-**Simpan PDF** dalam paparan Semua menjana `Jadual-Ganti-<tarikh>.pdf`, yang meniru PDF "Jadual Ganti" Jadualku: kepala dengan dua
+**Simpan PDF** dalam paparan Semua (admin MyKUSESS sahaja sejak v1.9.1) menjana `Jadual-Ganti-<tarikh>.pdf`, yang meniru PDF "Jadual Ganti" Jadualku: kepala dengan dua
 kotak angka, kotak **Guru tidak hadir**, jadual **Penggantian** (dikumpul mengikut guru yang tidak hadir, dengan lajur
 **Tandatangan** kosong) dan **Senarai ikut guru ganti**. Hanya warna aksen dan kaki halaman berbeza (tema e-Relief;
 `e-Relief MyKUSESS v<versi> · <sekolah>`). Lajur `Catatan` tidak dipaparkan.

@@ -177,6 +177,18 @@ async function uji(nama, fn) {
     await k.ctx.close();
     return hasil;
   }
+  /** Halaman e-Relief sementara dengan admin MyKUSESS log masuk (cth butang Simpan PDF jadual ganti hanya untuk admin); panggilannya tidak dikira oleh ujian lain. */
+  async function denganAdmin(fn) {
+    const awal = panggilan.length, k = await konteks({ viewport: { width: 1000, height: 900 } });
+    try {
+      await k.page.goto(asas + '/erelief/');
+      await k.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+      await logGoogle(k.page, ADMIN);
+      await k.page.waitForSelector('#vApp:not(.tersembunyi)');
+      await fn(k.page);
+      assert.deepStrictEqual(k.ralat, [], 'ralat JavaScript (admin)');
+    } finally { await k.ctx.close(); panggilan.splice(awal); }
+  }
   /** Tekan butang yang memuat turun fail; simpan ke tests/out dan pulangkan laluannya. */
   async function muatTurun(page, sel) {
     const [muat] = await Promise.all([page.waitForEvent('download'), page.click(sel)]);
@@ -483,7 +495,7 @@ async function uji(nama, fn) {
       !!d.querySelector('summary .cip.saya'), (d.querySelector('.tiada-g') || {}).textContent || '', d.querySelector('.sbb').textContent, d.open])),
     [['SALIZA BINTI ABDUL GHANI', '2', true, '', 'APPO', true], ['AZIZAH BINTI ALI', '3', true, '1 belum ada guru ganti', 'INVIGILATE', true]]);
     assert.strictEqual(await g.page.textContent('#pgLipat'), 'Tutup semua');
-    assert.ok(await g.page.evaluate(() => document.getElementById('btnPdfGanti').getBoundingClientRect().top >= document.getElementById('pgSenarai').getBoundingClientRect().bottom));      // butang PDF di bawah senarai
+    assert.ok(!(await nampak(g.page, '#btnPdfGanti')), 'butang Simpan PDF hanya untuk admin');
     const baris = await g.page.locator('#pgSenarai .pg-baris').evaluateAll((els) => els.map((b) => [b.querySelector('.pg-waktu b').textContent, b.querySelector('.pg-kelas b').textContent,
       (b.querySelector('.pg-ganti b') || b.querySelector('.pg-ganti .belum')).textContent, b.classList.contains('milik'), !!b.querySelector('.cip.saya'), b.classList.contains('kosong-g'), !!b.querySelector('.pg-ikon.ws')]));
     assert.deepStrictEqual(baris, [
@@ -587,26 +599,40 @@ async function uji(nama, fn) {
     assert.deepStrictEqual(await terbuka(), ['AZIZAH']);
     await tangkap(g.page, 'erelief-26-penggantian-tertutup', true);
   });
-  await uji('Simpan PDF di bawah senarai Semua: PDF "Jadual Ganti" (reka bentuk Jadualku, fon Inter), semua kelas walaupun kumpulan tertutup', async () => {
-    assert.ok(await nampak(g.page, '#btnPdfGanti'));
-    const pdf = await muatTurun(g.page, '#btnPdfGanti');
-    assert.strictEqual(pdf.nama, 'Jadual-Ganti-2026-06-18.pdf');
-    // fon PDF = Inter (empat berat, seperti PDF Jadualku), dibenamkan sebagai subset: fail kekal kecil
-    const mentah = fs.readFileSync(pdf.laluan);
-    ['Regular', 'Medium', 'SemiBold', 'Bold'].forEach((b) => assert.ok(mentah.includes('/BaseFont /Inter-' + b), 'Inter-' + b + ' tidak dibenamkan'));
-    assert.ok(!mentah.includes('/BaseFont /Poppins')); assert.ok(mentah.length < 120000, 'saiz PDF: ' + mentah.length);
-    const hasil = await lakarPdf(pdf.laluan, 'erelief-27-pdf-penggantian');
-    assert.strictEqual(hasil.halaman, 2);
-    const teks = hasil.teks.join(' '), padat = teks.replace(/\s+/g, '');                       // tajuk berjarak huruf diekstrak dengan ruang: banding tanpa ruang
-    ['SM SAINS KUALA SELANGOR', 'Jadual Ganti', 'Khamis, 18 Jun 2026', '5 GURU TIDAK HADIR', '13 WAKTU DIGANTI', 'PENGGANTIAN', 'TIDAK HADIR', 'WAKTU', 'SEBAB', 'SUBJEK', 'KELAS', 'GURU GANTI',
-      'TANDATANGAN', 'SENARAI IKUT GURU GANTI', 'MASA', 'BILIK', 'MENGGANTI', '07:30–08:30', 'BADDMATH', 'Belum ditetapkan', 'NOR HAMIDAH BINTI AHMAD', 'MAIZATUL ILMA BINTI ISMAIL CTR',
-      'AZIZAH BINTI ALI INVIGILATE', 'ANIS SYAHMI BINTI MOHD ASRI INT PROG', '4 slot', 'Dijana 15 Jun 2026', 'Halaman 1 daripada 2', 'Halaman 2 daripada 2']
-      .forEach((x) => assert.ok(padat.includes(x.replace(/\s+/g, '')), 'tiada dalam PDF: ' + x + '\n' + teks));
-    assert.ok(/e-ReliefMyKUSESSv\d+\.\d+\.\d+·SMSainsKualaSelangor/.test(padat), teks);    // kaki: nama dan versi modul
-    assert.strictEqual((teks.match(/BK\.|BADDMATH/g) || []).length, 13 + 12);                  // 13 baris penggantian + 12 baris dalam senarai ikut guru ganti (1 belum ada guru ganti)
-    // bentuk "case" Inter (ciri calt, seperti PDF contoh): tanda antara digit / huruf besar dinaikkan; antara huruf kecil kekal
-    assert.deepStrictEqual(await g.page.evaluate(() => ['08:30–09:30', '3–4', 'e-Relief', '(GPK 1)', '(abC)', 'A - B', 'a-b', '10:07 PG']
-      .map((s) => [...kesInter(s)].map((c, i) => (c === s[i] ? '.' : 'K')).join(''))), ['..K..K..K..', '.K.', '........', 'K.....K', '.....', '..K..', '...', '..K.....']);
+  await uji('Simpan PDF (admin sahaja) di bawah senarai Semua: PDF "Jadual Ganti" (reka bentuk Jadualku, fon Inter), semua kelas walaupun kumpulan tertutup; guru tidak melihat butang itu', async () => {
+    // guru: butang tersembunyi, dan fungsinya tidak menjana apa-apa walaupun dipanggil terus
+    assert.ok(!(await nampak(g.page, '#btnPdfGanti')), 'guru tidak boleh melihat butang Simpan PDF');
+    assert.strictEqual(await g.page.evaluate(async () => { const s = pdfSedia; await pdfPenggantian(document.getElementById('btnPdfGanti')); return pdfSedia === s; }), true);
+    await denganAdmin(async (page) => {
+      await page.click('.tab-modul [data-tab="Penggantian"]');
+      await page.fill('#pgPilih', '2026-06-18');
+      await page.waitForFunction(() => document.getElementById('pgBilSemua').textContent === '13');
+      await page.click('#pgSuis [data-paparan="semua"]');
+      assert.strictEqual(await page.locator('#pgSenarai .pg-kump[open]').count(), 0, 'senarai panjang: semua kumpulan tertutup untuk admin');
+      assert.ok(await nampak(page, '#btnPdfGanti'));
+      assert.ok(await page.evaluate(() => document.getElementById('btnPdfGanti').getBoundingClientRect().top >= document.getElementById('pgSenarai').getBoundingClientRect().bottom));      // butang PDF di bawah senarai
+      const pdf = await muatTurun(page, '#btnPdfGanti');
+      assert.strictEqual(pdf.nama, 'Jadual-Ganti-2026-06-18.pdf');
+      // fon PDF = Inter (empat berat, seperti PDF Jadualku), dibenamkan sebagai subset: fail kekal kecil
+      const mentah = fs.readFileSync(pdf.laluan);
+      ['Regular', 'Medium', 'SemiBold', 'Bold'].forEach((b) => assert.ok(mentah.includes('/BaseFont /Inter-' + b), 'Inter-' + b + ' tidak dibenamkan'));
+      assert.ok(!mentah.includes('/BaseFont /Poppins')); assert.ok(mentah.length < 120000, 'saiz PDF: ' + mentah.length);
+      const hasil = await lakarPdf(pdf.laluan, 'erelief-27-pdf-penggantian');
+      assert.strictEqual(hasil.halaman, 2);
+      const teks = hasil.teks.join(' '), padat = teks.replace(/\s+/g, '');                       // tajuk berjarak huruf diekstrak dengan ruang: banding tanpa ruang
+      ['SM SAINS KUALA SELANGOR', 'Jadual Ganti', 'Khamis, 18 Jun 2026', '5 GURU TIDAK HADIR', '13 WAKTU DIGANTI', 'PENGGANTIAN', 'TIDAK HADIR', 'WAKTU', 'SEBAB', 'SUBJEK', 'KELAS', 'GURU GANTI',
+        'TANDATANGAN', 'SENARAI IKUT GURU GANTI', 'MASA', 'BILIK', 'MENGGANTI', '07:30–08:30', 'BADDMATH', 'Belum ditetapkan', 'NOR HAMIDAH BINTI AHMAD', 'MAIZATUL ILMA BINTI ISMAIL CTR',
+        'AZIZAH BINTI ALI INVIGILATE', 'ANIS SYAHMI BINTI MOHD ASRI INT PROG', '4 slot', 'Dijana 15 Jun 2026', 'Halaman 1 daripada 2', 'Halaman 2 daripada 2']
+        .forEach((x) => assert.ok(padat.includes(x.replace(/\s+/g, '')), 'tiada dalam PDF: ' + x + '\n' + teks));
+      assert.ok(/e-ReliefMyKUSESSv\d+\.\d+\.\d+·SMSainsKualaSelangor/.test(padat), teks);    // kaki: nama dan versi modul
+      assert.strictEqual((teks.match(/BK\.|BADDMATH/g) || []).length, 13 + 12);                  // 13 baris penggantian + 12 baris dalam senarai ikut guru ganti (1 belum ada guru ganti)
+      // bentuk "case" Inter (ciri calt, seperti PDF contoh): tanda antara digit / huruf besar dinaikkan; antara huruf kecil kekal
+      assert.deepStrictEqual(await page.evaluate(() => ['08:30–09:30', '3–4', 'e-Relief', '(GPK 1)', '(abC)', 'A - B', 'a-b', '10:07 PG']
+        .map((s) => [...kesInter(s)].map((c, i) => (c === s[i] ? '.' : 'K')).join(''))), ['..K..K..K..', '.K.', '........', 'K.....K', '.....', '..K..', '...', '..K.....']);
+      await page.fill('#pgPilih', '2026-06-17');
+      await page.waitForFunction(() => document.getElementById('pgBilSemua').textContent === '0');
+      assert.ok(!(await nampak(page, '#btnPdfGanti')), 'admin: tiada penggantian → tiada butang');
+    });
     await g.page.fill('#pgPilih', '2026-06-17');
     await g.page.waitForFunction(() => document.getElementById('pgBilSemua').textContent === '0');
     assert.ok(!(await nampak(g.page, '#btnPdfGanti'))); assert.ok(!(await nampak(g.page, '#pgAlat')));
@@ -1206,24 +1232,25 @@ async function uji(nama, fn) {
   });
 
   await uji('fail fon tidak dapat dimuat (cth tiada internet): PDF tetap dijana dengan Helvetica; tanpa jadual kerning: Inter tetap dipakai', async () => {
-    await g.page.route('**/erelief/vendor/fon/**', (r) => r.abort());
-    await g.page.evaluate(() => { janjiFonPdf = null; janjiFonInter = null; });
-    await g.page.click('.tab-modul [data-tab="Penggantian"]'); await g.page.click('#pgSuis [data-paparan="semua"]');
-    await g.page.waitForSelector('#btnPdfGanti:not(.tersembunyi)');
-    const pdf = await muatTurun(g.page, '#btnPdfGanti');
-    const mentah = fs.readFileSync(pdf.laluan);
-    assert.ok(!mentah.includes('/BaseFont /Inter') && !mentah.includes('/BaseFont /Poppins'), 'fon benaman tidak sepatutnya ada');
-    const hasil = await lakarPdf(pdf.laluan, 'erelief-31-pdf-tanpa-fon');
-    assert.ok(/Jadual Ganti/.test(hasil.teks[0]) && /07:30-08:30/.test(hasil.teks[0]), hasil.teks[0].slice(0, 300));          // tanda "–" ditukar kepada "-" untuk Helvetica
-    await g.page.unroute('**/erelief/vendor/fon/**');
-    await g.page.route('**/erelief/vendor/fon/Inter-kerning.json', (r) => r.abort());
-    await g.page.evaluate(() => { janjiFonPdf = null; janjiFonInter = null; });
-    const tanpaKerning = await muatTurun(g.page, '#btnPdfGanti');
-    assert.ok(fs.readFileSync(tanpaKerning.laluan).includes('/BaseFont /Inter-Bold'));        // fon dicuba semula pada PDF berikutnya
-    assert.ok(/07:30–08:30/.test((await lakarPdf(tanpaKerning.laluan, 'erelief-31-pdf-tanpa-kerning')).teks[0]));
-    await g.page.unroute('**/erelief/vendor/fon/Inter-kerning.json');
-    await g.page.evaluate(() => { janjiFonInter = null; });
-    await g.page.click('#pgSuis [data-paparan="saya"]');
+    await denganAdmin(async (page) => {
+      await page.route('**/erelief/vendor/fon/**', (r) => r.abort());
+      await page.evaluate(() => { janjiFonPdf = null; janjiFonInter = null; });
+      await page.click('.tab-modul [data-tab="Penggantian"]'); await page.click('#pgSuis [data-paparan="semua"]');
+      await page.waitForSelector('#btnPdfGanti:not(.tersembunyi)');
+      const pdf = await muatTurun(page, '#btnPdfGanti');
+      const mentah = fs.readFileSync(pdf.laluan);
+      assert.ok(!mentah.includes('/BaseFont /Inter') && !mentah.includes('/BaseFont /Poppins'), 'fon benaman tidak sepatutnya ada');
+      const hasil = await lakarPdf(pdf.laluan, 'erelief-31-pdf-tanpa-fon');
+      assert.ok(/Jadual Ganti/.test(hasil.teks[0]) && /07:30-08:30/.test(hasil.teks[0]), hasil.teks[0].slice(0, 300));          // tanda "–" ditukar kepada "-" untuk Helvetica
+      await page.unroute('**/erelief/vendor/fon/**');
+      await page.route('**/erelief/vendor/fon/Inter-kerning.json', (r) => r.abort());
+      await page.evaluate(() => { janjiFonPdf = null; janjiFonInter = null; });
+      const tanpaKerning = await muatTurun(page, '#btnPdfGanti');
+      assert.ok(fs.readFileSync(tanpaKerning.laluan).includes('/BaseFont /Inter-Bold'));        // fon dicuba semula pada PDF berikutnya
+      assert.ok(/07:30–08:30/.test((await lakarPdf(tanpaKerning.laluan, 'erelief-31-pdf-tanpa-kerning')).teks[0]));
+      await page.unroute('**/erelief/vendor/fon/Inter-kerning.json');
+      await page.evaluate(() => { janjiFonInter = null; });
+    });
   });
 
   console.log('\n== Panduan ==');
@@ -1538,7 +1565,7 @@ async function uji(nama, fn) {
     const tinggiBaris = await t.page.locator('#pgSenarai .pg-baris').evaluateAll((els) => els.filter((b) => !b.querySelector('.pg-catatan')).map((b) => Math.round(b.getBoundingClientRect().height)));
     assert.ok(tinggiBaris.length === 4 && tinggiBaris.every((h) => h <= 60), 'tinggi baris padat: ' + tinggiBaris.join());
     assert.ok(await t.page.locator('#pgSenarai .pg-baris.ada-ws').first().evaluate((b) => { const i = b.querySelector('.pg-ikon.ws').getBoundingClientRect(), k = b.querySelector('.pg-ganti b').getBoundingClientRect(); return i.left >= k.right - 1 && i.right <= b.getBoundingClientRect().right; }));
-    assert.ok(await nampak(t.page, '#btnPdfGanti'));
+    assert.ok(!(await nampak(t.page, '#btnPdfGanti')), 'guru: tiada butang Simpan PDF');
     assert.ok(await t.page.evaluate(() => [...document.querySelectorAll('#pgSenarai .pg-baris')].every((b) => b.getBoundingClientRect().right <= window.innerWidth)));
     await tangkap(t.page, 'erelief-23-telefon-penggantian-semua', true);
     // Analisis → Penggantian pada telefon: suis dua pilihan dan infografik muat tanpa limpahan

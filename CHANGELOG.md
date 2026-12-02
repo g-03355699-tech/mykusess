@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.35.9 — 2 Dis 2026
+- e-Relief v1.9.1, tab Penggantian → Semua: butang **Simpan PDF** (PDF Jadual Ganti hari itu) kini hanya dipaparkan kepada **admin MyKUSESS**. Guru lain tidak lagi melihatnya; mereka masih boleh melihat dan memuat turun PDF melalui pilihan **PDF penggantian**
+- Panduan dalam app: penerangan butang itu dipindahkan ke bahagian admin
+
 ## 1.35.8 — 2 Dis 2026
 - e-Relief v1.9.0, tab Penggantian: dua pilihan di bahagian atas, **Jadual penggantian** (seperti sebelum ini) dan **PDF penggantian**
 - **PDF penggantian** memaparkan fail PDF jadual ganti yang disimpan dalam satu folder Google Drive sebagai **kalendar bulanan**. Tarikh yang ada PDF bertanda titik (atau bilangan, jika lebih daripada satu); tekan tarikh itu untuk senarai PDF hari itu, kemudian **Lihat** atau **Muat turun**

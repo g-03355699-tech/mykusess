@@ -44,7 +44,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.35.8 · e-Relief 1.9.0 (antara muka dan API, deployment @19; PDF penggantian sebagai kalendar bulanan, cache pelayan) · Wargaku 1.3.0 (antara muka dan API, deployment @7; eksport senarai kelas) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.35.9 · e-Relief 1.9.1 (antara muka dan API, deployment @20; PDF penggantian sebagai kalendar bulanan, cache pelayan, Simpan PDF jadual ganti untuk admin sahaja) · Wargaku 1.3.0 (antara muka dan API, deployment @7; eksport senarai kelas) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting; semak `git status` untuk commit yang belum di-push ke GitHub;
 Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
@@ -204,7 +204,8 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   semua teks melalui `P.fon`, yang mendarab saiz dengan `SKALA_POPPINS` (0.92) kerana Poppins lebih lebar. `teksPdf` menapis aksara
   mengikut fon semasa (`PDF_POPPINS`); fail fon gagal dimuat → Helvetica. Poppins tiada ▲ ▼ →. Selepas mengubah PDF, lihat tangkapan
   `tests/out/erelief-*-pdf-*.png` dan `ebooking-*-pdf-*.png`. Belum ditukar: SiDIA, Guruku (repo HadirKUSESS) dan Kelasku (PDF pelayan).
-- **PDF Jadual Ganti** (v1.8.4; `pdfPenggantian` → `lukisJadualGanti`): mesti SAMA dengan PDF "Jadual Ganti" Jadualku (fon Inter,
+- **PDF Jadual Ganti** (v1.8.4; `pdfPenggantian` → `lukisJadualGanti`; butang `#btnPdfGanti` hanya untuk admin sejak v1.9.1, keputusan
+  pengguna: disorok di antara muka sahaja kerana PDF dijana dalam pelayar daripada data `penggantian` yang memang dihantar kepada semua guru): mesti SAMA dengan PDF "Jadual Ganti" Jadualku (fon Inter,
   ukuran, kedudukan setiap huruf); hanya warna aksen (`W.utama`, `W.aksen`) dan kaki berbeza. Tidak memakai `alatPdf`: unit pt, enjin
   teks sendiri yang meniru @react-pdf/textkit (larian + `kesInter` + kerning `Inter-kerning.json`, Knuth–Plass `pecah`, `rapatkan`),
   teks ditulis dengan `TJ` mentah. Lebar bekas lajur (`L1`, `L2`) = jarak lajur − 10; jangan ubah tanpa membandingkan semula.

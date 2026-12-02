@@ -629,6 +629,17 @@ console.log('\n== Tetapan admin (tab Admin) ==');
     const d = p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
     assert.strictEqual(d.yuran[0].nama, '=HYPERLINK("x")');
   });
+  uji('guru yang baru menyediakan Kelasku bermula dengan tahun yang dibuka admin, bukan tahun kalendar', () => {
+    const p = sedia();
+    p.jam = '2027-01-05 09:00:00';                                                  // tahun kalendar sudah bertukar, APDM belum dikemas kini
+    const b = p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
+    sama([b.tetapan.tahun, b.tahunDibuka], ['2026', 2026]);
+    tolak(() => p.panggil(tB, 'mulaTahunBaharu', { tahun: '2027', kelas: ['3 INTAN'] }), /^TAHUN_DIKUNCI/);
+    sama(p.panggil(tAdmin, 'tetapanAdmin').tahunMaks, 2028);
+    p.panggil(tAdmin, 'simpanTetapanAdmin', { tahun: '2027' });
+    sama(p.panggil(tAdmin, 'sediaRuang', { kelas: ['4 BERLIAN'] }).tetapan.tahun, '2027');       // ruang baharu selepas dibuka
+    sama(p.panggil(tB, 'mulaTahunBaharu', { tahun: '2027', kelas: ['3 INTAN'] }).tetapan.tahun, '2027');
+  });
   uji('tetapan admin tidak boleh disimpan semasa melihat arkib; membacanya dibenarkan', () => {
     const p = sedia();
     const badan = (fn, args) => JSON.stringify({ fn, args, idToken: tAdmin, tahun: '2025' });
@@ -775,9 +786,31 @@ console.log('\n== Peringkat 2: tahun baharu ==');
   p.panggil(tA, 'simpanYuran', y);
   p.panggil(tA, 'simpanTetapan', { tahun: '2026', had: 4500, kadarRendah: 1, kadarBiasa: 3, arahan: 'Bayar awal' });
   const ssLama = ruang(p, AMINAH).ss;
+  uji('kunci tahun: guru tidak boleh memulakan tahun yang belum dibuka admin; tiada Sheet dicipta dan rekod tidak diarkibkan', () => {
+    const bil = p.buku.size;
+    assert.strictEqual(p.panggil(tA, 'muatAwal').tahunDibuka, 2026);
+    tolak(() => p.panggil(tA, 'mulaTahunBaharu', { tahun: '2027', kelas: ['4 BERLIAN'] }), /^TAHUN_DIKUNCI: Admin MyKUSESS belum membuka tahun 2027/);
+    tolak(() => p.panggil(tA, 'mulaTahunBaharu', { tahun: '2030', kelas: ['4 BERLIAN'] }), /^TAHUN_DIKUNCI/);
+    // menaip tahun baharu dalam Tetapan juga ditolak; menyimpan tetapan lain dengan tahun yang sama tetap dibenarkan
+    tolak(() => p.panggil(tA, 'simpanTetapan', { tahun: '2027', had: 4500, kadarRendah: 1, kadarBiasa: 3, arahan: 'Bayar awal' }), /^TAHUN_DIKUNCI: Admin MyKUSESS belum membuka tahun 2027/);
+    sama([p.panggil(tA, 'simpanTetapan', { tahun: '2026', had: 4500, kadarRendah: 1, kadarBiasa: 3, arahan: 'Bayar awal' }).tetapan.tahun, p.buku.size, ruang(p, AMINAH).ss, (ruang(p, AMINAH).arkib || []).length], ['2026', bil, ssLama, 0]);
+  });
+  uji('hanya admin membuka tahun; tahun mesti antara 2026 dan tahun kalendar + 1; boleh dikunci semula', () => {
+    tolak(() => p.panggil(tA, 'simpanTetapanAdmin', { tahun: '2027' }), /^AKSES_DITOLAK/);
+    ['2025', '2028', '27', 'abcd', '2027.5'].forEach((x) => tolak(() => p.panggil(tAdmin, 'simpanTetapanAdmin', { tahun: x }), /Tahun persekolahan mesti antara 2026 dan 2027/));
+    const t0 = p.panggil(tAdmin, 'tetapanAdmin');
+    sama([t0.tahun, t0.tahunMula, t0.tahunMaks], [2026, 2026, 2027]);
+    const t1 = p.panggil(tAdmin, 'simpanTetapanAdmin', { tahun: '2027' });
+    sama([t1.tahun, p.panggil(tA, 'muatAwal').tahunDibuka], [2027, 2027]);
+    sama(p.panggil(tAdmin, 'simpanTetapanAdmin', { tahun: 2026 }).tahun, 2026);          // dikunci semula
+    tolak(() => p.panggil(tA, 'mulaTahunBaharu', { tahun: '2027', kelas: ['4 BERLIAN'] }), /^TAHUN_DIKUNCI/);
+    sama(p.panggil(tAdmin, 'simpanTetapanAdmin', { pelapor: [] }).tahun, 2026);         // medan lain tidak mengubah tahun
+    p.panggil(tAdmin, 'simpanTetapanAdmin', { tahun: '2027' });
+  });
   uji('tahun dan kelas disahkan', () => {
     tolak(() => p.panggil(tA, 'mulaTahunBaharu', { tahun: '2026', kelas: ['4 BERLIAN'] }), /mesti selepas 2026/);
     tolak(() => p.panggil(tA, 'mulaTahunBaharu', { tahun: '2027', kelas: [] }), /Pilih sekurang-kurangnya satu kelas/);
+    tolak(() => p.panggil(tA, 'mulaTahunBaharu', { tahun: '2028', kelas: ['4 BERLIAN'] }), /^TAHUN_DIKUNCI/);      // hanya 2027 dibuka
   });
   let d;
   uji('Sheet baharu: yuran dan tetapan disalin, murid kelas baharu dari APDM, bayaran kosong', () => {
@@ -1006,6 +1039,7 @@ console.log('\n== Import fail APDM, arkib tahun lama, pautan penyata ==');
   uji('arkib tahun lama: boleh dilihat, tidak boleh ditulis, dan tidak menyentuh tahun semasa', () => {
     p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', rujukan: 'LAMA26', item: [{ kod: 'YMA', amaun: 111 }], resit: { b64: JPG_UJI } });
     const ssLama = ruang(p, AMINAH).ss, barisLama = p.buku.get(ssLama).sheets.Bayaran.d.length;
+    p.panggil(tAdmin, 'simpanTetapanAdmin', { tahun: '2027' });                       // admin membuka tahun 2027
     p.panggil(tA, 'mulaTahunBaharu', { tahun: '2027', kelas: ['4 BERLIAN'] });
     const kini = p.panggil(tA, 'muatAwal'), a = minta(tA, { tahun: '2026' }, 'muatAwal');
     sama([kini.arkib, kini.tetapan.tahun, kini.bayaran.length, a.arkib, a.tetapan.tahun, a.bayaran.some((b) => b.rujukan === 'LAMA26'), a.murid.some((m) => m.kp === KP1), /spreadsheets\/d\//.test(a.ruang.ssUrl) && a.ruang.ssUrl !== kini.ruang.ssUrl],

@@ -78,14 +78,15 @@ atau pautan Sheet.
 - `tiadaRuang` = kelas dalam tab `APDM` yang belum ada dalam mana-mana ruang.
 
 ## Tab Admin: tetapan (`tetapanAdmin`, `simpanTetapanAdmin`, v3.9.0)
-Disimpan dalam Script Property `KL_ADMIN`: `{pelapor: [emel], lalai: {had, kadarRendah, kadarBiasa, arahan}, yuran: [...], masa,
-oleh}`. `simpanTetapanAdmin(d)` hanya mengubah medan yang dihantar.
+Disimpan dalam Script Property `KL_ADMIN`: `{pelapor: [emel], lalai: {had, kadarRendah, kadarBiasa, arahan}, yuran: [...], tahun,
+masa, oleh}`. `simpanTetapanAdmin(d)` hanya mengubah medan yang dihantar.
 
 | Medan | Kesan |
 |---|---|
 | `pelapor` | Guru (mesti ada dalam `UsersGuru`, maksimum 10) yang boleh melihat laporan semua kelas. Mereka tidak boleh mengubah tetapan atau membuka rekod guru lain |
 | `lalai` | Nilai permulaan tab `Tetapan` (had pendapatan, kadar harian rendah / biasa, arahan bayaran) bagi ruang guru **baharu** |
 | `yuran` | Jenis yuran permulaan bagi ruang guru **baharu** (maksimum 12); senarai kosong memulihkan `YURAN_LALAI` terbina |
+| `tahun` | Tahun persekolahan yang **dibuka** (v3.10.0; lalai `KL_TAHUN_MULA` = 2026, maksimum tahun kalendar + 1). `mulaTahunBaharu` dan `simpanTetapan` menolak tahun selepas ini (`TAHUN_DIKUNCI`), dan ruang baharu bermula dengan tahun ini. Buka tahun baharu hanya selepas tab `APDM` dikemas kini |
 
 Ruang guru sedia ada tidak disentuh oleh tetapan ini; setiap guru masih mengubah jenis yuran dan kadarnya sendiri di tab Tetapan.
 

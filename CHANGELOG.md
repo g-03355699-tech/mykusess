@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.44.0 — 2 Dis 2026
+**Kelasku v3.10.0: kunci tahun baharu**
+- **Tab Admin → Tetapan → Tahun persekolahan**: guru hanya boleh menekan **Mula tahun baharu** bagi tahun yang sudah dibuka oleh admin. Tahun yang dibuka sekarang ialah **2026**; tahun 2027 dikunci sehingga admin menekan **Buka tahun 2027**
+- Tujuannya: senarai murid diambil daripada tab APDM. Jika guru memulakan tahun 2027 sebelum APDM dikemas kini, Sheet 2027 mereka akan diisi dengan murid 2026
+- Selagi dikunci, tab Tetapan guru memaparkan "Tahun 2027 belum dibuka" menggantikan butang **Mula tahun 2027**, dan pelayan menolak percubaan memulakannya atau menaip tahun 2027 dalam Tetapan
+- Guru yang **baru mula** menggunakan Kelasku bermula dengan tahun yang dibuka admin, bukan lagi tahun kalendar (jadi selepas 1 Januari 2027 mereka masih bermula dalam 2026 sehingga 2027 dibuka)
+- Admin boleh membuka tahun hadapan mulai tahun kalendar sebelumnya, dan boleh **mengunci semula** jika tersilap. Guru yang sudah memulakan tahun itu tidak terjejas oleh kunci semula
+
 ## 1.43.1 — 2 Dis 2026
 **Kelasku v3.9.1: Import Kelasku lama dibuang daripada Tetapan**
 - Kad **Import Kelasku lama** dibuang daripada tab Tetapan, bersama rujukannya pada skrin "Sediakan Kelasku" dan dalam Panduan. Hanya admin pernah menggunakan Kelasku lama (Apps Script), jadi guru lain tidak memerlukannya

@@ -726,6 +726,18 @@ async function uji(nama, fn) {
   });
   await uji('mula tahun baharu: rekod diarkibkan, kelas baharu daripada APDM', async () => {
     const ssLama = ruang(AMINAH).ss;
+    // kunci tahun: selagi admin belum membuka 2027, butang tiada dan pelayan menolak panggilan terus
+    assert.deepStrictEqual([await d.page.locator('#btnTahun').count(), await d.page.locator('#tahunDikunci').isVisible()], [0, true]);
+    assert.ok(/Tahun 2027 belum dibuka/.test(await d.page.locator('#tahunDikunci').innerText()));
+    const dikunci = await d.page.evaluate(() => run('mulaTahunBaharu', { tahun: '2027', kelas: ['4 BERLIAN'] }).then(() => 'DIBENARKAN', (e) => e.message));
+    assert.ok(/Admin MyKUSESS belum membuka tahun 2027/.test(dikunci) && ruang(AMINAH).ss === ssLama, dikunci);
+    await d.page.locator('#tahunDikunci').scrollIntoViewIfNeeded();
+    await tangkap(d.page, 'kelasku-14b-tahun-dikunci');
+    p.props.set('KL_ADMIN', JSON.stringify({ tahun: '2027' }));                       // admin membuka tahun 2027 (antara mukanya diuji di bawah)
+    await d.page.click('#btnSegar');
+    await d.page.waitForSelector('#vApp:not(.tersembunyi)');
+    await d.page.click('.tab-modul button[data-tab="Tetapan"]');
+    assert.deepStrictEqual([await d.page.locator('#tahunDikunci').count(), await d.page.locator('#btnTahun').isVisible()], [0, true]);
     await d.page.click('#btnTahun');
     await d.page.waitForSelector('#tTahunKelas button');
     await d.page.click('#tTahunKelas button[data-k="4 BERLIAN"]');
@@ -948,6 +960,26 @@ async function uji(nama, fn) {
     await a.page.click('#sahOk');
     await a.page.waitForFunction(() => !document.querySelector('#adPelapor .bayar-kad'));
     assert.deepStrictEqual(JSON.parse(p.props.get('KL_ADMIN')).pelapor, []);
+  });
+  await uji('Tetapan admin → Tahun persekolahan: kunci semula dan buka tahun baharu dengan pengesahan', async () => {
+    assert.ok(/dibuka: 2027/.test(await teks(a.page, '#adTahun h2')) && await a.page.locator('#btnAdBukaTahun').count() === 0);      // 2028 belum boleh dibuka dalam tahun kalendar 2026
+    await a.page.click('#btnAdKunciTahun');
+    await a.page.waitForSelector('#modalSah:not(.tersembunyi)');
+    await a.page.click('#sahOk');
+    await a.page.waitForSelector('#btnAdBukaTahun');
+    assert.deepStrictEqual([JSON.parse(p.props.get('KL_ADMIN')).tahun, /dibuka: 2026/.test(await teks(a.page, '#adTahun h2')), /Tahun 2027 dikunci/.test(await teks(a.page, '#adTahun')), await a.page.locator('#btnAdKunciTahun').count()], ['2026', true, true, 0]);
+    await a.page.locator('#adTahun').scrollIntoViewIfNeeded();
+    await tangkap(a.page, 'kelasku-32b-admin-tahun');
+    await a.page.click('#btnAdBukaTahun');
+    await a.page.waitForSelector('#modalSah:not(.tersembunyi)');
+    assert.ok(/tab APDM sudah mengandungi murid dan kelas tahun 2027/.test(await teks(a.page, '#modalSah')));
+    await a.page.click('#sahBatal');                                                 // batal: tiada perubahan
+    assert.strictEqual(JSON.parse(p.props.get('KL_ADMIN')).tahun, '2026');
+    await a.page.click('#btnAdBukaTahun');
+    await a.page.waitForSelector('#modalSah:not(.tersembunyi)');
+    await a.page.click('#sahOk');
+    await a.page.waitForFunction(() => /Tahun 2027 dibuka/.test(document.getElementById('mesej').textContent));
+    assert.deepStrictEqual([JSON.parse(p.props.get('KL_ADMIN')).tahun, JSON.parse(p.props.get('KL_ADMIN')).pelapor, /dibuka: 2027/.test(await teks(a.page, '#adTahun h2'))], ['2027', [], true]);
   });
   await uji('Tetapan admin → kadar dan jenis yuran permulaan: disimpan dan dipakai oleh guru yang baru menyediakan Kelasku', async () => {
     await a.page.fill('#adHad', '6000');

@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.9.1';
+const VERSI = '3.10.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -22,6 +22,7 @@ const KL_GURU_TAB = 'UsersGuru';
 const KL_GURU_TAB_GID = 92582127;
 const KL_APDM_TAB = 'APDM';
 const KL_ADMIN_EMEL = ['ibrahim.kadri@kusess.edu.my'];
+const KL_TAHUN_MULA = 2026;                   // tahun persekolahan yang dibuka selagi admin belum menetapkannya (tab Admin → Tahun persekolahan)
 const KL_FIREBASE_PROJECT = 'mykusess';
 const KL_FIREBASE_API_KEY = 'AIzaSyD-blyJvW1bBWnxuHGyyE0kVIvEcD9G4Ew';
 const KL_TZ = 'Asia/Kuala_Lumpur';
@@ -279,7 +280,7 @@ function wajibGuru_() {
 }
 
 /* ---------- Tetapan admin (Script Property KL_ADMIN) ----------
- * {pelapor: [emel], lalai: {had, kadarRendah, kadarBiasa, arahan}, yuran: [{kod, nama, amaunL, amaunP, ikutKadar, hari, aktif}], masa, oleh}
+ * {pelapor: [emel], lalai: {had, kadarRendah, kadarBiasa, arahan}, yuran: [{kod, nama, amaunL, amaunP, ikutKadar, hari, aktif}], tahun, masa, oleh}
  * pelapor = guru yang dibenarkan admin melihat laporan (tab Admin, laporan sahaja). lalai / yuran = nilai permulaan bagi ruang guru
  * BAHARU sahaja (sediaTab_); ruang sedia ada tidak disentuh. */
 let ADMIN_T_ = null;
@@ -293,6 +294,15 @@ function bolehLapor_(saya) {
   const s = (tetapanAdminMentah_().pelapor || []).map(kecil_);
   return saya.semuaEmel.some(e => s.indexOf(e) >= 0);
 }
+/**
+ * Tahun persekolahan yang DIBUKA oleh admin (tab Admin → Tahun persekolahan). Guru tidak boleh memulakan tahun selepas ini
+ * (mulaTahunBaharu, simpanTetapan), dan ruang baharu bermula dengan tahun ini. Sengaja BUKAN tahun kalendar: senarai murid APDM
+ * dikemas kini oleh admin, jadi tahun baharu hanya dibuka selepas admin mengesahkan APDM sudah membawa kelas tahun itu.
+ */
+function tahunDibuka_() {
+  const n = Number(tetapanAdminMentah_().tahun);
+  return n >= KL_TAHUN_MULA && n < 2100 ? Math.floor(n) : KL_TAHUN_MULA;
+}
 /** Jenis yuran permulaan bagi ruang baharu (baris tab Yuran): tetapan admin, selainnya YURAN_LALAI. */
 function yuranLalai_() {
   const y = tetapanAdminMentah_().yuran;
@@ -302,7 +312,7 @@ function yuranLalai_() {
 /** Baris tab Tetapan permulaan bagi ruang baharu: TETAPAN_LALAI dengan nilai yang ditetapkan admin. */
 function tetapanLalai_() {
   const t = tetapanAdminMentah_().lalai || {};
-  const peta = { HAD_PENDAPATAN: t.had, KADAR_RENDAH: t.kadarRendah, KADAR_BIASA: t.kadarBiasa, ARAHAN_BAYARAN: t.arahan };
+  const peta = { TAHUN: String(tahunDibuka_()), HAD_PENDAPATAN: t.had, KADAR_RENDAH: t.kadarRendah, KADAR_BIASA: t.kadarBiasa, ARAHAN_BAYARAN: t.arahan };
   return TETAPAN_LALAI.map(r => [r[0], peta[r[0]] == null || peta[r[0]] === '' ? r[1] : selamat_(String(peta[r[0]])), r[2]]);
 }
 
@@ -416,6 +426,7 @@ function telBersih_(v) {
 function tetapan_() {
   const o = {};
   TETAPAN_LALAI.forEach(r => { o[r[0]] = r[1]; });
+  o.TAHUN = String(tahunDibuka_());     // Sheet tanpa baris TAHUN: tahun yang dibuka admin, bukan tahun kalendar
   const d = baca_(SH_TETAPAN);
   d.rows.forEach(row => { const k = teks_(n_(d, row, 'Kunci')); if (k) o[k] = teks_(n_(d, row, 'Nilai')); });
   return {
@@ -735,7 +746,7 @@ function muat_(saya) {
   // Ringkasan bilangan untuk laporan admin (laporanYuran) disimpan di sini juga, supaya laporan itu selari tanpa membuka Sheet setiap guru
   try { if (!ARKIB_) simpanLaporan_(r, t.tahun, ringkasYuran_(t, yuran, murid, bayaran), '', false, gunaRuang_(bayaran, surat)); } catch (e) { console.warn('Ringkasan laporan tidak disimpan: ' + e); }
   return {
-    versi: VERSI, sedia: true, saya: sayaKlien_(saya), emelPelayan: emelPelayan_(),
+    versi: VERSI, sedia: true, saya: sayaKlien_(saya), emelPelayan: emelPelayan_(), tahunDibuka: tahunDibuka_(),
     arkib: ARKIB_ ? String(ARKIB_.tahun) : '',     // tahun arkib yang sedang dilihat (baca sahaja)
     ruang: { id: r.id, nama: r.nama, kelas: r.kelas, emel: r.emel, dicipta: r.dicipta, kongsiGagal: r.kongsiGagal || [],
       pemilik: saya.pemilik !== false, rakan: (r.rakan || []).map(k => ({ nama: k.nama, emel: k.emel })),
@@ -1087,6 +1098,7 @@ function tetapanAdminKlien_() {
     yuran: asal ? YURAN_LALAI.map(r => ({ kod: r[0], nama: r[1], amaunL: Number(r[2]) || 0, amaunP: Number(r[3]) || 0, ikutKadar: r[4] === 'Y', hari: Number(r[5]) || 0, aktif: r[7] === 'Y' }))
       : t.yuran.map(y => ({ kod: y.kod, nama: y.nama, amaunL: y.amaunL, amaunP: y.amaunP, ikutKadar: !!y.ikutKadar, hari: y.hari, aktif: !!y.aktif })),
     yuranAsal: asal,
+    tahun: tahunDibuka_(), tahunMula: KL_TAHUN_MULA, tahunMaks: Number(masaKini_().slice(0, 4)) + 1,
     masa: t.masa || '', oleh: t.oleh || ''
   };
 }
@@ -1095,6 +1107,7 @@ function tetapanAdminKlien_() {
  *   d.pelapor = [emel]  guru (dalam UsersGuru) yang boleh melihat laporan; maksimum 10
  *   d.lalai   = {had, kadarRendah, kadarBiasa, arahan}  nilai permulaan tab Tetapan bagi ruang guru baharu
  *   d.yuran   = [{kod, nama, amaunL, amaunP, ikutKadar, hari, aktif}]  jenis yuran permulaan bagi ruang baharu; [] = pulih nilai terbina
+ *   d.tahun   = 'yyyy'  tahun persekolahan yang dibuka (KL_TAHUN_MULA hingga tahun kalendar + 1): kunci Mula tahun baharu
  * Ruang guru sedia ada tidak disentuh.
  */
 function simpanTetapanAdmin(d) {
@@ -1137,6 +1150,11 @@ function simpanTetapanAdmin(d) {
         if (o.ikutKadar) { o.amaunL = 0; o.amaunP = 0; } else o.hari = 0;
         return o;
       });
+    }
+    if (d.tahun != null && d.tahun !== '') {
+      const n = Number(teks_(d.tahun)), maks = Number(masaKini_().slice(0, 4)) + 1;
+      if (!/^20\d\d$/.test(teks_(d.tahun)) || n < KL_TAHUN_MULA || n > maks) throw new Error('Tahun persekolahan mesti antara ' + KL_TAHUN_MULA + ' dan ' + maks + '.');
+      t.tahun = String(n);
     }
     t.masa = masaKini_().slice(0, 16); t.oleh = saya.nama;
     harta_().setProperty('KL_ADMIN', JSON.stringify(t));
@@ -1557,6 +1575,10 @@ function simpanTetapan(t) {
   };
   if (!/^20\d\d$/.test(nilai.TAHUN)) throw new Error('Tahun tidak sah.');
   const d = baca_(SH_TETAPAN);
+  const barisTahun = d.rows.find(r => teks_(n_(d, r, 'Kunci')) === 'TAHUN');
+  if (nilai.TAHUN !== (barisTahun ? teks_(n_(d, barisTahun, 'Nilai')) : '') && Number(nilai.TAHUN) > tahunDibuka_()) {
+    throw new Error('TAHUN_DIKUNCI: Admin MyKUSESS belum membuka tahun ' + nilai.TAHUN + '. Tahun tidak boleh diubah kepada tahun yang belum dibuka.');
+  }
   const ubahT = [];
   Object.keys(nilai).forEach(k => {
     const row = d.rows.find(r => teks_(n_(d, r, 'Kunci')) === k);
@@ -1967,6 +1989,7 @@ function mulaTahunBaharu(d) {
     const tahun = teks_(d && d.tahun), t = tetapan_(), r = RUANG_, lama = ss_();
     if (!/^20\d\d$/.test(tahun)) throw new Error('Tahun tidak sah.');
     if (Number(tahun) <= Number(t.tahun)) throw new Error('Tahun baharu mesti selepas ' + t.tahun + '.');
+    if (Number(tahun) > tahunDibuka_()) throw new Error('TAHUN_DIKUNCI: Admin MyKUSESS belum membuka tahun ' + tahun + '. Senarai murid APDM perlu dikemas kini dahulu; cuba lagi selepas admin membukanya.');
     const kelas = kelasSah_(d && d.kelas);
     const baru = SpreadsheetApp.create('Kelasku ' + tahun + ' — ' + r.nama);
     try { baru.setSpreadsheetTimeZone(KL_TZ); } catch (e) {}

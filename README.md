@@ -211,7 +211,7 @@ Versi Jadualku: `JADUALKU_CFG.versi` (`public/jadualku/config.js`) dan `VERSI` (
 | Murid | Senarai dan butiran murid (penjaga, pendapatan, penaja, kadar manual); segerak dari APDM |
 | Panduan | Cara guna |
 | Tetapan | Kelas saya, rakan guru, jenis yuran, kadar dan arahan bayaran, ambilan, tahun baharu, Sampah, pautan Sheet dan folder |
-| Admin (admin MyKUSESS; guru yang dibenarkan admin melihat Laporan sahaja) | **Laporan** seluruh sekolah: yuran ikut kelas, ikut jenis yuran, kutipan dan tertunggak (RM), penggunaan Kelasku oleh guru; setiap satu boleh dicetak. Ringkasan sahaja: tiada nama murid, No. KP, resit atau surat. **Tetapan**: akses laporan, kadar dan jenis yuran permulaan untuk guru baharu, senarai ruang guru |
+| Admin (admin MyKUSESS; guru yang dibenarkan admin melihat Laporan sahaja) | **Laporan** seluruh sekolah: yuran ikut kelas, ikut jenis yuran, kutipan dan tertunggak (RM), penggunaan Kelasku oleh guru; setiap satu boleh dicetak. Ringkasan sahaja: tiada nama murid, No. KP, resit atau surat. **Tetapan**: tahun persekolahan yang dibuka (kunci Mula tahun baharu), akses laporan, kadar dan jenis yuran permulaan untuk guru baharu, senarai ruang guru |
 
 Import rekod Kelasku lama (Apps Script) dibuang daripada antara muka dalam v3.9.1 (rekod yang sudah diimport kekal dalam Sheet
 guru). Struktur ruang, kiraan yuran, keselamatan dan cara pasang: `apps-script/kelasku/README.md`.

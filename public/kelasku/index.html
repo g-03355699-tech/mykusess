@@ -1473,7 +1473,14 @@ function lukisTetapanAdmin() {
       : '<div class="muat"><div class="putar"></div>Memuatkan tetapan admin…</div>'}</section>`;
     return;
   }
+  const depan = t.tahun + 1, bolehBuka = depan <= t.tahunMaks, bolehKunci = t.tahun > t.tahunMula;
   k.innerHTML = `
+    <section class="kad" id="adTahun"><h2>Tahun persekolahan <small>dibuka: ${t.tahun}</small></h2>
+      <p class="kecil">Guru hanya boleh menekan <b>Mula tahun baharu</b> bagi tahun yang sudah anda buka di sini, dan guru yang baru mula menggunakan Kelasku bermula dengan tahun ini. Buka tahun baharu <b>selepas</b> tab APDM dikemas kini dengan murid dan kelas tahun itu; jika tidak, Sheet tahun baharu guru akan diisi dengan murid tahun lama.</p>
+      <div class="kotak-salin"><code id="adTahunKini">Tahun ${t.tahun} dibuka</code><span class="cip ${bolehBuka ? 'separa' : 'selesai'}">${bolehBuka ? 'Tahun ' + depan + ' dikunci' : 'Terkini'}</span></div>
+      ${bolehBuka ? `<button class="btn" id="btnAdBukaTahun" data-tahun="${depan}" onclick="bukaTahunAdmin(this)">${ik('kunci')}Buka tahun ${depan}</button>` : `<p class="kecil">Tahun ${depan} boleh dibuka mulai tahun kalendar ${t.tahun}.</p>`}
+      ${bolehKunci ? `<button class="btn padam" id="btnAdKunciTahun" data-tahun="${t.tahun - 1}" onclick="kunciTahunAdmin(this)">${ik('muatSemula')}Kunci semula tahun ${t.tahun}</button>` : ''}
+    </section>
     <section class="kad" id="adAkses"><h2>Akses laporan <small>${t.pelapor.length} orang</small></h2>
       <p class="kecil">Guru di sini (cth. pengetua, penolong kanan) boleh membuka tab <b>Laporan</b> dan melihat laporan semua kelas. Mereka tidak boleh mengubah tetapan admin atau membuka rekod guru lain.</p>
       <div id="adPelapor">${t.pelapor.map(x => `<div class="bayar-kad"><div class="atas"><span>${esc(x.nama || x.emel)}</span></div><div class="kecil">${esc(x.emel)}${x.nama ? '' : ' · tiada lagi dalam senarai guru'}</div>
@@ -1505,6 +1512,16 @@ function lukisTetapanAdmin() {
 /** Simpan sebahagian tetapan admin; jawapan pelayan (tetapan penuh) diterima terus. */
 async function simpanAdmin(btn, d, ok) {
   await denganButang(btn, async () => { terimaTetapanAdmin(await run('simpanTetapanAdmin', d)); lukisTetapanAdmin(); mesej(ok); }, 'Menyimpan…');
+}
+async function bukaTahunAdmin(btn) {
+  const tahun = btn.dataset.tahun;
+  if (!await sahkan({ tajuk: 'Buka tahun ' + tahun + '?', isi: `Selepas ini semua guru kelas boleh menekan <b>Mula tahun ${esc(tahun)}</b>, dan murid kelas mereka diambil daripada tab APDM <b>seperti keadaannya sekarang</b>.<br><br>Teruskan hanya jika tab APDM sudah mengandungi murid dan kelas tahun ${esc(tahun)}.`, ok: 'Buka tahun ' + tahun })) return;
+  simpanAdmin(btn, { tahun }, 'Tahun ' + tahun + ' dibuka. Guru kini boleh memulakan tahun ' + tahun + '.');
+}
+async function kunciTahunAdmin(btn) {
+  const tahun = btn.dataset.tahun, kini = AD.t.tahun;
+  if (!await sahkan({ tajuk: 'Kunci semula tahun ' + kini + '?', isi: `Guru yang belum menekan <b>Mula tahun ${kini}</b> tidak lagi boleh berbuat demikian sehingga anda membukanya semula. Guru yang sudah memulakan tahun ${kini} tidak terjejas.`, ok: 'Kunci semula', bahaya: true })) return;
+  simpanAdmin(btn, { tahun }, 'Tahun ' + kini + ' dikunci semula. Tahun yang dibuka: ' + tahun + '.');
 }
 function tambahPelapor(btn) {
   const emel = $('adEmel').value.trim();
@@ -2291,7 +2308,7 @@ function lukisPanduan() {
     bhg('kumpulan', 'Senarai murid dan APDM', `<p>Senarai murid diambil daripada APDM mengikut kelas anda. Tekan <b>Segerak dari APDM</b> di tab Murid untuk memasukkan murid baharu. Maklumat yang sudah anda betulkan tidak ditimpa, dan tiada murid dipadam secara automatik.</p>`),
     bhg('pengguna', 'Rakan guru, ambilan dan tahun baharu', `<ul><li><b>Rakan guru</b> (Tetapan): tambah emel penolong guru kelas supaya dia boleh merekod untuk kelas yang sama.</li>
       <li><b>Ambilan</b> (Tetapan): bilangan hari berbeza bagi murid yang mendaftar lewat; pilih ambilan murid di Butiran murid.</li>
-      <li><b>Tahun baharu</b> (Tetapan): rekod tahun semasa diarkibkan dan Sheet baharu dimulakan dengan jenis yuran yang sama.</li></ul>`),
+      <li><b>Tahun baharu</b> (Tetapan): rekod tahun semasa diarkibkan dan Sheet baharu dimulakan dengan jenis yuran yang sama. Butang <b>Mula tahun baharu</b> hanya muncul selepas admin MyKUSESS membuka tahun itu, iaitu selepas senarai murid APDM dikemas kini.</li></ul>`),
     bhg('jam', 'Log, Sampah dan cetakan surat', `<ul><li><b>Log perubahan</b> (Tetapan, atau butang Log dalam butiran murid) menunjukkan siapa merekod, mengubah atau memadam sesuatu dan bila.</li>
       <li><b>Sampah</b> (Tetapan): bayaran yang dipadam boleh dipulihkan, atau dipadam kekal oleh guru kelas.</li>
       <li><b>Cetak rekod surat</b>: buka sesuatu surat / MC dan tekan Cetak rekod surat untuk pratonton bersama lampirannya.</li>
@@ -2313,7 +2330,7 @@ function lukisPanduan() {
       <li><b>Kutipan (RM)</b>: jumlah dikutip dan tertunggak bagi setiap kelas dan setiap jenis yuran.</li>
       <li><b>Penggunaan</b>: bilangan guru yang telah menggunakan Kelasku, kelas yang ada rekod, guru yang aktif, resit dan surat yang direkod.</li>
       <li>Laporan dikemas kini setiap kali guru kelas membuka atau merekod dalam Kelasku. <b>Kira semula</b> membaca semua Google Sheet guru sekali lagi (baca sahaja) dan mungkin mengambil masa. <b>Cetak</b> menghasilkan jadual bagi laporan yang sedang dipaparkan.</li></ul>
-      ${D.saya.admin ? `<p><b>Tetapan</b> (admin sahaja):</p><ul><li><b>Akses laporan</b>: benarkan guru lain (cth. pengetua, penolong kanan) melihat laporan. Mereka tidak boleh mengubah tetapan.</li>
+      ${D.saya.admin ? `<p><b>Tetapan</b> (admin sahaja):</p><ul><li><b>Tahun persekolahan</b>: guru hanya boleh memulakan tahun baharu selepas anda membukanya di sini. Kemas kini tab APDM dengan murid dan kelas tahun baharu dahulu, kemudian tekan <b>Buka tahun</b>.</li><li><b>Akses laporan</b>: benarkan guru lain (cth. pengetua, penolong kanan) melihat laporan. Mereka tidak boleh mengubah tetapan.</li>
       <li><b>Kadar permulaan</b> dan <b>Jenis yuran permulaan</b>: nilai yang diberi kepada guru yang baru mula menggunakan Kelasku. Guru sedia ada tidak terjejas.</li>
       <li><b>Ruang guru</b>: senarai guru dengan pautan ke Google Sheet dan folder mereka.</li></ul>` : ''}`)] : []).join('');
 }
@@ -2379,7 +2396,9 @@ function lukisTetapan() {
     ${milik ? `<section class="kad"><h2>Tahun baharu</h2>
       <p class="kecil">Rekod tahun ${esc(t.tahun)} diarkibkan (Google Sheet itu kekal dalam folder anda) dan Sheet baharu dimulakan dengan jenis yuran dan tetapan yang sama. Pastikan APDM sudah dikemas kini dengan kelas tahun baharu.</p>
       ${D.ruang.arkib.map(a => `<a class="btn sekunder" target="_blank" rel="noopener" href="${esc(a.ssUrl)}">${ik('senarai')}Arkib ${esc(a.tahun)}</a>`).join('')}
-      <button class="btn garis" id="btnTahun" onclick="bukaTahunBaharu(this)">${ik('kalendar')}Mula tahun ${Number(t.tahun) + 1}</button>
+      ${Number(t.tahun) + 1 > (D.tahunDibuka || 0)
+        ? `<div class="banner maklum" id="tahunDikunci">${ik('kunci')}<div><b>Tahun ${Number(t.tahun) + 1} belum dibuka.</b> Admin MyKUSESS akan membukanya selepas senarai murid APDM dikemas kini dengan kelas tahun ${Number(t.tahun) + 1}. Butang <b>Mula tahun ${Number(t.tahun) + 1}</b> akan muncul di sini selepas itu; teruskan merekod seperti biasa.</div></div>`
+        : `<button class="btn garis" id="btnTahun" onclick="bukaTahunBaharu(this)">${ik('kalendar')}Mula tahun ${Number(t.tahun) + 1}</button>`}
       <div id="tTahunBaharu"></div>
     </section>` : ''}
     <section class="kad"><h2>Sampah <small>${sampah.length} bayaran dipadam</small></h2>

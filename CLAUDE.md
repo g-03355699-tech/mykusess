@@ -50,7 +50,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.43.1 · Kelasku 3.9.1 (antara muka dan API, deployment @11; tab Admin: empat laporan semua kelas + tetapan admin; antara muka Import Kelasku lama dibuang) · penerangan semua jubin ditulis semula dalam 1.41.0 (butang Kemas kini semua penerangan) · Jadualku 1.2.0 (antara muka dan API, deployment @5; jadual yang disorok, versi lama untuk rujukan; **skop `spreadsheets` belum diberi oleh pengguna**: `/exec` hidup tetapi Sheet tidak terbaca sehingga `jadualkuUji` v1.0.2 dijalankan dan kebenaran diberi) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.2.0 (antara muka dan API; kalendar Pentadbiran) ·
+**Versi hidup**: portal 1.44.0 · Kelasku 3.10.0 (antara muka dan API, deployment @12; tab Admin: empat laporan semua kelas + tetapan admin; kunci tahun baharu, **tahun dibuka = 2026 sehingga pengguna menekan Buka tahun 2027**; antara muka Import Kelasku lama dibuang) · penerangan semua jubin ditulis semula dalam 1.41.0 (butang Kemas kini semua penerangan) · Jadualku 1.2.0 (antara muka dan API, deployment @5; jadual yang disorok, versi lama untuk rujukan; **skop `spreadsheets` belum diberi oleh pengguna**: `/exec` hidup tetapi Sheet tidak terbaca sehingga `jadualkuUji` v1.0.2 dijalankan dan kebenaran diberi) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.2.0 (antara muka dan API; kalendar Pentadbiran) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
@@ -67,6 +67,7 @@ Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) 
 | 1.36.0 | ID DELIMa 1.0.0 (modul baharu) | Borang awam reset kata laluan ID DELIMa: murid (nama + ID + No. KP) / guru (ID + telefon) → kata laluan sementara 8–12 aksara; admin menanda selesai; lencana bilangan menunggu pada jubin portal |
 | 1.36.1 | ID DELIMa 1.0.1 | Pembetulan: tab `Users` sebenar tiada No. KP, jadi No. KP murid kini disemak dalam tab `APDM` melalui nama yang sama |
 | 1.36.2 | Portal (Enrolmen) | Butang PDF: infografik Enrolmen sebagai satu halaman A4 yang sama dengan paparan (`lukisDom` + `pdfKanvas`, tanpa pustaka) |
+| 1.44.0 | Kelasku 3.10.0 | **Kunci tahun baharu** (permintaan pengguna: APDM belum dikemas kini untuk 2027): `tahunDibuka_()` = `KL_ADMIN.tahun`, lalai `KL_TAHUN_MULA` (2026); `mulaTahunBaharu` dan `simpanTetapan` menolak tahun selepas itu (`TAHUN_DIKUNCI`); ruang baharu bermula dengan tahun dibuka, bukan tahun kalendar; tab Admin → Tetapan → Tahun persekolahan (Buka tahun / Kunci semula); `muat_()` memulangkan `tahunDibuka` |
 | 1.43.1 | Kelasku 3.9.1 | Antara muka **Import Kelasku lama** dibuang (permintaan pengguna: hanya admin pernah menggunakan Kelasku lama); `semakLama` / `importLama` kekal di pelayan tanpa antara muka sehingga pengguna mengesahkan importnya lengkap, kemudian boleh dibuang bersama ujiannya |
 | 1.43.0 | Kelasku 3.9.0 | Tab **Admin** (permintaan pengguna: tetapan dan laporan): laporan Yuran ikut kelas, Ikut jenis yuran, Kutipan (RM), Penggunaan; Tetapan admin `KL_ADMIN` (Akses laporan = `pelapor`, kadar dan jenis yuran permulaan untuk ruang baharu, senarai ruang guru); admin dikenali melalui ID DELIMa juga; ringkasan `KL_L_` v2 (amaun + penggunaan) |
 | 1.42.0 | Kelasku 3.8.0 | Laporan yuran semua kelas untuk admin MyKUSESS (permintaan pengguna): `laporanYuran(sejak)` memulangkan BILANGAN murid mengikut status bagi setiap kelas setiap ruang; ringkasan `KL_L_<id ruang>` ditulis oleh `muat_()`; `kiraLaporanRuang_` membaca Sheet ruang lain secara baca sahaja (`BACA_SAHAJA_`); antara muka `#vLaporan` (tab Laporan untuk admin, susunan, Kira semula berperingkat, Cetak) |
@@ -159,7 +160,7 @@ kelihatan kepada semua guru; e-Relief boleh menyimpan salinan terakhir `muatAwal
    `icsGet_`, boleh dijadikan contoh), dan langganan seluruh takwim (`webcal://`).
    Pautan Google Calendar belum disahkan oleh pengguna pada telefon sebenar.
 4. **Kecil**: `npm audit` dalam `tests/` melaporkan 3 kelemahan (kebergantungan ujian sahaja, belum disentuh). Bahagian
-   "Kelasku: peraturan semasa" di bawah bertajuk v3.1 sedangkan Kelasku sudah 3.9.1 (hanya butir tab Admin ditambah; antara muka import Kelasku lama sudah dibuang dalam v3.9.1): semak kod sebelum bergantung padanya.
+   "Kelasku: peraturan semasa" di bawah bertajuk v3.1 sedangkan Kelasku sudah 3.10.0 (hanya butir tab Admin dan kunci tahun ditambah; antara muka import Kelasku lama sudah dibuang dalam v3.9.1): semak kod sebelum bergantung padanya.
 
 **Selesai (disahkan pengguna 30 Nov 2026)**: Wargaku, kemas kini gambar. Ralat "You do not have permission to call
 DriveApp.Folder.createFile" berpunca daripada kebenaran akaun deploy yang masih lama; ia hilang selepas pengguna menjalankan
@@ -611,6 +612,12 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   memberi nilai permulaan kepada `sediaTab_` (ruang BAHARU sahaja; `tetapan_()` ruang sedia ada masih memakai `TETAPAN_LALAI`
   terbina sebagai sandaran). Nilai teks melalui `selamat_` sebelum ditulis ke Sheet. `simpanTetapanAdmin(d)` hanya mengubah
   medan yang dihantar; `yuran: []` memulihkan `YURAN_LALAI`.
+- **Kunci tahun (v3.10.0)**: `tahunDibuka_()` = `KL_ADMIN.tahun`, atau `KL_TAHUN_MULA` (2026) jika belum ditetapkan. **Jangan
+  sekali-kali memakai tahun kalendar** sebagai tahun persekolahan lalai: senarai murid datang daripada tab `APDM` yang dikemas
+  kini oleh admin, jadi tahun baharu hanya sah selepas admin membukanya. `mulaTahunBaharu` dan `simpanTetapan` (apabila tahun
+  diubah) menolak tahun selepas itu dengan `TAHUN_DIKUNCI`; `tetapanLalai_()` dan sandaran `tetapan_()` memakai tahun dibuka.
+  Admin boleh menetapkan `tahun` antara `KL_TAHUN_MULA` dan tahun kalendar + 1, dan boleh menurunkannya semula (ruang yang sudah
+  memulakan tahun itu tidak disentuh). Antara muka: `D.tahunDibuka`, banner `#tahunDikunci`, kad `#adTahun`.
 
 ## Gaya kod
 - Ikut gaya fail sedia ada: nama BM ringkas, fungsi pembantu `.gs` berakhir dengan `_`, tiada pustaka baharu tanpa sebab.

@@ -1,5 +1,18 @@
 # Log Perubahan MyKUSESS
 
+## 1.48.0 — 3 Dis 2026
+**Admin → Statistik: penggunaan modul dan bacaan harian Firestore**
+- **Portal → Admin → Statistik** (tab baharu, admin sahaja) memaparkan dua kad:
+- **Firestore dan Hosting**: bacaan, tulisan dan pemadaman Firestore projek `mykusess` sejak had harian ditetapkan semula, sebagai peratus daripada had percuma (50 000 bacaan, 20 000 tulisan, 20 000 pemadaman sehari), carta bacaan 31 hari dan jadual 7 hari terakhir termasuk data yang dihantar oleh Hosting. Bar bertukar kuning pada 50% dan merah pada 80%
+- Angka itu datang daripada Cloud Monitoring Google melalui **skrip baharu Statistik v1.0.0** (`apps-script/statistik/`), yang hanya boleh membaca metrik. **Perlu persediaan sekali**: buka editor skrip itu, jalankan `statistikUji` dan benarkan akses (langkah dalam `apps-script/statistik/README.md`). Selagi belum dibuat, kad itu memaparkan "Belum sedia" dengan butang ke editor
+- Had harian Google ditetapkan semula pada tengah malam waktu Pasifik (kira-kira 3 atau 4 petang waktu Malaysia), jadi "sejak set semula" tidak sama dengan jumlah hari ini dalam jadual. Angka lewat beberapa minit
+- **Penggunaan modul**: bagi Kelasku, Jadualku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, PBDku dan SiDIA: bilangan kali dibuka dan bilangan pengguna berlainan hari ini, jalur 14 hari dan versi API yang sedang hidup. Tekan nama modul untuk bukaan 7 dan 30 hari, purata pengguna sehari dan pecahan mengikut peranan (guru, murid, admin, awam dan sebagainya)
+- Kiraan ini dibuat oleh API setiap modul apabila app dibuka: **Kelasku 3.11.0, Jadualku 1.4.0, e-Relief 1.10.0, e-Booking 1.1.0, Wargaku 1.5.0, Takwimku 1.3.0, ID DELIMa 1.1.0, PBDku 2.2.0, SiDIA 2.4.0**. Tiada perubahan pada antara muka modul
+- **Kiraan bermula hari ini**: tiada sejarah sebelum versi ini. "Pengguna" dikira bagi setiap modul secara berasingan (seorang guru yang membuka tiga modul dikira sekali dalam setiap satunya). Pelawat tanpa log masuk (Takwimku, ID DELIMa) dikira sebagai bukaan sahaja
+- **Privasi**: tiada nama atau emel disimpan. Hanya bilangan harian disimpan 40 hari; untuk mengelak kiraan berganda, cincangan 5 aksara bagi emel disimpan pada hari itu sahaja dan dibuang esoknya
+- Kiraan tidak melambatkan atau menggagalkan app: jika ia gagal, bukaan itu sekadar tidak dikira
+- **Tidak diliputi**: Guruku dan Wardenku (projek Firebase lain), Ganti Kad dan Enrolmen (sebahagian portal; bacaannya termasuk dalam angka Firestore)
+
 ## 1.47.0 — 3 Dis 2026
 **Makluman dalam tab Info boleh diubah oleh admin**
 - **Admin → Info**: setiap makluman kini ada butang **Ubah** (ikon pensel) di sebelah butang Padam. Menekannya mengisi borang dengan tajuk, isi dan tanda PENTING makluman itu; tekan **Simpan perubahan** atau **Batal**

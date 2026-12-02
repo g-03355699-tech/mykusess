@@ -520,6 +520,115 @@ async function uji(nama, fn) {
   await uji('tiada ralat JavaScript (telefon)', async () => assert.deepStrictEqual(t.ralat, []));
   await t.ctx.close();
 
+  /* ---------------- Admin → Statistik ---------------- */
+  console.log('\n== Admin → Statistik ==');
+  const CFG = JSON.parse(JSON.stringify(vm.runInNewContext(fs.readFileSync(path.join(AKAR, 'config.js'), 'utf8') + '\n;STATISTIK_CFG')));     // JSON: tatasusunan biasa, bukan dari konteks vm
+  /** id deployment (daripada URL /exec) → id modul, dibaca daripada fail config.js setiap modul seperti yang dibuat oleh portal. */
+  const idDeploy = (url) => /\/macros\/s\/([^/]+)\/exec/.exec(url)[1];
+  const MODUL_API = {};
+  CFG.modul.forEach(([id]) => { MODUL_API[idDeploy(/apiUrl:\s*"([^"]+)"/.exec(fs.readFileSync(path.join(AKAR, id, 'config.js'), 'utf8'))[1])] = id; });
+  const HARI_INI = '2026-12-03';
+  const hariLalu = (n) => new Date(Date.parse(HARI_INI) - n * 86400000).toISOString().slice(0, 10);
+  /** Jawapan tiruan: st.fs (jawapan API Statistik atau 'GAGAL'), st.modul[id] (jawapan `statistik` modul atau {ralat}), st.panggilan (semua yang diterima). */
+  const st = { fs: null, modul: {}, panggilan: [] };
+  function isiStatistik() {
+    st.fs = { versi: '1.0.0', projek: 'mykusess', kini: HARI_INI + ' 10:30:00', sedia: true, had: { baca: 50000, tulis: 20000, padam: 20000 }, lewatMinit: 5,
+      kuota: { mula: '2026-12-02T08:00:00Z', setSemula: '2026-12-03T08:00:00Z', baca: 41250, tulis: 120, padam: 0 },
+      hari: Array.from({ length: 31 }, (x, i) => ({ t: hariLalu(i), baca: i === 0 ? 8200 : 20000 + ((i * 7919) % 26000), tulis: (i * 13) % 90, padam: i % 9 === 0 ? 2 : 0, hosting: (30 + (i * 17) % 60) * 1048576 })),
+      metrik: { baca: 'firestore.googleapis.com/document/read_ops_count' } };
+    st.modul = {};
+    CFG.modul.forEach(([id], k) => {
+      const dua = id === 'jadualku' || id === 'pbdku', awam = id === 'takwimku' || id === 'delima';
+      st.modul[id] = { modul: id, versi: '9.' + k + '.0', hariIni: HARI_INI, hari: Array.from({ length: 20 }, (x, i) => {
+        const g = 5 + ((k * 11 + i * 7) % 40), m = dua ? 60 + ((k * 5 + i * 13) % 300) : 0;
+        const buka = awam ? { AWAM: g * 6, ADMIN: 1 } : dua ? { [id === 'pbdku' ? 'ADMIN' : 'GURU']: g, [id === 'pbdku' ? 'IBUBAPA' : 'MURID']: m, TIADA: i % 4 } : { GURU: g, TIADA: i % 3 };
+        const pengguna = {}; Object.keys(buka).forEach((r) => { pengguna[r] = r === 'AWAM' ? 0 : Math.ceil(buka[r] * 0.7); });
+        return { t: hariLalu(i), buka, pengguna };
+      }) };
+    });
+    st.modul.sidia = { ralat: 'Hanya admin MyKUSESS boleh melihat statistik penggunaan.' };
+  }
+  const s = await konteks({ viewport: { width: 420, height: 900 } });
+  await s.ctx.route('https://script.google.com/macros/s/**', async (r) => {
+    const badan = JSON.parse(r.request().postData() || '{}'), id = idDeploy(r.request().url());
+    const modul = id === idDeploy(CFG.apiUrl) ? 'statistik' : MODUL_API[id] || '?';
+    st.panggilan.push({ modul, fn: badan.fn, args: badan.args, token: !!badan.idToken });
+    const jawab = (data) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(data) });
+    if (modul === 'statistik') { if (st.fs === 'GAGAL') return r.abort('failed'); return jawab({ ok: true, data: st.fs }); }
+    if (badan.fn !== 'statistik') return jawab({ ok: false, error: 'Fungsi tidak dikenali: ' + badan.fn });
+    const m = st.modul[modul];
+    return jawab(m && m.ralat ? { ok: false, error: 'TIADA_AKSES: ' + m.ralat } : { ok: true, data: m });
+  });
+  const bukaStatistik = async () => { await s.page.click('.tab-btn:has-text("Admin")'); await s.page.click('.seg-tabs button:has-text("Statistik")'); await s.page.waitForFunction(() => ST.dimuat && !ST.memuat); };
+  await uji('Firestore: bacaan, tulisan dan pemadaman berbanding had harian dengan jalur berwarna; carta 31 hari; jadual 7 hari; masa set semula dalam waktu Malaysia', async () => {
+    isiStatistik();
+    await buka(s.page, berkumpulan(), ADMIN);
+    await bukaStatistik();
+    const kuota = await s.page.$$eval('#stFs .st-kuota', (x) => x.map((k) => [k.dataset.kuota, k.querySelector('.st-kuota-teks span').textContent.replace(/\s+/g, ' ').trim(), k.className.replace('st-kuota', '').trim(), Math.round(parseFloat(k.querySelector('.st-bar i').style.width))]));
+    assert.deepStrictEqual(kuota, [['baca', '41,250 / 50,000 (83%)', 'merah', 83], ['tulis', '120 / 20,000 (<1%)', '', 2], ['padam', '0 / 20,000 (0%)', '', 0]], JSON.stringify(kuota));
+    const nota = await s.page.textContent('#stSetSemula');
+    assert.ok(/Kiraan had bermula 2 Dis.*4:00.*ditetapkan semula 3 Dis.*4:00/.test(nota) && /tengah malam waktu Pasifik/.test(nota), nota);
+    assert.strictEqual(await s.page.locator('#stCarta i').count(), 31);
+    assert.strictEqual(await s.page.locator('#stJadualFs tbody tr').count(), 7);
+    assert.deepStrictEqual(await s.page.$$eval('#stJadualFs tbody tr >> nth=0 >> td', (x) => x.map((t) => t.textContent)), ['3 Dis', '8,200', '0', '2', '30.0 MB']);
+    await tangkap(s.page, 'portal-22-admin-statistik', true);
+  });
+  await uji('Penggunaan modul: sembilan modul, bukaan dan pengguna hari ini, jumlah keseluruhan; modul yang gagal dibaca ditunjukkan tanpa menjejaskan yang lain', async () => {
+    const baris = await s.page.$$eval('#stModul .st-modul', (x) => x.map((m) => [m.dataset.modul, m.querySelector('.st-kira').textContent.replace(/\s+/g, ' ').trim()]));
+    assert.deepStrictEqual(baris.map((b) => b[0]), CFG.modul.map((m) => m[0]));
+    const k = st.modul.kelasku.hari[0], j = st.modul.jadualku.hari[0], jum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+    const nom = (n) => n.toLocaleString('en-MY');
+    assert.strictEqual(baris[0][1], nom(jum(k.buka)) + nom(jum(k.pengguna)) + ' pengguna hari ini');
+    assert.strictEqual(baris[1][1], nom(jum(j.buka)) + nom(jum(j.pengguna)) + ' pengguna hari ini');
+    assert.ok(/tidak dapat dibaca: Hanya admin MyKUSESS/.test(baris[8][1]), baris[8][1]);
+    const semua = CFG.modul.map((m) => st.modul[m[0]]).filter((m) => m.hari).map((m) => m.hari[0]);
+    assert.deepStrictEqual(await s.page.$$eval('#stModulJumlah b', (x) => x.map((b) => b.textContent)),
+      [semua.reduce((a, h) => a + jum(h.buka), 0).toLocaleString('en-MY'), semua.reduce((a, h) => a + jum(h.pengguna), 0).toLocaleString('en-MY'), '8/9']);
+    assert.strictEqual(await s.page.locator('#stModul .st-modul[data-modul="kelasku"] .st-spark i').count(), 14);
+  });
+  await uji('tekan modul: bukaan 7 dan 30 hari, purata pengguna sehari dan pecahan mengikut peranan', async () => {
+    const m = s.page.locator('#stModul .st-modul[data-modul="jadualku"]');
+    await m.locator('summary').click();
+    const jum = (o) => Object.values(o).reduce((a, b) => a + b, 0), hari = st.modul.jadualku.hari;
+    const b7 = hari.slice(0, 7).reduce((a, h) => a + jum(h.buka), 0), b30 = hari.reduce((a, h) => a + jum(h.buka), 0);
+    assert.deepStrictEqual(await m.locator('.st-tiga b').allTextContents(), [b7.toLocaleString('en-MY'), b30.toLocaleString('en-MY'), Math.round(hari.slice(0, 7).reduce((a, h) => a + jum(h.pengguna), 0) / 7).toLocaleString('en-MY')]);
+    assert.deepStrictEqual(await m.locator('.st-jadual tbody tr td:first-child').allTextContents(), ['Guru', 'Murid', 'Ditolak']);
+    assert.ok(await s.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    await tangkap(s.page, 'portal-23-admin-statistik-modul', true);
+  });
+  await uji('setiap panggilan membawa token admin; Muat semula meminta angka Firestore yang segar', async () => {
+    assert.ok(st.panggilan.length === 10 && st.panggilan.every((p) => p.token), JSON.stringify(st.panggilan));
+    assert.deepStrictEqual([st.panggilan.filter((p) => p.modul === 'statistik').map((p) => [p.fn, p.args]), st.panggilan.filter((p) => p.modul !== 'statistik').map((p) => p.fn + ':' + p.modul).sort()],
+      [[['firestore', [false]]], CFG.modul.map((m) => 'statistik:' + m[0]).sort()]);
+    st.panggilan.length = 0; st.fs.kuota.baca = 100;
+    await s.page.click('#stSegar');
+    await s.page.waitForFunction(() => ST.dimuat && !ST.memuat && /100 \/ 50,000/.test(document.getElementById('stFs').textContent));
+    assert.deepStrictEqual(st.panggilan.filter((p) => p.modul === 'statistik').map((p) => p.args), [[true]]);
+    assert.strictEqual(await s.page.$eval('#stFs .st-kuota[data-kuota="baca"]', (k) => k.className), 'st-kuota ');
+  });
+  await uji('persediaan Firestore belum lengkap: petunjuk dan pautan daripada pelayan dipaparkan; statistik modul tetap dipaparkan', async () => {
+    st.fs = { versi: '1.0.0', projek: 'mykusess', kini: HARI_INI + ' 10:30:00', sedia: false, ralat: { kod: 403, mesej: 'Cloud Monitoring API has not been used in project 1 before or it is disabled.',
+      petunjuk: 'Cloud Monitoring API belum dihidupkan. Buka pautan di bawah dengan akaun pemilik projek, tekan Enable, tunggu seminit dan cuba lagi.', pautan: 'https://console.developers.google.com/apis/api/monitoring.googleapis.com/overview?project=1' } };
+    await s.page.click('#stSegar');
+    await s.page.waitForSelector('#stFsBelum');
+    const teks = await s.page.textContent('#stFsBelum');
+    assert.ok(/Persediaan Firestore belum lengkap/.test(teks) && /Cloud Monitoring API belum dihidupkan/.test(teks) && /Jawapan Google \(403\)/.test(teks), teks);
+    assert.deepStrictEqual([await s.page.getAttribute('#stFsBelum a >> nth=0', 'href'), await s.page.locator('#stFs').count(), await s.page.locator('#stModul .st-modul').count()],
+      ['https://console.developers.google.com/apis/api/monitoring.googleapis.com/overview?project=1', 0, 9]);
+    await tangkap(s.page, 'portal-24-admin-statistik-belum-sedia');
+  });
+  await uji('API Statistik tidak menjawab (skrip belum dibenarkan): tiga langkah dengan pautan ke editor skrip', async () => {
+    st.fs = 'GAGAL';
+    await s.page.click('#stSegar');
+    await s.page.waitForSelector('#stFsRalat');
+    const teks = await s.page.textContent('#stFsRalat');
+    assert.ok(/Angka Firestore belum dapat dibaca/.test(teks) && /statistikUji/.test(teks) && /SEDIA/.test(teks), teks);
+    assert.strictEqual(await s.page.getAttribute('#stFsRalat a', 'href'), CFG.editor);
+    assert.strictEqual(await s.page.locator('#stModul .st-modul').count(), 9);
+    assert.deepStrictEqual(s.ralat, []);
+  });
+  await s.ctx.close();
+
   await browser.close();
   pelayan.close();
   console.log('\n' + lulus + ' lulus, ' + gagalList.length + ' gagal · tangkapan skrin: tests/out/');

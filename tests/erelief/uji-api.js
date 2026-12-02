@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.9.4');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.10.0');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -868,7 +868,7 @@ console.log('\n== GET ?ics: fail kalendar untuk iPhone (tanpa token, tiada data 
   const p = muatPelayan(); isiData(p);
   uji('GET tanpa ics: versi; GET ics: acara text/calendar dengan masa, tempat, catatan dan peringatan 10 minit', () => {
     const v = p.doGet({});
-    sama([v.jenis, JSON.parse(v.teks)], ['json', { ok: true, app: 'e-Relief MyKUSESS API', versi: '1.9.4' }]);
+    sama([v.jenis, JSON.parse(v.teks)], ['json', { ok: true, app: 'e-Relief MyKUSESS API', versi: '1.10.0' }]);
     const r = p.doGet({ ics: '1', t: 'Ganti kelas 4N · BML', m: '20261111T003000Z', a: '20261111T013000Z', l: 'BK.4N', u: '2026-11-11-HANI-0-3',
       d: 'Menggantikan: HANI NABILA (CTR)\nWaktu 3–4 (08:30–09:30); Bilik, BK.4N' });
     assert.strictEqual(r.jenis, 'ical');
@@ -1151,7 +1151,7 @@ console.log('\n== PDF penggantian: fail PDF dalam folder Google Drive, paparan k
     tolak(() => p.panggil(tg, 'simpanTetapan', { folderPdfGanti: ID_BAHARU }), /^TIADA_AKSES/);
     tolak(() => p.panggil(ta, 'simpanTetapan', { folderPdfGanti: 'bukan pautan' }), /Pautan folder PDF penggantian tidak sah/);
     tolak(() => p.panggil(ta, 'simpanTetapan', { folderPdfGanti: 'https://drive.google.com/drive/folders/1TiadaAksesFolderIniXXXXXXXXXXXXXX' }), /tidak dapat dibuka oleh e-Relief/);
-    assert.strictEqual(p.props.size, 0);
+    assert.strictEqual([...p.props.keys()].filter((k) => !/^ST_/.test(k)).length, 0);
     const t = p.panggil(ta, 'simpanTetapan', { jamLewat: 15, folderPdfGanti: 'https://drive.google.com/drive/folders/' + ID_BAHARU + '?usp=drive_link' });
     sama([t.folderPdfGanti, t.jamLewat], [ID_BAHARU, 15]);
     sama(ringkas(p.panggil(tg, 'pdfGanti')), [['Jadual-Ganti-2027-01-04.pdf', '2027-01-04', false]]);
@@ -1184,7 +1184,7 @@ console.log('\n== PDF penggantian: fail PDF dalam folder Google Drive, paparan k
   });
 }
 
-console.log('\n== ereliefUji: nama guru ganti tanpa butang WhatsApp (v1.9.4) ==');
+console.log('\n== ereliefUji: nama guru ganti tanpa butang WhatsApp (v1.10.0) ==');
 {
   const p = muatPelayan(); isiData(p); p.jam = '2026-12-02 08:00:00';
   isiTelefon(p, { 'NOR HAMIDAH BINTI AHMAD': '012-345 6701', 'SALIZA BINTI ABDUL GHANI': '0193456703 0123456789', 'NOR FAWAZZAHIN BIN SHAARI': '019-345 6704' });
@@ -1243,6 +1243,45 @@ console.log('\n== Guru bertanda TPS (telah pindah sekolah): tidak boleh log masu
     tolak(() => p.panggil(tokenUji(SALIZA), 'senarai', '2026-11-01', '2026-11-30'), /bertanda TPS/);
     namakan(p, 'TPS SALIZA BINTI ABDUL GHANI', 'SALIZA BINTI ABDUL GHANI');
     assert.strictEqual(p.panggil(tokenUji(SALIZA), 'muatAwal').nama, 'SALIZA BINTI ABDUL GHANI');
+  });
+}
+
+console.log('\n== Statistik penggunaan (portal: Admin → Statistik) ==');
+{
+  const ringkas = (h) => [h.t, h.buka, h.pengguna];
+  uji('setiap bukaan app dikira mengikut peranan; pengguna yang sama dikira sekali sehari; hanya admin MyKUSESS boleh membaca statistik', () => {
+    const p = (() => { const x = muatPelayan(); isiData(x); x.jam = '2026-11-29 10:00:00'; return x; })();
+    p.panggil(tokenUji(HAMIDAH), 'muatAwal'); p.panggil(tokenUji(HAMIDAH), 'muatAwal'); p.panggil(tokenUji(HAZLIZA), 'muatAwal'); p.panggil(tokenUji(LUAR), 'muatAwal');
+    const s = p.panggil(tokenUji(ADMIN), 'statistik');
+    assert.deepStrictEqual([s.modul.length > 0, s.hariIni, s.hari.length], [true, '2026-11-29', 1]);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(ringkas(s.hari[0]))), ['2026-11-29', { GURU: 3, TIADA: 1 }, { GURU: 2, TIADA: 1 }]);
+    tolak(() => p.panggil(tokenUji(HAMIDAH), 'statistik'), /Hanya admin MyKUSESS boleh melihat statistik/);
+    ['stCatat_', 'stBaca_', 'stKemas_', 'stPanggilan_', 'stTarikh_'].forEach((f) => tolak(() => p.panggil(tokenUji(ADMIN), f), /Fungsi tidak dikenali/));
+  });
+  uji('tiada emel atau nama disimpan: hanya kiraan dan cincangan pendek; hari bertukar = cincangan dibuang, kiraan kekal; lebih 40 hari = dipadam', () => {
+    const p = (() => { const x = muatPelayan(); isiData(x); x.jam = '2026-11-29 10:00:00'; return x; })();
+    p.panggil(tokenUji(HAMIDAH), 'muatAwal'); p.panggil(tokenUji(HAMIDAH), 'muatAwal'); p.panggil(tokenUji(HAZLIZA), 'muatAwal'); p.panggil(tokenUji(LUAR), 'muatAwal');
+    const kunci = 'ST_2026-11-29', simpan = p.props.get(kunci);
+    assert.ok(!/@|moe-dl|kusess/i.test(simpan), simpan);
+    assert.ok(/^\{"b":\{.*"s":\{/.test(simpan) && simpan.length < 400, simpan);
+    p.jam = '2026-11-30 10:00:00';
+    p.panggil(tokenUji(ADMIN), 'muatAwal');
+    const lama = JSON.parse(p.props.get(kunci));
+    assert.deepStrictEqual([lama.s, JSON.parse(JSON.stringify(lama.b))], [undefined, { GURU: 3, TIADA: 1 }]);
+    const s = p.panggil(tokenUji(ADMIN), 'statistik');
+    assert.deepStrictEqual(s.hari.map((h) => h.t).slice(1), ['2026-11-29']);
+    assert.ok(s.hari[0].t > '2026-11-29');
+    p.props.set('ST_2020-01-01', JSON.stringify({ b: { GURU: 9 }, u: { GURU: 9 } }));
+    p.props.set('ST_' + s.hari[0].t, '');                                    // hari ini belum direkod: kemasan berjalan pada catatan seterusnya
+    p.panggil(tokenUji(ADMIN), 'muatAwal');
+    assert.strictEqual(p.props.has('ST_2020-01-01'), false);
+  });
+  uji('kiraan gagal (cth Script Properties penuh) tidak menggagalkan app', () => {
+    const p = (() => { const x = muatPelayan(); isiData(x); x.jam = '2026-11-29 10:00:00'; return x; })();
+    const asal = p.sandbox.PropertiesService;
+    p.sandbox.PropertiesService = { getScriptProperties: () => { const x = asal.getScriptProperties(); return Object.assign({}, x, { setProperty(k, v) { if (/^ST_/.test(k)) throw new Error('kuota'); return x.setProperty(k, v); } }); } };
+    assert.ok(p.panggil(tokenUji(ADMIN), 'muatAwal'));
+    p.sandbox.PropertiesService = asal;
   });
 }
 

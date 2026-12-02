@@ -6,8 +6,8 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.47.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
-  tarikhVersi: "2 Dis 2026",
+  versi: "1.48.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  tarikhVersi: "3 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
   headerBaris1: "Dashboard • Portal • Aplikasi",
@@ -25,6 +25,17 @@ const PORTAL = {
   // Lalai bayaran ganti kad (boleh diganti dalam Admin → Permohonan Kad → Tetapan)
   kadArahanBayaran: "Maybank: 162197295250\nNama: Ibrahim bin Kadri\nJumlah: RM10.00\nRujukan: Nama murid + GANTI KAD",
   kadQrUrl: "assets/qr-bayaran.jpg",
+};
+
+// Admin → Statistik
+const STATISTIK_CFG = {
+  // URL Web App (/exec) API Statistik (apps-script/statistik/Statistik.gs): bacaan / tulisan / pemadaman Firestore projek mykusess setiap hari
+  apiUrl: "https://script.google.com/macros/s/AKfycbz9RM6HXSjdZ0eHOLtm--K78DtZ1Tax0zVdF1NPraDnK6C7PWemQuN0tlJY0VVksyqnNg/exec",
+  // editor skrip itu: fungsi statistikUji dijalankan di sini sekali untuk memberi kebenaran
+  editor: "https://script.google.com/d/1IcId0-56ItO9OYio9Y_6WREv8h0WgZx_VKS5A7gbnEZTTXmRGQr7FrI1/edit",
+  // modul yang mengira bukaan dan pengguna harian (fungsi `statistik` dalam API masing-masing; URL API dibaca daripada <id>/config.js)
+  modul: [["kelasku", "Kelasku"], ["jadualku", "Jadualku"], ["erelief", "e-Relief"], ["ebooking", "e-Booking"], ["warga", "Wargaku"],
+    ["takwimku", "Takwimku"], ["delima", "ID DELIMa"], ["pbdku", "PBDku"], ["sidia", "SiDIA"]],
 };
 
 // ikon: nama ikon Tabler — cari di https://tabler.io/icons

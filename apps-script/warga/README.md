@@ -4,6 +4,8 @@ Wargaku ialah direktori guru dan murid dalam MyKUSESS, **untuk guru sahaja**: an
 (https://mykusess.web.app/warga/), log masuk melalui **Firebase Authentication (Google)**, dan `Warga.gs` sebagai API
 JSON nipis ke Google Sheet dan folder gambar Drive.
 
+> **Statistik penggunaan** (portal v1.48.0, Admin → Statistik): `doPost` memanggil `stPanggilan_` selepas `muatAwal` berjaya dan menyimpan bilangan bukaan serta pengguna berlainan setiap hari dalam Script Property `ST_<yyyy-MM-dd>` (40 hari; tiada emel atau nama disimpan). API `statistik()` (admin MyKUSESS sahaja) memulangkannya. Butiran: `apps-script/statistik/README.md`.
+
 > **Akaun bertanda TPS (telah pindah sekolah)** tidak boleh log masuk sejak portal v1.46.0: guru yang NAMANYA dalam `UsersGuru` mengandungi perkataan TPS ditolak (`guruIkutEmel_` → null; `muatAwal` memulangkan `sebab: 'PINDAH'`). Ini berasingan daripada **Guru yang disorok**, yang hanya mengawal paparan direktori. Baris itu kekal dalam Sheet; buang perkataan TPS untuk memulihkan akses.
 
 | Data | Lokasi | Pemalar |

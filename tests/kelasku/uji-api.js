@@ -1092,5 +1092,44 @@ console.log('\n== Guru bertanda TPS (telah pindah sekolah): tidak boleh log masu
   });
 }
 
+console.log('\n== Statistik penggunaan (portal: Admin → Statistik) ==');
+{
+  const ringkas = (h) => [h.t, h.buka, h.pengguna];
+  uji('setiap bukaan app dikira mengikut peranan; pengguna yang sama dikira sekali sehari; hanya admin MyKUSESS boleh membaca statistik', () => {
+    const p = sedia();
+    p.panggil(tA, 'muatAwal'); p.panggil(tA2, 'muatAwal'); p.panggil(tB, 'muatAwal'); p.panggil(tA, 'senaraiKelas');          // tA dan tA2 = guru yang sama dengan dua emel: dua cincangan
+    const s = p.panggil(tAdmin, 'statistik');
+    assert.deepStrictEqual([s.modul.length > 0, s.hariIni, s.hari.length], [true, '2026-03-02', 1]);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(ringkas(s.hari[0]))), ['2026-03-02', { GURU: 3 }, { GURU: 3 }]);
+    tolak(() => p.panggil(tA, 'statistik'), /Hanya admin MyKUSESS boleh melihat statistik/);
+    ['stCatat_', 'stBaca_', 'stKemas_', 'stPanggilan_', 'stTarikh_'].forEach((f) => tolak(() => p.panggil(tAdmin, f), /Fungsi tidak dikenali/));
+  });
+  uji('tiada emel atau nama disimpan: hanya kiraan dan cincangan pendek; hari bertukar = cincangan dibuang, kiraan kekal; lebih 40 hari = dipadam', () => {
+    const p = sedia();
+    p.panggil(tA, 'muatAwal'); p.panggil(tA2, 'muatAwal'); p.panggil(tB, 'muatAwal'); p.panggil(tA, 'senaraiKelas');          // tA dan tA2 = guru yang sama dengan dua emel: dua cincangan
+    const kunci = 'ST_2026-03-02', simpan = p.props.get(kunci);
+    assert.ok(!/@|moe-dl|kusess/i.test(simpan), simpan);
+    assert.ok(/^\{"b":\{.*"s":\{/.test(simpan) && simpan.length < 400, simpan);
+    p.jam = '2026-03-03 10:00:00';
+    p.panggil(tAdmin, 'muatAwal');
+    const lama = JSON.parse(p.props.get(kunci));
+    assert.deepStrictEqual([lama.s, JSON.parse(JSON.stringify(lama.b))], [undefined, { GURU: 3 }]);
+    const s = p.panggil(tAdmin, 'statistik');
+    assert.deepStrictEqual(s.hari.map((h) => h.t).slice(1), ['2026-03-02']);
+    assert.ok(s.hari[0].t > '2026-03-02');
+    p.props.set('ST_2020-01-01', JSON.stringify({ b: { GURU: 9 }, u: { GURU: 9 } }));
+    p.props.set('ST_' + s.hari[0].t, '');                                    // hari ini belum direkod: kemasan berjalan pada catatan seterusnya
+    p.panggil(tAdmin, 'muatAwal');
+    assert.strictEqual(p.props.has('ST_2020-01-01'), false);
+  });
+  uji('kiraan gagal (cth Script Properties penuh) tidak menggagalkan app', () => {
+    const p = sedia();
+    const asal = p.sandbox.PropertiesService;
+    p.sandbox.PropertiesService = { getScriptProperties: () => { const x = asal.getScriptProperties(); return Object.assign({}, x, { setProperty(k, v) { if (/^ST_/.test(k)) throw new Error('kuota'); return x.setProperty(k, v); } }); } };
+    assert.ok(p.panggil(tAdmin, 'muatAwal'));
+    p.sandbox.PropertiesService = asal;
+  });
+}
+
 console.log('\n' + lulus + ' lulus, ' + gagalList.length + ' gagal');
 if (gagalList.length) { console.log('Gagal: ' + gagalList.join(' | ')); process.exit(1); }

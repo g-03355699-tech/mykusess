@@ -4,6 +4,8 @@ e-Relief ialah borang ketidakhadiran guru dalam MyKUSESS: antara muka di `public
 (https://mykusess.web.app/erelief/), log masuk melalui **Firebase Authentication (Google)**, dan `Erelief.gs`
 sebagai API JSON nipis ke Google Sheet & Drive.
 
+> **Statistik penggunaan** (portal v1.48.0, Admin → Statistik): `doPost` memanggil `stPanggilan_` selepas `muatAwal` berjaya dan menyimpan bilangan bukaan serta pengguna berlainan setiap hari dalam Script Property `ST_<yyyy-MM-dd>` (40 hari; tiada emel atau nama disimpan). API `statistik()` (admin MyKUSESS sahaja) memulangkannya. Butiran: `apps-script/statistik/README.md`.
+
 > **Akaun bertanda TPS (telah pindah sekolah)** tidak boleh log masuk sejak portal v1.46.0: guru yang NAMANYA dalam `UsersGuru` mengandungi perkataan TPS ditolak (`guruIkutEmel_` → null; `muatAwal` memulangkan `sebab: 'PINDAH'`). Senarai nama guru untuk borang tidak ditapis. Baris itu kekal dalam Sheet; buang perkataan TPS untuk memulihkan akses.
 
 | Data | Lokasi | Pemalar |

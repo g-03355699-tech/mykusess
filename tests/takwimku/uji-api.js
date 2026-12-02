@@ -31,7 +31,7 @@ console.log('\n== Bacaan terbuka (tanpa log masuk) ==');
   uji('Sheet kosong: orang awam boleh membuka takwim; tiada tab dicipta oleh bacaan', () => {
     const d = p.panggil('', 'muatAwal');
     sama([d.versi, d.peranan, d.emel, d.hariIni, d.dari, d.hingga, d.acara, d.kalendar, d.paparan, d.tetapan === undefined],
-      ['1.2.0', 'AWAM', '', '2026-11-29', '2026-01-01', '2026-12-31', [], ['umum', 'pentadbiran', 'akademik', 'hem', 'kokurikulum'], 'bulan', true]);
+      ['1.3.0', 'AWAM', '', '2026-11-29', '2026-01-01', '2026-12-31', [], ['umum', 'pentadbiran', 'akademik', 'hem', 'kokurikulum'], 'bulan', true]);
     sama(Object.keys(p.ss.sheets), ['Sheet1']);
     sama(p.panggil('', 'senarai', '2026-01-01', '2026-12-31').acara, []);
   });
@@ -43,7 +43,7 @@ console.log('\n== Bacaan terbuka (tanpa log masuk) ==');
     tolak(() => p.panggil(tokenUji(ADMIN, { __sig: 'palsu' }), 'simpan', AKT), /^SESI_TAMAT/);
     tolak(() => p.panggil(tokenUji(ADMIN, { __sig: 'palsu' }), 'muatAwal'), /^SESI_TAMAT/);
     ['segerak_', 'tab_', 'tetapan_', 'takwimkuUji', 'takwimSegerak', 'sahToken_', 'doPost', 'constructor', ''].forEach((f) => tolak(() => p.panggil(ta, f), /Fungsi tidak dikenali/));
-    sama(Object.keys(p.ss.sheets), ['Sheet1']); assert.strictEqual(p.props.size, 0);
+    sama(Object.keys(p.ss.sheets), ['Sheet1']); assert.strictEqual([...p.props.keys()].filter((k) => !/^ST_/.test(k)).length, 0);
   });
   uji('tempoh tidak sah ditolak', () => {
     tolak(() => p.panggil('', 'senarai', '2026-12-31', '2026-01-01'), /Tempoh tidak sah/);
@@ -106,7 +106,7 @@ console.log('\n== Aktiviti: tambah, ubah, padam ==');
     sama([h.acara.k, h.acara.tajuk, h.acara.akhir, h.acara.masaMula], ['hem', 'Peperiksaan Akhir Tahun 2026', '2026-12-04', '']);
     sama([tab(p).d.length, tab(p).d[1][0], tab(p).d[1][1], tab(p).d[1][4], tab(p).d[1][5], tab(p).d[1][12]], [2, id, 'hem', '2026-12-04', '', 'jangan padam']);
   });
-  uji('kalendar Pentadbiran (v1.2.0): aktiviti disimpan, dibaca dan boleh dipindahkan dari kalendar lain; nama kalendar yang ditaip dalam Sheet tidak peka huruf besar', () => {
+  uji('kalendar Pentadbiran (v1.3.0): aktiviti disimpan, dibaca dan boleh dipindahkan dari kalendar lain; nama kalendar yang ditaip dalam Sheet tidak peka huruf besar', () => {
     const p = sedia();          // Sheet berasingan: ujian lain dalam bahagian ini mengira baris
     const h = p.panggil(tp, 'simpan', { k: 'pentadbiran', tajuk: 'Mesyuarat Guru Bil 1/2027', mula: '2026-12-30' });
     sama([h.acara.k, h.acara.tajuk, h.acara.mula, h.acara.akhir], ['pentadbiran', 'Mesyuarat Guru Bil 1/2027', '2026-12-30', '2026-12-30']);
@@ -231,6 +231,22 @@ console.log('\n== Pemasangan & pencetus ==');
     p.ss.sheets.Sheet1.d = [['data orang lain']];
     p.panggil(ta, 'segerak');
     sama([Object.keys(p.ss.sheets).sort(), p.ss.sheets.Sheet1.d], [['Sheet1', 'Takwim'], [['data orang lain']]]);
+  });
+}
+
+console.log('\n== Statistik penggunaan (portal: Admin → Statistik) ==');
+{
+  uji('pelawat tanpa log masuk dikira sebagai bukaan (AWAM) tanpa bilangan pengguna; pentadbir dan admin dikira sebagai pengguna; hanya admin membaca statistik', () => {
+    const p = sedia();
+    p.panggil('', 'muatAwal'); p.panggil('', 'muatAwal'); p.panggil('', 'senarai', '2026-11-01', '2026-11-30');
+    p.panggil(tp, 'muatAwal'); p.panggil(tp, 'muatAwal'); p.panggil(tg, 'muatAwal'); p.panggil(ta, 'muatAwal');
+    const s = p.panggil(ta, 'statistik');
+    sama([s.modul, s.hariIni, s.hari.length, s.hari[0].t, s.hari[0].buka, s.hari[0].pengguna],
+      ['takwimku', '2026-11-29', 1, '2026-11-29', { AWAM: 3, PENTADBIR: 2, ADMIN: 1 }, { AWAM: 1, PENTADBIR: 1, ADMIN: 1 }]);      // AWAM 1 = guru yang log masuk (bukan pentadbir)
+    tolak(() => p.panggil(tp, 'statistik'), /Hanya admin MyKUSESS boleh melihat statistik/);
+    tolak(() => p.panggil('', 'statistik'), /SESI_TAMAT|log masuk/i);
+    assert.ok(!/@/.test(p.props.get('ST_2026-11-29')));
+    ['stCatat_', 'stBaca_', 'stKemas_', 'stPanggilan_'].forEach((f) => tolak(() => p.panggil(ta, f), /Fungsi tidak dikenali/));
   });
 }
 

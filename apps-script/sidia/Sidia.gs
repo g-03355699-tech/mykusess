@@ -27,7 +27,7 @@
  */
 
 /** Versi SiDIA (edisi Firebase). Samakan dengan public/sidia/config.js. */
-var SIDIA_VERSION = '2.3.1';
+var SIDIA_VERSION = '2.4.0';
 /** Google Sheet SiDIA (sama seperti versi Apps Script). */
 var SIDIA_SPREADSHEET_ID = '13MwxgUaWbBmWaxJuB9vRFFoJKllOFoPtYSEHeBfsu9s';
 /** Projek Firebase yang mengeluarkan token log masuk. */
@@ -67,6 +67,7 @@ var SS_ = null;
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
 var SIDIA_API = {
+  statistik: statistik,
   getConfig: getConfig, getBootstrap: getBootstrap,
   saveRecords: saveRecords, getRecent: getRecent, deleteBatch: deleteBatch,
   getReport: getReport, getStudentReport: getStudentReport, writeReport: writeReport,
@@ -84,6 +85,7 @@ function doPost(e) {
     if (!Object.prototype.hasOwnProperty.call(SIDIA_API, fn)) throw new Error('Fungsi tidak dikenali: ' + fn);
     SESI_ = sahToken_(req.idToken);
     var hasil = SIDIA_API[fn].apply(null, Array.isArray(req.args) ? req.args : []);
+    stPanggilan_(fn, hasil);                      // statistik penggunaan (tidak pernah menggagalkan panggilan)
     out = { ok: true, data: hasil === undefined ? null : hasil };
   } catch (err) {
     out = { ok: false, error: String(err && err.message || err) };
@@ -1404,4 +1406,65 @@ function sidiaUji() {
   var g = senaraiGuru_();
   Logger.log('Tab %s (sheet guru): %s emel%s', SIDIA_GURU_TAB, g.bil, g.ralat ? ' | RALAT: ' + g.ralat + ' → SEMUA akaun g-… akan ditolak sehingga sheet guru boleh dibaca' : ' | g-…@' + SIDIA_DOMAIN_DELIMA + ' di luar senarai ini ditolak');
   if (amaran.length) Logger.log('Amaran murid: %s', amaran.join(' | '));
+}
+
+/* ============================ Statistik penggunaan (portal MyKUSESS: Admin → Statistik) ============================
+ * Bilangan kali app dibuka dan bilangan pengguna berlainan setiap hari, mengikut peranan. Disimpan dalam Script Properties
+ * `ST_<yyyy-MM-dd>` = {b: {PERANAN: bil buka}, u: {PERANAN: bil pengguna}, s: {PERANAN: 'cincang cincang …'}}. `s` ialah cincangan pendek
+ * (5 aksara) bagi tarikh + emel, hanya supaya pengguna yang sama tidak dikira dua kali pada hari itu; ia dibuang apabila hari bertukar.
+ * Tiada emel, nama atau rekod disimpan. Kegagalan mengira tidak pernah menggagalkan panggilan asal (cuba-tangkap, kunci 800 ms). */
+var ST_SIMPAN_HARI = 40;
+function stTarikh_() { return Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd'); }
+/** Catat satu bukaan app oleh `emel` ('' = pelawat tanpa log masuk: dikira sebagai bukaan sahaja) dengan peranan itu. */
+function stCatat_(peranan, emel) {
+  try {
+    var kunciSkrip = LockService.getScriptLock();
+    if (!kunciSkrip.tryLock(800)) return;
+    try {
+      var p = PropertiesService.getScriptProperties(), hari = stTarikh_(), kunci = 'ST_' + hari;
+      var r = String(peranan || 'LAIN').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 12) || 'LAIN', d = null;
+      try { d = JSON.parse(p.getProperty(kunci) || 'null'); } catch (e) {}
+      if (!d || !d.b) { d = { b: {}, u: {}, s: {} }; stKemas_(p, hari); }
+      if (!d.u) d.u = {};
+      if (!d.s) d.s = {};
+      d.b[r] = (d.b[r] || 0) + 1;
+      var e = String(emel || '').trim().toLowerCase();
+      if (e) {
+        var bait = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, hari + '|' + e), c = '';
+        for (var i = 0; i < 3; i++) c += ('0' + (bait[i] & 255).toString(16)).slice(-2);
+        c = c.slice(0, 5);
+        var s = d.s[r] || '';
+        if ((' ' + s + ' ').indexOf(' ' + c + ' ') < 0 && s.length < 7000) { d.s[r] = s ? s + ' ' + c : c; d.u[r] = (d.u[r] || 0) + 1; }
+      }
+      p.setProperty(kunci, JSON.stringify(d));
+    } finally { kunciSkrip.releaseLock(); }
+  } catch (e) {}
+}
+/** Hari baharu: buang cincangan hari-hari lepas (kiraan kekal) dan padam hari yang lebih lama daripada ST_SIMPAN_HARI. */
+function stKemas_(p, hari) {
+  var semua = p.getProperties(), had = new Date(Date.parse(hari + 'T00:00:00Z') - ST_SIMPAN_HARI * 86400000).toISOString().slice(0, 10);
+  Object.keys(semua).forEach(function (k) {
+    if (!/^ST_\d{4}-\d{2}-\d{2}$/.test(k) || k === 'ST_' + hari) return;
+    if (k.slice(3) < had) { p.deleteProperty(k); return; }
+    try { var d = JSON.parse(semua[k]); if (d && d.s) { delete d.s; p.setProperty(k, JSON.stringify(d)); } } catch (e) {}
+  });
+}
+/** Kiraan yang disimpan → [{t: 'yyyy-MM-dd', buka: {PERANAN: n}, pengguna: {PERANAN: n}}], terbaharu dahulu. */
+function stBaca_() {
+  var semua = PropertiesService.getScriptProperties().getProperties(), out = [];
+  Object.keys(semua).forEach(function (k) {
+    if (!/^ST_\d{4}-\d{2}-\d{2}$/.test(k)) return;
+    try { var d = JSON.parse(semua[k]); if (d && d.b) out.push({ t: k.slice(3), buka: d.b, pengguna: d.u || {} }); } catch (e) {}
+  });
+  return out.sort(function (a, b) { return a.t < b.t ? 1 : -1; });
+}
+/** Dipanggil oleh doPost selepas setiap panggilan yang berjaya: hanya `getBootstrap` (app dibuka) yang dikira. */
+function stPanggilan_(fn, hasil) {
+  if (fn !== 'getBootstrap' || !hasil) return;
+  stCatat_((hasil.user && hasil.user.group), SESI_ ? SESI_.email : '');
+}
+/** ADMIN MyKUSESS: statistik penggunaan modul ini → {modul, versi, hariIni, hari: [{t, buka, pengguna}]}. */
+function statistik() {
+  if (!SESI_ || !SESI_.email || !(adminTetap_(SESI_.email))) throw new Error('TIADA_AKSES: Hanya admin MyKUSESS boleh melihat statistik penggunaan.');
+  return { modul: 'sidia', versi: SIDIA_VERSION, hariIni: stTarikh_(), hari: stBaca_() };
 }

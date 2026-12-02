@@ -364,7 +364,7 @@ function renderAdmin(){
   }
   if (!state.infoDimuat) { muatInfo().then(render); }
   const seg = state.adminSeg || 'jubin';
-  const SEG = [['umum', 'Umum', 'adjustments'], ['jubin', 'Jubin', 'layout-grid'], ['info', 'Info', 'speakerphone'], ['kongsi', 'Kongsi', 'share'], ['kad', 'Permohonan Kad', 'id-badge-2'], ['enrolmen', 'Enrolmen', 'chart-pie'], ['hubungi', 'Hubungi', 'address-book']];
+  const SEG = [['umum', 'Umum', 'adjustments'], ['jubin', 'Jubin', 'layout-grid'], ['info', 'Info', 'speakerphone'], ['kongsi', 'Kongsi', 'share'], ['kad', 'Permohonan Kad', 'id-badge-2'], ['enrolmen', 'Enrolmen', 'chart-pie'], ['hubungi', 'Hubungi', 'address-book'], ['statistik', 'Statistik', 'chart-bar']];
   $app.innerHTML = `
     <div class="form-card admin-user">
       <img src="${icUrl('user-shield', '#C8141C')}" width="28" alt="">
@@ -374,7 +374,7 @@ function renderAdmin(){
     <nav class="seg-tabs">${SEG.map(([k, l, i]) => `<button class="${seg === k ? 'active' : ''}" onclick="state.adminSeg='${k}';render()">
       ${ic(i, seg === k ? '#ffffff' : '#6F6262')} ${l}${k === 'kad' && state.kadBaru > 0 ? ` <i class="bil">${state.kadBaru}</i>` : ''}</button>`).join('')}</nav>
     <div id="adminIsi"></div>`;
-  ({ umum: adminUmum, jubin: adminJubin, info: adminInfo, kongsi: adminKongsi, kad: adminKad, enrolmen: adminEnrolmen, hubungi: adminHubungi }[seg])(document.getElementById('adminIsi'));
+  ({ umum: adminUmum, jubin: adminJubin, info: adminInfo, kongsi: adminKongsi, kad: adminKad, enrolmen: adminEnrolmen, hubungi: adminHubungi, statistik: adminStatistik }[seg])(document.getElementById('adminIsi'));
 }
 function adminUmum(el){
   const u = state.umum || {}, sv = sambutNilai();
@@ -438,6 +438,124 @@ function adminJubin(el){
       </div>`; }).join('')}
     <p class="note-line" style="margin-top:10px">URL bermula dengan <code>#</code> membuka halaman dalam MyKUSESS (cth. <code>#kad</code> = borang Ganti Kad).</p>
     <p class="note-line"><b>Jubin utama</b> mengumpulkan beberapa jubin di bawah satu jubin di halaman utama: tekan <b>+ Tambah</b>, tanda <b>Jubin utama</b> dan pilih sub-jubinnya. Sub-jubin dipaparkan di bawah jubin utamanya dalam senarai ini.</p>`;
+}
+/* ======================= ADMIN: STATISTIK =======================
+ * Dua sumber, kedua-duanya untuk admin sahaja (token ID Firebase admin dihantar bersama setiap panggilan):
+ *   1. Firestore: API Statistik (STATISTIK_CFG.apiUrl) membaca Cloud Monitoring projek mykusess: bacaan / tulisan / pemadaman sehari dan
+ *      kiraan terhadap had percuma harian. Jika persediaan belum lengkap, API memulangkan petunjuk apa yang perlu dibuat.
+ *   2. Penggunaan modul: fungsi `statistik` dalam API setiap modul (bukaan dan pengguna berlainan sehari, mengikut peranan). */
+const ST = { fs: null, fsRalat: '', modul: {}, memuat: false, dimuat: false, giliran: 0 };
+const stNombor = n => (Number(n) || 0).toLocaleString('en-MY');
+const stJumlah = o => Object.values(o || {}).reduce((s, n) => s + (Number(n) || 0), 0);
+const stTarikh = t => { const d = new Date(t + 'T00:00:00+08:00'); return d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', timeZone: 'Asia/Kuala_Lumpur' }); };
+const stMasa = iso => new Date(iso).toLocaleString('ms-MY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kuala_Lumpur' });
+const ST_PERANAN = { GURU: 'Guru', MURID: 'Murid', ADMIN: 'Admin', IBUBAPA: 'Ibu bapa', AWAM: 'Tanpa log masuk / lain', PENTADBIR: 'Pentadbir', TIADA: 'Ditolak', MT: 'Majlis Tertinggi', LAIN: 'Lain-lain' };
+async function stPanggil(url, fn, args){
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ fn, args: args || [], idToken: await user.getIdToken() }) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = JSON.parse(await r.text());
+  if (!j || !j.ok) throw new Error(String((j && j.error) || 'Ralat pelayan.').replace(/^[A-Z_]+:\s*/, ''));
+  return j.data;
+}
+/** URL API satu modul, dibaca daripada <id>/config.js (satu sumber kebenaran: fail config modul itu sendiri). */
+async function stUrlModul(id){
+  const teks = await (await fetch(id + '/config.js', { cache: 'no-store' })).text();
+  const m = /apiUrl:\s*"([^"]+)"/.exec(teks);
+  if (!m) throw new Error('apiUrl tiada dalam ' + id + '/config.js');
+  return m[1];
+}
+async function muatStatistik(segar){
+  if (ST.memuat) return;
+  const giliran = ++ST.giliran, lukis = () => { if (giliran === ST.giliran && state.tab === 'admin' && state.adminSeg === 'statistik') render(); };
+  ST.memuat = true; ST.fsRalat = '';
+  if (segar) { ST.fs = null; ST.modul = {}; }
+  lukis();
+  const kerja = [
+    stPanggil(STATISTIK_CFG.apiUrl, 'firestore', [segar === true]).then(d => { ST.fs = d; }, e => { ST.fs = null; ST.fsRalat = e.message || String(e); }).then(lukis)
+  ].concat(STATISTIK_CFG.modul.map(([id]) =>
+    stUrlModul(id).then(url => stPanggil(url, 'statistik')).then(d => { ST.modul[id] = { data: d }; }, e => { ST.modul[id] = { ralat: e.message || String(e) }; }).then(lukis)));
+  await Promise.all(kerja);
+  if (giliran === ST.giliran) { ST.memuat = false; ST.dimuat = true; lukis(); }
+}
+function stKadFirestore(){
+  const d = ST.fs;
+  if (!d) {
+    if (!ST.fsRalat) return `<div class="form-card"><div class="empty" id="stFsMuat">Memuatkan angka Firestore…</div></div>`;
+    // API tidak menjawab: paling kerap kerana skrip belum pernah dibenarkan (Google memulangkan halaman 403, yang disekat oleh pelayar)
+    return `<div class="form-card" id="stFsRalat"><p class="note-line" style="margin:0 0 10px"><b>Angka Firestore belum dapat dibaca</b> (${esc(ST.fsRalat)}).</p>
+      <p style="font-size:.8rem;margin:0 0 8px;line-height:1.55">Jika ini kali pertama, skrip Statistik belum diberi kebenaran:</p>
+      <ol class="st-langkah"><li>Buka <a href="${esc(STATISTIK_CFG.editor)}" target="_blank" rel="noopener">editor skrip Statistik MyKUSESS</a>.</li>
+        <li>Pilih fungsi <b>statistikUji</b> dan tekan <b>Run</b>. Benarkan <b>semua</b> akses yang diminta.</li>
+        <li>Baca log: jika tertulis <b>SEDIA</b>, kembali ke sini dan tekan <b>Muat semula</b>. Jika tidak, log menyatakan apa yang perlu dibuat.</li></ol></div>`;
+  }
+  if (!d.sedia) {
+    const r = d.ralat || {};
+    return `<div class="form-card" id="stFsBelum"><p class="note-line" style="margin:0 0 10px"><b>Persediaan Firestore belum lengkap.</b> ${esc(r.petunjuk || '')}</p>
+      ${r.pautan ? `<p style="font-size:.8rem;margin:0 0 8px"><a href="${esc(r.pautan)}" target="_blank" rel="noopener">Buka halaman Google Cloud yang berkenaan</a></p>` : ''}
+      <p class="hint-kecil">Jawapan Google${r.kod ? ' (' + esc(r.kod) + ')' : ''}: ${esc(r.mesej || 'tiada butiran')}</p>
+      <p class="hint-kecil">Editor skrip: <a href="${esc(STATISTIK_CFG.editor)}" target="_blank" rel="noopener">Statistik MyKUSESS</a></p></div>`;
+  }
+  const baris = (kunci, label) => {
+    const n = d.kuota[kunci] || 0, had = d.had[kunci] || 1, p = Math.min(100, n / had * 100);
+    return `<div class="st-kuota ${p >= 80 ? 'merah' : p >= 50 ? 'kuning' : ''}" data-kuota="${kunci}"><div class="st-kuota-teks"><b>${label}</b><span>${stNombor(n)} / ${stNombor(had)} <small>(${p < 1 && n ? '&lt;1' : Math.round(p)}%)</small></span></div>
+      <div class="st-bar"><i style="width:${Math.max(n ? 1.5 : 0, p)}%"></i></div></div>`;
+  };
+  const hari = d.hari.slice().reverse(), maks = Math.max(1, ...hari.map(h => h.baca));
+  return `<div class="form-card" id="stFs">
+      <p class="st-tajuk-kecil">Had percuma hari ini <small>projek ${esc(d.projek)}</small></p>
+      ${baris('baca', 'Bacaan')}${baris('tulis', 'Tulisan')}${baris('padam', 'Pemadaman')}
+      <p class="hint-kecil" id="stSetSemula">Kiraan had bermula ${esc(stMasa(d.kuota.mula))} dan ditetapkan semula ${esc(stMasa(d.kuota.setSemula))} (tengah malam waktu Pasifik). Angka Google lewat kira-kira ${d.lewatMinit} minit.</p>
+      <p class="st-tajuk-kecil" style="margin-top:14px">Bacaan sehari <small>${hari.length} hari, waktu Malaysia</small></p>
+      <div class="st-carta" id="stCarta" role="img" aria-label="Bacaan Firestore setiap hari">${hari.map(h =>
+        `<i style="height:${Math.max(h.baca ? 3 : 0, h.baca / maks * 100)}%" title="${esc(stTarikh(h.t))}: ${stNombor(h.baca)} bacaan"></i>`).join('')}</div>
+      <div class="st-paksi"><span>${esc(stTarikh(hari[0].t))}</span><span>tertinggi ${stNombor(maks === 1 && !hari.some(h => h.baca) ? 0 : maks)}</span><span>${esc(stTarikh(hari[hari.length - 1].t))}</span></div>
+      <table class="st-jadual" id="stJadualFs"><thead><tr><th>Tarikh</th><th>Bacaan</th><th>Tulisan</th><th>Padam</th><th>Hosting</th></tr></thead>
+        <tbody>${d.hari.slice(0, 7).map(h => `<tr><td>${esc(stTarikh(h.t))}</td><td>${stNombor(h.baca)}</td><td>${stNombor(h.tulis)}</td><td>${stNombor(h.padam)}</td><td>${h.hosting ? (h.hosting / 1048576).toFixed(1) + ' MB' : '-'}</td></tr>`).join('')}</tbody></table>
+      <p class="hint-kecil">Hanya Firestore projek <b>${esc(d.projek)}</b> (jubin, makluman dan tetapan portal). Guruku dan Wardenku memakai projek Firebase lain. Hosting = data yang dihantar kepada pelawat.</p>
+    </div>`;
+}
+function stKadModul(){
+  const senarai = STATISTIK_CFG.modul, hariIni = (Object.values(ST.modul).find(m => m.data) || { data: {} }).data.hariIni || '';
+  const dalam = (h, bil) => { if (!hariIni) return false; const beza = (Date.parse(hariIni) - Date.parse(h.t)) / 86400000; return beza >= 0 && beza < bil; };
+  let jumBuka = 0, jumGuna = 0;
+  const baris = senarai.map(([id, nama]) => {
+    const m = ST.modul[id];
+    if (!m) return `<details class="st-modul" data-modul="${id}"><summary onclick="return false"><b>${esc(nama)}</b><span class="st-kira"><small>memuatkan…</small></span></summary></details>`;
+    if (m.ralat) return `<details class="st-modul ralat" data-modul="${id}"><summary onclick="return false"><b>${esc(nama)}</b><span class="st-kira"><small>tidak dapat dibaca: ${esc(m.ralat)}</small></span></summary></details>`;
+    const hari = m.data.hari || [], h0 = hari.find(h => h.t === hariIni) || { buka: {}, pengguna: {} };
+    const b0 = stJumlah(h0.buka), u0 = stJumlah(h0.pengguna);
+    const h7 = hari.filter(h => dalam(h, 7)), h30 = hari.filter(h => dalam(h, 30));
+    const b7 = h7.reduce((s, h) => s + stJumlah(h.buka), 0), b30 = h30.reduce((s, h) => s + stJumlah(h.buka), 0);
+    jumBuka += b0; jumGuna += u0;
+    // 14 hari terakhir sebagai jalur kecil (hari tanpa rekod = kosong)
+    const peta = {}; hari.forEach(h => { peta[h.t] = stJumlah(h.buka); });
+    const siri = []; for (let i = 13; i >= 0; i--) { const t = new Date(Date.parse(hariIni) - i * 86400000).toISOString().slice(0, 10); siri.push([t, peta[t] || 0]); }
+    const maks = Math.max(1, ...siri.map(x => x[1]));
+    const peranan = [...new Set(h7.flatMap(h => Object.keys(h.buka || {})))].sort();
+    return `<details class="st-modul" data-modul="${id}"><summary><b>${esc(nama)}<small>v${esc(m.data.versi || '?')}</small></b>
+        <span class="st-spark" aria-hidden="true">${siri.map(x => `<i style="height:${Math.max(x[1] ? 12 : 0, x[1] / maks * 100)}%" title="${esc(stTarikh(x[0]))}: ${x[1]} bukaan"></i>`).join('')}</span>
+        <span class="st-kira"><b>${stNombor(b0)}</b><small>${stNombor(u0)} pengguna hari ini</small></span></summary>
+      <div class="st-butir"><div class="st-tiga"><div><b>${stNombor(b7)}</b><span>bukaan 7 hari</span></div><div><b>${stNombor(b30)}</b><span>bukaan 30 hari</span></div>
+          <div><b>${h7.length ? stNombor(Math.round(h7.reduce((s, h) => s + stJumlah(h.pengguna), 0) / h7.length)) : 0}</b><span>purata pengguna sehari</span></div></div>
+        ${peranan.length ? `<table class="st-jadual"><thead><tr><th>7 hari, ikut peranan</th><th>Bukaan</th><th>Hari ini</th></tr></thead><tbody>${peranan.map(p =>
+          `<tr><td>${esc(ST_PERANAN[p] || p)}</td><td>${stNombor(h7.reduce((s, h) => s + ((h.buka || {})[p] || 0), 0))}</td><td>${stNombor((h0.buka || {})[p] || 0)} · ${stNombor((h0.pengguna || {})[p] || 0)} pengguna</td></tr>`).join('')}</tbody></table>`
+          : '<p class="hint-kecil">Belum ada rekod dalam 7 hari ini.</p>'}</div></details>`;
+  }).join('');
+  return `<div class="form-card" id="stModul">
+      <div class="st-tiga" id="stModulJumlah"><div><b>${stNombor(jumBuka)}</b><span>bukaan hari ini</span></div><div><b>${stNombor(jumGuna)}</b><span>pengguna hari ini*</span></div>
+        <div><b>${Object.values(ST.modul).filter(m => m.data).length}/${senarai.length}</b><span>modul dibaca</span></div></div>
+      ${baris}
+      <p class="hint-kecil">Bukaan = bilangan kali modul dibuka dengan log masuk yang berjaya (atau, bagi Takwimku dan ID DELIMa, tanpa log masuk). *Pengguna dikira bagi setiap modul: seorang yang membuka tiga modul dikira tiga kali. Tiada nama atau emel disimpan. Kiraan bermula pada hari versi ini dipasang.</p>
+    </div>`;
+}
+function adminStatistik(el){
+  if (!ST.dimuat && !ST.memuat) muatStatistik(false);
+  el.innerHTML = `
+    <div class="section-title"><h3>Firestore</h3><button class="chip-btn" id="stSegar" onclick="muatStatistik(true)"${ST.memuat ? ' disabled' : ''}>${ST.memuat ? 'Memuatkan…' : 'Muat semula'}</button></div>
+    ${stKadFirestore()}
+    <div class="section-title"><h3>Penggunaan modul</h3></div>
+    ${stKadModul()}`;
 }
 function adminInfo(el){
   // state.infoEdit = id makluman yang sedang diubah ('' = borang untuk makluman baharu)

@@ -4,6 +4,8 @@ Takwimku ialah takwim sekolah dalam MyKUSESS untuk **semua** (guru, murid, ibu b
 (https://mykusess.web.app/takwimku/), dibaca **tanpa log masuk**. Pentadbir log masuk melalui **Firebase Authentication
 (Google)** untuk mengurus aktiviti. `Takwimku.gs` ialah API JSON nipis ke Google Sheet.
 
+> **Statistik penggunaan** (portal v1.48.0, Admin → Statistik): `doPost` memanggil `stPanggilan_` selepas `muatAwal` berjaya dan menyimpan bilangan bukaan serta pengguna berlainan setiap hari dalam Script Property `ST_<yyyy-MM-dd>` (40 hari; tiada emel atau nama disimpan). API `statistik()` (admin MyKUSESS sahaja) memulangkannya. Butiran: `apps-script/statistik/README.md`.
+
 | Data | Lokasi | Pemalar |
 |---|---|---|
 | Aktiviti | Google Sheet `1O2TY5aH…`, tab **Takwim** (dicipta oleh skrip) | `TK_SPREADSHEET_ID`, `TK_TAB` |

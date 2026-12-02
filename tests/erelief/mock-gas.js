@@ -196,7 +196,8 @@ function muatPelayan(opts) {
     },
     PropertiesService: {
       getScriptProperties() {
-        return { getProperty: (k) => (props.has(k) ? props.get(k) : null), setProperty(k, v) { props.set(k, String(v)); return this; }, deleteProperty(k) { props.delete(k); return this; } };
+        return { getProperty: (k) => (props.has(k) ? props.get(k) : null), setProperty(k, v) { props.set(k, String(v)); return this; }, deleteProperty(k) { props.delete(k); return this; },
+          getProperties: () => Object.fromEntries(props) };
       },
     },
     CacheService: {
@@ -217,7 +218,7 @@ function muatPelayan(opts) {
         };
       },
     },
-    LockService: { getScriptLock() { return { waitLock() {}, releaseLock() {} }; } },
+    LockService: { getScriptLock() { return { waitLock() {}, tryLock() { return true; }, releaseLock() {} }; } },
     Logger: { log() {} },
     ContentService: { MimeType: { JSON: 'json', ICAL: 'ical' }, createTextOutput(t) { return { teks: t, jenis: 'teks', setMimeType(m) { this.jenis = m; return this; } }; } },
     Utilities: {

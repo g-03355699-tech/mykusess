@@ -93,7 +93,7 @@ async function uji(nama, fn) {
   await uji('dibuka tanpa log masuk: borang murid dipaparkan serta-merta tanpa memanggil pelayan; tiada tab admin', async () => {
     await g.page.goto(asas + '/delima/');
     await g.page.waitForSelector('#btnHantar');
-    assert.strictEqual(await g.page.textContent('#versi'), 'v1.0.2');
+    assert.strictEqual(await g.page.textContent('#versi'), 'v1.1.0');
     for (const sel of ['#bNama', '#bId', '#bKp', '#btnAdmin']) assert.ok(await nampak(g.page, sel), sel);
     for (const sel of ['#bTel', '#tabModul', '#tabMohon', '#btnKeluar', '#btnSegar', '#vHasil']) assert.ok(!(await nampak(g.page, sel)), sel);
     assert.deepStrictEqual(panggilan, []);

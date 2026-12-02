@@ -32,11 +32,11 @@ console.log('\n== Akses: borang terbuka, senarai untuk admin sahaja ==');
 {
   const p = baharu();
   uji('orang awam: muatAwal tanpa token memulangkan maklumat asas sahaja; tiada tab dicipta', () => {
-    sama(p.panggil('', 'muatAwal'), { versi: '1.0.2', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/delima/', domain: 'moe-dl.edu.my', admin: false });
+    sama(p.panggil('', 'muatAwal'), { versi: '1.1.0', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/delima/', domain: 'moe-dl.edu.my', admin: false });
     assert.strictEqual(tab(p, 'Reset DELIMa'), undefined);
   });
   uji('guru yang log masuk bukan admin: tiada senarai; fungsi admin ditolak', () => {
-    sama(p.panggil(tg, 'muatAwal'), { versi: '1.0.2', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/delima/', domain: 'moe-dl.edu.my', admin: false, emel: HAMIDAH });
+    sama(p.panggil(tg, 'muatAwal'), { versi: '1.1.0', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/delima/', domain: 'moe-dl.edu.my', admin: false, emel: HAMIDAH });
     [['senarai'], ['bilMenunggu'], ['selesai', 'dl1'], ['tolak', 'dl1']].forEach((a) => {
       tolak(() => p.panggil(tg, ...a), /^TIADA_AKSES: Hanya admin MyKUSESS boleh/);
       tolak(() => p.panggil('', ...a), /^SESI_TAMAT/);
@@ -313,7 +313,7 @@ console.log('\n== Diagnosis ==');
   });
   uji('GET /exec memulangkan versi', () => {
     const p = baharu();
-    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'ID DELIMa MyKUSESS API', versi: '1.0.2' });
+    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'ID DELIMa MyKUSESS API', versi: '1.1.0' });
   });
 }
 
@@ -339,6 +339,18 @@ console.log('\n== Rekod bertanda TPS (telah pindah sekolah): permohonan tidak di
   uji('murid ujian yang sedia bertanda TPS (Tahap/Tgkt dan Kelas = TPS) tidak boleh memohon walaupun nama, ID dan No. KP betul', () => {
     const p = baharu();
     tolak(() => mohon(p, { jenis: 'murid', nama: 'MURID TPS', idDelima: 'm-1100007@moe-dl.edu.my', kp: '140707101237' }), /^TIDAK_SEPADAN/);
+  });
+}
+
+console.log('\n== Statistik penggunaan (portal: Admin → Statistik) ==');
+{
+  uji('borang awam: setiap bukaan dikira (AWAM), permohonan tidak dikira sebagai bukaan; hanya admin membaca statistik', () => {
+    const p = baharu();
+    p.panggil('', 'muatAwal'); p.panggil('', 'muatAwal'); mohon(p, AHMAD); p.panggil(tg, 'muatAwal'); p.panggil(ta, 'muatAwal');
+    const s = p.panggil(ta, 'statistik');
+    sama([s.modul, s.hariIni, s.hari[0].buka, s.hari[0].pengguna], ['delima', '2026-12-02', { AWAM: 3, ADMIN: 1 }, { AWAM: 1, ADMIN: 1 }]);
+    tolak(() => p.panggil(tg, 'statistik'), /Hanya admin MyKUSESS boleh melihat statistik/);
+    assert.ok(!/@|AHMAD|130101/.test(p.props.get('ST_2026-12-02')));
   });
 }
 

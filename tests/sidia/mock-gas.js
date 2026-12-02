@@ -90,6 +90,7 @@ function muatPelayan(opts) {
   };
   const ID_GURU = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
   const cacheData = new Map();
+  const props = new Map();          // Script Properties (statistik penggunaan)
   const stat = { lookup: 0, firestore: 0, dibuka: [] };
   const net = { lookupKod: null };   // paksa kod jawapan accounts:lookup (cth 403 = kunci API disekat)
   const resp = (code, body) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(body || {}) });
@@ -116,6 +117,8 @@ function muatPelayan(opts) {
       },
     },
     LockService: { getScriptLock() { return { waitLock() {}, tryLock() { return true; }, releaseLock() {} }; } },
+    PropertiesService: { getScriptProperties() { return { getProperty: (k) => (props.has(k) ? props.get(k) : null), setProperty(k, v) { props.set(k, String(v)); return this; },
+      deleteProperty(k) { props.delete(k); return this; }, getProperties: () => Object.fromEntries(props) }; } },
     Session: { getScriptTimeZone() { return 'Asia/Kuala_Lumpur'; } },
     Logger: { log() {} },
     ContentService: {
@@ -168,7 +171,7 @@ function muatPelayan(opts) {
     return j.data;
   }
   function doPostMentah(badan) { return sandbox.doPost({ postData: { contents: badan } }).teks; }
-  return { sandbox, ss, ssGuru, sheets, MockSheet, cache: cacheData, stat, net, panggil, doPostMentah, ID_GURU };
+  return { sandbox, ss, ssGuru, sheets, MockSheet, cache: cacheData, props, stat, net, panggil, doPostMentah, ID_GURU };
 }
 
 /** Isi Google Sheet tiruan: tetapan, 800 murid rawak (boleh diulang), kesalahan, tab kosong. */

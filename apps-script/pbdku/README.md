@@ -4,6 +4,8 @@ PBDku kini berjalan di **Firebase**: antara muka di `public/pbdku/` (Firebase Ho
 https://mykusess.web.app/pbdku/) dan log masuk melalui **Firebase Authentication (Google)**.
 Dipindahkan daripada [g-03355699-tech/pbdku](https://github.com/g-03355699-tech/pbdku) v1.0.7.
 
+> **Statistik penggunaan** (portal v1.48.0, Admin → Statistik): `doPost` memanggil `stPanggilan_` selepas `muatAwal` berjaya dan menyimpan bilangan bukaan serta pengguna berlainan setiap hari dalam Script Property `ST_<yyyy-MM-dd>` (40 hari; tiada emel atau nama disimpan). API `statistik()` (admin MyKUSESS sahaja) memulangkannya. Butiran: `apps-script/statistik/README.md`.
+
 > **Akaun bertanda TPS (telah pindah sekolah)** tidak boleh log masuk sejak portal v1.46.0: murid yang kelas atau namanya dalam senarai murid mengandungi perkataan TPS mendapat `sebab: 'PINDAH'` (`cariMuridIkutEmel_`); admin masih boleh membuka laporannya. Baris itu kekal dalam Sheet; buang perkataan TPS untuk memulihkan akses.
 
 `Pbdku.gs` ialah API JSON nipis ke data yang **sama** seperti versi Apps Script:

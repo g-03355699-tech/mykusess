@@ -49,10 +49,10 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    kecuali pengguna meminta pratonton dahulu. Tetap laporkan keadaan (sudah di-deploy? di-commit? di-push?) dengan jelas selepas
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
-## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.47.0 (Admin → Info: makluman boleh diubah; akaun bertanda TPS disekat sejak 1.46.0) · Kelasku 3.10.1 (antara muka dan API, deployment @13; tab Admin: empat laporan semua kelas + tetapan admin; kunci tahun baharu, **tahun dibuka = 2026 sehingga pengguna menekan Buka tahun 2027**; antara muka Import Kelasku lama dibuang) · penerangan semua jubin ditulis semula dalam 1.41.0 (butang Kemas kini semua penerangan) · Jadualku 1.3.1 (antara muka dan API, deployment @7; jadual yang disorok, versi lama untuk rujukan, **tahun jadual untuk murid = 2026 sehingga pengguna membuka 2027 dalam tab Admin**; **kebenaran Sheet sudah diberi**: log `jadualkuUji` v1.3.0 pengguna, 2 Dis 2026 10:48 mlm: Sheet DataKehadiran terbaca, 120 guru, 764 murid ber-ID (semua tingkatan semasa), folder "PDF Jadual" 141 PDF `2026 V4.16` = 61 guru, 25 kelas, 20 bilik, 3 induk, 32 disorok; satu fail guru tanpa padanan: CHOI HAE HYUNG; 60 nama UsersGuru tanpa fail, banyak berawalan TPS; kelas murid `1`–`5 TPS` (39 murid) tiada fail kelas) · ID DELIMa 1.0.2 (antara muka dan API, deployment @3; sudah dibenarkan oleh pengguna) · e-Relief 1.9.4 (antara muka dan API, deployment @23; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.1 (antara muka dan API, deployment @9; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.5 (antara muka dan API, deployment @7; cache pelayan) · Takwimku 1.2.0 (antara muka dan API; kalendar Pentadbiran) · SiDIA 2.3.1 (deployment @5) · PBDku 2.1.2 (deployment @4) ·
+## Status semasa (kemas kini 3 Dis 2026)
+**Versi hidup**: portal 1.48.0 (Admin → Statistik: penggunaan modul + bacaan harian Firestore; **angka Firestore menunggu pengguna menjalankan `statistikUji`**, lihat bahagian Statistik; Admin → Info: makluman boleh diubah sejak 1.47.0; akaun bertanda TPS disekat sejak 1.46.0) · Statistik 1.0.0 (API sahaja, deployment @1) · Kelasku 3.11.0 (antara muka dan API, deployment @14; tab Admin: empat laporan semua kelas + tetapan admin; kunci tahun baharu, **tahun dibuka = 2026 sehingga pengguna menekan Buka tahun 2027**; antara muka Import Kelasku lama dibuang) · penerangan semua jubin ditulis semula dalam 1.41.0 (butang Kemas kini semua penerangan) · Jadualku 1.4.0 (antara muka dan API, deployment @8; jadual yang disorok, versi lama untuk rujukan, **tahun jadual untuk murid = 2026 sehingga pengguna membuka 2027 dalam tab Admin**; **kebenaran Sheet sudah diberi**: log `jadualkuUji` v1.3.0 pengguna, 2 Dis 2026 10:48 mlm: Sheet DataKehadiran terbaca, 120 guru, 764 murid ber-ID (semua tingkatan semasa), folder "PDF Jadual" 141 PDF `2026 V4.16` = 61 guru, 25 kelas, 20 bilik, 3 induk, 32 disorok; satu fail guru tanpa padanan: CHOI HAE HYUNG; 60 nama UsersGuru tanpa fail, banyak berawalan TPS; kelas murid `1`–`5 TPS` (39 murid) tiada fail kelas) · ID DELIMa 1.1.0 (antara muka dan API, deployment @4; sudah dibenarkan oleh pengguna) · e-Relief 1.10.0 (antara muka dan API, deployment @24; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.5.0 (antara muka dan API, deployment @10; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.1.0 (antara muka dan API, deployment @8; cache pelayan) · Takwimku 1.3.0 (antara muka dan API, deployment @4; kalendar Pentadbiran) · SiDIA 2.4.0 (deployment @6) · PBDku 2.2.0 (deployment @5) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
-`main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
+`main` = hosting = GitHub (semua kerja hingga 3 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
 
 **Keluaran 2 Dis 2026** (semuanya hidup, di-commit dan di-push; butiran dalam `CHANGELOG.md`):
@@ -67,6 +67,7 @@ Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) 
 | 1.36.0 | ID DELIMa 1.0.0 (modul baharu) | Borang awam reset kata laluan ID DELIMa: murid (nama + ID + No. KP) / guru (ID + telefon) → kata laluan sementara 8–12 aksara; admin menanda selesai; lencana bilangan menunggu pada jubin portal |
 | 1.36.1 | ID DELIMa 1.0.1 | Pembetulan: tab `Users` sebenar tiada No. KP, jadi No. KP murid kini disemak dalam tab `APDM` melalui nama yang sama |
 | 1.36.2 | Portal (Enrolmen) | Butang PDF: infografik Enrolmen sebagai satu halaman A4 yang sama dengan paparan (`lukisDom` + `pdfKanvas`, tanpa pustaka) |
+| 1.48.0 | Statistik 1.0.0 (skrip baharu), Kelasku 3.11.0, Jadualku 1.4.0, e-Relief 1.10.0, e-Booking 1.1.0, Wargaku 1.5.0, Takwimku 1.3.0, ID DELIMa 1.1.0, PBDku 2.2.0, SiDIA 2.4.0 | **Admin → Statistik** (permintaan pengguna: bacaan harian Firestore + statistik penggunaan): blok `st*_` + API `statistik()` dalam sembilan skrip; `apps-script/statistik/Statistik.gs` (`firestore(segar)` membaca Cloud Monitoring); portal: segmen Admin `statistik`, `STATISTIK_CFG`, `ST`, `muatStatistik`, `stKadFirestore`, `stKadModul`, `adminStatistik`, kelas `.st-*`. Peraturan: bahagian "Statistik" di bawah |
 | 1.47.0 | Portal | **Makluman tab Info boleh diubah** (permintaan pengguna): `state.infoEdit`, `ubahInfo(id)`, `batalInfo()`, `simpanInfo()` (`update` dengan `diubah` / `diubahOleh`; `tarikh` kekal kecuali `#iBaharu` ditanda); `kadInfo(m, admin)` mesti dipanggil `map(m => kadInfo(m))` (dahulu `map(kadInfo)` menghantar indeks sebagai `admin` dan butang Padam terpapar kepada umum) |
 | 1.46.0 | Kelasku 3.10.1, Jadualku 1.3.1, e-Relief 1.9.4, e-Booking 1.0.5, Wargaku 1.4.1, SiDIA 2.3.1, PBDku 2.1.2, ID DELIMa 1.0.2 | **Akaun bertanda TPS (telah pindah sekolah) disekat** (permintaan pengguna): `tps_()` dalam setiap skrip; guru = perkataan TPS pada NAMA UsersGuru (`guruIkutEmel_` memulangkan null, `guruPindah_` untuk mesej; SiDIA: `tolakGuruLuar_` / `akaunGuru_`); murid = TPS pada Kelas / Tahap/Tgkt / nama (`murid_` Jadualku → `{pindah: 1}`, `cariMuridIkutEmel_` PBDku, `padanMurid_` ID DELIMa); sebab `PINDAH` di antara muka |
 | 1.45.0 | Jadualku 1.3.0 | **Tahun jadual untuk murid** (permintaan pengguna: elak murid mendapat jadual 2027 sebelum tab `Users` dikemas kini): tetapan `tahunMurid` (lalai `JW_TAHUN_MULA` 2026); `versiSemasa_(versiAda, t, tahunMaks)`; `kelaskan_(…, tahunMaks)`; murid kekal pada versi terkini dalam had tahun, guru tidak terjejas; `out.tahunMenunggu` (murid), `out.murid` (admin); `#jalurMurid`, `kadTahunMurid` |
@@ -576,6 +577,44 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   kunci tatal selagi ada popup lain; Escape menutup popup teratas sahaja). Dua pilihan: `pautanGoogle` (pautan
   `calendar.google.com/calendar/render?action=TEMPLATE`) dan fail .ics (`teksIcs`). Kedua-duanya mengambil masa daripada
   `julatKal` (UTC, Malaysia = UTC+8; sepanjang hari = tarikh sahaja dengan tarikh tamat tidak termasuk): ubah di satu tempat itu.
+
+## Statistik: peraturan semasa (portal v1.48, Statistik v1.0)
+Portal → Admin → Statistik (admin sahaja). Dua sumber yang berasingan; butiran penuh dalam `apps-script/statistik/README.md`.
+
+**1. Penggunaan modul (dikira oleh API setiap modul)**
+- Blok `Statistik penggunaan` di hujung setiap `.gs` (sidia, pbdku, erelief, ebooking, warga, takwimku, delima, jadualku, kelasku) adalah
+  **salinan yang sama**: `ST_SIMPAN_HARI` (40), `stTarikh_`, `stCatat_(peranan, emel)`, `stKemas_`, `stBaca_`, `stPanggilan_(fn, hasil)`,
+  `statistik()`. Pembetulan pada blok itu mesti dibuat dalam kesemua sembilan fail. **Modul baharu mesti menyalinnya**, memanggil
+  `stPanggilan_(fn, hasil)` dalam `doPost` selepas `hasil` diperoleh, mendaftarkan `statistik` dalam peta API dan ditambah ke
+  `STATISTIK_CFG.modul` (`public/config.js`).
+- Hanya `muatAwal` (SiDIA: `getBootstrap`) dikira = satu bukaan app. Peranan diambil daripada `hasil.peranan` (SiDIA: `hasil.user.group`;
+  ID DELIMa: `ADMIN` / `AWAM`; Kelasku: sentiasa `GURU`). Label peranan di portal: `ST_PERANAN` dalam `public/index.html`.
+- Simpanan: Script Property `ST_<yyyy-MM-dd>` (waktu Malaysia) = `{b, u, s}`; `s` = cincangan 5 aksara tarikh + emel, dibuang apabila hari
+  bertukar (`stKemas_`). **Tiada emel atau nama disimpan; jangan ubah ini tanpa persetujuan pengguna.** Pelawat tanpa log masuk
+  (Takwimku, ID DELIMa) dikira sebagai bukaan sahaja.
+- Kiraan tidak boleh menggagalkan panggilan asal: semuanya dalam cuba-tangkap, kunci `tryLock(800)` (jika sibuk, bukaan itu tidak dikira).
+  e-Relief, e-Booking, Wargaku, Jadualku dan Kelasku ada ujian "kiraan gagal (cth Script Properties penuh) tidak menggagalkan app".
+- `statistik()` hanya untuk admin tetap modul itu (bukan admin tambahan atau pelapor); ada ujian API bagi setiap modul.
+- Ujian yang mengira Script Properties (`props.size` dsb.) mesti menapis kunci berawalan `ST_`. Mock: `getProperties`, `tryLock`
+  (`tests/erelief/mock-gas.js`, `tests/pbdku/mock-gas.js`, `tests/sidia/mock-gas.js`).
+- Portal memanggil `statistik` setiap modul secara selari; URL API dibaca daripada `<id>/config.js` modul itu (`stUrlModul`). Modul yang
+  gagal dibaca ditunjukkan sebagai baris ralat tanpa menjejaskan yang lain.
+- Tiada sejarah sebelum 3 Dis 2026. "Pengguna" dikira bagi setiap modul dan setiap peranan secara berasingan.
+
+**2. Firestore dan Hosting (`apps-script/statistik/Statistik.gs`)**
+- Skrip standalone: scriptId `1IcId0-56ItO9OYio9Y_6WREv8h0WgZx_VKS5A7gbnEZTTXmRGQr7FrI1`, deployment
+  `AKfycbz9RM6HXSjdZ0eHOLtm--K78DtZ1Tax0zVdF1NPraDnK6C7PWemQuN0tlJY0VVksyqnNg` (sentiasa `clasp deploy -i`). Skop: `monitoring.read`,
+  `script.external_request`, `userinfo.email`. Tiada akses Firestore, Sheet atau Drive.
+- `firestore(segar)` (admin `ST_ADMIN_EMEL` sahaja) membaca Cloud Monitoring projek `mykusess`: `document/read_ops_count`,
+  `write_ops_count`, `delete_ops_count` (nama lama `*_count` sebagai sandaran) dan `firebasehosting…/sent_bytes_count` (pilihan).
+  `hari` = 31 hari waktu Malaysia; `kuota` = sejak tengah malam waktu Pasifik (saat had harian Google ditetapkan semula); `had` =
+  `ST_HAD` 50k / 20k / 20k (**andaian pelan Spark**, belum disahkan dengan pengguna). Cache 10 minit.
+- Kegagalan Google dipulangkan sebagai `{sedia: false, ralat: {kod, mesej, petunjuk, pautan}}` (`huraiRalat_`), bukan dilempar; portal
+  memaparkan petunjuk itu. Jika `/exec` sendiri tidak menjawab (403 sebelum kebenaran diberi), portal memaparkan langkah `statistikUji`.
+- **Belum disahkan dengan projek sebenar**: sehingga 3 Dis 2026 `/exec` menjawab 403 kerana pengguna belum menjalankan `statistikUji`.
+  Nama metrik, pengepala `X-Goog-User-Project` dan keperluan menghidupkan Cloud Monitoring API hanya diuji dengan Google tiruan
+  (`tests/statistik/mock-gas.js`). Minta log `statistikUji` daripada pengguna jika kad Firestore tidak "SEDIA".
+- Hanya projek `mykusess`. Guruku (`hadirkusess`) dan Wardenku tidak termasuk.
 
 ## Kelasku: peraturan semasa (v3.1)
 - **Skrip pusat, satu ruang bagi setiap guru**: `sediaRuang` mencipta folder `Kelasku MyKUSESS/<nama guru>` dan satu Sheet

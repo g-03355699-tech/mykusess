@@ -11,6 +11,8 @@ Portal aplikasi **SM Sains Kuala Selangor** — satu pintu masuk untuk guru, war
 - **Info** — papan informasi & makluman (dari Firestore).
 - **Kongsi** — popup kongsi pautan MyKUSESS melalui WhatsApp (Ibu Bapa / Guru).
 - **Admin** — log masuk Google (emel admin sahaja): urus jubin, siar dan ubah makluman, edit teks Kongsi.
+  **Admin → Statistik** (v1.48.0): bacaan, tulisan dan pemadaman Firestore setiap hari berbanding had percuma, dan bilangan
+  bukaan serta pengguna setiap modul. Angka Firestore memerlukan persediaan sekali: `apps-script/statistik/README.md`.
 
 ## Struktur
 ```
@@ -32,8 +34,8 @@ public/
 firestore.rules       Baca: semua · Tulis: emel admin sahaja
 firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
-apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, delima/, jadualku/, kelasku/ = API setiap app)
-tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku & Kelasku (API tiruan + pelayar), dan portal (pelayar)
+apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, delima/, jadualku/, kelasku/ = API setiap app; statistik/ = metrik Firestore untuk Admin → Statistik)
+tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku & Kelasku (API tiruan + pelayar), Statistik (API tiruan), dan portal (pelayar)
 tools/                Skrip pembantu (jana ikon; salin-guruku.js = salin antara muka Guruku ke public/guruku/)
 CLAUDE.md             Panduan untuk pembantu AI (seni bina, perintah, konvensyen)
 CHANGELOG.md          Log perubahan setiap versi
@@ -245,14 +247,14 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 ```
 cd tests
 npm install            # sekali sahaja
-npm run api            # API SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku, Kelasku (Google tiruan, tanpa internet)
+npm run api            # API SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku, Kelasku, Statistik (Google tiruan, tanpa internet)
 npm run ui             # pelayar hujung-ke-hujung (Edge / Chrome), termasuk portal (tests/portal/); tangkapan skrin ke tests/out/
 ```
 
 ## Deploy
 ```
 firebase deploy --only hosting --project mykusess      # antara muka (public/)
-cd apps-script/erelief                                 # atau sidia / pbdku / ebooking / warga / takwimku / delima / jadualku / kelasku — hanya jika fail .gs berubah
+cd apps-script/erelief                                 # atau sidia / pbdku / ebooking / warga / takwimku / delima / jadualku / kelasku / statistik — hanya jika fail .gs berubah
 clasp push -f
 clasp deploy -i <ID deployment sedia ada> -d "<nama> API vX.Y.Z"
 ```

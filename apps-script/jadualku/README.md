@@ -5,6 +5,8 @@ di `public/jadualku/` (https://mykusess.web.app/jadualku/). Semua jadual ialah f
 setiap jadual dikenali daripada **nama fail**. `Jadualku.gs` menentukan siapa pengguna itu (guru atau murid), menyenaraikan jadual
 yang boleh dilihatnya dan menghidangkan PDF.
 
+> **Statistik penggunaan** (portal v1.48.0, Admin → Statistik): `doPost` memanggil `stPanggilan_` selepas `muatAwal` berjaya dan menyimpan bilangan bukaan serta pengguna berlainan setiap hari dalam Script Property `ST_<yyyy-MM-dd>` (40 hari; tiada emel atau nama disimpan). API `statistik()` (admin MyKUSESS sahaja) memulangkannya. Butiran: `apps-script/statistik/README.md`.
+
 > **Akaun bertanda TPS (telah pindah sekolah)** tidak boleh log masuk sejak portal v1.46.0: guru (nama dalam `UsersGuru`) dan murid (Kelas, Tahap/Tgkt atau nama dalam `Users`) bertanda TPS mendapat `peranan: 'TIADA'`, `sebab: 'PINDAH'`. Guru TPS tidak disenaraikan sebagai "guru tanpa jadual". Baris itu kekal dalam Sheet; buang perkataan TPS untuk memulihkan akses.
 
 | Data | Lokasi | Pemalar / tetapan |

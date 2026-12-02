@@ -48,13 +48,13 @@ console.log('\n== Akses: log masuk wajib ==');
   });
   uji('akaun yang bukan guru dan bukan murid: peranan TIADA tanpa sebarang jadual; fail ditolak tanpa membaca Drive', () => {
     const d = p.panggil(tokenUji(LUAR), 'muatAwal');
-    sama(d, { versi: '1.3.1', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
+    sama(d, { versi: '1.4.0', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
     tolak(() => p.panggil(tokenUji(LUAR), 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /^TIADA_AKSES: Akaun orang\.luar@gmail\.com tiada dalam senarai guru atau murid/);
     tolak(() => p.panggil(tokenUji(LUAR), 'simpanTetapan', {}), /^TIADA_AKSES: Hanya admin/);
     sama(p.stat.failDibaca, []);
   });
   uji('GET /exec memulangkan versi sahaja', () => {
-    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.3.1' });
+    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.4.0' });
   });
 }
 
@@ -95,7 +95,7 @@ console.log('\n== Murid (ID DELIMa murid): jadual kelas sahaja ==');
   });
   uji('murid bertanda TPS (telah pindah sekolah): tiada akses; tiada jadual dalam jawapan; fail ditolak tanpa membaca Drive', () => {
     const tt = tokenUji('m-1100007@moe-dl.edu.my'), d = p.panggil(tt, 'muatAwal');
-    sama(d, { versi: '1.3.1', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: 'm-1100007@moe-dl.edu.my', sebab: 'PINDAH' });
+    sama(d, { versi: '1.4.0', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: 'm-1100007@moe-dl.edu.my', sebab: 'PINDAH' });
     p.stat.failDibaca.length = 0;
     tolak(() => p.panggil(tt, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /^TIADA_AKSES: Akaun m-1100007@moe-dl\.edu\.my bertanda TPS \(telah pindah sekolah\)/);
     sama(p.stat.failDibaca, []);
@@ -368,7 +368,7 @@ console.log('\n== Jadual tahun baharu: guru dahulu, murid selepas admin membuka 
     sama([m.versiJadual, m.versiSemasa, m.versiAda, m.tahunMenunggu, m.jadual.filter((b) => /BERLIAN/.test(b.nama)).length, m.milik], ['', '', [], 2027, 0, '']);
     tolak(() => p.panggil(tm, 'fail', idFail(p, F27[0])), /tidak dijumpai atau tidak dibenarkan/);
   });
-  uji('tetapan lama tanpa tahunMurid (sebelum v1.3.1) dibaca sebagai 2026; nilai rosak diabaikan', () => {
+  uji('tetapan lama tanpa tahunMurid (sebelum v1.4.0) dibaca sebagai 2026; nilai rosak diabaikan', () => {
     const p = dengan2027();
     p.props.set('JW_TETAPAN', JSON.stringify({ folder: ID_FOLDER, lihat: 'semua', versi: 'auto', versiLama: 'semua' }));
     sama([p.panggil(ta, 'muatAwal').tetapan.tahunMurid, p.panggil(tm, 'muatAwal').versiJadual], [2026, V416]);
@@ -764,6 +764,45 @@ console.log('\n== Akaun bertanda TPS (telah pindah sekolah): tidak boleh log mas
     const p = baharu(), [h, b] = barisMurid(p, AHMAD);
     b[h.indexOf('Kelas')] = 'ATPS'; p.cache.clear();
     assert.strictEqual(p.panggil(tm, 'muatAwal').peranan, 'MURID');
+  });
+}
+
+console.log('\n== Statistik penggunaan (portal: Admin → Statistik) ==');
+{
+  const ringkas = (h) => [h.t, h.buka, h.pengguna];
+  uji('setiap bukaan app dikira mengikut peranan; pengguna yang sama dikira sekali sehari; hanya admin MyKUSESS boleh membaca statistik', () => {
+    const p = baharu();
+    p.panggil(tg, 'muatAwal'); p.panggil(tm, 'muatAwal'); p.panggil(tm, 'muatAwal'); p.panggil(tokenUji(LUAR), 'muatAwal'); p.panggil(tm, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf'));
+    const s = p.panggil(ta, 'statistik');
+    assert.deepStrictEqual([s.modul.length > 0, s.hariIni, s.hari.length], [true, '2026-12-02', 1]);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(ringkas(s.hari[0]))), ['2026-12-02', { GURU: 1, MURID: 2, TIADA: 1 }, { GURU: 1, MURID: 1, TIADA: 1 }]);
+    tolak(() => p.panggil(tg, 'statistik'), /Hanya admin MyKUSESS boleh melihat statistik/);
+    ['stCatat_', 'stBaca_', 'stKemas_', 'stPanggilan_', 'stTarikh_'].forEach((f) => tolak(() => p.panggil(ta, f), /Fungsi tidak dikenali/));
+  });
+  uji('tiada emel atau nama disimpan: hanya kiraan dan cincangan pendek; hari bertukar = cincangan dibuang, kiraan kekal; lebih 40 hari = dipadam', () => {
+    const p = baharu();
+    p.panggil(tg, 'muatAwal'); p.panggil(tm, 'muatAwal'); p.panggil(tm, 'muatAwal'); p.panggil(tokenUji(LUAR), 'muatAwal'); p.panggil(tm, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf'));
+    const kunci = 'ST_2026-12-02', simpan = p.props.get(kunci);
+    assert.ok(!/@|moe-dl|kusess/i.test(simpan), simpan);
+    assert.ok(/^\{"b":\{.*"s":\{/.test(simpan) && simpan.length < 400, simpan);
+    majuJam(p, 86400);
+    p.panggil(ta, 'muatAwal');
+    const lama = JSON.parse(p.props.get(kunci));
+    assert.deepStrictEqual([lama.s, JSON.parse(JSON.stringify(lama.b))], [undefined, { GURU: 1, MURID: 2, TIADA: 1 }]);
+    const s = p.panggil(ta, 'statistik');
+    assert.deepStrictEqual(s.hari.map((h) => h.t).slice(1), ['2026-12-02']);
+    assert.ok(s.hari[0].t > '2026-12-02');
+    p.props.set('ST_2020-01-01', JSON.stringify({ b: { GURU: 9 }, u: { GURU: 9 } }));
+    p.props.set('ST_' + s.hari[0].t, '');                                    // hari ini belum direkod: kemasan berjalan pada catatan seterusnya
+    p.panggil(ta, 'muatAwal');
+    assert.strictEqual(p.props.has('ST_2020-01-01'), false);
+  });
+  uji('kiraan gagal (cth Script Properties penuh) tidak menggagalkan app', () => {
+    const p = baharu();
+    const asal = p.sandbox.PropertiesService;
+    p.sandbox.PropertiesService = { getScriptProperties: () => { const x = asal.getScriptProperties(); return Object.assign({}, x, { setProperty(k, v) { if (/^ST_/.test(k)) throw new Error('kuota'); return x.setProperty(k, v); } }); } };
+    assert.ok(p.panggil(ta, 'muatAwal'));
+    p.sandbox.PropertiesService = asal;
   });
 }
 

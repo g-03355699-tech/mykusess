@@ -613,7 +613,7 @@ async function uji(nama, fn) {
     await a.page.waitForSelector('#modalSah:not(.tersembunyi)');
     await a.page.click('#sahOk');
     await a.page.waitForFunction(() => document.getElementById('mesej').textContent === 'Tetapan lalai dipulihkan.');
-    assert.strictEqual(p.props.size, 0);
+    assert.strictEqual([...p.props.keys()].filter((k) => !/^ST_/.test(k)).length, 0);
     assert.strictEqual(await a.page.inputValue('#tMaks'), '120'); assert.strictEqual(await a.page.inputValue('#tAwal'), '2');
     assert.ok((await a.page.locator('#tBilik .tb-baris input[type=text]').evaluateAll((els) => els.map((x) => x.value))).includes('BILIK TAYANG'));      // kini ada dalam rekod
   });

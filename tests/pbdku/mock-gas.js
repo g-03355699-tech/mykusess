@@ -140,7 +140,8 @@ function muatPelayan() {
     },
     PropertiesService: {
       getScriptProperties() {
-        return { getProperty: (k) => (props.has(k) ? props.get(k) : null), setProperty(k, v) { props.set(k, String(v)); return this; }, deleteProperty(k) { props.delete(k); return this; } };
+        return { getProperty: (k) => (props.has(k) ? props.get(k) : null), setProperty(k, v) { props.set(k, String(v)); return this; }, deleteProperty(k) { props.delete(k); return this; },
+          getProperties: () => Object.fromEntries(props) };
       },
     },
     CacheService: {
@@ -152,7 +153,7 @@ function muatPelayan() {
         };
       },
     },
-    LockService: { getScriptLock() { return { waitLock() {}, releaseLock() {} }; } },
+    LockService: { getScriptLock() { return { waitLock() {}, tryLock() { return true; }, releaseLock() {} }; } },
     Session: { getEffectiveUser() { return { getEmail: () => PEMILIK }; }, getScriptTimeZone: () => 'Asia/Kuala_Lumpur' },
     Logger: { log() {} },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput(t) { return { teks: t, setMimeType() { return this; } }; } },

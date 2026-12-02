@@ -476,7 +476,7 @@ async function uji(nama, fn) {
     const teks = hasil.teks[0];
     ['SM SAINS KUALA SELANGOR', 'Senarai Murid', 'T1 BERLIAN', '2 MURID', '1 LELAKI', '1 PEREMPUAN', 'SENARAI MURID', 'BIL NAMA TGKT KELAS JANTINA RUMAH EMEL',
       '1 AHMAD BIN ALI T1 BERLIAN LELAKI MERAH m-1000001@moe-dl.edu.my', '2 SITI AISYAH BINTI OMAR T1 BERLIAN PEREMPUAN BIRU m-1000002@moe-dl.edu.my',
-      'Wargaku MyKUSESS v1.4.1 · SM Sains Kuala Selangor', 'Sulit · Dijana 29 Nov 2026, 10:00 PG', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
+      'Wargaku MyKUSESS v1.5.0 · SM Sains Kuala Selangor', 'Sulit · Dijana 29 Nov 2026, 10:00 PG', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
     assert.ok(!/MK00|130101|1111/.test(teks) && hasil.dalamHalaman, JSON.stringify(hasil.luar));
   });
   await uji('PDF kelas besar (40 murid, nama panjang): nama bersambung ke baris kedua, kepala jadual diulang pada halaman kedua, tiada teks terkeluar dari halaman', async () => {

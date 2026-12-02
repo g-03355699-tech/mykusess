@@ -43,11 +43,11 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
         ['simpan', 'murid', AHMAD, { Kelas: 'X' }], ['tambah', 'murid', { Nama: 'X' }], ['padam', 'murid', AHMAD], ['simpanTetapan', null]].forEach((a) =>
         tolak(() => p.panggil(tokenUji(e), ...a), /^TIADA_AKSES: Akaun .* tiada dalam senarai guru SM Sains Kuala Selangor/));
     });
-    assert.strictEqual(tab(p, 'Users').d.length, 9); assert.strictEqual(p.props.size, 0);
+    assert.strictEqual(tab(p, 'Users').d.length, 9); assert.strictEqual([...p.props.keys()].filter((k) => !/^ST_/.test(k)).length, 0);
   });
   uji('guru: senarai guru disertakan dalam muatAwal, TANPA lajur sulit (Password); tetapan penuh tidak dihantar', () => {
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
-    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.4.1']);
+    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.5.0']);
     sama(d.guru.tajuk.map((t) => t.tajuk), ['ID', 'Nama', 'Emel', 'Jawatan', 'No Telefon', 'Gambar']);
     assert.ok(!/rahsia/.test(JSON.stringify(d)));
     sama(d.tetapan, { adaApdm: true, ralatMurid: '' });
@@ -452,7 +452,7 @@ console.log('\n== Eksport senarai kelas (nama, tahap/tingkatan, kelas, jantina, 
     [[], ['T1'], ['', 'BERLIAN'], ['T1', ''], [1, 2], [null, null], [['T1'], 'BERLIAN'], ['T1', { toString: 1 }], ['x'.repeat(101), 'BERLIAN']].forEach((a) =>
       tolak(() => p.panggil(tg, 'eksportKelas', ...a), /Kelas tidak sah/));
     assert.strictEqual(JSON.stringify([tab(p, 'Users').d, tab(p, 'UsersGuru').d, tab(p, 'APDM').d]), sebelum);
-    assert.strictEqual(p.ss.sheets['Wargaku Dipadam'], undefined); assert.strictEqual(p.props.size, 0);
+    assert.strictEqual(p.ss.sheets['Wargaku Dipadam'], undefined); assert.strictEqual([...p.props.keys()].filter((k) => !/^ST_/.test(k)).length, 0);
   });
   uji('murid tanpa tingkatan / kelas: dieksport di bawah "Tiada tingkatan" / "Tiada kelas" dengan nilai kosong', () => {
     const q = sedia();
@@ -529,7 +529,7 @@ console.log('\n== Tetapan (admin) ==');
     apdm: { sorok: ['ALAMAT', 'NO. TELEFON BAPA'], peranan: { nama: 'NAMA', kunci: 'NO. PENGENALAN' } } }, lain || {});
   uji('guru tidak boleh menyimpan tetapan', () => {
     tolak(() => p.panggil(tg, 'simpanTetapan', tetapan()), /^TIADA_AKSES: Hanya admin MyKUSESS boleh mengubah tetapan Wargaku/);
-    assert.strictEqual(p.props.size, 0);
+    assert.strictEqual([...p.props.keys()].filter((k) => !/^ST_/.test(k)).length, 0);
   });
   uji('admin menyimpan: lajur yang disorok tidak lagi dihantar kepada guru (guru, murid dan APDM); padanan APDM masih berfungsi', () => {
     const t = p.panggil(ta, 'simpanTetapan', tetapan());
@@ -555,7 +555,7 @@ console.log('\n== Tetapan (admin) ==');
   uji('pulih lalai (null) → kembali kepada pengesanan automatik', () => {
     const t = p.panggil(ta, 'simpanTetapan', null);
     sama([t.auto, t.guru.sorok, t.murid.sorok, t.apdm.sorok, t.guru.peranan.sub], [true, ['Password'], ['IDMyKusess', 'PIN'], [], 'Jawatan']);
-    assert.strictEqual(p.props.size, 0);
+    assert.strictEqual([...p.props.keys()].filter((k) => !/^ST_/.test(k)).length, 0);
   });
 }
 
@@ -644,7 +644,7 @@ console.log('\n== Guru yang disorok daripada senarai (cth TPS: telah pindah seko
     sama(a.guru.rekod.filter((r) => r.sorok).map((r) => [r.id, r.sorok]), [[ZAINAB, 'kata'], [KAMAL, 'kata']]);
     assert.strictEqual(a.guru.rekod.length, 8);
     sama(a.tetapan.sorokGuru, { lalai: true, kata: ['TPS'], nama: [] });
-    assert.strictEqual(p.props.size, 0);
+    assert.strictEqual([...p.props.keys()].filter((k) => !/^ST_/.test(k)).length, 0);
   });
   uji('guru tidak boleh membuka butiran atau gambar guru yang disorok walaupun meneka id; admin boleh', () => {
     tolak(() => p.panggil(tg, 'butiran', 'guru', ZAINAB), /Rekod tidak dijumpai/);
@@ -665,7 +665,7 @@ console.log('\n== Guru yang disorok daripada senarai (cth TPS: telah pindah seko
     tolak(() => p.panggil(ta, 'simpanSorokGuru', { nama: ['N'.repeat(151)] }), /Nama terlalu panjang/);
     tolak(() => p.panggil(ta, 'simpanSorokGuru', { nama: Array.from({ length: 401 }, (x, i) => 'GURU ' + i) }), /Terlalu banyak nama/);
     tolak(() => p.panggil(ta, 'simpanSorokGuru', { nama: Array.from({ length: 300 }, (x, i) => 'GURU BERNAMA PANJANG SEKALI BIN BAPA ' + i) }), /Terlalu banyak nama disorok secara individu/);
-    assert.strictEqual(p.props.size, 0);
+    assert.strictEqual([...p.props.keys()].filter((k) => !/^ST_/.test(k)).length, 0);
   });
   uji('admin menukar perkataan dan menyorok seorang guru secara individu: berkuat kuasa serta-merta; UsersGuru tidak diubah dan guru itu masih boleh log masuk', () => {
     const sebelum = JSON.stringify(tab(p, 'UsersGuru').d);
@@ -678,7 +678,7 @@ console.log('\n== Guru yang disorok daripada senarai (cth TPS: telah pindah seko
     const d = p.panggil(tokenUji(SALIZA), 'muatAwal');
     sama([d.peranan, d.nama, d.guru.rekod.some((r) => r.id === SALIZA_ID)], ['GURU', 'SALIZA BINTI ABDUL GHANI', false]);
     assert.strictEqual(JSON.stringify(tab(p, 'UsersGuru').d), sebelum);
-    sama([...p.props.keys()], ['WG_SOROK_GURU']);
+    sama([...p.props.keys()].filter((k) => !/^ST_/.test(k)), ['WG_SOROK_GURU']);
   });
   uji('tiada perkataan dan tiada nama → semua guru dipaparkan; pulih tetapan lajur tidak menyentuh guru yang disorok; null → lalai (TPS)', () => {
     const s = p.panggil(ta, 'simpanSorokGuru', { kata: [], nama: [] });
@@ -690,7 +690,7 @@ console.log('\n== Guru yang disorok daripada senarai (cth TPS: telah pindah seko
     sama(idGuru(p, HAMIDAH).filter((x) => x === KAMAL || x === ZAINAB), [ZAINAB]);
     const l = p.panggil(ta, 'simpanSorokGuru', null);
     sama(l.tetapan.sorokGuru, { lalai: true, kata: ['TPS'], nama: [] });
-    assert.strictEqual(p.props.size, 0);
+    assert.strictEqual([...p.props.keys()].filter((k) => !/^ST_/.test(k)).length, 0);
     assert.strictEqual(idGuru(p, HAMIDAH).length, 6);
   });
   uji('tab UsersGuru tanpa lajur jawatan: perkataan dipadankan pada nama sahaja', () => {
@@ -750,6 +750,45 @@ console.log('\n== Guru bertanda TPS (telah pindah sekolah): tidak boleh log masu
     tolak(() => p.panggil(tokenUji(SALIZA), 'guru'), /bertanda TPS/);
     namakan(p, 'TPS SALIZA BINTI ABDUL GHANI', 'SALIZA BINTI ABDUL GHANI');
     assert.strictEqual(p.panggil(tokenUji(SALIZA), 'muatAwal').nama, 'SALIZA BINTI ABDUL GHANI');
+  });
+}
+
+console.log('\n== Statistik penggunaan (portal: Admin → Statistik) ==');
+{
+  const ringkas = (h) => [h.t, h.buka, h.pengguna];
+  uji('setiap bukaan app dikira mengikut peranan; pengguna yang sama dikira sekali sehari; hanya admin MyKUSESS boleh membaca statistik', () => {
+    const p = baharu();
+    p.panggil(tokenUji(HAMIDAH), 'muatAwal'); p.panggil(tokenUji(HAMIDAH), 'muatAwal'); p.panggil(tokenUji(HAZLIZA), 'muatAwal'); p.panggil(tokenUji(LUAR), 'muatAwal');
+    const s = p.panggil(tokenUji(ADMIN), 'statistik');
+    assert.deepStrictEqual([s.modul.length > 0, s.hariIni, s.hari.length], [true, '2026-11-29', 1]);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(ringkas(s.hari[0]))), ['2026-11-29', { GURU: 3, TIADA: 1 }, { GURU: 2, TIADA: 1 }]);
+    tolak(() => p.panggil(tokenUji(HAMIDAH), 'statistik'), /Hanya admin MyKUSESS boleh melihat statistik/);
+    ['stCatat_', 'stBaca_', 'stKemas_', 'stPanggilan_', 'stTarikh_'].forEach((f) => tolak(() => p.panggil(tokenUji(ADMIN), f), /Fungsi tidak dikenali/));
+  });
+  uji('tiada emel atau nama disimpan: hanya kiraan dan cincangan pendek; hari bertukar = cincangan dibuang, kiraan kekal; lebih 40 hari = dipadam', () => {
+    const p = baharu();
+    p.panggil(tokenUji(HAMIDAH), 'muatAwal'); p.panggil(tokenUji(HAMIDAH), 'muatAwal'); p.panggil(tokenUji(HAZLIZA), 'muatAwal'); p.panggil(tokenUji(LUAR), 'muatAwal');
+    const kunci = 'ST_2026-11-29', simpan = p.props.get(kunci);
+    assert.ok(!/@|moe-dl|kusess/i.test(simpan), simpan);
+    assert.ok(/^\{"b":\{.*"s":\{/.test(simpan) && simpan.length < 400, simpan);
+    p.jam = '2026-11-30 10:00:00';
+    p.panggil(tokenUji(ADMIN), 'muatAwal');
+    const lama = JSON.parse(p.props.get(kunci));
+    assert.deepStrictEqual([lama.s, JSON.parse(JSON.stringify(lama.b))], [undefined, { GURU: 3, TIADA: 1 }]);
+    const s = p.panggil(tokenUji(ADMIN), 'statistik');
+    assert.deepStrictEqual(s.hari.map((h) => h.t).slice(1), ['2026-11-29']);
+    assert.ok(s.hari[0].t > '2026-11-29');
+    p.props.set('ST_2020-01-01', JSON.stringify({ b: { GURU: 9 }, u: { GURU: 9 } }));
+    p.props.set('ST_' + s.hari[0].t, '');                                    // hari ini belum direkod: kemasan berjalan pada catatan seterusnya
+    p.panggil(tokenUji(ADMIN), 'muatAwal');
+    assert.strictEqual(p.props.has('ST_2020-01-01'), false);
+  });
+  uji('kiraan gagal (cth Script Properties penuh) tidak menggagalkan app', () => {
+    const p = baharu();
+    const asal = p.sandbox.PropertiesService;
+    p.sandbox.PropertiesService = { getScriptProperties: () => { const x = asal.getScriptProperties(); return Object.assign({}, x, { setProperty(k, v) { if (/^ST_/.test(k)) throw new Error('kuota'); return x.setProperty(k, v); } }); } };
+    assert.ok(p.panggil(tokenUji(ADMIN), 'muatAwal'));
+    p.sandbox.PropertiesService = asal;
   });
 }
 

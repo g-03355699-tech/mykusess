@@ -41,7 +41,7 @@ console.log('\n== Token & akses ==');
   uji('murid dalam tab "Users" (pemalar "users", tidak peka huruf): nampak laporan sendiri sahaja', () => {
     const d = p.panggil(tokenUji(IMAN), 'muatAwal');
     assert.strictEqual(d.peranan, 'IBUBAPA'); assert.strictEqual(d.murid.nama, 'NUR IMAN BINTI HASSAN');
-    assert.strictEqual(d.url, 'https://mykusess.web.app/pbdku/'); assert.strictEqual(d.versi, '2.1.2');
+    assert.strictEqual(d.url, 'https://mykusess.web.app/pbdku/'); assert.strictEqual(d.versi, '2.2.0');
     assert.deepStrictEqual(d.laporan.map((l) => l.id), [failLama]);
     assert.strictEqual(d.tetapan, undefined); assert.strictEqual(d.ringkasan, undefined);
     assert.deepStrictEqual([...new Set(p.stat.dibuka)].sort(), [ID_SENARAI, ID_PBDKU].sort());
@@ -274,6 +274,21 @@ console.log('\n== Murid bertanda TPS (telah pindah sekolah): tidak boleh log mas
     const { p } = sediakan('ATPS');
     assert.strictEqual(p.panggil(tokenUji(IMAN), 'muatAwal').peranan, 'IBUBAPA');
     assert.strictEqual(p.panggil(tokenUji(LUAR), 'muatAwal').sebab, 'TIADA_MURID');
+  });
+}
+
+console.log('\n== Statistik penggunaan (portal: Admin → Statistik) ==');
+{
+  uji('bukaan dikira mengikut peranan (IBUBAPA, ADMIN, TIADA); pengguna yang sama sekali sehari; hanya admin tetap membaca statistik', () => {
+    const p = muatPelayan(); isiData(p);
+    p.panggil(tokenUji(IMAN), 'muatAwal'); p.panggil(tokenUji(IMAN), 'muatAwal'); p.panggil(tokenUji(AHMAD), 'muatAwal');
+    p.panggil(tokenUji(LUAR), 'muatAwal'); p.panggil(tokenUji(ADMIN_TETAP), 'muatAwal'); p.panggil(tokenUji(ADMIN_TETAP), 'senaraiLaporan');
+    const s = p.panggil(tokenUji(ADMIN_TETAP), 'statistik');
+    assert.deepStrictEqual([s.modul, s.hari.length, s.hari[0].t === s.hariIni, JSON.parse(JSON.stringify(s.hari[0].buka)), JSON.parse(JSON.stringify(s.hari[0].pengguna))],
+      ['pbdku', 1, true, { IBUBAPA: 3, TIADA: 1, ADMIN: 1 }, { IBUBAPA: 2, TIADA: 1, ADMIN: 1 }]);
+    tolak(() => p.panggil(tokenUji(IMAN), 'statistik'), /Hanya admin MyKUSESS boleh melihat statistik/);
+    tolak(() => p.panggil(tokenUji(ADMIN_TAB), 'statistik'), /Hanya admin MyKUSESS boleh melihat statistik/);      // admin PBDku dalam tab Admin bukan admin MyKUSESS
+    assert.ok(!/@|IMAN|AHMAD/.test(p.props.get('ST_' + s.hariIni)));
   });
 }
 

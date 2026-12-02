@@ -74,7 +74,7 @@ console.log('\n== Token & akses ==');
     assert.strictEqual(c.needPin, false); assert.strictEqual(c.userListMode, false); assert.strictEqual(c.akaunGuru, true);
     assert.strictEqual(c.email, GURU); assert.strictEqual(c.akaunMurid, false); assert.strictEqual(c.ditolak, '');
     assert.deepStrictEqual(c.peranan, ['Guru', 'Guru Disiplin', 'Warden']);
-    assert.strictEqual(c.versi, '2.3.1');
+    assert.strictEqual(c.versi, '2.4.0');
   });
   uji('guru g-… masuk tanpa PIN dengan peranan pilihan; nama daripada borang atau akaun Google', () => {
     const d = p.panggil(tokenUji(GURU), 'getBootstrap', { nama: 'Cikgu Satu', peranan: 'warden' });
@@ -502,6 +502,24 @@ console.log('\n== Guru bertanda TPS (telah pindah sekolah): tidak boleh masuk ==
     tolak(() => q.panggil(tokenUji(GURU), 'getBootstrap', { peranan: 'Guru' }), /bertanda TPS/);
     q.ssGuru.sheets.UsersGuru.d[2][1] = 'CIKGU SATU BIN ALI'; q.cache.delete('sidia_guru_v2');
     assert.strictEqual(q.panggil(tokenUji(GURU), 'getBootstrap', { peranan: 'Guru' }).user.nama, 'CIKGU SATU BIN ALI');
+  });
+}
+
+console.log('\n== Statistik penggunaan (portal: Admin → Statistik) ==');
+{
+  uji('setiap log masuk yang berjaya (getBootstrap) dikira mengikut kumpulan; log masuk yang ditolak dan getConfig tidak dikira; hanya admin tetap membaca statistik', () => {
+    const p = muatPelayan(); isiData(p);
+    p.panggil(tokenUji(GURU), 'getConfig');
+    p.panggil(tokenUji(GURU), 'getBootstrap', { peranan: 'Guru' }); p.panggil(tokenUji(GURU), 'getBootstrap', { peranan: 'Warden' });
+    p.panggil(tokenUji(GURU2), 'getBootstrap', { peranan: 'Guru' });
+    p.panggil(tokenUji(MURID), 'getBootstrap', ctxPengawas);
+    tolak(() => p.panggil(tokenUji(GURU_LUAR), 'getBootstrap', { peranan: 'Guru' }), /^AKSES_DITOLAK/);
+    p.panggil(tokenUji(ADMIN), 'getBootstrap', {});
+    const s = p.panggil(tokenUji(ADMIN), 'statistik'), h = s.hari[0];
+    assert.deepStrictEqual([s.modul, s.versi, s.hari.length, h.t === s.hariIni], ['sidia', '2.4.0', 1, true]);
+    assert.deepStrictEqual([h.buka.GURU, h.pengguna.GURU, h.buka.ADMIN, h.pengguna.ADMIN, Object.keys(h.buka).length, Object.values(h.buka).reduce((a, b) => a + b, 0)], [3, 2, 1, 1, 3, 5]);
+    tolak(() => p.panggil(tokenUji(GURU), 'statistik'), /Hanya admin MyKUSESS boleh melihat statistik/);
+    assert.ok(!/@/.test(p.props.get('ST_' + s.hariIni)));
   });
 }
 

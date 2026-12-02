@@ -114,7 +114,7 @@ async function uji(nama, fn) {
     assert.ok(/800 murid/.test(await d.page.textContent('#fKelas')));
     assert.ok(/Cikgu Satu.*Warden/s.test(await d.page.textContent('#hdrWho')));
     assert.strictEqual(await d.page.textContent('#hdrSchool'), 'SM Sains Ujian');
-    assert.strictEqual(await d.page.textContent('#hdrVer'), 'v2.3.1');
+    assert.strictEqual(await d.page.textContent('#hdrVer'), 'v2.4.0');
     await tangkap(d.page, '03-rekod');
   });
   await uji('rekod 2 murid → disimpan dalam Sheet dengan emel Google pelapor', async () => {
@@ -305,7 +305,7 @@ async function uji(nama, fn) {
   await uji('Sistem: versi edisi Firebase, tiada butang kemas kini Apps Script', async () => {
     await a.page.click('#adminHome [data-sub="subSistem"]');
     const teks = await a.page.textContent('#sistemBody');
-    assert.ok(/2\.3\.1/.test(teks) && /@moe-dl\.edu\.my, @kusess\.edu\.my/.test(teks) && /UsersGuru\): 4 emel/.test(teks) && /tanpa PIN/.test(teks));
+    assert.ok(/2\.4\.0/.test(teks) && /@moe-dl\.edu\.my, @kusess\.edu\.my/.test(teks) && /UsersGuru\): 4 emel/.test(teks) && /tanpa PIN/.test(teks));
     assert.strictEqual(await a.page.locator('#btnUpdate').count(), 0);
     await tangkap(a.page, '10-admin-sistem');
   });

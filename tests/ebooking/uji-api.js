@@ -47,7 +47,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
     assert.strictEqual(d.peranan, 'GURU'); assert.strictEqual(d.nama, 'HAZLIZA BINTI ABD HALIM'); assert.strictEqual(d.admin, false);
     sama(d.guru, []);
-    assert.strictEqual(d.kini, '2026-11-16 10:00:00'); assert.strictEqual(d.versi, '1.0.5');
+    assert.strictEqual(d.kini, '2026-11-16 10:00:00'); assert.strictEqual(d.versi, '1.1.0');
     assert.strictEqual(d.tetapan.maksMinit, 120); assert.strictEqual(d.tetapan.hariAwal, 2); assert.strictEqual(d.tetapan.tempoh, 'minggu');
     sama([d.senaraiAwal.dari, d.senaraiAwal.hingga, d.senaraiAwal.rekod.length], ['2026-11-16', '2026-11-22', 7]);
   });
@@ -374,7 +374,7 @@ console.log('\n== Tetapan (admin) ==');
     pilihan: { tingkatan: ['1', '2', '3', '4', '5', 'TK'], kelas: ['BERLIAN', 'NILAM', 'TANPA KELAS'], subjek: ['FIZIK', 'SAINS KOMPUTER', 'fizik', ' ', 'LAIN-LAIN'], tujuan: ['KELAS FORMAL PDPC', 'SELAIN KELAS', 'KOKURIKULUM'] } });
   uji('guru tidak boleh menyimpan tetapan', () => {
     tolak(() => p.panggil(tokenUji(HAMIDAH), 'simpanTetapan', tetapanBaharu()), /^TIADA_AKSES: Hanya admin MyKUSESS boleh mengubah tetapan e-Booking/);
-    assert.strictEqual(p.props.size, 0);
+    assert.strictEqual([...p.props.keys()].filter((k) => !/^ST_/.test(k)).length, 0);
   });
   uji('admin menyimpan: nama dikemas, pendua dibuang, bilik tidak aktif dikekalkan; bilik dalam rekod yang tiada dalam senarai dilaporkan', () => {
     const t = p.panggil(tokenUji(ADMIN), 'simpanTetapan', tetapanBaharu());
@@ -412,7 +412,7 @@ console.log('\n== Tetapan (admin) ==');
     tolak(() => p.panggil(tokenUji(HAMIDAH), 'tempah', borang({ tarikh: '2026-11-17', mula: '13:00', tamat: '14:00' })), /^HAD_TARIKH: Tempahan hanya boleh dibuat seawal 0 hari/);
     assert.strictEqual(p.panggil(tokenUji(HAMIDAH), 'tempah', borang({ mula: '13:00', tamat: '14:00' })).ok, true);
     const t = p.panggil(a, 'simpanTetapan', null);
-    sama([t.auto, t.maksMinit, t.hariAwal, t.tempoh], [true, 120, 2, 'minggu']); assert.strictEqual(p.props.size, 0);
+    sama([t.auto, t.maksMinit, t.hariAwal, t.tempoh], [true, 120, 2, 'minggu']); assert.strictEqual([...p.props.keys()].filter((k) => !/^ST_/.test(k)).length, 0);
   });
   uji('tetapan automatik: jika rekod ada ≥ 5 subjek (≥ 2 kali setiap satu), senarai subjek diambil daripada rekod sahaja, mengikut abjad', () => {
     const q = baharu({ rekod: false });
@@ -522,7 +522,7 @@ console.log('\n== Diagnosis ==');
   });
 }
 
-console.log('\n== Kelajuan: cache senarai guru / token / zon masa (v1.0.5, sama seperti e-Relief 1.8.6) ==');
+console.log('\n== Kelajuan: cache senarai guru / token / zon masa (v1.1.0, sama seperti e-Relief 1.8.6) ==');
 {
   const saatCache = (p, awalan) => [...p.cache.entries()].filter((x) => x[0].indexOf(awalan) === 0).map((x) => x[1].saat);
   /** Bilangan bacaan tab UsersGuru semasa fn. */
@@ -608,6 +608,45 @@ console.log('\n== Guru bertanda TPS (telah pindah sekolah): tidak boleh log masu
     tolak(() => p.panggil(tokenUji(SALIZA), 'senarai', '2026-11-01', '2026-11-30'), /bertanda TPS/);
     namakan(p, 'TPS SALIZA BINTI ABDUL GHANI', 'SALIZA BINTI ABDUL GHANI');
     assert.strictEqual(p.panggil(tokenUji(SALIZA), 'muatAwal').nama, 'SALIZA BINTI ABDUL GHANI');
+  });
+}
+
+console.log('\n== Statistik penggunaan (portal: Admin → Statistik) ==');
+{
+  const ringkas = (h) => [h.t, h.buka, h.pengguna];
+  uji('setiap bukaan app dikira mengikut peranan; pengguna yang sama dikira sekali sehari; hanya admin MyKUSESS boleh membaca statistik', () => {
+    const p = baharu();
+    p.panggil(tokenUji(HAMIDAH), 'muatAwal'); p.panggil(tokenUji(HAMIDAH), 'muatAwal'); p.panggil(tokenUji(HAZLIZA), 'muatAwal'); p.panggil(tokenUji(LUAR), 'muatAwal');
+    const s = p.panggil(tokenUji(ADMIN), 'statistik');
+    assert.deepStrictEqual([s.modul.length > 0, s.hariIni, s.hari.length], [true, '2026-11-16', 1]);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(ringkas(s.hari[0]))), ['2026-11-16', { GURU: 3, TIADA: 1 }, { GURU: 2, TIADA: 1 }]);
+    tolak(() => p.panggil(tokenUji(HAMIDAH), 'statistik'), /Hanya admin MyKUSESS boleh melihat statistik/);
+    ['stCatat_', 'stBaca_', 'stKemas_', 'stPanggilan_', 'stTarikh_'].forEach((f) => tolak(() => p.panggil(tokenUji(ADMIN), f), /Fungsi tidak dikenali/));
+  });
+  uji('tiada emel atau nama disimpan: hanya kiraan dan cincangan pendek; hari bertukar = cincangan dibuang, kiraan kekal; lebih 40 hari = dipadam', () => {
+    const p = baharu();
+    p.panggil(tokenUji(HAMIDAH), 'muatAwal'); p.panggil(tokenUji(HAMIDAH), 'muatAwal'); p.panggil(tokenUji(HAZLIZA), 'muatAwal'); p.panggil(tokenUji(LUAR), 'muatAwal');
+    const kunci = 'ST_2026-11-16', simpan = p.props.get(kunci);
+    assert.ok(!/@|moe-dl|kusess/i.test(simpan), simpan);
+    assert.ok(/^\{"b":\{.*"s":\{/.test(simpan) && simpan.length < 400, simpan);
+    p.jam = '2026-11-17 10:00:00';
+    p.panggil(tokenUji(ADMIN), 'muatAwal');
+    const lama = JSON.parse(p.props.get(kunci));
+    assert.deepStrictEqual([lama.s, JSON.parse(JSON.stringify(lama.b))], [undefined, { GURU: 3, TIADA: 1 }]);
+    const s = p.panggil(tokenUji(ADMIN), 'statistik');
+    assert.deepStrictEqual(s.hari.map((h) => h.t).slice(1), ['2026-11-16']);
+    assert.ok(s.hari[0].t > '2026-11-16');
+    p.props.set('ST_2020-01-01', JSON.stringify({ b: { GURU: 9 }, u: { GURU: 9 } }));
+    p.props.set('ST_' + s.hari[0].t, '');                                    // hari ini belum direkod: kemasan berjalan pada catatan seterusnya
+    p.panggil(tokenUji(ADMIN), 'muatAwal');
+    assert.strictEqual(p.props.has('ST_2020-01-01'), false);
+  });
+  uji('kiraan gagal (cth Script Properties penuh) tidak menggagalkan app', () => {
+    const p = baharu();
+    const asal = p.sandbox.PropertiesService;
+    p.sandbox.PropertiesService = { getScriptProperties: () => { const x = asal.getScriptProperties(); return Object.assign({}, x, { setProperty(k, v) { if (/^ST_/.test(k)) throw new Error('kuota'); return x.setProperty(k, v); } }); } };
+    assert.ok(p.panggil(tokenUji(ADMIN), 'muatAwal'));
+    p.sandbox.PropertiesService = asal;
   });
 }
 

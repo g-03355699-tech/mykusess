@@ -6,6 +6,8 @@ laluan yang dilupakan), jadi borang ini **terbuka tanpa log masuk**. `Delima.gs`
 menjana kata laluan sementara dan merekodkan permohonan. **Skrip ini tidak menukar kata laluan**: admin menetapkannya secara
 manual dalam konsol pentadbir DELIMa, kemudian menandakan permohonan itu selesai.
 
+> **Statistik penggunaan** (portal v1.48.0, Admin → Statistik): `doPost` memanggil `stPanggilan_` selepas `muatAwal` berjaya dan menyimpan bilangan bukaan serta pengguna berlainan setiap hari dalam Script Property `ST_<yyyy-MM-dd>` (40 hari; tiada emel atau nama disimpan). API `statistik()` (admin MyKUSESS sahaja) memulangkannya. Butiran: `apps-script/statistik/README.md`.
+
 > **Akaun bertanda TPS (telah pindah sekolah)** tidak boleh log masuk sejak portal v1.46.0: permohonan bagi guru (nama) atau murid (kelas, tingkatan atau nama) bertanda TPS tidak dipadankan (`padanGuru_`, `padanMurid_`) dan dijawab `TIDAK_SEPADAN`. Baris itu kekal dalam Sheet; buang perkataan TPS untuk memulihkan akses.
 
 | Data | Lokasi | Pemalar |

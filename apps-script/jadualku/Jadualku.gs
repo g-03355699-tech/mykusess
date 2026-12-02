@@ -16,13 +16,15 @@
  *             Jadual guru, bilik dan induk tidak pernah dihantar kepada murid: senarai mahupun kandungan fail.
  *   - Akaun lain: tiada data (`peranan: TIADA`).
  *
- * Folder Drive dan Google Sheet DIBACA SAHAJA (skop readonly). Tetapan disimpan dalam Script Properties (JW_TETAPAN).
+ * Folder Drive dan Google Sheet DIBACA SAHAJA: skrip ini tidak memanggil sebarang kaedah tulis (ujian API menyemaknya). Skop Drive
+ * ialah drive.readonly. Skop Sheet terpaksa `spreadsheets` penuh kerana SpreadsheetApp.openById menolak spreadsheets.readonly
+ * (v1.0.0 memakai readonly: senarai guru dan murid tidak dapat dibaca langsung). Tetapan disimpan dalam Script Properties (JW_TETAPAN).
  *
  * Deploy: Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone.
  * Akaun yang deploy mesti boleh membuka Google Sheet JW_SPREADSHEET_ID dan folder jadual. Jalankan jadualkuUji sekali dalam editor.
  */
 
-const VERSI = '1.0.0';
+const VERSI = '1.0.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 /** Google Sheet sekolah ("DataKehadiran"): tab UsersGuru (guru) dan Users (murid). Dibaca sahaja. */
@@ -718,13 +720,17 @@ function muatAwal(segar) {
     const saya = J.butir.filter(b => b.jenis === 'guru' && b.guru === s.guru.indeks)[0];
     if (saya) out.milik = saya.id;
   }
+  const amaran = [];
   if (J.ralat) {
-    out.amaran = J.ralat === 'TIADA_FOLDER'
+    amaran.push(J.ralat === 'TIADA_FOLDER'
       ? (s.admin ? 'Folder jadual waktu belum ditetapkan. Buka tab Admin dan tampal pautan folder Google Drive.' : 'Jadual waktu belum disediakan. Hubungi admin MyKUSESS.')
       : 'Folder jadual waktu tidak dapat dibuka. ' + (s.admin
         ? 'Semak pautan folder dalam tab Admin, dan pastikan folder itu dikongsi dengan akaun Google yang deploy API Jadualku. (' + J.ralat + ')'
-        : 'Hubungi admin MyKUSESS.');
+        : 'Hubungi admin MyKUSESS.'));
   }
+  // Senarai guru tidak dapat dibaca: guru dan murid lain tidak dapat log masuk, dan fail guru tidak dapat dipadankan. Hanya admin yang sampai ke sini.
+  if (s.admin && guru_().ralat) amaran.push(amaranGuru_(guru_().ralat));
+  if (amaran.length) out.amaran = amaran.join(' ');
   if (s.admin) {
     const g = guru_(), ada = {};
     J.butir.forEach(b => { if (b.jenis === 'guru' && b.guru >= 0) ada[b.guru] = 1; });
@@ -734,11 +740,20 @@ function muatAwal(segar) {
     out.semakan = {
       versiAda: J.versiAda, versiDipakai: J.tag, bil, cara: J.cara,
       fail: J.butir.map(b => ({ id: b.id, kunci: kunciNama_(huraiNama_(b.fail).nama), fail: b.fail, nama: b.nama, jenis: b.jenis, auto: b.auto, agak: b.agak,
-        padan: b.jenis !== 'guru' || b.guru >= 0 })),
-      guru: g.nama.slice(), guruTanpa: g.nama.filter((n, i) => !ada[i]), ralatGuru: g.ralat || ''
+        padan: b.jenis !== 'guru' || b.guru >= 0 || !!g.ralat })),      // senarai guru tidak dapat dibaca: padanan tidak diketahui, jangan tandakan
+      guru: g.nama.slice(), guruTanpa: g.nama.filter((n, i) => !ada[i]), ralatGuru: g.ralat ? amaranGuru_(g.ralat) : ''
     };
   }
   return out;
+}
+
+/** Amaran untuk admin apabila tab UsersGuru tidak dapat dibaca, dengan tindakan yang perlu diambil. */
+function amaranGuru_(ralat) {
+  const kebenaran = /permission|authoriz|kebenaran|izin/i.test(ralat);
+  return 'Senarai guru (Google Sheet sekolah) tidak dapat dibaca, jadi guru dan murid lain tidak dapat masuk dan fail guru tidak dapat dipadankan. ' +
+    (kebenaran
+      ? 'Buka editor skrip Jadualku, jalankan fungsi jadualkuUji dan benarkan akses; pastikan juga akaun yang deploy boleh membuka Google Sheet itu.'
+      : 'Semak tab ' + JW_TAB_GURU + ' dalam Google Sheet sekolah, kemudian tekan Muat semula.') + ' (' + String(ralat).slice(0, 200) + ')';
 }
 
 /**
@@ -788,7 +803,9 @@ function simpanTetapan(t) {
 /* ============================ Ujian (Run dari editor — juga meminta kebenaran) ============================ */
 
 function jadualkuUji() {
-  Logger.log('Jadualku API v%s | Sheet: %s', VERSI, ss_().getName());
+  let namaSheet = '';
+  try { namaSheet = ss_().getName(); } catch (e) { namaSheet = 'RALAT: ' + e.message; }
+  Logger.log('Jadualku API v%s | Sheet: %s', VERSI, namaSheet);
   const g = guru_(true);
   Logger.log('Guru (tab %s): %s orang%s', JW_TAB_GURU, String(g.nama.length), g.ralat ? ' | RALAT: ' + g.ralat : '');
   const murid = [];

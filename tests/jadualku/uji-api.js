@@ -48,13 +48,13 @@ console.log('\n== Akses: log masuk wajib ==');
   });
   uji('akaun yang bukan guru dan bukan murid: peranan TIADA tanpa sebarang jadual; fail ditolak tanpa membaca Drive', () => {
     const d = p.panggil(tokenUji(LUAR), 'muatAwal');
-    sama(d, { versi: '1.0.0', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
+    sama(d, { versi: '1.0.1', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
     tolak(() => p.panggil(tokenUji(LUAR), 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /^TIADA_AKSES: Akaun orang\.luar@gmail\.com tiada dalam senarai guru atau murid/);
     tolak(() => p.panggil(tokenUji(LUAR), 'simpanTetapan', {}), /^TIADA_AKSES: Hanya admin/);
     sama(p.stat.failDibaca, []);
   });
   uji('GET /exec memulangkan versi sahaja', () => {
-    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.0.0' });
+    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.0.1' });
   });
 }
 
@@ -339,6 +339,51 @@ console.log('\n== Folder: belum ditetapkan, tidak dapat dibuka, cache ==');
   });
 }
 
+console.log('\n== Google Sheet sekolah tidak dapat dibaca (cth kebenaran skrip belum cukup) ==');
+{
+  const RALAT = 'Specified permissions are not sufficient to call SpreadsheetApp.openById. Required permissions: https://www.googleapis.com/auth/spreadsheets';
+  function tanpaSheet() {
+    const p = baharu();
+    p.sandbox.SpreadsheetApp.openById = () => { throw new Error(RALAT); };
+    return p;
+  }
+  uji('admin tetap masuk dan diberitahu punca serta tindakannya; fail guru TIDAK ditandakan "tiada dalam senarai guru"', () => {
+    const p = tanpaSheet(), d = p.panggil(ta, 'muatAwal');
+    sama([d.peranan, d.admin, d.jadual.length], ['GURU', true, 16]);
+    assert.ok(/Senarai guru \(Google Sheet sekolah\) tidak dapat dibaca/.test(d.amaran) && /jalankan fungsi jadualkuUji dan benarkan akses/.test(d.amaran) && d.amaran.indexOf(RALAT) > 0, d.amaran);
+    sama(d.semakan.ralatGuru, d.amaran);
+    sama(d.semakan.fail.filter((f) => !f.padan), []);
+    // jenis masih dikenali daripada nama fail sahaja: nama orang (BIN / BINTI) = guru; yang lain tanpa tanda diteka sebagai bilik
+    sama(d.semakan.fail.filter((f) => f.agak).map((f) => f.nama), ['PSS', 'SALIZA ABDUL GHANI', 'TAN MEI LING']);
+    sama([d.semakan.guru, d.semakan.guruTanpa, d.milik], [[], [], '']);
+  });
+  uji('guru dan murid tidak dapat disahkan: SEMAK_GAGAL tanpa jadual (bukan "tiada dalam senarai"), fail ditolak', () => {
+    const p = tanpaSheet();
+    [tg, tm].forEach((t) => {
+      const d = p.panggil(t, 'muatAwal');
+      sama([d.peranan, d.sebab, 'jadual' in d, 'amaran' in d], ['TIADA', 'SEMAK_GAGAL', false, false]);
+      tolak(() => p.panggil(t, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /^TIADA_AKSES: Senarai guru dan murid tidak dapat disemak/);
+    });
+    sama(p.stat.failDibaca, []);
+  });
+  uji('selepas Sheet boleh dibaca semula, admin menekan Muat semula: amaran hilang dan fail guru dipadankan', () => {
+    const p = tanpaSheet(), asal = p.sandbox.SpreadsheetApp.openById;
+    p.panggil(ta, 'muatAwal');
+    p.sandbox.SpreadsheetApp.openById = () => p.ss;
+    const d = p.panggil(ta, 'muatAwal', true);
+    sama(['amaran' in d, d.semakan.ralatGuru, d.semakan.fail.filter((f) => !f.padan).map((f) => f.nama), d.semakan.guruTanpa], [false, '', ['ZAINAB BINTI OMAR'], ['IBRAHIM BIN KADRI']]);
+    sama(p.panggil(tg, 'muatAwal').peranan, 'GURU');
+    assert.ok(asal);
+  });
+  uji('jadualkuUji tidak ranap apabila Sheet tidak dapat dibuka: ralat dilog dan folder tetap disemak', () => {
+    const p = tanpaSheet(), log = [];
+    p.sandbox.Logger.log = (...a) => { let i = 1; log.push(String(a[0]).replace(/%s/g, () => a[i++])); };
+    p.nilai('jadualkuUji')();
+    const teks = log.join('\n');
+    assert.ok(/Sheet: RALAT: Specified permissions/.test(teks) && /Guru \(tab UsersGuru\): 0 orang \| RALAT/.test(teks) && /Folder jadual: "Jadual Waktu 2026"/.test(teks), teks);
+  });
+}
+
 console.log('\n== Tanda Baharu dan tarikh kemas kini ==');
 {
   uji('fail yang diubah dalam 7 hari bertanda baharu, selagi itu bukan kebanyakan fail; kemasTerakhir = tarikh ubah paling akhir', () => {
@@ -380,10 +425,11 @@ console.log('\n== Pengelasan nama (fungsi dalaman) ==');
 
 console.log('\n== Dibaca sahaja dan diagnosis ==');
 {
-  uji('skop OAuth readonly; skrip tidak memanggil sebarang kaedah tulis pada Sheet atau Drive', () => {
+  uji('skop OAuth: Sheet `spreadsheets` (SpreadsheetApp.openById menolak spreadsheets.readonly), Drive readonly; skrip tidak memanggil sebarang kaedah tulis pada Sheet atau Drive', () => {
     const akar = path.join(__dirname, '..', '..', 'apps-script', 'jadualku');
     const manifes = JSON.parse(fs.readFileSync(path.join(akar, 'appsscript.json'), 'utf8')), kod = fs.readFileSync(path.join(akar, 'Jadualku.gs'), 'utf8');
-    sama(manifes.oauthScopes, ['https://www.googleapis.com/auth/spreadsheets.readonly', 'https://www.googleapis.com/auth/drive.readonly', 'https://www.googleapis.com/auth/script.external_request']);
+    // Skop yang diterima oleh setiap kaedah (rujukan rasmi Apps Script): jangan tukar kepada spreadsheets.readonly, ia gagal pada pelayan sebenar (v1.0.0)
+    sama(manifes.oauthScopes, ['https://www.googleapis.com/auth/spreadsheets', 'https://www.googleapis.com/auth/drive.readonly', 'https://www.googleapis.com/auth/script.external_request']);
     sama([manifes.webapp.executeAs, manifes.webapp.access], ['USER_DEPLOYING', 'ANYONE_ANONYMOUS']);
     sama(kod.match(/\.(setValues?|appendRow|deleteRow|insertSheet|createFile|setTrashed|setName|moveTo|setSharing|addEditor|clearContent)\(/g), null);
   });

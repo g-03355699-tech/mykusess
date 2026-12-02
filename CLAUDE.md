@@ -25,7 +25,8 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    `tests/out/diagnosis/` (skrip sekali guna, cth `kira-panggilan.js` yang mengira panggilan perkhidmatan Google dalam `muatAwal`
    e-Relief) dan `tests/out/clasp-semak/` (salinan `clasp pull` untuk dibandingkan sebelum push).
 2. **Ujian**: `cd tests && npm install` (diuji dengan Node 24). Amaran npm bahawa skrip pasang `canvas` disekat boleh diabaikan:
-   semua ujian lulus tanpanya. `npm test` mengambil ±5 minit; kali terakhir (2 Dis 2026, v1.37.0) 510 ujian API dan 326 ujian pelayar,
+   semua ujian lulus tanpanya. `npm test` mengambil ±5 minit; kali terakhir (2 Dis 2026, v1.37.0) 510 ujian API dan 326 ujian pelayar
+   (v1.37.1 menambah 4 ujian API dan 1 ujian pelayar Jadualku; hanya ujian Jadualku dan portal dijalankan semula),
    semua lulus. `npm test` berhenti pada fail ujian pertama yang gagal; jalankan fail itu sendiri dengan `RALAT_PENUH=1` untuk mesej penuh.
 3. **Firebase**: `npm i -g firebase-tools`, kemudian `firebase login` dengan akaun admin projek `mykusess`
    (`ibrahim.kadri@kusess.edu.my`). Semak: `firebase login:list`.
@@ -49,7 +50,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.37.0 (jubin lalai Jadualku) · Jadualku 1.0.0 (antara muka dan API, deployment @1; **belum dibenarkan oleh pengguna**: `/exec` menjawab 403 sehingga `jadualkuUji` dijalankan) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.37.1 (jubin lalai Jadualku) · Jadualku 1.0.1 (antara muka dan API, deployment @2; **skop berubah dalam v1.0.1, belum dibenarkan semula oleh pengguna**: `/exec` menjawab 403 sehingga `jadualkuUji` dijalankan sekali lagi) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
@@ -66,6 +67,7 @@ Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) 
 | 1.36.0 | ID DELIMa 1.0.0 (modul baharu) | Borang awam reset kata laluan ID DELIMa: murid (nama + ID + No. KP) / guru (ID + telefon) → kata laluan sementara 8–12 aksara; admin menanda selesai; lencana bilangan menunggu pada jubin portal |
 | 1.36.1 | ID DELIMa 1.0.1 | Pembetulan: tab `Users` sebenar tiada No. KP, jadi No. KP murid kini disemak dalam tab `APDM` melalui nama yang sama |
 | 1.36.2 | Portal (Enrolmen) | Butang PDF: infografik Enrolmen sebagai satu halaman A4 yang sama dengan paparan (`lukisDom` + `pdfKanvas`, tanpa pustaka) |
+| 1.37.1 | Jadualku 1.0.1 | Pembetulan: skop Sheet `spreadsheets.readonly` ditolak oleh `SpreadsheetApp.openById` (senarai guru dan murid tidak terbaca; 62 fail guru "perlu semakan"). Skop kini `spreadsheets`; amaran `amaranGuru_` untuk admin; fail guru tidak ditanda apabila senarai guru tidak terbaca |
 | 1.37.0 | Jadualku 1.0.0 (modul baharu) | Jadual waktu guru, kelas, bilik dan induk daripada PDF dalam satu folder Drive; jenis daripada nama fail; murid melihat kelas sahaja, guru semua; pemapar dengan zum / putar / sebelum-selepas; semat; tab Admin (folder, versi, capaian murid, padanan nama fail) |
 
 **Jubin hidup (Firestore)**: 16 jubin (jubin `jadualku` belum ditambah: hanya admin boleh, Admin → Jubin → Tambah jubin Jadualku). Guruku sudah menghala ke `guruku/` (ujian pengguna pada iPhone lulus). Satu jubin utama
@@ -78,9 +80,10 @@ kelihatan kepada semua guru; e-Relief boleh menyimpan salinan terakhir `muatAwal
 
 **Menunggu pengesahan pengguna (daripada kerja 2 Dis 2026)**:
 - **Jadualku 1.0.0** (dibina 2 Dis 2026 selepas pratonton reka bentuk dipersetujui; pratonton dan penjananya dalam
-  `tests/out/reka-bentuk/jadualku/`, tidak dijejak git). Tiga langkah pengguna belum dibuat: (1) Run `jadualkuUji` dalam editor skrip
-  (skop baharu: `spreadsheets.readonly`, `drive.readonly`); (2) Admin → Jubin → **Tambah jubin Jadualku**; (3) tab Admin Jadualku →
-  tampal pautan folder jadual → Simpan. **Belum disahkan dengan data sebenar** (minta log `jadualkuUji` selepas langkah 3): bilangan
+  `tests/out/reka-bentuk/jadualku/`, tidak dijejak git). Pengguna sudah membenarkan v1.0.0, menambah jubin dan menetapkan folder (tangkapan
+  skrin tab Admin, 2 Dis 2026: folder terbaca, 62 fail guru bernama `… BIN / BINTI …`). v1.0.0 gagal membaca Sheet (skop readonly), dibaiki
+  dalam v1.0.1: **pengguna perlu Run `jadualkuUji` sekali lagi** (skop `spreadsheets`, `drive.readonly`). Selepas itu minta tangkapan skrin
+  tab Admin atau log `jadualkuUji`. **Belum disahkan dengan data sebenar**: bilangan
   fail mengikut jenis; nama fail bilik dan jadual induk sebenar (tangkapan skrin pengguna hanya menunjukkan fail kelas dan guru:
   `2026 V4.16 4 NILAM DLP.pdf`, `2026 V4.16 AYU DALILA BT KASIM.pdf`), jadi kata kunci bilik / induk ialah tekaan dan fail tanpa tanda
   jatuh ke Bilik (diteka); fail guru yang tidak sama dengan UsersGuru; kelas murid dalam tab `Users` (nilai sebenar lajur `Kelas`, cth
@@ -476,8 +479,12 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   (`agak`). Jangan jadikan fail tanpa tanda sebagai `kelas`: itu satu-satunya jenis yang dilihat murid.
 - **Kunci** `k` = jenis + nama tanpa awalan versi (`kunciNama_`): dipakai oleh tetapan `jenis` / `milik` dan oleh senarai semat di
   peranti, supaya kekal apabila versi baharu dimuat naik (id fail Drive berubah).
-- **Dibaca sahaja**: skop `spreadsheets.readonly` + `drive.readonly`; ujian API menolak sebarang kaedah tulis dalam `.gs`. Jangan
-  tambah tulisan ke Sheet / Drive di sini; tetapan disimpan dalam Script Properties.
+- **Dibaca sahaja**: ujian API menolak sebarang kaedah tulis dalam `.gs`; skop `drive.readonly` + `spreadsheets`. Jangan tambah tulisan
+  ke Sheet / Drive di sini; tetapan disimpan dalam Script Properties. **Jangan guna `spreadsheets.readonly`**: `SpreadsheetApp.openById`
+  menolaknya pada pelayan sebenar (kesilapan v1.0.0; Google tiruan dalam ujian tidak menyemak skop). Sebelum menukar skop mana-mana
+  modul, semak baris "Authorization" setiap kaedah yang dipanggil dalam rujukan rasmi Apps Script; perubahan skop = pengguna Run semula.
+- **Sheet tidak terbaca** (`guru_().ralat`): admin tetap masuk (`JW_ADMIN_EMEL`) dengan `amaran` + `semakan.ralatGuru` (`amaranGuru_`);
+  `semakan.fail[].padan` kekal `true` supaya tab Admin tidak menyenaraikan semua fail guru; guru dan murid mendapat `SEMAK_GAGAL`.
 - **Cache**: senarai fail 5 minit (`senaraiFail_`; Muat semula paling kerap sekali seminit), senarai guru 6 jam, murid mengikut emel
   6 jam (bukan murid: 2 minit). Pembantu cache disalin daripada e-Relief (`cacheSimpan_` / `cacheAmbil_`).
 - **Antara muka** (`public/jadualku/index.html`, CSS asas dan corak log masuk daripada Wargaku, pemapar daripada e-Relief): guru: tab

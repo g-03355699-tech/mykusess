@@ -114,7 +114,7 @@ async function uji(nama, fn) {
   await uji('tanpa log masuk: penerangan dan butang Log masuk dengan ID DELIMa; pelayan tidak dipanggil', async () => {
     await g.page.goto(asas + '/jadualku/');
     await g.page.waitForSelector('#btnLogMasuk');
-    assert.strictEqual(await g.page.textContent('#versi'), 'v1.0.0');
+    assert.strictEqual(await g.page.textContent('#versi'), 'v1.0.1');
     const teks = await g.page.textContent('#vMasuk');
     assert.ok(/ID DELIMa murid untuk melihat jadual waktu kelas/.test(teks) && /ID DELIMa guru untuk melihat semua jadual/.test(teks));
     for (const sel of ['#vApp', '#btnKeluar', '#btnSegar']) assert.ok(!(await nampak(g.page, sel)), sel);
@@ -422,6 +422,25 @@ async function uji(nama, fn) {
     await tungguMesej(a.page, 'Pautan folder Google Drive tidak sah', 'ralat');
     assert.strictEqual(p.props.get('JW_TETAPAN'), sebelum);
     assert.strictEqual(await a.page.inputValue('#aFolder'), 'https://contoh.com/bukan-folder');
+    assert.deepStrictEqual(a.ralat, []);
+  });
+  await uji('Google Sheet sekolah tidak dapat dibaca: amaran dengan tindakan di bahagian atas dan dalam Padanan nama fail; fail guru tidak disenaraikan sebagai perlu semakan', async () => {
+    const asal = p.sandbox.SpreadsheetApp.openById;
+    p.sandbox.SpreadsheetApp.openById = () => { throw new Error('Specified permissions are not sufficient to call SpreadsheetApp.openById. Required permissions: https://www.googleapis.com/auth/spreadsheets'); };
+    [...p.cache.keys()].filter((k) => k.indexOf('jw_guru') === 0).forEach((k) => p.cache.delete(k));
+    await a.page.click('#btnSegar');
+    await a.page.waitForSelector('#amaran:not(.tersembunyi)');
+    assert.ok(/Senarai guru \(Google Sheet sekolah\) tidak dapat dibaca/.test(await a.page.textContent('#amaran')) && /jalankan fungsi jadualkuUji dan benarkan akses/.test(await a.page.textContent('#amaran')));
+    await keTab(a.page, 'Admin');
+    assert.ok(/jalankan fungsi jadualkuUji/.test(await a.page.textContent('#aRalatGuru')));
+    assert.deepStrictEqual(await a.page.$$eval('.jw-status.tiga b', (x) => x.map((b) => b.textContent)), ['–', '1', '–']);
+    assert.ok(!/Nama tiada dalam senarai guru/.test(await a.page.textContent('#aPerlu')));
+    assert.strictEqual(await a.page.$$eval('#aPerlu select[data-milik]', (x) => x.length), 0);
+    await tangkap(a.page, 'jadualku-22-admin-sheet-tidak-dibaca', true);
+    p.sandbox.SpreadsheetApp.openById = asal;
+    [...p.cache.keys()].filter((k) => k.indexOf('jw_guru') === 0).forEach((k) => p.cache.delete(k));
+    await a.page.click('#btnSegar');
+    await a.page.waitForFunction(() => document.getElementById('amaran').classList.contains('tersembunyi') && !!document.getElementById('aPerlu') && !document.getElementById('aRalatGuru'));
     assert.deepStrictEqual(a.ralat, []);
   });
   await a.ctx.close();

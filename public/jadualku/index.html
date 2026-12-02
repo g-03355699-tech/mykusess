@@ -893,14 +893,15 @@ function barisFail(f) {
   const jenis = A.jenis[f.kunci] || f.auto, milik = A.milik[f.kunci] || '';
   const pilihJenis = `<select data-jenis="${esc(f.kunci)}" aria-label="Jenis jadual bagi ${esc(f.fail)}">` + JENIS_ADMIN.map(j =>
     `<option value="${j}"${j === jenis ? ' selected' : ''}>${LABEL[j]}${j === f.auto ? (f.agak ? ' (diteka)' : ' (automatik)') : ''}</option>`).join('') + '</select>';
-  const pilihGuru = jenis !== 'guru' || (f.padan && f.jenis === 'guru' && !milik) ? '' :
+  const pilihGuru = jenis !== 'guru' || !D.semakan.guru.length || (f.padan && f.jenis === 'guru' && !milik) ? '' :
     `<select data-milik="${esc(f.kunci)}" aria-label="Guru bagi ${esc(f.fail)}"><option value="">Pilih guru…</option>` + D.semakan.guru.slice().sort().map(n =>
       `<option value="${esc(n)}"${ruang(milik).toUpperCase() === ruang(n).toUpperCase() ? ' selected' : ''}>${esc(n)}</option>`).join('') + '</select>';
   return `<div class="jw-padan"><span class="nf"><b>${esc(f.fail)}</b><small>${f.jenis === 'guru' && !f.padan ? 'Nama tiada dalam senarai guru' : f.agak ? 'Jenis diteka: ' + LABEL[f.auto] : LABEL[f.jenis]}</small></span>
     <span class="pilih">${pilihJenis}${pilihGuru}</span></div>`;
 }
 function tabAdmin() {
-  const k = D.semakan, perlu = k.fail.filter(f => f.agak || (f.jenis === 'guru' && !f.padan));
+  // Senarai guru tidak dapat dibaca (k.ralatGuru): padanan fail guru tidak diketahui, jadi ia tidak dikira "perlu semakan"
+  const k = D.semakan, perlu = k.fail.filter(f => f.agak || (f.jenis === 'guru' && !f.padan)), bilGuru = n => (k.ralatGuru ? '–' : n);
   const versi = ['auto'].concat(k.versiAda.map(v => v.tag));
   return `<section class="kad"><h2>${ik('folder')}Folder jadual waktu</h2>
       <label class="tajuk" style="margin-top:0" for="aFolder">Pautan folder Google Drive</label>
@@ -921,10 +922,10 @@ function tabAdmin() {
       <label class="tajuk" for="aMakluman">Makluman di bahagian atas (pilihan)</label>
       <input type="text" id="aMakluman" data-a="makluman" value="${esc(A.makluman)}" maxlength="300" placeholder="cth: Jadual baharu selepas cuti penggal.">
     </section>
-    <section class="kad"><h2>Padanan nama fail<small>${perlu.length ? perlu.length + ' perlu semakan' : 'semua dikenali'}</small></h2>
-      <div class="jw-status tiga"><div><b>${k.guru.length - k.guruTanpa.length}</b><span>guru ada jadual</span></div><div class="${perlu.length ? 'kurang' : ''}"><b>${perlu.length}</b><span>fail perlu semakan</span></div><div class="${k.guruTanpa.length ? 'kurang' : ''}"><b>${k.guruTanpa.length}</b><span>guru tanpa jadual</span></div></div>
+    <section class="kad"><h2>Padanan nama fail<small>${k.ralatGuru ? 'senarai guru tidak dapat dibaca' : perlu.length ? perlu.length + ' perlu semakan' : 'semua dikenali'}</small></h2>
+      ${k.ralatGuru ? `<div class="banner lewat" id="aRalatGuru" style="margin:0 0 12px">${ik('amaran')}<span>${esc(k.ralatGuru)}</span></div>` : ''}
+      <div class="jw-status tiga"><div><b>${bilGuru(k.guru.length - k.guruTanpa.length)}</b><span>guru ada jadual</span></div><div class="${perlu.length ? 'kurang' : ''}"><b>${perlu.length}</b><span>fail perlu semakan</span></div><div class="${k.guruTanpa.length ? 'kurang' : ''}"><b>${bilGuru(k.guruTanpa.length)}</b><span>guru tanpa jadual</span></div></div>
       <p class="nota">Fail guru dipadankan dengan nama dalam senarai guru (UsersGuru) supaya muncul sebagai “Jadual saya”. Fail yang namanya tidak dikenali diteka sebagai bilik: betulkan jenisnya di sini jika salah. <b>Disorok</b> = tidak dipaparkan kepada sesiapa.</p>
-      ${k.ralatGuru ? `<div class="banner lewat">${ik('amaran')}<span>Senarai guru tidak dapat dibaca: ${esc(k.ralatGuru)}</span></div>` : ''}
       <div id="aPerlu">${perlu.map(barisFail).join('')}</div>
       <details class="jw-lipat" id="aSemua"${S.semuaFail ? ' open' : ''}><summary>Semua fail (${k.fail.length})</summary><div>${S.semuaFail ? k.fail.map(barisFail).join('') : ''}</div></details>
       ${k.guruTanpa.length ? `<details class="jw-lipat"><summary>Guru tanpa jadual (${k.guruTanpa.length})</summary><p class="nota" style="margin:0 0 12px">${k.guruTanpa.map(esc).join(' · ')}</p></details>` : ''}

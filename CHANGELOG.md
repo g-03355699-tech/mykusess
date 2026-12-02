@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.37.1 — 2 Dis 2026
+- Jadualku v1.0.1, **pembetulan**: senarai guru dan murid tidak dapat dibaca langsung ("Specified permissions are not sufficient to call SpreadsheetApp.openById"), jadi hanya admin dapat masuk dan tab Admin menyenaraikan **semua** fail guru (62) sebagai "tiada dalam senarai guru". Puncanya kebenaran skrip untuk Google Sheet yang terlalu sempit (lihat sahaja tidak diterima oleh Google untuk membuka Sheet). Kebenaran itu kini sama seperti modul lain; skrip tetap **tidak menulis** apa-apa ke Sheet atau Drive
+- **Admin perlu menjalankan `jadualkuUji` sekali lagi** dalam editor skrip dan membenarkan akses. Selagi belum, Jadualku tidak dapat dibuka
+- Jika Google Sheet sekolah tidak dapat dibaca pada masa hadapan, admin kini melihat amaran yang menyatakan punca dan tindakannya di bahagian atas dan dalam **Padanan nama fail**, dan fail guru tidak lagi disenaraikan sebagai "perlu semakan" (padanannya tidak diketahui). `jadualkuUji` melog ralat itu dan meneruskan semakan folder
+
 ## 1.37.0 — 2 Dis 2026
 **Modul baharu: Jadualku v1.0.0** (jubin **Jadualku**, `mykusess.web.app/jadualku/`)
 - Memaparkan **jadual waktu guru, kelas dan bilik**, serta jadual induk, daripada fail PDF dalam satu folder Google Drive. Log masuk dengan **ID DELIMa** diperlukan
@@ -10,7 +15,7 @@
 - **Pemapar PDF**: zum, butang **Putar** supaya helaian melintang memenuhi skrin telefon, anak panah ke jadual sebelum dan selepas, **Muat turun**, **Kongsi** dan **Tab baharu**
 - Tanda **Baharu** pada jadual yang failnya diganti dalam tempoh 7 hari, dan tarikh kemas kini terakhir di bahagian atas
 - **Admin MyKUSESS, tab Admin**: tampal pautan folder Google Drive, pilih versi yang dipaparkan, tetapkan sama ada murid melihat **semua kelas** atau **kelas sendiri sahaja**, tarikh berkuat kuasa dan makluman. **Padanan nama fail**: fail yang jenisnya diteka atau nama gurunya tiada dalam senarai guru disenaraikan untuk dibetulkan (jenis, guru, atau sorok)
-- Folder Drive dan Google Sheet sekolah **dibaca sahaja** (kebenaran skrip: lihat sahaja)
+- Folder Drive dan Google Sheet sekolah **dibaca sahaja** (skrip tidak menulis apa-apa)
 - Untuk menghidupkannya: admin menjalankan `jadualkuUji` sekali dalam editor skrip, **Admin → Jubin → Tambah jubin Jadualku**, kemudian menampal pautan folder dalam tab Admin Jadualku
 
 ## 1.36.2 — 2 Dis 2026

@@ -11,7 +11,11 @@ yang boleh dilihatnya dan menghidangkan PDF.
 | Guru, murid (dibaca sahaja) | Google Sheet rekod sekolah `167l6bqv…` ("DataKehadiran"), tab **UsersGuru** dan **Users** | `JW_SPREADSHEET_ID`, `JW_TAB_GURU`, `JW_TAB_MURID` |
 | Tetapan | Script Properties `JW_TETAPAN` | `JW_TETAPAN_LALAI` |
 
-Skrip ini **tidak menulis** ke Sheet atau Drive: skop OAuth ialah `spreadsheets.readonly` dan `drive.readonly`.
+Skrip ini **tidak menulis** ke Sheet atau Drive (ujian API menolak sebarang kaedah tulis dalam `Jadualku.gs`). Skop OAuth:
+`drive.readonly` dan `spreadsheets`. Skop Sheet terpaksa penuh: `SpreadsheetApp.openById` **menolak** `spreadsheets.readonly`
+("Specified permissions are not sufficient to call SpreadsheetApp.openById"). v1.0.0 memakai readonly, jadi senarai guru dan murid
+tidak dapat dibaca langsung: hanya admin dapat masuk dan semua fail guru ditanda tiada padanan. Dibetulkan dalam v1.0.1.
+Jangan tukar skop tanpa menyemak baris "Authorization" setiap kaedah dalam rujukan rasmi Apps Script.
 
 ## Nama fail → jenis jadual
 Bentuk nama fail sebenar (tangkapan skrin pengguna, 2 Dis 2026): `2026 V4.16 4 NILAM DLP.pdf`,
@@ -80,6 +84,12 @@ Murid yang bertukar kelas dalam tab Users melihat kelas lamanya sebagai "Kelas s
 Tanda **Baharu** = fail diubah dalam 7 hari (`JW_HARI_BAHARU`), selagi itu bukan lebih separuh daripada semua fail (versi baharu yang
 dimuat naik sekali gus tidak menandakan semuanya).
 
+## Sheet sekolah tidak dapat dibaca
+Jika tab UsersGuru tidak dapat dibaca (kebenaran skrip, Sheet tidak dikongsi dengan akaun deploy): guru dan murid mendapat
+`peranan: TIADA` / `SEMAK_GAGAL`; admin (dikenali melalui `JW_ADMIN_EMEL`, tanpa Sheet) tetap masuk dan menerima `amaran` dengan
+tindakan yang perlu (`amaranGuru_`), juga dalam `semakan.ralatGuru`. Dalam keadaan itu `semakan.fail[].padan` kekal `true`
+(padanan tidak diketahui), supaya tab Admin tidak menyenaraikan setiap fail guru sebagai "perlu semakan".
+
 ## Fungsi API
 `muatAwal(segar?)`, `fail(id)`, `simpanTetapan(t)`.
 
@@ -88,11 +98,12 @@ dimuat naik sekali gus tidak menandakan semuanya).
 - Web app: deployment `AKfycbyKTx4dzcv3aquqxtm7FgQ6F-s_On1GwhX5E2KuLtW8fXsU1A9kMG2uCdwpmiA4MgvF3A` (sudah dalam `public/jadualku/config.js`)
 
 ## Pasang (sekali sahaja)
-Akaun yang deploy mesti boleh **membuka** Google Sheet `167l6bqv…` dan folder jadual (lihat sahaja sudah cukup).
+Akaun yang deploy mesti boleh **membuka** Google Sheet `167l6bqv…` dan folder jadual (akses lihat sahaja sudah cukup).
 1. `clasp create --type standalone --title "MyKUSESS Jadualku API"` (simpan `appsscript.json` folder ini dahulu),
    `clasp push -f`, `clasp deploy -d "Jadualku API v1.0.0"`. (Sudah dibuat pada 2 Dis 2026.)
 2. Dalam editor, jalankan fungsi **`jadualkuUji`** → benarkan akses. Selagi belum, URL `/exec` menjawab 403 dan app memaparkan
-   "Tiada sambungan ke pelayan Jadualku" / "belum dibenarkan".
+   "Tiada sambungan ke pelayan Jadualku" / "belum dibenarkan". **Ulang langkah ini setiap kali skop dalam `appsscript.json`
+   berubah** (v1.0.1 menukar skop Sheet): kebenaran lama tidak meliputi skop baharu.
 3. MyKUSESS → **Admin → Jubin → Tambah jubin Jadualku**.
 4. Buka Jadualku sebagai admin → tab **Admin** → tampal **pautan folder Google Drive** jadual waktu → **Simpan tetapan**.
 5. Jalankan `jadualkuUji` sekali lagi dan semak log: bilangan fail mengikut jenis, fail guru yang tidak sama dengan UsersGuru, guru

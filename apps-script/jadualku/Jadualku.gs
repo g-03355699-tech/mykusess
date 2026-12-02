@@ -7,7 +7,8 @@
  *     2026 V4.16 ADLIN FARAHIN BINTI ABU KHIR.pdf → guru   (nama yang sama dalam tab UsersGuru = "Jadual saya" guru itu)
  *     2026 V4.16 MAKMAL FIZIK 1.pdf             → bilik
  *     2026 V4.16 JADUAL INDUK GURU.pdf          → induk
- * Awalan "<tahun> V<versi>" ialah versi jadual: hanya fail versi terkini (atau versi yang dipilih admin) dipaparkan.
+ * Awalan "<tahun> V<versi>" ialah versi jadual: versi terkini (atau versi yang dipilih admin) ialah versi semasa yang dipaparkan.
+ * Versi yang lebih lama boleh dipilih oleh pengguna sebagai rujukan (tetapan `versiLama`).
  *
  * AKSES (dikuatkuasakan di sini, bukan di antara muka). Setiap panggilan mesti membawa token ID Firebase (log masuk Google):
  *   - GURU  : emel pada satu baris tab UsersGuru (ID DELIMa atau emel lain pada baris itu), atau admin MyKUSESS (JW_ADMIN_EMEL)
@@ -25,7 +26,7 @@
  * Akaun yang deploy mesti boleh membuka Google Sheet JW_SPREADSHEET_ID dan folder jadual. Jalankan jadualkuUji sekali dalam editor.
  */
 
-const VERSI = '1.1.0';
+const VERSI = '1.2.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 /** Google Sheet sekolah ("DataKehadiran"): tab UsersGuru (guru) dan Users (murid). Dibaca sahaja. */
@@ -59,7 +60,9 @@ const JW_CACHE_KEPING = 30000;
 const JW_JENIS = ['guru', 'kelas', 'bilik', 'induk'];
 const JW_LIHAT = ['semua', 'sendiri'];                                   // murid: semua kelas | kelas sendiri sahaja
 // sorok: {kunci nama fail: 1} = jadual yang admin pilih untuk TIDAK dipaparkan kepada sesiapa (v1.1.0; dahulu jenis 'sorok')
-const JW_TETAPAN_LALAI = { folder: JW_FOLDER, lihat: 'semua', kuasa: '', versi: 'auto', makluman: '', jenis: {}, milik: {}, sorok: {} };
+// versiLama: siapa boleh membuka versi jadual yang LEBIH LAMA daripada versi semasa, sebagai rujukan (v1.2.0)
+const JW_VERSI_LAMA = ['semua', 'guru', 'tiada'];                       // guru dan murid | guru sahaja | tiada sesiapa (admin sentiasa boleh)
+const JW_TETAPAN_LALAI = { folder: JW_FOLDER, lihat: 'semua', kuasa: '', versi: 'auto', versiLama: 'semua', makluman: '', jenis: {}, milik: {}, sorok: {} };
 
 /** Pola tajuk lajur tab Users (sama seperti Wargaku dan ID DELIMa). */
 const JW_POLA = {
@@ -462,6 +465,7 @@ function kemasTetapan_(t) {
   if (tarikhSah_(t.kuasa)) out.kuasa = t.kuasa;
   const versi = ruang_(t.versi).toUpperCase();
   if (/^(19|20)\d{2} V\d+(\.\d+){0,3}$/.test(versi)) out.versi = versi;
+  if (JW_VERSI_LAMA.indexOf(t.versiLama) >= 0) out.versiLama = t.versiLama;
   out.makluman = ruang_(t.makluman).slice(0, 300);
   const peta = (asal, sah) => {
     const o = {};
@@ -597,20 +601,24 @@ function padanGuru_(g, kunci) {
 }
 
 /**
- * Kelaskan fail folder → {butir: [...], tag (versi yang dipaparkan), versiAda: [{tag, bil}], ralat, dibaca, cara}.
+ * Kelaskan fail folder → {butir: [...], tag (versi butir itu), tagSemasa (versi semasa), versiAda: [{tag, tahun, versi, bil}] (terbaharu
+ * dahulu), ralat, dibaca, cara}. `tagMinta` = versi lain yang hendak dilihat (cth versi lama untuk rujukan); jika tiada dalam folder,
+ * versi semasa dipulangkan. Pemanggil mesti menyemak dahulu bahawa pengguna dibenarkan melihat versi itu (versiBoleh_).
  * Setiap butir: {id, fail (nama fail asal), nama (paparan), k (kunci nama, kekal antara versi), jenis, auto (jenis yang diteka),
  *   agak (jenis diteka tanpa tanda yang jelas), sorok (admin memilih untuk tidak memaparkannya), tkt, kelas, guru (indeks UsersGuru
  *   atau -1), tag, ubah, saiz}.
  * Susunan penentuan jenis: tetapan admin (`jenis`) → kata INDUK → nama kelas (bermula dengan tingkatan) → nama guru dalam
  * UsersGuru → kata bilik (MAKMAL, BILIK, …) → nama orang (BIN / BINTI / A/L / A/P) → padanan longgar guru → bilik (agak).
- * Hanya fail versi yang dipaparkan (tetapan `versi`, lalai versi terkini) dan fail tanpa awalan versi dikekalkan.
+ * Versi semasa = tetapan `versi` jika ada dalam folder, selainnya versi terkini. Hanya fail versi yang dipilih dan fail tanpa awalan
+ * versi dikekalkan.
  */
-function kelaskan_(s, t, g) {
+function kelaskan_(s, t, g, tagMinta) {
   const semua = s.fail.map(f => Object.assign({ id: f.id, fail: f.nama, saiz: f.saiz, ubah: f.ubah }, huraiNama_(f.nama)));
   const petaVersi = {};
   semua.forEach(b => { if (b.tag) { petaVersi[b.tag] = petaVersi[b.tag] || { tag: b.tag, tahun: b.tahun, versi: b.versi, bil: 0 }; petaVersi[b.tag].bil++; } });
   const versiAda = Object.keys(petaVersi).map(k => petaVersi[k]).sort((a, b) => bandingVersi_(b, a));
-  const tag = t.versi !== 'auto' && petaVersi[t.versi] ? t.versi : (versiAda[0] ? versiAda[0].tag : '');
+  const tagSemasa = t.versi !== 'auto' && petaVersi[t.versi] ? t.versi : (versiAda[0] ? versiAda[0].tag : '');
+  const tag = tagMinta && petaVersi[tagMinta] ? tagMinta : tagSemasa;
   const butir = [], sedia = {};
   semua.forEach(b => {
     if (b.tag && b.tag !== tag) return;
@@ -653,16 +661,35 @@ function kelaskan_(s, t, g) {
   // Baharu: fail diubah dalam JW_HARI_BAHARU hari, selagi itu bukan kebanyakan fail (versi baharu dimuat naik sekali gus)
   const had = Date.now() - JW_HARI_BAHARU * 86400000, nampak = butir.filter(b => !b.sorok);
   const baru = nampak.filter(b => b.ubah >= had);
-  const tanda = baru.length > 0 && baru.length * 2 <= nampak.length;
+  const tanda = tag === tagSemasa && baru.length > 0 && baru.length * 2 <= nampak.length;      // versi lama: tiada tanda Baharu
   butir.forEach(b => { b.baharu = tanda && !b.sorok && b.ubah >= had; });
-  return { butir, tag, versiAda: versiAda.map(v => ({ tag: v.tag, bil: v.bil })), ralat: s.ralat, dibaca: s.dibaca, cara: s.cara };
+  return { butir, tag, tagSemasa, versiAda, ralat: s.ralat, dibaca: s.dibaca, cara: s.cara };
 }
 
-/** Jadual yang dikelaskan. `segar`: folder dibaca semula jika salinan cache sudah lebih seminit. */
-function semuaJadual_(segar) {
+/**
+ * Versi (tag, terbaharu dahulu) yang BOLEH dilihat oleh pengguna ini. Admin: semua versi dalam folder. Pengguna lain: versi semasa, dan
+ * versi yang LEBIH LAMA daripadanya jika tetapan `versiLama` membenarkan (semua | guru | tiada). Versi yang lebih baharu daripada versi
+ * semasa (cth jadual tahun depan yang sudah dimuat naik tetapi belum dipaparkan oleh admin) tidak pernah ditawarkan kepada pengguna lain.
+ */
+function versiBoleh_(s, t, J) {
+  if (s.admin) return J.versiAda.map(v => v.tag);
+  const semasa = J.versiAda.filter(v => v.tag === J.tagSemasa)[0];
+  if (!semasa) return [];
+  const lama = t.versiLama === 'semua' || (t.versiLama === 'guru' && s.peranan === 'GURU');
+  return J.versiAda.filter(v => v.tag === semasa.tag || (lama && bandingVersi_(v, semasa) < 0)).map(v => v.tag);
+}
+
+/**
+ * Jadual yang dikelaskan untuk pengguna `siapa` → {J0 (versi semasa), J (versi yang dipulangkan), boleh: [tag yang boleh dilihat]}.
+ * `tagMinta` dihormati hanya jika pengguna itu boleh melihat versi tersebut; selainnya versi semasa. `segar`: folder dibaca semula
+ * jika salinan cache sudah lebih seminit.
+ */
+function jadualUntuk_(siapa, tagMinta, segar) {
   let s = senaraiFail_(false);
   if (segar && Date.now() - (s.dibaca || 0) >= 60000) s = senaraiFail_(true);
-  return kelaskan_(s, tetapan_(), guru_());
+  const t = tetapan_(), g = guru_(), J0 = kelaskan_(s, t, g, ''), boleh = versiBoleh_(siapa, t, J0);
+  const tag = typeof tagMinta === 'string' && boleh.indexOf(ruang_(tagMinta).toUpperCase()) >= 0 ? ruang_(tagMinta).toUpperCase() : J0.tagSemasa;
+  return { J0, J: tag === J0.tag ? J0 : kelaskan_(s, t, g, tag), boleh };
 }
 
 /**
@@ -707,17 +734,20 @@ function butirPapar_(b) {
  *   TIADA: {sebab: 'BUKAN_WARGA' | 'SEMAK_GAGAL'}, tiada data lain.
  *   MURID: {nama, kelas (label kelas daripada rekod), milik (id jadual kelas sendiri atau ''), lihat, jadual: [butir kelas]}.
  *   GURU : {nama, admin, milik (id jadual sendiri atau ''), jadual: [butir guru, kelas, bilik, induk]}; admin juga `tetapan` dan `semakan`.
- * Semua: versiJadual (cth "2026 V4.16"), kuasa (tarikh berkuat kuasa), makluman, kemasTerakhir, kini, amaran.
+ * Semua: versiJadual (versi jadual yang dipulangkan, cth "2026 V4.16"), versiSemasa, versiAda (versi yang boleh dipilih oleh pengguna
+ * ini, terbaharu dahulu), versiLama (true = yang dipulangkan bukan versi semasa), kuasa, makluman, kemasTerakhir, kini, amaran.
  * @param {boolean} [segar]  butang Muat semula: folder dibaca semula (paling kerap sekali seminit); admin: UsersGuru juga.
+ * @param {string} [versi]   versi lain yang hendak dilihat (rujukan). Diabaikan jika pengguna tidak dibenarkan melihatnya.
  */
-function muatAwal(segar) {
+function muatAwal(segar, versi) {
   const s = siapa_();
   const out = { versi: VERSI, sekolah: NAMA_SEKOLAH, url: JW_URL, peranan: s.peranan, emel: s.emel };
   if (s.peranan === 'TIADA') { out.sebab = s.sebab; return out; }
   if (segar === true && s.admin) guru_(true);
-  const t = tetapan_(), J = semuaJadual_(segar === true), nampak = bolehLihat_(s, J, t);
+  const t = tetapan_(), JJ = jadualUntuk_(s, versi, segar === true), J = JJ.J, J0 = JJ.J0, nampak = bolehLihat_(s, J, t);
   out.nama = s.nama; out.admin = s.admin; out.kini = masaKini_();
-  out.versiJadual = J.tag; out.kuasa = t.kuasa; out.makluman = t.makluman;
+  out.versiJadual = J.tag; out.versiSemasa = J0.tagSemasa; out.versiAda = JJ.boleh; out.versiLama = J.tag !== J0.tagSemasa;
+  out.kuasa = t.kuasa; out.makluman = t.makluman;
   out.jadual = nampak.filter(b => !b.sorok).map(butirPapar_);
   out.kemasTerakhir = tarikhMs_(Math.max.apply(null, [0].concat(nampak.filter(b => !b.sorok).map(b => b.ubah))));
   out.milik = '';
@@ -742,15 +772,16 @@ function muatAwal(segar) {
   if (s.admin && guru_().ralat) amaran.push(amaranGuru_(guru_().ralat));
   if (amaran.length) out.amaran = amaran.join(' ');
   if (s.admin) {
+    // semakan sentiasa bagi versi SEMASA (J0), walaupun admin sedang melihat versi lain
     const g = guru_(), ada = {};
-    J.butir.forEach(b => { if (b.jenis === 'guru' && b.guru >= 0) ada[b.guru] = 1; });
+    J0.butir.forEach(b => { if (b.jenis === 'guru' && b.guru >= 0) ada[b.guru] = 1; });
     const bil = {};
-    JW_JENIS.forEach(j => { bil[j] = J.butir.filter(b => b.jenis === j && !b.sorok).length; });      // bilangan yang dipaparkan
-    bil.sorok = J.butir.filter(b => b.sorok).length;
-    out.tetapan = { folder: t.folder, lihat: t.lihat, kuasa: t.kuasa, versi: t.versi, makluman: t.makluman, jenis: t.jenis, milik: t.milik, sorok: t.sorok };
+    JW_JENIS.forEach(j => { bil[j] = J0.butir.filter(b => b.jenis === j && !b.sorok).length; });      // bilangan yang dipaparkan
+    bil.sorok = J0.butir.filter(b => b.sorok).length;
+    out.tetapan = { folder: t.folder, lihat: t.lihat, kuasa: t.kuasa, versi: t.versi, versiLama: t.versiLama, makluman: t.makluman, jenis: t.jenis, milik: t.milik, sorok: t.sorok };
     out.semakan = {
-      versiAda: J.versiAda, versiDipakai: J.tag, bil, cara: J.cara,
-      fail: J.butir.map(b => ({ id: b.id, kunci: kunciNama_(huraiNama_(b.fail).nama), fail: b.fail, nama: b.nama, jenis: b.jenis, auto: b.auto, agak: b.agak, sorok: b.sorok,
+      versiAda: J0.versiAda.map(v => ({ tag: v.tag, bil: v.bil })), versiDipakai: J0.tagSemasa, bil, cara: J0.cara,
+      fail: J0.butir.map(b => ({ id: b.id, kunci: kunciNama_(huraiNama_(b.fail).nama), fail: b.fail, nama: b.nama, jenis: b.jenis, auto: b.auto, agak: b.agak, sorok: b.sorok,
         padan: b.jenis !== 'guru' || b.guru >= 0 || !!g.ralat })),      // senarai guru tidak dapat dibaca: padanan tidak diketahui, jangan tandakan
       guru: g.nama.slice(), guruTanpa: g.nama.filter((n, i) => !ada[i]), ralatGuru: g.ralat ? amaranGuru_(g.ralat) : ''
     };
@@ -769,15 +800,17 @@ function amaranGuru_(ralat) {
 
 /**
  * Kandungan satu jadual (PDF, base64) untuk dipaparkan atau dimuat turun → {id, nama (nama fail), jenis, data}.
- * Hanya fail dalam folder jadual, versi yang dipaparkan, DAN yang boleh dilihat oleh pengguna ini (bolehLihat_) dihidangkan:
- * murid tidak boleh mengambil jadual guru, bilik atau induk walaupun mengetahui id failnya.
+ * Hanya fail dalam folder jadual, dalam versi semasa (atau versi `versi` jika pengguna ini boleh melihat versi itu: versiBoleh_), DAN
+ * yang boleh dilihat oleh pengguna ini (bolehLihat_) dihidangkan: murid tidak boleh mengambil jadual guru, bilik atau induk mana-mana
+ * versi walaupun mengetahui id failnya.
+ * @param {string} [versi]  versi jadual itu jika bukan versi semasa (cth "2026 V4.16").
  */
-function fail(id) {
+function fail(id, versi) {
   const s = wajibWarga_();
   if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{10,100}$/.test(id)) throw new Error('Jadual tidak sah.');
   const t = tetapan_();
-  let J = semuaJadual_(false), b = bolehLihat_(s, J, t).filter(x => x.id === id)[0];
-  if (!b && Date.now() - (J.dibaca || 0) >= 60000) { J = semuaJadual_(true); b = bolehLihat_(s, J, t).filter(x => x.id === id)[0]; }
+  let J = jadualUntuk_(s, versi, false).J, b = bolehLihat_(s, J, t).filter(x => x.id === id)[0];
+  if (!b && Date.now() - (J.dibaca || 0) >= 60000) { J = jadualUntuk_(s, versi, true).J; b = bolehLihat_(s, J, t).filter(x => x.id === id)[0]; }
   if (!b) throw new Error('Jadual ini tidak dijumpai atau tidak dibenarkan untuk akaun anda. Muat semula dan cuba lagi.');
   const besar = 'Fail jadual ini terlalu besar untuk dibuka dalam Jadualku (melebihi ' + Math.round(JW_MAKS_PDF / 1048576) + ' MB).';
   if (b.saiz > JW_MAKS_PDF) throw new Error(besar);
@@ -789,7 +822,7 @@ function fail(id) {
 }
 
 /**
- * ADMIN: simpan tetapan {folder (pautan atau id), lihat, kuasa, versi, makluman, jenis: {kunci nama fail: jenis}, milik: {kunci nama
+ * ADMIN: simpan tetapan {folder (pautan atau id), lihat, kuasa, versi, versiLama, makluman, jenis: {kunci nama fail: jenis}, milik: {kunci nama
  * fail: nama guru}, sorok: {kunci nama fail: 1}}. Folder mesti boleh dibuka oleh akaun yang deploy. → muatAwal yang baharu.
  */
 function simpanTetapan(t) {
@@ -868,8 +901,8 @@ function jadualkuUji() {
     const ikut = j => J.butir.filter(b => (j === 'sorok' ? b.sorok : b.jenis === j && !b.sorok));
     const senaraiNama = a => (a.length ? a.slice(0, 40).join(' | ') + (a.length > 40 ? ' | … dan ' + (a.length - 40) + ' lagi' : '') : 'tiada');
     Logger.log('Folder jadual: "%s" (%s) | %s fail PDF (cara: %s)%s', namaFolder, t.folder, String(s.fail.length), s.cara || '-', s.ralat ? ' | RALAT: ' + s.ralat : '');
-    Logger.log('Versi dalam folder: %s | dipaparkan: %s (tetapan: %s)', J.versiAda.map(v => v.tag + ' = ' + v.bil + ' fail').join(' ; ') || 'tiada awalan versi',
-      J.tag || '-', t.versi);
+    Logger.log('Versi dalam folder: %s | dipaparkan: %s (tetapan: %s) | versi lama boleh dilihat oleh: %s', J.versiAda.map(v => v.tag + ' = ' + v.bil + ' fail').join(' ; ') || 'tiada awalan versi',
+      J.tag || '-', t.versi, t.versiLama);
     Logger.log('Dikelaskan: %s guru | %s kelas | %s bilik | %s induk | %s disorok', String(ikut('guru').length), String(ikut('kelas').length),
       String(ikut('bilik').length), String(ikut('induk').length), String(ikut('sorok').length));
     Logger.log('Kelas: %s', senaraiNama(ikut('kelas').map(b => b.nama)));

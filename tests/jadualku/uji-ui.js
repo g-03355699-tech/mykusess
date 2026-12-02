@@ -120,7 +120,7 @@ async function uji(nama, fn) {
   await uji('tanpa log masuk: penerangan dan butang Log masuk dengan ID DELIMa; pelayan tidak dipanggil', async () => {
     await g.page.goto(asas + '/jadualku/');
     await g.page.waitForSelector('#btnLogMasuk');
-    assert.strictEqual(await g.page.textContent('#versi'), 'v1.1.0');
+    assert.strictEqual(await g.page.textContent('#versi'), 'v1.2.0');
     const teks = await g.page.textContent('#vMasuk');
     assert.ok(/ID DELIMa murid untuk melihat jadual waktu kelas/.test(teks) && /ID DELIMa guru untuk melihat semua jadual/.test(teks));
     for (const sel of ['#vApp', '#btnKeluar', '#btnSegar']) assert.ok(!(await nampak(g.page, sel)), sel);
@@ -261,6 +261,36 @@ async function uji(nama, fn) {
     await g.page.click('#plTutup');
     await tangkap(g.page, 'jadualku-09-guru-induk', true);
   });
+  await uji('versi lama untuk rujukan: senarai Versi di bahagian atas; pilih versi lama → jadual versi itu, jalur peringatan pada setiap tab; Versi semasa → kembali', async () => {
+    await keTab(g.page, 'Saya');
+    assert.deepStrictEqual(await g.page.$$eval('#pilihVersi option', (x) => x.map((o) => o.textContent)), ['2026 · V4.16 (semasa)', '2026 · V4.9', '2025 · V5.2']);
+    assert.ok(!(await nampak(g.page, '#jalurVersi')));
+    panggilan.length = 0;
+    await g.page.selectOption('#pilihVersi', '2026 V4.9');
+    await g.page.waitForSelector('#jalurVersi:not(.tersembunyi)');
+    assert.ok(/Anda sedang melihat versi lama 2026 · V4\.9, untuk rujukan sahaja\./.test(await g.page.textContent('#jalurVersi')));
+    assert.ok(/Jadual waktu 2026 · V4\.9 \(versi lama\)\./.test(await g.page.textContent('#kadKuasa')) && (await g.page.inputValue('#pilihVersi')) === '2026 V4.9');
+    assert.deepStrictEqual(await tab(g.page), ['Saya', 'Guru', 'Kelas', 'Bilik', 'Panduan']);              // versi itu tiada jadual induk
+    await g.page.waitForSelector('#lakar.sedia canvas');                                           // jadual sendiri versi lama
+    assert.deepStrictEqual(panggilan, ['muatAwal', 'fail']);
+    await tangkap(g.page, 'jadualku-24-versi-lama', true);
+    await keTab(g.page, 'Kelas');
+    assert.ok(await nampak(g.page, '#jalurVersi'));
+    assert.deepStrictEqual(await g.page.$$eval('#kadKelas .jw-kls', (x) => x.map((b) => b.getAttribute('aria-label'))), ['1 BERLIAN']);
+    await g.page.click('.jw-kls[aria-label="1 BERLIAN"]');
+    await tungguPemapar(g.page, '1 BERLIAN');
+    const [muat] = await Promise.all([g.page.waitForEvent('download'), g.page.click('#plMuat')]);
+    assert.strictEqual(muat.suggestedFilename(), '2026 V4.9 1 BERLIAN.pdf');                        // fail versi lama, bukan versi semasa
+    await g.page.click('#plTutup');
+    await g.page.click('#jalurVersi button');
+    await g.page.waitForFunction(() => document.getElementById('jalurVersi').classList.contains('tersembunyi') && document.querySelectorAll('#kadKelas .jw-kls').length === 5);
+    assert.deepStrictEqual(await tab(g.page), ['Saya', 'Guru', 'Kelas', 'Bilik', 'Induk', 'Panduan']);
+    await g.page.click('.jw-kls[aria-label="1 BERLIAN"]');
+    await tungguPemapar(g.page, '1 BERLIAN');
+    const [muat2] = await Promise.all([g.page.waitForEvent('download'), g.page.click('#plMuat')]);
+    assert.strictEqual(muat2.suggestedFilename(), '2026 V4.16 1 BERLIAN.pdf');
+    await g.page.click('#plTutup');
+  });
   await uji('fail yang tidak dapat dibuka: mesej dalam pemapar dengan Cuba lagi; butang muat turun tidak aktif', async () => {
     const f = p.failJadual['2026 V4.16 BILIK KULIAH 2.pdf'], asal = f.getBlob;
     f.getBlob = () => { throw new Error('Drive sibuk'); };
@@ -351,6 +381,21 @@ async function uji(nama, fn) {
     await m.page.tap('#modalFail .btn.sekunder');
     assert.ok(!(await nampak(m.page, '#modalFail')));
   });
+  await uji('murid boleh merujuk versi lama (kelas sahaja); jika admin mengehadkannya kepada guru, senarai Versi hilang dan versi semasa dipaparkan', async () => {
+    assert.deepStrictEqual(await m.page.$$eval('#pilihVersi option', (x) => x.map((o) => o.value)), ['2026 V4.16', '2026 V4.9', '2025 V5.2']);
+    await m.page.selectOption('#pilihVersi', '2026 V4.9');
+    await m.page.waitForSelector('#jalurVersi:not(.tersembunyi)');
+    await m.page.waitForSelector('#lakar.sedia canvas');
+    assert.deepStrictEqual(await m.page.$$eval('#kadKelas .jw-kls', (x) => x.map((b) => b.getAttribute('aria-label'))), ['1 BERLIAN']);
+    assert.ok(!/HAMIDAH/.test(await m.page.evaluate(() => document.documentElement.outerHTML + JSON.stringify(D))));
+    assert.ok(await tiadaLimpah(m.page));
+    await tangkap(m.page, 'jadualku-25-telefon-murid-versi-lama', true);
+    p.props.set('JW_TETAPAN', JSON.stringify({ folder: ID_FOLDER, versiLama: 'guru' }));
+    await m.page.tap('#btnSegar');
+    await m.page.waitForFunction(() => !!D && D.versiJadual === '2026 V4.16' && document.getElementById('jalurVersi').classList.contains('tersembunyi') && document.querySelectorAll('#kadKelas .jw-kls').length === 5);
+    assert.strictEqual(await m.page.$$eval('#pilihVersi', (x) => x.length), 0);
+    p.props.set('JW_TETAPAN', JSON.stringify({ folder: ID_FOLDER }));
+  });
   await uji('tetapan "kelas sendiri sahaja": selepas muat semula murid hanya melihat Kelas saya', async () => {
     p.props.set('JW_TETAPAN', JSON.stringify({ folder: ID_FOLDER, lihat: 'sendiri' }));
     await m.page.tap('#btnSegar');
@@ -409,6 +454,9 @@ async function uji(nama, fn) {
     await keTab(a.page, 'Admin');
     await a.page.click('#aLihat [data-lihat="sendiri"]');
     assert.strictEqual(await a.page.getAttribute('#aLihat [data-lihat="sendiri"]', 'aria-pressed'), 'true');
+    assert.strictEqual(await a.page.getAttribute('#aVersiLama [data-versilama="semua"]', 'aria-pressed'), 'true');
+    await a.page.click('#aVersiLama [data-versilama="guru"]');
+    assert.strictEqual(await a.page.getAttribute('#aVersiLama [data-versilama="guru"]', 'aria-pressed'), 'true');
     await a.page.fill('#aKuasa', '2026-11-30');
     await a.page.fill('#aMakluman', 'Jadual baharu selepas cuti penggal.');
     await a.page.click('#aSemua summary');
@@ -417,7 +465,7 @@ async function uji(nama, fn) {
     assert.strictEqual(await a.page.inputValue('#aMakluman'), 'Jadual baharu selepas cuti penggal.');          // lukisan semula tidak membuang apa yang ditaip
     await simpanAdmin(a.page);
     const t = tetapan();
-    assert.deepStrictEqual([t.lihat, t.kuasa, t.makluman, t.folder], ['sendiri', '2026-11-30', 'Jadual baharu selepas cuti penggal.', ID_FOLDER]);
+    assert.deepStrictEqual([t.lihat, t.kuasa, t.makluman, t.folder, t.versiLama], ['sendiri', '2026-11-30', 'Jadual baharu selepas cuti penggal.', ID_FOLDER, 'guru']);
     await keTab(a.page, 'Saya');
     const kuasa = await a.page.textContent('#kadKuasa');
     assert.ok(/Berkuat kuasa mulai 30 Nov 2026\./.test(kuasa) && /Jadual baharu selepas cuti penggal\./.test(kuasa), kuasa);

@@ -43,18 +43,18 @@ console.log('\n== Akses: log masuk wajib ==');
     sama(p.stat.failDibaca, []);
   });
   uji('fungsi dalaman tidak boleh dipanggil', () => {
-    ['siapa_', 'murid_', 'guru_', 'senaraiFail_', 'kelaskan_', 'semuaJadual_', 'bolehLihat_', 'tetapan_', 'kemasTetapan_', 'jadualkuUji', 'doPost', 'constructor', ''].forEach((f) =>
+    ['siapa_', 'murid_', 'guru_', 'senaraiFail_', 'kelaskan_', 'jadualUntuk_', 'versiBoleh_', 'bolehLihat_', 'tetapan_', 'kemasTetapan_', 'jadualkuUji', 'doPost', 'constructor', ''].forEach((f) =>
       tolak(() => p.panggil(ta, f), /Fungsi tidak dikenali/));
   });
   uji('akaun yang bukan guru dan bukan murid: peranan TIADA tanpa sebarang jadual; fail ditolak tanpa membaca Drive', () => {
     const d = p.panggil(tokenUji(LUAR), 'muatAwal');
-    sama(d, { versi: '1.1.0', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
+    sama(d, { versi: '1.2.0', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
     tolak(() => p.panggil(tokenUji(LUAR), 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /^TIADA_AKSES: Akaun orang\.luar@gmail\.com tiada dalam senarai guru atau murid/);
     tolak(() => p.panggil(tokenUji(LUAR), 'simpanTetapan', {}), /^TIADA_AKSES: Hanya admin/);
     sama(p.stat.failDibaca, []);
   });
   uji('GET /exec memulangkan versi sahaja', () => {
-    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.1.0' });
+    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.2.0' });
   });
 }
 
@@ -207,13 +207,102 @@ console.log('\n== Versi jadual (awalan nama fail) ==');
   });
 }
 
+console.log('\n== Versi lama sebagai rujukan ==');
+{
+  const V416 = '2026 V4.16', V49 = '2026 V4.9', V52 = '2025 V5.2';
+  const lama = (p, t, versi) => p.panggil(t, 'muatAwal', false, versi);
+  uji('lalai: guru dan murid ditawarkan versi semasa dan semua versi yang lebih lama; versi semasa dipulangkan jika tiada versi diminta', () => {
+    const p = baharu(), g = p.panggil(tg, 'muatAwal'), m = p.panggil(tm, 'muatAwal');
+    sama([g.versiJadual, g.versiSemasa, g.versiAda, g.versiLama], [V416, V416, [V416, V49, V52], false]);
+    sama([m.versiJadual, m.versiSemasa, m.versiAda, m.versiLama], [V416, V416, [V416, V49, V52], false]);
+  });
+  uji('guru memilih versi lama: jadual versi itu sahaja, jadual sendiri versi itu sebagai milik, tiada tanda Baharu; failnya boleh dibuka dengan menyatakan versi', () => {
+    const p = baharu(), d = lama(p, tg, V49);
+    sama([d.versiJadual, d.versiSemasa, d.versiLama, d.jadual.map((b) => b.nama), d.jadual.filter((b) => b.baharu)], [V49, V416, true, ['NOR HAMIDAH BINTI AHMAD', '1 BERLIAN'], []]);
+    sama(d.milik, idFail(p, '2026 V4.9 NOR HAMIDAH BINTI AHMAD.pdf'));
+    sama(p.panggil(tg, 'fail', idFail(p, '2026 V4.9 1 BERLIAN.pdf'), V49).nama, '2026 V4.9 1 BERLIAN.pdf');
+    sama(p.panggil(tg, 'fail', idFail(p, '2025 V5.2 1 BERLIAN.pdf'), V52).data, bait(p, '2025 V5.2 1 BERLIAN.pdf'));
+    // id fail mesti milik versi yang dinyatakan: tanpa versi = versi semasa sahaja
+    tolak(() => p.panggil(tg, 'fail', idFail(p, '2026 V4.9 1 BERLIAN.pdf')), /tidak dijumpai atau tidak dibenarkan/);
+    tolak(() => p.panggil(tg, 'fail', idFail(p, '2026 V4.9 1 BERLIAN.pdf'), V52), /tidak dijumpai atau tidak dibenarkan/);
+    tolak(() => p.panggil(tg, 'fail', idFail(p, '2026 V4.16 1 DELIMA.pdf'), V49), /tidak dijumpai atau tidak dibenarkan/);
+  });
+  uji('murid dalam versi lama: jadual KELAS versi itu sahaja; jadual guru versi lama tetap ditolak', () => {
+    const p = baharu(), d = lama(p, tm, V49);
+    sama([d.versiJadual, d.versiLama, d.jadual.map((b) => [b.jenis, b.nama]), d.milik], [V49, true, [['kelas', '1 BERLIAN']], idFail(p, '2026 V4.9 1 BERLIAN.pdf')]);
+    assert.ok(JSON.stringify(d).indexOf('HAMIDAH') < 0);
+    sama(p.panggil(tm, 'fail', idFail(p, '2026 V4.9 1 BERLIAN.pdf'), V49).nama, '2026 V4.9 1 BERLIAN.pdf');
+    p.stat.failDibaca.length = 0;
+    tolak(() => p.panggil(tm, 'fail', idFail(p, '2026 V4.9 NOR HAMIDAH BINTI AHMAD.pdf'), V49), /tidak dijumpai atau tidak dibenarkan/);
+    sama(p.stat.failDibaca, []);
+  });
+  uji('tetapan versiLama = guru: murid hanya menerima versi semasa (permintaan versi lama diabaikan, fail ditolak); guru masih boleh', () => {
+    const p = baharu();
+    sama(tetapkan(p, { versiLama: 'guru' }).tetapan.versiLama, 'guru');
+    const m = lama(p, tm, V49);
+    sama([m.versiAda, m.versiJadual, m.versiLama, m.jadual.length], [[V416], V416, false, 5]);
+    tolak(() => p.panggil(tm, 'fail', idFail(p, '2026 V4.9 1 BERLIAN.pdf'), V49), /tidak dijumpai atau tidak dibenarkan/);
+    sama([lama(p, tg, V49).versiJadual, p.panggil(tg, 'muatAwal').versiAda], [V49, [V416, V49, V52]]);
+  });
+  uji('tetapan versiLama = tiada: guru dan murid hanya versi semasa; admin sentiasa boleh melihat semua versi', () => {
+    const p = baharu();
+    tetapkan(p, { versiLama: 'tiada' });
+    [tg, tm].forEach((t) => {
+      const d = lama(p, t, V49);
+      sama([d.versiAda, d.versiJadual, d.versiLama], [[V416], V416, false]);
+      tolak(() => p.panggil(t, 'fail', idFail(p, '2026 V4.9 1 BERLIAN.pdf'), V49), /tidak dijumpai atau tidak dibenarkan/);
+    });
+    const a = lama(p, ta, V49);
+    sama([a.versiAda, a.versiJadual, a.versiLama, a.jadual.length], [[V416, V49, V52], V49, true, 2]);
+    sama(tetapkan(p, { versiLama: 'entah' }).tetapan.versiLama, 'semua');
+  });
+  uji('versi yang LEBIH BAHARU daripada versi semasa (admin memaparkan versi lama) tidak ditawarkan atau dihidangkan kepada guru dan murid', () => {
+    const p = baharu();
+    tetapkan(p, { versi: V49 });
+    [tg, tm].forEach((t) => {
+      const d = lama(p, t, V416);
+      sama([d.versiSemasa, d.versiAda, d.versiJadual, d.versiLama], [V49, [V49, V52], V49, false]);
+      tolak(() => p.panggil(t, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf'), V416), /tidak dijumpai atau tidak dibenarkan/);
+    });
+    const a = lama(p, ta, V416);
+    sama([a.versiAda, a.versiJadual, a.versiLama, a.jadual.length], [[V416, V49, V52], V416, true, 16]);
+    sama(p.panggil(ta, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf'), V416).nama, '2026 V4.16 1 BERLIAN.pdf');
+  });
+  uji('versi yang tiada dalam folder atau nilai yang bukan teks: versi semasa dipulangkan', () => {
+    const p = baharu();
+    ['2030 V9.9', '', null, 42, { a: 1 }, '2026 V4.9; DROP'].forEach((v) => sama([lama(p, tg, v).versiJadual, lama(p, tg, v).versiLama], [V416, false]));
+    sama(lama(p, tg, '  2026   v4.9 ').versiJadual, V49);
+  });
+  uji('jadual yang disorok juga disorok dalam versi lama; fail tanpa awalan versi muncul dalam setiap versi', () => {
+    const p = baharu();
+    tambahFail(p, ID_FOLDER, 'DEWAN MAKAN.pdf', '2026-11-20');
+    tetapkan(p, { sorok: { '1 BERLIAN': 1 } });
+    const d = lama(p, tg, V49);
+    sama(d.jadual.map((b) => b.nama), ['NOR HAMIDAH BINTI AHMAD', 'DEWAN MAKAN']);
+    tolak(() => p.panggil(tg, 'fail', idFail(p, '2026 V4.9 1 BERLIAN.pdf'), V49), /tidak dijumpai atau tidak dibenarkan/);
+  });
+  uji('admin yang melihat versi lama: semakan dan bilangan tetap bagi versi SEMASA', () => {
+    const p = baharu(), a = lama(p, ta, V49);
+    sama([a.jadual.length, a.semakan.versiDipakai, a.semakan.bil, a.semakan.fail.length], [2, V416, { guru: 4, kelas: 5, bilik: 5, induk: 2, sorok: 0 }, 16]);
+  });
+  uji('versi baharu tahun berikutnya (2027 V1.00) menjadi versi semasa; versi 2026 kekal boleh dirujuk', () => {
+    const p = baharu();
+    ['2027 V1.00 1 BERLIAN.pdf', '2027 V1.00 NOR HAMIDAH BINTI AHMAD.pdf'].forEach((n) => tambahFail(p, ID_FOLDER, n, '2026-12-02'));
+    majuJam(p, 61);
+    const d = p.panggil(tg, 'muatAwal', true);
+    sama([d.versiJadual, d.versiSemasa, d.versiAda, d.jadual.map((b) => b.nama)], ['2027 V1.00', '2027 V1.00', ['2027 V1.00', V416, V49, V52], ['NOR HAMIDAH BINTI AHMAD', '1 BERLIAN']]);
+    const lamaD = lama(p, tg, V416);
+    sama([lamaD.versiLama, lamaD.jadual.length, lamaD.milik], [true, 16, idFail(p, '2026 V4.16 NOR HAMIDAH BINTI AHMAD.pdf')]);
+  });
+}
+
 console.log('\n== Admin: tetapan, pengelasan dan padanan ==');
 {
   const p = baharu();
   uji('admin menerima tetapan dan semakan: versi, bilangan mengikut jenis, fail yang diteka, guru tanpa jadual', () => {
     const d = p.panggil(ta, 'muatAwal');
     sama([d.peranan, d.admin, d.nama], ['GURU', true, 'IBRAHIM BIN KADRI']);
-    sama(d.tetapan, { folder: ID_FOLDER, lihat: 'semua', kuasa: '', versi: 'auto', makluman: '', jenis: {}, milik: {}, sorok: {} });
+    sama(d.tetapan, { folder: ID_FOLDER, lihat: 'semua', kuasa: '', versi: 'auto', versiLama: 'semua', makluman: '', jenis: {}, milik: {}, sorok: {} });
     sama(d.semakan.bil, { guru: 4, kelas: 5, bilik: 5, induk: 2, sorok: 0 });
     sama(d.semakan.fail.filter((f) => f.agak).map((f) => f.nama), ['PSS', 'TAN MEI LING']);
     sama(d.semakan.fail.filter((f) => !f.padan).map((f) => f.nama), ['ZAINAB BINTI OMAR']);

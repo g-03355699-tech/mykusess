@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.39.0 — 2 Dis 2026
+**Jadualku v1.2.0: versi lama untuk rujukan**
+- Apabila versi jadual baharu dimuat naik ke folder yang sama (cth `2027 V1.00 …`), versi itu menjadi **versi semasa** dan dipaparkan secara lalai. Fail versi sebelumnya (cth `2026 V4.16 …`) boleh kekal dalam folder
+- Senarai **Versi** di bahagian atas (tab Saya bagi guru, tab Kelas bagi murid) membolehkan pengguna memilih **versi lama untuk rujukan**. Jalur gelap "Anda sedang melihat versi lama …" dipaparkan pada setiap tab, dengan butang **Versi semasa** untuk kembali. Carian, semat, pemapar dan muat turun berfungsi seperti biasa dalam versi lama
+- **Admin → Versi lama boleh dilihat oleh**: Tiada sesiapa, Guru sahaja, atau Guru dan murid (lalai). Dalam versi lama peraturan yang sama terpakai: murid melihat jadual kelas sahaja, dan jadual yang disorok tetap disorok
+- Hanya versi yang **lebih lama** daripada versi semasa ditawarkan. Jika admin memilih untuk terus memaparkan versi lama (Versi yang dipaparkan), versi baharu yang sudah dimuat naik tidak dapat dilihat oleh guru atau murid sehingga admin menukarnya. Admin boleh melihat semua versi
+- Penerangan jubin Jadualku dikemas kini (Admin → Jubin → **Kemas kini penerangan**)
+
 ## 1.38.0 — 2 Dis 2026
 **Jadualku v1.1.0: admin memilih jadual yang tidak perlu dipaparkan**
 - Tab **Admin → Jadual yang disorok**: senarai semua jadual dengan kotak tanda. Jadual yang ditanda **tidak dipaparkan kepada guru dan murid** (senarai, carian dan fail PDF itu sendiri); fail dalam Google Drive tidak disentuh

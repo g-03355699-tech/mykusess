@@ -21,9 +21,13 @@ Jangan tukar skop tanpa menyemak baris "Authorization" setiap kaedah dalam rujuk
 Bentuk nama fail sebenar (tangkapan skrin pengguna, 2 Dis 2026): `2026 V4.16 4 NILAM DLP.pdf`,
 `2026 V4.16 ADLIN FARAHIN BINTI ABU KHIR.pdf`, `2026 V4.16 AYU DALILA BT KASIM.pdf`.
 
-1. **Awalan versi** `<tahun> V<versi>` (`huraiNama_`): hanya fail **versi terkini** dipaparkan (`bandingVersi_`: tahun dahulu,
-   kemudian setiap bahagian nombor, jadi V4.16 lebih baharu daripada V4.9). Admin boleh memilih versi lain (tetapan `versi`).
-   Fail tanpa awalan versi sentiasa dipaparkan.
+1. **Awalan versi** `<tahun> V<versi>` (`huraiNama_`): **versi semasa** = versi terkini (`bandingVersi_`: tahun dahulu, kemudian
+   setiap bahagian nombor, jadi 2027 V1.00 lebih baharu daripada 2026 V4.16, dan V4.16 daripada V4.9), atau versi yang dipilih admin
+   (tetapan `versi`). Fail tanpa awalan versi muncul dalam setiap versi.
+   **Versi lama untuk rujukan** (v1.2.0): pengguna boleh memilih versi yang LEBIH LAMA daripada versi semasa (`versiBoleh_`, tetapan
+   `versiLama`: `semua` = guru dan murid, `guru`, `tiada`; admin sentiasa melihat semua versi). Versi yang lebih baharu daripada versi
+   semasa (cth jadual tahun depan yang sudah dimuat naik tetapi belum dipaparkan) tidak ditawarkan atau dihidangkan kepada pengguna
+   lain. Dalam versi lama peraturan yang sama terpakai: murid kelas sahaja, jadual yang disorok tetap disorok, tiada tanda Baharu.
 2. **Jenis** (`kelaskan_`), mengikut susunan:
    | Susunan | Syarat pada nama (selepas awalan versi) | Jenis |
    |---|---|---|
@@ -60,14 +64,15 @@ Setiap panggilan mesti membawa token ID Firebase (log masuk Google). Tiada fungs
   `lihat` = `semua`, dan tiada apa-apa jika `lihat` = `sendiri`.
 - **`bolehLihat_`** ialah satu-satunya pintu: `muatAwal` (senarai) dan `fail` (kandungan PDF) kedua-duanya melaluinya. Murid tidak
   boleh mengambil jadual guru, bilik atau induk walaupun mengetahui id fail Drive. Jangan hidangkan fail tanpa melalui fungsi ini.
-- `fail(id)` hanya menghidang id yang ada dalam senarai folder jadual, versi yang dipaparkan, ≤ 15 MB.
+- `fail(id, versi?)` hanya menghidang id yang ada dalam senarai folder jadual, dalam versi semasa atau versi lama yang dibenarkan, ≤ 15 MB.
 
 ## Tetapan (`JW_TETAPAN`, admin: tab Admin)
 | Kunci | Nilai | Lalai |
 |---|---|---|
 | `folder` | id folder Drive (admin menampal pautan folder) | kosong: "Folder jadual waktu belum ditetapkan" |
 | `lihat` | `semua` (murid melihat semua kelas) atau `sendiri` (kelas sendiri sahaja) | `semua` |
-| `versi` | `auto` (versi terkini) atau cth `2026 V4.16` | `auto` |
+| `versi` | versi semasa: `auto` (versi terkini) atau cth `2026 V4.16` | `auto` |
+| `versiLama` | siapa boleh merujuk versi yang lebih lama: `semua`, `guru` atau `tiada` | `semua` |
 | `kuasa` | tarikh berkuat kuasa `yyyy-MM-dd` (pilihan; dipaparkan di bahagian atas) | kosong |
 | `makluman` | teks ringkas di bahagian atas (≤ 300 aksara) | kosong |
 | `jenis` | `{kunci nama fail: jenis}`: jenis yang ditetapkan admin | `{}` |
@@ -96,7 +101,10 @@ tindakan yang perlu (`amaranGuru_`), juga dalam `semakan.ralatGuru`. Dalam keada
 (padanan tidak diketahui), supaya tab Admin tidak menyenaraikan setiap fail guru sebagai "perlu semakan".
 
 ## Fungsi API
-`muatAwal(segar?)`, `fail(id)`, `simpanTetapan(t)`.
+`muatAwal(segar?, versi?)`, `fail(id, versi?)`, `simpanTetapan(t)`. `versi` = versi lain yang hendak dilihat; diabaikan (versi semasa
+dipulangkan) jika pengguna tidak dibenarkan. `fail` tanpa `versi` hanya menghidang fail versi semasa: id fail versi lama mesti disertai
+versinya. `muatAwal` memulangkan `versiJadual`, `versiSemasa`, `versiAda` (yang boleh dipilih pengguna itu) dan `versiLama`.
+`semakan` (admin) sentiasa bagi versi semasa.
 
 ## Projek semasa
 - Editor: https://script.google.com/d/1qfFECvC23JL6Lpfpm62Xuad9o_1O5EqOOjjkDR4IjJtCu5ujhT8jQjx_/edit (`.clasp.json`)

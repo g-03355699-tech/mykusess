@@ -50,7 +50,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.38.0 (jubin lalai Jadualku) · Jadualku 1.1.0 (antara muka dan API, deployment @4; jadual yang disorok; **skop `spreadsheets` belum diberi oleh pengguna**: `/exec` hidup tetapi Sheet tidak terbaca sehingga `jadualkuUji` v1.0.2 dijalankan dan kebenaran diberi) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.39.0 (jubin lalai Jadualku) · Jadualku 1.2.0 (antara muka dan API, deployment @5; jadual yang disorok, versi lama untuk rujukan; **skop `spreadsheets` belum diberi oleh pengguna**: `/exec` hidup tetapi Sheet tidak terbaca sehingga `jadualkuUji` v1.0.2 dijalankan dan kebenaran diberi) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
@@ -67,6 +67,7 @@ Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) 
 | 1.36.0 | ID DELIMa 1.0.0 (modul baharu) | Borang awam reset kata laluan ID DELIMa: murid (nama + ID + No. KP) / guru (ID + telefon) → kata laluan sementara 8–12 aksara; admin menanda selesai; lencana bilangan menunggu pada jubin portal |
 | 1.36.1 | ID DELIMa 1.0.1 | Pembetulan: tab `Users` sebenar tiada No. KP, jadi No. KP murid kini disemak dalam tab `APDM` melalui nama yang sama |
 | 1.36.2 | Portal (Enrolmen) | Butang PDF: infografik Enrolmen sebagai satu halaman A4 yang sama dengan paparan (`lukisDom` + `pdfKanvas`, tanpa pustaka) |
+| 1.39.0 | Jadualku 1.2.0 | Versi lama untuk rujukan (permintaan pengguna: `2027 V1.00` dalam folder yang sama): senarai **Versi** + jalur peringatan; tetapan `versiLama` (semua / guru / tiada); `muatAwal(segar, versi)`, `fail(id, versi)`; `versiPenerangan` jubin 2 |
 | 1.38.0 | Jadualku 1.1.0 | Admin memilih jadual yang tidak dipaparkan: tetapan `sorok` + kad **Jadual yang disorok** (carian, penapis jenis, sorok / papar semua dalam senarai). Permintaan pengguna selepas melihat 55 bilik (25 daripadanya `BILIK KELAS …`) |
 | 1.37.2 | Jadualku 1.0.2 | `jadualkuUji` meminta kebenaran yang belum diberi (`mintaKebenaran_`: `ScriptApp.requireAllScopes` + pautan dalam log); berhenti dengan arahan jika kebenaran Sheet tiada |
 | 1.37.1 | Jadualku 1.0.1 | Pembetulan: skop Sheet `spreadsheets.readonly` ditolak oleh `SpreadsheetApp.openById` (senarai guru dan murid tidak terbaca; 62 fail guru "perlu semakan"). Skop kini `spreadsheets`; amaran `amaranGuru_` untuk admin; fail guru tidak ditanda apabila senarai guru tidak terbaca |
@@ -481,11 +482,16 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   mesti melaluinya, dengan ujian API bahawa murid tidak menerima jadual guru / bilik / induk (senarai, nama dan id fail).
   `butirPapar_` sengaja tidak menghantar nama fail asal atau id folder.
 - **Jenis daripada nama fail** (`kelaskan_`; jadual susunan dalam `apps-script/jadualku/README.md`): awalan `<tahun> V<versi>` =
-  versi (`huraiNama_`, `bandingVersi_`; hanya versi terkini atau tetapan `versi`); tetapan `jenis` admin → INDUK → bermula dengan
+  versi (`huraiNama_`, `bandingVersi_`; versi semasa = versi terkini atau tetapan `versi`); tetapan `jenis` admin → INDUK → bermula dengan
   tingkatan 1–6 = kelas → nama UsersGuru = guru → kata bilik → nama orang (BIN / BINTI) = guru → padanan longgar guru → bilik
   (`agak`). Jangan jadikan fail tanpa tanda sebagai `kelas`: itu satu-satunya jenis yang dilihat murid.
 - **Kunci** `k` = jenis + nama tanpa awalan versi (`kunciNama_`): dipakai oleh tetapan `jenis` / `milik` / `sorok` dan oleh senarai semat
   di peranti, supaya kekal apabila versi baharu dimuat naik (id fail Drive berubah).
+- **Versi lama untuk rujukan** (v1.2.0, permintaan pengguna): `jadualUntuk_(siapa, tagMinta, segar)` → `{J0 (versi semasa), J, boleh}` ialah
+  satu-satunya cara memilih versi; `versiBoleh_` = versi semasa + yang LEBIH LAMA jika `versiLama` membenarkan (admin: semua). Jangan
+  tawarkan versi yang lebih baharu daripada versi semasa kepada bukan admin (jadual tahun depan yang belum diumumkan). `fail(id, versi)`:
+  id fail versi lama mesti disertai versinya. `semakan` admin sentiasa `J0`. Antara muka: `S.versi` ('' = semasa), `tukarVersi`,
+  `#pilihVersi` dalam `kadKuasa`, `#jalurVersi` pada setiap tab; `pasang(d)` mengambil `S.versi` daripada jawapan pelayan.
 - **Disorok** (v1.1.0, permintaan pengguna): tetapan `sorok: {kunci: 1}` → butir `sorok: true` (jenisnya kekal). `bolehLihat_` menapisnya
   untuk guru dan murid; `kelasSaya_`, `milik`, tanda Baharu dan `kemasTerakhir` tidak mengiranya; admin masih boleh `fail(id)`. Jenis
   `'sorok'` v1.0 sudah tiada: `kemasTetapan_` memindahkannya ke `sorok`. Antara muka: `kadSorok` / `lukisSorok` / `lukisKepalaSorok`

@@ -280,6 +280,15 @@
     .jw-kuasa .ik { width: 18px; height: 18px; margin-top: 1px; }
     .jw-kuasa b { font-weight: 600; }
     .jw-kuasa.kunci { background: var(--lencana); color: var(--utama-gelap); }
+    /* pemilih versi jadual (versi lama untuk rujukan) dan jalur "anda sedang melihat versi lama" */
+    .jw-versi { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 600; }
+    .jw-versi select { width: auto; max-width: 100%; min-height: 40px; font-size: 13.5px; padding: 6px 36px 6px 10px; border-color: #e9c98b; }
+    .jw-jalur-versi { display: flex; align-items: center; gap: 10px; background: #1f2937; color: #f9fafb; border-radius: 12px; padding: 8px 8px 8px 13px; font-size: 13px;
+      line-height: 1.45; margin-bottom: 12px; }
+    .jw-jalur-versi .ik { width: 18px; height: 18px; color: #fde68a; }
+    .jw-jalur-versi span { flex: 1; min-width: 0; }
+    .jw-jalur-versi b { color: #fde68a; font-weight: 600; }
+    .jw-jalur-versi button { border: 0; background: #fde68a; color: #1f2937; border-radius: 10px; min-height: 40px; padding: 0 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
 
     /* kad "Jadual saya" / "Kelas saya": lakaran halaman pertama PDF */
     .jw-lakar { display: block; width: 100%; padding: 0; border: 1px solid var(--garis); border-radius: 12px; overflow: hidden; background: #fff; cursor: pointer;
@@ -467,6 +476,7 @@
     <!-- App -->
     <div id="vApp" class="tersembunyi">
       <div class="tab-modul" id="tabModul" role="tablist"></div>
+      <div class="jw-jalur-versi tersembunyi" id="jalurVersi" role="status"></div>
       <div class="banner lewat tersembunyi" id="amaran" role="alert"></div>
       <div id="isiTab"></div>
     </div>
@@ -545,6 +555,7 @@ const IKON = {
   rekodSaya: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 18a4.5 4.5 0 0 1 9 0"/>',
   buku: '<path d="M2 5h7a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H2zM22 5h-7a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H22z"/>',
   kalendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  jam: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   soalan: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17v.01"/>',
   pintu: '<path d="M3 21h18M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M14.5 12.5v.01"/>',
   tambah: '<path d="M12 5v14M5 12h14"/>',
@@ -665,7 +676,7 @@ function mulaAuth() {
     if (FB.sedia && uid === FB.uid) return;
     FB.sedia = true; FB.uid = uid;
     // akaun bertukar / log keluar: buang semua jadual daripada ingatan dan skrin
-    D = null; A = null; lupakanFail(); S.tab = ''; S.cari = ''; S.buka = '';
+    D = null; A = null; lupakanFail(); S.tab = ''; S.cari = ''; S.buka = ''; S.versi = '';
     $('isiTab').innerHTML = ''; $('tabModul').innerHTML = ''; $('plIsi').innerHTML = '';
     ['modalPdfLihat', 'modalFail'].forEach(tutupModal);
     mula();
@@ -676,7 +687,7 @@ function mulaAuth() {
 let D = null;              // jawapan muatAwal
 let A = null;              // draf tetapan (admin)
 let sesiMula = 0;
-const S = { tab: '', cari: '', buka: '', zum: 100, putar: false, semuaFail: false, kotor: false, sorokCari: '', sorokTapis: 'semua' };
+const S = { tab: '', cari: '', buka: '', zum: 100, putar: false, semuaFail: false, kotor: false, sorokCari: '', sorokTapis: 'semua', versi: '' };          // versi: '' = versi semasa; selainnya versi lama yang sedang dilihat
 const LABEL = { guru: 'Guru', kelas: 'Kelas', bilik: 'Bilik', induk: 'Induk', sorok: 'Disorok' };
 const LABEL_JADUAL = { guru: 'Jadual waktu guru', kelas: 'Jadual waktu kelas', bilik: 'Jadual waktu bilik', induk: 'Jadual induk' };
 const IKON_JENIS = { guru: 'pengguna', kelas: 'topi', bilik: 'pintu', induk: 'induk' };
@@ -712,7 +723,7 @@ async function mula(segarkan) {
   $('muatTeks').textContent = 'Memuatkan jadual waktu…';
   paparan('vMuat');
   let d;
-  try { d = await run('muatAwal', segarkan === true); }
+  try { d = await run('muatAwal', segarkan === true, S.versi); }
   catch (e) {
     if (sesi !== sesiMula || !FB.auth.currentUser) return;          // sesi tamat: onAuthStateChanged akan memaparkan log masuk
     return tunjukTiada({ sebab: 'RALAT', ralat: e.message, emel: FB.auth.currentUser.email });
@@ -725,6 +736,10 @@ async function mula(segarkan) {
 /** Pasang jawapan muatAwal (juga jawapan simpanTetapan). */
 function pasang(d) {
   D = d; A = d.tetapan ? JSON.parse(JSON.stringify(d.tetapan)) : null; S.kotor = false;
+  S.versi = d.versiLama ? d.versiJadual : '';          // pelayan menentukan versi yang dipulangkan (versi lama yang tidak dibenarkan → versi semasa)
+  const jalur = $('jalurVersi');
+  jalur.classList.toggle('tersembunyi', !d.versiLama);
+  jalur.innerHTML = d.versiLama ? `${ik('jam')}<span>Anda sedang melihat <b>versi lama ${esc(tagPapar(d.versiJadual))}</b>, untuk rujukan sahaja.</span><button type="button" data-versi="">Versi semasa</button>` : '';
   if (A) { A.folder = A.folder ? 'https://drive.google.com/drive/folders/' + A.folder : ''; A.sorok = A.sorok || {}; }
   $('subTajuk').textContent = d.nama + (murid() && d.kelas ? ' · ' + d.kelas : '') + (d.admin ? ' · Admin' : '');
   $('amaran').textContent = d.amaran || ''; $('amaran').classList.toggle('tersembunyi', !d.amaran);
@@ -748,6 +763,16 @@ function tunjukTiada(d) {
   paparan('vTiada');
 }
 function segar() { lupakanFail(); mula(true); }
+/** "2026 V4.16" → "2026 · V4.16" */
+const tagPapar = tag => String(tag || '').replace(' ', ' · ');
+/** Tukar versi jadual yang dilihat ('' atau versi semasa = kembali ke versi semasa). */
+function tukarVersi(tag) {
+  const baru = !tag || (D && tag === D.versiSemasa) ? '' : tag;
+  if (baru === S.versi) return;
+  S.versi = baru; S.cari = '';
+  if (S.buka) tutupPemapar();
+  mula();
+}
 
 /* ---------- Tab ---------- */
 function senaraiTab() {
@@ -779,11 +804,14 @@ function lukisTab() {
 /* ---------- Bahagian yang dikongsi ---------- */
 function kadKuasa() {
   const bil = D.jadual.filter(b => b.baharu).length, bahagian = [];
-  if (D.versiJadual) bahagian.push('Jadual waktu <b>' + esc(D.versiJadual.replace(' ', ' · ')) + '</b>.');
-  if (D.kuasa) bahagian.push('<b>Berkuat kuasa mulai ' + tarikhPendek(D.kuasa) + '</b>.');
+  if (D.versiJadual) bahagian.push('Jadual waktu <b>' + esc(tagPapar(D.versiJadual)) + '</b>' + (D.versiLama ? ' (versi lama)' : '') + '.');
+  if (D.kuasa && !D.versiLama) bahagian.push('<b>Berkuat kuasa mulai ' + tarikhPendek(D.kuasa) + '</b>.');
   if (D.kemasTerakhir) bahagian.push('Kemas kini terakhir: ' + tarikhPendek(D.kemasTerakhir) + (bil ? ' (' + bil + ' jadual berubah, bertanda <span class="jw-cip baharu">Baharu</span>)' : '') + '.');
-  if (D.makluman) bahagian.push(esc(D.makluman));
-  return bahagian.length ? `<div class="jw-kuasa" id="kadKuasa">${ik('kalendar')}<span>${bahagian.join(' ')}</span></div>` : '';
+  if (D.makluman && !D.versiLama) bahagian.push(esc(D.makluman));
+  // pemilih versi: hanya jika pengguna ini boleh melihat lebih daripada satu versi (versi lama untuk rujukan)
+  const versi = D.versiAda || [], pilih = versi.length < 2 ? '' : `<label class="jw-versi" for="pilihVersi">Versi<select id="pilihVersi" aria-label="Versi jadual waktu">` +
+    versi.map(v => `<option value="${esc(v)}"${v === D.versiJadual ? ' selected' : ''}>${esc(tagPapar(v))}${v === D.versiSemasa ? ' (semasa)' : ''}</option>`).join('') + '</select></label>';
+  return bahagian.length || pilih ? `<div class="jw-kuasa" id="kadKuasa">${ik('kalendar')}<span>${bahagian.join(' ')}${pilih}</span></div>` : '';
 }
 const cipBaharu = b => (b.baharu ? ' <span class="jw-cip baharu">Baharu</span>' : '');
 function barisButir(b, denganJenis) {
@@ -890,14 +918,14 @@ function tabPanduan() {
   const soal = murid() ? [
     ['topi', 'Di mana jadual waktu kelas saya?', 'Jadual kelas anda dipaparkan di bahagian atas tab <b>Kelas</b>. Tekan gambar jadual atau butang <b>Lihat</b> untuk membesarkannya.'],
     ['mata', 'Besarkan, putar dan muat turun', 'Dalam pemapar, guna butang − dan +, atau dua jari, untuk zum. Butang <b>Putar</b> memusingkan helaian supaya memenuhi skrin telefon. <b>Muat turun</b> menyimpan PDF dalam telefon anda.'],
-    ['kalendar', 'Jadual berubah?', 'Jadual di sini sentiasa versi terkini yang dimuat naik oleh sekolah. Tarikh kemas kini ditunjukkan di bahagian atas. Tekan butang muat semula di penjuru atas untuk menyemak jadual terbaharu.'],
+    ['kalendar', 'Jadual berubah? Versi lama?', 'Jadual yang dipaparkan ialah versi semasa yang dimuat naik oleh sekolah. Tarikh kemas kini ditunjukkan di bahagian atas; tekan butang muat semula di penjuru atas untuk menyemak jadual terbaharu. Jika senarai <b>Versi</b> ada di bahagian atas, anda boleh memilih versi lama untuk rujukan, dan menekan <b>Versi semasa</b> untuk kembali.'],
     ['kunci', 'Siapa boleh melihat apa?', 'Murid (ID DELIMa murid) boleh melihat jadual waktu kelas sahaja. Jadual guru, bilik dan jadual induk hanya untuk guru.']
   ] : [
     ['rekodSaya', 'Di mana jadual waktu saya?', 'Tab <b>Saya</b> terus memaparkan jadual waktu anda. Jika tiada, nama fail jadual anda tidak sama dengan nama dalam senarai guru: cari nama anda dalam tab <b>Guru</b> dan maklumkan admin MyKUSESS.'],
     ['cari', 'Cari jadual guru, kelas atau bilik lain', 'Taip nama dalam kotak carian tab Saya, atau buka tab <b>Guru</b>, <b>Kelas</b> atau <b>Bilik</b> dan tekan nama yang dikehendaki. Dalam pemapar, anak panah di atas membawa ke jadual sebelum dan selepasnya.'],
     ['bintang', 'Semat jadual yang kerap dilihat', 'Tekan bintang pada mana-mana jadual. Jadual yang disemat dipaparkan sebagai pintasan dalam tab Saya. Senarai itu disimpan dalam peranti ini sahaja.'],
     ['mata', 'Besarkan, putar dan muat turun', 'Dalam pemapar, guna butang − dan +, atau dua jari, untuk zum. Butang <b>Putar</b> memusingkan helaian supaya memenuhi skrin telefon. <b>Muat turun</b> menyimpan PDF asal.'],
-    ['kalendar', 'Versi jadual dan tanda Baharu', 'Hanya versi terkini jadual waktu dipaparkan (cth 2026 · V4.16). Tanda <b>Baharu</b> bermaksud fail jadual itu diganti dalam tempoh 7 hari yang lalu.'],
+    ['kalendar', 'Versi jadual, versi lama dan tanda Baharu', 'Versi semasa jadual waktu dipaparkan (cth 2026 · V4.16). Untuk merujuk versi lama, pilih versi itu dalam senarai <b>Versi</b> di bahagian atas tab Saya; jalur gelap mengingatkan bahawa anda sedang melihat versi lama, dan butang <b>Versi semasa</b> membawa anda kembali. Tanda <b>Baharu</b> bermaksud fail jadual itu diganti dalam tempoh 7 hari yang lalu.'],
     ['kunci', 'Siapa boleh melihat apa?', 'Guru (ID DELIMa guru atau emel yang didaftarkan dalam senarai guru) melihat jadual guru, kelas, bilik dan jadual induk. Murid (ID DELIMa murid) melihat jadual kelas sahaja. Akaun lain tidak dapat melihat sebarang jadual.']
   ];
   return '<section class="kad panduan"><h2>Panduan</h2>' + soal.map((s, i) => `<details${i ? '' : ' open'}><summary><span class="lg">${ik(s[0])}</span>${s[1]}</summary><div class="isi"><p>${s[2]}</p></div></details>`).join('') + '</section>';
@@ -928,6 +956,10 @@ function tabAdmin() {
       <select id="aVersi" data-a="versi">${versi.map(v => `<option value="${esc(v)}"${v === A.versi ? ' selected' : ''}>${v === 'auto' ? 'Automatik: versi terkini' + (k.versiAda[0] ? ' (' + esc(k.versiAda[0].tag) + ')' : '') : esc(v) + ' · ' + k.versiAda.find(x => x.tag === v).bil + ' fail'}</option>`).join('')}
         ${versi.indexOf(A.versi) < 0 ? `<option value="${esc(A.versi)}" selected>${esc(A.versi)} (tiada dalam folder)</option>` : ''}</select>
       <p class="nota">Versi dibaca daripada awalan nama fail (tahun dan V…). Kini dipaparkan: <b>${esc(k.versiDipakai || 'fail tanpa versi')}</b>.</p>
+      <label class="tajuk">Versi lama (untuk rujukan) boleh dilihat oleh</label>
+      <div class="pilih-butang" id="aVersiLama">${[['tiada', 'Tiada sesiapa'], ['guru', 'Guru sahaja'], ['semua', 'Guru dan murid']].map(x =>
+        `<button type="button" data-versilama="${x[0]}" class="${A.versiLama === x[0] ? 'on' : ''}" aria-pressed="${A.versiLama === x[0]}">${x[1]}</button>`).join('')}</div>
+      <p class="nota">Pengguna memilih versi lama daripada senarai <b>Versi</b> di bahagian atas Jadualku. Hanya versi yang lebih lama daripada versi yang dipaparkan ditawarkan; murid tetap melihat jadual kelas sahaja. Admin boleh melihat semua versi.</p>
     </section>
     <section class="kad"><h2>${ik('tetapan')}Tetapan paparan</h2>
       <label class="tajuk" style="margin-top:0">Murid boleh melihat</label>
@@ -990,7 +1022,7 @@ function tandaKotor() { S.kotor = true; const b = $('btnSimpanTetapan'); if (b) 
 async function simpanTetapan(btn) {
   await denganButang(btn, async () => {
     const d = await run('simpanTetapan', A);
-    lupakanFail();
+    lupakanFail(); S.versi = '';
     pasang(d);
     mesej('Tetapan Jadualku disimpan.');
   });
@@ -1008,7 +1040,7 @@ function ambil(id) {
   if (FAIL[id]) { FAIL[id].guna = Date.now(); return Promise.resolve(FAIL[id]); }
   if (!JANJI[id]) {
     JANJI[id] = (async () => {
-      const uid = FB.uid, f = await run('fail', id);
+      const uid = FB.uid, f = await run('fail', id, S.versi);
       if (uid !== FB.uid) throw new Error('Akaun bertukar. Cuba lagi.');
       const blob = keBlob(f.data, 'application/pdf');
       const kunci = Object.keys(FAIL);
@@ -1187,7 +1219,7 @@ async function kongsiFail() {
 
 /* ---------- Peristiwa ---------- */
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-tab],[data-buka],[data-semat],[data-muat],[data-lihat],[data-tapis],[data-pukal]');
+  const el = e.target.closest('[data-tab],[data-buka],[data-semat],[data-muat],[data-lihat],[data-tapis],[data-pukal],[data-versi],[data-versilama]');
   if (!el) return;
   const d = el.dataset;
   if (d.tab) tukarTab(d.tab);
@@ -1195,6 +1227,8 @@ document.addEventListener('click', e => {
   else if (d.semat) togolSemat(d.semat);
   else if (d.muat) denganButang(el, async () => serahFail(await ambil(d.muat)), 'Memuat turun…');
   else if (d.lihat && A) { A.lihat = d.lihat; tandaKotor(); lukisTab(); }
+  else if (d.versi !== undefined) tukarVersi(d.versi);
+  else if (d.versilama && A) { A.versiLama = d.versilama; tandaKotor(); lukisTab(); }
   else if (d.tapis && A) { S.sorokTapis = d.tapis; lukisSorok(); }
   else if (d.pukal && A) {          // sorok / papar semua jadual dalam senarai yang sedang ditapis
     failSorokDitapis().forEach(f => { if (d.pukal === 'sorok') A.sorok[f.kunci] = 1; else delete A.sorok[f.kunci]; });
@@ -1209,6 +1243,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const el = e.target, d = el.dataset;
+  if (el.id === 'pilihVersi') { tukarVersi(el.value); return; }
   if (A && d.sorok && el.type === 'checkbox') {          // tanda satu jadual: baris itu sahaja dikemas kini (senarai tidak melompat)
     if (el.checked) A.sorok[d.sorok] = 1; else delete A.sorok[d.sorok];
     const baris = el.closest('.jw-pilih'), f = D.semakan.fail.find(x => x.kunci === d.sorok);

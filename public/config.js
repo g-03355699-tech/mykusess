@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.38.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.39.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "2 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -131,8 +131,8 @@ const APPS_LALAI = [
     // Murid (ID DELIMa murid) melihat jadual kelas sahaja; guru melihat jadual guru, kelas, bilik dan induk.
     id: "jadualku", nama: "Jadualku", ikon: "table", warna: "#166534",
     ringkas: "Jadual waktu guru, kelas & bilik",
-    penerangan: "Jadual waktu SM Sains Kuala Selangor dalam bentuk PDF. Log masuk dengan ID DELIMa (…@moe-dl.edu.my) diperlukan.\n\n1. Murid: jadual waktu kelas anda dipaparkan terus. Jadual kelas lain boleh dilihat dalam senarai kelas.\n2. Guru: jadual waktu anda dipaparkan terus dalam tab Saya. Cari atau pilih jadual guru lain, kelas, bilik dan jadual induk.\n3. Dalam pemapar: zum, putar helaian supaya memenuhi skrin telefon, pergi ke jadual sebelum atau selepas, muat turun atau kongsi PDF.\n4. Guru boleh menyemat jadual yang kerap dilihat (kelas yang diajar, makmal) sebagai pintasan.\n\nHanya versi jadual yang terkini dipaparkan. Murid tidak dapat melihat jadual guru, bilik atau jadual induk.",
-    versiPenerangan: 1,
+    penerangan: "Jadual waktu SM Sains Kuala Selangor dalam bentuk PDF. Log masuk dengan ID DELIMa (…@moe-dl.edu.my) diperlukan.\n\n1. Murid: jadual waktu kelas anda dipaparkan terus. Jadual kelas lain boleh dilihat dalam senarai kelas.\n2. Guru: jadual waktu anda dipaparkan terus dalam tab Saya. Cari atau pilih jadual guru lain, kelas, bilik dan jadual induk.\n3. Dalam pemapar: zum, putar helaian supaya memenuhi skrin telefon, pergi ke jadual sebelum atau selepas, muat turun atau kongsi PDF.\n4. Guru boleh menyemat jadual yang kerap dilihat (kelas yang diajar, makmal) sebagai pintasan.\n\nVersi jadual semasa dipaparkan; versi lama boleh dipilih untuk rujukan. Murid tidak dapat melihat jadual guru, bilik atau jadual induk.",
+    versiPenerangan: 2,
     pengguna: "Guru, Murid", url: "jadualku/", nota: "", susunan: 14, aktif: true, baru: true,
   },
 ];

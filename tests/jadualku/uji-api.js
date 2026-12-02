@@ -48,13 +48,13 @@ console.log('\n== Akses: log masuk wajib ==');
   });
   uji('akaun yang bukan guru dan bukan murid: peranan TIADA tanpa sebarang jadual; fail ditolak tanpa membaca Drive', () => {
     const d = p.panggil(tokenUji(LUAR), 'muatAwal');
-    sama(d, { versi: '1.0.1', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
+    sama(d, { versi: '1.0.2', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
     tolak(() => p.panggil(tokenUji(LUAR), 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /^TIADA_AKSES: Akaun orang\.luar@gmail\.com tiada dalam senarai guru atau murid/);
     tolak(() => p.panggil(tokenUji(LUAR), 'simpanTetapan', {}), /^TIADA_AKSES: Hanya admin/);
     sama(p.stat.failDibaca, []);
   });
   uji('GET /exec memulangkan versi sahaja', () => {
-    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.0.1' });
+    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.0.2' });
   });
 }
 
@@ -350,7 +350,7 @@ console.log('\n== Google Sheet sekolah tidak dapat dibaca (cth kebenaran skrip b
   uji('admin tetap masuk dan diberitahu punca serta tindakannya; fail guru TIDAK ditandakan "tiada dalam senarai guru"', () => {
     const p = tanpaSheet(), d = p.panggil(ta, 'muatAwal');
     sama([d.peranan, d.admin, d.jadual.length], ['GURU', true, 16]);
-    assert.ok(/Senarai guru \(Google Sheet sekolah\) tidak dapat dibaca/.test(d.amaran) && /jalankan fungsi jadualkuUji dan benarkan akses/.test(d.amaran) && d.amaran.indexOf(RALAT) > 0, d.amaran);
+    assert.ok(/Senarai guru \(Google Sheet sekolah\) tidak dapat dibaca/.test(d.amaran) && /jalankan fungsi jadualkuUji dan benarkan SEMUA akses/.test(d.amaran) && d.amaran.indexOf(RALAT) > 0, d.amaran);
     sama(d.semakan.ralatGuru, d.amaran);
     sama(d.semakan.fail.filter((f) => !f.padan), []);
     // jenis masih dikenali daripada nama fail sahaja: nama orang (BIN / BINTI) = guru; yang lain tanpa tanda diteka sebagai bilik
@@ -375,12 +375,40 @@ console.log('\n== Google Sheet sekolah tidak dapat dibaca (cth kebenaran skrip b
     sama(p.panggil(tg, 'muatAwal').peranan, 'GURU');
     assert.ok(asal);
   });
-  uji('jadualkuUji tidak ranap apabila Sheet tidak dapat dibuka: ralat dilog dan folder tetap disemak', () => {
-    const p = tanpaSheet(), log = [];
-    p.sandbox.Logger.log = (...a) => { let i = 1; log.push(String(a[0]).replace(/%s/g, () => a[i++])); };
+  const denganLog = (p) => { const log = []; p.sandbox.Logger.log = (...a) => { let i = 1; log.push(String(a[0]).replace(/%s/g, () => a[i++])); }; return log; };
+  uji('jadualkuUji: Sheet tidak dapat dibuka atas sebab lain (cth tidak dikongsi) → ralat dilog dan folder tetap disemak', () => {
+    const p = baharu(), log = denganLog(p);
+    p.sandbox.SpreadsheetApp.openById = () => { throw new Error('Document 167l6bqv is missing (perhaps it was deleted?)'); };
     p.nilai('jadualkuUji')();
     const teks = log.join('\n');
-    assert.ok(/Sheet: RALAT: Specified permissions/.test(teks) && /Guru \(tab UsersGuru\): 0 orang \| RALAT/.test(teks) && /Folder jadual: "Jadual Waktu 2026"/.test(teks), teks);
+    assert.ok(/Sheet: RALAT: Document 167l6bqv is missing/.test(teks) && /Guru \(tab UsersGuru\): 0 orang \| RALAT/.test(teks) && /Folder jadual: "Jadual Waktu 2026"/.test(teks), teks);
+  });
+  uji('jadualkuUji: kebenaran Sheet belum diberi → berhenti dengan arahan yang jelas, tidak diteruskan dengan senyap', () => {
+    const p = tanpaSheet(), log = denganLog(p);
+    assert.throws(() => p.nilai('jadualkuUji')(), /Kebenaran untuk membuka Google Sheet belum diberi\. Run jadualkuUji sekali lagi dan benarkan SEMUA akses.*myaccount\.google\.com\/permissions/);
+    sama(log, []);
+  });
+  uji('jadualkuUji: kebenaran belum lengkap (skop baharu) → pautan kebenaran dilog dan requireAllScopes dipanggil sebelum apa-apa lagi', () => {
+    const p = baharu(), log = denganLog(p), panggil = [];
+    Object.assign(p.sandbox.ScriptApp, {
+      AuthMode: { FULL: 'FULL' }, AuthorizationStatus: { REQUIRED: 'REQUIRED', NOT_REQUIRED: 'NOT_REQUIRED' },
+      getAuthorizationInfo: (mod) => ({ getAuthorizationStatus: () => 'REQUIRED', getAuthorizationUrl: () => 'https://accounts.google.com/o/oauth2/contoh?mod=' + mod }),
+      requireAllScopes: (mod) => { panggil.push(mod); throw new Error('Authorization is required to perform that action.'); },      // sebenar: menamatkan pelaksanaan dan memaparkan tetingkap kebenaran
+    });
+    assert.throws(() => p.nilai('jadualkuUji')(), /Authorization is required/);
+    sama(panggil, ['FULL']);
+    assert.ok(log.length === 1 && /^KEBENARAN BELUM LENGKAP\. Benarkan SEMUA akses.*https:\/\/accounts\.google\.com\/o\/oauth2\/contoh\?mod=FULL$/.test(log[0]), log.join('\n'));
+    sama(p.ss.sheets.UsersGuru.bilBacaan, 0);
+  });
+  uji('jadualkuUji: semua kebenaran sudah diberi → tiada permintaan kebenaran, semakan berjalan seperti biasa', () => {
+    const p = baharu(), log = denganLog(p);
+    Object.assign(p.sandbox.ScriptApp, {
+      AuthMode: { FULL: 'FULL' }, AuthorizationStatus: { REQUIRED: 'REQUIRED', NOT_REQUIRED: 'NOT_REQUIRED' },
+      getAuthorizationInfo: () => ({ getAuthorizationStatus: () => 'NOT_REQUIRED', getAuthorizationUrl: () => null }),
+      requireAllScopes: () => { throw new Error('tidak patut dipanggil'); },
+    });
+    p.nilai('jadualkuUji')();
+    assert.ok(!/KEBENARAN|RALAT/.test(log.join('\n')) && /Dikelaskan: 4 guru/.test(log.join('\n')));
   });
 }
 

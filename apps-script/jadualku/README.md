@@ -103,7 +103,11 @@ Akaun yang deploy mesti boleh **membuka** Google Sheet `167l6bqv…` dan folder 
    `clasp push -f`, `clasp deploy -d "Jadualku API v1.0.0"`. (Sudah dibuat pada 2 Dis 2026.)
 2. Dalam editor, jalankan fungsi **`jadualkuUji`** → benarkan akses. Selagi belum, URL `/exec` menjawab 403 dan app memaparkan
    "Tiada sambungan ke pelayan Jadualku" / "belum dibenarkan". **Ulang langkah ini setiap kali skop dalam `appsscript.json`
-   berubah** (v1.0.1 menukar skop Sheet): kebenaran lama tidak meliputi skop baharu.
+   berubah** (v1.0.1 menukar skop Sheet): kebenaran lama tidak meliputi skop baharu. Sejak "granular OAuth consent", Run dalam editor
+   **tidak** meminta kebenaran bagi skop yang baru ditambah: skrip berjalan dengan kebenaran lama dan panggilan itu gagal dengan
+   "You do not have permission to call …" (berlaku pada v1.0.1). Sebab itu `jadualkuUji` bermula dengan `mintaKebenaran_`
+   (`ScriptApp.requireAllScopes`; pautan kebenaran juga dilog). Jalan terakhir: buang akses "MyKUSESS Jadualku API" di
+   https://myaccount.google.com/permissions, kemudian Run semula.
 3. MyKUSESS → **Admin → Jubin → Tambah jubin Jadualku**.
 4. Buka Jadualku sebagai admin → tab **Admin** → tampal **pautan folder Google Drive** jadual waktu → **Simpan tetapan**.
 5. Jalankan `jadualkuUji` sekali lagi dan semak log: bilangan fail mengikut jenis, fail guru yang tidak sama dengan UsersGuru, guru

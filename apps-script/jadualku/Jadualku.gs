@@ -24,7 +24,7 @@
  * Akaun yang deploy mesti boleh membuka Google Sheet JW_SPREADSHEET_ID dan folder jadual. Jalankan jadualkuUji sekali dalam editor.
  */
 
-const VERSI = '1.0.1';
+const VERSI = '1.0.2';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 /** Google Sheet sekolah ("DataKehadiran"): tab UsersGuru (guru) dan Users (murid). Dibaca sahaja. */
@@ -752,7 +752,7 @@ function amaranGuru_(ralat) {
   const kebenaran = /permission|authoriz|kebenaran|izin/i.test(ralat);
   return 'Senarai guru (Google Sheet sekolah) tidak dapat dibaca, jadi guru dan murid lain tidak dapat masuk dan fail guru tidak dapat dipadankan. ' +
     (kebenaran
-      ? 'Buka editor skrip Jadualku, jalankan fungsi jadualkuUji dan benarkan akses; pastikan juga akaun yang deploy boleh membuka Google Sheet itu.'
+      ? 'Buka editor skrip Jadualku, jalankan fungsi jadualkuUji dan benarkan SEMUA akses dalam tetingkap yang muncul; pastikan juga akaun yang deploy boleh membuka Google Sheet itu.'
       : 'Semak tab ' + JW_TAB_GURU + ' dalam Google Sheet sekolah, kemudian tekan Muat semula.') + ' (' + String(ralat).slice(0, 200) + ')';
 }
 
@@ -802,9 +802,35 @@ function simpanTetapan(t) {
 
 /* ============================ Ujian (Run dari editor — juga meminta kebenaran) ============================ */
 
+/**
+ * Minta kebenaran yang belum diberi. Sejak "granular OAuth consent", Run dalam editor TIDAK lagi meminta kebenaran bagi skop yang baru
+ * ditambah ke appsscript.json: skrip terus berjalan dengan kebenaran lama dan panggilan yang memerlukan skop baharu gagal dengan
+ * "You do not have permission to call …". requireAllScopes menamatkan pelaksanaan dan memaparkan tetingkap kebenaran; pautan
+ * kebenaran juga dilog sebagai jalan kedua.
+ */
+function mintaKebenaran_() {
+  let info = null;
+  try { info = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL); } catch (e) { return; }
+  if (!info || info.getAuthorizationStatus() !== ScriptApp.AuthorizationStatus.REQUIRED) return;
+  let url = '';
+  try { url = info.getAuthorizationUrl() || ''; } catch (e) {}
+  Logger.log('KEBENARAN BELUM LENGKAP. Benarkan SEMUA akses dalam tetingkap yang muncul, kemudian Run jadualkuUji sekali lagi. ' +
+    'Jika tiada tetingkap muncul, buka pautan ini dalam tab baharu: %s', url || '(tiada pautan)');
+  if (typeof ScriptApp.requireAllScopes === 'function') ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
+}
+
 function jadualkuUji() {
+  mintaKebenaran_();
   let namaSheet = '';
-  try { namaSheet = ss_().getName(); } catch (e) { namaSheet = 'RALAT: ' + e.message; }
+  try { namaSheet = ss_().getName(); }
+  catch (e) {
+    // kebenaran belum diberi: jangan teruskan dengan senyap (pelaksanaan yang gagal membuat editor meminta kebenaran)
+    if (/permission|authoriz/i.test(String(e && e.message))) {
+      throw new Error('Kebenaran untuk membuka Google Sheet belum diberi. Run jadualkuUji sekali lagi dan benarkan SEMUA akses; jika tiada tetingkap kebenaran, ' +
+        'buang akses "MyKUSESS Jadualku API" di https://myaccount.google.com/permissions kemudian Run semula. (' + e.message + ')');
+    }
+    namaSheet = 'RALAT: ' + e.message;
+  }
   Logger.log('Jadualku API v%s | Sheet: %s', VERSI, namaSheet);
   const g = guru_(true);
   Logger.log('Guru (tab %s): %s orang%s', JW_TAB_GURU, String(g.nama.length), g.ralat ? ' | RALAT: ' + g.ralat : '');

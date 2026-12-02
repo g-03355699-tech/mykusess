@@ -114,7 +114,7 @@ async function uji(nama, fn) {
   await uji('tanpa log masuk: penerangan dan butang Log masuk dengan ID DELIMa; pelayan tidak dipanggil', async () => {
     await g.page.goto(asas + '/jadualku/');
     await g.page.waitForSelector('#btnLogMasuk');
-    assert.strictEqual(await g.page.textContent('#versi'), 'v1.0.1');
+    assert.strictEqual(await g.page.textContent('#versi'), 'v1.0.2');
     const teks = await g.page.textContent('#vMasuk');
     assert.ok(/ID DELIMa murid untuk melihat jadual waktu kelas/.test(teks) && /ID DELIMa guru untuk melihat semua jadual/.test(teks));
     for (const sel of ['#vApp', '#btnKeluar', '#btnSegar']) assert.ok(!(await nampak(g.page, sel)), sel);
@@ -430,7 +430,7 @@ async function uji(nama, fn) {
     [...p.cache.keys()].filter((k) => k.indexOf('jw_guru') === 0).forEach((k) => p.cache.delete(k));
     await a.page.click('#btnSegar');
     await a.page.waitForSelector('#amaran:not(.tersembunyi)');
-    assert.ok(/Senarai guru \(Google Sheet sekolah\) tidak dapat dibaca/.test(await a.page.textContent('#amaran')) && /jalankan fungsi jadualkuUji dan benarkan akses/.test(await a.page.textContent('#amaran')));
+    assert.ok(/Senarai guru \(Google Sheet sekolah\) tidak dapat dibaca/.test(await a.page.textContent('#amaran')) && /jalankan fungsi jadualkuUji dan benarkan SEMUA akses/.test(await a.page.textContent('#amaran')));
     await keTab(a.page, 'Admin');
     assert.ok(/jalankan fungsi jadualkuUji/.test(await a.page.textContent('#aRalatGuru')));
     assert.deepStrictEqual(await a.page.$$eval('.jw-status.tiga b', (x) => x.map((b) => b.textContent)), ['–', '1', '–']);

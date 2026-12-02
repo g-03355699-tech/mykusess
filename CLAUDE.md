@@ -50,7 +50,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.37.1 (jubin lalai Jadualku) · Jadualku 1.0.1 (antara muka dan API, deployment @2; **skop berubah dalam v1.0.1, belum dibenarkan semula oleh pengguna**: `/exec` menjawab 403 sehingga `jadualkuUji` dijalankan sekali lagi) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.37.1 (jubin lalai Jadualku) · Jadualku 1.0.2 (antara muka dan API, deployment @3; **skop `spreadsheets` belum diberi oleh pengguna**: `/exec` hidup tetapi Sheet tidak terbaca sehingga `jadualkuUji` v1.0.2 dijalankan dan kebenaran diberi) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
@@ -67,6 +67,7 @@ Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) 
 | 1.36.0 | ID DELIMa 1.0.0 (modul baharu) | Borang awam reset kata laluan ID DELIMa: murid (nama + ID + No. KP) / guru (ID + telefon) → kata laluan sementara 8–12 aksara; admin menanda selesai; lencana bilangan menunggu pada jubin portal |
 | 1.36.1 | ID DELIMa 1.0.1 | Pembetulan: tab `Users` sebenar tiada No. KP, jadi No. KP murid kini disemak dalam tab `APDM` melalui nama yang sama |
 | 1.36.2 | Portal (Enrolmen) | Butang PDF: infografik Enrolmen sebagai satu halaman A4 yang sama dengan paparan (`lukisDom` + `pdfKanvas`, tanpa pustaka) |
+| 1.37.2 | Jadualku 1.0.2 | `jadualkuUji` meminta kebenaran yang belum diberi (`mintaKebenaran_`: `ScriptApp.requireAllScopes` + pautan dalam log); berhenti dengan arahan jika kebenaran Sheet tiada |
 | 1.37.1 | Jadualku 1.0.1 | Pembetulan: skop Sheet `spreadsheets.readonly` ditolak oleh `SpreadsheetApp.openById` (senarai guru dan murid tidak terbaca; 62 fail guru "perlu semakan"). Skop kini `spreadsheets`; amaran `amaranGuru_` untuk admin; fail guru tidak ditanda apabila senarai guru tidak terbaca |
 | 1.37.0 | Jadualku 1.0.0 (modul baharu) | Jadual waktu guru, kelas, bilik dan induk daripada PDF dalam satu folder Drive; jenis daripada nama fail; murid melihat kelas sahaja, guru semua; pemapar dengan zum / putar / sebelum-selepas; semat; tab Admin (folder, versi, capaian murid, padanan nama fail) |
 
@@ -82,8 +83,13 @@ kelihatan kepada semua guru; e-Relief boleh menyimpan salinan terakhir `muatAwal
 - **Jadualku 1.0.0** (dibina 2 Dis 2026 selepas pratonton reka bentuk dipersetujui; pratonton dan penjananya dalam
   `tests/out/reka-bentuk/jadualku/`, tidak dijejak git). Pengguna sudah membenarkan v1.0.0, menambah jubin dan menetapkan folder (tangkapan
   skrin tab Admin, 2 Dis 2026: folder terbaca, 62 fail guru bernama `… BIN / BINTI …`). v1.0.0 gagal membaca Sheet (skop readonly), dibaiki
-  dalam v1.0.1: **pengguna perlu Run `jadualkuUji` sekali lagi** (skop `spreadsheets`, `drive.readonly`). Selepas itu minta tangkapan skrin
-  tab Admin atau log `jadualkuUji`. **Belum disahkan dengan data sebenar**: bilangan
+  dalam v1.0.1. Pengguna Run `jadualkuUji` v1.0.1 (3:42 ptg): tiada tetingkap kebenaran muncul dan Sheet masih tidak terbaca (granular
+  consent), jadi v1.0.2 menambah `mintaKebenaran_`. **Pengguna perlu Run `jadualkuUji` v1.0.2 dan membenarkan semua akses**; kemudian minta
+  log itu semula. **Log sebenar 2 Dis 2026 (tanpa senarai guru)**: folder "PDF Jadual", 141 PDF, semuanya `2026 V4.16`, melalui Drive REST;
+  25 kelas (`1 BERLIAN DLP` … `5 NILAM DLP`: T1–T3 BERLIAN DLP, T4–T5 NILAM DLP); 3 induk (`INDUK BILIK`, `INDUK GURU`, `INDUK KELAS`); 55
+  bilik, termasuk 25 `BILIK KELAS <tingkatan> <kelas>` (bilik darjah sebagai bilik), `BENGKEL RBT1`–`3`, `BILIK ADD MATH`, `DEWAN MAKAN A`,
+  dan nama tanpa tanda yang diteka (`CHOI HAE HYUNG` = guru, `DATARAN GEMILANG` = tempat); 58 fail guru dengan BIN / BINTI / BT, ada yang
+  berawalan gelaran (`EN MOHD FAIROL ANUAR BIN HASSAN`, `… BIN HAJI AHMAD`). **Masih belum disahkan**: bilangan
   fail mengikut jenis; nama fail bilik dan jadual induk sebenar (tangkapan skrin pengguna hanya menunjukkan fail kelas dan guru:
   `2026 V4.16 4 NILAM DLP.pdf`, `2026 V4.16 AYU DALILA BT KASIM.pdf`), jadi kata kunci bilik / induk ialah tekaan dan fail tanpa tanda
   jatuh ke Bilik (diteka); fail guru yang tidak sama dengan UsersGuru; kelas murid dalam tab `Users` (nilai sebenar lajur `Kelas`, cth
@@ -483,6 +489,10 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   ke Sheet / Drive di sini; tetapan disimpan dalam Script Properties. **Jangan guna `spreadsheets.readonly`**: `SpreadsheetApp.openById`
   menolaknya pada pelayan sebenar (kesilapan v1.0.0; Google tiruan dalam ujian tidak menyemak skop). Sebelum menukar skop mana-mana
   modul, semak baris "Authorization" setiap kaedah yang dipanggil dalam rujukan rasmi Apps Script; perubahan skop = pengguna Run semula.
+  **Run sahaja tidak cukup** (granular OAuth consent): skop baharu tidak diminta, skrip berjalan dengan kebenaran lama dan panggilan itu
+  gagal dengan "You do not have permission to call …". Fungsi `…Uji` mesti memanggil `ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL)`
+  dahulu (`mintaKebenaran_` dalam `Jadualku.gs`) dan JANGAN menelan ralat kebenaran dengan `try/catch`. Modul lain belum ada pembantu ini:
+  salin apabila skop modul itu berubah.
 - **Sheet tidak terbaca** (`guru_().ralat`): admin tetap masuk (`JW_ADMIN_EMEL`) dengan `amaran` + `semakan.ralatGuru` (`amaranGuru_`);
   `semakan.fail[].padan` kekal `true` supaya tab Admin tidak menyenaraikan semua fail guru; guru dan murid mendapat `SEMAK_GAGAL`.
 - **Cache**: senarai fail 5 minit (`senaraiFail_`; Muat semula paling kerap sekali seminit), senarai guru 6 jam, murid mengikut emel

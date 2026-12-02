@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.37.2 — 2 Dis 2026
+- Jadualku v1.0.2: selepas v1.0.1, **Run `jadualkuUji` tidak meminta kebenaran baharu** (Google kini membiarkan skrip berjalan dengan kebenaran lama), jadi Google Sheet sekolah masih tidak terbaca. `jadualkuUji` kini **meminta kebenaran yang belum diberi** sebaik sahaja dijalankan: tetingkap kebenaran dipaparkan, dan pautan kebenaran turut dicatat dalam log sebagai jalan kedua
+- Jika kebenaran Sheet masih belum diberi, `jadualkuUji` berhenti dengan arahan yang jelas dan tidak lagi meneruskan semakan dengan senyap
+
 ## 1.37.1 — 2 Dis 2026
 - Jadualku v1.0.1, **pembetulan**: senarai guru dan murid tidak dapat dibaca langsung ("Specified permissions are not sufficient to call SpreadsheetApp.openById"), jadi hanya admin dapat masuk dan tab Admin menyenaraikan **semua** fail guru (62) sebagai "tiada dalam senarai guru". Puncanya kebenaran skrip untuk Google Sheet yang terlalu sempit (lihat sahaja tidak diterima oleh Google untuk membuka Sheet). Kebenaran itu kini sama seperti modul lain; skrip tetap **tidak menulis** apa-apa ke Sheet atau Drive
 - **Admin perlu menjalankan `jadualkuUji` sekali lagi** dalam editor skrip dan membenarkan akses. Selagi belum, Jadualku tidak dapat dibuka

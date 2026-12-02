@@ -369,6 +369,134 @@ console.log('\n== Admin ==');
   });
 }
 
+console.log('\n== Laporan yuran semua kelas (admin MyKUSESS) ==');
+{
+  const KP3 = '100303103333';
+  /** Aminah (3 BERLIAN, 3 murid) dan Badrul (3 INTAN, 1 murid) sudah ada ruang; 4 BERLIAN belum. */
+  function dua() { const p = sedia(); p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] }); return p; }
+  const YURAN0 = [{ kod: 'YMA', nama: 'Yuran Makan Asrama (YMA)', siap: 0 }, { kod: 'PIBG_SUMB', nama: 'Sumbangan PIBG', siap: 0 }, { kod: 'PIBG_KEC', nama: 'Kecemerlangan PIBG', siap: 0 }];
+  const majuJam = (p, saat) => { const d = new Date(Date.parse(p.jam.replace(' ', 'T') + '+08:00') + saat * 1000 + 8 * 3600000); p.jam = d.toISOString().slice(0, 19).replace('T', ' '); };
+  const isiSemua = (p) => JSON.stringify([...p.buku.values()].map((ss) => Object.keys(ss.sheets).sort().map((n) => [n, ss.sheets[n].d])));
+  uji('hanya admin MyKUSESS: guru lain, akaun luar dan permintaan tanpa token ditolak', () => {
+    const p = dua();
+    tolak(() => p.panggil(tA, 'laporanYuran'), /^AKSES_DITOLAK: Hanya admin MyKUSESS boleh melihat laporan semua kelas/);
+    tolak(() => p.panggil(tB, 'laporanYuran', true), /^AKSES_DITOLAK/);
+    tolak(() => p.panggil('', 'laporanYuran'), /SESI_TAMAT/);
+    tolak(() => p.panggil(tokenUji('g-99999999@moe-dl.edu.my'), 'laporanYuran'), /TIADA_AKSES/);
+    ['ringkasYuran_', 'simpanLaporan_', 'kiraLaporanRuang_'].forEach((f) => tolak(() => p.panggil(tAdmin, f), /Fungsi tidak dikenali/));
+  });
+  uji('satu baris bagi setiap kelas setiap ruang, dengan bilangan mengikut status; kelas APDM tanpa ruang disenaraikan; admin tidak perlu ada ruang sendiri', () => {
+    const p = dua(), L = p.panggil(tAdmin, 'laporanYuran');
+    sama([L.kini, L.tertunda, L.ralatApdm, L.tiadaRuang], ['2026-03-02 10:00:00', 0, '', [{ kelas: '4 BERLIAN', murid: 1 }]]);
+    sama(L.ruang.map((r) => [r.guru, r.kelas, r.tahun, r.masa, r.ralat, r.menunggu]),
+      [['AMINAH BINTI ALI', ['3 BERLIAN'], '2026', '2026-03-02 10:00', '', false], ['BADRUL BIN HASSAN', ['3 INTAN'], '2026', '2026-03-02 10:00', '', false]]);
+    sama(L.ruang[0].baris, [{ kelas: '3 BERLIAN', murid: 3, selesai: 0, taja: 0, separa: 0, belum: 3, yuran: YURAN0 }]);
+    sama(L.ruang[1].baris.map((b) => [b.kelas, b.murid, b.belum]), [['3 INTAN', 1, 1]]);
+    assert.strictEqual(p.props.get('KL_E_' + ADMIN), undefined);
+  });
+  uji('BILANGAN SAHAJA: tiada nama murid, No. KP, amaun, emel guru atau pautan Sheet dalam jawapan', () => {
+    const p = dua();
+    p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', rujukan: 'RUJ777', item: [{ kod: 'YMA', amaun: 123.45 }] });
+    const teks = JSON.stringify(p.panggil(tAdmin, 'laporanYuran'));
+    ['ADAM', 'BALQIS', 'CHONG', KP1, KP2, '123.45', 'RUJ777', '698', '1254', AMINAH, 'spreadsheets', 'folders', ruang(p, AMINAH).ss].forEach((x) => assert.ok(teks.indexOf(x) < 0, 'jawapan mengandungi ' + x));
+    sama(Object.keys(JSON.parse(teks).ruang[0]).sort(), ['baris', 'guru', 'id', 'kelas', 'masa', 'menunggu', 'ralat', 'tahun']);
+  });
+  uji('status sama dengan tab Yuran guru: selesai, separa, ditaja, belum; x/y setiap jenis yuran', () => {
+    const p = dua();
+    // ADAM: bayar penuh (278 + 170 + 250). BALQIS: YMA sahaja (834) → separa. CHONG: semua yuran ditaja.
+    p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 278 }, { kod: 'PIBG_SUMB', amaun: 170 }, { kod: 'PIBG_KEC', amaun: 250 }] });
+    p.panggil(tA, 'simpanBayaran', { kp: KP2, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 834 }] });
+    const m = p.panggil(tA, 'muatAwal').murid.find((x) => x.kp === KP3);
+    p.panggil(tA, 'simpanMurid', Object.assign({}, m, { penaja: 'Zakat', ditaja: [] }), m.kp);
+    const b = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0];
+    sama([b.murid, b.selesai, b.separa, b.taja, b.belum], [3, 1, 1, 1, 0]);
+    sama(b.yuran.map((y) => [y.kod, y.siap]), [['YMA', 3], ['PIBG_SUMB', 2], ['PIBG_KEC', 2]]);
+    // penaja untuk YMA sahaja: yuran lain masih dituntut dan belum dibayar → belum
+    p.panggil(tA, 'simpanMurid', Object.assign({}, m, { penaja: 'Zakat', ditaja: ['YMA'] }), m.kp);
+    const b2 = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0];
+    sama([b2.selesai, b2.separa, b2.taja, b2.belum, b2.yuran.map((y) => y.siap)], [1, 1, 0, 1, [3, 1, 1]]);
+  });
+  uji('ringkasan dikemas kini apabila guru merekod: laporan admin tidak membuka Google Sheet mana-mana guru', () => {
+    const p = dua();
+    p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 278 }, { kod: 'PIBG_SUMB', amaun: 170 }, { kod: 'PIBG_KEC', amaun: 250 }] });
+    const sebelum = isiSemua(p);
+    p.stat.dibuka.length = 0;
+    const L = p.panggil(tAdmin, 'laporanYuran');
+    sama([L.ruang[0].baris[0].selesai, L.ruang[0].baris[0].belum], [1, 2]);
+    sama(p.stat.dibuka.filter((id) => [ruang(p, AMINAH).ss, ruang(p, BADRUL).ss].indexOf(id) >= 0), []);
+    assert.strictEqual(isiSemua(p), sebelum);
+  });
+  uji('membuka app tanpa perubahan tidak menulis ringkasan semula (kecuali selepas sejam, untuk cap masa)', () => {
+    const p = dua(), kunci = 'KL_L_' + ruang(p, AMINAH).id, asal = p.props.get(kunci);
+    majuJam(p, 600); p.panggil(tA, 'muatAwal');
+    assert.strictEqual(p.props.get(kunci), asal);
+    majuJam(p, 3600); p.panggil(tA, 'muatAwal');
+    sama([JSON.parse(p.props.get(kunci)).masa, JSON.parse(p.props.get(kunci)).cap === JSON.parse(asal).cap], ['2026-03-02 11:10', true]);
+  });
+  uji('ruang tanpa ringkasan (guru belum membuka Kelasku sejak v3.8) dikira terus daripada Sheet: baca sahaja, tiada tab dicipta, tiada lajur ditambah', () => {
+    const p = dua(), rA = ruang(p, AMINAH), ssA = buku(p, AMINAH);
+    p.panggil(tA, 'simpanBayaran', { kp: KP2, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 10 }] });
+    p.props.delete('KL_L_' + rA.id);
+    delete ssA.sheets.Ringkasan; delete ssA.sheets.Surat;                         // tab yang tidak diperlukan oleh laporan
+    ssA.sheets.Murid.d.forEach((r) => r.pop());                                   // lajur terakhir ("Bil Hari Manual") belum wujud, seperti Sheet lama
+    const sebelum = isiSemua(p), tab = Object.keys(ssA.sheets).sort();
+    p.stat.dibuka.length = 0;
+    const L = p.panggil(tAdmin, 'laporanYuran');
+    sama([L.tertunda, L.ruang[0].ralat, L.ruang[0].baris.map((b) => [b.kelas, b.murid, b.separa, b.belum])], [0, '', [['3 BERLIAN', 3, 1, 2]]]);
+    assert.ok(p.stat.dibuka.indexOf(rA.ss) >= 0 && p.stat.dibuka.indexOf(ruang(p, BADRUL).ss) < 0);     // hanya ruang tanpa ringkasan dibuka
+    assert.strictEqual(isiSemua(p), sebelum);
+    sama(Object.keys(ssA.sheets).sort(), tab);
+    p.stat.dibuka.length = 0;
+    p.panggil(tAdmin, 'laporanYuran');                                            // kali kedua: ringkasan sudah tersimpan
+    assert.ok(p.stat.dibuka.indexOf(rA.ss) < 0);
+  });
+  uji('Kira semula (sejak = true): semua ruang dikira semula daripada Sheet, termasuk perubahan yang dibuat terus dalam Sheet', () => {
+    const p = dua(), ssA = buku(p, AMINAH);
+    const iKelas = ssA.sheets.Murid.d[0].indexOf('Kelas');
+    ssA.sheets.Murid.d[1][iKelas] = '3 berlian  b';                               // guru mengubah kelas seorang murid terus dalam Sheet
+    sama(p.panggil(tAdmin, 'laporanYuran').ruang[0].baris.map((b) => b.kelas), ['3 BERLIAN']);
+    majuJam(p, 60);
+    const L = p.panggil(tAdmin, 'laporanYuran', true);
+    sama([typeof L.sejak, L.sejak > 0, L.tertunda, L.ruang.map((r) => r.masa), L.ruang[0].baris.map((b) => [b.kelas, b.murid])],
+      ['number', true, 0, ['2026-03-02 10:01', '2026-03-02 10:01'], [['3 BERLIAN', 2], ['3 BERLIAN B', 1]]]);
+  });
+  uji('banyak ruang: satu panggilan berhenti selepas ±20 saat dan melaporkan baki; panggilan sambungan dengan `sejak` yang sama menyiapkannya', () => {
+    const p = dua();
+    p.panggil(tAdmin, 'sediaRuang', { kelas: ['4 BERLIAN'] });
+    const asal = p.sandbox.SpreadsheetApp.openById;
+    p.sandbox.SpreadsheetApp.openById = (id) => { if (p.buku.has(id)) majuJam(p, 15); return asal(id); };      // setiap Sheet guru mengambil 15 saat
+    majuJam(p, 60);
+    const L1 = p.panggil(tAdmin, 'laporanYuran', true);
+    sama([L1.tertunda, L1.ruang.map((r) => r.menunggu)], [1, [false, false, true]]);
+    sama(L1.ruang[2].baris.map((b) => b.kelas), ['4 BERLIAN']);                   // ringkasan lama masih dipaparkan sementara menunggu
+    const L2 = p.panggil(tAdmin, 'laporanYuran', L1.sejak);
+    sama([L2.sejak, L2.tertunda, L2.ruang.map((r) => r.menunggu)], [L1.sejak, 0, [false, false, false]]);
+    p.sandbox.SpreadsheetApp.openById = asal;
+  });
+  uji('Google Sheet satu ruang tidak dapat dibuka: baris itu membawa ralat, ruang lain tetap dilaporkan', () => {
+    const p = dua();
+    buku(p, AMINAH).tiadaAkses = true;
+    majuJam(p, 60);
+    const L = p.panggil(tAdmin, 'laporanYuran', true);
+    sama(L.ruang.map((r) => [r.guru, r.ralat, r.baris.length, r.menunggu]),
+      [['AMINAH BINTI ALI', 'Google Sheet kelas ini tidak dapat dibaca.', 0, false], ['BADRUL BIN HASSAN', '', 1, false]]);
+  });
+  uji('tahun baharu (Sheet baharu): ringkasan Sheet lama tidak dipakai', () => {
+    const p = dua(), rA = ruang(p, AMINAH);
+    const L0 = JSON.parse(p.props.get('KL_L_' + rA.id));
+    p.props.set('KL_L_' + rA.id, JSON.stringify(Object.assign({}, L0, { ss: 'sheet-tahun-lama', baris: [{ kelas: 'LAMA', murid: 99, selesai: 99, taja: 0, separa: 0, belum: 0, yuran: [] }] })));
+    sama(p.panggil(tAdmin, 'laporanYuran').ruang[0].baris.map((b) => [b.kelas, b.murid]), [['3 BERLIAN', 3]]);
+  });
+  uji('laporan tidak mengubah ruang yang sedang dibuka oleh admin sendiri: rekod admin kekal rekod kelasnya', () => {
+    const p = dua();
+    p.panggil(tAdmin, 'sediaRuang', { kelas: ['4 BERLIAN'] });
+    p.props.delete('KL_L_' + ruang(p, AMINAH).id);
+    p.panggil(tAdmin, 'laporanYuran', true);
+    const d = p.panggil(tAdmin, 'muatAwal');
+    sama([d.ruang.kelas, d.murid.length], [['4 BERLIAN'], 1]);
+  });
+}
+
 console.log('\n== Peringkat 2: ambilan, peringatan, OCR, PDF ==');
 {
   const p = sedia();

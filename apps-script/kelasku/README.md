@@ -51,7 +51,23 @@ setiap API tulis dan selepas suntingan terus dalam Sheet (apabila app dibuka sem
   (`dalamRuang_`), jadi ID fail guru lain yang ditaip ke dalam Sheet sendiri tidak berguna.
 - Jenis lampiran ditentukan daripada bait sebenar (PDF / JPG / PNG sahaja, ≤ 5 MB).
 - Teks yang bermula dengan `=`, `+`, `-`, `@` ditulis sebagai teks (`selamat_`), tidak pernah menjadi formula.
-- Admin MyKUSESS (`KL_ADMIN_EMEL`): `senaraiRuang` sahaja. Dalam app, admin ialah guru biasa dengan ruangnya sendiri.
+- Admin MyKUSESS (`KL_ADMIN_EMEL`): `senaraiRuang` dan `laporanYuran`. Selain itu, admin ialah guru biasa dengan ruangnya sendiri.
+
+## Laporan yuran semua kelas (`laporanYuran`, v3.8.0)
+Untuk admin MyKUSESS sahaja. Memulangkan **bilangan** murid mengikut status yuran bagi setiap kelas setiap ruang:
+`{kini, sejak, tertunda, ruang: [{id, guru, kelas, tahun, masa, ralat, menunggu, baris: [{kelas, murid, selesai, taja, separa,
+belum, yuran: [{kod, nama, siap}]}]}], ralatApdm, tiadaRuang: [{kelas, murid}]}`. Tiada nama murid, No. KP, amaun, emel guru
+atau pautan Sheet.
+
+- Status sama dengan tab Yuran: **selesai** = tiada baki, **taja** = semua yuran ditaja, **separa** = ada bayaran tetapi masih
+  berbaki, **belum** = tiada bayaran. `yuran[].siap` = murid yang yuran itu sudah selesai.
+- Ringkasan setiap ruang disimpan dalam Script Property `KL_L_<id ruang>` dan dikemas kini oleh `muat_()` setiap kali guru itu
+  membuka atau mengubah rekodnya (ditulis hanya apabila berubah, atau selepas sejam).
+- Ruang tanpa ringkasan (guru belum membuka Kelasku sejak v3.8.0) dikira terus daripada Sheet guru itu oleh `kiraLaporanRuang_`,
+  **baca sahaja**: tiada tab dicipta, tiada lajur ditambah, tab `Ringkasan` tidak disentuh.
+- `laporanYuran(true)` = kira semula semua ruang daripada Sheet. Satu panggilan mengira ±20 saat; jika `tertunda > 0`, panggil
+  lagi dengan `sejak` yang dipulangkan sehingga `tertunda` menjadi 0 (antara muka melakukannya sendiri).
+- `tiadaRuang` = kelas dalam tab `APDM` yang belum ada dalam mana-mana ruang.
 
 ## Import Kelasku lama (`semakLama`, `importLama`)
 1. Guru mengongsi Google Sheet Kelasku lamanya kepada **emel akaun deploy** (Viewer). Emel itu dipaparkan di tab Tetapan.

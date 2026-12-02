@@ -361,7 +361,7 @@
     .tapis-cip button { flex: none; border: 1.5px solid var(--garis); background: #fff; border-radius: 999px; min-height: 36px; padding: 4px 12px; font-size: 12.5px; color: var(--kelabu); cursor: pointer; }
     .tapis-cip button.on { background: var(--utama); border-color: var(--utama); color: #fff; font-weight: 600; }
     .cip.belum { background: var(--merah-lembut); color: var(--merah); }
-    .cip.separa { background: #fff3d6; color: #8a5a00; }
+    .cip.separa { background: #fff3d6; color: #8a5a00; margin-top: 0; line-height: inherit; }     /* .separa (jalur "bayar separa" dalam borang) tidak terpakai pada cip */
     .cip.selesai { background: var(--hijau-lembut); color: var(--hijau); }
     .cip.taja { background: var(--aksen-lembut); color: var(--aksen-teks); }
     .org .nm b { display: block; font-weight: 600; overflow-wrap: anywhere; }
@@ -383,6 +383,43 @@
     .stat-yuran b { display: block; font-size: 15px; white-space: nowrap; }
     .stat-yuran span { display: block; font-size: 11px; color: var(--kelabu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
     .stat-yuran .penuh b { color: var(--hijau); }
+
+    /* laporan admin: bilangan murid mengikut status yuran bagi semua kelas */
+    .lp-jalur { display: flex; height: 10px; background: var(--lencana); border-radius: 99px; overflow: hidden; margin-top: 12px; }
+    .lp-jalur i { display: block; height: 100%; flex: none; }
+    .lp-jalur .j-selesai { background: var(--hijau); }
+    .lp-jalur .j-taja { background: #d08a2e; }
+    .lp-jalur .j-separa { background: #e6b422; }
+    .lp-jalur .j-belum { background: #e2867f; }
+    .lp-petunjuk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+    .lp-butang { display: flex; gap: 8px; flex-wrap: wrap; }
+    .lp-butang .btn { flex: 1 1 130px; }
+    details.lp-kelas { border-bottom: 1px solid #edf0f3; }
+    details.lp-kelas:last-of-type { border-bottom: 0; }
+    details.lp-kelas summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 11px 2px 12px; min-height: 60px; }
+    details.lp-kelas summary::-webkit-details-marker { display: none; }
+    details.lp-kelas summary .nm b { display: block; font-size: 14.5px; overflow-wrap: anywhere; }
+    details.lp-kelas summary .nm small, details.lp-kelas summary .kira small { display: block; font-size: 12px; color: var(--kelabu); overflow-wrap: anywhere; }
+    details.lp-kelas summary .kira { text-align: right; white-space: nowrap; }
+    details.lp-kelas summary .kira b { font-size: 15px; }
+    details.lp-kelas summary .lp-jalur { grid-column: 1 / -1; height: 8px; margin-top: 8px; }
+    details.lp-kelas .isi { padding: 0 2px 14px; }
+    details.lp-kelas .isi .kecil { margin: 8px 0 0; }
+    details.lp-kelas.tiada summary { cursor: default; }
+    .lp-tiada { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 2px 4px; }
+    .lp-tiada span { background: var(--jubin); border-radius: 999px; font-size: 12.5px; padding: 4px 11px; }
+    .lp-tiada span small { color: var(--kelabu); }
+    .cetak-sahaja { display: none; }
+    .lp-jadual { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+    .lp-jadual th, .lp-jadual td { border: 1px solid #9aa3ad; padding: 4px 6px; text-align: center; }
+    .lp-jadual th:nth-child(-n+2), .lp-jadual td:nth-child(-n+2) { text-align: left; }
+    .lp-jadual tfoot td { font-weight: 700; }
+    @media print {
+      body.cetak-laporan .cetak-sahaja { display: block; }
+      body.cetak-laporan table.cetak-sahaja { display: table; }
+      body.cetak-laporan #lpSenaraiKad, body.cetak-laporan .lp-petunjuk, body.cetak-laporan #lpStatYuran { display: none !important; }
+      body.cetak-laporan #vLaporan .kad { border: 0; padding: 0; }
+    }
     #suJenis { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .yuran-edit .kepala-y b small { display: block; font-weight: 400; font-size: 11.5px; color: var(--kelabu); }
     .yuran-edit details.lipat { margin-top: 8px; }
@@ -511,6 +548,7 @@
         <input type="text" id="sdKelasTeks" placeholder="cth. 3 BERLIAN" maxlength="40" autocomplete="off">
       </div>
       <button class="btn" id="btnSedia" onclick="sediaRuang(this)"><span data-ik="semak"></span>Sediakan Kelasku</button>
+      <button class="btn garis tersembunyi" id="btnSdLaporan" onclick="bukaLaporan('vSedia')"><span data-ik="carta"></span>Laporan yuran semua kelas</button>
     </section>
 
     <!-- App -->
@@ -521,6 +559,7 @@
         <button data-tab="Murid" onclick="tukarTab('Murid')"><span data-ik="kumpulan"></span>Murid</button>
         <button data-tab="Panduan" onclick="tukarTab('Panduan')"><span data-ik="buku"></span>Panduan</button>
         <button data-tab="Tetapan" onclick="tukarTab('Tetapan')"><span data-ik="tetapan"></span>Tetapan</button>
+        <button id="tabBtnLaporan" class="tersembunyi" onclick="bukaLaporan('vApp')"><span data-ik="carta"></span>Laporan</button>
       </div>
       <div id="jalurArkib"></div>
       <div id="amaranKongsi"></div>
@@ -572,6 +611,30 @@
 
       <div id="tabPanduan" class="tersembunyi"><section class="kad panduan" id="pIsi"></section></div>
       <div id="tabTetapan" class="tersembunyi"><div id="tIsi"></div></div>
+    </div>
+
+    <!-- Admin MyKUSESS: laporan bilangan murid mengikut status yuran bagi semua kelas (tiada nama murid, tiada amaun) -->
+    <div id="vLaporan" class="tersembunyi">
+      <section class="kad">
+        <h2 id="lpTajuk">Laporan yuran semua kelas</h2>
+        <p class="kecil tanpa-cetak">Bilangan murid mengikut status yuran bagi setiap kelas. Hanya bilangan dipaparkan: tiada nama murid dan tiada amaun. Untuk admin MyKUSESS sahaja.</p>
+        <p class="kecil cetak-sahaja" id="lpCetakTajuk"></p>
+        <div id="lpStatus"></div>
+        <div id="lpRingkas"></div>
+        <div class="lp-butang tanpa-cetak">
+          <button class="btn sekunder" id="btnLpKembali" onclick="tutupLaporan()"><span data-ik="kiri"></span>Kembali</button>
+          <button class="btn garis" id="btnLpSemula" onclick="muatLaporan(true)"><span data-ik="muatSemula"></span>Kira semula</button>
+          <button class="btn garis" id="btnLpCetak" onclick="cetakLaporan()"><span data-ik="cetak"></span>Cetak</button>
+        </div>
+        <table class="lp-jadual cetak-sahaja" id="lpJadual"></table>
+      </section>
+      <section class="kad" id="lpSenaraiKad">
+        <div class="segmen" id="lpSusun" role="group" aria-label="Susunan kelas">
+          <button data-susun="kelas" onclick="susunLaporan('kelas')">Ikut kelas</button>
+          <button data-susun="rendah" onclick="susunLaporan('rendah')">Paling rendah dahulu</button>
+        </div>
+        <div id="lpSenarai" style="margin-top:6px"></div>
+      </section>
     </div>
   </main>
 
@@ -880,10 +943,11 @@ document.addEventListener('keydown', e => {
   if (buka === 'modalSah') $('sahBatal').click(); else if (buka) tutupModal(buka);
 });
 function paparan(id) {
-  ['vMuat', 'vMasuk', 'vTiada', 'vSedia', 'vApp'].forEach(v => $(v).classList.toggle('tersembunyi', v !== id));
+  ['vMuat', 'vMasuk', 'vTiada', 'vSedia', 'vApp', 'vLaporan'].forEach(v => $(v).classList.toggle('tersembunyi', v !== id));
   const masuk = !!(FB.auth && FB.auth.currentUser);
   $('btnKeluar').classList.toggle('tersembunyi', !masuk);
   $('btnSegar').classList.toggle('tersembunyi', id !== 'vApp');
+  document.body.classList.toggle('cetak-laporan', id === 'vLaporan');     // cetakan: jadual ringkas menggantikan senarai
 }
 
 /* ---------- Firebase (log masuk Google) ---------- */
@@ -953,6 +1017,7 @@ function mulaAuth() {
     FB.sedia = true; FB.uid = uid;
     // akaun bertukar / log keluar: buang semua rekod daripada ingatan dan skrin
     D = null; AWAL = null; tabSemasa = 'Yuran'; TAHUN = ''; RUANG_ID = ruangTersimpan(uid);
+    kosongLaporan();
     ['ySenarai', 'sSenarai', 'mSenarai', 'tIsi', 'muIsi', 'oIsi', 'lIsi', 'bItem', 'suFail'].forEach(id => { $(id).innerHTML = ''; });
     MODAL.forEach(tutupModal);
     mula();
@@ -1048,6 +1113,7 @@ async function mula() {
 /** Terima data penuh daripada pelayan dan lukis semula tab semasa. */
 function terima(d) {
   D = d; indeks(); tetapRuang(D.ruang.id);
+  $('tabBtnLaporan').classList.toggle('tersembunyi', !D.saya.admin);
   document.body.classList.toggle('mod-arkib', !!D.arkib);
   $('jalurArkib').innerHTML = D.arkib ? `<div class="banner maklum">${ik('jam')}<div>Anda sedang melihat <b>rekod tahun ${esc(D.arkib)}</b> (arkib, baca sahaja).<br><button class="btn kecil-b" style="margin-top:8px" onclick="lihatTahun('')">Kembali ke tahun semasa</button></div></div>` : '';
   if (!BULAN_S) BULAN_S = hariIni().slice(0, 7);
@@ -1082,6 +1148,7 @@ function butangKelas(senarai, dipilih) {
 const kelasDipilih = id => [...$(id).querySelectorAll('button.on')].map(b => b.dataset.k);
 function lukisSedia() {
   $('sdSiapa').textContent = 'Selamat datang, ' + AWAL.saya.nama + '.';
+  $('btnSdLaporan').classList.toggle('tersembunyi', !AWAL.saya.admin);
   const ada = (AWAL.kelasApdm || []).length > 0;
   $('sdKelas').innerHTML = butangKelas(AWAL.kelasApdm || [], []);
   $('sdKelas').classList.toggle('tersembunyi', !ada);
@@ -1096,6 +1163,126 @@ async function sediaRuang(btn) {
     terima(d); KELAS = ''; tukarTab('Yuran'); paparan('vApp');
     mesej('Kelasku anda sudah sedia' + (d.segerak ? ': ' + d.segerak.tambah + ' murid dimasukkan daripada APDM.' : '.'));
   }, 'Mencipta Sheet dan folder…');
+}
+
+/* ---------- Laporan yuran semua kelas (admin MyKUSESS) ----------
+ * Bilangan murid mengikut status yuran bagi setiap kelas, merentas semua guru. Pelayan (laporanYuran) hanya memulangkan bilangan:
+ * tiada nama murid, No. KP atau amaun. Pelayan menolak sesiapa yang bukan admin; butang di sini hanya disorok untuk guru lain. */
+const LP = { data: null, memuat: false, baki: 0, ralat: '', susun: 'kelas', dari: 'vApp', giliran: 0 };
+function kosongLaporan() { LP.giliran++; LP.data = null; LP.memuat = false; LP.baki = 0; LP.ralat = ''; LP.susun = 'kelas'; $('lpSenarai').innerHTML = ''; $('lpRingkas').innerHTML = ''; $('lpJadual').innerHTML = ''; }
+function bukaLaporan(dari) {
+  LP.dari = dari || 'vApp';
+  paparan('vLaporan');
+  window.scrollTo(0, 0);
+  lukisLaporan();
+  muatLaporan(false);
+}
+function tutupLaporan() { paparan(LP.dari === 'vSedia' || !D ? 'vSedia' : 'vApp'); window.scrollTo(0, 0); }
+function susunLaporan(s) { LP.susun = s; lukisLaporan(); }
+function cetakLaporan() { if (!LP.data) return mesej('Laporan belum dimuatkan.', 'ralat'); window.print(); }
+/** Muat laporan. semula = kira semula semua kelas terus daripada Google Sheet guru. Pelayan mengira ±20 saat setiap panggilan;
+ *  selagi ada kelas yang tertunda, panggilan disambung dengan cap `sejak` yang sama. */
+async function muatLaporan(semula) {
+  if (LP.memuat) return;
+  const giliran = ++LP.giliran;
+  LP.memuat = true; LP.ralat = ''; LP.baki = 0; LP.semula = !!semula;
+  lukisLaporan();
+  try {
+    let d = await run('laporanYuran', semula ? true : 0);
+    for (let pusingan = 0; ; pusingan++) {
+      if (giliran !== LP.giliran) return;
+      LP.data = d; LP.baki = d.tertunda || 0;
+      lukisLaporan();
+      if (!d.tertunda) break;
+      if (pusingan >= 40) { LP.ralat = 'Masih ada ' + d.tertunda + ' kelas yang belum sempat dikira. Tekan Kira semula untuk menyambung.'; break; }
+      d = await run('laporanYuran', d.sejak || 0);
+    }
+  } catch (e) {
+    if (giliran === LP.giliran) LP.ralat = e.message;
+  } finally {
+    if (giliran === LP.giliran) { LP.memuat = false; lukisLaporan(); }
+  }
+}
+const lpPeratus = (a, b) => b > 0 ? Math.round(a / b * 100) : 0;
+/** Jalur bertindan: selesai, ditaja, separa, belum (lebar ikut bilangan murid). */
+function lpJalur(x) {
+  if (!x.murid) return '<div class="lp-jalur"></div>';
+  return '<div class="lp-jalur" role="img" aria-label="' + esc(`${x.selesai} selesai, ${x.taja} ditaja, ${x.separa} separa, ${x.belum} belum bayar`) + '">' +
+    ['selesai', 'taja', 'separa', 'belum'].map(k => x[k] ? `<i class="j-${k}" style="width:${x[k] / x.murid * 100}%"></i>` : '').join('') + '</div>';
+}
+const lpCip = x => ['selesai', 'taja', 'separa', 'belum'].map(k => `<span class="cip ${k}">${LABEL_STATUS[k]} ${x[k]}</span>`).join('');
+const lpStatYuran = (yuran, murid) => (yuran || []).map(y =>
+  `<div class="${y.siap === murid && murid ? 'penuh' : ''}" title="${esc(y.nama)}: ${y.siap} daripada ${murid} murid selesai"><b>${y.siap}/${murid}</b><span>${esc(y.nama)}</span></div>`).join('');
+/** Satu baris bagi setiap kelas setiap ruang guru; ruang tanpa murid, ruang yang gagal dibaca dan ruang yang masih dikira turut disenaraikan. */
+function barisLaporan(d) {
+  const baris = [];
+  (d.ruang || []).forEach(r => {
+    const asas = { guru: r.guru, tahun: r.tahun, masa: r.masa, menunggu: r.menunggu };
+    if (r.ralat) baris.push(Object.assign({ kelas: (r.kelas || []).join(', ') || '(tiada kelas)', ralat: r.ralat, kosong: true }, asas));
+    else if (!(r.baris || []).length) baris.push(Object.assign({ kelas: (r.kelas || []).join(', ') || '(tiada kelas)', kosong: true }, asas));
+    else r.baris.forEach(b => baris.push(Object.assign({}, b, asas)));
+  });
+  return baris;
+}
+function lukisLaporan() {
+  document.querySelectorAll('#lpSusun button').forEach(b => b.classList.toggle('on', b.dataset.susun === LP.susun));
+  $('btnLpSemula').disabled = LP.memuat; $('btnLpCetak').disabled = LP.memuat || !LP.data;
+  const d = LP.data;
+  $('lpStatus').innerHTML =
+    (LP.memuat ? `<div class="banner maklum" id="lpMaju"><span class="putar kecil"></span><div>${!d ? 'Memuatkan laporan…' : LP.baki ? 'Mengira daripada Google Sheet guru: ' + LP.baki + ' lagi belum dikira. Biarkan halaman ini terbuka.' : LP.semula ? 'Mengira semula semua kelas…' : 'Mengemas kini…'}</div></div>` : '') +
+    (LP.ralat ? `<div class="banner lewat" id="lpRalat">${ik('amaran')}<div>${esc(LP.ralat)}<br><button class="btn kecil-b" style="margin-top:8px" onclick="muatLaporan(false)">${ik('muatSemula')}Cuba lagi</button></div></div>` : '');
+  if (!d) {
+    $('lpRingkas').innerHTML = ''; $('lpJadual').innerHTML = ''; $('lpSenaraiKad').classList.add('tersembunyi');
+    return;
+  }
+  const baris = barisLaporan(d), ada = baris.filter(b => !b.kosong);
+  const jum = ada.reduce((s, b) => { ['murid', 'selesai', 'taja', 'separa', 'belum'].forEach(k => { s[k] += b[k] || 0; }); return s; }, { murid: 0, selesai: 0, taja: 0, separa: 0, belum: 0 });
+  // tahun rekod: tahun yang paling banyak kelas; kelas lain ditanda (guru itu belum memulakan tahun baharu)
+  const bilTahun = {};
+  ada.forEach(b => { if (b.tahun) bilTahun[b.tahun] = (bilTahun[b.tahun] || 0) + 1; });
+  const tahun = Object.keys(bilTahun).sort((a, b) => bilTahun[b] - bilTahun[a] || b.localeCompare(a))[0] || '';
+  // x/y setiap jenis yuran seluruh sekolah: digabung mengikut nama yuran (setiap guru menetapkan jenis yurannya sendiri)
+  const yuran = {};
+  ada.forEach(b => (b.yuran || []).forEach(y => {
+    const kunci = String(y.nama || y.kod).trim().toUpperCase(), g = yuran[kunci] = yuran[kunci] || { nama: y.nama || y.kod, siap: 0, murid: 0 };
+    g.siap += y.siap; g.murid += b.murid;
+  }));
+  const selesai = jum.selesai + jum.taja;
+  $('lpTajuk').innerHTML = 'Laporan yuran semua kelas' + (tahun ? ' <small>' + esc(tahun) + '</small>' : '');
+  $('lpCetakTajuk').textContent = 'SM Sains Kuala Selangor · Kelasku · bilangan murid mengikut status yuran bagi setiap kelas';
+  $('lpRingkas').innerHTML = !ada.length ? '<div class="kosong">Belum ada kelas yang merekod yuran dalam Kelasku.</div>' : `
+    <div class="stat3" id="lpStat"><div class="aksen"><b>${selesai}/${jum.murid}</b><span>Murid selesai (${lpPeratus(selesai, jum.murid)}%)</span></div>
+      <div><b>${jum.separa}</b><span>Bayar separa</span></div><div class="merah"><b>${jum.belum}</b><span>Belum bayar</span></div></div>
+    ${lpJalur(jum)}
+    <div class="lp-petunjuk">${lpCip(jum)}</div>
+    <div class="stat-yuran" id="lpStatYuran" aria-label="Murid selesai bagi setiap jenis yuran, seluruh sekolah">${Object.keys(yuran).map(k =>
+      `<div class="${yuran[k].siap === yuran[k].murid ? 'penuh' : ''}" title="${esc(yuran[k].nama)}: ${yuran[k].siap} daripada ${yuran[k].murid} murid selesai"><b>${yuran[k].siap}/${yuran[k].murid}</b><span>${esc(yuran[k].nama)}</span></div>`).join('')}</div>
+    <p class="kecil" id="lpMasa">${ada.length} kelas · ${new Set(ada.map(b => b.guru)).size} guru · setakat ${esc(masaPapar(d.kini) || d.kini)}. <b>Selesai</b> = tiada baki (dibayar penuh atau ditaja).</p>`;
+  const susun = baris.slice().sort((a, b) => (a.kosong ? 1 : 0) - (b.kosong ? 1 : 0) ||
+    (LP.susun === 'rendah' && !a.kosong ? (a.selesai + a.taja) / (a.murid || 1) - (b.selesai + b.taja) / (b.murid || 1) : 0) ||
+    a.kelas.localeCompare(b.kelas, 'ms', { numeric: true }) || String(a.guru).localeCompare(String(b.guru)));
+  const tiada = d.tiadaRuang || [];
+  $('lpSenaraiKad').classList.toggle('tersembunyi', !baris.length && !tiada.length && !d.ralatApdm);
+  $('lpSusun').classList.toggle('tersembunyi', ada.length < 2);
+  $('lpSenarai').innerHTML = susun.map(b => {
+    const s = (b.selesai || 0) + (b.taja || 0), masa = b.masa ? 'Dikemas kini ' + esc(masaPapar(b.masa + ':00') || b.masa) : '';
+    if (b.kosong) return `<details class="lp-kelas tiada" data-kelas="${esc(b.kelas)}"><summary onclick="return false"><span class="nm"><b>${esc(b.kelas)}</b><small>${esc(b.guru)}</small></span>
+      <span class="kira"><span class="cip ${b.ralat ? 'belum' : 'sorok'}">${b.ralat ? 'Tidak dapat dibaca' : b.menunggu ? 'Sedang dikira' : 'Tiada murid'}</span></span></summary></details>`;
+    return `<details class="lp-kelas" data-kelas="${esc(b.kelas)}"><summary><span class="nm"><b>${esc(b.kelas)}${b.tahun && b.tahun !== tahun ? ' <span class="cip sorok">rekod ' + esc(b.tahun) + '</span>' : ''}</b><small>${esc(b.guru)}</small></span>
+      <span class="kira"><b>${s}/${b.murid}</b><small>${lpPeratus(s, b.murid)}% selesai</small></span>${lpJalur(b)}</summary>
+      <div class="isi"><div class="lp-petunjuk" style="margin-top:0">${lpCip(b)}</div>
+        <div class="stat-yuran">${lpStatYuran(b.yuran, b.murid)}</div>
+        <p class="kecil">${masa}${b.menunggu ? (masa ? ' · ' : '') + 'sedang dikira semula' : ''}</p></div></details>`;
+  }).join('') +
+    (tiada.length ? `<div class="kump-tajuk" id="lpTiadaTajuk">Kelas yang belum menggunakan Kelasku <span class="bil">${tiada.length}</span></div>
+      <div class="lp-tiada" id="lpTiada">${tiada.map(k => `<span>${esc(k.kelas)} <small>${k.murid} murid</small></span>`).join('')}</div>
+      <p class="kecil" style="margin:6px 2px 0">Guru kelas ini belum membuka Kelasku, jadi tiada rekod yuran untuk dilaporkan.</p>` : '') +
+    (d.ralatApdm ? `<p class="kecil" style="margin:10px 2px 0">Senarai kelas APDM tidak dapat dibaca, jadi kelas yang belum menggunakan Kelasku tidak dapat disenaraikan.</p>` : '');
+  // jadual untuk cetakan (disorok pada skrin)
+  $('lpJadual').innerHTML = !ada.length ? '' : `<thead><tr><th>Kelas</th><th>Guru kelas</th><th>Murid</th><th>Selesai</th><th>Ditaja</th><th>Separa</th><th>Belum</th><th>% selesai</th></tr></thead>
+    <tbody>${susun.filter(b => !b.kosong).map(b => `<tr><td>${esc(b.kelas)}</td><td>${esc(b.guru)}</td><td>${b.murid}</td><td>${b.selesai}</td><td>${b.taja}</td><td>${b.separa}</td><td>${b.belum}</td><td>${lpPeratus(b.selesai + b.taja, b.murid)}%</td></tr>`).join('')}
+    ${tiada.map(k => `<tr><td>${esc(k.kelas)}</td><td>(belum menggunakan Kelasku)</td><td>${k.murid}</td><td colspan="5">tiada rekod</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="2">Jumlah (${ada.length} kelas)</td><td>${jum.murid}</td><td>${jum.selesai}</td><td>${jum.taja}</td><td>${jum.separa}</td><td>${jum.belum}</td><td>${lpPeratus(selesai, jum.murid)}%</td></tr></tfoot>`;
 }
 
 /* ---------- Tab Yuran ---------- */
@@ -1821,6 +2008,7 @@ function lukisPanduan() {
   const bhg = (ikon, tajuk, isi) => `<details><summary><span class="lg">${ik(ikon)}</span>${tajuk}</summary><div class="isi">${isi}</div></details>`;
   $('pIsi').innerHTML = '<h2>Panduan Kelasku</h2>' + [
     bhg('buku', 'Apa itu Kelasku?', `<p>Kelasku ialah buku rekod guru kelas: kutipan yuran murid dan surat / MC ketidakhadiran. Setiap guru mempunyai Google Sheet dan folder Google Drive sendiri. Guru lain tidak boleh melihat rekod anda.</p>
+      <p>Admin MyKUSESS boleh melihat <b>laporan bilangan</b> murid mengikut status yuran bagi setiap kelas (selesai, ditaja, separa, belum bayar). Laporan itu hanya mengandungi bilangan: tiada nama murid dan tiada amaun.</p>
       <p>Anda boleh log masuk dengan ID DELIMa (@moe-dl.edu.my) atau emel @kusess.edu.my. Kedua-duanya membuka rekod yang sama.</p>`),
     bhg('tag', 'Merekod bayaran yuran', `<ol><li>Tab <b>Yuran</b>: tekan nama murid.</li><li>Tekan <b>Rekod bayaran</b>, isi tarikh dan jumlah resit.</li><li>Tekan <b>Agih automatik ikut baki</b>, atau taip amaun bagi setiap yuran.</li><li>Lampirkan gambar resit (pilihan) dan tekan <b>Simpan</b>.</li><li>Tekan <b>Sahkan terima</b> untuk menghantar pengesahan kepada penjaga melalui WhatsApp.</li></ol>
       <p>Satu resit boleh dibahagi kepada beberapa yuran. Jika no. rujukan sudah pernah direkodkan, amaran dipaparkan supaya resit yang sama tidak direkod dua kali.</p>`),
@@ -1850,7 +2038,10 @@ function lukisPanduan() {
       <li>Lampiran berformat PDF ditukar kepada gambar halaman dalam pratonton cetakan resit dan surat.</li></ul>`),
     bhg('kunci', 'Di mana rekod saya disimpan?', `<p>Dalam Google Sheet dan folder Google Drive khas anda (pautan di tab Tetapan). Lampiran berada dalam subfolder <b>Resit</b> dan <b>Surat</b>. Anda boleh membuka Sheet itu untuk mencetak atau membuat laporan, tetapi jangan ubah tajuk lajur.</p>
       <p>Tab <b>Ringkasan</b> dalam Sheet itu menyenaraikan setiap murid dengan caj, bayaran dan tarikh bayar bagi setiap jenis yuran, baki ibu bapa, baki penaja dan status. Ia dikemas kini sendiri setiap kali rekod diubah di sini; jangan taip di dalamnya kerana ia ditulis semula.</p>`)
-  ].join('');
+  ].concat(D.saya.admin ? [bhg('carta', 'Laporan yuran semua kelas (admin MyKUSESS)', `<p>Tekan tab <b>Laporan</b> untuk melihat bilangan murid yang sudah selesai, ditaja, bayar separa dan belum bayar bagi setiap kelas, serta jumlah seluruh sekolah. Tekan sesuatu kelas untuk melihat x/y bagi setiap jenis yuran.</p>
+      <ul><li>Laporan dikemas kini setiap kali guru kelas membuka atau merekod dalam Kelasku. <b>Kira semula</b> membaca semua Google Sheet guru sekali lagi (baca sahaja) dan mungkin mengambil masa.</li>
+      <li>Hanya bilangan dipaparkan: tiada nama murid dan tiada amaun. Guru lain tidak melihat tab ini.</li>
+      <li><b>Cetak</b> menghasilkan jadual ringkas semua kelas. Kelas yang guru kelasnya belum menggunakan Kelasku disenaraikan di bahagian bawah.</li></ul>`)] : []).join('');
 }
 
 /* ---------- Tab Tetapan ---------- */
@@ -1934,7 +2125,8 @@ function lukisTetapan() {
     <section class="kad"><h2>Log perubahan</h2><p class="kecil">Sejarah setiap rekod, suntingan dan pemadaman dalam ruang ini.</p>
       <button class="btn sekunder" id="btnLog" onclick="bukaLog(this)">${ik('jam')}Papar log perubahan</button></section>
     ${D.saya.admin ? `<section class="kad"><h2>Admin MyKUSESS</h2><p class="kecil">Senarai guru yang sudah menggunakan Kelasku. Rekod guru hanya boleh dibuka melalui Google Sheet mereka dalam Drive akaun pelayan.</p>
-      <button class="btn sekunder" onclick="muatRuang(this)">${ik('kumpulan')}Papar senarai ruang guru</button><div id="tRuang"></div></section>` : ''}`;
+      <button class="btn sekunder" onclick="muatRuang(this)">${ik('kumpulan')}Papar senarai ruang guru</button><div id="tRuang"></div>
+      <button class="btn garis" id="btnTLaporan" onclick="bukaLaporan('vApp')">${ik('carta')}Laporan yuran semua kelas</button></section>` : ''}`;
   lukisYuranEdit(); lukisAmbilanEdit();
 }
 function bacaYuranEdit() {

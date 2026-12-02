@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.7.0';
+const VERSI = '3.8.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -89,13 +89,14 @@ let INDUK_ = null;     // Sheet KusessApp
 let RUANG_MINTA_ = ''; // id ruang yang dipilih dalam antara muka (guru yang ada lebih daripada satu ruang)
 let TAHUN_MINTA_ = ''; // tahun arkib yang sedang dilihat ('' = tahun semasa)
 let ARKIB_ = null;     // {tahun, ss} apabila melihat arkib: ss_() membuka Sheet arkib dan hanya fungsi baca dibenarkan
+let BACA_SAHAJA_ = false;  // laporan admin (kiraLaporanRuang_): sh_() dan baca_() tidak mencipta tab atau menambah lajur
 /** Fungsi yang tidak menulis apa-apa: satu-satunya yang dibenarkan semasa melihat rekod tahun lama. */
-const KL_BACA = { muatAwal: 1, lihatLampiran: 1, resitCetak: 1, resitPdf: 1, suratCetak: 1, suratPdf: 1, penyataPdf: 1, bacaLog: 1, senaraiKelas: 1 };
+const KL_BACA = { muatAwal: 1, lihatLampiran: 1, resitCetak: 1, resitPdf: 1, suratCetak: 1, suratPdf: 1, penyataPdf: 1, bacaLog: 1, senaraiKelas: 1, laporanYuran: 1 };
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
 const KL_API = { muatAwal, sediaRuang, segerakMurid, tukarKelas, simpanBayaran, padamBayaran, pulihBayaran,
   simpanSurat, padamSurat, simpanMurid, padamMurid, simpanYuran, simpanTetapan, lihatLampiran,
-  semakLama, importLama, senaraiRuang, senaraiKelas,
+  semakLama, importLama, senaraiRuang, senaraiKelas, laporanYuran,
   tambahRakan, buangRakan, simpanAmbilan, tandaPeringatan, mulaTahunBaharu, bacaResit, penyataPdf, resitPdf, resitCetak,
   suratCetak, suratPdf, padamKekalBayaran, bacaLog, bacaSurat, tambahMuridPukal, importTelefon, tetapkanAmbilan,
   bacaFailMurid, importMuridFail, janaPenyata, batalPenyata };
@@ -105,7 +106,7 @@ function doPost(e) {
   let out;
   const t0 = Date.now();
   try {
-    SS_ = null; RUANG_ = null; INDUK_ = null; SESI_ = null; ARKIB_ = null;     // tiada keadaan dibawa dari panggilan lain
+    SS_ = null; RUANG_ = null; INDUK_ = null; SESI_ = null; ARKIB_ = null; BACA_SAHAJA_ = false;     // tiada keadaan dibawa dari panggilan lain
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const fn = String(req.fn || '');
     if (!Object.prototype.hasOwnProperty.call(KL_API, fn)) throw new Error('Fungsi tidak dikenali: ' + fn);
@@ -285,6 +286,7 @@ function masaKini_() { return Utilities.formatDate(new Date(), KL_TZ, 'yyyy-MM-d
 function sh_(nama, ssArg) {
   const ss = ssArg || ss_();
   let s = ss.getSheetByName(nama);
+  if (!s && BACA_SAHAJA_) throw new Error('Tab "' + nama + '" tiada dalam Google Sheet ini.');
   if (!s) {
     s = ss.insertSheet(nama);
     const h = HDR[nama];
@@ -302,7 +304,7 @@ function baca_(nama) {
   const hdr = (v.shift() || []).map(h => String(h).trim());
   HDR[nama].forEach(h => {             // tambah lajur yang hilang (cth. selepas naik taraf)
     if (hdr.indexOf(h) < 0) {
-      s.getRange(1, hdr.length + 1).setValue(h).setFontWeight('bold').setBackground('#12386b').setFontColor('#ffffff');
+      if (!BACA_SAHAJA_) s.getRange(1, hdr.length + 1).setValue(h).setFontWeight('bold').setBackground('#12386b').setFontColor('#ffffff');
       hdr.push(h);
       v.forEach(r => r.push(''));
     }
@@ -700,6 +702,8 @@ function muat_(saya) {
   // Tab Ringkasan dikemas kini di sini: setiap API tulis memulangkan muat_(), jadi ia selari selepas sebarang perubahan
   let gidRingkasan = '';
   try { if (!ARKIB_) gidRingkasan = kemasRingkasan_(t, yuran, murid, bayaran); } /* arkib tidak pernah ditulis */ catch (e) { console.warn('Tab Ringkasan tidak dikemas kini: ' + e); }
+  // Ringkasan bilangan untuk laporan admin (laporanYuran) disimpan di sini juga, supaya laporan itu selari tanpa membuka Sheet setiap guru
+  try { if (!ARKIB_) simpanLaporan_(r, t.tahun, ringkasYuran_(t, yuran, murid, bayaran)); } catch (e) { console.warn('Ringkasan laporan tidak disimpan: ' + e); }
   return {
     versi: VERSI, sedia: true, saya: sayaKlien_(saya), emelPelayan: emelPelayan_(),
     arkib: ARKIB_ ? String(ARKIB_.tahun) : '',     // tahun arkib yang sedang dilihat (baca sahaja)
@@ -892,6 +896,118 @@ function senaraiRuang() {
     } catch (e) {}
   });
   return out.sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+}
+
+/* ============================ Laporan yuran semua kelas (admin MyKUSESS) ============================
+ * Bilangan murid mengikut status yuran bagi setiap kelas, merentas semua ruang guru. BILANGAN SAHAJA: tiada nama murid, No. KP,
+ * amaun, resit atau surat. Ringkasan setiap ruang disimpan dalam Script Properties `KL_L_<id ruang>`: dikemas kini setiap kali guru
+ * itu membuka atau mengubah rekodnya (muat_), dan dikira terus daripada Sheet (baca sahaja) bagi ruang yang belum ada ringkasan. */
+
+const KL_MASA_LAPORAN = 20000;        // ms: satu panggilan laporanYuran berhenti mengira ruang baharu selepas tempoh ini (antara muka menyambung)
+const KL_LAPORAN_SEGAR = 3600000;     // ms: ringkasan yang tidak berubah ditulis semula paling kerap sekali sejam (cap masa "dikira")
+
+/**
+ * Bilangan murid mengikut status yuran bagi setiap kelas dalam satu ruang:
+ *   [{kelas, murid, selesai, taja, separa, belum, yuran: [{kod, nama, siap}]}]
+ * Formula dan status sama dengan tab Yuran guru (kira_ / kira di antara muka): selesai = tiada baki; taja = semua yuran ditaja;
+ * separa = ada bayaran tetapi masih berbaki; belum = belum ada bayaran. yuran[].siap = murid yang yuran itu sudah selesai (dibayar
+ * penuh, ditaja atau tiada caj), seperti kotak x/y setiap yuran dalam tab Yuran.
+ */
+function ringkasYuran_(t, yuran, murid, bayaran) {
+  const ikutKp = {}, aktif = yuran.filter(y => y.aktif), kelas = {};
+  bayaran.forEach(b => { (ikutKp[b.kp] = ikutKp[b.kp] || []).push(b); });
+  murid.forEach(m => {
+    const nama = normKelas_(m.kelas) || '(TIADA KELAS)';
+    const k = kelas[nama] = kelas[nama] || { kelas: nama, murid: 0, selesai: 0, taja: 0, separa: 0, belum: 0,
+      yuran: aktif.map(y => ({ kod: y.kod, nama: y.nama, siap: 0 })) };
+    const h = kira_(m, yuran, t, ikutKp[m.kp] || []), tuntut = h.baris.filter(x => !x.taja);
+    k.murid++;
+    k[h.baris.length && !tuntut.length ? 'taja' : h.baki <= 0 ? 'selesai' : h.bayar > 0 ? 'separa' : 'belum']++;
+    aktif.forEach((y, i) => { const b = h.baris.find(x => x.y.kod === y.kod); if (!b || b.baki <= 0) k.yuran[i].siap++; });
+  });
+  return Object.keys(kelas).sort().map(n => kelas[n]);
+}
+
+/**
+ * Simpan ringkasan satu ruang: {ss, tahun, masa, dikira (ms), cap, baris, ralat}. Ditulis hanya jika kandungannya berubah atau
+ * salinan sedia ada sudah lebih sejam (supaya membuka app tidak menulis setiap kali); `paksa` = sentiasa tulis (laporan admin baru
+ * mengiranya daripada Sheet, jadi cap masa "dikira" mesti baharu). Pulangkan objek yang disimpan.
+ */
+function simpanLaporan_(r, tahun, baris, ralat, paksa) {
+  const kunci = 'KL_L_' + r.id, kini = Date.now();
+  let isi = JSON.stringify([r.ss, String(tahun || ''), baris, ralat || '']);
+  if (isi.length > 7500) {          // had saiz satu nilai Script Properties: butiran setiap jenis yuran dibuang dahulu
+    baris = baris.map(b => Object.assign({}, b, { yuran: [] }));
+    isi = JSON.stringify([r.ss, String(tahun || ''), baris, ralat || '']);
+  }
+  const cap = hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, isi)).slice(0, 16);
+  let asal = null;
+  try { asal = JSON.parse(harta_().getProperty(kunci) || 'null'); } catch (e) {}
+  if (!paksa && asal && asal.ss === r.ss && asal.cap === cap && kini - (asal.dikira || 0) < KL_LAPORAN_SEGAR) return asal;
+  const L = { ss: r.ss, tahun: String(tahun || ''), masa: masaKini_().slice(0, 16), dikira: kini, cap, baris, ralat: ralat || '' };
+  harta_().setProperty(kunci, JSON.stringify(L));
+  return L;
+}
+
+/**
+ * Kira ringkasan satu ruang terus daripada Google Sheet guru itu (untuk laporan admin). BACA SAHAJA: tiada tab dicipta, tiada lajur
+ * ditambah dan tab Ringkasan guru tidak disentuh. Ini satu-satunya tempat Sheet ruang lain dibuka: RUANG_ ditukar sementara dan
+ * dipulihkan, dan hanya ringkasYuran_ (bilangan) yang keluar dari sini.
+ */
+function kiraLaporanRuang_(r) {
+  const asal = { ruang: RUANG_, ss: SS_, arkib: ARKIB_, baca: BACA_SAHAJA_ };
+  RUANG_ = r; SS_ = null; ARKIB_ = null; BACA_SAHAJA_ = true;
+  try {
+    const t = tetapan_(), dm = baca_(SH_MURID);
+    const murid = dm.rows.map(x => muridDariBaris_(dm, x)).filter(m => m.kp && m.nama), ada = {};
+    murid.forEach(m => { ada[m.kp] = 1; });
+    const db = baca_(SH_BAYARAN);
+    const bayaran = db.rows.map(x => bayaranDariBaris_(db, x)).filter(b => ada[b.kp] && !b.dipadam);
+    return simpanLaporan_(r, t.tahun, ringkasYuran_(t, bacaYuran_(), murid, bayaran), '', true);
+  } catch (e) {
+    console.warn('Laporan: ruang ' + r.id + ' tidak dapat dibaca: ' + e);
+    return simpanLaporan_(r, '', [], 'Google Sheet kelas ini tidak dapat dibaca.', true);
+  } finally {
+    RUANG_ = asal.ruang; SS_ = asal.ss; ARKIB_ = asal.arkib; BACA_SAHAJA_ = asal.baca;
+  }
+}
+
+/**
+ * ADMIN MyKUSESS: laporan bilangan murid yang telah membayar yuran, bagi semua kelas.
+ *   → {kini, sejak, tertunda, ruang: [{id, guru, kelas: [...], tahun, masa, ralat, menunggu, baris: [...]}], tiadaRuang: [kelas APDM tanpa ruang]}
+ * @param {boolean|number} [sejak]  true = kira semula semua ruang daripada Sheet (butang Kira semula); nombor = cap masa `sejak` yang
+ *   dipulangkan oleh panggilan terdahulu (sambungan). Tanpa nilai: ringkasan tersimpan dipakai, dan hanya ruang tanpa ringkasan dikira.
+ * Satu panggilan mengira selama ±20 saat sahaja; `tertunda` > 0 bermaksud antara muka perlu memanggil lagi dengan `sejak` yang sama.
+ */
+function laporanYuran(sejak) {
+  const saya = wajibGuru_();
+  if (!saya.admin) throw new Error('AKSES_DITOLAK: Hanya admin MyKUSESS boleh melihat laporan semua kelas.');
+  const mula = Date.now();
+  sejak = sejak === true ? mula : (Number(sejak) > 0 ? Number(sejak) : 0);
+  const semua = harta_().getProperties(), ruang = [];
+  Object.keys(semua).forEach(k => {
+    if (k.indexOf('KL_R_') !== 0) return;
+    try { const r = JSON.parse(semua[k]); if (r && r.id && r.ss) ruang.push(r); } catch (e) {}
+  });
+  ruang.sort((a, b) => String((a.kelas || [])[0] || '').localeCompare(String((b.kelas || [])[0] || '')) || String(a.nama).localeCompare(String(b.nama)));
+  let tertunda = 0;
+  const out = ruang.map(r => {
+    let L = null;
+    try { L = JSON.parse(semua['KL_L_' + r.id] || 'null'); } catch (e) {}
+    if (!L || L.ss !== r.ss || !Array.isArray(L.baris)) L = null;          // tiada ringkasan, atau ringkasan Sheet tahun lama
+    if (!L || (L.dikira || 0) < sejak) {
+      if (Date.now() - mula < KL_MASA_LAPORAN) L = kiraLaporanRuang_(r);
+      else tertunda++;
+    }
+    return { id: r.id, guru: r.nama, kelas: r.kelas || [], tahun: L ? L.tahun : '', masa: L ? L.masa : '', ralat: L ? (L.ralat || '') : '',
+      menunggu: !L || (L.dikira || 0) < sejak, baris: L ? L.baris : [] };
+  });
+  // kelas dalam APDM yang belum ada mana-mana ruang Kelasku (guru kelasnya belum menggunakan Kelasku)
+  const ada = {};
+  ruang.forEach(r => (r.kelas || []).forEach(k => { ada[normKelas_(k)] = 1; }));
+  const apdm = kelasApdm_();
+  return { kini: masaKini_(), sejak, tertunda, ruang: out, ralatApdm: apdm.ralat || '',
+    tiadaRuang: apdm.kelas.filter(k => !ada[normKelas_(k.nama)]).map(k => ({ kelas: k.nama, murid: k.bil })) };
 }
 
 /* ============================ Baris → objek ============================ */

@@ -761,7 +761,190 @@ async function uji(nama, fn) {
     await d.page.waitForFunction(() => /4 BERLIAN · 2027/.test(document.getElementById('subTajuk').textContent));
     assert.deepStrictEqual([await d.page.locator('#jalurArkib .banner').count(), await d.page.evaluate(() => document.body.classList.contains('mod-arkib')), await d.page.locator('#btnPukal').isVisible()], [0, false, true]);
   });
-  await uji('tiada ralat JavaScript', async () => { assert.deepStrictEqual(ralat.concat(d.ralat), []); });
+  console.log('\n== Laporan yuran semua kelas (admin MyKUSESS) ==');
+  const ADMIN = 'ibrahim.kadri@kusess.edu.my';
+  const a = await konteks({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await uji('guru biasa: tiada tab Laporan, tiada butang laporan, dan pelayan menolak panggilan terus', async () => {
+    assert.deepStrictEqual([await d.page.locator('#tabBtnLaporan').isVisible(), await d.page.locator('#btnTLaporan').count(), await d.page.locator('#vLaporan').isVisible()], [false, 0, false]);
+    await d.page.click('.tab-modul button[data-tab="Panduan"]');
+    const pd = await d.page.locator('#pIsi').evaluate((x) => x.textContent);
+    assert.ok(/Admin MyKUSESS boleh melihat laporan bilangan murid/.test(pd) && !/Laporan yuran semua kelas \(admin/.test(pd), pd.slice(0, 300));
+    const ralat2 = await d.page.evaluate(() => run('laporanYuran').then(() => '', (e) => e.message));
+    assert.ok(/Hanya admin MyKUSESS boleh melihat laporan semua kelas/.test(ralat2), ralat2);
+  });
+  await uji('admin tanpa ruang sendiri: butang laporan pada skrin Sediakan membuka laporan semua kelas', async () => {
+    await a.page.goto(asas + '/kelasku/');
+    await a.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    await logGoogle(a.page, ADMIN);
+    await a.page.waitForSelector('#vSedia:not(.tersembunyi)');
+    assert.ok(await a.page.locator('#btnSdLaporan').isVisible());
+    await a.page.click('#btnSdLaporan');
+    await a.page.waitForSelector('#lpStat');
+    await a.page.waitForFunction(() => !document.getElementById('lpMaju'));
+    assert.deepStrictEqual([await nampak(a.page, '#vLaporan'), await nampak(a.page, '#vSedia'), await nampak(a.page, '#btnSegar')], [true, false, false]);
+  });
+  await uji('ringkasan sekolah dan satu baris setiap kelas: bilangan sepadan dengan rekod guru; tiada nama murid, No. KP atau amaun', async () => {
+    const kelas = await a.page.locator('#lpSenarai details.lp-kelas').evaluateAll((s) => s.map((x) => [x.dataset.kelas, x.querySelector('.nm small').textContent, x.querySelector('.kira').innerText.replace(/\s+/g, ' ').trim()]));
+    assert.ok(kelas.length >= 2, JSON.stringify(kelas));
+    const jumlah = await a.page.evaluate(() => LP.data.ruang.reduce((s, r) => s + r.baris.reduce((t, b) => t + b.murid, 0), 0));
+    const selesai = await a.page.evaluate(() => LP.data.ruang.reduce((s, r) => s + r.baris.reduce((t, b) => t + b.selesai + b.taja, 0), 0));
+    assert.ok(new RegExp('^' + selesai + '/' + jumlah + '\\s').test(await teks(a.page, '#lpStat')), await teks(a.page, '#lpStat'));
+    // bilangan dalam baris = bilangan murid dalam Sheet guru itu
+    const muridSheet = [AMINAH, BADRUL].reduce((s, e) => s + buku(e).sheets.Murid.d.length - 1, 0);
+    assert.strictEqual(jumlah, muridSheet);
+    const semua = await teks(a.page, '#vLaporan');
+    ['ADAM', 'BALQIS', 'CHONG', ADAM, BALQIS, 'RM ', AMINAH, BADRUL].forEach((x) => assert.ok(semua.indexOf(x) < 0, 'laporan mengandungi ' + x));
+    assert.ok(/AMINAH BINTI ALI/.test(semua) && /BADRUL BIN HASSAN/.test(semua) && /setakat/.test(await teks(a.page, '#lpMasa')));
+    await tangkap(a.page, 'kelasku-28-laporan-telefon', true);
+  });
+  await uji('tekan kelas: cip status dan x/y setiap jenis yuran; susunan "Paling rendah dahulu"', async () => {
+    const pertama = a.page.locator('#lpSenarai details.lp-kelas:not(.tiada)').first();
+    await pertama.locator('summary').click();
+    assert.ok(await pertama.locator('.isi').isVisible());
+    const cip = await pertama.locator('.isi .cip').allInnerTexts();
+    assert.deepStrictEqual(cip.map((x) => x.replace(/\s*\d+$/, '')), ['Selesai', 'Ditaja', 'Separa', 'Belum bayar']);
+    assert.ok(await pertama.locator('.isi .stat-yuran > div').count() >= 1 && /Dikemas kini/.test(await pertama.locator('.isi').innerText()));
+    await tangkap(a.page, 'kelasku-29-laporan-kelas');
+    await a.page.click('#lpSusun button[data-susun="rendah"]');
+    const peratus = await a.page.locator('#lpSenarai details.lp-kelas:not(.tiada) .kira small').allInnerTexts();
+    const nombor = peratus.map((x) => parseInt(x, 10));
+    assert.deepStrictEqual(nombor, nombor.slice().sort((x, y) => x - y));
+    await a.page.click('#lpSusun button[data-susun="kelas"]');
+    const nama = await a.page.locator('#lpSenarai details.lp-kelas').evaluateAll((s) => s.map((x) => x.dataset.kelas));
+    assert.deepStrictEqual(nama, nama.slice().sort((x, y) => x.localeCompare(y, 'ms', { numeric: true })));
+  });
+  await uji('telefon: tiada limpahan mendatar; butang Kembali memulangkan ke skrin asal', async () => {
+    const lebar = await a.page.evaluate(() => [document.documentElement.scrollWidth, innerWidth, ...[...document.querySelectorAll('#vLaporan .kad')].map((k) => Math.round(k.getBoundingClientRect().right))]);
+    assert.ok(lebar[0] <= lebar[1] && lebar.slice(2).every((x) => x <= lebar[1]), JSON.stringify(lebar));
+    await a.page.click('#btnLpKembali');
+    assert.deepStrictEqual([await nampak(a.page, '#vSedia'), await nampak(a.page, '#vLaporan')], [true, false]);
+  });
+  await uji('Kira semula: semua kelas dibaca semula daripada Sheet; panggilan disambung selagi ada yang tertunda', async () => {
+    await a.page.click('#btnSdLaporan');
+    await a.page.waitForSelector('#lpStat');
+    await a.page.waitForFunction(() => !LP.memuat);
+    // seorang guru mengubah kelas murid terus dalam Sheet: hanya Kira semula yang mengesannya
+    const ss = buku(BADRUL), iKelas = ss.sheets.Murid.d[0].indexOf('Kelas'), asalKelas = ss.sheets.Murid.d[1][iKelas];
+    ss.sheets.Murid.d[1][iKelas] = '5 UJI';
+    // pelayan tiruan: jawapan pertama melaporkan satu ruang tertunda, supaya gelung sambungan diuji
+    await a.page.evaluate(() => {
+      const asal = window.__runAsal = window.run; window.__panggilLaporan = [];
+      window.run = async (fn, ...arg) => {
+        const j = await asal(fn, ...arg);
+        if (fn !== 'laporanYuran') return j;
+        window.__panggilLaporan.push(arg[0]);
+        if (window.__panggilLaporan.length === 1) { j.tertunda = 1; j.ruang[j.ruang.length - 1].menunggu = true; }
+        return j;
+      };
+    });
+    panggilan.length = 0;
+    await a.page.click('#btnLpSemula');
+    await a.page.waitForFunction(() => window.__panggilLaporan.length >= 2 && !LP.memuat);
+    const hujah = await a.page.evaluate(() => window.__panggilLaporan);
+    assert.deepStrictEqual([hujah.length, hujah[0], typeof hujah[1], hujah[1] > 0, panggilan.filter((f) => f === 'laporanYuran').length], [2, true, 'number', true, 2]);
+    assert.ok((await a.page.locator('#lpSenarai details.lp-kelas').evaluateAll((s) => s.map((x) => x.dataset.kelas))).indexOf('5 UJI') >= 0);
+    assert.deepStrictEqual([await a.page.locator('#lpMaju').count(), await a.page.locator('#lpRalat').count(), await a.page.locator('#btnLpSemula').isEnabled()], [0, 0, true]);
+    ss.sheets.Murid.d[1][iKelas] = asalKelas;
+    await a.page.evaluate(() => { window.run = window.__runAsal; delete window.__panggilLaporan; });
+  });
+  await uji('cetakan: jadual ringkas semua kelas dengan baris jumlah; butang dan senarai kad disorok', async () => {
+    await a.page.emulateMedia({ media: 'print' });
+    assert.deepStrictEqual([await nampak(a.page, '#lpJadual'), await nampak(a.page, '#lpSenaraiKad'), await nampak(a.page, '#btnLpCetak'), await nampak(a.page, '#lpCetakTajuk')], [true, false, false, true]);
+    const kaki = await a.page.locator('#lpJadual tfoot td').allInnerTexts();
+    assert.ok(/^Jumlah \(\d+ kelas\)$/.test(kaki[0]) && /^\d+%$/.test(kaki[kaki.length - 1]), JSON.stringify(kaki));
+    assert.strictEqual(await a.page.locator('#lpJadual tbody tr').count() >= 2, true);
+    await a.page.emulateMedia({ media: 'screen' });
+    assert.deepStrictEqual([await nampak(a.page, '#lpJadual'), await nampak(a.page, '#lpSenaraiKad')], [false, true]);
+  });
+  await uji('ralat pelayan: mesej dan butang Cuba lagi; laporan terdahulu kekal di skrin', async () => {
+    await a.page.route('**/__api', (r) => r.fulfill({ status: 500, body: 'x' }), { times: 1 });
+    await a.page.click('#btnLpSemula');
+    await a.page.waitForSelector('#lpRalat');
+    assert.ok(/sibuk/.test(await teks(a.page, '#lpRalat')) && await nampak(a.page, '#lpStat'));
+    await a.page.click('#lpRalat button');
+    await a.page.waitForFunction(() => !LP.memuat && !document.getElementById('lpRalat'));
+  });
+  await uji('admin yang ada ruang sendiri: tab Laporan dan butang dalam Tetapan; Kembali memulangkan ke app', async () => {
+    await a.page.click('#btnLpKembali');
+    await a.page.click('#sdKelas button >> nth=0');
+    await a.page.click('#btnSedia');
+    await a.page.waitForSelector('#vApp:not(.tersembunyi)');
+    assert.ok(await nampak(a.page, '#tabBtnLaporan'));
+    const tab = await a.page.evaluate(() => [...document.querySelectorAll('.tab-modul button')].filter((b) => b.offsetParent).map((b) => { const k = b.getBoundingClientRect(); return [Math.round(k.right), b.scrollWidth <= b.clientWidth + 1]; }));
+    assert.ok(tab.length === 6 && tab.every((x) => x[0] <= 390 && x[1]), JSON.stringify(tab));
+    await tangkap(a.page, 'kelasku-30-tab-laporan');
+    await a.page.click('#tabBtnLaporan');
+    await a.page.waitForSelector('#lpStat');
+    await a.page.waitForFunction(() => !LP.memuat);
+    assert.ok(await a.page.locator('#lpSenarai details.lp-kelas').count() >= 3);
+    await a.page.click('#btnLpKembali');
+    assert.deepStrictEqual([await nampak(a.page, '#vApp'), await nampak(a.page, '#vLaporan')], [true, false]);
+    await a.page.click('.tab-modul button[data-tab="Tetapan"]');
+    assert.ok(await nampak(a.page, '#btnTLaporan'));
+    await a.page.click('.tab-modul button[data-tab="Panduan"]');
+    assert.ok(/Laporan yuran semua kelas \(admin MyKUSESS\)/.test(await a.page.locator('#pIsi').evaluate((x) => x.textContent)));
+  });
+  await uji('log keluar mengosongkan laporan daripada ingatan dan skrin', async () => {
+    await a.page.click('#tabBtnLaporan');
+    await a.page.waitForSelector('#lpStat');
+    await a.page.waitForFunction(() => !LP.memuat);
+    await a.page.click('#btnKeluar');
+    await a.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    assert.deepStrictEqual(await a.page.evaluate(() => [LP.data, document.getElementById('lpSenarai').innerHTML, document.getElementById('lpRingkas').innerHTML, document.getElementById('lpJadual').innerHTML]), [null, '', '', '']);
+  });
+  await uji('desktop: laporan admin', async () => {
+    const w = await konteks({ viewport: { width: 1280, height: 900 } });
+    await w.page.goto(asas + '/kelasku/');
+    await w.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    await logGoogle(w.page, ADMIN);
+    await w.page.waitForSelector('#vApp:not(.tersembunyi)');
+    await w.page.click('#tabBtnLaporan');
+    await w.page.waitForSelector('#lpStat');
+    await w.page.waitForFunction(() => !LP.memuat);
+    await w.page.locator('#lpSenarai details.lp-kelas:not(.tiada) summary').first().click();
+    await tangkap(w.page, 'kelasku-31-laporan-desktop', true);
+    assert.deepStrictEqual(w.ralat, []);
+    await w.ctx.close();
+  });
+  await uji('susun atur dengan 25 kelas (data contoh): jalur bertindan berjumlah 100%, tiada limpahan pada telefon', async () => {
+    const w = await konteks({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await w.page.goto(asas + '/kelasku/');
+    await w.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    await logGoogle(w.page, ADMIN);
+    await w.page.waitForSelector('#vApp:not(.tersembunyi)');
+    await w.page.evaluate(() => {
+      const nama = ['BERLIAN', 'DELIMA', 'INTAN', 'NILAM', 'ZAMRUD'], yuran = ['Yuran Makan Asrama (YMA)', 'Sumbangan PIBG', 'Kecemerlangan PIBG'], ruang = [];
+      for (let t = 1; t <= 5; t++) nama.forEach((n, i) => {
+        const murid = 24 + ((t * 3 + i * 5) % 7), selesai = Math.round(murid * (0.35 + ((t * 7 + i * 11) % 13) / 22)), taja = (t + i) % 3;
+        const baki = Math.max(0, murid - Math.min(murid, selesai + taja)), separa = Math.round(baki * 0.6);
+        const s = Math.min(murid - taja, selesai);
+        ruang.push({ id: 'r' + t + i, guru: 'GURU KELAS ' + t + ' ' + n, kelas: [t + ' ' + n], tahun: '2026', masa: '2026-03-0' + (1 + i) + ' 0' + (8 + (t % 2)) + ':15', ralat: '', menunggu: false,
+          baris: [{ kelas: t + ' ' + n, murid, selesai: s, taja, separa, belum: murid - s - taja - separa,
+            yuran: yuran.map((y, k) => ({ kod: 'Y' + k, nama: y, siap: Math.min(murid, s + taja + Math.round(separa * (k ? 0.3 : 0.8))) })) }] });
+      });
+      ruang.pop();
+      LP.giliran++; LP.memuat = false; LP.ralat = '';
+      LP.data = { kini: '2026-03-06 10:30:00', sejak: 0, tertunda: 0, ruang, ralatApdm: '', tiadaRuang: [{ kelas: '5 ZAMRUD', murid: 27 }] };
+      paparan('vLaporan'); lukisLaporan();
+    });
+    assert.strictEqual(await w.page.locator('#lpSenarai details.lp-kelas').count(), 24);
+    const jalur = await w.page.locator('#vLaporan .lp-jalur').evaluateAll((s) => s.map((j) => Math.round([...j.children].reduce((t, i) => t + i.getBoundingClientRect().width, 0) / j.getBoundingClientRect().width * 100)));
+    assert.ok(jalur.length === 25 && jalur.every((x) => x >= 99 && x <= 100), JSON.stringify(jalur));
+    const cip = await w.page.locator('#lpRingkas .lp-petunjuk .cip').evaluateAll((s) => s.map((c) => Math.round(c.getBoundingClientRect().top)));
+    assert.ok(new Set(cip).size === 1, 'cip status tidak sebaris: ' + JSON.stringify(cip));
+    const lebar = await w.page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert.ok(lebar[0] <= lebar[1], JSON.stringify(lebar));
+    await w.page.click('#lpSusun button[data-susun="rendah"]');
+    await w.page.locator('#lpSenarai details.lp-kelas summary').first().click();
+    await tangkap(w.page, 'kelasku-32-laporan-contoh-telefon', true);
+    await w.page.setViewportSize({ width: 1280, height: 900 });
+    await tangkap(w.page, 'kelasku-33-laporan-contoh-desktop', true);
+    await w.page.emulateMedia({ media: 'print' });
+    await w.page.pdf({ path: path.join(OUT, 'kelasku-34-laporan-cetak.pdf'), format: 'A4' });
+    assert.deepStrictEqual(w.ralat, []);
+    await w.ctx.close();
+  });
+  await uji('tiada ralat JavaScript', async () => { assert.deepStrictEqual(ralat.concat(d.ralat, a.ralat), []); });
 
   await browser.close();
   pelayan.close();

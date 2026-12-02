@@ -1,5 +1,16 @@
 # Log Perubahan MyKUSESS
 
+## 1.42.0 — 2 Dis 2026
+**Kelasku v3.8.0: laporan yuran semua kelas untuk admin**
+- Admin MyKUSESS mendapat tab **Laporan** dalam Kelasku (juga butang **Laporan yuran semua kelas** di Tetapan, dan pada skrin "Sediakan Kelasku" jika admin belum ada ruang sendiri). Guru lain tidak melihat tab ini, dan pelayan menolak panggilan mereka
+- **Ringkasan sekolah**: murid selesai / jumlah murid dan peratus, bayar separa, belum bayar, jalur berwarna (selesai, ditaja, separa, belum bayar) dan x/y bagi setiap jenis yuran
+- **Satu baris bagi setiap kelas** dengan nama guru kelas, x/y dan peratus selesai. Tekan kelas untuk melihat bilangan setiap status dan x/y setiap jenis yuran. Susunan: **Ikut kelas** atau **Paling rendah dahulu**
+- Kelas yang guru kelasnya belum menggunakan Kelasku disenaraikan di bawah (daripada APDM)
+- **Hanya bilangan**: tiada nama murid, No. KP atau amaun dalam laporan. Status sama dengan tab Yuran guru (selesai = tiada baki; ditaja = semua yuran ditaja)
+- Ringkasan setiap kelas dikemas kini setiap kali guru membuka atau merekod dalam Kelasku. Kelas yang belum ada ringkasan dikira terus daripada Google Sheet guru itu (baca sahaja). **Kira semula** membaca semua Sheet sekali lagi, berperingkat jika banyak kelas
+- **Cetak**: jadual ringkas semua kelas dengan baris jumlah
+- Pembetulan kecil: cip **Separa** dalam senarai Yuran tidak lagi terletak lebih rendah daripada cip lain
+
 ## 1.41.0 — 2 Dis 2026
 **Penerangan popup semua jubin dikemas kini**
 - Penerangan jubin ditulis semula mengikut fungsi semasa setiap aplikasi, dengan langkah bernombor dan cara log masuk: **Guruku** (kehadiran harian, laporan guru bertugas, Program 3K, klinik, jadual guru bertugas), **Kelasku**, **Wardenku** (outing, pondok jaga, laporan warden, jadual warden), **PBDku**, **SiDIA**, **Ganti Kad**, **Enrolmen** dan **Hubungi Kami**. Penerangan **Takwimku** (lima kalendar) dan **Jadualku** (versi lama untuk rujukan) sudah dikemas kini dalam keluaran sebelum ini; e-Relief, e-Booking, Wargaku dan ID DELIMa sudah terkini dan tidak diubah

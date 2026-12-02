@@ -24,7 +24,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    `tests/out/diagnosis/` (skrip sekali guna, cth `kira-panggilan.js` yang mengira panggilan perkhidmatan Google dalam `muatAwal`
    e-Relief) dan `tests/out/clasp-semak/` (salinan `clasp pull` untuk dibandingkan sebelum push).
 2. **Ujian**: `cd tests && npm install` (diuji dengan Node 24). Amaran npm bahawa skrip pasang `canvas` disekat boleh diabaikan:
-   semua ujian lulus tanpanya. `npm test` mengambil ±5 minit; kali terakhir (2 Dis 2026, v1.35.11) 429 ujian API dan 266 ujian pelayar,
+   semua ujian lulus tanpanya. `npm test` mengambil ±5 minit; kali terakhir (2 Dis 2026, v1.36.0) 457 ujian API dan 288 ujian pelayar,
    semua lulus. `npm test` berhenti pada fail ujian pertama yang gagal; jalankan fail itu sendiri dengan `RALAT_PENUH=1` untuk mesej penuh.
 3. **Firebase**: `npm i -g firebase-tools`, kemudian `firebase login` dengan akaun admin projek `mykusess`
    (`ibrahim.kadri@kusess.edu.my`). Semak: `firebase login:list`.
@@ -48,7 +48,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.35.11 · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.36.0 · ID DELIMa 1.0.0 (antara muka hidup; API deployment @1 **menunggu pengguna menjalankan `delimaUji`** dan menambah jubin) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
@@ -62,6 +62,7 @@ Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) 
 | 1.35.9 | e-Relief 1.9.1 | Butang Simpan PDF jadual ganti hanya untuk admin |
 | 1.35.10 | e-Relief 1.9.2 | Paparan lalai tab Penggantian = PDF penggantian (admin boleh menukarnya); tekan tarikh → popup Lihat / Muat turun, tanpa kotak senarai di bawah kalendar |
 | 1.35.11 | Wargaku 1.4.0, e-Relief 1.9.3, e-Booking 1.0.4 | Wargaku: admin menyorok guru yang sudah berpindah (perkataan TPS atau secara individu). e-Relief: app dibuka serta-merta daripada salinan terakhir; `ereliefUji` menyenaraikan punca butang WhatsApp guru ganti tiada. Cache pelayan e-Relief diport ke e-Booking dan Wargaku. Guruku: `.md` tidak lagi dihoskan |
+| 1.36.0 | ID DELIMa 1.0.0 (modul baharu) | Borang awam reset kata laluan ID DELIMa: murid (nama + ID + No. KP) / guru (ID + telefon) → kata laluan sementara 8–12 aksara; admin menanda selesai; lencana bilangan menunggu pada jubin portal |
 
 **Jubin hidup (Firestore)**: 16 jubin. Guruku sudah menghala ke `guruku/` (ujian pengguna pada iPhone lulus). Satu jubin utama
 `extapp` dengan sub-jubin Telegram, Infomurid dan KusessAppV2, dicipta oleh pengguna: ciri jubin utama berfungsi dengan Firestore
@@ -72,6 +73,10 @@ kumpulan dalam paparan Semua (tab Penggantian) bermula tertutup apabila lebih 10
 kelihatan kepada semua guru; e-Relief boleh menyimpan salinan terakhir `muatAwal` dalam peranti; fail `.md` Guruku ditutup daripada umum.
 
 **Menunggu pengesahan pengguna (daripada kerja 2 Dis 2026)**:
+- **ID DELIMa belum berfungsi sehingga pengguna** (1) membuka editor skrip (pautan dalam `apps-script/delima/README.md`), menjalankan
+  `delimaUji` dan membenarkan akses: sehingga itu `/exec` menjawab 403 dan borang memaparkan "Pelayan ID DELIMa belum dibenarkan";
+  (2) Admin → Jubin → **Tambah jubin ID DELIMa**. Selepas itu sahkan: GET `/exec` memulangkan versi, dan minta log `delimaUji` (lajur
+  No. KP / ID DELIMa tab `Users` dan lajur telefon `UsersGuru` yang dikesan, bilangan yang boleh memohon). Struktur sebenar belum disahkan.
 - **Belum disahkan dengan data sebenar** (pembantu tidak boleh membaca Sheet / Drive; minta log daripada pengguna):
   - **Guru yang disorok (Wargaku 1.4.0)**: tidak diketahui di mana "TPS" ditulis dalam UsersGuru sebenar (dalam nama, atau dalam lajur
     jawatan). Kedua-duanya dipadankan. Minta baris log "Guru yang disorok daripada senarai" daripada `wargaUji`, atau pengguna menyemak tab
@@ -144,7 +149,7 @@ baharu, mesej commit dan jawapan kepada pengguna ditulis dalam **Bahasa Melayu**
   penggantian e-Relief).
 - e-Booking dibina daripada e-Relief: CSS, ikon, utiliti, log masuk, carta dan alat PDF adalah salinan yang sama dengan
   warna tema ditukar. Pembetulan pada bahagian kongsi itu patut dibuat dalam kedua-dua fail.
-- Ujian e-Booking, Wargaku, Takwimku dan Kelasku menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip`,
+- Ujian e-Booking, Wargaku, Takwimku, ID DELIMa dan Kelasku menggunakan Google tiruan e-Relief (`tests/erelief/mock-gas.js`, pilihan `skrip`,
   `satuSheet` dan cangkuk `tambah`); `tests/warga/mock-gas.js` menambah Drive REST dan titik akhir lakaran tiruan;
   `tests/kelasku/mock-gas.js` menambah `SpreadsheetApp.create`, folder bersarang, perkongsian dan Sheet Kelasku lama.
 
@@ -196,6 +201,9 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Admin → Jubin**: senarai mengikut `susunJubin` (sub-jubin di bawah induknya); `alihJubin` menukar tempat dalam aras yang
   sama dan menomborkan semula semua `susunan`. `simpanJubin` dan `padamJubin` menulis dalam satu batch supaya `induk`
   sub-jubin dikemas kini bersama. Jangan letak jubin utama dalam `APPS_LALAI`: ujian portal app lain menekan jubin lalai terus.
+- **Jubin lalai baharu** (cth `delima`, v1.36): tambah ke `APPS_LALAI` (`public/config.js`) dan ke `APP_FIREBASE` (`public/index.html`) supaya
+  Admin → Jubin menawarkan **Tambah jubin …** apabila jubin itu tiada dalam Firestore. Ujian kumpulan portal (`berkumpulan()`) mengecualikan
+  jubin baharu supaya senarai yang diharapkan tidak berubah.
 - **Ujian**: `tests/portal/uji-ui.js` (Firestore tiruan `FIRESTORE_TIRUAN`, data dalam `localStorage.uji_fs`).
 
 ## Guruku dalam MyKUSESS (v1.33; ujian pengguna pada iPhone lulus 30 Nov 2026)
@@ -318,6 +326,32 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Antara muka**: tab Bilik (senarai bilik → tempahan), Tempah (pemilih waktu `EBOOKING_CFG.waktu` + masa ditaip),
   Rekod Saya (semasa / minggu / bulan / tahun; lalai minggu), Analisis, Panduan, Admin. `halangan()` dalam borang
   mencerminkan peraturan pelayan supaya amaran muncul sebelum hantar.
+
+## ID DELIMa: peraturan semasa (v1.0)
+- **Tujuan**: murid, ibu bapa dan guru yang lupa kata laluan ID DELIMa (`@moe-dl.edu.my`) memohon reset. Pemohon tidak boleh log masuk
+  dengan Google, jadi `mohon` ialah **satu-satunya fungsi tulis tanpa token** dalam semua modul: jangan jadikan ia contoh untuk modul lain.
+- **Pengecam**: laluan `/delima/`, id jubin `delima`, `Delima.gs`, `DELIMA_CFG`, `DL_*`, `delimaUji`, tab `Reset DELIMa`, tema `#BE185D`.
+- **Padanan** (pelayan sahaja): murid = nama penuh + ID DELIMa + No. KP pada satu baris tab `Users` (`padanMurid_`); guru = ID DELIMa +
+  nombor telefon pada satu baris `UsersGuru` (`padanGuru_`). Guru tanpa No. KP: keputusan pengguna (admin sendiri yang reset). Perbandingan
+  melalui `kunciNama_` / `kunciKp_` / `kunciTel_`. Lajur dikesan daripada tajuk (`DL_POLA`); tetapan peranan lajur Wargaku tidak dibaca.
+- **Jangan dedahkan rekod sekolah kepada orang awam**: jawapan `mohon` hanya `{jenis, idDelima, kataLaluan, masa, sedia}`; `TIDAK_SEPADAN`
+  ialah satu mesej yang sama walau medan mana pun yang salah; ralat bacaan Sheet menjadi `RALAT_SISTEM` tanpa butiran. Setiap perubahan pada
+  `mohon` mesti ada ujian API yang menyemak perkara ini.
+- **Had**: 5 percubaan gagal bagi satu ID dalam 30 minit (`TERLALU_KERAP`), 150 permohonan setiap 10 minit bagi seluruh sistem (CacheService).
+- **Kata laluan sementara** (`kataLaluan_`): perkataan Melayu `DL_KATA` (4–8 huruf) + nombor, **8–12 aksara** (keputusan pengguna, 2 Dis 2026).
+  Skrip TIDAK menukar kata laluan DELIMa: admin menetapkannya secara manual dalam konsol pentadbir DELIMa.
+- **Permohonan**: tab `Reset DELIMa` dalam Sheet Wargaku (dicipta oleh skrip; bukan jadual AppSheet). Mohon semula semasa `Menunggu` →
+  kata laluan yang sama (`sedia`). `selesai` / `tolak` (admin) mengosongkan lajur kata laluan. Nama dan kelas diambil daripada rekod, bukan
+  daripada apa yang ditaip. No. KP dan telefon tidak direkodkan.
+- **Antara muka**: orang awam melihat borang serta-merta tanpa panggilan pelayan (`mula()` hanya memanggil `muatAwal` jika log masuk). Tiada
+  localStorage. `tamat()` membuang kata laluan dan borang daripada skrin. Admin: pautan **Admin** di kaki halaman → tab Permohonan.
+- **Lencana jubin** (portal, v1.36): `notisSemak` dalam `public/index.html` memuat `delima/config.js`, memanggil `bilMenunggu` dengan token
+  admin dan mengisi `state.notis.delima`; `notisJubin(a, sub)` memaparkan `.role-notis` (menggantikan lencana BARU) pada jubin dan pada jubin
+  utamanya. Hanya untuk `isAdmin()`, hanya jika jubin `delima` wujud, selepas jubin Firestore dimuat (`state.jubinDimuat`), dan setiap 2 minit.
+  Modul lain yang perlukan lencana: tambah sumbernya ke `notisSemak`.
+- **Ujian**: `tests/delima/` memakai data ujian Wargaku (`tests/warga/mock-gas.js`). Dalam `uji-ui.js`, `p.jam` mesti lebih awal daripada jam
+  sebenar: token tiruan pelayar tamat sejam selepas jam sebenar, jadi jam pelayan tiruan pada masa hadapan membuat token "tamat tempoh".
+  `tests/portal/firestore-tiruan.js` (Firestore tiruan) kini dikongsi oleh ujian portal dan ujian ID DELIMa.
 
 ## Wargaku: peraturan semasa (v1.4)
 - **Jenama**: modul ini bernama **Wargaku** (dahulu Warga, ditukar pada v1.2.1). Gunakan Wargaku dalam semua teks yang

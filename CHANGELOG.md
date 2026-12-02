@@ -1,5 +1,17 @@
 # Log Perubahan MyKUSESS
 
+## 1.36.0 — 2 Dis 2026
+**Modul baharu: ID DELIMa v1.0.0** (jubin **ID DELIMa**, `mykusess.web.app/delima/`)
+- Untuk murid, ibu bapa dan guru yang **lupa kata laluan ID DELIMa** (emel `@moe-dl.edu.my`). Borang terbuka tanpa log masuk
+- **Murid / ibu bapa**: nama penuh murid (bertukar huruf besar semasa ditaip), ID DELIMa dan nombor kad pengenalan. **Guru**: ID DELIMa dan nombor telefon bimbit
+- Jika maklumat sepadan dengan rekod sekolah (tab `Users` / `UsersGuru`), **kata laluan sementara** dipaparkan: perkataan Melayu dan nombor, 8–12 aksara (cth `kucing87`, `ayam9767`, `rambutan4521`). Pemohon diminta mengingat dan menyimpannya, dan dimaklumkan bahawa kata laluan ditetapkan secara manual oleh admin dan mengambil sedikit masa
+- Ejaan yang setara diterima: huruf kecil, ruang berlebihan, `bt` = `BINTI`, No. KP bersempang, ID tanpa `@moe-dl.edu.my`. Jika tidak sepadan, mesej tidak menyatakan medan mana yang salah; lima percubaan gagal bagi satu ID menyekat ID itu selama 30 minit
+- Memohon semula semasa permohonan masih menunggu memaparkan kata laluan yang sama (tiada permohonan berganda)
+- **Admin MyKUSESS**: log masuk dengan Google (pautan **Admin** di kaki halaman) untuk senarai permohonan dengan butang **Salin**, **Tandakan selesai** dan **Tolak**. Kata laluan sementara dipadam daripada rekod sebaik sahaja tindakan diambil
+- **Lencana pada jubin**: admin yang log masuk di portal melihat bilangan permohonan yang menunggu pada jubin ID DELIMa (disemak setiap 2 minit)
+- Permohonan direkodkan dalam tab baharu `Reset DELIMa` dalam Google Sheet rekod sekolah. Tab `Users` dan `UsersGuru` dibaca sahaja. Tiada apa-apa disimpan dalam peranti pemohon
+- Untuk menghidupkannya: admin menjalankan `delimaUji` sekali dalam editor skrip, kemudian **Admin → Jubin → Tambah jubin ID DELIMa**
+
 ## 1.35.11 — 2 Dis 2026
 **Wargaku v1.4.0**
 - **Guru yang disorok** (admin): guru yang sudah berpindah tidak lagi dipaparkan kepada guru lain dalam tab Guru. Guru yang **nama atau keterangannya (jawatan)** mengandungi perkataan **TPS** (telah pindah sekolah) disorok secara automatik; admin boleh menukar atau menambah perkataan dalam tab **Admin → Guru yang disorok** (dipisah koma, dipadankan sebagai perkataan penuh tanpa mengira huruf besar / kecil)

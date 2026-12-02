@@ -22,6 +22,7 @@ public/
   ebooking/           e-Booking (tempahan bilik khas), lihat di bawah
   warga/              Wargaku (direktori guru dan murid, guru sahaja), lihat di bawah
   takwimku/           Takwimku (takwim sekolah untuk semua), lihat di bawah
+  delima/             ID DELIMa (permohonan reset kata laluan ID DELIMa, tanpa log masuk), lihat di bawah
   kelasku/            Kelasku (buku rekod guru kelas), lihat di bawah
   css/style.css       Gaya (tema logo SMSKS, selaras Wardenku)
   config.js           Versi, emel admin, jubin LALAI, teks Kongsi lalai
@@ -30,8 +31,8 @@ public/
 firestore.rules       Baca: semua · Tulis: emel admin sahaja
 firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
-apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, kelasku/ = API setiap app)
-tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku & Kelasku (API tiruan + pelayar), dan portal (pelayar)
+apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, delima/, kelasku/ = API setiap app)
+tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa & Kelasku (API tiruan + pelayar), dan portal (pelayar)
 tools/                Skrip pembantu (jana ikon; salin-guruku.js = salin antara muka Guruku ke public/guruku/)
 CLAUDE.md             Panduan untuk pembantu AI (seni bina, perintah, konvensyen)
 CHANGELOG.md          Log perubahan setiap versi
@@ -164,6 +165,19 @@ Salinan takwim disimpan dalam peranti supaya ia dibuka serta-merta dan boleh dil
 Lajur, peranan, segerak cuti dan cara pasang: `apps-script/takwimku/README.md`.
 Versi Takwimku: `TAKWIMKU_CFG.versi` (`public/takwimku/config.js`) dan `VERSI` (`Takwimku.gs`).
 
+## ID DELIMa (lupa kata laluan ID DELIMa)
+- **Antara muka**: `public/delima/` → https://mykusess.web.app/delima/ (jubin **ID DELIMa**), tema merah delima `#BE185D`.
+- **Akses**: borang terbuka tanpa log masuk (pemohon lupa kata laluan akaun Google sekolahnya). Admin MyKUSESS log masuk dengan
+  Google untuk melihat permohonan.
+- **Aliran**: murid / ibu bapa mengisi nama penuh, ID DELIMa dan No. KP; guru mengisi ID DELIMa dan nombor telefon. Jika sepadan
+  dengan tab `Users` / `UsersGuru`, kata laluan sementara (perkataan Melayu + nombor, 8–12 aksara) dipaparkan dan permohonan
+  direkodkan dalam tab `Reset DELIMa`. Admin menetapkan kata laluan itu secara manual dalam konsol DELIMa dan menekan
+  **Tandakan selesai**. Admin melihat bilangan permohonan yang menunggu sebagai lencana pada jubin portal.
+- **Data**: Google Sheet rekod sekolah (sama dengan Wargaku), melalui API `apps-script/delima/Delima.gs`.
+
+Padanan, had percubaan, keselamatan dan cara pasang: `apps-script/delima/README.md`.
+Versi ID DELIMa: `DELIMA_CFG.versi` (`public/delima/config.js`) dan `VERSI` (`Delima.gs`).
+
 ## Kelasku (buku rekod guru kelas)
 - **Antara muka**: `public/kelasku/` → https://mykusess.web.app/kelasku/ (jubin **Kelasku**), tema biru laut `#12386B`.
 - **Akses**: guru dalam tab `UsersGuru` sahaja (ID DELIMa atau @kusess.edu.my). Akaun lain mendapat amaran.
@@ -199,7 +213,7 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 ## Kemaskini versi
 1. Naikkan `versi` & `tarikhVersi` dalam `public/config.js`
 2. Tukar `VERSI` dalam `public/sw.js` kepada nombor yang sama
-3. Jika app (SiDIA / PBDku / e-Relief / e-Booking / Wargaku / Takwimku / Kelasku) berubah: naikkan versinya dalam `public/<app>/config.js` dan fail `.gs`
+3. Jika app (SiDIA / PBDku / e-Relief / e-Booking / Wargaku / Takwimku / ID DELIMa / Kelasku) berubah: naikkan versinya dalam `public/<app>/config.js` dan fail `.gs`
 4. Jika ringkasan / penerangan jubin lalai diubah: naikkan `versiPenerangan` jubin itu dalam `public/config.js`;
    Admin → Jubin akan menawarkan **Kemas kini penerangan** (jubin sebenar disimpan dalam Firestore)
 5. Catat dalam `CHANGELOG.md`
@@ -208,14 +222,14 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 ```
 cd tests
 npm install            # sekali sahaja
-npm run api            # API SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, Kelasku (Google tiruan, tanpa internet)
+npm run api            # API SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Kelasku (Google tiruan, tanpa internet)
 npm run ui             # pelayar hujung-ke-hujung (Edge / Chrome), termasuk portal (tests/portal/); tangkapan skrin ke tests/out/
 ```
 
 ## Deploy
 ```
 firebase deploy --only hosting --project mykusess      # antara muka (public/)
-cd apps-script/erelief                                 # atau sidia / pbdku / ebooking / warga / takwimku / kelasku — hanya jika fail .gs berubah
+cd apps-script/erelief                                 # atau sidia / pbdku / ebooking / warga / takwimku / delima / kelasku — hanya jika fail .gs berubah
 clasp push -f
 clasp deploy -i <ID deployment sedia ada> -d "<nama> API vX.Y.Z"
 ```

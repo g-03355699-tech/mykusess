@@ -85,7 +85,7 @@ if (fbSedia) {
   try {
     firebase.initializeApp(FIREBASE_CONFIG);
     db = firebase.firestore(); auth = firebase.auth();
-    auth.onAuthStateChanged(u => { user = u; if (state.tab === 'admin') render(); if (isAdmin()) kadSemakBaharu(); });
+    auth.onAuthStateChanged(u => { user = u; if (state.tab === 'admin') render(); if (isAdmin()) kadSemakBaharu(); notisSemak(); });
     auth.getRedirectResult().catch(e => console.warn(e));
   } catch (e) { console.error(e); db = null; }
 }
@@ -175,7 +175,8 @@ function renderUtama(){
     <nav class="role-grid" aria-label="Aplikasi">
       ${apps.map(a => { const sub = a.kumpulan ? subJubin(a.id) : []; return `
         <button class="role-card" style="--w:${esc(a.warna || '#C8141C')}" onclick="bukaJubin('${esc(a.id)}')" title="${esc(a.ringkas)}">
-          ${a.baru || sub.some(s => s.baru) ? '<span class="role-baru">BARU</span>' : ''}
+          ${notisJubin(a, sub) ? `<span class="role-notis" title="${notisJubin(a, sub)} menunggu tindakan admin">${notisJubin(a, sub)}</span>`
+            : a.baru || sub.some(s => s.baru) ? '<span class="role-baru">BARU</span>' : ''}
           ${a.kumpulan ? `<img class="role-lipat" src="${icUrl('layout-grid', a.warna)}" alt="">` : ''}
           <span class="role-icon"><img src="${icUrl(a.ikon || 'apps', a.warna)}" alt=""></span>
           <span class="role-name">${esc(a.nama)}</span>
@@ -188,6 +189,28 @@ function renderUtama(){
     </div>`;
   tunjukPasang();
 }
+// ---- Lencana notifikasi pada jubin (admin sahaja) ----
+// state.notis = {idJubin: bilangan yang menunggu tindakan admin}. Jubin utama memaparkan jumlah sub-jubinnya.
+// Sumber: ID DELIMa (permohonan reset kata laluan yang menunggu; API modul itu, fungsi bilMenunggu, dengan token admin).
+const notisJubin = (a, sub) => !isAdmin() ? 0 : [a, ...sub].reduce((n, x) => n + (Number((state.notis || {})[x.id]) || 0), 0);
+let notisCfg = null;
+function muatSkrip(src){ return new Promise((ok, gagal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = gagal; document.head.appendChild(s); }); }
+async function notisSemak(){
+  if (!isAdmin()) { if (state.notis) { state.notis = {}; if (state.tab === 'utama') render(); } return; }
+  if (!state.jubinDimuat) return;          // jubin sebenar (Firestore) belum dimuat: disemak semula oleh permulaan halaman
+  try {
+    if (!notisCfg) { await muatSkrip('delima/config.js'); notisCfg = window.DELIMA_CFG || {}; }
+    if (!notisCfg.apiUrl || !state.apps.some(a => a.id === 'delima' && a.aktif !== false)) return;
+    const r = await fetch(notisCfg.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: 'bilMenunggu', args: [], idToken: await user.getIdToken() }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error);
+    const n = Number(j.data && j.data.menunggu) || 0, lama = (state.notis || {}).delima || 0;
+    state.notis = { ...(state.notis || {}), delima: n };
+    if (n !== lama && state.tab === 'utama') render();
+  } catch (e) { console.warn('Notifikasi jubin tidak dapat disemak', e); }
+}
+setInterval(() => { if (isAdmin() && document.visibilityState === 'visible') notisSemak(); }, 120000);
 // ---- Kad sambutan (boleh diedit admin) ----
 const tebal = t => linkify(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 function sambutNilai(){ const u = state.umum || {};
@@ -246,7 +269,7 @@ const atributMasuk = a => String(a.url).startsWith('#')
 function barisSub(s, induk){
   const w = s.warna || '#C8141C', terus = !!s.url && !pautanList(s).length, info = `bukaJubin('${esc(s.id)}','${esc(induk)}')`;
   const isi = `<span class="role-icon"><img src="${icUrl(s.ikon || 'apps', w)}" alt=""></span>
-      <span class="sub-teks"><span class="sub-nama">${esc(s.nama)}${s.baru ? ' <span class="role-baru">BARU</span>' : ''}</span>
+      <span class="sub-teks"><span class="sub-nama">${esc(s.nama)}${notisJubin(s, []) ? ` <span class="role-notis">${notisJubin(s, [])}</span>` : s.baru ? ' <span class="role-baru">BARU</span>' : ''}</span>
         ${s.ringkas ? `<span class="sub-ringkas">${esc(s.ringkas)}</span>` : ''}${s.nota ? `<span class="sub-nota">⚠️ ${esc(s.nota)}</span>` : ''}</span>`;
   return `<div class="sub-item" style="--w:${esc(w)}" data-id="${esc(s.id)}">
     ${terus ? `<a class="sub-masuk" ${atributMasuk(s)}>${isi}</a>` : `<button type="button" class="sub-masuk" onclick="${info}">${isi}</button>`}
@@ -1000,9 +1023,9 @@ async function segarEnr(){
   await muatKadCfg(); await muatEnrData(true);
   showToast(state.enrRalat ? 'Gagal: ' + state.enrRalat : 'Data enrolmen dikemas kini.'); render();
 }
-// Aplikasi yang dihoskan dalam MyKUSESS sendiri (sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, kelasku/).
+// Aplikasi yang dihoskan dalam MyKUSESS sendiri (sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, kelasku/, delima/).
 // Jubin lama dalam Firestore mungkin masih menghala ke web app Apps Script, atau (cth Kelasku) belum ada pautan langsung.
-const APP_FIREBASE = ['sidia', 'pbdku', 'erelief', 'ebooking', 'warga', 'takwimku', 'kelasku'];
+const APP_FIREBASE = ['sidia', 'pbdku', 'erelief', 'ebooking', 'warga', 'takwimku', 'kelasku', 'delima'];
 const jubinLama = id => { const a = state.apps.find(x => x.id === id), lalai = APPS_LALAI.find(x => x.id === id), url = String((a && a.url) || '').trim();
   return state.sumberJubin === 'firestore' && !!a && !!lalai && !!lalai.url && (/script\.google\.com/i.test(url) || !url || url.indexOf(lalai.url.replace(/\/$/, '')) < 0); };
 async function tukarJubinFirebase(id){
@@ -1194,7 +1217,9 @@ function tunjukPasang(){
   render();
   muatUmum();
   await muatApps();
+  state.jubinDimuat = true;
   if (state.tab === 'utama') render();
+  notisSemak();                 // lencana jubin (admin): disemak selepas jubin sebenar dimuat
   await muatInfo(); renderTabs();
   if (state.tab !== 'utama') render();
 })();

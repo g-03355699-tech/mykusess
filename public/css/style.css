@@ -77,6 +77,10 @@ body{margin:0; font-family:'Poppins',system-ui,-apple-system,'Segoe UI',Roboto,s
 .role-lipat{position:absolute; top:6px; left:7px; width:14px; height:14px; opacity:.55;}
 .role-bil{font-size:0.56rem; color:var(--muted); line-height:1.2;}
 .role-baru{position:absolute; top:5px; right:5px; font-size:0.5rem; font-weight:700; background:var(--accent); color:#3a2a00; border-radius:999px; padding:1px 5px; letter-spacing:.03em;}
+/* Lencana notifikasi (admin sahaja): bilangan perkara yang menunggu tindakan pada jubin itu, cth permohonan reset ID DELIMa */
+.role-notis{position:absolute; top:4px; right:4px; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#C8141C; color:#fff; font-size:0.7rem; font-weight:700;
+  display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 2px var(--surface); line-height:1;}
+.sub-nama .role-notis{position:static; display:inline-flex; margin-left:4px; vertical-align:1px; box-shadow:none;}
 
 /* ---------- TAJUK SEKSYEN ---------- */
 .section-title{display:flex; align-items:center; gap:8px; margin:16px 0 8px;}

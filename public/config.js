@@ -6,8 +6,8 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.35.11",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
-  tarikhVersi: "1 Dis 2026",
+  versi: "1.36.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  tarikhVersi: "2 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
   headerBaris1: "Dashboard • Portal • Aplikasi",
@@ -100,22 +100,31 @@ const APPS_LALAI = [
     pengguna: "Semua", url: "takwimku/", nota: "", susunan: 9, aktif: true, baru: true,
   },
   {
+    // ID DELIMa: dihoskan dalam portal ini (public/delima/); borang terbuka tanpa log masuk, permohonan diurus oleh admin MyKUSESS.
+    // Admin melihat bilangan permohonan yang menunggu sebagai lencana pada jubin ini (notisSemak dalam index.html).
+    id: "delima", nama: "ID DELIMa", ikon: "key", warna: "#BE185D",
+    ringkas: "Lupa kata laluan ID DELIMa",
+    penerangan: "Untuk murid, ibu bapa dan guru SM Sains Kuala Selangor yang lupa kata laluan ID DELIMa (emel @moe-dl.edu.my). Tiada log masuk diperlukan.\n\n1. Murid / ibu bapa: isi nama penuh murid, ID DELIMa dan nombor kad pengenalan murid.\n2. Guru: isi ID DELIMa dan nombor telefon bimbit.\n3. Jika maklumat sepadan dengan rekod sekolah, kata laluan sementara dipaparkan. Ingat dan simpan kata laluan itu.\n4. Admin menetapkan kata laluan itu secara manual. Ini mengambil sedikit masa.",
+    versiPenerangan: 1,
+    pengguna: "Murid, Ibu Bapa, Guru", url: "delima/", nota: "", susunan: 10, aktif: true, baru: true,
+  },
+  {
     id: "gantikad", nama: "Ganti Kad", ikon: "id-badge-2", warna: "#E07B00",
     ringkas: "Permohonan penggantian kad MyKUSESS",
     penerangan: "Mohon kad MyKUSESS baharu jika kad hilang atau rosak.\n\n1. Masukkan ID DELIMa murid — maklumat murid diisi automatik.\n2. Isi maklumat pemohon dan sebab.\n3. Bayar RM10 dan muat naik resit.\n\nKad baharu akan dimaklumkan apabila siap.",
-    pengguna: "Murid, Ibu Bapa", url: "#kad", nota: "", susunan: 10, aktif: true, baru: true,
+    pengguna: "Murid, Ibu Bapa", url: "#kad", nota: "", susunan: 11, aktif: true, baru: true,
   },
   {
     id: "enrolmen", nama: "Enrolmen", ikon: "chart-pie", warna: "#1B3A9E",
     ringkas: "Infografik enrolmen murid",
     penerangan: "Statistik terkini murid SM Sains Kuala Selangor: jumlah murid, jantina, asrama, DLP, dan taburan mengikut tingkatan serta kelas.\n\nSumber data: APDM.",
-    pengguna: "Semua", url: "#enrolmen", nota: "", susunan: 11, aktif: true, baru: true,
+    pengguna: "Semua", url: "#enrolmen", nota: "", susunan: 12, aktif: true, baru: true,
   },
   {
     id: "hubungi", nama: "Hubungi Kami", ikon: "address-book", warna: "#0D9488",
     ringkas: "Alamat, peta, telefon & media sosial sekolah",
     penerangan: "Maklumat perhubungan SM Sains Kuala Selangor: alamat, peta lokasi, e-mel, laman web, telefon, faks dan media sosial rasmi sekolah.",
-    pengguna: "Semua", url: "#hubungi", nota: "", susunan: 12, aktif: true, baru: true,
+    pengguna: "Semua", url: "#hubungi", nota: "", susunan: 13, aktif: true, baru: true,
   },
 ];
 

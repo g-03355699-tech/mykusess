@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ID DELIMa — SM Sains Kuala Selangor</title>
+  <meta name="description" content="Lupa kata laluan ID DELIMa? Murid, ibu bapa dan guru SM Sains Kuala Selangor boleh memohon reset kata laluan di sini.">
+  <meta name="theme-color" content="#be185d">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Tema ID DELIMa: merah delima + aksen sian. Modul lain: Wargaku coklat bata, e-Relief kelabu batu, e-Booking ungu plum, Takwimku hijau teal. */
+    :root {
+      --utama: #be185d; --utama-gelap: #9d174d; --aksen: #0e7490; --aksen-lembut: #e0f2f7; --aksen-teks: #0b5566;
+      --latar: #f8f3f5; --kad: #fff; --teks: #1b1f24; --kelabu: #5f6670; --garis: #e4d0d9; --jubin: #fbf6f8; --lencana: #f8e1eb;
+      --merah: #c62828; --merah-lembut: #fde8e6; --merah-garis: #f3b2ab; --hijau: #1e7a3a; --hijau-lembut: #e6f4ea;
+      --kuning-lembut: #fff4d6; --kuning-garis: #e9c46a; --kuning-teks: #7a4b00;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--teks); background: var(--latar);
+      background-image: radial-gradient(circle at 15% 20%, rgba(190,24,93,.05) 0 120px, transparent 121px), radial-gradient(circle at 85% 75%, rgba(190,24,93,.05) 0 160px, transparent 161px);
+      min-height: 100vh; -webkit-text-size-adjust: 100%;
+    }
+    .tersembunyi { display: none !important; }
+    button, input, select, textarea { font-family: inherit; }
+    :focus-visible { outline: 3px solid var(--aksen); outline-offset: 2px; }
+
+    header { background: var(--utama); color: #fff; padding: 14px 16px; }
+    header .dalam { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+    header .logo { width: 44px; height: 44px; flex-shrink: 0; }
+    header h1 { margin: 0; font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    header .versi { font-size: 10.5px; font-weight: 500; background: rgba(255,255,255,.16); padding: 2px 8px; border-radius: 999px; }
+    header .sub { font-size: 12px; opacity: .9; margin-top: 2px; overflow-wrap: anywhere; }
+    header .kanan-h { margin-left: auto; display: flex; gap: 8px; }
+    .btn-h { width: 40px; height: 40px; border-radius: 11px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff;
+      display: grid; place-items: center; cursor: pointer; text-decoration: none; }
+    .btn-h:hover { background: rgba(255,255,255,.22); }
+    .ik { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    main { max-width: 640px; margin: 0 auto; padding: 12px 12px 32px; }
+    .kad { background: var(--kad); border-radius: 16px; padding: 18px 16px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(27,31,36,.08); }
+    .kad h2 { margin: 0 0 10px; font-size: 16.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .kad h2 small { font-size: 11.5px; font-weight: 400; color: var(--kelabu); margin-left: auto; text-align: right; }
+    .kecil { font-size: 12.5px; color: var(--kelabu); line-height: 1.55; }
+    .nota { font-size: 12px; color: var(--kelabu); margin-top: 6px; line-height: 1.5; }
+    .mesej { display: none; padding: 11px 14px; border-radius: 12px; margin-bottom: 12px; font-size: 13.5px; line-height: 1.5; background: var(--hijau-lembut); color: var(--hijau); }
+    .mesej.ok, .mesej.ralat { display: block; }
+    .mesej.ralat { background: var(--merah-lembut); color: var(--merah); }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1.5px solid transparent; border-radius: 12px; background: var(--utama); color: #fff;
+      font-weight: 600; font-size: 14.5px; padding: 11px 16px; min-height: 48px; cursor: pointer; text-decoration: none; width: 100%; margin-top: 10px; }
+    .btn:hover { background: var(--utama-gelap); }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .btn.sekunder { background: var(--lencana); color: var(--teks); font-weight: 500; }
+    .btn.sekunder:hover { background: #f1cfdd; }
+    .btn.merah { background: var(--merah); }
+    .btn.padam { background: #fff; color: var(--merah); border-color: var(--merah-garis); font-weight: 500; }
+    .btn.padam:hover { background: var(--merah-lembut); }
+    .btn.hijau { background: var(--hijau); }
+    .btn.hijau:hover { background: #17642f; }
+    .baris { display: flex; gap: 8px; }
+    .baris > * { flex: 1; }
+
+    .muat { text-align: center; color: var(--kelabu); font-size: 13.5px; padding: 26px 0; }
+    .putar { width: 28px; height: 28px; border: 3px solid rgba(190,24,93,.2); border-top-color: var(--utama); border-radius: 50%; margin: 0 auto 10px; animation: putar .8s linear infinite; }
+    .putar.kecil { width: 16px; height: 16px; border-width: 2px; margin: 0; display: inline-block; }
+    .putar.putih { border-color: rgba(255,255,255,.35); border-top-color: #fff; }
+    @keyframes putar { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .putar { animation-duration: 2.5s; } }
+
+    .tab-modul { display: flex; gap: 6px; background: var(--kad); border-radius: 14px; padding: 6px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(27,31,36,.08); }
+    .tab-modul button { flex: 1; border: 0; background: none; border-radius: 10px; min-height: 44px; font-size: 13.5px; font-weight: 500; color: var(--kelabu);
+      display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; }
+    .tab-modul button.on { background: var(--utama); color: #fff; font-weight: 600; }
+    .bil-tab { min-width: 22px; height: 22px; border-radius: 999px; background: var(--merah); color: #fff; font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; padding: 0 6px; }
+    .tab-modul button.on .bil-tab { background: #fff; color: var(--utama); }
+
+    /* borang */
+    .segmen { display: flex; background: var(--jubin); border: 1px solid var(--garis); border-radius: 13px; padding: 4px; gap: 4px; }
+    .segmen button { flex: 1; border: 0; background: none; border-radius: 9px; min-height: 46px; font-size: 14px; font-weight: 500; color: var(--kelabu); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 7px; }
+    .segmen button.on { background: var(--utama); color: #fff; font-weight: 600; }
+    label.tajuk { display: block; font-size: 13px; font-weight: 500; margin: 14px 0 6px; }
+    input[type=text], input[type=tel], input[type=email], textarea {
+      width: 100%; min-height: 50px; border: 1.5px solid var(--garis); border-radius: 12px; padding: 10px 12px; font-size: 16px; background: #fff; color: var(--teks);
+      -webkit-appearance: none; appearance: none; min-width: 0; }
+    textarea { min-height: 84px; resize: vertical; line-height: 1.5; }
+    input:focus, textarea:focus { outline: none; border-color: var(--utama); box-shadow: 0 0 0 3px rgba(190,24,93,.15); }
+    input.besar { text-transform: uppercase; }
+    input.besar::placeholder { text-transform: none; }
+    input.salah { border-color: var(--merah); }
+    .ralat-medan { font-size: 12px; color: var(--merah); margin-top: 5px; line-height: 1.45; }
+    .langkah { margin: 0; padding: 0; list-style: none; counter-reset: langkah; }
+    .langkah li { counter-increment: langkah; position: relative; padding: 0 0 12px 38px; font-size: 13.5px; line-height: 1.6; }
+    .langkah li:last-child { padding-bottom: 0; }
+    .langkah li::before { content: counter(langkah); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--lencana); color: var(--utama-gelap);
+      font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+
+    /* hasil: kata laluan sementara */
+    .hero-ikon { width: 60px; height: 60px; border-radius: 18px; background: var(--hijau-lembut); color: var(--hijau); display: grid; place-items: center; margin: 0 auto 10px; }
+    .hero-ikon .ik { width: 30px; height: 30px; }
+    .tengah { text-align: center; }
+    .kl-kotak { border: 2px dashed var(--utama); border-radius: 16px; background: var(--jubin); padding: 16px 12px 14px; margin: 12px 0 0; text-align: center; }
+    .kl-label { font-size: 12px; color: var(--kelabu); text-transform: uppercase; letter-spacing: .5px; font-weight: 600; }
+    .kl { font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Courier New", monospace; font-size: clamp(27px, 9vw, 38px); font-weight: 700; letter-spacing: 1.5px;
+      color: var(--utama-gelap); margin: 6px 0 4px; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; line-height: 1.2; }
+    .kl-id { font-size: 13px; color: var(--kelabu); overflow-wrap: anywhere; }
+    .peringatan { display: flex; gap: 10px; align-items: flex-start; background: var(--kuning-lembut); border: 1px solid var(--kuning-garis); color: var(--kuning-teks); border-radius: 12px;
+      padding: 11px 12px; font-size: 13.5px; line-height: 1.55; margin-top: 12px; }
+    .peringatan .ik { margin-top: 2px; }
+    .info { display: flex; gap: 10px; align-items: flex-start; background: var(--aksen-lembut); color: var(--aksen-teks); border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.55; margin-top: 12px; }
+    .info .ik { margin-top: 2px; }
+    .semak-kotak { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 12px; font-size: 14px; cursor: pointer; }
+    .semak-kotak input { width: 22px; height: 22px; accent-color: var(--utama); flex-shrink: 0; }
+
+    /* admin */
+    .mohon { border: 1px solid var(--garis); border-left: 4px solid var(--utama); border-radius: 6px 14px 14px 6px; padding: 12px 12px 12px 14px; margin-bottom: 10px; background: #fff; }
+    .mohon .nm { font-weight: 600; font-size: 14.5px; overflow-wrap: anywhere; line-height: 1.35; }
+    .mohon .sub { font-size: 12px; color: var(--kelabu); margin-top: 2px; }
+    .cip { display: inline-block; border-radius: 999px; font-size: 11px; font-weight: 600; padding: 2px 9px; background: var(--lencana); color: var(--utama-gelap); vertical-align: 1px; }
+    .cip.guru { background: var(--aksen-lembut); color: var(--aksen-teks); }
+    .cip.ok { background: var(--hijau-lembut); color: var(--hijau); }
+    .cip.tolak { background: var(--merah-lembut); color: var(--merah); }
+    .salin-baris { display: flex; align-items: center; gap: 8px; background: var(--jubin); border-radius: 10px; padding: 4px 4px 4px 12px; margin-top: 8px; min-height: 48px; }
+    .salin-baris .lbl { font-size: 11px; color: var(--kelabu); text-transform: uppercase; letter-spacing: .4px; font-weight: 600; display: block; }
+    .salin-baris .nilai { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+    .salin-baris .nilai b { font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace; font-size: 16px; letter-spacing: .6px; }
+    .btn-salin { border: 1px solid var(--garis); background: #fff; color: var(--utama); border-radius: 9px; min-width: 44px; min-height: 44px; padding: 0 12px; font-size: 12.5px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer; flex-shrink: 0; }
+    .btn-salin:hover { background: var(--lencana); }
+    .mohon .baris .btn { min-height: 44px; font-size: 13.5px; }
+    .kosong { text-align: center; color: var(--kelabu); font-size: 13.5px; padding: 20px 8px; line-height: 1.6; }
+    details.lipat summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14.5px; min-height: 44px; }
+    details.lipat summary::-webkit-details-marker { display: none; }
+    details.lipat summary::after { content: ""; margin-left: auto; margin-right: 6px; width: 8px; height: 8px; border-right: 2px solid var(--kelabu); border-bottom: 2px solid var(--kelabu); transform: rotate(45deg); }
+    details.lipat[open] summary::after { transform: rotate(-135deg); }
+    .lama { padding: 9px 0; border-top: 1px solid #f0e6ea; font-size: 13px; line-height: 1.5; }
+    .lama .nm { font-weight: 600; overflow-wrap: anywhere; }
+    .lama .sub { color: var(--kelabu); font-size: 12px; overflow-wrap: anywhere; }
+    .akaun { display: flex; align-items: center; gap: 8px; background: var(--jubin); border-radius: 12px; padding: 8px 12px; font-size: 12.5px; color: var(--kelabu); margin-bottom: 12px; overflow-wrap: anywhere; }
+
+    .modal { position: fixed; inset: 0; background: rgba(60,10,32,.55); display: flex; align-items: flex-end; justify-content: center; z-index: 50; padding: 0; }
+    .modal .kotak { background: #fff; border-radius: 18px 18px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; }
+    @media (min-width: 600px) { .modal { align-items: center; padding: 20px; } .modal .kotak { border-radius: 18px; } }
+    .modal h3 { margin: 0 0 6px; font-size: 17px; overflow-wrap: anywhere; }
+    .modal .isi { font-size: 13.5px; line-height: 1.6; color: #2b323b; overflow-wrap: anywhere; }
+
+    footer { text-align: center; font-size: 12px; color: var(--kelabu); padding: 0 12px 26px; }
+    footer a { color: var(--utama); }
+    .pautan-kaki { border: 0; background: none; color: var(--utama); font: inherit; text-decoration: underline; cursor: pointer; min-height: 44px; padding: 0 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="dalam">
+      <!-- Logo sama gaya dengan modul lain: glif putih (kunci) + lencana berwarna (anak panah reset) -->
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="21" cy="30" r="11"/><circle cx="21" cy="30" r="3.2"/><path d="M32 30h20M45 30v8M52 30v6"/>
+        <circle cx="46" cy="47" r="12" fill="#0e7490" stroke="#be185d" stroke-width="2.4"/>
+        <path d="M51.5 45a5.6 5.6 0 1 0-1.4 5.3M51.8 40.6V45h-4.4" stroke="#fff" stroke-width="2"/>
+      </svg>
+      <div style="min-width:0">
+        <h1>ID DELIMa <span class="versi" id="versi"></span></h1>
+        <div class="sub" id="subTajuk">Lupa kata laluan ID DELIMa</div>
+      </div>
+      <div class="kanan-h">
+        <a class="btn-h" href="/" title="MyKUSESS" aria-label="Kembali ke MyKUSESS"><span data-ik="rumah"></span></a>
+        <button class="btn-h tersembunyi" id="btnSegar" title="Muat semula" aria-label="Muat semula" onclick="segar()"><span data-ik="muatSemula"></span></button>
+        <button class="btn-h tersembunyi" id="btnKeluar" title="Log keluar" aria-label="Log keluar" onclick="logKeluar()"><span data-ik="keluar"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="mesej" class="mesej" role="status"></div>
+
+    <div class="akaun tersembunyi" id="akaunNota"></div>
+
+    <!-- Tab (admin MyKUSESS sahaja) -->
+    <div class="tab-modul tersembunyi" id="tabModul" role="tablist">
+      <button data-tab="Mohon" onclick="tukarTab('Mohon')"><span data-ik="senarai"></span>Permohonan <span class="bil-tab tersembunyi" id="bilTab"></span></button>
+      <button data-tab="Borang" onclick="tukarTab('Borang')"><span data-ik="borang"></span>Borang</button>
+    </div>
+
+    <!-- Borang (terbuka kepada semua, tanpa log masuk) -->
+    <div id="tabBorang">
+      <div id="vBorang">
+        <section class="kad">
+          <h2>Lupa kata laluan ID DELIMa?</h2>
+          <p class="kecil" style="margin:0 0 12px">Untuk murid, ibu bapa dan guru SM Sains Kuala Selangor. Isi maklumat di bawah; jika sepadan dengan rekod sekolah, anda menerima <b>kata laluan sementara</b>.</p>
+          <div class="segmen" role="group" aria-label="Siapa yang memohon">
+            <button type="button" id="segMurid" class="on" aria-pressed="true" onclick="pilihJenis('murid')"><span data-ik="topi"></span>Murid / Ibu bapa</button>
+            <button type="button" id="segGuru" aria-pressed="false" onclick="pilihJenis('guru')"><span data-ik="pengguna"></span>Guru</button>
+          </div>
+          <form id="borang" onsubmit="event.preventDefault(); hantar()" novalidate autocomplete="off">
+            <div id="medanNama">
+              <label class="tajuk" for="bNama">Nama penuh murid</label>
+              <input type="text" id="bNama" class="besar" maxlength="150" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Seperti dalam kad pengenalan">
+              <div class="ralat-medan tersembunyi" id="rNama"></div>
+            </div>
+            <label class="tajuk" for="bId">ID DELIMa</label>
+            <input type="email" id="bId" maxlength="100" autocapitalize="none" autocomplete="off" spellcheck="false" inputmode="email" placeholder="m-1234567@moe-dl.edu.my">
+            <div class="nota" id="nId">Emel yang berakhir dengan @moe-dl.edu.my. Boleh ditaip tanpa @moe-dl.edu.my.</div>
+            <div class="ralat-medan tersembunyi" id="rId"></div>
+            <div id="medanKp">
+              <label class="tajuk" for="bKp">Nombor kad pengenalan murid</label>
+              <input type="text" id="bKp" maxlength="20" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="12 digit, tanpa sempang">
+              <div class="ralat-medan tersembunyi" id="rKp"></div>
+            </div>
+            <div id="medanTel" class="tersembunyi">
+              <label class="tajuk" for="bTel">Nombor telefon bimbit</label>
+              <input type="tel" id="bTel" maxlength="20" inputmode="tel" autocomplete="off" placeholder="cth 0123456789">
+              <div class="nota">Nombor yang didaftarkan dengan sekolah.</div>
+              <div class="ralat-medan tersembunyi" id="rTel"></div>
+            </div>
+            <button class="btn" type="submit" id="btnHantar" style="margin-top:16px"><span data-ik="kunci"></span>Semak dan jana kata laluan sementara</button>
+          </form>
+        </section>
+        <section class="kad">
+          <h2>Cara ia berfungsi</h2>
+          <ol class="langkah">
+            <li>Isi borang di atas. Maklumat mesti sama dengan rekod sekolah.</li>
+            <li>Kata laluan sementara dipaparkan. <b>Ingat dan simpan</b> kata laluan itu.</li>
+            <li>Admin menetapkan kata laluan itu pada ID DELIMa anda secara manual. Ini mengambil sedikit masa.</li>
+            <li>Log masuk ID DELIMa dengan kata laluan sementara itu.</li>
+          </ol>
+        </section>
+      </div>
+
+      <!-- Hasil: kata laluan sementara -->
+      <section class="kad tersembunyi" id="vHasil" aria-live="polite">
+        <div class="tengah">
+          <div class="hero-ikon"><span data-ik="semak"></span></div>
+          <h2 style="justify-content:center;margin-bottom:4px" id="hTajuk">Maklumat sepadan</h2>
+          <div class="kecil" id="hSub"></div>
+        </div>
+        <div class="kl-kotak">
+          <div class="kl-label">Kata laluan sementara anda</div>
+          <div class="kl" id="hKl"></div>
+          <div class="kl-id" id="hId"></div>
+          <button class="btn sekunder" type="button" id="btnSalinKl" onclick="salin($('hKl').textContent, this)" style="width:auto;margin-top:10px"><span data-ik="salin"></span>Salin kata laluan</button>
+        </div>
+        <div class="peringatan" role="note"><span data-ik="amaran"></span><span><b>Ingat dan simpan kata laluan ini sekarang.</b> Tangkap layar skrin ini atau tulis di tempat yang selamat. Jangan kongsi dengan orang lain.</span></div>
+        <div class="info" role="note"><span data-ik="jam"></span><span>Kata laluan ID DELIMa anda <b>belum bertukar</b>. Admin akan menetapkannya secara manual dan ini <b>mengambil sedikit masa</b>. Selepas itu, log masuk ID DELIMa dengan kata laluan sementara di atas.</span></div>
+        <p class="nota" style="margin-top:12px">Terlupa kata laluan sementara ini? Isi borang sekali lagi: kata laluan yang sama dipaparkan selagi permohonan anda belum selesai.</p>
+        <label class="semak-kotak" for="hSimpan"><input type="checkbox" id="hSimpan" onchange="$('btnTamat').disabled = !this.checked"><span>Saya sudah menyimpan kata laluan ini</span></label>
+        <button class="btn" type="button" id="btnTamat" disabled onclick="tamat()">Selesai</button>
+      </section>
+    </div>
+
+    <!-- Permohonan (admin MyKUSESS) -->
+    <div id="tabMohon" class="tersembunyi">
+      <section class="kad">
+        <h2>Permohonan menunggu <small id="aBil"></small></h2>
+        <p class="kecil" style="margin:0 0 12px">Bagi setiap permohonan: tetapkan kata laluan akaun itu dalam konsol pentadbir DELIMa kepada <b>kata laluan sementara</b> di bawah, kemudian tekan <b>Tandakan selesai</b>. Pemohon sudah diberitahu kata laluan itu.</p>
+        <div id="aMenunggu"><div class="muat"><div class="putar"></div>Memuatkan…</div></div>
+      </section>
+      <section class="kad">
+        <details class="lipat" id="aLamaLipat"><summary>Selesai dan ditolak <span class="kecil" id="aLamaBil" style="font-weight:400"></span></summary><div id="aLama"></div></details>
+      </section>
+    </div>
+  </main>
+
+  <footer><a href="/">MyKUSESS</a> · ID DELIMa<span id="kakiAdmin"> · <button type="button" class="pautan-kaki" id="btnAdmin" onclick="logMasukGoogle()">Admin</button></span></footer>
+
+  <!-- Modal pengesahan -->
+  <div class="modal tersembunyi" id="modalSah">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="sahTajuk">
+      <h3 id="sahTajuk"></h3>
+      <div class="isi" id="sahIsi"></div>
+      <div id="sahCatatanKotak" class="tersembunyi">
+        <label class="tajuk" for="sahCatatan" id="sahCatatanLabel">Catatan (pilihan)</label>
+        <textarea id="sahCatatan" maxlength="200" rows="2"></textarea>
+      </div>
+      <div class="baris" style="margin-top:6px">
+        <button class="btn sekunder" type="button" id="sahBatal">Batal</button>
+        <button class="btn" type="button" id="sahOk">Teruskan</button>
+      </div>
+    </div>
+  </div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="/firebase-config.js"></script>
+<script src="/delima/config.js"></script>
+<script>
+/* ID DELIMa (MyKUSESS): borang permohonan reset kata laluan ID DELIMa. Borang terbuka kepada semua (pemohon tidak boleh log masuk
+ * kerana lupa kata laluan); pelayan (apps-script/delima/Delima.gs) menyemak maklumat dengan rekod sekolah dan menjana kata laluan
+ * sementara. Admin MyKUSESS log masuk dengan Google untuk melihat permohonan dan menandakannya selesai.
+ * Tiada apa-apa disimpan dalam peranti (tiada localStorage): borang ini mungkin dibuka pada telefon atau komputer yang dikongsi. */
+const IKON = {
+  rumah: '<path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  muatSemula: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+  keluar: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  pengguna: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  topi: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.2V16c3.5 2.6 8.5 2.6 12 0v-4.8M22 9v6"/>',
+  kunci: '<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M13.5 9.5l2 2"/>',
+  semak: '<path d="M5 12l5 5 9-10"/>',
+  amaran: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/>',
+  jam: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  salin: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+  senarai: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  borang: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  tutup: '<path d="M6 6l12 12M18 6L6 18"/>'
+};
+const ik = n => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${IKON[n] || ''}</svg>`;
+function pasangIkon(akar) { (akar || document).querySelectorAll('[data-ik]').forEach(el => { el.outerHTML = ik(el.dataset.ik); }); }
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ruang = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+const BULAN = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+const masaPapar = m => { const x = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(m || ''); if (!x) return ''; const j = +x[4];
+  return +x[3] + ' ' + BULAN[+x[2] - 1] + ' ' + x[1] + ', ' + (j % 12 === 0 ? 12 : j % 12) + ':' + x[5] + (j < 12 ? ' pagi' : j < 19 ? ' petang' : ' malam'); };
+
+let pemasaMesej;
+function mesej(teks, jenis) {
+  const m = $('mesej'); m.textContent = teks; m.className = 'mesej ' + (jenis || 'ok');
+  clearTimeout(pemasaMesej); pemasaMesej = setTimeout(() => { m.className = 'mesej'; }, jenis === 'ralat' ? 12000 : 4500);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function tutupModal(id) { $(id).classList.add('tersembunyi'); document.body.style.overflow = ''; }
+function bukaModal(id) { $(id).classList.remove('tersembunyi'); document.body.style.overflow = 'hidden'; }
+/** Pengesahan; `catatan` = label kotak catatan (pilihan). → false jika dibatalkan, selainnya {catatan}. */
+function sahkan({ tajuk, isi, ok = 'Teruskan', kelas = '', catatan = '' }) {
+  return new Promise(selesai => {
+    $('sahTajuk').textContent = tajuk; $('sahIsi').innerHTML = isi || '';
+    $('sahOk').textContent = ok; $('sahOk').className = 'btn' + (kelas ? ' ' + kelas : '');
+    $('sahCatatanKotak').classList.toggle('tersembunyi', !catatan);
+    $('sahCatatanLabel').textContent = catatan; $('sahCatatan').value = '';
+    bukaModal('modalSah');
+    const tamat = v => { tutupModal('modalSah'); selesai(v); };
+    $('sahOk').onclick = () => tamat({ catatan: ruang($('sahCatatan').value) }); $('sahBatal').onclick = () => tamat(false);
+  });
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modalSah').classList.contains('tersembunyi')) $('sahBatal').click(); });
+async function denganButang(btn, kerja, teks) {
+  const asal = btn.innerHTML; btn.disabled = true;
+  btn.innerHTML = `<span class="putar kecil putih"></span><span>${teks || 'Menyimpan…'}</span>`;
+  try { return await kerja(); } catch (e) { mesej(e.message, 'ralat'); } finally { btn.disabled = false; btn.innerHTML = asal; }
+}
+async function salin(teks, btn) {
+  try { await navigator.clipboard.writeText(teks); }
+  catch (e) {
+    const t = document.createElement('textarea'); t.value = teks; t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); } catch (e2) {} t.remove();
+  }
+  if (!btn) return;
+  const asal = btn.innerHTML; btn.innerHTML = ik('semak') + 'Disalin';
+  setTimeout(() => { btn.innerHTML = asal; }, 1600);
+}
+
+/* ---------- Firebase (log masuk Google: admin sahaja) ---------- */
+const FB = { auth: null, uid: null, sedia: false, ralat: '' };
+try { firebase.initializeApp(FIREBASE_CONFIG); FB.auth = firebase.auth(); } catch (e) { FB.ralat = String((e && e.message) || e); }
+const tanpaKod = t => String(t || '').replace(/^Error:\s*/, '').replace(/^[A-Z_]+:\s*/, '');
+
+/* ---------- API ----------
+ * `mohon` dihantar TANPA token (borang awam). Fungsi lain membawa token ID Firebase jika pengguna log masuk. */
+async function run(fn, ...arg) {
+  if (!DELIMA_CFG.apiUrl) throw new Error('Pelayan ID DELIMa belum disambung. Hubungi admin MyKUSESS.');
+  const u = fn === 'mohon' ? null : FB.auth && FB.auth.currentUser;
+  const panggil = async paksa => {
+    let tok = '';
+    if (u) {
+      try { tok = await u.getIdToken(!!paksa); }
+      catch (e) { throw new Error(/network/i.test(String((e && (e.code || e.message)) || '')) ? 'Tiada sambungan internet. Cuba lagi.' : 'SESI_TAMAT: Sesi log masuk tamat.'); }
+    }
+    let r;
+    try {
+      r = await fetch(DELIMA_CFG.apiUrl, { method: 'POST', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // elak preflight CORS (Apps Script)
+        body: JSON.stringify(tok ? { fn, args: arg, idToken: tok } : { fn, args: arg }) });
+    } catch (e) { throw new Error('Tiada sambungan ke pelayan. Semak internet anda dan cuba lagi.'); }
+    if (r.status === 401 || r.status === 403) throw new Error('Pelayan ID DELIMa belum dibenarkan (HTTP ' + r.status + '). Hubungi admin MyKUSESS.');
+    if (!r.ok) throw new Error('Pelayan sibuk (HTTP ' + r.status + '). Cuba lagi.');
+    let j;
+    try { j = JSON.parse(await r.text()); } catch (e) { throw new Error('Jawapan pelayan tidak sah. Cuba lagi sebentar.'); }
+    if (!j || !j.ok) throw new Error((j && j.error) || 'Ralat pelayan.');
+    return j.data;
+  };
+  try {
+    try { return await panggil(false); }
+    catch (e) { if (!u || !/^SESI_TAMAT/.test(e.message)) throw e; return await panggil(true); }
+  } catch (e) {
+    if (u && /^SESI_TAMAT/.test(e.message) && FB.auth.currentUser) FB.auth.signOut();
+    const err = new Error(tanpaKod(e.message)); err.kod = (/^([A-Z_]+):/.exec(e.message) || [])[1] || '';
+    throw err;
+  }
+}
+
+async function logMasukGoogle() {
+  if (!FB.auth) return mesej('Log masuk tidak tersedia' + (FB.ralat ? ': ' + FB.ralat : '') + '.', 'ralat');
+  const p = new firebase.auth.GoogleAuthProvider();
+  p.setCustomParameters({ prompt: 'select_account' });
+  try { await FB.auth.signInWithPopup(p); }
+  catch (e) {
+    const kod = String((e && e.code) || '');
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].indexOf(kod) >= 0) return FB.auth.signInWithRedirect(p);
+    if (kod === 'auth/popup-closed-by-user') return;
+    mesej(kod === 'auth/network-request-failed' ? 'Tiada sambungan internet. Cuba lagi.' : 'Log masuk gagal: ' + (kod || tanpaKod(e && e.message)), 'ralat');
+  }
+}
+function logKeluar() { if (FB.auth) FB.auth.signOut(); }
+
+/* ---------- Mula ---------- */
+let D = null;                  // jawapan muatAwal (hanya apabila log masuk)
+let tabSemasa = 'Borang';
+let JENIS = 'murid';
+let sesiMula = 0;
+
+function paparAdmin(admin) {
+  $('tabModul').classList.toggle('tersembunyi', !admin);
+  $('btnSegar').classList.toggle('tersembunyi', !admin);
+  if (!admin) { $('aMenunggu').innerHTML = ''; $('aLama').innerHTML = ''; tukarTab('Borang'); }
+}
+async function mula() {
+  const u = FB.auth && FB.auth.currentUser, sesi = ++sesiMula;
+  D = null;
+  $('btnKeluar').classList.toggle('tersembunyi', !u);
+  $('kakiAdmin').classList.toggle('tersembunyi', !!u);
+  $('akaunNota').classList.add('tersembunyi');
+  paparAdmin(false);
+  if (!u) return;                                        // orang awam: borang sahaja, tiada panggilan pelayan
+  let d;
+  try { d = await run('muatAwal'); }
+  catch (e) { if (sesi === sesiMula && FB.auth.currentUser) mesej('Akaun tidak dapat disemak: ' + e.message, 'ralat'); return; }
+  if (sesi !== sesiMula || !FB.auth.currentUser) return;
+  D = d;
+  if (!d.admin) {
+    $('akaunNota').textContent = 'Log masuk sebagai ' + (d.emel || u.email) + '. Akaun ini bukan admin MyKUSESS; borang di bawah boleh digunakan tanpa log masuk.';
+    $('akaunNota').classList.remove('tersembunyi');
+    return;
+  }
+  paparAdmin(true);
+  lukisMohon();
+  tukarTab('Mohon');
+  if (d.amaran) mesej(d.amaran, 'ralat');
+}
+function segar() { $('aMenunggu').innerHTML = '<div class="muat"><div class="putar"></div>Memuatkan…</div>'; mula(); }
+function tukarTab(t) {
+  tabSemasa = t;
+  document.querySelectorAll('#tabModul button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $('tabBorang').classList.toggle('tersembunyi', t !== 'Borang');
+  $('tabMohon').classList.toggle('tersembunyi', t !== 'Mohon');
+  window.scrollTo({ top: 0 });
+}
+
+/* ======================= BORANG ======================= */
+function pilihJenis(j) {
+  JENIS = j;
+  $('segMurid').classList.toggle('on', j === 'murid'); $('segMurid').setAttribute('aria-pressed', j === 'murid');
+  $('segGuru').classList.toggle('on', j === 'guru'); $('segGuru').setAttribute('aria-pressed', j === 'guru');
+  ['medanNama', 'medanKp'].forEach(id => $(id).classList.toggle('tersembunyi', j !== 'murid'));
+  $('medanTel').classList.toggle('tersembunyi', j !== 'guru');
+  $('bId').placeholder = j === 'murid' ? 'm-1234567@moe-dl.edu.my' : 'g-12345678@moe-dl.edu.my';
+  buangRalat();
+}
+function buangRalat() {
+  ['Nama', 'Id', 'Kp', 'Tel'].forEach(k => { $('r' + k).classList.add('tersembunyi'); $('b' + k).classList.remove('salah'); $('b' + k).removeAttribute('aria-invalid'); });
+}
+function ralatMedan(k, teks) {
+  $('r' + k).textContent = teks; $('r' + k).classList.remove('tersembunyi');
+  $('b' + k).classList.add('salah'); $('b' + k).setAttribute('aria-invalid', 'true');
+}
+// nama penuh: huruf besar semasa ditaip (kedudukan kursor dikekalkan)
+$('bNama').addEventListener('input', e => {
+  const el = e.target, besar = el.value.toUpperCase();
+  if (besar !== el.value) { const a = el.selectionStart, b = el.selectionEnd; el.value = besar; try { el.setSelectionRange(a, b); } catch (x) {} }
+});
+['bNama', 'bId', 'bKp', 'bTel'].forEach(id => $(id).addEventListener('input', () => { const k = id.slice(1); $('r' + k).classList.add('tersembunyi'); $(id).classList.remove('salah'); }));
+
+/** Semak borang (peraturan yang sama dengan pelayan) → data permohonan, atau null jika ada medan yang salah. */
+function kumpul() {
+  buangRalat();
+  const d = { jenis: JENIS, idDelima: $('bId').value.replace(/\s+/g, '').toLowerCase() };
+  let pertama = '';
+  const salah = (k, teks) => { ralatMedan(k, teks); pertama = pertama || 'b' + k; };
+  if (JENIS === 'murid') {
+    d.nama = ruang($('bNama').value).toUpperCase();
+    if (d.nama.replace(/[^A-Z0-9]/g, '').length < 3) salah('Nama', 'Isi nama penuh murid seperti dalam kad pengenalan.');
+  }
+  const domain = d.idDelima.indexOf('@') < 0 ? DELIMA_CFG.domain : d.idDelima.slice(d.idDelima.indexOf('@') + 1);
+  if (!d.idDelima) salah('Id', 'Isi ID DELIMa.');
+  else if (domain !== DELIMA_CFG.domain) salah('Id', 'ID DELIMa mesti berakhir dengan @' + DELIMA_CFG.domain + '.');
+  else if (!/^[a-z0-9._%+'-]+(@[a-z0-9.-]+)?$/.test(d.idDelima)) salah('Id', 'ID DELIMa tidak sah. Contoh: m-1234567@' + DELIMA_CFG.domain);
+  if (JENIS === 'murid') {
+    d.kp = $('bKp').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (d.kp.length < 6) salah('Kp', 'Isi nombor kad pengenalan murid (12 digit, tanpa sempang).');
+  } else {
+    d.telefon = $('bTel').value.replace(/[^\d+]/g, '');
+    if (d.telefon.replace(/\D/g, '').length < 9) salah('Tel', 'Isi nombor telefon bimbit yang sah. Contoh: 0123456789');
+  }
+  if (pertama) { $(pertama).focus(); return null; }
+  return d;
+}
+async function hantar() {
+  const d = kumpul();
+  if (!d) return;
+  $('mesej').className = 'mesej';
+  await denganButang($('btnHantar'), async () => {
+    const h = await run('mohon', d);
+    $('hTajuk').textContent = h.sedia ? 'Permohonan anda masih menunggu' : 'Maklumat sepadan';
+    $('hSub').textContent = h.sedia ? 'Dihantar pada ' + masaPapar(h.masa) + '. Admin belum menetapkan kata laluan ini.' : 'Permohonan anda sudah dihantar kepada admin.';
+    $('hKl').textContent = h.kataLaluan;
+    $('hId').textContent = h.idDelima;
+    $('hSimpan').checked = false; $('btnTamat').disabled = true;
+    $('vBorang').classList.add('tersembunyi'); $('vHasil').classList.remove('tersembunyi');
+    window.scrollTo({ top: 0 });
+    if (D && D.admin) muatSenarai();
+  }, 'Menyemak rekod sekolah…');
+}
+/** Pemohon selesai: kata laluan dan maklumat borang dibuang daripada skrin (peranti mungkin dikongsi). */
+function tamat() {
+  $('hKl').textContent = ''; $('hId').textContent = '';
+  $('borang').reset(); buangRalat();
+  $('vHasil').classList.add('tersembunyi'); $('vBorang').classList.remove('tersembunyi');
+  window.scrollTo({ top: 0 });
+}
+
+/* ======================= ADMIN: permohonan ======================= */
+function terimaSenarai(s) { if (D) D.senarai = s; lukisMohon(); }
+async function muatSenarai() { try { terimaSenarai(await run('senarai')); } catch (e) { mesej(e.message, 'ralat'); } }
+function lukisMohon() {
+  const s = (D && D.senarai) || { menunggu: [], selesai: [] }, n = s.menunggu.length;
+  $('bilTab').textContent = n; $('bilTab').classList.toggle('tersembunyi', !n);
+  $('aBil').textContent = n ? n + ' permohonan' : '';
+  $('aMenunggu').innerHTML = n ? s.menunggu.map((x, i) => `<article class="mohon" data-id="${esc(x.id)}">
+      <div class="nm">${esc(x.nama)} <span class="cip${x.jenis === 'Guru' ? ' guru' : ''}">${esc(x.jenis)}</span></div>
+      <div class="sub">${x.kelas ? esc(x.kelas) + ' · ' : ''}Dimohon ${esc(masaPapar(x.masa))}</div>
+      <div class="salin-baris"><span class="nilai"><span class="lbl">ID DELIMa</span>${esc(x.idDelima)}</span><button type="button" class="btn-salin" data-salin="${esc(x.idDelima)}" aria-label="Salin ID DELIMa ${esc(x.idDelima)}">${ik('salin')}Salin</button></div>
+      <div class="salin-baris"><span class="nilai"><span class="lbl">Kata laluan sementara</span><b>${esc(x.kataLaluan)}</b></span><button type="button" class="btn-salin" data-salin="${esc(x.kataLaluan)}" aria-label="Salin kata laluan sementara ${esc(x.nama)}">${ik('salin')}Salin</button></div>
+      <div class="baris"><button type="button" class="btn padam" data-tolak="${i}">Tolak</button><button type="button" class="btn hijau" data-selesai="${i}">${ik('semak')}Tandakan selesai</button></div>
+    </article>`).join('') : '<div class="kosong">Tiada permohonan yang menunggu.</div>';
+  $('aMenunggu').querySelectorAll('[data-salin]').forEach(b => { b.onclick = () => salin(b.dataset.salin, b); });
+  $('aMenunggu').querySelectorAll('[data-selesai]').forEach(b => { b.onclick = () => tindakan('selesai', s.menunggu[+b.dataset.selesai], b); });
+  $('aMenunggu').querySelectorAll('[data-tolak]').forEach(b => { b.onclick = () => tindakan('tolak', s.menunggu[+b.dataset.tolak], b); });
+  $('aLamaBil').textContent = s.selesai.length ? '(' + s.selesai.length + ' terbaharu)' : '';
+  $('aLama').innerHTML = s.selesai.length ? s.selesai.map(x => `<div class="lama">
+      <div class="nm">${esc(x.nama)} <span class="cip ${x.status === 'Selesai' ? 'ok' : 'tolak'}">${esc(x.status)}</span></div>
+      <div class="sub">${esc(x.jenis)}${x.kelas ? ' · ' + esc(x.kelas) : ''} · ${esc(x.idDelima)}</div>
+      <div class="sub">Dimohon ${esc(masaPapar(x.masa))} · ${esc(x.status.toLowerCase())} ${esc(masaPapar(x.pada))}${x.oleh ? ' oleh ' + esc(x.oleh) : ''}${x.catatan ? ' · ' + esc(x.catatan) : ''}</div>
+    </div>`).join('') : '<div class="kosong">Belum ada permohonan yang selesai.</div>';
+}
+async function tindakan(apa, x, btn) {
+  const ya = await sahkan(apa === 'selesai'
+    ? { tajuk: 'Tandakan selesai?', ok: 'Ya, sudah direset', kelas: 'hijau', catatan: 'Catatan (pilihan)',
+      isi: `Sahkan bahawa kata laluan <b>${esc(x.idDelima)}</b> (${esc(x.nama)}) sudah ditetapkan kepada kata laluan sementara dalam konsol pentadbir DELIMa.<br><br>Kata laluan sementara itu akan dipadam daripada senarai ini.` }
+    : { tajuk: 'Tolak permohonan ini?', ok: 'Tolak', kelas: 'merah', catatan: 'Sebab (pilihan)',
+      isi: `<b>${esc(x.nama)}</b> · ${esc(x.idDelima)}<br>Kata laluan ID DELIMa ini tidak akan ditukar. Pemohon tidak diberitahu secara automatik.` });
+  if (!ya) return;
+  await denganButang(btn, async () => {
+    terimaSenarai(await run(apa, x.id, ya.catatan));
+    mesej(apa === 'selesai' ? 'Ditandakan selesai: ' + x.nama + '.' : 'Permohonan ditolak: ' + x.nama + '.');
+  });
+}
+
+pasangIkon();
+$('versi').textContent = 'v' + DELIMA_CFG.versi;
+if (FB.auth) {
+  FB.auth.getRedirectResult().catch(e => mesej('Log masuk gagal: ' + String((e && (e.code || e.message)) || e), 'ralat'));
+  FB.auth.onAuthStateChanged(u => {
+    const uid = u ? u.uid : null;
+    if (FB.sedia && uid === FB.uid) return;
+    FB.sedia = true; FB.uid = uid;
+    mula();
+  });
+} else mula();
+</script>
+</body>
+</html>

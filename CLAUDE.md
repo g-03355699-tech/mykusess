@@ -50,7 +50,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 3 Dis 2026)
-**Versi hidup**: portal 1.48.1 (Admin → Statistik: penggunaan modul + bacaan harian Firestore; **angka Firestore tersekat: Cloud Monitoring API memerlukan pengebilan (projek pada pelan Spark); menunggu keputusan pengguna**, lihat bahagian Statistik; Admin → Info: makluman boleh diubah sejak 1.47.0; akaun bertanda TPS disekat sejak 1.46.0) · Statistik 1.0.1 (API sahaja, deployment @2) · Kelasku 3.11.0 (antara muka dan API, deployment @14; tab Admin: empat laporan semua kelas + tetapan admin; kunci tahun baharu, **tahun dibuka = 2026 sehingga pengguna menekan Buka tahun 2027**; antara muka Import Kelasku lama dibuang) · penerangan semua jubin ditulis semula dalam 1.41.0 (butang Kemas kini semua penerangan) · Jadualku 1.4.0 (antara muka dan API, deployment @8; jadual yang disorok, versi lama untuk rujukan, **tahun jadual untuk murid = 2026 sehingga pengguna membuka 2027 dalam tab Admin**; **kebenaran Sheet sudah diberi**: log `jadualkuUji` v1.3.0 pengguna, 2 Dis 2026 10:48 mlm: Sheet DataKehadiran terbaca, 120 guru, 764 murid ber-ID (semua tingkatan semasa), folder "PDF Jadual" 141 PDF `2026 V4.16` = 61 guru, 25 kelas, 20 bilik, 3 induk, 32 disorok; satu fail guru tanpa padanan: CHOI HAE HYUNG; 60 nama UsersGuru tanpa fail, banyak berawalan TPS; kelas murid `1`–`5 TPS` (39 murid) tiada fail kelas) · ID DELIMa 1.1.0 (antara muka dan API, deployment @4; sudah dibenarkan oleh pengguna) · e-Relief 1.10.0 (antara muka dan API, deployment @24; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.5.0 (antara muka dan API, deployment @10; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.1.0 (antara muka dan API, deployment @8; cache pelayan) · Takwimku 1.3.0 (antara muka dan API, deployment @4; kalendar Pentadbiran) · SiDIA 2.4.0 (deployment @6) · PBDku 2.2.0 (deployment @5) ·
+**Versi hidup**: portal 1.49.0 (Admin → Statistik: penggunaan modul + **anggaran** Firestore yang dikira oleh portal sendiri, kerana Cloud Monitoring memerlukan pengebilan; lihat bahagian Statistik; Admin → Info: makluman boleh diubah sejak 1.47.0; akaun bertanda TPS disekat sejak 1.46.0) · Statistik 2.0.0 (API sahaja, deployment @3) · Kelasku 3.11.0 (antara muka dan API, deployment @14; tab Admin: empat laporan semua kelas + tetapan admin; kunci tahun baharu, **tahun dibuka = 2026 sehingga pengguna menekan Buka tahun 2027**; antara muka Import Kelasku lama dibuang) · penerangan semua jubin ditulis semula dalam 1.41.0 (butang Kemas kini semua penerangan) · Jadualku 1.4.0 (antara muka dan API, deployment @8; jadual yang disorok, versi lama untuk rujukan, **tahun jadual untuk murid = 2026 sehingga pengguna membuka 2027 dalam tab Admin**; **kebenaran Sheet sudah diberi**: log `jadualkuUji` v1.3.0 pengguna, 2 Dis 2026 10:48 mlm: Sheet DataKehadiran terbaca, 120 guru, 764 murid ber-ID (semua tingkatan semasa), folder "PDF Jadual" 141 PDF `2026 V4.16` = 61 guru, 25 kelas, 20 bilik, 3 induk, 32 disorok; satu fail guru tanpa padanan: CHOI HAE HYUNG; 60 nama UsersGuru tanpa fail, banyak berawalan TPS; kelas murid `1`–`5 TPS` (39 murid) tiada fail kelas) · ID DELIMa 1.1.0 (antara muka dan API, deployment @4; sudah dibenarkan oleh pengguna) · e-Relief 1.10.0 (antara muka dan API, deployment @24; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.5.0 (antara muka dan API, deployment @10; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.1.0 (antara muka dan API, deployment @8; cache pelayan) · Takwimku 1.3.0 (antara muka dan API, deployment @4; kalendar Pentadbiran) · SiDIA 2.4.0 (deployment @6) · PBDku 2.2.0 (deployment @5) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting = GitHub (semua kerja hingga 3 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
@@ -67,6 +67,7 @@ Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) 
 | 1.36.0 | ID DELIMa 1.0.0 (modul baharu) | Borang awam reset kata laluan ID DELIMa: murid (nama + ID + No. KP) / guru (ID + telefon) → kata laluan sementara 8–12 aksara; admin menanda selesai; lencana bilangan menunggu pada jubin portal |
 | 1.36.1 | ID DELIMa 1.0.1 | Pembetulan: tab `Users` sebenar tiada No. KP, jadi No. KP murid kini disemak dalam tab `APDM` melalui nama yang sama |
 | 1.36.2 | Portal (Enrolmen) | Butang PDF: infografik Enrolmen sebagai satu halaman A4 yang sama dengan paparan (`lukisDom` + `pdfKanvas`, tanpa pustaka) |
+| 1.49.0 | Statistik 2.0.0 | **Anggaran Firestore oleh portal** (pilihan pengguna selepas Cloud Monitoring ditolak kerana tiada pengebilan): `fsKiraDb`, `fsCatat`, `fsHantar` dalam portal; `catat` (terbuka) + `firestore` (admin) dalam skrip, simpanan `FS_` / `FK_`; kod Cloud Monitoring dan skop `monitoring.read` dibuang; `STATISTIK_CFG.konsol` menggantikan `editor` / `akaun` |
 | 1.48.1 | Statistik 1.0.1 | Log `statistikUji` pengguna: skrip berjalan sebagai `g-03355699@moe-dl.edu.my`, projek kuota `mykusess` ditolak, cubaan tanpa pengepala gagal dalam projek tersembunyi skrip (`542079212138`). `ambilSiri_` kini melaporkan penolakan pertama (`tolakProjek`); `petunjukIam_()` + `ST_PAUTAN_IAM`; portal: `STATISTIK_CFG.akaun`, pautan editor dengan `authuser` |
 | 1.48.0 | Statistik 1.0.0 (skrip baharu), Kelasku 3.11.0, Jadualku 1.4.0, e-Relief 1.10.0, e-Booking 1.1.0, Wargaku 1.5.0, Takwimku 1.3.0, ID DELIMa 1.1.0, PBDku 2.2.0, SiDIA 2.4.0 | **Admin → Statistik** (permintaan pengguna: bacaan harian Firestore + statistik penggunaan): blok `st*_` + API `statistik()` dalam sembilan skrip; `apps-script/statistik/Statistik.gs` (`firestore(segar)` membaca Cloud Monitoring); portal: segmen Admin `statistik`, `STATISTIK_CFG`, `ST`, `muatStatistik`, `stKadFirestore`, `stKadModul`, `adminStatistik`, kelas `.st-*`. Peraturan: bahagian "Statistik" di bawah |
 | 1.47.0 | Portal | **Makluman tab Info boleh diubah** (permintaan pengguna): `state.infoEdit`, `ubahInfo(id)`, `batalInfo()`, `simpanInfo()` (`update` dengan `diubah` / `diubahOleh`; `tarikh` kekal kecuali `#iBaharu` ditanda); `kadInfo(m, admin)` mesti dipanggil `map(m => kadInfo(m))` (dahulu `map(kadInfo)` menghantar indeks sebagai `admin` dan butang Padam terpapar kepada umum) |
@@ -602,34 +603,38 @@ Portal → Admin → Statistik (admin sahaja). Dua sumber yang berasingan; butir
   gagal dibaca ditunjukkan sebagai baris ralat tanpa menjejaskan yang lain.
 - Tiada sejarah sebelum 3 Dis 2026. "Pengguna" dikira bagi setiap modul dan setiap peranan secara berasingan.
 
-**2. Firestore dan Hosting (`apps-script/statistik/Statistik.gs`)**
+**2. Firestore: ANGGARAN yang dikira oleh portal (`apps-script/statistik/Statistik.gs` v2.0, portal v1.49)**
+- **Mengapa anggaran**: Cloud Monitoring API (sumber angka rasmi) memerlukan akaun pengebilan pada projek pengguna API; `mykusess`
+  berada pada pelan Spark. Log `statistikUji` v1 pengguna (3 Dis 2026): `403 This API method requires billing to be enabled … project
+  #835602416475`. v1.0.x (Cloud Monitoring) tidak pernah berfungsi. Pengguna memilih anggaran portal berbanding naik ke Blaze. **Jangan
+  cadangkan semula Cloud Monitoring kecuali projek dinaikkan ke Blaze.**
+- **Portal** (`public/index.html`, bahagian FIREBASE): `db = fsKiraDb(firebase.firestore())`. Pembalut itu mengira setiap `get` (dokumen:
+  1; pertanyaan: bilangan dokumen, sekurang-kurangnya 1; `fromCache` tidak dikira), `set` / `update` / `add` (1 tulisan), `delete`
+  (1 pemadaman) dan `batch().commit()`. **Semua akses Firestore mesti melalui `db`**; kaedah Firestore baharu (cth `onSnapshot`,
+  `where` sudah ada) mesti ditambah ke pembalut dan ke `tests/portal/firestore-tiruan.js`. `fsCatat` mengumpul, `fsHantar` menghantar
+  `{fn: 'catat', args: [{b, t, p, m}]}` tanpa token 3 saat selepas operasi terakhir dan pada `pagehide` / tab disembunyikan
+  (`keepalive`); `m` = 1 hanya bagi laporan pertama satu bukaan. Kegagalan diabaikan (bilangan itu hilang, tidak dihantar semula).
+- **Skrip**: `catat(d)` ialah satu-satunya fungsi terbuka (`ST_AWAM`); nilai dihadkan `ST_MAKS` (400 / 100 / 100) dan apa-apa yang bukan
+  integer positif menjadi 0; tiada data dipulangkan. Simpanan Script Properties: `FS_<tarikh waktu Malaysia>` = `{b, t, p, m, n}`,
+  `FK_<tarikh waktu Pasifik>` = `{b, t, p}` (tempoh had harian Google), `FS_MULA`. Kunci `tryLock(5000)`; `kemas_` memadam `FS_` > 40
+  hari dan `FK_` > 3 hari. `firestore()` (admin `ST_ADMIN_EMEL` sahaja) → `{sedia: true, anggaran: true, sejak, had, kuota, hari:
+  [{t, baca, tulis, padam, buka, laporan}]}`. `had` = `ST_HAD` 50k / 20k / 20k (**andaian pelan Spark**).
+- Skop: `script.external_request`, `userinfo.email` sahaja (`monitoring.read` dibuang dalam v2.0.0; `/exec` disahkan masih menjawab
+  selepas skop dikurangkan). Skrip tidak menyentuh Firestore, Sheet atau Drive.
+- **Tidak dikira**: bukaan yang gagal melapor, bacaan dari Firebase Console, sandaran `sahToken_` modul (Firestore REST `settings/umum`
+  apabila `accounts:lookup` gagal) dan `kadSahkanAdmin_` Ganti Kad (`settings/kad`). Titik akhir terbuka boleh disalah guna untuk
+  menaikkan angka (dihadkan setiap laporan sahaja).
 - Skrip standalone: scriptId `1IcId0-56ItO9OYio9Y_6WREv8h0WgZx_VKS5A7gbnEZTTXmRGQr7FrI1`, deployment
-  `AKfycbz9RM6HXSjdZ0eHOLtm--K78DtZ1Tax0zVdF1NPraDnK6C7PWemQuN0tlJY0VVksyqnNg` (sentiasa `clasp deploy -i`). Skop: `monitoring.read`,
-  `script.external_request`, `userinfo.email`. Tiada akses Firestore, Sheet atau Drive.
-- `firestore(segar)` (admin `ST_ADMIN_EMEL` sahaja) membaca Cloud Monitoring projek `mykusess`: `document/read_ops_count`,
-  `write_ops_count`, `delete_ops_count` (nama lama `*_count` sebagai sandaran) dan `firebasehosting…/sent_bytes_count` (pilihan).
-  `hari` = 31 hari waktu Malaysia; `kuota` = sejak tengah malam waktu Pasifik (saat had harian Google ditetapkan semula); `had` =
-  `ST_HAD` 50k / 20k / 20k (**andaian pelan Spark**, belum disahkan dengan pengguna). Cache 10 minit.
-- Kegagalan Google dipulangkan sebagai `{sedia: false, ralat: {kod, mesej, petunjuk, pautan}}` (`huraiRalat_`), bukan dilempar; portal
-  memaparkan petunjuk itu. Jika `/exec` sendiri tidak menjawab (403 sebelum kebenaran diberi), portal memaparkan langkah `statistikUji`.
-- **Dua akaun berlainan** (disahkan 3 Dis 2026): semua skrip Apps Script, termasuk Statistik, dimiliki `g-03355699@moe-dl.edu.my`
-  (`clasp show-authorized-user`); projek Firebase `mykusess` (nombor `835602416475`) dimiliki `ibrahim.kadri@kusess.edu.my`
-  (`firebase login:list`). Editor skrip mesti dibuka dengan akaun DELIMa (`STATISTIK_CFG.akaun`, pautan `?authuser=`). Skrip berjalan
-  sebagai akaun DELIMa, jadi pemilik projek mesti memberinya **Monitoring Viewer + Service Usage Consumer** dalam IAM projek `mykusess`
-  (`petunjukIam_`, `ST_PAUTAN_IAM`). Jangan ubah IAM projek pengguna tanpa persetujuannya.
-- Log `statistikUji` v1.0.0 pengguna (3 Dis 2026 6:31 pagi): kebenaran skrip sudah diberi; `BELUM SEDIA (403)` "Cloud Monitoring API has
-  not been used in project 542079212138" = projek tersembunyi skrip (cubaan kedua tanpa pengepala), bukan `mykusess`. Sejak v1.0.1
-  `ambilSiri_` melaporkan penolakan pertama (projek kuota) supaya petunjuknya ialah langkah IAM, bukan pautan Enable yang tidak boleh dibuka.
-- **TERSEKAT: Cloud Monitoring API memerlukan pengebilan** (log `statistikUji` pengguna, 3 Dis 2026 7:23 pagi, selepas dua peranan IAM
-  diberi): `403 This API method requires billing to be enabled … project #835602416475` (= `mykusess`, pelan Spark tanpa akaun
-  pengebilan). Jadi langkah IAM sudah berjaya, tetapi `firestore()` tidak akan berfungsi selagi projek tiada pengebilan (pelan Blaze).
-  Petunjuk v1.0.1 bagi ralat ini masih salah (menyuruh beri peranan IAM): tambah cabang `requires billing|BILLING_DISABLED` apabila
-  pengguna memilih hala tuju. Pilihan yang ditawarkan kepada pengguna (belum dijawab): (a) pautan ke Firebase Console → Usage sahaja,
-  (b) naik ke Blaze, (c) anggaran bacaan yang dikira oleh portal sendiri tanpa Cloud Monitoring.
-- **Belum disahkan dengan projek sebenar**: nama metrik dan sama ada Cloud Monitoring API sudah hidup dalam `mykusess` hanya diuji dengan
-  Google tiruan (`tests/statistik/mock-gas.js`); dasar organisasi `kusess.edu.my` mungkin menyekat ahli luar domain (jika ya: pindahkan
-  skrip ke akaun pemilik projek). Minta log `statistikUji` daripada pengguna selepas peranan diberi.
-- Hanya projek `mykusess`. Guruku (`hadirkusess`) dan Wardenku tidak termasuk.
+  `AKfycbz9RM6HXSjdZ0eHOLtm--K78DtZ1Tax0zVdF1NPraDnK6C7PWemQuN0tlJY0VVksyqnNg` (sentiasa `clasp deploy -i`). Dimiliki
+  `g-03355699@moe-dl.edu.my` seperti semua skrip lain (`clasp show-authorized-user`); projek Firebase `mykusess` (nombor `835602416475`)
+  dimiliki `ibrahim.kadri@kusess.edu.my` (`firebase login:list`).
+- Pengguna telah memberi akaun DELIMa peranan Monitoring Viewer + Service Usage Consumer pada projek `mykusess` semasa mencuba v1; ia
+  tidak lagi diperlukan (pengguna dimaklumkan boleh membuangnya). Jangan ubah IAM projek pengguna tanpa persetujuannya.
+- Ujian: `tests/statistik/uji-api.js` (16), `tests/portal/uji-ui.js` blok "Anggaran Firestore: laporan portal (catat)" dan "Admin →
+  Statistik". `konteks()` dalam kedua-dua ujian portal memintas `https://script.google.com/macros/s/**` supaya laporan ujian tidak sampai
+  ke API sebenar; **ujian pelayar baharu yang memuat portal mesti berbuat sama**.
+- Pautan angka rasmi: `STATISTIK_CFG.konsol` (`console.firebase.google.com/project/mykusess/usage`; belum disahkan oleh pengguna bahawa
+  ia membuka halaman yang betul).
 
 ## Kelasku: peraturan semasa (v3.1)
 - **Skrip pusat, satu ruang bagi setiap guru**: `sediaRuang` mencipta folder `Kelasku MyKUSESS/<nama guru>` dan satu Sheet

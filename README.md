@@ -11,8 +11,9 @@ Portal aplikasi **SM Sains Kuala Selangor** — satu pintu masuk untuk guru, war
 - **Info** — papan informasi & makluman (dari Firestore).
 - **Kongsi** — popup kongsi pautan MyKUSESS melalui WhatsApp (Ibu Bapa / Guru).
 - **Admin** — log masuk Google (emel admin sahaja): urus jubin, siar dan ubah makluman, edit teks Kongsi.
-  **Admin → Statistik** (v1.48.0): bacaan, tulisan dan pemadaman Firestore setiap hari berbanding had percuma, dan bilangan
-  bukaan serta pengguna setiap modul. Angka Firestore memerlukan persediaan sekali: `apps-script/statistik/README.md`.
+  **Admin → Statistik**: anggaran bacaan, tulisan dan pemadaman Firestore setiap hari berbanding had percuma (dikira oleh portal
+  sendiri sejak v1.49.0, kerana angka rasmi Google memerlukan pengebilan), bilangan bukaan portal, dan bilangan bukaan serta
+  pengguna setiap modul. Butiran: `apps-script/statistik/README.md`.
 
 ## Struktur
 ```
@@ -34,7 +35,7 @@ public/
 firestore.rules       Baca: semua · Tulis: emel admin sahaja
 firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
-apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, delima/, jadualku/, kelasku/ = API setiap app; statistik/ = metrik Firestore untuk Admin → Statistik)
+apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, delima/, jadualku/, kelasku/ = API setiap app; statistik/ = anggaran penggunaan Firestore untuk Admin → Statistik)
 tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku & Kelasku (API tiruan + pelayar), Statistik (API tiruan), dan portal (pelayar)
 tools/                Skrip pembantu (jana ikon; salin-guruku.js = salin antara muka Guruku ke public/guruku/)
 CLAUDE.md             Panduan untuk pembantu AI (seni bina, perintah, konvensyen)

@@ -88,6 +88,9 @@ const jumlahSemak = (rgb) => { let s = 0; for (let i = 0; i < rgb.length; i++) s
       if (!corsIkon && r.request().headers().origin) return r.abort();
       r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' },
         body: `<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><g fill="none" stroke="${w}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></g></svg>` }); });
+    // laporan Firestore portal (`catat`) tidak boleh sampai ke API Statistik sebenar
+    await ctx.route('https://script.google.com/macros/s/**', (r) => r.fulfill({ status: 200, contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, data: null }) }));
     const page = await ctx.newPage();
     page.setDefaultTimeout(12000);
     const ralat = [];

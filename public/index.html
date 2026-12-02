@@ -81,10 +81,50 @@ document.getElementById('hubungi').href = PORTAL.hubungi;
 /* ======================= FIREBASE ======================= */
 const fbSedia = FIREBASE_CONFIG.apiKey && !String(FIREBASE_CONFIG.apiKey).includes('GANTI_INI');
 let db = null, auth = null, user = null;
+
+/* Anggaran penggunaan Firestore (Admin → Statistik). Cloud Monitoring, sumber angka rasmi, memerlukan pengebilan; projek ini pada pelan
+ * percuma. Jadi portal sendiri mengira dokumen yang dibaca, ditulis dan dipadamnya dan melaporkan BILANGAN itu (tiada data lain) kepada API
+ * Statistik: `catat`, tanpa log masuk. Semua akses Firestore mesti melalui `db` (pembalut di bawah) supaya kiraan lengkap.
+ * Kiraan mengikut cara Firestore mengebil: satu bacaan bagi setiap dokumen yang dipulangkan, sekurang-kurangnya satu bagi setiap pertanyaan. */
+const FS_KIRA = { b: 0, t: 0, p: 0, m: 1, masa: 0 };
+function fsCatat(jenis, n){
+  if (!(n > 0)) return;
+  FS_KIRA[jenis] += n;
+  clearTimeout(FS_KIRA.masa); FS_KIRA.masa = setTimeout(fsHantar, 3000);          // tunggu bacaan lain selesai: satu laporan bagi satu kumpulan
+}
+function fsHantar(){
+  clearTimeout(FS_KIRA.masa);
+  const d = { b: FS_KIRA.b, t: FS_KIRA.t, p: FS_KIRA.p, m: FS_KIRA.m };            // m = 1: laporan pertama bagi bukaan portal ini
+  const url = typeof STATISTIK_CFG !== 'undefined' && STATISTIK_CFG.apiUrl;
+  if (!(d.b || d.t || d.p) || !url) return;
+  FS_KIRA.b = FS_KIRA.t = FS_KIRA.p = FS_KIRA.m = 0;
+  // hantar dan lupakan: kegagalan (luar talian, pelayan sibuk) hanya bermakna bukaan ini tidak dikira
+  try { fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'catat', args: [d] }), keepalive: true }).catch(() => {}); } catch (e) {}
+}
+addEventListener('pagehide', fsHantar);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') fsHantar(); });
+/** Balut Firestore supaya setiap get / set / update / delete / add / batch dikira. Antara muka yang sama dengan yang dipakai portal. */
+function fsKiraDb(asal){
+  const dariCache = x => !!(x && x.metadata && x.metadata.fromCache);
+  const dok = r => ({ _r: r, id: r.id,
+    get: async (...a) => { const d = await r.get(...a); if (!dariCache(d)) fsCatat('b', 1); return d; },
+    set: async (...a) => { const x = await r.set(...a); fsCatat('t', 1); return x; },
+    update: async (...a) => { const x = await r.update(...a); fsCatat('t', 1); return x; },
+    delete: async (...a) => { const x = await r.delete(...a); fsCatat('p', 1); return x; } });
+  const pertanyaan = q => ({ _r: q,
+    get: async (...a) => { const s = await q.get(...a); if (!dariCache(s)) fsCatat('b', Math.max(1, s.size != null ? s.size : (s.docs || []).length)); return s; },
+    orderBy: (...a) => pertanyaan(q.orderBy(...a)), limit: (...a) => pertanyaan(q.limit(...a)), where: (...a) => pertanyaan(q.where(...a)) });
+  const koleksi = k => Object.assign(pertanyaan(k), { doc: (...a) => dok(k.doc(...a)), add: async (...a) => { const r = await k.add(...a); fsCatat('t', 1); return r; } });
+  return { collection: nama => koleksi(asal.collection(nama)),
+    batch: () => { const b = asal.batch(); let t = 0, p = 0;
+      const w = { set: (r, ...a) => { b.set(r._r || r, ...a); t++; return w; }, update: (r, ...a) => { b.update(r._r || r, ...a); t++; return w; },
+        delete: r => { b.delete(r._r || r); p++; return w; }, commit: async () => { const x = await b.commit(); fsCatat('t', t); fsCatat('p', p); return x; } };
+      return w; } };
+}
 if (fbSedia) {
   try {
     firebase.initializeApp(FIREBASE_CONFIG);
-    db = firebase.firestore(); auth = firebase.auth();
+    db = fsKiraDb(firebase.firestore()); auth = firebase.auth();
     auth.onAuthStateChanged(u => { user = u; if (state.tab === 'admin') render(); if (isAdmin()) kadSemakBaharu(); notisSemak(); });
     auth.getRedirectResult().catch(e => console.warn(e));
   } catch (e) { console.error(e); db = null; }
@@ -441,8 +481,8 @@ function adminJubin(el){
 }
 /* ======================= ADMIN: STATISTIK =======================
  * Dua sumber, kedua-duanya untuk admin sahaja (token ID Firebase admin dihantar bersama setiap panggilan):
- *   1. Firestore: API Statistik (STATISTIK_CFG.apiUrl) membaca Cloud Monitoring projek mykusess: bacaan / tulisan / pemadaman sehari dan
- *      kiraan terhadap had percuma harian. Jika persediaan belum lengkap, API memulangkan petunjuk apa yang perlu dibuat.
+ *   1. Firestore (ANGGARAN): API Statistik (STATISTIK_CFG.apiUrl) menjumlahkan bilangan yang dilaporkan oleh portal sendiri (fsCatat di
+ *      bahagian FIREBASE): bacaan / tulisan / pemadaman sehari dan kiraan terhadap had percuma harian. Angka rasmi: Firebase Console.
  *   2. Penggunaan modul: fungsi `statistik` dalam API setiap modul (bukaan dan pengguna berlainan sehari, mengikut peranan). */
 const ST = { fs: null, fsRalat: '', modul: {}, memuat: false, dimuat: false, giliran: 0 };
 const stNombor = n => (Number(n) || 0).toLocaleString('en-MY');
@@ -481,20 +521,9 @@ async function muatStatistik(segar){
 function stKadFirestore(){
   const d = ST.fs;
   if (!d) {
-    if (!ST.fsRalat) return `<div class="form-card"><div class="empty" id="stFsMuat">Memuatkan angka Firestore…</div></div>`;
-    // API tidak menjawab: paling kerap kerana skrip belum pernah dibenarkan (Google memulangkan halaman 403, yang disekat oleh pelayar)
-    return `<div class="form-card" id="stFsRalat"><p class="note-line" style="margin:0 0 10px"><b>Angka Firestore belum dapat dibaca</b> (${esc(ST.fsRalat)}).</p>
-      <p style="font-size:.8rem;margin:0 0 8px;line-height:1.55">Jika ini kali pertama, skrip Statistik belum diberi kebenaran:</p>
-      <ol class="st-langkah"><li>Buka <a href="${esc(STATISTIK_CFG.editor)}" target="_blank" rel="noopener">editor skrip Statistik MyKUSESS</a> dengan akaun <b>${esc(STATISTIK_CFG.akaun)}</b> (pemilik skrip; akaun lain tidak akan menjumpai fail itu).</li>
-        <li>Pilih fungsi <b>statistikUji</b> dan tekan <b>Run</b>. Benarkan <b>semua</b> akses yang diminta.</li>
-        <li>Baca log: jika tertulis <b>SEDIA</b>, kembali ke sini dan tekan <b>Muat semula</b>. Jika tidak, log menyatakan apa yang perlu dibuat.</li></ol></div>`;
-  }
-  if (!d.sedia) {
-    const r = d.ralat || {};
-    return `<div class="form-card" id="stFsBelum"><p class="note-line" style="margin:0 0 10px"><b>Persediaan Firestore belum lengkap.</b> ${esc(r.petunjuk || '')}</p>
-      ${r.pautan ? `<p style="font-size:.8rem;margin:0 0 8px"><a href="${esc(r.pautan)}" target="_blank" rel="noopener">Buka halaman Google Cloud yang berkenaan</a></p>` : ''}
-      <p class="hint-kecil">Jawapan Google${r.kod ? ' (' + esc(r.kod) + ')' : ''}: ${esc(r.mesej || 'tiada butiran')}</p>
-      <p class="hint-kecil">Editor skrip (buka dengan akaun ${esc(STATISTIK_CFG.akaun)}): <a href="${esc(STATISTIK_CFG.editor)}" target="_blank" rel="noopener">Statistik MyKUSESS</a></p></div>`;
+    if (!ST.fsRalat) return `<div class="form-card"><div class="empty" id="stFsMuat">Memuatkan anggaran Firestore…</div></div>`;
+    return `<div class="form-card" id="stFsRalat"><p class="note-line" style="margin:0 0 10px"><b>Anggaran Firestore belum dapat dibaca</b> (${esc(ST.fsRalat)}).</p>
+      <p style="font-size:.8rem;margin:0;line-height:1.55">Tekan <b>Muat semula</b>. Angka rasmi sentiasa ada dalam <a href="${esc(STATISTIK_CFG.konsol)}" target="_blank" rel="noopener">Firebase Console</a>.</p></div>`;
   }
   const baris = (kunci, label) => {
     const n = d.kuota[kunci] || 0, had = d.had[kunci] || 1, p = Math.min(100, n / had * 100);
@@ -503,16 +532,18 @@ function stKadFirestore(){
   };
   const hari = d.hari.slice().reverse(), maks = Math.max(1, ...hari.map(h => h.baca));
   return `<div class="form-card" id="stFs">
-      <p class="st-tajuk-kecil">Had percuma hari ini <small>projek ${esc(d.projek)}</small></p>
+      <p class="st-tajuk-kecil">Had percuma hari ini <small>anggaran · projek ${esc(d.projek)}</small></p>
       ${baris('baca', 'Bacaan')}${baris('tulis', 'Tulisan')}${baris('padam', 'Pemadaman')}
-      <p class="hint-kecil" id="stSetSemula">Kiraan had bermula ${esc(stMasa(d.kuota.mula))} dan ditetapkan semula ${esc(stMasa(d.kuota.setSemula))} (tengah malam waktu Pasifik). Angka Google lewat kira-kira ${d.lewatMinit} minit.</p>
+      <p class="hint-kecil" id="stSetSemula">Kiraan had bermula ${esc(stMasa(d.kuota.mula))} dan ditetapkan semula ${esc(stMasa(d.kuota.setSemula))} (tengah malam waktu Pasifik).</p>
       <p class="st-tajuk-kecil" style="margin-top:14px">Bacaan sehari <small>${hari.length} hari, waktu Malaysia</small></p>
-      <div class="st-carta" id="stCarta" role="img" aria-label="Bacaan Firestore setiap hari">${hari.map(h =>
+      <div class="st-carta" id="stCarta" role="img" aria-label="Anggaran bacaan Firestore setiap hari">${hari.map(h =>
         `<i style="height:${Math.max(h.baca ? 3 : 0, h.baca / maks * 100)}%" title="${esc(stTarikh(h.t))}: ${stNombor(h.baca)} bacaan"></i>`).join('')}</div>
       <div class="st-paksi"><span>${esc(stTarikh(hari[0].t))}</span><span>tertinggi ${stNombor(maks === 1 && !hari.some(h => h.baca) ? 0 : maks)}</span><span>${esc(stTarikh(hari[hari.length - 1].t))}</span></div>
-      <table class="st-jadual" id="stJadualFs"><thead><tr><th>Tarikh</th><th>Bacaan</th><th>Tulisan</th><th>Padam</th><th>Hosting</th></tr></thead>
-        <tbody>${d.hari.slice(0, 7).map(h => `<tr><td>${esc(stTarikh(h.t))}</td><td>${stNombor(h.baca)}</td><td>${stNombor(h.tulis)}</td><td>${stNombor(h.padam)}</td><td>${h.hosting ? (h.hosting / 1048576).toFixed(1) + ' MB' : '-'}</td></tr>`).join('')}</tbody></table>
-      <p class="hint-kecil">Hanya Firestore projek <b>${esc(d.projek)}</b> (jubin, makluman dan tetapan portal). Guruku dan Wardenku memakai projek Firebase lain. Hosting = data yang dihantar kepada pelawat.</p>
+      <table class="st-jadual" id="stJadualFs"><thead><tr><th>Tarikh</th><th>Bacaan</th><th>Tulisan</th><th>Padam</th><th>Portal dibuka</th></tr></thead>
+        <tbody>${d.hari.slice(0, 7).map(h => `<tr><td>${esc(stTarikh(h.t))}</td><td>${stNombor(h.baca)}</td><td>${stNombor(h.tulis)}</td><td>${stNombor(h.padam)}</td><td>${stNombor(h.buka)}</td></tr>`).join('')}</tbody></table>
+      <p class="hint-kecil" id="stAnggaran"><b>Ini anggaran</b>, bukan angka rasmi: portal mengira dokumen yang dibacanya setiap kali dibuka dan melaporkan bilangan itu. ${d.sejak
+        ? 'Kiraan bermula ' + esc(stTarikh(d.sejak)) + '.' : 'Belum ada laporan: kiraan bermula apabila portal dibuka selepas versi ini dipasang.'} Bukaan yang gagal melapor (cth sambungan terputus) dan bacaan dari Firebase Console tidak dikira, jadi angka sebenar mungkin lebih tinggi sedikit.</p>
+      <p style="margin:10px 0 0"><a class="chip-btn" id="stKonsol" href="${esc(STATISTIK_CFG.konsol)}" target="_blank" rel="noopener">Angka rasmi di Firebase Console</a></p>
     </div>`;
 }
 function stKadModul(){
@@ -552,7 +583,7 @@ function stKadModul(){
 function adminStatistik(el){
   if (!ST.dimuat && !ST.memuat) muatStatistik(false);
   el.innerHTML = `
-    <div class="section-title"><h3>Firestore</h3><button class="chip-btn" id="stSegar" onclick="muatStatistik(true)"${ST.memuat ? ' disabled' : ''}>${ST.memuat ? 'Memuatkan…' : 'Muat semula'}</button></div>
+    <div class="section-title"><h3>Firestore (anggaran)</h3><button class="chip-btn" id="stSegar" onclick="muatStatistik(true)"${ST.memuat ? ' disabled' : ''}>${ST.memuat ? 'Memuatkan…' : 'Muat semula'}</button></div>
     ${stKadFirestore()}
     <div class="section-title"><h3>Penggunaan modul</h3></div>
     ${stKadModul()}`;

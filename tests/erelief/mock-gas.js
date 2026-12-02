@@ -197,7 +197,7 @@ function muatPelayan(opts) {
     PropertiesService: {
       getScriptProperties() {
         return { getProperty: (k) => (props.has(k) ? props.get(k) : null), setProperty(k, v) { props.set(k, String(v)); return this; }, deleteProperty(k) { props.delete(k); return this; },
-          getProperties: () => Object.fromEntries(props) };
+          getProperties: () => Object.fromEntries(props), setProperties(o) { Object.keys(o).forEach((k) => props.set(k, String(o[k]))); return this; } };
       },
     },
     CacheService: {

@@ -1,5 +1,18 @@
 # Log Perubahan MyKUSESS
 
+## 1.49.0 — 3 Dis 2026
+**Admin → Statistik: angka Firestore kini anggaran yang dikira oleh portal sendiri (Statistik v2.0.0)**
+- **Mengapa berubah**: angka rasmi Firestore disimpan oleh Google dalam Cloud Monitoring, dan Google hanya membenarkan API itu dipanggil oleh projek yang ada akaun pengebilan. Projek `mykusess` berada pada pelan percuma, jadi kad Firestore dalam 1.48 tidak pernah dapat memaparkan angka
+- **Cara baharu** (dipilih oleh pengguna): setiap kali portal dibuka, ia mengira dokumen Firestore yang dibaca, ditulis dan dipadamnya dan melaporkan **bilangan itu sahaja** kepada skrip Statistik. Tiada pengebilan, tiada kad kredit, tiada persediaan
+- Kad **Firestore (anggaran)** memaparkan: bacaan, tulisan dan pemadaman berbanding had percuma harian (50 000 / 20 000 / 20 000), carta bacaan 31 hari, dan jadual 7 hari termasuk lajur baharu **Portal dibuka** (bilangan bukaan portal sehari)
+- **Ini anggaran, bukan angka rasmi**. Tidak dikira: bukaan yang gagal melapor (cth sambungan terputus sebelum laporan dihantar), bacaan dari Firebase Console, dan semakan sandaran yang jarang berlaku daripada API modul. Angka sebenar mungkin lebih tinggi sedikit. Butang **Angka rasmi di Firebase Console** disediakan
+- **Kiraan bermula hari ini**: tiada sejarah. Hari tanpa laporan dipaparkan sebagai sifar
+- Kiraan mengikut cara Firestore mengebil: satu bacaan bagi setiap dokumen yang dipulangkan, sekurang-kurangnya satu bagi setiap pertanyaan. Satu bukaan portal oleh pelawat = 1 (tetapan) + bilangan jubin + bilangan makluman (hingga 50)
+- **Privasi**: laporan dihantar tanpa log masuk dan hanya mengandungi empat nombor. Tiada emel, nama atau alamat IP disimpan. Titik akhir itu terbuka, jadi setiap laporan dihadkan (400 bacaan, 100 tulisan, 100 pemadaman)
+- Laporan dihantar di latar belakang 3 saat selepas bacaan terakhir (atau apabila halaman ditutup); jika gagal, portal tidak terjejas
+- Skrip Statistik tidak lagi memerlukan kebenaran membaca metrik (skop `monitoring.read` dibuang). **Dua peranan IAM** (Monitoring Viewer, Service Usage Consumer) yang diberi kepada `g-03355699@moe-dl.edu.my` pada projek `mykusess` **tidak lagi diperlukan** dan boleh dibuang
+- Penggunaan modul (bukaan dan pengguna setiap modul) tidak berubah
+
 ## 1.48.1 — 3 Dis 2026
 **Statistik v1.0.1: petunjuk persediaan yang tepat apabila skrip dimiliki akaun lain**
 - Skrip Statistik dimiliki oleh akaun DELIMa (`g-03355699@moe-dl.edu.my`, sama seperti API modul lain), tetapi projek Firebase `mykusess` dimiliki oleh akaun `kusess.edu.my`. Dua masalah daripada log pengguna dibetulkan:

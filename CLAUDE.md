@@ -20,9 +20,12 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
 
 ## Sambung kerja di PC lain
 1. **Klon**: `git clone https://github.com/g-03355699-tech/mykusess` (cabang `main`). Semua kerja sudah di-push; tiada apa yang
-   hanya ada di PC lama kecuali folder `tests/out/` (tangkapan skrin, tidak diperlukan).
+   hanya ada di PC lama kecuali folder `tests/out/` (tidak dijejak git, tidak diperlukan): tangkapan skrin dan fail yang dijana ujian,
+   `tests/out/diagnosis/` (skrip sekali guna, cth `kira-panggilan.js` yang mengira panggilan perkhidmatan Google dalam `muatAwal`
+   e-Relief) dan `tests/out/clasp-semak/` (salinan `clasp pull` untuk dibandingkan sebelum push).
 2. **Ujian**: `cd tests && npm install` (diuji dengan Node 24). Amaran npm bahawa skrip pasang `canvas` disekat boleh diabaikan:
-   semua ujian lulus tanpanya. `npm test` mengambil ±4 minit; kali terakhir 380 ujian API dan 240 ujian pelayar, semua lulus.
+   semua ujian lulus tanpanya. `npm test` mengambil ±5 minit; kali terakhir (2 Dis 2026, v1.35.9) 413 ujian API dan 258 ujian pelayar,
+   semua lulus. `npm test` berhenti pada fail ujian pertama yang gagal; jalankan fail itu sendiri dengan `RALAT_PENUH=1` untuk mesej penuh.
 3. **Firebase**: `npm i -g firebase-tools`, kemudian `firebase login` dengan akaun admin projek `mykusess`
    (`ibrahim.kadri@kusess.edu.my`). Semak: `firebase login:list`.
 4. **clasp** (hanya jika fail `.gs` berubah): `npm i -g @google/clasp`, kemudian `clasp login` dengan akaun yang boleh membuka projek
@@ -38,7 +41,8 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    Tanpa tetapan pertama, `git push` membuka tetingkap Git Credential Manager "Select an account" jika PC itu menyimpan lebih daripada
    satu akaun GitHub, dan push menunggu sehingga pengguna memilih. Akaun itu mesti sudah log masuk sekali dalam Git Credential Manager.
 6. **Guruku** (hanya jika perlu menyalin semula antara mukanya): `git clone https://github.com/g-03355699-tech/HadirKUSESS _migrasi/HadirKUSESS`
-   (cabang `master`; folder `_migrasi/` diabaikan git), kemudian `node tools/salin-guruku.js`.
+   (cabang `master`; folder `_migrasi/` diabaikan git), kemudian `node tools/salin-guruku.js`. Klon pada PC ini (`D:\Project\mykusess`)
+   masih pada `261c49e` (V1.48) sedangkan `origin/master` ialah `c057b12` (V1.49, yang hidup): `git pull` dahulu sebelum menyalin semula.
 7. **Kebenaran pengguna** (arahan 2 Dis 2026): apa yang pengguna minta terus di-deploy, di-commit dan di-push **tanpa bertanya**,
    kecuali pengguna meminta pratonton dahulu. Tetap laporkan keadaan (sudah di-deploy? di-commit? di-push?) dengan jelas selepas
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
@@ -46,14 +50,46 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
 ## Status semasa (kemas kini 2 Dis 2026)
 **Versi hidup**: portal 1.35.9 · e-Relief 1.9.1 (antara muka dan API, deployment @20; PDF penggantian sebagai kalendar bulanan, cache pelayan, Simpan PDF jadual ganti untuk admin sahaja) · Wargaku 1.3.0 (antara muka dan API, deployment @7; eksport senarai kelas) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
-`main` = hosting; semak `git status` untuk commit yang belum di-push ke GitHub;
+`main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
+
+**Keluaran 2 Dis 2026** (semuanya hidup, di-commit dan di-push; butiran dalam `CHANGELOG.md`):
+| Versi portal | App | Perubahan |
+|---|---|---|
+| 1.35.6 | e-Relief 1.8.6 | Pembukaan lebih pantas: cache senarai guru 6 jam (dipecah jika > 100 KB), token hingga tamat tempoh, bacaan sekali setiap panggilan |
+| 1.35.7 | Wargaku 1.3.0 | Butang Eksport dalam senarai kelas: CSV, Excel dan PDF (reka bentuk PDF Jadual Ganti) |
+| 1.35.8 | e-Relief 1.9.0 | Tab Penggantian: suis Jadual penggantian / PDF penggantian (kalendar bulanan PDF dalam folder Drive; folder ditetapkan admin) |
+| 1.35.9 | e-Relief 1.9.1 | Butang Simpan PDF jadual ganti hanya untuk admin |
 
 **Jubin hidup (Firestore)**: 16 jubin. Guruku sudah menghala ke `guruku/` (ujian pengguna pada iPhone lulus). Satu jubin utama
 `extapp` dengan sub-jubin Telegram, Infomurid dan KusessAppV2, dicipta oleh pengguna: ciri jubin utama berfungsi dengan Firestore
 sebenar. Wardenku masih `https://wardenkusess.web.app`.
 
-**Kerja tertangguh dan keputusan yang menunggu pengguna**:
+**Menunggu pengesahan atau keputusan pengguna (daripada kerja 2 Dis 2026)**:
+- **Belum disahkan dengan data sebenar selepas keluaran 2 Dis 2026** (pembantu tidak boleh membaca Sheet / Drive; minta log daripada pengguna):
+  - **PDF penggantian**: folder `1_rwn7Uy…` peribadi, jadi tidak diketahui sama ada akaun deploy (`g-03355699@moe-dl.edu.my`) boleh
+    membukanya, dan bentuk nama fail sebenar. Jika tab itu memaparkan "Folder PDF penggantian tidak dapat dibuka": kongsi folder itu
+    (Pelihat) dengan akaun deploy. Jika tarikh tersasar: minta contoh nama fail, kemas kini `tarikhNama_`. Minta baris log "PDF penggantian"
+    daripada `ereliefUji`. Fail tanpa tarikh dalam nama diletakkan pada tarikh ia dimuat naik (keputusan pembantu, belum disahkan pengguna).
+  - **Eksport Wargaku**: tajuk sebenar lajur jantina dan rumah sukan dalam tab `Users` tidak diketahui (dikesan daripada tajuk; jika tiada,
+    fail dijana tanpa lajur itu dan mesej menyatakannya; admin memilih lajur dalam Admin → Peranan lajur). Minta baris log "Eksport senarai
+    kelas" daripada `wargaUji`. Fail Excel belum dibuka dalam Microsoft Excel sebenar (disahkan dengan openpyxl sahaja).
+  - **Kelajuan e-Relief**: kesan sebenar belum diukur. Minta baris log "Cache senarai guru" daripada `ereliefUji` (mengesahkan senarai guru
+    muat dalam cache) dan nilai `ms` permintaan `exec` bagi `muatAwal` (Chrome → F12 → Network).
+  - Aliran telefon (pemapar PDF penggantian, pilihan fail eksport Wargaku) diuji dalam pelayar simulasi sahaja, belum pada iPhone / Android sebenar.
+- **Kelajuan e-Relief, baki kerja**: lantai tetap Apps Script ±1.2–1.5 s setiap panggilan (diukur pada `/exec`) tidak boleh dikurangkan. Dua punca
+  belum dibaiki: (1) antara muka menunggu `muatAwal` sebelum memaparkan apa-apa; cadangan: papar salinan terakhir dahulu, tetapi itu menyimpan
+  senarai ketidakhadiran guru dalam peranti, jadi **perlu keputusan pengguna**; (2) `cariBaris_` membaca lajur Nama dan tarikh semua baris tab
+  `e-Relief` setiap kali (membesar dengan bilangan rekod; bilangan baris sebenar tidak diketahui). e-Booking dan Wargaku masih memakai corak
+  cache lama (10 minit, tanpa pemecahan, `guru_()` berulang): belum diubah kerana pengguna hanya meminta e-Relief.
+- **Guru ganti tanpa butang WhatsApp** (pengguna bertanya tentang seorang guru, 2 Dis 2026): tiga punca yang mungkin ialah nama dalam tab
+  `Penggantian` tidak sama dengan UsersGuru, nombor telefon kosong / dua nombor dipisah dengan ruang, `&` atau "dan" (`nomborWs_` hanya memecah
+  pada `/ , ;` dan "atau"), atau guru itu ada dua baris dalam UsersGuru (baris pertama dipakai). Pengguna belum memberitahu yang mana. Tawaran
+  yang belum diterima: `ereliefUji` melog NAMA guru ganti yang tidak dikenali dan guru tanpa nombor sah (kini hanya bilangan).
+- **Penerangan jubin dalam Firestore lapuk**: jubin hidup `erelief` masih `versiPenerangan` 2 (lalai kini 5) dan `warga` 2 (lalai kini 3).
+  Hanya admin boleh mengemas kininya: Admin → Jubin → **Kemas kini penerangan**. Pengguna dimaklumkan pada 2 Dis 2026.
+
+**Kerja tertangguh yang lebih lama**:
 0. **e-Relief 1.7 (tab Penggantian), hidup sejak 1 Dis 2026**: pengguna sudah melihat rekod sebenar dipaparkan (25 Nov 2026: 25 kelas), tetapi
    padanan nama guru ganti, nombor WhatsApp dan kalendar telefon belum disahkan. Minta pengguna menjalankan
    `ereliefUji` (log lajur tab `Penggantian` yang dikesan, bilangan nama guru ganti yang dikenali dalam UsersGuru dan bilangan guru
@@ -74,7 +110,8 @@ sebenar. Wardenku masih `https://wardenkusess.web.app`.
    (hos lama, kemudian `node tools/salin-guruku.js` + hosting MyKUSESS). Masih terbuka: `gurukusess.web.app/CLAUDE.md` boleh dibuka
    umum kerana tidak dikecualikan dalam `firebase.json` Guruku; pengguna sudah dimaklumkan, belum minta diubah.
 3. **Takwimku, simpan ke kalendar**: hanya pilihan Google Calendar (pautan) dan fail .ics yang dibina. Dua cadangan belum dibina:
-   fail .ics dihidang oleh API (`doGet`) supaya iPhone memaparkan "Tambah ke Kalendar", dan langganan seluruh takwim (`webcal://`).
+   fail .ics dihidang oleh API (`doGet`) supaya iPhone memaparkan "Tambah ke Kalendar" (e-Relief sudah melakukannya sejak v1.8.5:
+   `icsGet_`, boleh dijadikan contoh), dan langganan seluruh takwim (`webcal://`).
    Pautan Google Calendar belum disahkan oleh pengguna pada telefon sebenar.
 4. **Kecil**: `npm audit` dalam `tests/` melaporkan 3 kelemahan (kebergantungan ujian sahaja, belum disentuh). Bahagian
    "Kelasku: peraturan semasa" di bawah bertajuk v3.1 sedangkan Kelasku sudah 3.7.0: semak kod sebelum bergantung padanya.

@@ -152,7 +152,7 @@ Versi Wargaku: `WARGA_CFG.versi` (`public/warga/config.js`) dan `VERSI` (`Warga.
 
 | Tab | Kegunaan |
 |---|---|
-| Kalendar | Bulan (lalai): nombor pada kotak hari = bilangan aktiviti; tekan hari → popup aktiviti. Minggu: tujuh hari dengan aktivitinya. Empat kalendar boleh ditapis: Umum, Akademik, HEM, Kokurikulum |
+| Kalendar | Bulan (lalai): nombor pada kotak hari = bilangan aktiviti; tekan hari → popup aktiviti. Minggu: tujuh hari dengan aktivitinya. Lima kalendar boleh ditapis: Umum, Pentadbiran, Akademik, HEM, Kokurikulum |
 | Senarai | Aktiviti akan datang, bulan ini atau tahun ini, dengan carian |
 | Panduan | Cara guna untuk semua, pentadbir dan admin |
 | Tetapan | Admin sahaja: emel pentadbir, paparan lalai, cuti automatik, segerak cuti |

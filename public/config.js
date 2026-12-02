@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.39.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.40.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "2 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -95,8 +95,8 @@ const APPS_LALAI = [
     // Takwimku: dihoskan dalam portal ini (public/takwimku/); dilihat oleh semua tanpa log masuk, diurus oleh pentadbir
     id: "takwimku", nama: "Takwimku", ikon: "calendar-month", warna: "#0F766E",
     ringkas: "Takwim sekolah: cuti & aktiviti",
-    penerangan: "Takwim SM Sains Kuala Selangor untuk guru, murid dan ibu bapa. Tiada log masuk diperlukan.\n\n1. Kalendar bulan: nombor pada setiap hari ialah bilangan aktiviti. Tekan hari untuk melihat aktivitinya.\n2. Kalendar minggu dan Senarai aktiviti akan datang, dengan carian.\n3. Empat kalendar: Umum (cuti umum dan cuti persekolahan), Akademik, HEM dan Kokurikulum.\n4. Kongsi aktiviti melalui WhatsApp atau simpan ke kalendar telefon anda.\n\nCuti umum dan cuti persekolahan diisi secara automatik. Aktiviti lain diurus oleh pentadbir sekolah.",
-    versiPenerangan: 1,
+    penerangan: "Takwim SM Sains Kuala Selangor untuk guru, murid dan ibu bapa. Tiada log masuk diperlukan.\n\n1. Kalendar bulan: nombor pada setiap hari ialah bilangan aktiviti. Tekan hari untuk melihat aktivitinya.\n2. Kalendar minggu dan Senarai aktiviti akan datang, dengan carian.\n3. Lima kalendar: Umum (cuti umum dan cuti persekolahan), Pentadbiran, Akademik, HEM dan Kokurikulum.\n4. Kongsi aktiviti melalui WhatsApp atau simpan ke kalendar telefon anda.\n\nCuti umum dan cuti persekolahan diisi secara automatik. Aktiviti lain diurus oleh pentadbir sekolah.",
+    versiPenerangan: 2,
     pengguna: "Semua", url: "takwimku/", nota: "", susunan: 9, aktif: true, baru: true,
   },
   {

@@ -31,7 +31,7 @@ console.log('\n== Bacaan terbuka (tanpa log masuk) ==');
   uji('Sheet kosong: orang awam boleh membuka takwim; tiada tab dicipta oleh bacaan', () => {
     const d = p.panggil('', 'muatAwal');
     sama([d.versi, d.peranan, d.emel, d.hariIni, d.dari, d.hingga, d.acara, d.kalendar, d.paparan, d.tetapan === undefined],
-      ['1.1.0', 'AWAM', '', '2026-11-29', '2026-01-01', '2026-12-31', [], ['umum', 'akademik', 'hem', 'kokurikulum'], 'bulan', true]);
+      ['1.2.0', 'AWAM', '', '2026-11-29', '2026-01-01', '2026-12-31', [], ['umum', 'pentadbiran', 'akademik', 'hem', 'kokurikulum'], 'bulan', true]);
     sama(Object.keys(p.ss.sheets), ['Sheet1']);
     sama(p.panggil('', 'senarai', '2026-01-01', '2026-12-31').acara, []);
   });
@@ -105,6 +105,21 @@ console.log('\n== Aktiviti: tambah, ubah, padam ==');
     const h = p.panggil(tp, 'simpan', Object.assign({}, AKT, { id, k: 'hem', tajuk: '  Peperiksaan   Akhir Tahun 2026 ', akhir: '2026-12-04', masaMula: '', masaTamat: '', tempat: '' }));
     sama([h.acara.k, h.acara.tajuk, h.acara.akhir, h.acara.masaMula], ['hem', 'Peperiksaan Akhir Tahun 2026', '2026-12-04', '']);
     sama([tab(p).d.length, tab(p).d[1][0], tab(p).d[1][1], tab(p).d[1][4], tab(p).d[1][5], tab(p).d[1][12]], [2, id, 'hem', '2026-12-04', '', 'jangan padam']);
+  });
+  uji('kalendar Pentadbiran (v1.2.0): aktiviti disimpan, dibaca dan boleh dipindahkan dari kalendar lain; nama kalendar yang ditaip dalam Sheet tidak peka huruf besar', () => {
+    const p = sedia();          // Sheet berasingan: ujian lain dalam bahagian ini mengira baris
+    const h = p.panggil(tp, 'simpan', { k: 'pentadbiran', tajuk: 'Mesyuarat Guru Bil 1/2027', mula: '2026-12-30' });
+    sama([h.acara.k, h.acara.tajuk, h.acara.mula, h.acara.akhir], ['pentadbiran', 'Mesyuarat Guru Bil 1/2027', '2026-12-30', '2026-12-30']);
+    const baris = tab(p).d.find((x) => x[0] === h.acara.id);
+    sama(baris[1], 'pentadbiran');
+    const hariItu = () => p.panggil('', 'senarai', '2026-12-30', '2026-12-30').acara.filter((a) => a.tajuk === 'Mesyuarat Guru Bil 1/2027').map((a) => a.k);          // hari itu juga cuti persekolahan (kalendar umum)
+    sama(hariItu(), ['pentadbiran']);
+    const pindah = p.panggil(tp, 'simpan', { id: h.acara.id, k: 'umum', tajuk: 'Mesyuarat Guru Bil 1/2027', mula: '2026-12-30' });
+    sama(pindah.acara.k, 'umum');
+    sama(p.panggil(tp, 'simpan', { id: h.acara.id, k: 'pentadbiran', tajuk: 'Mesyuarat Guru Bil 1/2027', mula: '2026-12-30' }).acara.k, 'pentadbiran');
+    baris[1] = 'Pentadbiran';                                   // ditaip tangan dalam Google Sheet
+    p.cache.clear();
+    sama(hariItu(), ['pentadbiran']);
   });
   uji('nilai tidak sah ditolak dengan mesej yang jelas; formula tidak ditulis sebagai formula', () => {
     const cuba = (lain) => () => p.panggil(tp, 'simpan', Object.assign({}, AKT, lain));

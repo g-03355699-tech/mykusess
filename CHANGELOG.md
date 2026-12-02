@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.40.0 — 2 Dis 2026
+**Takwimku v1.2.0: kalendar Pentadbiran**
+- Kalendar kelima, **Pentadbiran** (warna ungu), untuk mesyuarat guru, mesyuarat pengurusan, taklimat dan urusan pentadbiran. Susunan kalendar: Umum, Pentadbiran, Akademik, HEM, Kokurikulum
+- Ia muncul dalam penapis kalendar, pilihan **Kalendar** semasa menambah atau mengubah aktiviti, senarai, popup hari dan Panduan. Dalam Google Sheet, taip `pentadbiran` dalam lajur Kalendar
+- Aktiviti sedia ada tidak berubah. Untuk memindahkan aktiviti (cth mesyuarat guru yang kini dalam Umum): buka aktiviti itu → **Ubah** → pilih **Pentadbiran** → **Simpan**
+- Penerangan jubin Takwimku dikemas kini (Admin → Jubin → **Kemas kini penerangan**)
+
 ## 1.39.0 — 2 Dis 2026
 **Jadualku v1.2.0: versi lama untuk rujukan**
 - Apabila versi jadual baharu dimuat naik ke folder yang sama (cth `2027 V1.00 …`), versi itu menjadi **versi semasa** dan dipaparkan secara lalai. Fail versi sebelumnya (cth `2026 V4.16 …`) boleh kekal dalam folder

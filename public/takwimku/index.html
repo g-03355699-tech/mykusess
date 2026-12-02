@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Takwimku — SM Sains Kuala Selangor</title>
-  <meta name="description" content="Takwimku — takwim sekolah SM Sains Kuala Selangor: cuti umum, cuti persekolahan, aktiviti akademik, HEM dan kokurikulum">
+  <meta name="description" content="Takwimku — takwim sekolah SM Sains Kuala Selangor: cuti umum, cuti persekolahan, aktiviti pentadbiran, akademik, HEM dan kokurikulum">
   <meta name="theme-color" content="#0f766e">
   <link rel="manifest" href="/takwimku/manifest.json">
   <link rel="icon" href="/takwimku/ikon/ikon.svg" type="image/svg+xml">
@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    /* Tema Takwimku: hijau teal tua + aksen ambar. Empat kalendar mempunyai warna sendiri (TAKWIMKU_CFG.kalendar). */
+    /* Tema Takwimku: hijau teal tua + aksen ambar. Lima kalendar mempunyai warna sendiri (TAKWIMKU_CFG.kalendar). */
     :root {
       --utama: #0f766e; --utama-gelap: #115e59; --aksen: #b45309; --aksen-lembut: #fef3c7; --aksen-teks: #92400e;
       --latar: #f1f6f5; --kad: #fff; --teks: #1b1f24; --kelabu: #5f6670; --garis: #cfe0dd; --jubin: #f4f9f8; --lencana: #d9eeea;
@@ -1102,14 +1102,14 @@ function lukisPanduan() {
   $('panduanIsi').innerHTML = '<h2>Panduan Takwimku</h2>' +
     bhg('soalan', 'Apa itu Takwimku?', `
       <p>Takwimku ialah takwim rasmi ${esc((D && D.sekolah) || 'sekolah')} untuk guru, murid dan ibu bapa. Tiada log masuk diperlukan.</p>
-      <p>Ada empat kalendar, setiap satu dengan warnanya sendiri:</p>
+      <p>Ada lima kalendar, setiap satu dengan warnanya sendiri:</p>
       <ul>${TAKWIMKU_CFG.kalendar.map(k => `<li><b style="color:${k.warna}">${esc(k.nama)}</b> — ${esc(k.ket)}</li>`).join('')}</ul>`, true) +
     bhg('kalendar', 'Kalendar bulan dan minggu', `
       <ol><li><b>Bulan</b>: nombor dalam bulatan pada kotak hari ialah bilangan aktiviti hari itu. Titik berwarna menunjukkan kalendar yang terlibat. Hari berwarna merah ialah cuti.</li>
       <li>Tekan mana-mana kotak hari untuk melihat aktivitinya. Gunakan anak panah dalam paparan itu untuk ke hari sebelum atau berikutnya.</li>
       <li><b>Minggu</b>: tujuh hari dengan aktiviti disenaraikan di bawah setiap hari.</li>
       <li>Anak panah di kiri dan kanan tajuk menukar bulan atau minggu. <b>Hari ini</b> membawa anda kembali ke tarikh semasa.</li>
-      <li>Tekan nama kalendar (Umum, Akademik, HEM, Kokurikulum) untuk menyembunyikan atau memaparkannya.</li></ol>`) +
+      <li>Tekan nama kalendar (Umum, Pentadbiran, Akademik, HEM, Kokurikulum) untuk menyembunyikan atau memaparkannya.</li></ol>`) +
     bhg('senarai', 'Senarai dan carian', `
       <p>Tab <b>Senarai</b> memaparkan aktiviti akan datang, bulan ini atau sepanjang tahun ini. Taip dalam kotak carian untuk mencari tajuk, tempat atau catatan.</p>`) +
     bhg('hantar', 'Kongsi dan simpan ke kalendar sendiri', `
@@ -1122,7 +1122,7 @@ function lukisPanduan() {
       <ul><li>Tekan <b>Tambah aktiviti</b> (butang di penjuru bawah), atau tekan hari dan pilih <b>Tambah aktiviti pada hari ini</b>.</li>
       <li>Pilih kalendar, isi tajuk dan tarikh. Buang tanda <b>Sepanjang hari</b> untuk mengisi masa mula dan masa tamat.</li>
       <li>Untuk mengubah atau memadam, tekan hari itu dan gunakan butang <b>Ubah</b> atau <b>Padam</b> pada aktiviti. Aktiviti yang dipadam disalin ke tab “Takwim Dipadam”.</li>
-      <li>Aktiviti juga boleh ditaip terus dalam Google Sheet (tab Takwim): isi Kalendar (umum, akademik, hem, kokurikulum), Tajuk dan Tarikh Mula.</li></ul>`) : '') +
+      <li>Aktiviti juga boleh ditaip terus dalam Google Sheet (tab Takwim): isi Kalendar (umum, pentadbiran, akademik, hem, kokurikulum), Tajuk dan Tarikh Mula.</li></ul>`) : '') +
     (p === 'ADMIN' ? bhg('tetapan', 'Untuk admin MyKUSESS', `
       <ul><li>Tab <b>Tetapan</b>: senarai emel pentadbir, paparan lalai (bulan atau minggu) dan cuti automatik.</li>
       <li><b>Segerakkan cuti sekarang</b> membaca semula cuti umum. Cuti juga disegerakkan sendiri setiap minggu.</li></ul>`) : '') +

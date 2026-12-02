@@ -50,7 +50,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.39.0 (jubin lalai Jadualku) · Jadualku 1.2.0 (antara muka dan API, deployment @5; jadual yang disorok, versi lama untuk rujukan; **skop `spreadsheets` belum diberi oleh pengguna**: `/exec` hidup tetapi Sheet tidak terbaca sehingga `jadualkuUji` v1.0.2 dijalankan dan kebenaran diberi) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.40.0 (jubin lalai Jadualku) · Jadualku 1.2.0 (antara muka dan API, deployment @5; jadual yang disorok, versi lama untuk rujukan; **skop `spreadsheets` belum diberi oleh pengguna**: `/exec` hidup tetapi Sheet tidak terbaca sehingga `jadualkuUji` v1.0.2 dijalankan dan kebenaran diberi) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.2.0 (antara muka dan API; kalendar Pentadbiran) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
@@ -67,6 +67,7 @@ Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) 
 | 1.36.0 | ID DELIMa 1.0.0 (modul baharu) | Borang awam reset kata laluan ID DELIMa: murid (nama + ID + No. KP) / guru (ID + telefon) → kata laluan sementara 8–12 aksara; admin menanda selesai; lencana bilangan menunggu pada jubin portal |
 | 1.36.1 | ID DELIMa 1.0.1 | Pembetulan: tab `Users` sebenar tiada No. KP, jadi No. KP murid kini disemak dalam tab `APDM` melalui nama yang sama |
 | 1.36.2 | Portal (Enrolmen) | Butang PDF: infografik Enrolmen sebagai satu halaman A4 yang sama dengan paparan (`lukisDom` + `pdfKanvas`, tanpa pustaka) |
+| 1.40.0 | Takwimku 1.2.0 | Kalendar kelima **Pentadbiran** (ungu); `versiPenerangan` jubin Takwimku 2 |
 | 1.39.0 | Jadualku 1.2.0 | Versi lama untuk rujukan (permintaan pengguna: `2027 V1.00` dalam folder yang sama): senarai **Versi** + jalur peringatan; tetapan `versiLama` (semua / guru / tiada); `muatAwal(segar, versi)`, `fail(id, versi)`; `versiPenerangan` jubin 2 |
 | 1.38.0 | Jadualku 1.1.0 | Admin memilih jadual yang tidak dipaparkan: tetapan `sorok` + kad **Jadual yang disorok** (carian, penapis jenis, sorok / papar semua dalam senarai). Permintaan pengguna selepas melihat 55 bilik (25 daripadanya `BILIK KELAS …`) |
 | 1.37.2 | Jadualku 1.0.2 | `jadualkuUji` meminta kebenaran yang belum diberi (`mintaKebenaran_`: `ScriptApp.requireAllScopes` + pautan dalam log); berhenti dengan arahan jika kebenaran Sheet tiada |
@@ -522,10 +523,12 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Ujian**: `tests/jadualku/mock-gas.js` (data Wargaku + folder `FAIL_UJI`; `pdfKecil` menjana PDF sah untuk PDF.js; Drive REST dengan
   `modifiedTime`), `uji-api.js`, `uji-ui.js` (termasuk jubin portal). `p.jam` mesti lebih awal daripada jam sebenar (token tiruan).
 
-## Takwimku: peraturan semasa (v1.1)
+## Takwimku: peraturan semasa (v1.2)
 - **Untuk semua**: `muatAwal` dan `senarai` terbuka (tiada token). Jangan letak data peribadi dalam takwim. Tulisan
   (`simpan`, `padam`) hanya pentadbir dalam `TK_TETAPAN.pentadbir` dan `TK_ADMIN_EMEL`; tetapan dan `segerak` admin sahaja.
-- **Empat kalendar** tetap: `umum`, `akademik`, `hem`, `kokurikulum` (`TK_KALENDAR`; nama dan warna di `TAKWIMKU_CFG`).
+- **Lima kalendar** tetap: `umum`, `pentadbiran` (v1.2.0, permintaan pengguna; ungu `#7E22CE`), `akademik`, `hem`, `kokurikulum`
+  (`TK_KALENDAR`; nama dan warna di `TAKWIMKU_CFG`). Menambah kalendar = id baharu di kedua-dua tempat itu; antara muka melukis
+  penapis, pilihan borang dan panduan daripada `TAKWIMKU_CFG.kalendar`. Aktiviti sedia ada tidak dipindahkan secara automatik.
 - **Sheet milik skrip**: tab `Takwim` dicipta dan lajur yang hilang ditambah (`tab_`); tarikh `yyyy-mm-dd` dan masa `HH:mm`
   sebagai teks. Baris yang ditaip tangan dibaca dengan longgar (`tarikh_`, `masa_`).
 - **Kalendar Umum automatik** (`segerak_`): cuti umum daripada ICS kalendar cuti Malaysia Google (ditapis: seluruh negara

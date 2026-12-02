@@ -154,8 +154,8 @@ async function uji(nama, fn) {
     await g.page.keyboard.press('Escape');
     assert.deepStrictEqual([await nampak(g.page, '#modalHari'), await kunci()], [false, '']);
   });
-  await uji('empat kalendar boleh disembunyikan / dipaparkan; pilihan diingati', async () => {
-    assert.deepStrictEqual(await g.page.$$eval('#tapis button', (x) => x.map((b) => b.textContent + ':' + b.getAttribute('aria-pressed'))), ['Umum:true', 'Akademik:true', 'HEM:true', 'Kokurikulum:true']);
+  await uji('lima kalendar boleh disembunyikan / dipaparkan; pilihan diingati', async () => {
+    assert.deepStrictEqual(await g.page.$$eval('#tapis button', (x) => x.map((b) => b.textContent + ':' + b.getAttribute('aria-pressed'))), ['Umum:true', 'Pentadbiran:true', 'Akademik:true', 'HEM:true', 'Kokurikulum:true']);
     await g.page.click('#tapis button[data-k="akademik"]');
     assert.deepStrictEqual([await bil(g.page, '2026-11-30'), await bil(g.page, '2026-11-29'), await bil(g.page, '2026-12-01')], ['1', '', '']);
     await g.page.reload();
@@ -293,6 +293,7 @@ async function uji(nama, fn) {
     await g.page.click('#btnSimpanAkt');
     await g.page.waitForFunction(() => /Isi tajuk aktiviti/.test(document.getElementById('mesej').textContent));
     await g.page.waitForSelector('#modalBorang:not(.tersembunyi)');
+    assert.deepStrictEqual(await g.page.$$eval('#bKal button', (x) => x.map((b) => b.textContent.trim())), ['Umum', 'Pentadbiran', 'Akademik', 'HEM', 'Kokurikulum']);
     await g.page.click('#bKal [data-k="hem"]');
     await g.page.fill('#bTajukAkt', 'Taklimat keselamatan asrama');
     await g.page.fill('#bAkhir', '2026-11-18');

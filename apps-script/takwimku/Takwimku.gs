@@ -9,7 +9,7 @@
  *     Firebase yang disahkan dengan Google.
  *   - Tetapan (senarai pentadbir, paparan lalai, cuti automatik) dan segerak cuti: admin MyKUSESS sahaja.
  *
- * Empat kalendar: umum (cuti umum & cuti persekolahan), akademik, hem, kokurikulum.
+ * Lima kalendar: umum (cuti umum & cuti persekolahan), pentadbiran, akademik, hem, kokurikulum.
  * Kalendar Umum diisi secara automatik (segerak_): cuti umum Malaysia + Selangor daripada kalendar cuti Google (ICS) dan
  * cuti persekolahan Kumpulan B daripada Kalendar Akademik KPM (jadual TK_KPM, disalin daripada PDF rasmi).
  *
@@ -17,7 +17,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini. Jalankan takwimkuUji sekali dalam editor (kebenaran + tab + segerak).
  */
 
-const VERSI = '1.1.0';
+const VERSI = '1.2.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const TK_SPREADSHEET_ID = '1O2TY5aHpARGvOtQZpsvBmA4cLPZZuuxvUKQABAFw6_M';
@@ -25,7 +25,7 @@ const TK_TAB = 'Takwim';
 const TK_TAB_DIPADAM = 'Takwim Dipadam';
 /** Lajur tab Takwim (dicipta oleh skrip; dipadankan ikut tajuk, jadi susunan boleh diubah dan lajur lain boleh ditambah). */
 const TK_KEPALA = ['ID', 'Kalendar', 'Tajuk', 'Tarikh Mula', 'Tarikh Akhir', 'Masa Mula', 'Masa Tamat', 'Tempat', 'Catatan', 'Sumber', 'Dikemas Kini Oleh', 'Dikemas Kini'];
-const TK_KALENDAR = ['umum', 'akademik', 'hem', 'kokurikulum'];
+const TK_KALENDAR = ['umum', 'pentadbiran', 'akademik', 'hem', 'kokurikulum'];     // pentadbiran ditambah pada v1.2.0
 
 const TK_ADMIN_EMEL = ['ibrahim.kadri@kusess.edu.my'];
 const TK_URL = 'https://mykusess.web.app/takwimku/';

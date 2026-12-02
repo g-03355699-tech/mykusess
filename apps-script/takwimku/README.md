@@ -14,7 +14,8 @@ Takwimku ialah takwim sekolah dalam MyKUSESS untuk **semua** (guru, murid, ibu b
 ## Lajur tab Takwim
 `ID`, `Kalendar`, `Tajuk`, `Tarikh Mula`, `Tarikh Akhir`, `Masa Mula`, `Masa Tamat`, `Tempat`, `Catatan`, `Sumber`,
 `Dikemas Kini Oleh`, `Dikemas Kini`. Dipadankan **ikut tajuk lajur**; lajur lain boleh ditambah dan tidak disentuh.
-- `Kalendar`: `umum`, `akademik`, `hem` atau `kokurikulum` (`TK_KALENDAR`; nama dan warna dalam `TAKWIMKU_CFG.kalendar`).
+- `Kalendar`: `umum`, `pentadbiran` (sejak v1.2.0), `akademik`, `hem` atau `kokurikulum` (`TK_KALENDAR`; nama dan warna dalam
+  `TAKWIMKU_CFG.kalendar`). Untuk menambah kalendar: tambah id ke `TK_KALENDAR` dan satu entri ke `TAKWIMKU_CFG.kalendar` (id yang sama).
 - Tarikh ditulis sebagai teks `yyyy-mm-dd` dan masa `HH:mm` (tiada isu zon masa). Baris yang ditaip terus dalam Sheet juga
   dibaca: tarikh `d/m/yyyy`, masa `8:30 AM` / `2.00 ptg`. Baris tanpa tajuk, tarikh mula atau kalendar yang sah dilangkau.
 - `Sumber`: kosong = ditaip pentadbir; `auto:<kunci>` = diisi oleh segerak; `diubah:<kunci>` = aktiviti automatik yang

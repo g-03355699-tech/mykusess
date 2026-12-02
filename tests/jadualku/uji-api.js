@@ -48,13 +48,13 @@ console.log('\n== Akses: log masuk wajib ==');
   });
   uji('akaun yang bukan guru dan bukan murid: peranan TIADA tanpa sebarang jadual; fail ditolak tanpa membaca Drive', () => {
     const d = p.panggil(tokenUji(LUAR), 'muatAwal');
-    sama(d, { versi: '1.2.0', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
+    sama(d, { versi: '1.3.0', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
     tolak(() => p.panggil(tokenUji(LUAR), 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /^TIADA_AKSES: Akaun orang\.luar@gmail\.com tiada dalam senarai guru atau murid/);
     tolak(() => p.panggil(tokenUji(LUAR), 'simpanTetapan', {}), /^TIADA_AKSES: Hanya admin/);
     sama(p.stat.failDibaca, []);
   });
   uji('GET /exec memulangkan versi sahaja', () => {
-    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.2.0' });
+    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.3.0' });
   });
 }
 
@@ -296,13 +296,90 @@ console.log('\n== Versi lama sebagai rujukan ==');
   });
 }
 
+console.log('\n== Jadual tahun baharu: guru dahulu, murid selepas admin membuka tahun itu (tab Users) ==');
+{
+  const V416 = '2026 V4.16', V49 = '2026 V4.9', V52 = '2025 V5.2', V27 = '2027 V1.00';
+  const F27 = ['2027 V1.00 1 BERLIAN.pdf', '2027 V1.00 2 BERLIAN.pdf', '2027 V1.00 NOR HAMIDAH BINTI AHMAD.pdf'];
+  /** Folder dengan jadual 2027 yang baru dimuat naik; tab Users belum dikemas kini (AHMAD masih 1 BERLIAN). */
+  const tambah27 = (p) => F27.forEach((n) => { p.failJadual[n] = tambahFail(p, ID_FOLDER, n, '2026-12-02'); });
+  function dengan2027() { const p = baharu(); tambah27(p); majuJam(p, 61); p.panggil(ta, 'muatAwal', true); return p; }
+  uji('jadual 2027 dimuat naik: guru terus melihat 2027; murid KEKAL pada versi 2026 terkini dengan kelas sendirinya, dan diberitahu tahun 2027 sedang menunggu', () => {
+    const p = dengan2027(), g = p.panggil(tg, 'muatAwal'), m = p.panggil(tm, 'muatAwal');
+    sama([g.versiJadual, g.versiSemasa, g.versiAda, g.tahunMenunggu], [V27, V27, [V27, V416, V49, V52], null]);
+    sama([m.versiJadual, m.versiSemasa, m.versiLama, m.versiAda, m.tahunMenunggu, m.kelas, m.milik], [V416, V416, false, [V416, V49, V52], 2027, '1 BERLIAN', idFail(p, '2026 V4.16 1 BERLIAN.pdf')]);
+    sama(ikut(m, 'kelas'), ['1 BERLIAN', '1 DELIMA', '2 INTAN DLP', '2 NILAM', '5 NILAM DLP']);
+    assert.ok(JSON.stringify(m).indexOf('2027 V') < 0 && JSON.stringify(m).indexOf('2 BERLIAN') < 0, 'jawapan murid menyebut versi atau kelas 2027');
+  });
+  uji('murid tidak boleh meminta versi 2027 atau mengambil fail 2027 walaupun mengetahui id failnya', () => {
+    const p = dengan2027(), m = p.panggil(tm, 'muatAwal', false, V27);
+    sama([m.versiJadual, m.versiLama, m.jadual.length], [V416, false, 5]);
+    p.stat.failDibaca.length = 0;
+    tolak(() => p.panggil(tm, 'fail', idFail(p, F27[0])), /tidak dijumpai atau tidak dibenarkan/);
+    tolak(() => p.panggil(tm, 'fail', idFail(p, F27[0]), V27), /tidak dijumpai atau tidak dibenarkan/);
+    tolak(() => p.panggil(tm, 'fail', idFail(p, F27[1]), V27), /tidak dijumpai atau tidak dibenarkan/);
+    sama(p.stat.failDibaca, []);
+    sama(p.panggil(tg, 'fail', idFail(p, F27[0])).nama, F27[0]);                     // guru boleh
+    sama(p.panggil(tm, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')).nama, '2026 V4.16 1 BERLIAN.pdf');
+  });
+  uji('admin diberitahu apa yang dilihat murid; hanya admin boleh membuka tahun; tahun mesti antara 2026 dan tahun kalendar + 1', () => {
+    const p = dengan2027(), a = p.panggil(ta, 'muatAwal');
+    sama(a.murid, { tahun: 2026, tahunMula: 2026, tahunMaks: 2027, versi: V416, versiGuru: V27, tahunGuru: 2027, menunggu: true });
+    tolak(() => p.panggil(tg, 'simpanTetapan', { folder: ID_FOLDER, tahunMurid: 2027 }), /Hanya admin MyKUSESS/);
+    tolak(() => p.panggil(tm, 'simpanTetapan', { folder: ID_FOLDER, tahunMurid: 2027 }), /Hanya admin MyKUSESS/);
+    [2025, 2028, '2027.5', 'abc', -1].forEach((x) => tolak(() => tetapkan(p, { tahunMurid: x }), /Tahun jadual untuk murid mesti antara 2026 dan 2027/));
+    sama(p.panggil(tm, 'muatAwal').versiJadual, V416);
+  });
+  uji('admin membuka 2027 kepada murid (selepas tab Users dikemas kini): murid melihat 2027 dengan kelas baharunya; boleh dikunci semula', () => {
+    const p = dengan2027();
+    // admin mengemas kini tab Users: AHMAD naik ke 2 BERLIAN
+    const u = p.ss.sheets.Users.d, h = u[0], iE = h.indexOf('Emel'), iT = h.indexOf('Tahap/Tgkt'), baris = u.find((r) => r[iE] === AHMAD);
+    assert.strictEqual(baris[iT], 'T1');
+    baris[iT] = 'T2';
+    p.cache.clear();
+    const d = tetapkan(p, { tahunMurid: 2027 });
+    sama([d.tetapan.tahunMurid, d.murid.menunggu, d.murid.versi], [2027, false, V27]);
+    const m = p.panggil(tm, 'muatAwal');
+    sama([m.versiJadual, m.versiSemasa, m.tahunMenunggu, m.kelas, m.milik, m.versiAda], [V27, V27, null, '2 BERLIAN', idFail(p, F27[1]), [V27, V416, V49, V52]]);
+    sama(p.panggil(tm, 'fail', idFail(p, F27[1])).nama, F27[1]);
+    // tetapan lain yang disimpan tanpa tahunMurid (cth halaman lama dalam cache pelayar) tidak mengunci semula
+    sama(tetapkan(p, { versiLama: 'guru' }).tetapan.tahunMurid, 2027);
+    sama(tetapkan(p, { tahunMurid: 2026 }).murid, { tahun: 2026, tahunMula: 2026, tahunMaks: 2027, versi: V416, versiGuru: V27, tahunGuru: 2027, menunggu: true });
+    sama(p.panggil(tm, 'muatAwal').versiJadual, V416);
+  });
+  uji('admin menetapkan versi 2026 untuk semua (tetapan versi): tiada apa yang menunggu; menetapkan versi 2027 tetap tidak sampai kepada murid', () => {
+    const p = dengan2027();
+    let d = tetapkan(p, { versi: V416 });
+    sama([d.murid.menunggu, d.murid.versi, d.murid.versiGuru, p.panggil(tg, 'muatAwal').versiJadual, p.panggil(tm, 'muatAwal').tahunMenunggu], [false, V416, V416, V416, null]);
+    d = tetapkan(p, { versi: V27 });
+    sama([d.murid.menunggu, d.murid.versi, p.panggil(tm, 'muatAwal').versiJadual, p.panggil(tm, 'muatAwal').tahunMenunggu], [true, V416, V416, 2027]);
+  });
+  uji('tiada lagi versi 2026 dalam folder: murid tidak menerima jadual 2027 (hanya fail tanpa awalan versi), bukan jadual kelas yang salah', () => {
+    const p = baharu();
+    Object.keys(p.failJadual).filter((n) => /^20(25|26) V/.test(n)).forEach((n) => { p.failJadual[n].dibuang = true; });
+    tambah27(p);
+    majuJam(p, 61);
+    const a = p.panggil(ta, 'muatAwal', true), m = p.panggil(tm, 'muatAwal');
+    sama([a.versiJadual, a.murid.versi, a.murid.menunggu], [V27, '', true]);
+    sama([m.versiJadual, m.versiSemasa, m.versiAda, m.tahunMenunggu, m.jadual.filter((b) => /BERLIAN/.test(b.nama)).length, m.milik], ['', '', [], 2027, 0, '']);
+    tolak(() => p.panggil(tm, 'fail', idFail(p, F27[0])), /tidak dijumpai atau tidak dibenarkan/);
+  });
+  uji('tetapan lama tanpa tahunMurid (sebelum v1.3.0) dibaca sebagai 2026; nilai rosak diabaikan', () => {
+    const p = dengan2027();
+    p.props.set('JW_TETAPAN', JSON.stringify({ folder: ID_FOLDER, lihat: 'semua', versi: 'auto', versiLama: 'semua' }));
+    sama([p.panggil(ta, 'muatAwal').tetapan.tahunMurid, p.panggil(tm, 'muatAwal').versiJadual], [2026, V416]);
+    p.props.set('JW_TETAPAN', JSON.stringify({ folder: ID_FOLDER, tahunMurid: '9999' }));
+    sama(p.panggil(ta, 'muatAwal').tetapan.tahunMurid, 2026);
+  });
+}
+
 console.log('\n== Admin: tetapan, pengelasan dan padanan ==');
 {
   const p = baharu();
   uji('admin menerima tetapan dan semakan: versi, bilangan mengikut jenis, fail yang diteka, guru tanpa jadual', () => {
     const d = p.panggil(ta, 'muatAwal');
     sama([d.peranan, d.admin, d.nama], ['GURU', true, 'IBRAHIM BIN KADRI']);
-    sama(d.tetapan, { folder: ID_FOLDER, lihat: 'semua', kuasa: '', versi: 'auto', versiLama: 'semua', makluman: '', jenis: {}, milik: {}, sorok: {} });
+    sama(d.tetapan, { folder: ID_FOLDER, lihat: 'semua', kuasa: '', versi: 'auto', versiLama: 'semua', tahunMurid: 2026, makluman: '', jenis: {}, milik: {}, sorok: {} });
+    sama(d.murid, { tahun: 2026, tahunMula: 2026, tahunMaks: 2027, versi: '2026 V4.16', versiGuru: '2026 V4.16', tahunGuru: 2026, menunggu: false });
     sama(d.semakan.bil, { guru: 4, kelas: 5, bilik: 5, induk: 2, sorok: 0 });
     sama(d.semakan.fail.filter((f) => f.agak).map((f) => f.nama), ['PSS', 'TAN MEI LING']);
     sama(d.semakan.fail.filter((f) => !f.padan).map((f) => f.nama), ['ZAINAB BINTI OMAR']);

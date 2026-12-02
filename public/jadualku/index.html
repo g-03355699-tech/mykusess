@@ -477,6 +477,7 @@
     <div id="vApp" class="tersembunyi">
       <div class="tab-modul" id="tabModul" role="tablist"></div>
       <div class="jw-jalur-versi tersembunyi" id="jalurVersi" role="status"></div>
+      <div class="banner maklum tersembunyi" id="jalurMurid" role="status" style="margin:0 0 12px"></div>
       <div class="banner lewat tersembunyi" id="amaran" role="alert"></div>
       <div id="isiTab"></div>
     </div>
@@ -740,6 +741,12 @@ function pasang(d) {
   const jalur = $('jalurVersi');
   jalur.classList.toggle('tersembunyi', !d.versiLama);
   jalur.innerHTML = d.versiLama ? `${ik('jam')}<span>Anda sedang melihat <b>versi lama ${esc(tagPapar(d.versiJadual))}</b>, untuk rujukan sahaja.</span><button type="button" data-versi="">Versi semasa</button>` : '';
+  // Jadual tahun baharu belum dibuka kepada murid (kelas murid dibaca daripada tab Users, yang dikemas kini oleh admin)
+  const jm = $('jalurMurid'), tunggu = d.tahunMenunggu || (d.murid && d.murid.menunggu ? d.murid.tahunGuru : 0);
+  jm.classList.toggle('tersembunyi', !tunggu);
+  jm.innerHTML = !tunggu ? '' : d.murid
+    ? `${ik('amaran')}<span><b>Murid belum melihat jadual ${tunggu}.</b> Guru melihat ${esc(tagPapar(d.murid.versiGuru))}; murid masih melihat ${d.murid.versi ? esc(tagPapar(d.murid.versi)) : 'tiada jadual'}. Selepas tab Users dikemas kini dengan kelas ${tunggu} setiap murid, buka tahun ${tunggu} kepada murid dalam tab <b>Admin</b>.</span>`
+    : `${ik('jam')}<span><b>Jadual ${tunggu} belum dibuka kepada murid.</b> Senarai kelas murid sedang dikemas kini. ${d.versiSemasa ? 'Yang dipaparkan di sini ialah jadual ' + esc(tagPapar(d.versiSemasa)) + '.' : 'Cuba lagi kemudian.'}</span>`;
   if (A) { A.folder = A.folder ? 'https://drive.google.com/drive/folders/' + A.folder : ''; A.sorok = A.sorok || {}; }
   $('subTajuk').textContent = d.nama + (murid() && d.kelas ? ' · ' + d.kelas : '') + (d.admin ? ' · Admin' : '');
   $('amaran').textContent = d.amaran || ''; $('amaran').classList.toggle('tersembunyi', !d.amaran);
@@ -919,6 +926,7 @@ function tabPanduan() {
     ['topi', 'Di mana jadual waktu kelas saya?', 'Jadual kelas anda dipaparkan di bahagian atas tab <b>Kelas</b>. Tekan gambar jadual atau butang <b>Lihat</b> untuk membesarkannya.'],
     ['mata', 'Besarkan, putar dan muat turun', 'Dalam pemapar, guna butang − dan +, atau dua jari, untuk zum. Butang <b>Putar</b> memusingkan helaian supaya memenuhi skrin telefon. <b>Muat turun</b> menyimpan PDF dalam telefon anda.'],
     ['kalendar', 'Jadual berubah? Versi lama?', 'Jadual yang dipaparkan ialah versi semasa yang dimuat naik oleh sekolah. Tarikh kemas kini ditunjukkan di bahagian atas; tekan butang muat semula di penjuru atas untuk menyemak jadual terbaharu. Jika senarai <b>Versi</b> ada di bahagian atas, anda boleh memilih versi lama untuk rujukan, dan menekan <b>Versi semasa</b> untuk kembali.'],
+    ['jam', 'Jadual tahun baharu belum kelihatan?', 'Pada awal tahun, jadual tahun baharu dipaparkan kepada murid selepas sekolah mengemas kini senarai kelas murid. Sehingga itu, jadual tahun sebelumnya dipaparkan dan satu makluman ditunjukkan di bahagian atas.'],
     ['kunci', 'Siapa boleh melihat apa?', 'Murid (ID DELIMa murid) boleh melihat jadual waktu kelas sahaja. Jadual guru, bilik dan jadual induk hanya untuk guru.']
   ] : [
     ['rekodSaya', 'Di mana jadual waktu saya?', 'Tab <b>Saya</b> terus memaparkan jadual waktu anda. Jika tiada, nama fail jadual anda tidak sama dengan nama dalam senarai guru: cari nama anda dalam tab <b>Guru</b> dan maklumkan admin MyKUSESS.'],
@@ -926,6 +934,7 @@ function tabPanduan() {
     ['bintang', 'Semat jadual yang kerap dilihat', 'Tekan bintang pada mana-mana jadual. Jadual yang disemat dipaparkan sebagai pintasan dalam tab Saya. Senarai itu disimpan dalam peranti ini sahaja.'],
     ['mata', 'Besarkan, putar dan muat turun', 'Dalam pemapar, guna butang − dan +, atau dua jari, untuk zum. Butang <b>Putar</b> memusingkan helaian supaya memenuhi skrin telefon. <b>Muat turun</b> menyimpan PDF asal.'],
     ['kalendar', 'Versi jadual, versi lama dan tanda Baharu', 'Versi semasa jadual waktu dipaparkan (cth 2026 · V4.16). Untuk merujuk versi lama, pilih versi itu dalam senarai <b>Versi</b> di bahagian atas tab Saya; jalur gelap mengingatkan bahawa anda sedang melihat versi lama, dan butang <b>Versi semasa</b> membawa anda kembali. Tanda <b>Baharu</b> bermaksud fail jadual itu diganti dalam tempoh 7 hari yang lalu.'],
+    ['jam', 'Jadual tahun baharu dan murid', 'Jadual tahun baharu (cth 2027 · V1.00) dipaparkan kepada guru sebaik sahaja dimuat naik. Murid kekal pada jadual tahun sebelumnya sehingga admin membuka tahun baharu kepada murid, iaitu selepas senarai kelas murid (tab Users) dikemas kini; jika tidak, murid akan melihat jadual kelas lamanya.'],
     ['kunci', 'Siapa boleh melihat apa?', 'Guru (ID DELIMa guru atau emel yang didaftarkan dalam senarai guru) melihat jadual guru, kelas, bilik dan jadual induk. Murid (ID DELIMa murid) melihat jadual kelas sahaja. Akaun lain tidak dapat melihat sebarang jadual.']
   ];
   return '<section class="kad panduan"><h2>Panduan</h2>' + soal.map((s, i) => `<details${i ? '' : ' open'}><summary><span class="lg">${ik(s[0])}</span>${s[1]}</summary><div class="isi"><p>${s[2]}</p></div></details>`).join('') + '</section>';
@@ -961,6 +970,7 @@ function tabAdmin() {
         `<button type="button" data-versilama="${x[0]}" class="${A.versiLama === x[0] ? 'on' : ''}" aria-pressed="${A.versiLama === x[0]}">${x[1]}</button>`).join('')}</div>
       <p class="nota">Pengguna memilih versi lama daripada senarai <b>Versi</b> di bahagian atas Jadualku. Hanya versi yang lebih lama daripada versi yang dipaparkan ditawarkan; murid tetap melihat jadual kelas sahaja. Admin boleh melihat semua versi.</p>
     </section>
+    ${kadTahunMurid()}
     <section class="kad"><h2>${ik('tetapan')}Tetapan paparan</h2>
       <label class="tajuk" style="margin-top:0">Murid boleh melihat</label>
       <div class="pilih-butang dua" id="aLihat"><button type="button" data-lihat="sendiri" class="${A.lihat === 'sendiri' ? 'on' : ''}" aria-pressed="${A.lihat === 'sendiri'}">Kelas sendiri sahaja</button><button type="button" data-lihat="semua" class="${A.lihat === 'semua' ? 'on' : ''}" aria-pressed="${A.lihat === 'semua'}">Semua kelas</button></div>
@@ -980,6 +990,22 @@ function tabAdmin() {
       ${k.guruTanpa.length ? `<details class="jw-lipat"><summary>Guru tanpa jadual (${k.guruTanpa.length})</summary><p class="nota" style="margin:0 0 12px">${k.guruTanpa.map(esc).join(' · ')}</p></details>` : ''}
     </section>
     <button class="btn jw-simpan" type="button" id="btnSimpanTetapan" onclick="simpanTetapan(this)"${S.kotor ? '' : ' disabled'}>${ik('semak')}Simpan tetapan</button>`;
+}
+/* ---------- Admin: tahun jadual yang dibuka kepada murid ----------
+ * Kelas setiap murid dibaca daripada tab Users. Jika jadual tahun baharu (cth 2027 V1.00) dipaparkan kepada murid sebelum tab itu
+ * dikemas kini, murid melihat jadual kelas LAMANYA. Jadi jadual tahun baharu sampai kepada guru dahulu, dan kepada murid hanya selepas
+ * admin membuka tahun itu di sini. Pelayan yang menguatkuasakan (tetapan tahunMurid). */
+function kadTahunMurid() {
+  const m = D.murid, tahun = [];
+  for (let y = m.tahunMula; y <= m.tahunMaks; y++) tahun.push(y);
+  const asal = D.tetapan.tahunMurid, naik = A.tahunMurid > asal;
+  return `<section class="kad" id="kadTahunMurid"><h2>${ik('kalendar')}Tahun jadual untuk murid<small>dibuka: ${asal}</small></h2>
+      ${m.menunggu ? `<div class="banner maklum" id="aMuridMenunggu" style="margin:0 0 12px">${ik('amaran')}<span><b>Jadual ${m.tahunGuru} belum dibuka kepada murid.</b> Guru melihat ${esc(tagPapar(m.versiGuru))}; murid masih melihat ${m.versi ? esc(tagPapar(m.versi)) : 'tiada jadual (tiada versi ' + asal + ' dalam folder)'}.</span></div>` : ''}
+      <label class="tajuk" style="margin-top:0">Murid melihat jadual sehingga tahun</label>
+      <div class="pilih-butang" id="aTahunMurid">${tahun.map(y => `<button type="button" data-tahunmurid="${y}" class="${A.tahunMurid === y ? 'on' : ''}" aria-pressed="${A.tahunMurid === y}">${y}</button>`).join('')}</div>
+      ${naik ? `<div class="banner lewat" id="aTahunAmaran" style="margin:10px 0 0">${ik('amaran')}<span>Sebelum menyimpan, pastikan tab <b>Users</b> sudah dikemas kini dengan tingkatan dan kelas <b>${A.tahunMurid}</b> setiap murid. Jika belum, murid akan melihat jadual ${A.tahunMurid} bagi kelas lamanya.</span></div>` : ''}
+      <p class="nota">Kelas setiap murid dibaca daripada tab Users dalam Google Sheet sekolah. Jadual tahun baharu yang dimuat naik ke folder dipaparkan kepada <b>guru</b> seperti biasa, tetapi murid kekal pada jadual tahun yang dibuka di sini sehingga anda menukarnya. Tahun ${m.tahunMaks + 1} boleh dipilih mulai tahun kalendar ${m.tahunMaks}.</p>
+    </section>`;
 }
 /* ---------- Admin: jadual yang disorok (tidak dipaparkan kepada sesiapa) ---------- */
 const TAPIS_SOROK = [['semua', 'Semua'], ['guru', 'Guru'], ['kelas', 'Kelas'], ['bilik', 'Bilik'], ['induk', 'Induk'], ['sorok', 'Disorok']];
@@ -1219,7 +1245,7 @@ async function kongsiFail() {
 
 /* ---------- Peristiwa ---------- */
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-tab],[data-buka],[data-semat],[data-muat],[data-lihat],[data-tapis],[data-pukal],[data-versi],[data-versilama]');
+  const el = e.target.closest('[data-tab],[data-buka],[data-semat],[data-muat],[data-lihat],[data-tapis],[data-pukal],[data-versi],[data-versilama],[data-tahunmurid]');
   if (!el) return;
   const d = el.dataset;
   if (d.tab) tukarTab(d.tab);
@@ -1229,6 +1255,7 @@ document.addEventListener('click', e => {
   else if (d.lihat && A) { A.lihat = d.lihat; tandaKotor(); lukisTab(); }
   else if (d.versi !== undefined) tukarVersi(d.versi);
   else if (d.versilama && A) { A.versiLama = d.versilama; tandaKotor(); lukisTab(); }
+  else if (d.tahunmurid && A) { A.tahunMurid = Number(d.tahunmurid); tandaKotor(); lukisTab(); }
   else if (d.tapis && A) { S.sorokTapis = d.tapis; lukisSorok(); }
   else if (d.pukal && A) {          // sorok / papar semua jadual dalam senarai yang sedang ditapis
     failSorokDitapis().forEach(f => { if (d.pukal === 'sorok') A.sorok[f.kunci] = 1; else delete A.sorok[f.kunci]; });

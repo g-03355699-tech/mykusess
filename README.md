@@ -188,6 +188,8 @@ Versi ID DELIMa: `DELIMA_CFG.versi` (`public/delima/config.js`) dan `VERSI` (`De
   dikenali daripada nama fail: `2026 V4.16 4 NILAM DLP.pdf` = kelas, `2026 V4.16 <NAMA GURU>.pdf` = guru (nama yang sama dengan
   `UsersGuru` menjadi "Jadual saya"), nama dengan MAKMAL / BILIK / DEWAN … = bilik, nama dengan INDUK = jadual induk. Awalan
   `<tahun> V<versi>` ialah versi: versi terkini dipaparkan, dan versi lama boleh dipilih untuk rujukan (tetapan admin).
+- **Tahun baharu**: jadual tahun baharu (cth `2027 V1.00`) dipaparkan kepada guru sebaik sahaja dimuat naik, tetapi murid kekal pada
+  jadual tahun yang dibuka sehingga admin menukar **Admin → Tahun jadual untuk murid**, selepas tab `Users` dikemas kini.
 - **Tab**: guru: Saya (jadual sendiri, carian merentas semua, pintasan yang disemat) · Guru · Kelas · Bilik · Induk · Panduan;
   murid: Kelas · Panduan; admin: + Admin (folder, versi, capaian murid, tarikh berkuat kuasa, jadual yang disorok, padanan nama fail).
 - **Pemapar**: halaman PDF dilukis dengan PDF.js (`public/kelasku/pustaka/`): zum, **Putar** (helaian melintang memenuhi skrin

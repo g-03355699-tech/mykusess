@@ -73,6 +73,7 @@ Setiap panggilan mesti membawa token ID Firebase (log masuk Google). Tiada fungs
 | `lihat` | `semua` (murid melihat semua kelas) atau `sendiri` (kelas sendiri sahaja) | `semua` |
 | `versi` | versi semasa: `auto` (versi terkini) atau cth `2026 V4.16` | `auto` |
 | `versiLama` | siapa boleh merujuk versi yang lebih lama: `semua`, `guru` atau `tiada` | `semua` |
+| `tahunMurid` | tahun jadual tertinggi yang dipaparkan kepada **murid** (v1.3.0). Jadual tahun selepasnya dipaparkan kepada guru sahaja; murid kekal pada versi terkini dalam had ini. Buka tahun baharu selepas tab `Users` dikemas kini. Julat: 2026 hingga tahun kalendar + 1 | `2026` |
 | `kuasa` | tarikh berkuat kuasa `yyyy-MM-dd` (pilihan; dipaparkan di bahagian atas) | kosong |
 | `makluman` | teks ringkas di bahagian atas (≤ 300 aksara) | kosong |
 | `jenis` | `{kunci nama fail: jenis}`: jenis yang ditetapkan admin | `{}` |

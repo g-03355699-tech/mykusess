@@ -26,7 +26,7 @@
  * Akaun yang deploy mesti boleh membuka Google Sheet JW_SPREADSHEET_ID dan folder jadual. Jalankan jadualkuUji sekali dalam editor.
  */
 
-const VERSI = '1.2.0';
+const VERSI = '1.3.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 /** Google Sheet sekolah ("DataKehadiran"): tab UsersGuru (guru) dan Users (murid). Dibaca sahaja. */
@@ -62,7 +62,11 @@ const JW_LIHAT = ['semua', 'sendiri'];                                   // muri
 // sorok: {kunci nama fail: 1} = jadual yang admin pilih untuk TIDAK dipaparkan kepada sesiapa (v1.1.0; dahulu jenis 'sorok')
 // versiLama: siapa boleh membuka versi jadual yang LEBIH LAMA daripada versi semasa, sebagai rujukan (v1.2.0)
 const JW_VERSI_LAMA = ['semua', 'guru', 'tiada'];                       // guru dan murid | guru sahaja | tiada sesiapa (admin sentiasa boleh)
-const JW_TETAPAN_LALAI = { folder: JW_FOLDER, lihat: 'semua', kuasa: '', versi: 'auto', versiLama: 'semua', makluman: '', jenis: {}, milik: {}, sorok: {} };
+// tahunMurid: tahun jadual TERTINGGI yang dipaparkan kepada murid (v1.3.0). Kelas murid dibaca daripada tab Users, jadi jadual tahun
+// baharu (cth "2027 V1.00") hanya sah untuk murid selepas admin mengemas kini tab itu dan membuka tahun tersebut. Sengaja BUKAN
+// tahun kalendar dan BUKAN "versi terkini": selagi belum dibuka, murid kekal pada versi terakhir tahun yang dibuka. Guru tidak terlibat.
+const JW_TAHUN_MULA = 2026;
+const JW_TETAPAN_LALAI = { folder: JW_FOLDER, lihat: 'semua', kuasa: '', versi: 'auto', versiLama: 'semua', tahunMurid: JW_TAHUN_MULA, makluman: '', jenis: {}, milik: {}, sorok: {} };
 
 /** Pola tajuk lajur tab Users (sama seperti Wargaku dan ID DELIMa). */
 const JW_POLA = {
@@ -466,6 +470,8 @@ function kemasTetapan_(t) {
   const versi = ruang_(t.versi).toUpperCase();
   if (/^(19|20)\d{2} V\d+(\.\d+){0,3}$/.test(versi)) out.versi = versi;
   if (JW_VERSI_LAMA.indexOf(t.versiLama) >= 0) out.versiLama = t.versiLama;
+  const tahunMurid = Number(t.tahunMurid);
+  if (tahunMurid >= JW_TAHUN_MULA && tahunMurid < 2100 && Math.floor(tahunMurid) === tahunMurid) out.tahunMurid = tahunMurid;
   out.makluman = ruang_(t.makluman).slice(0, 300);
   const peta = (asal, sah) => {
     const o = {};
@@ -612,12 +618,12 @@ function padanGuru_(g, kunci) {
  * Versi semasa = tetapan `versi` jika ada dalam folder, selainnya versi terkini. Hanya fail versi yang dipilih dan fail tanpa awalan
  * versi dikekalkan.
  */
-function kelaskan_(s, t, g, tagMinta) {
+function kelaskan_(s, t, g, tagMinta, tahunMaks) {
   const semua = s.fail.map(f => Object.assign({ id: f.id, fail: f.nama, saiz: f.saiz, ubah: f.ubah }, huraiNama_(f.nama)));
   const petaVersi = {};
   semua.forEach(b => { if (b.tag) { petaVersi[b.tag] = petaVersi[b.tag] || { tag: b.tag, tahun: b.tahun, versi: b.versi, bil: 0 }; petaVersi[b.tag].bil++; } });
   const versiAda = Object.keys(petaVersi).map(k => petaVersi[k]).sort((a, b) => bandingVersi_(b, a));
-  const tagSemasa = t.versi !== 'auto' && petaVersi[t.versi] ? t.versi : (versiAda[0] ? versiAda[0].tag : '');
+  const tagGuru = versiSemasa_(versiAda, t, 0), tagSemasa = versiSemasa_(versiAda, t, tahunMaks);
   const tag = tagMinta && petaVersi[tagMinta] ? tagMinta : tagSemasa;
   const butir = [], sedia = {};
   semua.forEach(b => {
@@ -663,7 +669,22 @@ function kelaskan_(s, t, g, tagMinta) {
   const baru = nampak.filter(b => b.ubah >= had);
   const tanda = tag === tagSemasa && baru.length > 0 && baru.length * 2 <= nampak.length;      // versi lama: tiada tanda Baharu
   butir.forEach(b => { b.baharu = tanda && !b.sorok && b.ubah >= had; });
-  return { butir, tag, tagSemasa, versiAda, ralat: s.ralat, dibaca: s.dibaca, cara: s.cara };
+  // tagGuru: versi semasa tanpa had tahun (yang dilihat guru); tahunGuru: tahunnya. Berbeza daripada tagSemasa hanya bagi murid yang
+  // tahun jadual baharunya belum dibuka admin.
+  return { butir, tag, tagSemasa, tagGuru, tahunGuru: tagGuru ? petaVersi[tagGuru].tahun : 0, versiAda, ralat: s.ralat, dibaca: s.dibaca, cara: s.cara };
+}
+
+/**
+ * Versi semasa (tag) daripada senarai versi dalam folder (terbaharu dahulu): tetapan `versi` jika ada dalam folder, selainnya versi
+ * terkini. `tahunMaks` (murid sahaja; 0 = tiada had): jika tahun versi itu melebihi had, versi TERKINI dalam had itu dipulangkan, atau
+ * '' jika tiada (hanya fail tanpa awalan versi dipaparkan).
+ */
+function versiSemasa_(versiAda, t, tahunMaks) {
+  const pilih = t.versi !== 'auto' ? versiAda.filter(v => v.tag === t.versi)[0] : null, semasa = pilih || versiAda[0];
+  if (!semasa) return '';
+  if (!tahunMaks || semasa.tahun <= tahunMaks) return semasa.tag;
+  const layak = versiAda.filter(v => v.tahun <= tahunMaks)[0];
+  return layak ? layak.tag : '';
 }
 
 /**
@@ -687,9 +708,12 @@ function versiBoleh_(s, t, J) {
 function jadualUntuk_(siapa, tagMinta, segar) {
   let s = senaraiFail_(false);
   if (segar && Date.now() - (s.dibaca || 0) >= 60000) s = senaraiFail_(true);
-  const t = tetapan_(), g = guru_(), J0 = kelaskan_(s, t, g, ''), boleh = versiBoleh_(siapa, t, J0);
+  // Murid: jadual tahun yang belum dibuka admin (tetapan tahunMurid) tidak menjadi versi semasa mereka dan tidak ditawarkan (versiBoleh_
+  // hanya memberi versi semasa dan yang lebih lama), jadi fail versi itu juga ditolak oleh fail().
+  const t = tetapan_(), g = guru_(), had = siapa.peranan === 'MURID' ? t.tahunMurid : 0;
+  const J0 = kelaskan_(s, t, g, '', had), boleh = versiBoleh_(siapa, t, J0);
   const tag = typeof tagMinta === 'string' && boleh.indexOf(ruang_(tagMinta).toUpperCase()) >= 0 ? ruang_(tagMinta).toUpperCase() : J0.tagSemasa;
-  return { J0, J: tag === J0.tag ? J0 : kelaskan_(s, t, g, tag), boleh };
+  return { J0, J: tag === J0.tag ? J0 : kelaskan_(s, t, g, tag, had), boleh };
 }
 
 /**
@@ -756,6 +780,8 @@ function muatAwal(segar, versi) {
     out.kelas = s.murid.tkt && s.murid.kelas ? s.murid.tkt + ' ' + s.murid.kelas : '';
     out.lihat = t.lihat;
     if (saya) out.milik = saya.id;
+    // jadual tahun baharu sudah dipaparkan kepada guru tetapi belum dibuka kepada murid (senarai kelas murid belum dikemas kini)
+    if (J0.tagGuru !== J0.tagSemasa) out.tahunMenunggu = J0.tahunGuru;
   } else if (s.guru) {
     const saya = J.butir.filter(b => b.jenis === 'guru' && !b.sorok && b.guru === s.guru.indeks)[0];
     if (saya) out.milik = saya.id;
@@ -778,7 +804,11 @@ function muatAwal(segar, versi) {
     const bil = {};
     JW_JENIS.forEach(j => { bil[j] = J0.butir.filter(b => b.jenis === j && !b.sorok).length; });      // bilangan yang dipaparkan
     bil.sorok = J0.butir.filter(b => b.sorok).length;
-    out.tetapan = { folder: t.folder, lihat: t.lihat, kuasa: t.kuasa, versi: t.versi, versiLama: t.versiLama, makluman: t.makluman, jenis: t.jenis, milik: t.milik, sorok: t.sorok };
+    out.tetapan = { folder: t.folder, lihat: t.lihat, kuasa: t.kuasa, versi: t.versi, versiLama: t.versiLama, tahunMurid: t.tahunMurid, makluman: t.makluman, jenis: t.jenis, milik: t.milik, sorok: t.sorok };
+    // apa yang dilihat MURID sekarang: versi semasa mereka ('' = tiada jadual berversi), dan sama ada jadual tahun baharu sedang menunggu
+    const versiMurid = versiSemasa_(J0.versiAda, t, t.tahunMurid);
+    out.murid = { tahun: t.tahunMurid, tahunMula: JW_TAHUN_MULA, tahunMaks: Number(masaKini_().slice(0, 4)) + 1, versi: versiMurid, versiGuru: J0.tagSemasa,
+      tahunGuru: J0.tahunGuru, menunggu: versiMurid !== J0.tagSemasa };
     out.semakan = {
       versiAda: J0.versiAda.map(v => ({ tag: v.tag, bil: v.bil })), versiDipakai: J0.tagSemasa, bil, cara: J0.cara,
       fail: J0.butir.map(b => ({ id: b.id, kunci: kunciNama_(huraiNama_(b.fail).nama), fail: b.fail, nama: b.nama, jenis: b.jenis, auto: b.auto, agak: b.agak, sorok: b.sorok,
@@ -822,7 +852,7 @@ function fail(id, versi) {
 }
 
 /**
- * ADMIN: simpan tetapan {folder (pautan atau id), lihat, kuasa, versi, versiLama, makluman, jenis: {kunci nama fail: jenis}, milik: {kunci nama
+ * ADMIN: simpan tetapan {folder (pautan atau id), lihat, kuasa, versi, versiLama, tahunMurid, makluman, jenis: {kunci nama fail: jenis}, milik: {kunci nama
  * fail: nama guru}, sorok: {kunci nama fail: 1}}. Folder mesti boleh dibuka oleh akaun yang deploy. → muatAwal yang baharu.
  */
 function simpanTetapan(t) {
@@ -831,6 +861,10 @@ function simpanTetapan(t) {
   const teksFolder = ruang_(t.folder);
   if (teksFolder && !idFolder_(teksFolder)) throw new Error('Pautan folder Google Drive tidak sah. Salin pautan folder daripada bar alamat Google Drive.');
   if (ruang_(t.kuasa) && !tarikhSah_(t.kuasa)) throw new Error('Tarikh berkuat kuasa tidak sah.');
+  if (t.tahunMurid != null && t.tahunMurid !== '') {
+    const n = Number(t.tahunMurid), maks = Number(masaKini_().slice(0, 4)) + 1;
+    if (!(n >= JW_TAHUN_MULA && n <= maks) || Math.floor(n) !== n) throw new Error('Tahun jadual untuk murid mesti antara ' + JW_TAHUN_MULA + ' dan ' + maks + '.');
+  } else t = Object.assign({}, t, { tahunMurid: tetapan_().tahunMurid });     // tidak dihantar: kekalkan nilai sedia ada
   const baharu = kemasTetapan_(t);
   if (!teksFolder) baharu.folder = '';
   if (baharu.folder) {
@@ -903,6 +937,9 @@ function jadualkuUji() {
     Logger.log('Folder jadual: "%s" (%s) | %s fail PDF (cara: %s)%s', namaFolder, t.folder, String(s.fail.length), s.cara || '-', s.ralat ? ' | RALAT: ' + s.ralat : '');
     Logger.log('Versi dalam folder: %s | dipaparkan: %s (tetapan: %s) | versi lama boleh dilihat oleh: %s', J.versiAda.map(v => v.tag + ' = ' + v.bil + ' fail').join(' ; ') || 'tiada awalan versi',
       J.tag || '-', t.versi, t.versiLama);
+    const vMurid = versiSemasa_(J.versiAda, t, t.tahunMurid);
+    Logger.log('Tahun jadual dibuka kepada murid: %s | murid melihat: %s%s', String(t.tahunMurid), vMurid || 'tiada jadual berversi',
+      vMurid !== J.tagSemasa ? ' (BERBEZA daripada guru: jadual ' + J.tahunGuru + ' belum dibuka kepada murid; buka dalam tab Admin selepas tab ' + JW_TAB_MURID + ' dikemas kini)' : '');
     Logger.log('Dikelaskan: %s guru | %s kelas | %s bilik | %s induk | %s disorok', String(ikut('guru').length), String(ikut('kelas').length),
       String(ikut('bilik').length), String(ikut('induk').length), String(ikut('sorok').length));
     Logger.log('Kelas: %s', senaraiNama(ikut('kelas').map(b => b.nama)));

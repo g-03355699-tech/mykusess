@@ -1,5 +1,14 @@
 # Log Perubahan MyKUSESS
 
+## 1.45.0 — 2 Dis 2026
+**Jadualku v1.3.0: jadual tahun baharu sampai kepada murid hanya selepas admin membukanya**
+- Kelas setiap murid dibaca daripada tab **Users**. Dahulu, sebaik sahaja fail `2027 V1.00 …` dimuat naik, ia menjadi versi semasa untuk semua; jika tab Users masih 2026, murid melihat jadual 2027 bagi kelas lamanya
+- Kini jadual tahun baharu dipaparkan kepada **guru** seperti biasa, tetapi **murid kekal pada jadual tahun yang dibuka** (sekarang 2026) sehingga admin menukarnya: **Admin → Tahun jadual untuk murid**
+- Selagi menunggu: murid melihat makluman "Jadual 2027 belum dibuka kepada murid" bersama jadual 2026 dan Kelas saya yang betul; admin melihat peringatan di bahagian atas setiap tab dan dalam tab Admin. Guru lain tidak melihat apa-apa perubahan
+- Pelayan yang menguatkuasakannya: murid tidak boleh memilih versi 2027 atau membuka fail 2027 walaupun mengetahui id failnya
+- Apabila admin memilih tahun baharu, amaran "pastikan tab Users sudah dikemas kini" dipaparkan sebelum Simpan. Tahun boleh dikunci semula
+- Jika semua fail 2026 sudah dibuang daripada folder sebelum tahun dibuka, murid tidak melihat jadual berversi (bukan jadual kelas yang salah)
+
 ## 1.44.0 — 2 Dis 2026
 **Kelasku v3.10.0: kunci tahun baharu**
 - **Tab Admin → Tetapan → Tahun persekolahan**: guru hanya boleh menekan **Mula tahun baharu** bagi tahun yang sudah dibuka oleh admin. Tahun yang dibuka sekarang ialah **2026**; tahun 2027 dikunci sehingga admin menekan **Buka tahun 2027**

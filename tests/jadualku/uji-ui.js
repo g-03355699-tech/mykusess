@@ -8,7 +8,7 @@ const http = require('http');
 const path = require('path');
 const vm = require('vm');
 const { chromium } = require('playwright-core');
-const { muatPelayan, isiData, ID_FOLDER } = require('./mock-gas');
+const { muatPelayan, isiData, tambahFail, ID_FOLDER } = require('./mock-gas');
 const { FIREBASE_TIRUAN } = require('../sidia/pelayan');
 const { FIRESTORE_TIRUAN } = require('../portal/firestore-tiruan');
 
@@ -120,7 +120,7 @@ async function uji(nama, fn) {
   await uji('tanpa log masuk: penerangan dan butang Log masuk dengan ID DELIMa; pelayan tidak dipanggil', async () => {
     await g.page.goto(asas + '/jadualku/');
     await g.page.waitForSelector('#btnLogMasuk');
-    assert.strictEqual(await g.page.textContent('#versi'), 'v1.2.0');
+    assert.strictEqual(await g.page.textContent('#versi'), 'v1.3.0');
     const teks = await g.page.textContent('#vMasuk');
     assert.ok(/ID DELIMa murid untuk melihat jadual waktu kelas/.test(teks) && /ID DELIMa guru untuk melihat semua jadual/.test(teks));
     for (const sel of ['#vApp', '#btnKeluar', '#btnSegar']) assert.ok(!(await nampak(g.page, sel)), sel);
@@ -548,6 +548,65 @@ async function uji(nama, fn) {
     await a.page.waitForFunction(() => document.getElementById('amaran').classList.contains('tersembunyi') && !!document.getElementById('aPerlu') && !document.getElementById('aRalatGuru'));
     assert.deepStrictEqual(a.ralat, []);
   });
+  /* ---------------- Jadual tahun baharu: murid menunggu sehingga admin membuka tahun itu ---------------- */
+  console.log('\n== Jadual tahun baharu (2027) sebelum tab Users dikemas kini ==');
+  const F27 = ['2027 V1.00 1 BERLIAN.pdf', '2027 V1.00 2 BERLIAN.pdf', '2027 V1.00 NOR HAMIDAH BINTI AHMAD.pdf'];
+  const segarFolder = () => { [...p.cache.keys()].filter((k) => k.indexOf('jw_fail') === 0).forEach((k) => p.cache.delete(k)); };
+  const m27 = await konteks(TELEFON);
+  await uji('jadual 2027 dimuat naik: admin diberi amaran di bahagian atas dan dalam tab Admin bahawa murid masih pada jadual 2026', async () => {
+    p.props.set('JW_TETAPAN', JSON.stringify({ folder: ID_FOLDER }));
+    F27.forEach((n) => { p.failJadual[n] = tambahFail(p, ID_FOLDER, n, '2026-12-02'); });
+    segarFolder();
+    await a.page.click('#btnSegar');
+    await a.page.waitForSelector('#jalurMurid:not(.tersembunyi)');
+    const atas = await a.page.textContent('#jalurMurid');
+    assert.ok(/Murid belum melihat jadual 2027/.test(atas) && /Guru melihat 2027 · V1\.00/.test(atas) && /murid masih melihat 2026 · V4\.16/.test(atas), atas);
+    await keTab(a.page, 'Admin');
+    assert.ok(/Jadual 2027 belum dibuka kepada murid/.test(await a.page.textContent('#aMuridMenunggu')) && /dibuka: 2026/.test(await a.page.textContent('#kadTahunMurid h2')));
+    assert.deepStrictEqual(await a.page.$$eval('#aTahunMurid button', (x) => x.map((b) => [b.textContent, b.classList.contains('on')])), [['2026', true], ['2027', false]]);
+    assert.strictEqual((await a.page.$$eval('#aVersi option', (x) => x.map((o) => o.textContent.trim())))[0], 'Automatik: versi terkini (2027 V1.00)');
+    assert.ok(!(await nampak(a.page, '#btnSimpanTetapan')) && !(await nampak(a.page, '#aTahunAmaran')));
+    await a.page.locator('#kadTahunMurid').scrollIntoViewIfNeeded();
+    await tangkap(a.page, 'jadualku-26-admin-tahun-murid');
+  });
+  await uji('murid: makluman "Jadual 2027 belum dibuka kepada murid"; jadual 2026 dan Kelas saya yang betul dipaparkan; tiada jadual 2027 dalam halaman', async () => {
+    await masuk(m27.page, AHMAD);
+    await m27.page.waitForSelector('#lakar.sedia canvas');
+    const j = await m27.page.textContent('#jalurMurid');
+    assert.ok(await nampak(m27.page, '#jalurMurid') && /Jadual 2027 belum dibuka kepada murid/.test(j) && /jadual 2026 · V4\.16/.test(j), j);
+    assert.deepStrictEqual(await m27.page.evaluate(() => [D.versiJadual, D.versiSemasa, D.tahunMenunggu, D.jadual.length]), ['2026 V4.16', '2026 V4.16', 2027, 5]);
+    assert.ok(/1 BERLIAN/.test(await m27.page.textContent('#kadMilik')));
+    assert.deepStrictEqual(await m27.page.$$eval('#kadKelas .jw-kls', (x) => x.map((b) => b.getAttribute('aria-label'))), ['1 BERLIAN', '1 DELIMA', '2 INTAN DLP', '2 NILAM', '5 NILAM DLP']);
+    assert.ok(!/2027 V|2027 · V|2 BERLIAN/.test(await m27.page.evaluate(() => document.body.innerText + JSON.stringify(D))));
+    const tolak = await m27.page.evaluate((id) => run('fail', id, '2027 V1.00').then(() => 'DIBENARKAN', (e) => e.message), p.failJadual[F27[0]].getId());
+    assert.ok(/tidak dijumpai atau tidak dibenarkan/.test(tolak), tolak);
+    assert.ok(await tiadaLimpah(m27.page));
+    await tangkap(m27.page, 'jadualku-27-telefon-murid-tahun-menunggu', true);
+  });
+  await uji('admin memilih 2027: amaran tab Users dipaparkan sebelum Simpan; selepas Simpan murid melihat jadual 2027 dan makluman hilang', async () => {
+    await a.page.click('#aTahunMurid button[data-tahunmurid="2027"]');
+    assert.ok(await nampak(a.page, '#btnSimpanTetapan') && /pastikan tab Users sudah dikemas kini dengan tingkatan dan kelas 2027/.test(await a.page.textContent('#aTahunAmaran')));
+    await a.page.locator('#kadTahunMurid').scrollIntoViewIfNeeded();
+    await tangkap(a.page, 'jadualku-28-admin-buka-2027');
+    await simpanAdmin(a.page);
+    assert.deepStrictEqual([tetapan().tahunMurid, await nampak(a.page, '#jalurMurid')], [2027, false]);
+    await keTab(a.page, 'Admin');
+    assert.ok(/dibuka: 2027/.test(await a.page.textContent('#kadTahunMurid h2')) && (await a.page.$$eval('#aMuridMenunggu', (x) => x.length)) === 0);
+    await m27.page.tap('#btnSegar');
+    await m27.page.waitForFunction(() => !!D && D.versiJadual === '2027 V1.00' && document.getElementById('jalurMurid').classList.contains('tersembunyi'));
+    assert.deepStrictEqual(await m27.page.$$eval('#kadKelas .jw-kls', (x) => x.map((b) => b.getAttribute('aria-label'))), ['1 BERLIAN', '2 BERLIAN']);
+    // kunci semula: murid kembali kepada 2026
+    await a.page.click('#aTahunMurid button[data-tahunmurid="2026"]');
+    assert.strictEqual(await a.page.$$eval('#aTahunAmaran', (x) => x.length), 0);
+    await simpanAdmin(a.page);
+    assert.deepStrictEqual([tetapan().tahunMurid, await nampak(a.page, '#jalurMurid')], [2026, true]);
+    assert.deepStrictEqual(a.ralat.concat(m27.ralat), []);
+    // pulihkan folder ujian untuk ujian seterusnya
+    F27.forEach((n) => { p.failJadual[n].dibuang = true; delete p.failJadual[n]; });
+    p.props.set('JW_TETAPAN', JSON.stringify({ folder: ID_FOLDER }));
+    segarFolder();
+  });
+  await m27.ctx.close();
   await a.ctx.close();
 
   const at = await konteks(TELEFON);

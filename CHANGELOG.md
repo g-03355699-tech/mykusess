@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.47.0 — 3 Dis 2026
+**Makluman dalam tab Info boleh diubah oleh admin**
+- **Admin → Info**: setiap makluman kini ada butang **Ubah** (ikon pensel) di sebelah butang Padam. Menekannya mengisi borang dengan tajuk, isi dan tanda PENTING makluman itu; tekan **Simpan perubahan** atau **Batal**
+- Tarikh siaran asal dan kedudukan makluman dikekalkan, dan "dikemas kini <tarikh>" dipaparkan di bawah tajuknya. Tandakan **Naikkan ke atas sebagai makluman baharu** jika mahu ia naik ke atas dengan tarikh hari ini dan titik kuning pada tab Info
+- Siapa mengubah dan bila direkod bersama makluman itu
+- Pembetulan: dalam tab Info (paparan pengguna), butang Padam dahulu terpapar pada makluman kedua dan seterusnya kepada semua orang. Butang itu tidak berfungsi bagi bukan admin, tetapi kini tidak lagi dipaparkan
+
 ## 1.46.0 — 2 Dis 2026
 **Akaun bertanda TPS (telah pindah sekolah) tidak lagi boleh log masuk**
 - **Guru**: baris `UsersGuru` yang NAMANYA mengandungi perkataan TPS (cth `TPS JUNAIDAH BINTI ABDULLAH`) tidak lagi dikira guru sekolah ini. Akaun itu ditolak dalam **Kelasku 3.10.1, Jadualku 1.3.1, e-Relief 1.9.4, e-Booking 1.0.5, Wargaku 1.4.1 dan SiDIA 2.3.1**, dengan mesej "bertanda TPS (telah pindah sekolah) … akses sudah ditamatkan"

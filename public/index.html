@@ -295,13 +295,13 @@ function renderInfo(){
   if (!state.infoDimuat) { $app.innerHTML = `<div class="empty">Memuatkan makluman…</div>`; muatInfo().then(render); return; }
   $app.innerHTML = `
     <div class="section-title"><h3>Papan Informasi & Makluman</h3><button class="chip-btn" onclick="state.infoDimuat=false;render()">Muat semula</button></div>
-    ${state.info.length ? state.info.map(kadInfo).join('') : '<div class="empty">Tiada makluman buat masa ini.</div>'}`;
+    ${state.info.length ? state.info.map(m => kadInfo(m)).join('') : '<div class="empty">Tiada makluman buat masa ini.</div>'}`;     // map(kadInfo) menghantar indeks sebagai `admin`: butang admin muncul pada kad kedua dan seterusnya
 }
 function kadInfo(m, admin){
   return `<article class="info-card ${m.penting ? 'penting' : ''}">
     ${m.penting ? '<span class="tag-penting">Penting</span>' : ''}
-    <div class="info-head"><h4>${esc(m.tajuk)}</h4>${admin ? `<button class="mini" title="Padam" onclick="padamInfo('${m.id}')"><img src="${icUrl('trash', '#C8141C')}" alt=""></button>` : ''}</div>
-    <div class="info-tarikh">${fmtTarikh(m.tarikh)}</div>
+    <div class="info-head"><h4>${esc(m.tajuk)}</h4>${admin ? `<span class="info-aksi"><button class="mini" title="Ubah" aria-label="Ubah makluman" onclick="ubahInfo('${m.id}')"><img src="${icUrl('pencil', '#1B3A9E')}" alt=""></button><button class="mini" title="Padam" aria-label="Padam makluman" onclick="padamInfo('${m.id}')"><img src="${icUrl('trash', '#C8141C')}" alt=""></button></span>` : ''}</div>
+    <div class="info-tarikh">${fmtTarikh(m.tarikh)}${m.diubah ? ' · dikemas kini ' + fmtTarikh(m.diubah) : ''}</div>
     ${m.isi ? `<div class="info-isi">${linkify(m.isi)}</div>` : ''}
   </article>`;
 }
@@ -440,15 +440,23 @@ function adminJubin(el){
     <p class="note-line"><b>Jubin utama</b> mengumpulkan beberapa jubin di bawah satu jubin di halaman utama: tekan <b>+ Tambah</b>, tanda <b>Jubin utama</b> dan pilih sub-jubinnya. Sub-jubin dipaparkan di bawah jubin utamanya dalam senarai ini.</p>`;
 }
 function adminInfo(el){
+  // state.infoEdit = id makluman yang sedang diubah ('' = borang untuk makluman baharu)
+  const m = state.infoEdit ? state.info.find(x => x.id === state.infoEdit) : null;
+  if (state.infoEdit && !m) state.infoEdit = '';
   el.innerHTML = `
     <div class="section-title"><h3>Makluman (Tab Info)</h3></div>
-    <div class="form-card">
-      <div class="field"><label>Tajuk</label><input type="text" id="iTajuk" maxlength="120"></div>
-      <div class="field"><label>Isi makluman</label><textarea id="iIsi" rows="4"></textarea></div>
-      <label class="check"><input type="checkbox" id="iPenting"> Tandakan sebagai PENTING</label>
-      <button class="primary" style="width:100%" onclick="simpanInfo()">${ic('send', '#fff')} Siarkan makluman</button>
+    <div class="form-card" id="borangInfo">
+      ${m ? `<p class="note-line" id="iMod" style="margin-top:0"><b>Mengubah makluman</b> yang disiarkan pada ${fmtTarikh(m.tarikh)}.</p>` : ''}
+      <div class="field"><label for="iTajuk">Tajuk</label><input type="text" id="iTajuk" maxlength="120" value="${m ? esc(m.tajuk) : ''}"></div>
+      <div class="field"><label for="iIsi">Isi makluman</label><textarea id="iIsi" rows="4">${m ? esc(m.isi || '') : ''}</textarea></div>
+      <label class="check"><input type="checkbox" id="iPenting"${m && m.penting ? ' checked' : ''}> Tandakan sebagai PENTING</label>
+      ${m ? `<label class="check"><input type="checkbox" id="iBaharu"> Naikkan ke atas sebagai makluman baharu (tarikh hari ini, titik kuning pada tab Info)</label>
+      <div style="display:flex;gap:8px"><button class="ghost" style="flex:1;min-height:44px" id="btnInfoBatal" onclick="batalInfo()">Batal</button>
+        <button class="primary" style="flex:2" id="btnInfoSimpan" onclick="simpanInfo()">${ic('check', '#fff')} Simpan perubahan</button></div>`
+        : `<button class="primary" style="width:100%" id="btnInfoSimpan" onclick="simpanInfo()">${ic('send', '#fff')} Siarkan makluman</button>`}
     </div>
-    ${state.info.map(m => kadInfo(m, true)).join('')}`;
+    <p class="note-line">Tekan ikon pensel pada mana-mana makluman untuk mengubah tajuk, isi atau tanda PENTING. Tarikh siaran asal dikekalkan melainkan anda menaikkannya sebagai makluman baharu.</p>
+    ${state.info.map(x => kadInfo(x, true)).join('')}`;
 }
 function adminKongsi(el){
   el.innerHTML = `
@@ -581,15 +589,32 @@ async function padamJubin(id){
 async function simpanInfo(){
   const tajuk = document.getElementById('iTajuk').value.trim(), isi = document.getElementById('iIsi').value.trim();
   if (!tajuk) { showToast('Isi tajuk makluman.'); return; }
+  const penting = document.getElementById('iPenting').checked, id = state.infoEdit || '';
   await jalan(async () => {
-    await db.collection('info').add({ tajuk, isi, penting: document.getElementById('iPenting').checked, tarikh: Date.now(), oleh: user.email });
+    if (id) {
+      // ubah makluman sedia ada: tarikh siaran asal kekal, melainkan admin menaikkannya sebagai makluman baharu
+      const d = { tajuk, isi, penting, diubah: Date.now(), diubahOleh: user.email };
+      if (document.getElementById('iBaharu')?.checked) d.tarikh = d.diubah;
+      await db.collection('info').doc(id).update(d);
+      state.infoEdit = '';
+    } else {
+      await db.collection('info').add({ tajuk, isi, penting, tarikh: Date.now(), oleh: user.email });
+    }
     await muatInfo(); state.infoBaru = false;
     try { localStorage.setItem('mk_info_dilihat', state.info[0]?.tarikh || 0); } catch (e) {}
     render();
-  }, 'Makluman disiarkan.');
+  }, id ? 'Makluman dikemas kini.' : 'Makluman disiarkan.');
 }
+/** Admin: muatkan satu makluman ke dalam borang untuk diubah. */
+function ubahInfo(id){
+  state.infoEdit = id; render();
+  const b = document.getElementById('borangInfo');
+  if (b) { b.scrollIntoView({ block: 'center' }); document.getElementById('iTajuk').focus(); }
+}
+function batalInfo(){ state.infoEdit = ''; render(); }
 async function padamInfo(id){
   if (!confirm('Padam makluman ini?')) return;
+  if (state.infoEdit === id) state.infoEdit = '';
   await jalan(async () => { await db.collection('info').doc(id).delete(); await muatInfo(); render(); }, 'Makluman dipadam.');
 }
 async function simpanKongsi(){

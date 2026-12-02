@@ -393,6 +393,97 @@ async function uji(nama, fn) {
     assert.ok(['Guruku', 'Kelasku', 'e-Relief', 'Enrolmen', 'Hubungi Kami', 'SiDIA', 'PBDku'].every((n) => nama.includes(n)) && !nama.includes('Guru') && !nama.includes('Wardenku'), nama.join());
     assert.deepStrictEqual(await bilJubin(g.page), ['Asrama: 1 aplikasi']);
   });
+  /* ---------------- Admin → Info: ubah makluman ---------------- */
+  console.log('\n== Admin → Info: ubah makluman ==');
+  const fsInfo = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('uji_fs')).info || {});
+  const tajukKad = (page, sel) => page.$$eval((sel || '#adminIsi') + ' .info-card h4', (x) => x.map((h) => h.textContent));
+  await uji('setiap makluman dalam Admin → Info ada butang Ubah (pensel) dan Padam; borang kosong untuk makluman baharu', async () => {
+    await buka(g.page, berkumpulan(), ADMIN);
+    await g.page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('uji_fs'));
+      d.info = { m1: { tajuk: 'Cuti peristiwa', isi: 'Sekolah bercuti pada 5 Dis.', penting: false, tarikh: Date.UTC(2026, 10, 20), oleh: 'ibrahim.kadri@kusess.edu.my' },
+        m2: { tajuk: 'Mesyuarat PIBG', isi: 'Dewan sekolah, 9 pagi.', penting: true, tarikh: Date.UTC(2026, 10, 28), oleh: 'ibrahim.kadri@kusess.edu.my' } };
+      localStorage.setItem('uji_fs', JSON.stringify(d));
+      state.infoDimuat = false;
+    });
+    await keAdmin(g.page);
+    await g.page.click('.seg-tabs button:has-text("Info")');
+    await g.page.waitForSelector('#adminIsi .info-card');
+    assert.deepStrictEqual(await tajukKad(g.page), ['Mesyuarat PIBG', 'Cuti peristiwa']);
+    assert.deepStrictEqual(await g.page.$$eval('#adminIsi .info-card', (x) => x.map((k) => [...k.querySelectorAll('.info-aksi .mini')].map((b) => b.title))), [['Ubah', 'Padam'], ['Ubah', 'Padam']]);
+    assert.deepStrictEqual([await g.page.inputValue('#iTajuk'), await g.page.inputValue('#iIsi'), (await g.page.textContent('#btnInfoSimpan')).trim(), await g.page.locator('#iMod, #btnInfoBatal, #iBaharu').count()], ['', '', 'Siarkan makluman', 0]);
+  });
+  await uji('tekan Ubah: borang diisi dengan tajuk, isi dan tanda PENTING makluman itu; Batal mengosongkannya tanpa menyimpan', async () => {
+    await g.page.click('#adminIsi .info-card:has-text("Mesyuarat PIBG") .mini[title="Ubah"]');
+    await g.page.waitForSelector('#iMod');
+    assert.deepStrictEqual([await g.page.inputValue('#iTajuk'), await g.page.inputValue('#iIsi'), await g.page.isChecked('#iPenting'), await g.page.isChecked('#iBaharu'), (await g.page.textContent('#btnInfoSimpan')).trim()],
+      ['Mesyuarat PIBG', 'Dewan sekolah, 9 pagi.', true, false, 'Simpan perubahan']);
+    assert.ok(/Mengubah makluman yang disiarkan pada 28 Nov 2026/.test(await g.page.textContent('#iMod')));
+    await g.page.fill('#iTajuk', 'Tajuk yang dibatalkan');
+    await g.page.click('#btnInfoBatal');
+    assert.deepStrictEqual([await g.page.inputValue('#iTajuk'), await g.page.locator('#iMod').count(), (await fsInfo(g.page)).m2.tajuk], ['', 0, 'Mesyuarat PIBG']);
+  });
+  await uji('Simpan perubahan: tajuk, isi dan PENTING dikemas kini; tarikh siaran dan susunan kekal; "dikemas kini" dipaparkan; siapa dan bila direkod', async () => {
+    await g.page.click('#adminIsi .info-card:has-text("Cuti peristiwa") .mini[title="Ubah"]');
+    await g.page.waitForSelector('#iMod');
+    await g.page.fill('#iTajuk', 'Cuti peristiwa (dipinda)');
+    await g.page.fill('#iIsi', 'Sekolah bercuti pada 12 Dis, bukan 5 Dis.\nRujuk https://mykusess.web.app/takwimku/');
+    await g.page.check('#iPenting');
+    await tangkap(g.page, 'portal-20-admin-info-ubah', true);
+    await g.page.click('#btnInfoSimpan');
+    await tungguToast(g.page, 'Makluman dikemas kini.');
+    const m1 = (await fsInfo(g.page)).m1;
+    assert.deepStrictEqual([m1.tajuk, m1.isi, m1.penting, m1.tarikh, m1.oleh, m1.diubahOleh, m1.diubah > m1.tarikh],
+      ['Cuti peristiwa (dipinda)', 'Sekolah bercuti pada 12 Dis, bukan 5 Dis.\nRujuk https://mykusess.web.app/takwimku/', true, Date.UTC(2026, 10, 20), 'ibrahim.kadri@kusess.edu.my', ADMIN, true]);
+    assert.deepStrictEqual(await tajukKad(g.page), ['Mesyuarat PIBG', 'Cuti peristiwa (dipinda)']);
+    assert.ok(/20 Nov 2026 · dikemas kini /.test(await g.page.textContent('#adminIsi .info-card:has-text("dipinda") .info-tarikh')));
+    assert.deepStrictEqual([await g.page.inputValue('#iTajuk'), await g.page.locator('#iMod').count(), Object.keys(await fsInfo(g.page)).sort()], ['', 0, ['m1', 'm2']]);
+  });
+  await uji('tajuk kosong ditolak; "Naikkan ke atas sebagai makluman baharu" menukar tarikh siaran dan makluman itu naik ke atas', async () => {
+    await g.page.click('#adminIsi .info-card:has-text("dipinda") .mini[title="Ubah"]');
+    await g.page.fill('#iTajuk', '   ');
+    await g.page.click('#btnInfoSimpan');
+    await tungguToast(g.page, 'Isi tajuk makluman.');
+    assert.strictEqual((await fsInfo(g.page)).m1.tajuk, 'Cuti peristiwa (dipinda)');
+    await g.page.fill('#iTajuk', 'Cuti peristiwa 12 Dis');
+    await g.page.check('#iBaharu');
+    await g.page.click('#btnInfoSimpan');
+    await tungguToast(g.page, 'Makluman dikemas kini.');
+    const m1 = (await fsInfo(g.page)).m1;
+    assert.ok(m1.tarikh === m1.diubah && m1.tarikh > Date.UTC(2026, 10, 28));
+    assert.deepStrictEqual(await tajukKad(g.page), ['Cuti peristiwa 12 Dis', 'Mesyuarat PIBG']);
+  });
+  await uji('menyiarkan makluman baharu dan memadam masih berfungsi; memadam makluman yang sedang diubah mengosongkan borang', async () => {
+    await g.page.fill('#iTajuk', 'Gotong-royong');
+    await g.page.fill('#iIsi', 'Sabtu ini.');
+    await g.page.click('#btnInfoSimpan');
+    await tungguToast(g.page, 'Makluman disiarkan.');
+    assert.deepStrictEqual(await tajukKad(g.page), ['Gotong-royong', 'Cuti peristiwa 12 Dis', 'Mesyuarat PIBG']);
+    await g.page.click('#adminIsi .info-card:has-text("Gotong-royong") .mini[title="Ubah"]');
+    await g.page.waitForSelector('#iMod');
+    await g.page.click('#adminIsi .info-card:has-text("Gotong-royong") .mini[title="Padam"]');          // pengesahan diterima automatik
+    await tungguToast(g.page, 'Makluman dipadam.');
+    assert.deepStrictEqual([await tajukKad(g.page), await g.page.locator('#iMod').count(), await g.page.inputValue('#iTajuk')], [['Cuti peristiwa 12 Dis', 'Mesyuarat PIBG'], 0, '']);
+  });
+  await uji('tab Info (paparan pengguna): teks yang diubah dipaparkan dengan pautan; tiada butang Ubah atau Padam', async () => {
+    await g.page.click('.tab-btn:has-text("Info")');
+    await g.page.waitForSelector('#app .info-card');
+    assert.deepStrictEqual(await tajukKad(g.page, '#app'), ['Cuti peristiwa 12 Dis', 'Mesyuarat PIBG']);
+    assert.deepStrictEqual([await g.page.locator('#app .info-card .mini').count(), await g.page.locator('#app .info-card a[href="https://mykusess.web.app/takwimku/"]').count()], [0, 1]);
+    assert.ok(/dikemas kini/.test(await g.page.textContent('#app .info-card >> nth=0')));
+  });
+  await uji('telefon (360 px): kad makluman dengan dua butang dan borang ubah muat tanpa limpah', async () => {
+    await g.page.setViewportSize({ width: 360, height: 740 });
+    await g.page.click('.tab-btn:has-text("Admin")');                      // Admin dibuka pada segmen terakhir (Info)
+    await g.page.waitForSelector('#adminIsi .info-card');
+    await g.page.click('#adminIsi .info-card >> nth=0 >> .mini[title="Ubah"]');
+    await g.page.waitForSelector('#iMod');
+    const ukur = await g.page.evaluate(() => [document.documentElement.scrollWidth <= window.innerWidth + 1, ...[...document.querySelectorAll('#adminIsi .mini, #btnInfoSimpan, #btnInfoBatal')].map((b) => Math.round(b.getBoundingClientRect().right) <= window.innerWidth)]);
+    assert.ok(ukur.every(Boolean), JSON.stringify(ukur));
+    await tangkap(g.page, 'portal-21-admin-info-ubah-telefon', true);
+    await g.page.click('#btnInfoBatal');
+    await g.page.setViewportSize({ width: 420, height: 900 });
+  });
   await uji('tiada ralat JavaScript (komputer)', async () => assert.deepStrictEqual(g.ralat, []));
   await g.ctx.close();
 

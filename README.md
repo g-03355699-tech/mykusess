@@ -10,7 +10,7 @@ Portal aplikasi **SM Sains Kuala Selangor** — satu pintu masuk untuk guru, war
   dan pilih sub-jubinnya (medan Firestore `kumpulan: true` pada jubin utama, `induk: <id>` pada sub-jubin).
 - **Info** — papan informasi & makluman (dari Firestore).
 - **Kongsi** — popup kongsi pautan MyKUSESS melalui WhatsApp (Ibu Bapa / Guru).
-- **Admin** — log masuk Google (emel admin sahaja): urus jubin, siar makluman, edit teks Kongsi.
+- **Admin** — log masuk Google (emel admin sahaja): urus jubin, siar dan ubah makluman, edit teks Kongsi.
 
 ## Struktur
 ```

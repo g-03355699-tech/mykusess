@@ -24,7 +24,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    `tests/out/diagnosis/` (skrip sekali guna, cth `kira-panggilan.js` yang mengira panggilan perkhidmatan Google dalam `muatAwal`
    e-Relief) dan `tests/out/clasp-semak/` (salinan `clasp pull` untuk dibandingkan sebelum push).
 2. **Ujian**: `cd tests && npm install` (diuji dengan Node 24). Amaran npm bahawa skrip pasang `canvas` disekat boleh diabaikan:
-   semua ujian lulus tanpanya. `npm test` mengambil ±5 minit; kali terakhir (2 Dis 2026, v1.35.9) 413 ujian API dan 258 ujian pelayar,
+   semua ujian lulus tanpanya. `npm test` mengambil ±5 minit; kali terakhir (2 Dis 2026, v1.35.10) 414 ujian API dan 259 ujian pelayar,
    semua lulus. `npm test` berhenti pada fail ujian pertama yang gagal; jalankan fail itu sendiri dengan `RALAT_PENUH=1` untuk mesej penuh.
 3. **Firebase**: `npm i -g firebase-tools`, kemudian `firebase login` dengan akaun admin projek `mykusess`
    (`ibrahim.kadri@kusess.edu.my`). Semak: `firebase login:list`.
@@ -48,7 +48,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.35.9 · e-Relief 1.9.1 (antara muka dan API, deployment @20; PDF penggantian sebagai kalendar bulanan, cache pelayan, Simpan PDF jadual ganti untuk admin sahaja) · Wargaku 1.3.0 (antara muka dan API, deployment @7; eksport senarai kelas) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.35.10 · e-Relief 1.9.2 (antara muka dan API, deployment @21; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, Simpan PDF jadual ganti untuk admin sahaja) · Wargaku 1.3.0 (antara muka dan API, deployment @7; eksport senarai kelas) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
@@ -60,6 +60,7 @@ Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
 | 1.35.7 | Wargaku 1.3.0 | Butang Eksport dalam senarai kelas: CSV, Excel dan PDF (reka bentuk PDF Jadual Ganti) |
 | 1.35.8 | e-Relief 1.9.0 | Tab Penggantian: suis Jadual penggantian / PDF penggantian (kalendar bulanan PDF dalam folder Drive; folder ditetapkan admin) |
 | 1.35.9 | e-Relief 1.9.1 | Butang Simpan PDF jadual ganti hanya untuk admin |
+| 1.35.10 | e-Relief 1.9.2 | Paparan lalai tab Penggantian = PDF penggantian (admin boleh menukarnya); tekan tarikh → popup Lihat / Muat turun, tanpa kotak senarai di bawah kalendar |
 
 **Jubin hidup (Firestore)**: 16 jubin. Guruku sudah menghala ke `guruku/` (ujian pengguna pada iPhone lulus). Satu jubin utama
 `extapp` dengan sub-jubin Telegram, Infomurid dan KusessAppV2, dicipta oleh pengguna: ciri jubin utama berfungsi dengan Firestore
@@ -67,10 +68,9 @@ sebenar. Wardenku masih `https://wardenkusess.web.app`.
 
 **Menunggu pengesahan atau keputusan pengguna (daripada kerja 2 Dis 2026)**:
 - **Belum disahkan dengan data sebenar selepas keluaran 2 Dis 2026** (pembantu tidak boleh membaca Sheet / Drive; minta log daripada pengguna):
-  - **PDF penggantian**: folder `1_rwn7Uy…` peribadi, jadi tidak diketahui sama ada akaun deploy (`g-03355699@moe-dl.edu.my`) boleh
-    membukanya, dan bentuk nama fail sebenar. Jika tab itu memaparkan "Folder PDF penggantian tidak dapat dibuka": kongsi folder itu
-    (Pelihat) dengan akaun deploy. Jika tarikh tersasar: minta contoh nama fail, kemas kini `tarikhNama_`. Minta baris log "PDF penggantian"
-    daripada `ereliefUji`. Fail tanpa tarikh dalam nama diletakkan pada tarikh ia dimuat naik (keputusan pembantu, belum disahkan pengguna).
+  - **PDF penggantian**: SUDAH disahkan oleh tangkapan skrin pengguna (2 Dis 2026): folder sebenar dibaca dan fail `20261130 MON.pdf`
+    muncul pada tarikh yang betul (8 PDF pada November 2026). Masih belum disahkan pengguna: fail tanpa tarikh dalam nama diletakkan pada
+    tarikh ia dimuat naik (keputusan pembantu).
   - **Eksport Wargaku**: tajuk sebenar lajur jantina dan rumah sukan dalam tab `Users` tidak diketahui (dikesan daripada tajuk; jika tiada,
     fail dijana tanpa lajur itu dan mesej menyatakannya; admin memilih lajur dalam Admin → Peranan lajur). Minta baris log "Eksport senarai
     kelas" daripada `wargaUji`. Fail Excel belum dibuka dalam Microsoft Excel sebenar (disahkan dengan openpyxl sahaja).
@@ -267,15 +267,19 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Analisis penggantian** (v1.8.0): suis `#segAnalisis` (`A.jenis` = `hadir` | `ganti`); `analisisGanti(tahun)` memulangkan baris padat tab
   `Penggantian` (tahun dipilih + tahun sebelumnya; tanpa bilik, catatan, telefon). Kiraan dalam pelayar: `kiraGanti`, paparan
   `lukisAnalisisGanti`, PDF `pdfAnalisisGanti`; cache berasingan `A.cacheG`. Satu baris = satu kelas; waktu daripada lajur Waktu.
-- **PDF penggantian** (v1.9.0): suis `#pgMod` di atas tab Penggantian (`PP.mod` = `jadual` | `pdf`; `muatTabGanti`). Folder Drive
+- **PDF penggantian** (v1.9.0): suis `#pgMod` di atas tab Penggantian (`PP.mod` = `jadual` | `pdf`; `muatTabGanti`). Paparan lalai =
+  tetapan `paparanGanti` (`pdf` lalai; admin: Tetapan → Tab Penggantian, v1.9.2); `PP.dipilih` = pengguna sudah menekan suis (kekal selepas
+  Muat semula; ditetapkan semula apabila akaun bertukar atau tetapan disimpan). Tekan tarikh bertanda → popup `#modalPdfHari`
+  (`bukaPdfHari`, `tindakPdfHari`: Lihat / Muat turun); tiada lagi senarai di bawah kalendar (keputusan pengguna). Folder Drive
   `ER_FOLDER_PDF_GANTI` (tetapan `folderPdfGanti`; admin menampal pautan dalam Tetapan, id hanya dihantar kepada admin) DIBACA SAHAJA.
   `pdfGanti(segar)` = semua PDF dalam folder + subfolder dua aras (`senaraiPdfGanti_`: Drive REST → `DriveApp`; cache 5 minit, dipecah
   melalui `cacheSimpan_`); tarikh daripada nama fail (`tarikhNama_`, hari dahulu), selainnya tarikh fail dicipta (`anggaran`).
   `failPdfGanti(id)` hanya menghidang id yang ada dalam senarai folder itu (≤ 15 MB): jangan longgarkan semakan ini. Antara muka:
   kalendar `#ppKalendar` (Isnin dahulu, `lukisPdfGanti`), pemapar `#modalPdfLihat` melukis halaman dengan PDF.js
   (`/kelasku/pustaka/`, dikongsi dengan Kelasku), `serahBlobPdf` untuk muat turun pada telefon; `lupakanPdfGanti()` dalam
-  `kosongkanCache`. Ujian memakai PDF sebenar yang dijana dengan pdf-lib. Belum disahkan dengan folder sebenar: sama ada akaun deploy
-  boleh membuka folder itu dan bentuk nama fail sebenar (minta baris log "PDF penggantian" daripada `ereliefUji`).
+  `kosongkanCache`. Ujian memakai PDF sebenar yang dijana dengan pdf-lib; ujian yang memerlukan Jadual penggantian memakai
+  `keJadualGanti(page)`. Disahkan dengan folder sebenar (tangkapan skrin pengguna, 2 Dis 2026): folder boleh dibaca dan nama fail berbentuk
+  `20261130 MON.pdf` (yyyymmdd + hari) dikenali.
 - **Bar tab** (v1.7.1): 6 tab, 7 untuk admin (`.tab-modul.tujuh`). Ujian menyekat fon Google dan fon gantian lebih sempit daripada
   Poppins, jadi limpahan tidak kelihatan di sana: `semakBarTab` (uji-ui.js) mengukur dengan Verdana, dan
   `node out/reka-bentuk/ukur-tab.js` (dalam `tests/`, perlu internet) mengukur dengan Poppins sebenar. Jalankan selepas menambah tab.

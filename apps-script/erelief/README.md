@@ -166,7 +166,9 @@ Lajur dipadankan ikut tajuk (susunan tidak penting): `Tarikh`, `Waktu`, `Masa`, 
   bilangan guru ganti yang dikenali dalam UsersGuru dan bilangan guru yang ada nombor WhatsApp.
 
 ## PDF penggantian (folder Google Drive, v1.9.0)
-Tab Penggantian mempunyai suis **Jadual penggantian | PDF penggantian**. PDF penggantian ialah kalendar bulanan fail PDF jadual
+Tab Penggantian mempunyai suis **Jadual penggantian | PDF penggantian**. Paparan yang dibuka dahulu ialah tetapan `paparanGanti`
+(`pdf`, lalai, atau `jadual`; admin memilihnya dalam Tetapan → Tab Penggantian, v1.9.2); pilihan guru pada suis kekal sehingga log keluar.
+PDF penggantian ialah kalendar bulanan fail PDF jadual
 ganti yang disimpan dalam satu folder Google Drive. Folder itu **dibaca sahaja**: skrip tidak menulis, menamakan semula atau memadam
 apa-apa di dalamnya.
 
@@ -182,6 +184,8 @@ apa-apa di dalamnya.
 - **`failPdfGanti(id)`** → `{nama, tarikh, jenis, data (base64)}`: hanya untuk id yang ada dalam senarai folder itu, jadi fail lain
   dalam Drive (termasuk lampiran e-Relief) tidak boleh diminta melaluinya. Had 15 MB (`ER_MAKS_PDF_GANTI`).
 - **Antara muka**: senarai disimpan 2 minit dan kandungan PDF dalam ingatan sahaja (`PP`); bulan ditukar tanpa memanggil pelayan.
+  Menekan tarikh yang bertanda membuka popup tarikh itu (`bukaPdfHari`, `#modalPdfHari`) dengan butang **Lihat** dan **Muat turun** bagi
+  setiap PDF; tarikh tanpa PDF ialah butang yang dinyahaktifkan. Tiada senarai di bawah kalendar (v1.9.2).
   **Lihat** melukis setiap halaman dengan PDF.js (`/kelasku/pustaka/`, dikongsi dengan Kelasku, dimuat bila perlu), kerana pelayar
   telefon tidak memaparkan PDF di dalam halaman. Jika PDF.js gagal, butang Muat turun dan Tab baharu kekal.
 - Jika folder tidak dapat dibuka, `amaran` dipaparkan (butiran teknikal untuk admin sahaja). `ereliefUji` melogkan nama folder,
@@ -214,7 +218,7 @@ bulan atau tahun sebelumnya. Nama dipadankan dengan UsersGuru; ejaan yang berbez
 Disimpan dalam Script Properties (`ER_TETAPAN`): had masa lewat, teks amaran, paparan lalai senarai (hari/minggu/bulan; lalai minggu),
 sebab yang tidak memerlukan lampiran bukti (`tanpaLampiran`; lalai kosong, iaitu semua sebab memerlukan lampiran dan rekod tanpa PDF /
 gambar bertanda "Tiada lampiran" dalam tab Senarai untuk semua guru),
-folder Google Drive PDF penggantian (`folderPdfGanti`, ditampal sebagai pautan),
+paparan lalai tab Penggantian (`paparanGanti`: `pdf` atau `jadual`), folder Google Drive PDF penggantian (`folderPdfGanti`, ditampal sebagai pautan),
 label setiap medan, medan dipapar/wajib (Nama, Sebab dan tarikh sentiasa wajib), dan senarai pilihan Sebab, Penganjur,
 Perlu relief dan Jenis Dokumen. Medan baharu (lajur baharu) tidak boleh ditambah dari Tetapan.
 

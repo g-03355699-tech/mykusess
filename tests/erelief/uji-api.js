@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.9.1');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.9.2');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -868,7 +868,7 @@ console.log('\n== GET ?ics: fail kalendar untuk iPhone (tanpa token, tiada data 
   const p = muatPelayan(); isiData(p);
   uji('GET tanpa ics: versi; GET ics: acara text/calendar dengan masa, tempat, catatan dan peringatan 10 minit', () => {
     const v = p.doGet({});
-    sama([v.jenis, JSON.parse(v.teks)], ['json', { ok: true, app: 'e-Relief MyKUSESS API', versi: '1.9.1' }]);
+    sama([v.jenis, JSON.parse(v.teks)], ['json', { ok: true, app: 'e-Relief MyKUSESS API', versi: '1.9.2' }]);
     const r = p.doGet({ ics: '1', t: 'Ganti kelas 4N · BML', m: '20261111T003000Z', a: '20261111T013000Z', l: 'BK.4N', u: '2026-11-11-HANI-0-3',
       d: 'Menggantikan: HANI NABILA (CTR)\nWaktu 3–4 (08:30–09:30); Bilik, BK.4N' });
     assert.strictEqual(r.jenis, 'ical');
@@ -1074,9 +1074,9 @@ console.log('\n== PDF penggantian: fail PDF dalam folder Google Drive, paparan k
     const p = muatPelayan(), f = p.nilai('tarikhNama_');
     sama(['Jadual-Ganti-2026-11-11.pdf', 'Jadual Ganti 2026.11.5.pdf', 'relief_2026_01_09.PDF', 'Jadual Ganti 11-11-2026.pdf', 'JG 5.1.2026 (Isnin).pdf', 'Relief 11 Nov 2026.pdf',
       'Jadual Ganti 3 Disember 2026.pdf', 'ganti11nov2026.pdf', 'JG 1 Mac 2026.pdf', 'JG 4 Ogos 2026.pdf', 'JG 15 August 2026.pdf', 'JadualGanti20261111.pdf', 'JadualGanti11112026.pdf',
-      'JG 20112026.pdf', 'JG 11-11-26.pdf', 'Relief 11-25-2026.pdf', 'Jadual Ganti 2026-11-11 hingga 2026-11-13.pdf', 'Tingkatan 5 - 12.11.2026.pdf'].map(f),
+      'JG 20112026.pdf', 'JG 11-11-26.pdf', 'Relief 11-25-2026.pdf', 'Jadual Ganti 2026-11-11 hingga 2026-11-13.pdf', 'Tingkatan 5 - 12.11.2026.pdf', '20261130 MON.pdf'].map(f),
     ['2026-11-11', '2026-11-05', '2026-01-09', '2026-11-11', '2026-01-05', '2026-11-11', '2026-12-03', '2026-11-11', '2026-03-01', '2026-08-04', '2026-08-15', '2026-11-11', '2026-11-11',
-      '2026-11-20', '2026-11-11', '2026-11-25', '2026-11-11', '2026-11-12']);
+      '2026-11-20', '2026-11-11', '2026-11-25', '2026-11-11', '2026-11-12', '2026-11-30']);       // '20261130 MON.pdf': bentuk nama fail sebenar dalam folder sekolah
     sama(['Memo relief.pdf', 'Jadual Ganti Minggu 45.pdf', 'Relief 2026.pdf', 'JG 31-02-2026.pdf', 'JG 2026-13-40.pdf', 'JG 32 Nov 2026.pdf', 'JG 11 Xyz 2026.pdf', 'Kelas 5A 1234567890.pdf', '', null].map(f),
       ['', '', '', '', '', '', '', '', '', '']);
   });
@@ -1161,6 +1161,19 @@ console.log('\n== PDF penggantian: fail PDF dalam folder Google Drive, paparan k
     assert.strictEqual(p.panggil(tg, 'pdfGanti').fail.length, 7);
     p.panggil(ta, 'simpanTetapan', { folderPdfGanti: ID_BAHARU });
     sama([p.panggil(ta, 'simpanTetapan', null).folderPdfGanti, p.panggil(tg, 'pdfGanti').fail.length], [ID_GANTI, 7]);
+  });
+  uji('Tetapan: paparan lalai tab Penggantian = PDF penggantian; admin menukarnya kepada Jadual penggantian; nilai tidak sah diabaikan; guru menerima tetapan itu', () => {
+    const { p } = sedia();
+    assert.strictEqual(p.panggil(tg, 'muatAwal').tetapan.paparanGanti, 'pdf');
+    tolak(() => p.panggil(tg, 'simpanTetapan', { paparanGanti: 'jadual' }), /^TIADA_AKSES/);
+    assert.strictEqual(p.panggil(ta, 'simpanTetapan', { paparanGanti: 'jadual' }).paparanGanti, 'jadual');
+    assert.strictEqual(p.panggil(tg, 'muatAwal').tetapan.paparanGanti, 'jadual');
+    sama([p.panggil(ta, 'simpanTetapan', { jamLewat: 15 }).paparanGanti, p.panggil(ta, 'simpanTetapan', { paparanGanti: 'lain' }).paparanGanti], ['jadual', 'pdf']);      // tidak dihantar → kekal; tidak sah → lalai
+    p.panggil(ta, 'simpanTetapan', { paparanGanti: 'jadual' });
+    assert.strictEqual(p.panggil(ta, 'simpanTetapan', null).paparanGanti, 'pdf');
+    // tetapan yang disimpan sebelum v1.9.2 (tiada paparanGanti): lalai PDF penggantian
+    p.props.set('ER_TETAPAN', JSON.stringify({ jamLewat: 13, skema: 2 }));
+    sama([p.panggil(tg, 'muatAwal').tetapan.paparanGanti, p.panggil(tg, 'muatAwal').tetapan.jamLewat], ['pdf', 13]);
   });
   uji('ereliefUji melog folder PDF penggantian, bilangan fail dan sumber tarikhnya', () => {
     const { p } = sedia(), log = [];

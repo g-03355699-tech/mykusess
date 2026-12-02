@@ -42,7 +42,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.9.1';
+const VERSI = '1.9.2';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -130,6 +130,7 @@ const ER_TETAPAN_LALAI = {
   jamLewat: 14,
   tempoh: 'minggu',
   folderPdfGanti: ER_FOLDER_PDF_GANTI,      // id folder Drive PDF penggantian
+  paparanGanti: 'pdf',                      // paparan lalai tab Penggantian: 'pdf' (PDF penggantian) atau 'jadual' (Jadual penggantian)
   // Sebab yang TIDAK memerlukan lampiran bukti. Lalai kosong: semua sebab memerlukan lampiran, dan rekod tanpa PDF / gambar
   // bertanda "Tiada lampiran" dalam tab Senarai. Admin memilih pengecualian dalam tab Tetapan.
   tanpaLampiran: [],
@@ -162,6 +163,7 @@ const ER_TETAPAN_LALAI = {
 /** Medan teras: sentiasa dipapar dan wajib (hanya label boleh diubah). */
 const ER_MEDAN_TERAS = ['nama', 'sebab', 'mula', 'hingga'];
 const ER_TEMPOH = ['hari', 'minggu', 'bulan'];
+const ER_PAPARAN_GANTI = ['pdf', 'jadual'];
 
 /* ============================ Web app (API JSON) ============================ */
 
@@ -503,6 +505,7 @@ function kemasTetapan_(t) {
   if (isFinite(jam) && jam >= 0 && jam <= 23) out.jamLewat = Math.floor(jam);
   if (ER_TEMPOH.indexOf(t.tempoh) >= 0) out.tempoh = t.tempoh;
   if (idFolder_(t.folderPdfGanti)) out.folderPdfGanti = idFolder_(t.folderPdfGanti);
+  if (ER_PAPARAN_GANTI.indexOf(t.paparanGanti) >= 0) out.paparanGanti = t.paparanGanti;
   const amaran = ruang_(t.amaranLewat).slice(0, 300);
   if (amaran) out.amaranLewat = amaran;
   const medan = t.medan && typeof t.medan === 'object' ? t.medan : {};
@@ -565,6 +568,7 @@ function simpanTetapan(t) {
   if (ruang_(t.folderPdfGanti) && !idFolder_(t.folderPdfGanti)) throw new Error('Pautan folder PDF penggantian tidak sah. Tampal pautan folder Google Drive itu (…/folders/…).');
   const kemas = kemasTetapan_(t), folderKini = tetapan_().folderPdfGanti;
   if (t.folderPdfGanti === undefined) kemas.folderPdfGanti = folderKini;       // tidak dihantar (antara muka lama): folder semasa dikekalkan
+  if (t.paparanGanti === undefined) kemas.paparanGanti = tetapan_().paparanGanti;
   if (kemas.folderPdfGanti !== folderKini) {
     try { DriveApp.getFolderById(kemas.folderPdfGanti).getName(); }
     catch (e) { throw new Error('Folder PDF penggantian itu tidak dapat dibuka oleh e-Relief. Kongsi folder itu (Pelihat) dengan akaun Google yang deploy API e-Relief, kemudian simpan semula.'); }

@@ -286,17 +286,13 @@
 .kal-pdf button.ada { background: #fff; border-color: var(--garis); color: var(--teks); font-weight: 600; }
 .kal-pdf button.ada:hover { border-color: var(--utama); }
 .kal-pdf button.kini { border-color: var(--aksen); }
-.kal-pdf button.pilih { background: var(--utama); border-color: var(--utama); color: #fff; font-weight: 600; }
+.kal-pdf button:disabled { cursor: default; opacity: 1; }
+.kal-pdf button.ada:active { background: var(--utama); border-color: var(--utama); color: #fff; }
 .kal-pdf .titik, .kal-pdf .bil { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); background: var(--aksen); }
 .kal-pdf .titik { width: 6px; height: 6px; border-radius: 50%; }
 .kal-pdf .bil { min-width: 15px; height: 13px; padding: 0 3px; border-radius: 999px; color: #fff; font-size: 9.5px; font-weight: 700; line-height: 13px; }
-.kal-pdf button.pilih .titik { background: #fff; }
-.kal-pdf button.pilih .bil { background: #fff; color: var(--utama); }
 .legenda i.ada-pdf { background: var(--aksen); border-radius: 50%; width: 8px; height: 8px; margin-top: 5px; }
 .pp-ringkasan { text-align: center; font-size: 13px; color: var(--kelabu); margin-top: 10px; }
-.pp-tajuk { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-.pp-tajuk b { font-size: 15px; font-weight: 600; }
-.pp-tajuk small { font-size: 12px; color: var(--kelabu); white-space: nowrap; }
 .pp-fail { background: var(--jubin); border-left: 4px solid var(--utama); border-radius: 4px 10px 10px 4px; padding: 10px 12px; margin-bottom: 8px; }
 .pp-fail .nm { display: flex; align-items: flex-start; gap: 9px; }
 .pp-fail .nm .ik { color: var(--utama); flex-shrink: 0; margin-top: 2px; }
@@ -632,11 +628,11 @@
               <button class="ikon-btn" onclick="anjakPP(1)" title="Bulan selepas" aria-label="Bulan selepas"><span data-ik="kanan"></span></button>
             </div>
             <div class="amaran-kotak tersembunyi" id="ppAmaran"></div>
+            <div id="ppStatus"></div>
             <div class="kal-pdf" id="ppKalendar" role="group" aria-label="Kalendar PDF penggantian"></div>
             <div class="pp-ringkasan" id="ppRingkasan"></div>
-            <div class="legenda"><i class="ada-pdf"></i><span>Tarikh bertanda mempunyai PDF jadual ganti. Tekan tarikh itu untuk melihat atau memuat turun PDF.</span></div>
+            <div class="legenda" id="ppLegenda"><i class="ada-pdf"></i><span>Tarikh bertanda mempunyai PDF jadual ganti. Tekan tarikh itu untuk melihat atau memuat turun PDF.</span></div>
           </section>
-          <section class="kad"><div id="ppHari"></div></section>
         </div>
       </div>
 
@@ -715,8 +711,11 @@
           <select id="tTempoh"><option value="hari">Hari ini</option><option value="minggu">Minggu semasa</option><option value="bulan">Bulan semasa</option></select>
         </section>
         <section class="kad">
-          <h2>PDF penggantian</h2>
-          <label class="tajuk" for="tFolderPdf" style="margin-top:0">Pautan folder Google Drive</label>
+          <h2>Tab Penggantian</h2>
+          <label class="tajuk" for="tPaparanGanti" style="margin-top:0">Paparan lalai tab Penggantian</label>
+          <select id="tPaparanGanti"><option value="pdf">PDF penggantian</option><option value="jadual">Jadual penggantian</option></select>
+          <div class="nota">Paparan yang dibuka dahulu apabila guru menekan tab Penggantian. Guru masih boleh menukarnya dengan suis di bahagian atas tab itu.</div>
+          <label class="tajuk" for="tFolderPdf">Pautan folder Google Drive PDF penggantian</label>
           <input type="text" id="tFolderPdf" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…">
           <div class="nota">Folder yang menyimpan PDF jadual ganti untuk tab <b>Penggantian</b> → <b>PDF penggantian</b> (subfolder turut dibaca). Tarikh setiap PDF diambil daripada nama failnya, contohnya <b>Jadual-Ganti-2026-11-11.pdf</b> atau <b>Jadual Ganti 11.11.2026.pdf</b>; jika nama fail tiada tarikh, tarikh fail itu dimuat naik digunakan. Folder itu mesti dikongsi dengan akaun Google yang deploy API e-Relief.</div>
         </section>
@@ -782,6 +781,16 @@
       <button class="btn garis tersembunyi" id="btnPdfKongsi" onclick="kongsiPdf()"><span data-ik="hantar"></span>Kongsi / simpan ke aplikasi lain</button>
       <a class="btn garis" id="pdfBuka" target="_blank" rel="noopener"><span data-ik="mata"></span>Buka PDF</a>
       <button class="btn sekunder" onclick="tutupModal('modalPdf')">Tutup</button>
+    </div>
+  </div>
+
+  <!-- Popup satu tarikh dalam kalendar PDF penggantian: Lihat atau Muat turun -->
+  <div class="modal tersembunyi" id="modalPdfHari" onclick="if (event.target === this) tutupPdfHari()">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="phTarikh">
+      <h3 id="phTarikh"></h3>
+      <div class="kecil" id="phBil" style="margin:4px 0 12px"></div>
+      <div id="phSenarai"></div>
+      <button class="btn sekunder" type="button" id="phTutup" onclick="tutupPdfHari()">Tutup</button>
     </div>
   </div>
 
@@ -901,6 +910,7 @@ function bukaModal(id) { $(id).classList.remove('tersembunyi'); document.body.st
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!$('modalPdfLihat').classList.contains('tersembunyi')) return tutupPemaparPdf();
+  if (!$('modalPdfHari').classList.contains('tersembunyi')) return tutupPdfHari();
   ['modalRekod', 'modalPdf', 'modalWaktu', 'modalKalendar'].forEach(id => { if (!$(id).classList.contains('tersembunyi')) tutupModal(id); });
 });
 function sahkan({ tajuk, isi, ok = 'Teruskan', bahaya = false }) {
@@ -987,7 +997,8 @@ function mulaAuth() {
     if (FB.sedia && uid === FB.uid) return;
     FB.sedia = true; FB.uid = uid;
     D = null; kosongkanCache(); R.tahun = 0; A.tahun = 0; B = borangKosong(); B_DRAF = null;
-    ['modalRekod', 'modalSah', 'modalPdf', 'modalWaktu', 'modalKalendar'].forEach(tutupModal);
+    PP.dipilih = false; PP.bulan = ''; sesiPemapar++;        // akaun lain: tab Penggantian kembali kepada paparan lalai dan bulan ini
+    ['modalRekod', 'modalSah', 'modalPdf', 'modalWaktu', 'modalKalendar', 'modalPdfHari', 'modalPdfLihat'].forEach(tutupModal);
     mula();
   });
 }
@@ -1211,11 +1222,15 @@ async function bukaLampiran(btn, id, medan) {
 /* ======================= PDF PENGGANTIAN (fail PDF jadual ganti dalam folder Google Drive; kalendar bulanan) =======================
  * Suis di atas tab Penggantian: Jadual penggantian (tab Penggantian dalam Google Sheet) | PDF penggantian (folder Drive, dibaca sahaja).
  * Senarai fail (`pdfGanti`) disimpan 2 minit; kandungan PDF (`failPdfGanti`) disimpan dalam ingatan sehingga muat semula / log keluar. */
-const PP = { mod: 'jadual', bulan: '', pilih: '', data: null, pada: 0, memuat: false, ralat: '', segar: false, fail: {} };
+const PP = { mod: 'pdf', dipilih: false, bulan: '', data: null, pada: 0, memuat: false, ralat: '', segar: false, fail: {} };
 const HARI_KAL = ['Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab', 'Ahd'];
-function setModG(m) { PP.mod = m === 'pdf' ? 'pdf' : 'jadual'; muatTabGanti(); }
+/** Paparan lalai tab Penggantian (tetapan admin `paparanGanti`; lalai PDF penggantian). */
+const modGantiLalai = () => (T && T.paparanGanti === 'jadual' ? 'jadual' : 'pdf');
+/** Pengguna menekan suis: pilihannya kekal sehingga log keluar (butang Muat semula tidak mengembalikannya kepada paparan lalai). */
+function setModG(m) { PP.mod = m === 'pdf' ? 'pdf' : 'jadual'; PP.dipilih = true; muatTabGanti(); }
 /** Tab Penggantian dibuka atau suisnya ditukar: muat paparan yang dipilih. */
 function muatTabGanti() {
+  if (!PP.dipilih) PP.mod = modGantiLalai();
   document.querySelectorAll('#pgMod button').forEach(b => { const on = b.dataset.mod === PP.mod; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $('pgJadual').classList.toggle('tersembunyi', PP.mod !== 'jadual'); $('pgPdf').classList.toggle('tersembunyi', PP.mod !== 'pdf');
   if (PP.mod === 'pdf') muatPdfGanti(); else muatPenggantian();
@@ -1225,10 +1240,9 @@ function anjakPP(n) {
   const m = /^(\d{4})-(\d{2})$/.exec(PP.bulan || hariIni().slice(0, 7)), d = new Date(Date.UTC(+m[1], +m[2] - 1 + n, 1));
   PP.bulan = d.getUTCFullYear() + '-' + dua(d.getUTCMonth() + 1); muatPdfGanti();
 }
-function bulanIniPP() { PP.bulan = hariIni().slice(0, 7); PP.pilih = hariIni(); muatPdfGanti(); }
+function bulanIniPP() { PP.bulan = hariIni().slice(0, 7); muatPdfGanti(); }
 async function muatPdfGanti() {
   if (!PP.bulan) PP.bulan = hariIni().slice(0, 7);
-  if (!PP.pilih) PP.pilih = hariIni();
   if ((PP.data && Date.now() - PP.pada < G_SEGAR_MS) || PP.memuat) return lukisPdfGanti();
   PP.memuat = true; PP.ralat = ''; PP.data = null; lukisPdfGanti();
   const uid = FB.uid, segarkan = PP.segar;
@@ -1244,45 +1258,52 @@ async function muatPdfGanti() {
   lukisPdfGanti();
 }
 const saizFail = n => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
-function lukisPdfGanti(fokus) {
+/** PDF penggantian bagi satu tarikh (daripada senarai yang sudah dimuat). */
+const pdfTarikh = t => ((PP.data && PP.data.fail) || []).filter(f => f.tarikh === t);
+function lukisPdfGanti() {
   const m = /^(\d{4})-(\d{2})$/.exec(PP.bulan), y = +m[1], b = +m[2], kini = hariIni();
   $('ppLabel').textContent = BULAN[b - 1] + ' ' + y;
   $('ppLabelKecil').innerHTML = PP.bulan === kini.slice(0, 7) ? 'Bulan ini' : '<button type="button" class="pg-kini" onclick="bulanIniPP()">Kembali ke bulan ini</button>';
-  const kal = $('ppKalendar'), hari = $('ppHari'), d = PP.data;
+  const kal = $('ppKalendar'), status = $('ppStatus'), d = PP.data;
   $('ppAmaran').textContent = (d && d.amaran) || ''; $('ppAmaran').classList.toggle('tersembunyi', !(d && d.amaran));
+  status.classList.toggle('tersembunyi', !!d); $('ppLegenda').classList.toggle('tersembunyi', !d);
   if (!d) {
     kal.innerHTML = ''; $('ppRingkasan').textContent = '';
-    hari.innerHTML = PP.ralat ? `<div class="kosong">${esc(PP.ralat)}<br><button class="btn kecil-b sekunder" style="margin-top:10px" onclick="muatPdfGanti()">Cuba lagi</button></div>`
+    status.innerHTML = PP.ralat ? `<div class="kosong">${esc(PP.ralat)}<br><button class="btn kecil-b sekunder" style="margin-top:10px" onclick="muatPdfGanti()">Cuba lagi</button></div>`
       : '<div class="muat"><div class="putar"></div>Memuatkan senarai PDF…</div>';
     return;
   }
-  const ikut = {};
-  d.fail.forEach(f => { if (f.tarikh) (ikut[f.tarikh] = ikut[f.tarikh] || []).push(f); });
-  // grid bulan: minggu bermula Isnin; setiap hari ialah butang, yang ada PDF bertanda titik (atau bilangan jika lebih daripada satu)
+  // grid bulan: minggu bermula Isnin. Tarikh yang ada PDF ialah butang bertanda titik (atau bilangan jika lebih daripada satu); tarikh lain tidak boleh ditekan
   const anjak = (new Date(Date.UTC(y, b - 1, 1)).getUTCDay() + 6) % 7, bilHari = new Date(Date.UTC(y, b, 0)).getUTCDate();
   let h = HARI_KAL.map(n => `<div class="hd" aria-hidden="true">${n}</div>`).join('') + '<div aria-hidden="true"></div>'.repeat(anjak), bilBulan = 0;
   for (let i = 1; i <= bilHari; i++) {
-    const t = PP.bulan + '-' + dua(i), n = (ikut[t] || []).length;
+    const t = PP.bulan + '-' + dua(i), n = pdfTarikh(t).length;
     bilBulan += n;
-    h += `<button type="button" data-t="${t}" class="${n ? 'ada' : ''}${t === kini ? ' kini' : ''}${t === PP.pilih ? ' pilih' : ''}" aria-pressed="${t === PP.pilih}" ` +
+    h += `<button type="button" data-t="${t}" class="${n ? 'ada' : ''}${t === kini ? ' kini' : ''}"${n ? ' aria-haspopup="dialog"' : ' disabled'} ` +
       `aria-label="${i} ${BULAN[b - 1]} ${y}${t === kini ? ', hari ini' : ''}, ${n ? n + ' PDF' : 'tiada PDF'}">${i}${n > 1 ? `<span class="bil">${n}</span>` : n ? '<span class="titik"></span>' : ''}</button>`;
   }
   kal.innerHTML = h;
-  kal.querySelectorAll('button').forEach(x => { x.onclick = () => { PP.pilih = x.dataset.t; lukisPdfGanti(true); }; });
-  if (fokus) { const x = kal.querySelector('button.pilih'); if (x) x.focus(); }
+  kal.querySelectorAll('button.ada').forEach(x => { x.onclick = () => bukaPdfHari(x.dataset.t); });
   $('ppRingkasan').innerHTML = bilBulan ? `<b>${bilBulan}</b> PDF pada ${BULAN[b - 1]} ${y}` : `Tiada PDF pada ${BULAN[b - 1]} ${y}`;
-  // hari yang dipilih: senarai PDF hari itu dengan butang Lihat dan Muat turun
-  if (PP.pilih.slice(0, 7) !== PP.bulan) { hari.innerHTML = '<div class="kosong">Tekan tarikh yang bertanda untuk melihat PDF hari itu.</div>'; return; }
-  const senarai = ikut[PP.pilih] || [];
-  hari.innerHTML = `<div class="pp-tajuk"><b id="ppTarikh">${esc(tarikhPenuh(PP.pilih))}</b><small>${senarai.length ? senarai.length + ' PDF' : ''}</small></div>` +
-    (senarai.length ? senarai.map(f => `<div class="pp-fail" data-id="${esc(f.id)}"><div class="nm">${ik('pdf')}<span><b>${esc(f.nama)}</b>` +
-      `<small>${saizFail(f.saiz)}${f.anggaran ? ' · tarikh mengikut masa fail dimuat naik (nama fail tiada tarikh)' : ''}</small></span></div>` +
-      `<div class="baris"><button type="button" class="btn" data-buat="lihat">${ik('mata')}Lihat</button><button type="button" class="btn garis" data-buat="muat">${ik('muatTurun')}Muat turun</button></div></div>`).join('')
-      : '<div class="kosong">Tiada PDF penggantian untuk tarikh ini.</div>');
-  hari.querySelectorAll('.pp-fail button').forEach(x => {
-    const id = x.closest('.pp-fail').dataset.id;
-    x.onclick = () => (x.dataset.buat === 'lihat' ? lihatPdfGanti(x, id) : muatTurunPdfGanti(x, id));
-  });
+}
+/** Popup satu tarikh: setiap PDF hari itu dengan pilihan Lihat atau Muat turun. */
+function bukaPdfHari(t) {
+  const senarai = pdfTarikh(t);
+  if (!senarai.length) return;
+  PP.hari = t;
+  $('phTarikh').textContent = tarikhPenuh(t);
+  $('phBil').textContent = senarai.length > 1 ? senarai.length + ' PDF jadual ganti. Pilih Lihat atau Muat turun bagi fail yang dikehendaki.' : 'Pilih Lihat untuk memaparkan PDF di sini, atau Muat turun untuk menyimpannya.';
+  $('phSenarai').innerHTML = senarai.map(f => `<div class="pp-fail" data-id="${esc(f.id)}"><div class="nm">${ik('pdf')}<span><b>${esc(f.nama)}</b>` +
+    `<small>${saizFail(f.saiz)}${f.anggaran ? ' · tarikh mengikut masa fail dimuat naik (nama fail tiada tarikh)' : ''}</small></span></div>` +
+    `<div class="baris"><button type="button" class="btn" data-buat="lihat">${ik('mata')}Lihat</button><button type="button" class="btn garis" data-buat="muat">${ik('muatTurun')}Muat turun</button></div></div>`).join('');
+  $('phSenarai').querySelectorAll('.pp-fail button').forEach(x => { x.onclick = () => tindakPdfHari(x, x.closest('.pp-fail').dataset.id, x.dataset.buat); });
+  bukaModal('modalPdfHari');
+}
+/** Popup ditutup: fokus kembali ke tarikh yang ditekan (papan kekunci dan pembaca skrin). */
+function tutupPdfHari(tanpaFokus) {
+  tutupModal('modalPdfHari');
+  const x = !tanpaFokus && PP.hari ? document.querySelector('#ppKalendar [data-t="' + PP.hari + '"]') : null;
+  if (x) x.focus();
 }
 /** Kandungan satu PDF penggantian: diambil daripada pelayan sekali, kemudian disimpan dalam ingatan. → {nama, blob, url} */
 async function ambilPdfGanti(id) {
@@ -1294,13 +1315,24 @@ async function ambilPdfGanti(id) {
   }
   return PP.fail[id];
 }
-async function muatTurunPdfGanti(btn, id) {
-  await denganButang(btn, async () => { const f = await ambilPdfGanti(id); serahBlobPdf(f.blob, f.nama); }, 'Memuat turun…');
+/** Butang Lihat / Muat turun dalam popup tarikh: PDF diambil, popup ditutup, kemudian PDF dipaparkan atau diserahkan untuk disimpan. */
+async function tindakPdfHari(btn, id, buat) {
+  const semua = [...document.querySelectorAll('#modalPdfHari button')], asal = btn.innerHTML;
+  semua.forEach(b => { b.disabled = true; });
+  btn.innerHTML = `<span class="putar kecil${buat === 'lihat' ? ' putih' : ''}"></span><span>${buat === 'lihat' ? 'Membuka…' : 'Memuat turun…'}</span>`;
+  try {
+    const f = await ambilPdfGanti(id);
+    tutupPdfHari(true);
+    if (buat === 'lihat') bukaPemaparPdf(f); else serahBlobPdf(f.blob, f.nama);
+  } catch (e) {
+    tutupPdfHari(true);
+    if (e.tiadaAkses) return mula();
+    mesej(e.message, 'ralat');
+  } finally {
+    semua.forEach(b => { b.disabled = false; });
+    btn.innerHTML = asal;
+  }
 }
-async function lihatPdfGanti(btn, id) {
-  await denganButang(btn, async () => { bukaPemaparPdf(await ambilPdfGanti(id)); }, 'Membuka…');
-}
-
 /* ---------- pemapar PDF: halaman dilukis sebagai kanvas dengan PDF.js (dikongsi dengan Kelasku: /kelasku/pustaka/), dimuat bila perlu ----------
  * Pelayar telefon tidak memaparkan PDF di dalam halaman, jadi setiap halaman dilukis sendiri. Jika gagal, butang muat turun dan tab baharu kekal. */
 let janjiPdfJs = null, sesiPemapar = 0;
@@ -3378,15 +3410,16 @@ function lukisPanduan() {
       <p>Tekan nama guru untuk melihat maklumat penuh. Gunakan kotak carian untuk mencari nama atau sebab.</p>
       <p>Rekod anda sendiri dipaparkan dalam kotak berlatar kuning dengan tanda <b>Saya</b>. Nama berwarna merah bermaksud borang diisi lewat. Tanda <b>Tiada lampiran</b> di bawah sebab bermaksud rekod itu belum ada PDF atau gambar bukti.</p>`) +
     bhg('tukar', 'Tab Penggantian', `
-      <p>Jadual guru ganti (relief) yang disusun oleh pentadbir. Tab ini dibuka pada <b>hari ini</b>. <b>Tekan tarikh</b> untuk memilih mana-mana hari daripada kalendar, atau gunakan anak panah untuk hari sebelum atau selepas. <b>Kembali ke hari ini</b> membawa anda pulang.</p>
+      <p>Tab ini ada dua paparan, dipilih dengan suis di bahagian atas: <b>PDF penggantian</b> dan <b>Jadual penggantian</b>. Paparan yang dibuka dahulu ditetapkan oleh admin.</p>
+      <p><b>Jadual penggantian</b>: jadual guru ganti (relief) yang disusun oleh pentadbir, dibuka pada <b>hari ini</b>. <b>Tekan tarikh</b> untuk memilih mana-mana hari daripada kalendar, atau gunakan anak panah untuk hari sebelum atau selepas. <b>Kembali ke hari ini</b> membawa anda pulang.</p>
       <ul><li><b>Penggantian saya</b> (paparan lalai): kelas yang anda gantikan pada hari itu, dengan waktu, masa, kelas, subjek, bilik dan guru yang digantikan. Nombor pada butang menunjukkan bilangannya.</li>
       <li><b>Semua</b>: semua penggantian hari itu, dikumpul mengikut guru yang tiada. <b>Tekan nama guru</b> untuk membuka atau menutup senarai kelasnya; apabila senarai panjang, kumpulan bermula tertutup supaya kurang menatal, dan <b>Buka semua</b> memaparkan kesemuanya. Kelas yang anda gantikan berlatar kuning bertanda <b>Saya</b>; kelas yang belum ada guru ganti bertanda merah.</li>
       <li><b>Simpan ke kalendar</b>: dalam Penggantian saya, tekan ikon kalendar di bawah waktu. Pilih <b>Google Calendar (Android)</b>, atau <b>Kalendar iPhone</b>: acara terus dibuka dalam kalendar iPhone, tekan <b>Tambah</b>. Pada komputer, pilihan <b>Fail kalendar (.ics)</b> memuat turun fail untuk Outlook dan lain-lain. Peringatan 10 minit sebelum kelas disertakan.</li>
       <li><b>WhatsApp guru ganti</b>: dalam Semua, tekan ikon WhatsApp hijau di sebelah nama guru ganti untuk membuka perbualan dengan butiran penggantian siap ditaip. Ikon hanya muncul jika nombor telefon guru itu ada dalam senarai guru.</li></ul>
       <p>Jadual ini hanya dipaparkan di sini; perubahan dibuat oleh penyusun jadual ganti.</p>
-      <p><b>PDF penggantian</b>: tekan <b>PDF penggantian</b> di bahagian atas tab ini untuk melihat PDF jadual ganti yang disimpan oleh pentadbir, sebagai kalendar bulanan.</p>
+      <p><b>PDF penggantian</b>: PDF jadual ganti yang disimpan oleh pentadbir, sebagai kalendar bulanan.</p>
       <ul><li>Tarikh yang ada PDF bertanda <b>titik</b> (atau bilangan, jika lebih daripada satu). Gunakan anak panah untuk bulan sebelum atau selepas; <b>Kembali ke bulan ini</b> membawa anda pulang.</li>
-      <li>Tekan tarikh itu, kemudian <b>Lihat</b> untuk memaparkan PDF di sini, atau <b>Muat turun</b> untuk menyimpannya. Dalam paparan PDF, anda juga boleh berkongsi fail itu atau membukanya dalam tab baharu.</li>
+      <li><b>Tekan tarikh yang bertanda</b>: satu pilihan muncul. Tekan <b>Lihat</b> untuk memaparkan PDF di sini, atau <b>Muat turun</b> untuk menyimpannya. Dalam paparan PDF, anda juga boleh berkongsi fail itu atau membukanya dalam tab baharu.</li>
       <li>PDF baharu muncul dalam masa beberapa minit selepas dimuat naik; tekan butang <b>Muat semula</b> di bahagian atas untuk menyemak serta-merta.</li></ul>`) +
     bhg('rekodSaya', 'Tab Rekod Saya', `
       <p>Rekod ketidakhadiran anda sendiri bagi tahun semasa: bilangan rekod, jumlah hari, bilangan borang lewat, serta pecahan mengikut bulan dan sebab. Gunakan anak panah untuk melihat tahun lain.</p>
@@ -3431,6 +3464,7 @@ function lukisPanduan() {
       <li><b>Padam rekod</b>: buka mana-mana rekod dalam Senarai dan tekan <b>Padam rekod</b>. Baris itu dipindahkan ke tab “e-Relief Dipadam” dalam Google Sheet (dengan masa dan emel anda) dan lampirannya dialihkan ke Tong Sampah Drive. Guru tidak nampak butang ini.</li>
       <li><b>Senarai guru</b>: selepas mengubah senarai guru dalam Google Sheet (guru dibuang, nama atau nombor telefon ditukar), tekan butang <b>Muat semula</b> di bahagian atas supaya perubahan itu terus berkuat kuasa untuk semua guru. Tanpa itu, perubahan diambil dalam masa 6 jam. Guru yang baru ditambah boleh log masuk dalam masa seminit.</li>
       <li><b>Simpan PDF jadual ganti</b>: dalam tab Penggantian → <b>Semua</b>, butang <b>Simpan PDF</b> di bawah senarai menyimpan <b>Jadual Ganti</b> hari itu sebagai fail PDF untuk dicetak atau dikongsi: senarai guru tidak hadir, jadual penggantian dengan ruang tandatangan guru ganti, dan senarai mengikut guru ganti. Butang ini hanya dipaparkan kepada admin.</li>
+      <li><b>Paparan lalai tab Penggantian</b>: dalam Tetapan, pilih sama ada tab itu dibuka pada <b>PDF penggantian</b> (lalai) atau <b>Jadual penggantian</b>.</li>
       <li><b>PDF penggantian</b>: dalam Tetapan, tampal pautan folder Google Drive yang menyimpan PDF jadual ganti, kemudian simpan. Letakkan tarikh dalam nama fail (cth <b>Jadual-Ganti-2026-11-11.pdf</b>) supaya PDF itu muncul pada tarikh yang betul dalam kalendar. Folder mesti dikongsi dengan akaun Google yang deploy API e-Relief; semua guru dalam senarai guru boleh melihat PDF di dalamnya melalui e-Relief.</li></ul>
       <p>Menukar had masa lewat mengubah status lewat semua rekod, termasuk rekod lama, kerana status dikira daripada masa borang diisi. Medan atau lajur baharu tidak boleh ditambah dari app.</p>`) : '') +
     `<p class="kecil" style="margin:14px 2px 0">e-Relief v${esc(D.versi || ERELIEF_CFG.versi)} · MyKUSESS</p>`;
@@ -3443,6 +3477,7 @@ const NAMA_MEDAN = { nama: 'Nama', sebab: 'Sebab (Mengapa tidak hadir)', mula: '
 function lukisTetapan() {
   $('tJam').innerHTML = Array.from({ length: 24 }, (_, j) => `<option value="${j}"${j === T.jamLewat ? ' selected' : ''}>${jamPapar(j)} (${dua(j)}:00)</option>`).join('');
   $('tAmaran').value = T.amaranLewat; $('tTempoh').value = T.tempoh;
+  $('tPaparanGanti').value = T.paparanGanti === 'jadual' ? 'jadual' : 'pdf';
   $('tFolderPdf').value = T.folderPdfGanti ? 'https://drive.google.com/drive/folders/' + T.folderPdfGanti : '';
   $('tMedan').innerHTML = Object.keys(T.medan).map(k => { const m = T.medan[k], teras = MEDAN_TERAS.indexOf(k) >= 0;
     return `<div class="baris-medan" data-medan="${k}"><div class="asal">Lajur Sheet: ${esc(NAMA_MEDAN[k])}</div>
@@ -3469,7 +3504,7 @@ function lukisTetapan() {
 }
 function kumpulTetapan() {
   const baris = id => $(id).value.split('\n').map(x => x.replace(/\t/g, ' ').trim()).filter(Boolean);
-  const t = { jamLewat: +$('tJam').value, tempoh: $('tTempoh').value, amaranLewat: $('tAmaran').value, folderPdfGanti: $('tFolderPdf').value.trim(), medan: {},
+  const t = { jamLewat: +$('tJam').value, tempoh: $('tTempoh').value, amaranLewat: $('tAmaran').value, folderPdfGanti: $('tFolderPdf').value.trim(), paparanGanti: $('tPaparanGanti').value, medan: {},
     tanpaLampiran: [...$('tTanpaLampiran').querySelectorAll('input:checked')].map(c => c.dataset.sebab),
     pilihan: { sebab: baris('tPilSebab'), penganjur: baris('tPilPenganjur'), relief: baris('tPilRelief'), jenisDokumen: baris('tPilJenis') } };
   $('tMedan').querySelectorAll('.baris-medan').forEach(b => {
@@ -3477,7 +3512,7 @@ function kumpulTetapan() {
   });
   return t;
 }
-function terimaTetapan(t) { T = D.tetapan = t; lukisTetapan(); lukisBorang(); lukisPanduan(); kosongkanCache(); }
+function terimaTetapan(t) { T = D.tetapan = t; PP.dipilih = false; lukisTetapan(); lukisBorang(); lukisPanduan(); kosongkanCache(); }      // PP.dipilih: paparan lalai tab Penggantian yang baharu terus dipakai
 async function simpanTetapan(btn) {
   const t = kumpulTetapan();
   const kosong = Object.keys(t.pilihan).find(k => !t.pilihan[k].length);

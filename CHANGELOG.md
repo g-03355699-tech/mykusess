@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.35.10 — 2 Dis 2026
+- e-Relief v1.9.2, tab Penggantian: **paparan lalai** kini **PDF penggantian**. Admin memilih paparan lalai (PDF penggantian atau Jadual penggantian) dalam **Tetapan → Tab Penggantian**. Guru masih boleh menukar paparan dengan suis di bahagian atas tab; pilihannya kekal sehingga log keluar
+- **PDF penggantian**: kotak senarai di bawah kalendar dibuang. Menekan tarikh yang bertanda kini memaparkan **popup** tarikh itu dengan butang **Lihat** dan **Muat turun** bagi setiap PDF. Tarikh tanpa PDF tidak boleh ditekan
+- Popup ditutup dengan butang Tutup, Escape atau menekan di luarnya; **Lihat** membuka paparan PDF dan **Muat turun** menyimpan fail (pada telefon: pilihan muat turun, kongsi atau buka)
+
 ## 1.35.9 — 2 Dis 2026
 - e-Relief v1.9.1, tab Penggantian → Semua: butang **Simpan PDF** (PDF Jadual Ganti hari itu) kini hanya dipaparkan kepada **admin MyKUSESS**. Guru lain tidak lagi melihatnya; mereka masih boleh melihat dan memuat turun PDF melalui pilihan **PDF penggantian**
 - Panduan dalam app: penerangan butang itu dipindahkan ke bahagian admin

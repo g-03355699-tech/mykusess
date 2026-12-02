@@ -314,7 +314,7 @@ async function uji(nama, fn) {
     await tangkap(page, 'kelasku-09-murid');
   });
 
-  console.log('\n== Tetapan & import ==');
+  console.log('\n== Tetapan ==');
   await uji('tambah jenis yuran dan simpan kadar', async () => {
     await page.click('.tab-modul button[data-tab="Tetapan"]');
     assert.ok(/\/spreadsheets\/d\/.+#gid=\d+$/.test(await page.getAttribute('#pautanRingkasan', 'href')));     // pautan terus ke tab Ringkasan
@@ -346,17 +346,16 @@ async function uji(nama, fn) {
     await page.waitForFunction(() => /Bayaran dipulihkan/.test(document.getElementById('mesej').textContent));
     assert.ok(/Sampah kosong/.test(await teks(page, '#tabTetapan')));
   });
-  await uji('import Kelasku lama: semak, pilih kelas, import', async () => {
+  await uji('Import Kelasku lama tidak lagi ditawarkan (v3.9.1); rekod yang pernah diimport kekal dan berfungsi seperti rekod lain', async () => {
+    const tetapan = await teks(page, '#tabTetapan');
+    assert.ok(!/Import Kelasku lama|Kelasku lama/.test(tetapan), 'Tetapan masih menyebut Kelasku lama');
+    assert.deepStrictEqual([await page.locator('#tLama').count(), await page.locator('#tEmelPelayan').count(), await page.evaluate(() => [typeof window.semakLama, typeof window.importLama])], [0, 0, ['undefined', 'undefined']]);
+    await page.click('.tab-modul button[data-tab="Panduan"]');
+    assert.ok(!/Kelasku lama/.test(await page.locator('#pIsi').evaluate((x) => x.textContent)));
+    // rekod yang diimport sebelum v3.9.1 (di sini disalin terus melalui pelayan, seperti yang dilakukan oleh import dahulu)
     const lama = isiLama(p, AMINAH);
-    assert.ok((await teks(page, '#tEmelPelayan')).indexOf('pelayan@kusess.edu.my') >= 0);
-    await page.fill('#tLama', 'https://docs.google.com/spreadsheets/d/' + lama.getId() + '/edit');
-    await page.click('#tabTetapan button:has-text("Semak")');
-    await page.waitForSelector('#tLamaKelas button');
-    assert.deepStrictEqual(await page.locator('#tLamaKelas button.on').evaluateAll((b) => b.map((x) => x.dataset.k)), ['3 BERLIAN']);
-    await tangkap(page, 'kelasku-10-import', true);
-    await page.click('#btnImport');
-    await page.waitForFunction(() => /Import selesai/.test(document.getElementById('mesej').textContent));
-    assert.ok(/1 murid baharu, 2 murid dikemas kini, 2 bayaran, 1 surat, 2 lampiran/.test(await teks(page, '#mesej')));
+    const h = await page.evaluate((url) => run('importLama', url, ['3 BERLIAN']).then((d) => { terima(d); return d.hasilImport; }), 'https://docs.google.com/spreadsheets/d/' + lama.getId() + '/edit');
+    assert.deepStrictEqual([h.murid, h.muridKemas, h.bayaran, h.surat, h.lampiran], [1, 2, 2, 1, 2]);
     await page.click('.tab-modul button[data-tab="Yuran"]');
     await page.click('#ySenarai .org[data-kp="' + ADAM + '"]');
     const t = await teks(page, '#muIsi');

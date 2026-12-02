@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.43.1 — 2 Dis 2026
+**Kelasku v3.9.1: Import Kelasku lama dibuang daripada Tetapan**
+- Kad **Import Kelasku lama** dibuang daripada tab Tetapan, bersama rujukannya pada skrin "Sediakan Kelasku" dan dalam Panduan. Hanya admin pernah menggunakan Kelasku lama (Apps Script), jadi guru lain tidak memerlukannya
+- **Rekod yang sudah diimport tidak terjejas**: import menyalin murid, jenis yuran, bayaran, surat dan lampiran ke dalam Google Sheet Kelasku baharu. Sheet itu tidak bergantung pada fungsi import atau pada Sheet lama
+- Fungsi import di pelayan dikekalkan buat sementara (tidak dipaparkan), supaya boleh dihidupkan semula jika import admin belum lengkap
+
 ## 1.43.0 — 2 Dis 2026
 **Kelasku v3.9.0: tab Admin (laporan dan tetapan)**
 - Tab **Laporan** (v3.8.0) menjadi tab **Admin** dengan dua bahagian: **Laporan** dan **Tetapan**. Admin kini dikenali dengan ID DELIMa atau emel @kusess.edu.my (baris yang sama dalam senarai guru)

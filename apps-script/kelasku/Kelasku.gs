@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.9.0';
+const VERSI = '3.9.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -1575,6 +1575,10 @@ function simpanTetapan(t) {
 }
 
 /* ============================ Import rekod Kelasku lama ============================ */
+/* v3.9.1: antara muka import sudah DIBUANG (hanya admin pernah menggunakan Kelasku lama). semakLama / importLama dikekalkan di
+ * pelayan, tidak dipanggil oleh antara muka, sehingga admin mengesahkan importnya sendiri lengkap; selepas itu boleh dibuang.
+ * Rekod yang sudah diimport ialah SALINAN dalam Sheet ruang guru (termasuk lampiran dalam tab ResitData) dan tidak bergantung
+ * pada fungsi ini atau pada Sheet lama. */
 /*
  * Guru yang pernah menggunakan Kelasku lama (Apps Script) membawa rekodnya masuk:
  *   1. Guru mengongsi Google Sheet Kelasku lamanya kepada emel akaun deploy (Viewer memadai).

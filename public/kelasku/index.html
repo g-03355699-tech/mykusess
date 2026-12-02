@@ -553,7 +553,6 @@
       <ol class="langkah">
         <li>Pilih kelas yang anda menjadi guru kelas. Senarai murid diambil daripada APDM.</li>
         <li>Kelasku mencipta satu Google Sheet dan satu folder Google Drive khas untuk anda. Hanya anda yang boleh membukanya, dengan ID DELIMa atau emel @kusess.edu.my anda.</li>
-        <li>Pernah guna Kelasku lama? Selepas ini, bawa masuk rekod lama di tab Tetapan.</li>
       </ol>
       <label class="tajuk">Kelas saya <span class="wajib">*</span></label>
       <div class="pilih-butang" id="sdKelas"></div>
@@ -2290,7 +2289,6 @@ function lukisPanduan() {
     bhg('hantar', 'Peringatan pukal', `<p>Tab <b>Yuran</b> → <b>Peringatan pukal</b> menyenaraikan semua murid yang masih berbaki. Tekan butang WhatsApp setiap murid satu demi satu; murid yang sudah ditekan ditanda <b>Dihantar</b> dan dilangkau untuk 3 hari berikutnya (boleh diubah).</p>`),
     bhg('emel', 'Merekod surat / MC', `<ol><li>Tab <b>Surat</b>: tekan <b>Rekod surat / MC</b>.</li><li>Pilih murid, tarikh tidak hadir dan jenis surat.</li><li>Lampirkan gambar atau PDF surat (maksimum 6) dan tekan <b>Simpan</b>.</li></ol><p>Ringkasan di atas menunjukkan bilangan surat, murid dan hari tidak hadir bagi bulan yang dipilih.</p>`),
     bhg('kumpulan', 'Senarai murid dan APDM', `<p>Senarai murid diambil daripada APDM mengikut kelas anda. Tekan <b>Segerak dari APDM</b> di tab Murid untuk memasukkan murid baharu. Maklumat yang sudah anda betulkan tidak ditimpa, dan tiada murid dipadam secara automatik.</p>`),
-    bhg('tukar', 'Membawa masuk rekod Kelasku lama', `<ol><li>Buka Google Sheet Kelasku lama anda, tekan <b>Share</b> dan tambah emel pelayan Kelasku (ditunjukkan di tab Tetapan) sebagai <b>Viewer</b>.</li><li>Tab <b>Tetapan</b> → <b>Import Kelasku lama</b>: tampal pautan Sheet itu dan tekan <b>Semak</b>.</li><li>Pilih kelas dan tekan <b>Import rekod</b>.</li></ol><p>Murid, jenis yuran, bayaran, surat dan lampiran dibawa masuk. Import boleh diulang tanpa menghasilkan rekod berganda, dan Sheet lama tidak diubah.</p>`),
     bhg('pengguna', 'Rakan guru, ambilan dan tahun baharu', `<ul><li><b>Rakan guru</b> (Tetapan): tambah emel penolong guru kelas supaya dia boleh merekod untuk kelas yang sama.</li>
       <li><b>Ambilan</b> (Tetapan): bilangan hari berbeza bagi murid yang mendaftar lewat; pilih ambilan murid di Butiran murid.</li>
       <li><b>Tahun baharu</b> (Tetapan): rekod tahun semasa diarkibkan dan Sheet baharu dimulakan dengan jenis yuran yang sama.</li></ul>`),
@@ -2322,7 +2320,6 @@ function lukisPanduan() {
 
 /* ---------- Tab Tetapan ---------- */
 let YE = [];        // salinan jenis yuran yang sedang diedit
-let LAMA = null;    // hasil semakLama
 function lukisTetapan() {
   if (D.arkib) {     // arkib: tiada tetapan untuk diubah
     $('tIsi').innerHTML = `<section class="kad"><h2>Rekod tahun ${esc(D.arkib)} <small>arkib</small></h2>
@@ -2384,14 +2381,6 @@ function lukisTetapan() {
       ${D.ruang.arkib.map(a => `<a class="btn sekunder" target="_blank" rel="noopener" href="${esc(a.ssUrl)}">${ik('senarai')}Arkib ${esc(a.tahun)}</a>`).join('')}
       <button class="btn garis" id="btnTahun" onclick="bukaTahunBaharu(this)">${ik('kalendar')}Mula tahun ${Number(t.tahun) + 1}</button>
       <div id="tTahunBaharu"></div>
-    </section>` : ''}
-    ${milik ? `<section class="kad"><h2>Import Kelasku lama</h2>
-      <p class="kecil">Pernah guna Kelasku lama (Apps Script)? Kongsi Google Sheet Kelasku lama anda kepada emel ini sebagai <b>Viewer</b>, kemudian tampal pautan Sheet itu di bawah.</p>
-      <div class="kotak-salin"><code id="tEmelPelayan">${esc(D.emelPelayan || '')}</code><button class="btn kecil-b sekunder" onclick="salinEmel(this)">Salin</button></div>
-      <label class="tajuk" for="tLama">Pautan Google Sheet Kelasku lama</label>
-      <input type="text" id="tLama" placeholder="https://docs.google.com/spreadsheets/d/…" autocomplete="off">
-      <button class="btn sekunder" onclick="semakLama(this)">${ik('cari')}Semak</button>
-      <div id="tLamaHasil"></div>
     </section>` : ''}
     <section class="kad"><h2>Sampah <small>${sampah.length} bayaran dipadam</small></h2>
       ${sampah.length ? sampah.map(g => `<div class="bayar-kad"><div class="atas"><span>${esc(D.ikutKp[g.kp] ? D.ikutKp[g.kp].nama : g.kp)}</span><span>${rm(g.jumlah)}</span></div>
@@ -2523,29 +2512,6 @@ async function simpanKelas(btn) {
   if (!kelas.length) return mesej('Pilih sekurang-kurangnya satu kelas.', 'ralat');
   const d = await tulis(btn, 'Menyimpan…', 'tukarKelas', kelas);
   if (d) mesej('Kelas dikemas kini' + (d.segerak ? ': ' + d.segerak.tambah + ' murid baharu daripada APDM.' : '.'));
-}
-async function salinEmel(btn) {
-  try { await navigator.clipboard.writeText($('tEmelPelayan').textContent); btn.textContent = 'Disalin'; } catch (e) { mesej('Salin emel itu secara manual.', 'ralat'); }
-}
-async function semakLama(btn) {
-  const url = $('tLama').value.trim();
-  if (!url) return mesej('Tampal pautan Google Sheet Kelasku lama dahulu.', 'ralat');
-  await denganButang(btn, async () => {
-    LAMA = await run('semakLama', url); LAMA.url = url;
-    $('tLamaHasil').innerHTML = `<div class="banner maklum">${ik('semak')}<div><b>${esc(LAMA.nama)}</b><br>${LAMA.bayaran} bayaran · ${LAMA.surat} surat</div></div>
-      <label class="tajuk">Kelas yang hendak diimport</label>
-      <div class="pilih-butang" id="tLamaKelas">${LAMA.kelas.map(k => `<button type="button" data-k="${esc(k.nama)}" class="${k.saya || LAMA.kelas.length === 1 ? 'on' : ''}" onclick="this.classList.toggle('on')">${esc(k.nama)}<small style="display:block;font-weight:400;opacity:.75">${k.bil} murid · ${k.bayaran} bayaran</small></button>`).join('')}</div>
-      <button class="btn" id="btnImport" onclick="importLama(this)">${ik('tukar')}Import rekod</button>`;
-  }, 'Menyemak…');
-}
-async function importLama(btn) {
-  const kelas = kelasDipilih('tLamaKelas');
-  if (!kelas.length) return mesej('Pilih sekurang-kurangnya satu kelas.', 'ralat');
-  const d = await tulis(btn, 'Mengimport… (boleh mengambil masa)', 'importLama', LAMA.url, kelas);
-  if (!d) return;
-  const h = d.hasilImport;
-  mesej(`Import selesai: ${h.murid} murid baharu, ${h.muridKemas} murid dikemas kini, ${h.bayaran} bayaran, ${h.surat} surat, ${h.lampiran} lampiran.` +
-    (h.lampiranTertinggal ? ` ${h.lampiranTertinggal} bahagian lampiran belum sempat disalin; tekan Semak dan Import sekali lagi untuk menyambung.` : ''));
 }
 async function muatRuang(btn) {
   await denganButang(btn, async () => {

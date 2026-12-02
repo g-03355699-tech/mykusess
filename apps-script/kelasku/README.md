@@ -90,6 +90,11 @@ oleh}`. `simpanTetapanAdmin(d)` hanya mengubah medan yang dihantar.
 Ruang guru sedia ada tidak disentuh oleh tetapan ini; setiap guru masih mengubah jenis yuran dan kadarnya sendiri di tab Tetapan.
 
 ## Import Kelasku lama (`semakLama`, `importLama`)
+> **v3.9.1: antara muka import sudah dibuang** (hanya admin pernah menggunakan Kelasku lama). Fungsi pelayan di bawah masih ada
+> tetapi tidak dipanggil oleh antara muka; ia boleh dibuang selepas admin mengesahkan importnya lengkap. Rekod yang sudah diimport
+> ialah salinan dalam Sheet ruang guru (lampiran dalam tab `ResitData`) dan tidak bergantung pada fungsi ini atau Sheet lama.
+
+Cara ia berfungsi semasa antara muka masih ada:
 1. Guru mengongsi Google Sheet Kelasku lamanya kepada **emel akaun deploy** (Viewer). Emel itu dipaparkan di tab Tetapan.
 2. Tetapan → Import Kelasku lama: tampal pautan → **Semak** → pilih kelas → **Import rekod**.
 

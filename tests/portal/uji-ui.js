@@ -612,7 +612,7 @@ async function uji(nama, fn) {
     await s.page.click('#stSegar');
     await s.page.waitForSelector('#stFsBelum');
     const teks = await s.page.textContent('#stFsBelum');
-    assert.ok(/Persediaan Firestore belum lengkap/.test(teks) && /Cloud Monitoring API belum dihidupkan/.test(teks) && /Jawapan Google \(403\)/.test(teks), teks);
+    assert.ok(/Persediaan Firestore belum lengkap/.test(teks) && /Cloud Monitoring API belum dihidupkan/.test(teks) && /Jawapan Google \(403\)/.test(teks) && /buka dengan akaun g-03355699@moe-dl\.edu\.my/.test(teks), teks);
     assert.deepStrictEqual([await s.page.getAttribute('#stFsBelum a >> nth=0', 'href'), await s.page.locator('#stFs').count(), await s.page.locator('#stModul .st-modul').count()],
       ['https://console.developers.google.com/apis/api/monitoring.googleapis.com/overview?project=1', 0, 9]);
     await tangkap(s.page, 'portal-24-admin-statistik-belum-sedia');
@@ -623,6 +623,8 @@ async function uji(nama, fn) {
     await s.page.waitForSelector('#stFsRalat');
     const teks = await s.page.textContent('#stFsRalat');
     assert.ok(/Angka Firestore belum dapat dibaca/.test(teks) && /statistikUji/.test(teks) && /SEDIA/.test(teks), teks);
+    // skrip dimiliki akaun DELIMa, bukan akaun admin portal: akaun itu dinamakan dan pautan membuka editor dengan akaun itu
+    assert.ok(/dengan akaun g-03355699@moe-dl\.edu\.my/.test(teks) && /authuser=g-03355699%40moe-dl\.edu\.my$/.test(CFG.editor), teks + ' | ' + CFG.editor);
     assert.strictEqual(await s.page.getAttribute('#stFsRalat a', 'href'), CFG.editor);
     assert.strictEqual(await s.page.locator('#stModul .st-modul').count(), 9);
     assert.deepStrictEqual(s.ralat, []);

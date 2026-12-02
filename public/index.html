@@ -485,7 +485,7 @@ function stKadFirestore(){
     // API tidak menjawab: paling kerap kerana skrip belum pernah dibenarkan (Google memulangkan halaman 403, yang disekat oleh pelayar)
     return `<div class="form-card" id="stFsRalat"><p class="note-line" style="margin:0 0 10px"><b>Angka Firestore belum dapat dibaca</b> (${esc(ST.fsRalat)}).</p>
       <p style="font-size:.8rem;margin:0 0 8px;line-height:1.55">Jika ini kali pertama, skrip Statistik belum diberi kebenaran:</p>
-      <ol class="st-langkah"><li>Buka <a href="${esc(STATISTIK_CFG.editor)}" target="_blank" rel="noopener">editor skrip Statistik MyKUSESS</a>.</li>
+      <ol class="st-langkah"><li>Buka <a href="${esc(STATISTIK_CFG.editor)}" target="_blank" rel="noopener">editor skrip Statistik MyKUSESS</a> dengan akaun <b>${esc(STATISTIK_CFG.akaun)}</b> (pemilik skrip; akaun lain tidak akan menjumpai fail itu).</li>
         <li>Pilih fungsi <b>statistikUji</b> dan tekan <b>Run</b>. Benarkan <b>semua</b> akses yang diminta.</li>
         <li>Baca log: jika tertulis <b>SEDIA</b>, kembali ke sini dan tekan <b>Muat semula</b>. Jika tidak, log menyatakan apa yang perlu dibuat.</li></ol></div>`;
   }
@@ -494,7 +494,7 @@ function stKadFirestore(){
     return `<div class="form-card" id="stFsBelum"><p class="note-line" style="margin:0 0 10px"><b>Persediaan Firestore belum lengkap.</b> ${esc(r.petunjuk || '')}</p>
       ${r.pautan ? `<p style="font-size:.8rem;margin:0 0 8px"><a href="${esc(r.pautan)}" target="_blank" rel="noopener">Buka halaman Google Cloud yang berkenaan</a></p>` : ''}
       <p class="hint-kecil">Jawapan Google${r.kod ? ' (' + esc(r.kod) + ')' : ''}: ${esc(r.mesej || 'tiada butiran')}</p>
-      <p class="hint-kecil">Editor skrip: <a href="${esc(STATISTIK_CFG.editor)}" target="_blank" rel="noopener">Statistik MyKUSESS</a></p></div>`;
+      <p class="hint-kecil">Editor skrip (buka dengan akaun ${esc(STATISTIK_CFG.akaun)}): <a href="${esc(STATISTIK_CFG.editor)}" target="_blank" rel="noopener">Statistik MyKUSESS</a></p></div>`;
   }
   const baris = (kunci, label) => {
     const n = d.kuota[kunci] || 0, had = d.had[kunci] || 1, p = Math.min(100, n / had * 100);

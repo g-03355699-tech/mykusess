@@ -8,13 +8,14 @@
  * AKSES: hanya admin MyKUSESS (ST_ADMIN_EMEL), dengan token ID Firebase (log masuk Google di portal). Skrip ini MEMBACA metrik sahaja:
  * skop `monitoring.read`. Ia tidak membuka Firestore, Google Sheet atau Drive.
  *
- * PERSEDIAAN (sekali): akaun yang deploy mesti Owner / Editor / Viewer projek `mykusess`, Cloud Monitoring API mesti hidup untuk projek
+ * PERSEDIAAN (sekali): akaun yang deploy mesti ada peranan Monitoring Viewer + Service Usage Consumer (atau Owner / Editor) pada projek
+ * `mykusess` (skrip dimiliki akaun DELIMa, projek Firebase dimiliki akaun kusess.edu.my), Cloud Monitoring API mesti hidup untuk projek
  * itu, dan fungsi `statistikUji` mesti dijalankan sekali dalam editor untuk memberi kebenaran. Lihat apps-script/statistik/README.md.
  *
  * Deploy: Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone.
  */
 
-const VERSI = '1.0.0';
+const VERSI = '1.0.1';
 const ST_PROJEK = 'mykusess';                       // projek Firebase / Google Cloud yang dipantau
 const ST_ADMIN_EMEL = ['ibrahim.kadri@kusess.edu.my'];
 const ST_FIREBASE_PROJECT = 'mykusess';
@@ -26,6 +27,7 @@ const ST_CACHE_SAAT = 600;                          // jawapan dicache 10 minit 
 /** Had percuma harian Firestore (pelan Spark). Kiraan had ditetapkan semula sekitar tengah malam waktu Pasifik (AS). */
 const ST_HAD = { baca: 50000, tulis: 20000, padam: 20000 };
 const ST_ZON_HAD = 'America/Los_Angeles';
+const ST_PAUTAN_IAM = 'https://console.cloud.google.com/iam-admin/iam?project=' + ST_PROJEK;
 
 /** Metrik Cloud Monitoring: nama semasa dahulu, nama lama sebagai sandaran (mana yang ada data dipakai). */
 const ST_METRIK = {
@@ -126,6 +128,16 @@ function urlSiri_(metrik, mulaMs, tamatMs, saat, tokenHalaman) {
  * Mesej dan petunjuk daripada jawapan ralat Cloud Monitoring → {kod, mesej, petunjuk, pautan}. Petunjuk menyatakan apa yang perlu dibuat
  * oleh admin (hidupkan API, beri kebenaran, atau beri peranan), supaya halaman Statistik boleh memaparkannya terus.
  */
+function akaunSkrip_() { try { return String(Session.getEffectiveUser().getEmail() || ''); } catch (e) { return ''; } }
+
+/** Skrip berjalan sebagai akaun yang men-deploy-nya. Jika akaun itu bukan pemilik projek Firebase, pemilik mesti memberinya dua peranan. */
+function petunjukIam_() {
+  const akaun = akaunSkrip_();
+  return 'Akaun yang menjalankan skrip ini' + (akaun ? ' (' + akaun + ')' : '') + ' belum diberi kebenaran pada projek ' + ST_PROJEK +
+    '. Buka pautan di bawah (halaman IAM) dengan akaun PEMILIK projek Firebase, tekan Grant access, masukkan emel akaun skrip itu dan beri DUA peranan: ' +
+    'Monitoring Viewer dan Service Usage Consumer. Simpan, tunggu seminit, kemudian jalankan statistikUji sekali lagi.';
+}
+
 function huraiRalat_(kod, teks) {
   let mesej = '', status = '';
   try { const j = JSON.parse(teks); mesej = String((j.error && j.error.message) || ''); status = String((j.error && j.error.status) || ''); } catch (e) { mesej = String(teks || '').slice(0, 300); }
@@ -135,10 +147,8 @@ function huraiRalat_(kod, teks) {
     petunjuk = 'Kebenaran membaca metrik belum diberi. Buka editor skrip Statistik MyKUSESS, jalankan fungsi statistikUji dan benarkan SEMUA akses.';
   } else if (/has not been used in project|is disabled|SERVICE_DISABLED/i.test(mesej + status)) {
     petunjuk = 'Cloud Monitoring API belum dihidupkan. Buka pautan di bawah dengan akaun pemilik projek, tekan Enable, tunggu seminit dan cuba lagi.';
-  } else if (/serviceusage\.services\.use|USER_PROJECT_DENIED/i.test(mesej + status)) {
-    petunjuk = 'Akaun yang deploy skrip ini bukan Owner atau Editor projek ' + ST_PROJEK + '. Deploy skrip dengan akaun pemilik projek Firebase, atau beri akaun itu peranan Editor.';
-  } else if (kod === 403 || /PERMISSION_DENIED|monitoring\.timeSeries\.list/i.test(mesej + status)) {
-    petunjuk = 'Akaun yang deploy skrip ini tiada kebenaran melihat metrik projek ' + ST_PROJEK + '. Dalam Google Cloud Console → IAM, beri akaun itu peranan Monitoring Viewer (atau Viewer).';
+  } else if (kod === 403 || /serviceusage\.services\.use|USER_PROJECT_DENIED|PERMISSION_DENIED|monitoring\.timeSeries\.list/i.test(mesej + status)) {
+    return { kod, mesej: mesej.slice(0, 400), petunjuk: petunjukIam_(), pautan: ST_PAUTAN_IAM };
   } else if (kod === 401) {
     petunjuk = 'Kebenaran skrip tamat atau belum diberi. Jalankan fungsi statistikUji dalam editor skrip Statistik MyKUSESS.';
   } else if (kod === 404) {
@@ -151,7 +161,8 @@ function huraiRalat_(kod, teks) {
  * Ambil beberapa siri sekali gus. `minta` = [{kunci, metrik, mula, tamat, saat}] → {siri: {kunci: [{t (ms mula tempoh), n}]}, ralat}.
  * Pengepala X-Goog-User-Project menetapkan projek yang dipantau sebagai projek kuota, supaya Cloud Monitoring API tidak perlu
  * dihidupkan dalam projek Cloud tersembunyi skrip ini. Jika akaun tidak dibenarkan memakai projek itu sebagai projek kuota, cubaan
- * kedua dibuat tanpa pengepala itu.
+ * kedua dibuat tanpa pengepala itu; jika cubaan kedua juga gagal, penolakan PERTAMA yang dilaporkan (ralat cubaan kedua menunjuk ke
+ * projek tersembunyi skrip, yang tidak boleh dibuka oleh pengguna: log pengguna 3 Dis 2026).
  */
 function ambilSiri_(minta) {
   const token = ScriptApp.getOAuthToken();
@@ -161,8 +172,9 @@ function ambilSiri_(minta) {
     const jawapan = UrlFetchApp.fetchAll(minta.map(m => ({ url: urlSiri_(m.metrik, m.mula, m.tamat, m.saat), headers: kepala, muteHttpExceptions: true })));
     return jawapan.map(r => ({ kod: r.getResponseCode(), teks: r.getContentText() }));
   };
-  let jawapan = panggil(true);
-  if (jawapan.some(j => j.kod === 403 && /serviceusage\.services\.use|USER_PROJECT_DENIED/i.test(j.teks))) jawapan = panggil(false);
+  let jawapan = panggil(true), tolakProjek = null;
+  const ditolak = jawapan.filter(j => j.kod === 403 && /serviceusage\.services\.use|USER_PROJECT_DENIED/i.test(j.teks))[0];
+  if (ditolak) { tolakProjek = huraiRalat_(403, ditolak.teks); jawapan = panggil(false); }
   const siri = {};
   let ralat = null;
   jawapan.forEach((j, i) => {
@@ -182,6 +194,7 @@ function ambilSiri_(minta) {
     } catch (e) {}
     siri[m.kunci] = titik;
   });
+  if (ralat && tolakProjek) ralat = tolakProjek;
   return { siri, ralat };
 }
 

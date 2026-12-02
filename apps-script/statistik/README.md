@@ -21,10 +21,12 @@ Portal MyKUSESS (https://mykusess.web.app) → **Admin → Statistik** memaparka
 
 Skrip ini **tidak** membuka Firestore, Google Sheet atau Drive dan tidak menyimpan apa-apa selain cache jawapan 10 minit.
 
-## Persediaan (sekali sahaja, oleh pemilik projek Firebase)
-Selagi langkah ini belum dibuat, `/exec` menjawab HTTP 403 dan portal memaparkan kad "Belum sedia" dengan butang ke editor.
+## Persediaan (sekali sahaja)
+Dua akaun terlibat: skrip ini dimiliki oleh **`g-03355699@moe-dl.edu.my`** (akaun DELIMa, sama seperti API modul lain) dan berjalan
+sebagai akaun itu; projek Firebase `mykusess` dimiliki oleh **`ibrahim.kadri@kusess.edu.my`**. Selagi persediaan belum lengkap, portal
+memaparkan kad "Belum sedia" dengan petunjuk.
 
-1. Buka editor skrip (pautan di atas) dengan akaun yang memiliki projek Firebase `mykusess`.
+1. Buka editor skrip (pautan di atas) dengan akaun **pemilik skrip** (`g-03355699@moe-dl.edu.my`). Akaun lain tidak akan menjumpai fail itu.
 2. Pilih fungsi **`statistikUji`** dan tekan **Run**. Dalam tetingkap kebenaran, benarkan **semua** akses.
 3. Baca log (Execution log):
    - `SEDIA. Metrik: …` diikuti angka tujuh hari terakhir → selesai.
@@ -34,13 +36,15 @@ Selagi langkah ini belum dibuat, `/exec` menjawab HTTP 403 dan portal memaparkan
      |---|---|
      | Cloud Monitoring API belum dihidupkan | Buka pautan dalam log, tekan **Enable**, tunggu seminit, Run sekali lagi |
      | Kebenaran membaca metrik belum diberi | Run `statistikUji` sekali lagi dan benarkan semua akses |
-     | Akaun bukan Owner / Editor projek, atau tiada kebenaran melihat metrik | Google Cloud Console → IAM projek `mykusess` → beri akaun itu peranan **Monitoring Viewer** (atau Viewer) |
+     | Akaun skrip belum diberi kebenaran pada projek `mykusess` | Dengan akaun **pemilik projek Firebase**: https://console.cloud.google.com/iam-admin/iam?project=mykusess → **Grant access** → emel akaun skrip → dua peranan: **Monitoring Viewer** dan **Service Usage Consumer** → Save. Tunggu seminit, Run sekali lagi |
      | Projek tidak dijumpai | Skrip di-deploy dengan akaun yang bukan pemilik projek Firebase itu |
 4. Kembali ke portal → Admin → Statistik → **Muat semula**.
 
 Skrip memanggil Cloud Monitoring dengan pengepala `X-Goog-User-Project: mykusess`, supaya API itu hanya perlu hidup dalam projek
-`mykusess` (bukan dalam projek Cloud tersembunyi skrip). Jika akaun tidak dibenarkan memakai projek itu sebagai projek kuota, cubaan
-kedua dibuat tanpa pengepala itu.
+`mykusess` (bukan dalam projek Cloud tersembunyi skrip). Jika akaun tidak dibenarkan memakai projek itu sebagai projek kuota
+(tiada peranan Service Usage Consumer), cubaan kedua dibuat tanpa pengepala itu; jika itu juga gagal, penolakan pertama yang
+dilaporkan. (v1.0.0 melaporkan ralat cubaan kedua: "Cloud Monitoring API has not been used in project 542079212138", iaitu projek
+tersembunyi skrip yang tidak boleh dibuka. Pautan itu boleh diabaikan.)
 
 ## API
 `doPost {fn, args, idToken}` → `{ok, data}` / `{ok:false, error}`. Hanya admin MyKUSESS (`ST_ADMIN_EMEL`) dengan token ID Firebase.

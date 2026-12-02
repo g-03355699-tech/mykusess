@@ -3,13 +3,14 @@
  *   p.titik[<nama metrik>] = [[ms, bilangan], …]   peristiwa mentah; dijumlahkan mengikut tempoh penjajaran yang diminta
  *   p.ralatMon = {kod, badan}                      semua panggilan Monitoring gagal dengan jawapan ini
  *   p.ralatProjekKuota = true                      panggilan DENGAN pengepala X-Goog-User-Project ditolak (USER_PROJECT_DENIED)
+ *   p.ralatTanpaProjek = {kod, badan}              panggilan TANPA pengepala itu gagal dengan jawapan ini (projek tersembunyi skrip)
  *   p.mon = [{metrik, mula, tamat, saat, projekKuota, token}]   panggilan yang diterima */
 const path = require('path');
 const asas = require('../erelief/mock-gas');
 
 function muatPelayan(opts) {
   const p = asas.muatPelayan(Object.assign({ skrip: path.join(__dirname, '..', '..', 'apps-script', 'statistik', 'Statistik.gs') }, opts || {}));
-  p.titik = {}; p.mon = []; p.ralatMon = null; p.ralatProjekKuota = false;
+  p.titik = {}; p.mon = []; p.ralatMon = null; p.ralatProjekKuota = false; p.ralatTanpaProjek = null;
   const resp = (kod, badan) => ({ getResponseCode: () => kod, getContentText: () => (typeof badan === 'string' ? badan : JSON.stringify(badan)) });
   p.ambilUrl = (url, o) => {
     if (!/^https:\/\/monitoring\.googleapis\.com\/v3\/projects\/mykusess\/timeSeries\?/.test(url)) return null;
@@ -22,6 +23,7 @@ function muatPelayan(opts) {
     if (p.ralatProjekKuota && kepala['X-Goog-User-Project']) {
       return resp(403, { error: { code: 403, status: 'PERMISSION_DENIED', message: 'Caller does not have required permission to use project mykusess. Grant the caller the roles/serviceusage.serviceUsageConsumer role, or a custom role with the serviceusage.services.use permission.', details: [{ reason: 'USER_PROJECT_DENIED' }] } });
     }
+    if (p.ralatTanpaProjek && !kepala['X-Goog-User-Project']) return resp(p.ralatTanpaProjek.kod, p.ralatTanpaProjek.badan);
     if (!Object.prototype.hasOwnProperty.call(p.titik, metrik)) {
       return resp(404, { error: { code: 404, status: 'NOT_FOUND', message: 'Cannot find metric(s) that match type = "' + metrik + '". If a metric was created recently, it could take up to a few minutes to be available.' } });
     }

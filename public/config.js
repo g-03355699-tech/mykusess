@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.48.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.48.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "3 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -31,8 +31,10 @@ const PORTAL = {
 const STATISTIK_CFG = {
   // URL Web App (/exec) API Statistik (apps-script/statistik/Statistik.gs): bacaan / tulisan / pemadaman Firestore projek mykusess setiap hari
   apiUrl: "https://script.google.com/macros/s/AKfycbz9RM6HXSjdZ0eHOLtm--K78DtZ1Tax0zVdF1NPraDnK6C7PWemQuN0tlJY0VVksyqnNg/exec",
-  // editor skrip itu: fungsi statistikUji dijalankan di sini sekali untuk memberi kebenaran
-  editor: "https://script.google.com/d/1IcId0-56ItO9OYio9Y_6WREv8h0WgZx_VKS5A7gbnEZTTXmRGQr7FrI1/edit",
+  // editor skrip itu: fungsi statistikUji dijalankan di sini sekali untuk memberi kebenaran.
+  // Skrip dimiliki oleh `akaun` (akaun DELIMa, sama seperti API modul lain), BUKAN akaun admin portal: editor mesti dibuka dengan akaun itu
+  akaun: "g-03355699@moe-dl.edu.my",
+  editor: "https://script.google.com/d/1IcId0-56ItO9OYio9Y_6WREv8h0WgZx_VKS5A7gbnEZTTXmRGQr7FrI1/edit?authuser=g-03355699%40moe-dl.edu.my",
   // modul yang mengira bukaan dan pengguna harian (fungsi `statistik` dalam API masing-masing; URL API dibaca daripada <id>/config.js)
   modul: [["kelasku", "Kelasku"], ["jadualku", "Jadualku"], ["erelief", "e-Relief"], ["ebooking", "e-Booking"], ["warga", "Wargaku"],
     ["takwimku", "Takwimku"], ["delima", "ID DELIMa"], ["pbdku", "PBDku"], ["sidia", "SiDIA"]],

@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.48.1 — 3 Dis 2026
+**Statistik v1.0.1: petunjuk persediaan yang tepat apabila skrip dimiliki akaun lain**
+- Skrip Statistik dimiliki oleh akaun DELIMa (`g-03355699@moe-dl.edu.my`, sama seperti API modul lain), tetapi projek Firebase `mykusess` dimiliki oleh akaun `kusess.edu.my`. Dua masalah daripada log pengguna dibetulkan:
+- **Fail editor tidak dijumpai**: pautan ke editor kini membuka dengan akaun pemilik skrip, dan portal menamakan akaun itu
+- **Petunjuk yang salah**: `statistikUji` melog "Cloud Monitoring API belum dihidupkan" dengan pautan ke projek `542079212138`, iaitu projek tersembunyi skrip yang tidak boleh dibuka, bukan projek `mykusess`. Kini petunjuknya ialah langkah sebenar: pemilik projek Firebase memberi akaun skrip dua peranan, **Monitoring Viewer** dan **Service Usage Consumer**, dalam halaman IAM projek `mykusess` (pautan diberi)
+
 ## 1.48.0 — 3 Dis 2026
 **Admin → Statistik: penggunaan modul dan bacaan harian Firestore**
 - **Portal → Admin → Statistik** (tab baharu, admin sahaja) memaparkan dua kad:

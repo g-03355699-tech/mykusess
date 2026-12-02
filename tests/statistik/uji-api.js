@@ -46,7 +46,7 @@ console.log('\n== Akses ==');
   });
   uji('fungsi dalaman tidak boleh dipanggil; GET memulangkan versi sahaja', () => {
     ['ambilSiri_', 'sahToken_', 'statistikUji', 'huraiRalat_', 'doPost', 'constructor'].forEach((f) => tolak(() => p.panggil(ta, f), /Fungsi tidak dikenali/));
-    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Statistik MyKUSESS API', versi: '1.0.0' });
+    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Statistik MyKUSESS API', versi: '1.0.1' });
   });
 }
 
@@ -54,7 +54,7 @@ console.log('\n== Penggunaan Firestore ==');
 {
   uji('jumlah harian mengikut waktu Malaysia (31 hari, terbaharu dahulu); jam semasa yang belum lengkap disertakan; data di luar tempoh diabaikan', () => {
     const p = baharu(), d = p.panggil(ta, 'firestore');
-    sama([d.sedia, d.projek, d.versi, d.kini, d.hari.length, d.hari[0].t, d.hari[30].t], [true, 'mykusess', '1.0.0', '2026-12-03 10:30:00', 31, '2026-12-03', '2026-11-03']);
+    sama([d.sedia, d.projek, d.versi, d.kini, d.hari.length, d.hari[0].t, d.hari[30].t], [true, 'mykusess', '1.0.1', '2026-12-03 10:30:00', 31, '2026-12-03', '2026-11-03']);
     sama(d.hari.slice(0, 3), [
       { t: '2026-12-03', baca: 400, tulis: 12, padam: 0, hosting: 5 * 1048576 },
       { t: '2026-12-02', baca: 8500, tulis: 30, padam: 3, hosting: 20 * 1048576 },
@@ -109,9 +109,19 @@ console.log('\n== Persediaan belum lengkap: petunjuk untuk admin ==');
     const d = cuba(403, { error: { code: 403, status: 'PERMISSION_DENIED', message: 'Request had insufficient authentication scopes.' } });
     assert.ok(!d.sedia && /jalankan fungsi statistikUji dan benarkan SEMUA akses/.test(d.ralat.petunjuk));
   });
-  uji('akaun tiada kebenaran pada projek: arahan memberi peranan Monitoring Viewer', () => {
+  uji('akaun tiada kebenaran melihat metrik: arahan memberi dua peranan kepada akaun skrip, dengan pautan IAM projek mykusess', () => {
     const d = cuba(403, { error: { code: 403, status: 'PERMISSION_DENIED', message: 'Permission monitoring.timeSeries.list denied (or the resource may not exist).' } });
-    assert.ok(!d.sedia && /Monitoring Viewer/.test(d.ralat.petunjuk));
+    assert.ok(!d.sedia && /Monitoring Viewer dan Service Usage Consumer/.test(d.ralat.petunjuk), d.ralat.petunjuk);
+    assert.strictEqual(d.ralat.pautan, 'https://console.cloud.google.com/iam-admin/iam?project=mykusess');
+  });
+  uji('skrip dimiliki akaun lain (log pengguna 3 Dis 2026): projek kuota ditolak DAN cubaan tanpa pengepala gagal dalam projek tersembunyi skrip → petunjuk IAM dengan emel akaun skrip, bukan pautan Enable projek tersembunyi itu', () => {
+    const p = baharu(); p.ralatProjekKuota = true;
+    p.sandbox.Session = { getEffectiveUser: () => ({ getEmail: () => 'g-03355699@moe-dl.edu.my' }) };
+    p.ralatTanpaProjek = { kod: 403, badan: { error: { code: 403, status: 'PERMISSION_DENIED', message: 'Cloud Monitoring API has not been used in project 542079212138 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/monitoring.googleapis.com/overview?project=542079212138 then retry.' } } };
+    const d = p.panggil(ta, 'firestore');
+    sama([d.sedia, d.ralat.kod, d.ralat.pautan, p.stat.fetchAll], [false, 403, 'https://console.cloud.google.com/iam-admin/iam?project=mykusess', 2]);
+    assert.ok(/\(g-03355699@moe-dl\.edu\.my\) belum diberi kebenaran pada projek mykusess/.test(d.ralat.petunjuk) && /Monitoring Viewer dan Service Usage Consumer/.test(d.ralat.petunjuk), d.ralat.petunjuk);
+    assert.ok(!/542079212138/.test(d.ralat.pautan + d.ralat.petunjuk) && /serviceusage/.test(d.ralat.mesej), JSON.stringify(d.ralat));
   });
   uji('jawapan bukan JSON (cth 500): ralat dipaparkan tanpa ranap; jawapan gagal tidak dicache', () => {
     const p = baharu(); p.ralatMon = { kod: 500, badan: '<html>Server Error</html>' };
@@ -150,7 +160,7 @@ console.log('\n== Baca sahaja dan diagnosis ==');
     p.sandbox.ScriptApp.AuthMode = { FULL: 'FULL' }; p.sandbox.ScriptApp.AuthorizationStatus = { REQUIRED: 'REQUIRED' };
     p.nilai('statistikUji()');
     const teks = log.join('\n');
-    [/Statistik MyKUSESS API v1\.0\.0 \| projek dipantau: mykusess/, /SEDIA\. Metrik:/, /1900 bacaan \/ 50000/, /2026-12-02: 8500 bacaan \| 30 tulisan \| 3 pemadaman \| Hosting 20\.0 MB/, /Semakan token Firebase/].forEach((pola) => assert.ok(pola.test(teks), pola + '\n' + teks));
+    [/Statistik MyKUSESS API v1\.0\.1 \| projek dipantau: mykusess/, /SEDIA\. Metrik:/, /1900 bacaan \/ 50000/, /2026-12-02: 8500 bacaan \| 30 tulisan \| 3 pemadaman \| Hosting 20\.0 MB/, /Semakan token Firebase/].forEach((pola) => assert.ok(pola.test(teks), pola + '\n' + teks));
     log.length = 0; p.cache.clear();
     p.ralatMon = { kod: 403, badan: { error: { status: 'PERMISSION_DENIED', message: 'Cloud Monitoring API has not been used in project 1 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/monitoring.googleapis.com/overview?project=1 then retry.' } } };
     p.nilai('statistikUji()');

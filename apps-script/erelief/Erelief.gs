@@ -42,7 +42,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.9.2';
+const VERSI = '1.9.3';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -1640,6 +1640,25 @@ function ereliefUji() {
         L.tarikh[ambilG - 1], teksTarikh_(L.tarikh[ambilG - 1]));
     }
     Logger.log('Nombor WhatsApp guru (lajur telefon UsersGuru): %s/%s guru', (g.tel || []).filter(String).length, g.baris.length);
+    // Butang WhatsApp guru ganti tidak muncul apabila (1) nama dalam tab Penggantian tidak sama dengan UsersGuru, (2) guru itu tiada
+    // nombor telefon yang sah, atau (3) guru itu ada lebih daripada satu baris dalam UsersGuru dan baris pertama tiada nombor: senaraikan namanya
+    const senaraiNama = a => (a.length ? a.slice(0, 60).join(' | ') + (a.length > 60 ? ' | … dan ' + (a.length - 60) + ' lagi' : '') : 'tiada');
+    if (ambilG && tg.peta.ganti !== undefined) {
+      const kira = {}, asal = {};
+      bacaLajur_(tg, ['ganti'], nG - ambilG + 2, ambilG).ganti.forEach(x => { const n = ruang_(x), k = kecil_(n); if (k) { kira[k] = (kira[k] || 0) + 1; asal[k] = asal[k] || n; } });
+      const kunci = Object.keys(kira).sort();
+      Logger.log('WhatsApp guru ganti — nama dalam tab %s yang TIDAK SAMA dengan mana-mana nama UsersGuru (%s baris terakhir; betulkan ejaan): %s', tg.sh.getName(), ambilG,
+        senaraiNama(kunci.filter(k => petaNama[k] === undefined).map(k => asal[k] + ' (' + kira[k] + ' kelas)')));
+      Logger.log('WhatsApp guru ganti — guru ganti yang dikenali tetapi TIADA nombor telefon yang sah: %s',
+        senaraiNama(kunci.filter(k => petaNama[k] !== undefined && !(g.tel || [])[petaNama[k]]).map(k => asal[k])));
+    }
+    const barisNama = {};
+    g.nama.forEach((n, i) => { const k = kecil_(n); (barisNama[k] = barisNama[k] || []).push(i); });
+    Logger.log('UsersGuru — guru tanpa nombor telefon yang sah (kosong, terlalu pendek, atau dua nombor yang tidak dipisah dengan / , ; atau "atau"): %s',
+      senaraiNama(g.nama.filter((n, i) => !(g.tel || [])[i])));
+    Logger.log('UsersGuru — nama yang ada lebih daripada satu baris (baris PERTAMA yang dipakai untuk nombor WhatsApp): %s',
+      senaraiNama(Object.keys(barisNama).filter(k => barisNama[k].length > 1).map(k => g.nama[barisNama[k][0]] + ' (' + barisNama[k].length + ' baris' +
+        ((g.tel || [])[barisNama[k][0]] ? '' : ', baris pertama tiada nombor') + ')')));
     const hariIni = bacaGanti_(masaKini_().slice(0, 10), { nama: '', guru: null });
     Logger.log('Penggantian hari ini: %s rekod%s%s', hariIni.rekod.length, hariIni.amaran ? ' | AMARAN: ' + hariIni.amaran : '',
       hariIni.rekod.length ? ' | contoh: ' + JSON.stringify(Object.assign({}, hariIni.rekod[0], { ws: hariIni.rekod[0].ws ? '(ada)' : '' })) : '');

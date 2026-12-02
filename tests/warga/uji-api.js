@@ -1,7 +1,7 @@
 /* Ujian API Wargaku (apps-script/warga/Warga.gs) dalam Node dengan Google tiruan.
  * Guna: node tests/warga/uji-api.js */
 const assert = require('assert');
-const { muatPelayan, isiData, tokenUji, KEPALA_MURID, KEPALA_APDM } = require('./mock-gas');
+const { muatPelayan, isiData, tokenUji, KEPALA_MURID, KEPALA_APDM, ID_FOLDER_GURU, PNG } = require('./mock-gas');
 
 let lulus = 0; const gagalList = [];
 function uji(nama, fn) {
@@ -47,7 +47,7 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
   });
   uji('guru: senarai guru disertakan dalam muatAwal, TANPA lajur sulit (Password); tetapan penuh tidak dihantar', () => {
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
-    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.3.0']);
+    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.4.0']);
     sama(d.guru.tajuk.map((t) => t.tajuk), ['ID', 'Nama', 'Emel', 'Jawatan', 'No Telefon', 'Gambar']);
     assert.ok(!/rahsia/.test(JSON.stringify(d)));
     sama(d.tetapan, { adaApdm: true, ralatMurid: '' });
@@ -559,6 +559,149 @@ console.log('\n== Tetapan (admin) ==');
   });
 }
 
+console.log('\n== Kelajuan: cache senarai log masuk guru dan token ==');
+{
+  const saatCache = (p, awalan) => [...p.cache.entries()].filter((x) => x[0].indexOf(awalan) === 0).map((x) => x[1].saat);
+  /** Bilangan kali seluruh tab UsersGuru dibaca untuk senarai log masuk (guru_) semasa fn. */
+  const bacaGuru = (p, fn) => {
+    const g = tab(p, 'UsersGuru'), asal = g.getDataRange;
+    let bil = 0;
+    g.getDataRange = function () { bil++; return asal.call(this); };
+    try { return { hasil: fn(), guru: bil }; } finally { delete g.getDataRange; }
+  };
+  uji('senarai log masuk guru dibaca sekali dan dicache 6 jam; token hingga tamat tempoh (paling lama sejam)', () => {
+    const p = baharu();
+    const a = bacaGuru(p, () => p.panggil(tokenUji(HAMIDAH), 'muatAwal'));
+    sama([a.hasil.peranan, a.guru], ['GURU', 1]);
+    sama([saatCache(p, 'wg_guru_v2'), saatCache(p, 'wg_tok_')], [[21600], [3600]]);
+    const b = bacaGuru(p, () => {
+      p.panggil(tokenUji(HAMIDAH), 'muatAwal'); p.panggil(tokenUji(HAZLIZA), 'murid'); p.panggil(tokenUji(HAZLIZA), 'guru');
+      return p.panggil(tokenUji(HAMIDAH), 'butiran', 'murid', AHMAD);
+    });
+    sama([b.hasil.id, b.guru], [AHMAD, 0]);
+  });
+  uji('guru baharu diterima selepas seminit; bukan guru tidak boleh memaksa bacaan berulang; admin menekan Muat semula → UsersGuru dibaca semula', () => {
+    const p = baharu(), d = tab(p, 'UsersGuru').d, BARU = 'g-10000009@moe-dl.edu.my';
+    p.panggil(tokenUji(HAMIDAH), 'muatAwal');
+    d.push(['G009', 'CIKGU BAHARU BIN ALI', BARU, 'Guru', '', '', '']);
+    sama([bacaGuru(p, () => p.panggil(tokenUji(BARU), 'muatAwal').peranan)], [{ hasil: 'TIADA', guru: 0 }]);
+    p.jam = '2026-11-29 10:02:00';
+    const b = bacaGuru(p, () => p.panggil(tokenUji(BARU), 'muatAwal'));
+    sama([b.hasil.peranan, b.hasil.nama, b.guru], ['GURU', 'CIKGU BAHARU BIN ALI', 1]);
+    p.jam = '2026-11-29 10:04:00';
+    assert.strictEqual(bacaGuru(p, () => { for (let i = 0; i < 4; i++) p.panggil(tokenUji(LUAR), 'muatAwal'); tolak(() => p.panggil(tokenUji(MURID), 'murid'), /^TIADA_AKSES/); }).guru, 1);
+    // guru dibuang terus dalam Google Sheet: masih ada akses sehingga admin menekan Muat semula
+    d.splice(d.findIndex((x) => x[1] === 'HAZLIZA BINTI ABD HALIM'), 1);
+    p.jam = '2026-11-29 10:10:00';
+    sama([bacaGuru(p, () => p.panggil(tokenUji(HAZLIZA), 'muatAwal', true).peranan)], [{ hasil: 'GURU', guru: 0 }]);
+    assert.strictEqual(bacaGuru(p, () => p.panggil(tokenUji(ADMIN), 'muatAwal')).guru, 0);
+    const c = bacaGuru(p, () => p.panggil(tokenUji(ADMIN), 'muatAwal', true));
+    sama([c.guru, c.hasil.peranan], [1, 'GURU']);
+    assert.strictEqual(p.panggil(tokenUji(HAZLIZA), 'muatAwal').peranan, 'TIADA');
+    tolak(() => p.panggil(tokenUji(HAZLIZA), 'murid'), /^TIADA_AKSES/);
+  });
+  uji('guru ditambah / dipadam melalui Wargaku: cache dikosongkan, jadi akses berubah serta-merta', () => {
+    const p = baharu(), BARU = 'g-10000009@moe-dl.edu.my';
+    assert.strictEqual(p.panggil(tokenUji(BARU), 'muatAwal').peranan, 'TIADA');
+    const r = p.panggil(tokenUji(ADMIN), 'tambah', 'guru', { Nama: 'CIKGU BAHARU BIN ALI', Emel: BARU });
+    const a = bacaGuru(p, () => p.panggil(tokenUji(BARU), 'muatAwal'));
+    sama([a.hasil.peranan, a.hasil.nama, a.guru], ['GURU', 'CIKGU BAHARU BIN ALI', 1]);
+    p.panggil(tokenUji(ADMIN), 'padam', 'guru', r.id);
+    assert.strictEqual(p.panggil(tokenUji(BARU), 'muatAwal').peranan, 'TIADA');
+  });
+  uji('senarai guru melebihi 100 KB dipecah kepada beberapa kunci cache dan tidak dibaca semula', () => {
+    const p = baharu(), d = tab(p, 'UsersGuru').d, tiga = (n) => ('00' + n).slice(-3);
+    for (let i = 1; i <= 300; i++) d.push(['B' + tiga(i), 'GURU BESAR ' + tiga(i), 'g-20000' + tiga(i) + '@moe-dl.edu.my', 'Guru'].concat(Array.from({ length: 16 }, (x, j) => 'Maklumat lajur ' + j + ' guru ' + i + ' ' + 'x'.repeat(20))));
+    const a = bacaGuru(p, () => p.panggil(tokenUji('g-20000300@moe-dl.edu.my'), 'muatAwal'));
+    sama([a.hasil.peranan, a.hasil.nama, a.guru], ['GURU', 'GURU BESAR 300', 1]);
+    assert.ok(Buffer.byteLength(p.nilai('JSON.stringify(guru_())'), 'utf8') > 150 * 1024);
+    assert.ok([...p.cache.keys()].filter((k) => /^wg_guru_v2(_\d+)?$/.test(k)).length >= 3);
+    sama([bacaGuru(p, () => p.panggil(tokenUji('g-20000150@moe-dl.edu.my'), 'muatAwal').nama)], [{ hasil: 'GURU BESAR 150', guru: 0 }]);
+  });
+}
+
+console.log('\n== Guru yang disorok daripada senarai (cth TPS: telah pindah sekolah) ==');
+{
+  const ZAINAB = '8|ZAINAB BINTI OSMAN (TPS)', LATPSAH = '9|LATPSAH BINTI ALI', KAMAL = '10|KAMAL BIN SALMI', SALIZA_ID = '5|SALIZA BINTI ABDUL GHANI', HAMIDAH_ID = '3|NOR HAMIDAH BINTI AHMAD';
+  const SALIZA = 'g-10000003@moe-dl.edu.my';
+  function baharuSorok() {
+    const p = baharu();
+    tab(p, 'UsersGuru').d.push(['G007', 'ZAINAB BINTI OSMAN (TPS)', 'g-10000007@moe-dl.edu.my', 'Guru Sejarah', '0123456707', '', 'rahsia7'],
+      ['G008', 'LATPSAH BINTI ALI', 'g-10000008@moe-dl.edu.my', 'Guru Bahasa', '', '', ''],
+      ['G009', 'KAMAL BIN SALMI', 'g-10000010@moe-dl.edu.my', 'tps 2025', '', '', '']);
+    const bait = Array.from(PNG).map((b) => (b > 127 ? b - 256 : b));
+    p.sandbox.DriveApp.getFolderById(ID_FOLDER_GURU).createFile(p.sandbox.Utilities.newBlob(bait, 'image/jpeg', 'g-10000007.jpg'));
+    return p;
+  }
+  const idGuru = (p, emel) => p.panggil(tokenUji(emel), 'guru').rekod.map((r) => r.id);
+  const p = baharuSorok(), tg = tokenUji(HAMIDAH), ta = tokenUji(ADMIN);
+  uji('lalai: guru yang nama atau jawatannya mengandungi perkataan TPS tidak dihantar kepada guru (perkataan penuh sahaja); admin menerimanya bertanda', () => {
+    const d = p.panggil(tg, 'muatAwal');
+    sama(d.guru.rekod.map((r) => r.id), [HAMIDAH_ID, '4|HAZLIZA BINTI ABD HALIM', SALIZA_ID, '6|CIKGU TANPA EMEL', '7|IBRAHIM BIN KADRI', LATPSAH]);
+    assert.ok(!/ZAINAB|KAMAL|0123456707|g-10000007|sorokGuru/.test(JSON.stringify(d)) && d.guru.rekod.every((r) => r.sorok === undefined));
+    sama(p.panggil(tg, 'guru'), d.guru);
+    const a = p.panggil(ta, 'muatAwal');
+    sama(a.guru.rekod.filter((r) => r.sorok).map((r) => [r.id, r.sorok]), [[ZAINAB, 'kata'], [KAMAL, 'kata']]);
+    assert.strictEqual(a.guru.rekod.length, 8);
+    sama(a.tetapan.sorokGuru, { lalai: true, kata: ['TPS'], nama: [] });
+    assert.strictEqual(p.props.size, 0);
+  });
+  uji('guru tidak boleh membuka butiran atau gambar guru yang disorok walaupun meneka id; admin boleh', () => {
+    tolak(() => p.panggil(tg, 'butiran', 'guru', ZAINAB), /Rekod tidak dijumpai/);
+    tolak(() => p.panggil(tg, 'butiran', 'guru', '99|zainab binti osman (tps)'), /Rekod tidak dijumpai/);
+    tolak(() => p.panggil(tg, 'butiran', 'guru', KAMAL), /Rekod tidak dijumpai/);
+    assert.strictEqual(p.panggil(tg, 'butiran', 'guru', LATPSAH).id, LATPSAH);
+    assert.strictEqual(objek(p.panggil(ta, 'butiran', 'guru', ZAINAB))['No Telefon'], '0123456707');
+    sama(Object.keys(p.panggil(tg, 'gambar', 'guru', [HAMIDAH_ID, ZAINAB], 'kecil')), [HAMIDAH_ID]);
+    sama(Object.keys(p.panggil(ta, 'gambar', 'guru', [HAMIDAH_ID, ZAINAB], 'kecil')).sort(), [HAMIDAH_ID, ZAINAB].sort());
+  });
+  uji('guru tidak boleh menyimpan; nilai tidak sah ditolak; tiada apa-apa disimpan', () => {
+    tolak(() => p.panggil(tg, 'simpanSorokGuru', { kata: [], nama: [] }), /^TIADA_AKSES: Hanya admin MyKUSESS boleh mengubah senarai guru yang disorok/);
+    tolak(() => p.panggil(ta, 'simpanSorokGuru', 'teks'), /Tetapan tidak sah/);
+    tolak(() => p.panggil(ta, 'simpanSorokGuru', ['TPS']), /Tetapan tidak sah/);
+    tolak(() => p.panggil(ta, 'simpanSorokGuru', { kata: 'TPS, A' }), /Perkataan "A" terlalu pendek/);
+    tolak(() => p.panggil(ta, 'simpanSorokGuru', { kata: ['x'.repeat(41)] }), /Perkataan terlalu panjang/);
+    tolak(() => p.panggil(ta, 'simpanSorokGuru', { kata: Array.from({ length: 21 }, (x, i) => 'KATA' + i) }), /Terlalu banyak perkataan/);
+    tolak(() => p.panggil(ta, 'simpanSorokGuru', { nama: ['N'.repeat(151)] }), /Nama terlalu panjang/);
+    tolak(() => p.panggil(ta, 'simpanSorokGuru', { nama: Array.from({ length: 401 }, (x, i) => 'GURU ' + i) }), /Terlalu banyak nama/);
+    tolak(() => p.panggil(ta, 'simpanSorokGuru', { nama: Array.from({ length: 300 }, (x, i) => 'GURU BERNAMA PANJANG SEKALI BIN BAPA ' + i) }), /Terlalu banyak nama disorok secara individu/);
+    assert.strictEqual(p.props.size, 0);
+  });
+  uji('admin menukar perkataan dan menyorok seorang guru secara individu: berkuat kuasa serta-merta; UsersGuru tidak diubah dan guru itu masih boleh log masuk', () => {
+    const sebelum = JSON.stringify(tab(p, 'UsersGuru').d);
+    const s = p.panggil(ta, 'simpanSorokGuru', { kata: ' pindah , TPS ,tps', nama: ['Saliza  Binti Abdul Ghani', 'SALIZA BINTI ABDUL GHANI', 'constructor'] });
+    sama(s.tetapan.sorokGuru, { lalai: false, kata: ['pindah', 'TPS'], nama: ['Saliza Binti Abdul Ghani', 'constructor'], dikemasKini: '2026-11-29 10:00:00', oleh: ADMIN });
+    sama(s.guru.rekod.filter((r) => r.sorok).map((r) => [r.id, r.sorok]), [[SALIZA_ID, 'nama'], [ZAINAB, 'kata'], [KAMAL, 'kata']]);
+    sama(idGuru(p, HAMIDAH), [HAMIDAH_ID, '4|HAZLIZA BINTI ABD HALIM', '6|CIKGU TANPA EMEL', '7|IBRAHIM BIN KADRI', LATPSAH]);
+    tolak(() => p.panggil(tg, 'butiran', 'guru', SALIZA_ID), /Rekod tidak dijumpai/);
+    sama(Object.keys(p.panggil(tg, 'gambar', 'guru', [HAMIDAH_ID, SALIZA_ID], 'kecil')), [HAMIDAH_ID]);
+    const d = p.panggil(tokenUji(SALIZA), 'muatAwal');
+    sama([d.peranan, d.nama, d.guru.rekod.some((r) => r.id === SALIZA_ID)], ['GURU', 'SALIZA BINTI ABDUL GHANI', false]);
+    assert.strictEqual(JSON.stringify(tab(p, 'UsersGuru').d), sebelum);
+    sama([...p.props.keys()], ['WG_SOROK_GURU']);
+  });
+  uji('tiada perkataan dan tiada nama → semua guru dipaparkan; pulih tetapan lajur tidak menyentuh guru yang disorok; null → lalai (TPS)', () => {
+    const s = p.panggil(ta, 'simpanSorokGuru', { kata: [], nama: [] });
+    sama([s.tetapan.sorokGuru.lalai, s.tetapan.sorokGuru.kata, s.guru.rekod.filter((r) => r.sorok).length], [false, [], 0]);
+    assert.strictEqual(idGuru(p, HAMIDAH).length, 8);
+    assert.strictEqual(p.panggil(tg, 'butiran', 'guru', ZAINAB).id, ZAINAB);
+    p.panggil(ta, 'simpanSorokGuru', { kata: [], nama: ['KAMAL BIN SALMI'] });
+    assert.strictEqual(p.panggil(ta, 'simpanTetapan', null).sorokGuru.nama[0], 'KAMAL BIN SALMI');
+    sama(idGuru(p, HAMIDAH).filter((x) => x === KAMAL || x === ZAINAB), [ZAINAB]);
+    const l = p.panggil(ta, 'simpanSorokGuru', null);
+    sama(l.tetapan.sorokGuru, { lalai: true, kata: ['TPS'], nama: [] });
+    assert.strictEqual(p.props.size, 0);
+    assert.strictEqual(idGuru(p, HAMIDAH).length, 6);
+  });
+  uji('tab UsersGuru tanpa lajur jawatan: perkataan dipadankan pada nama sahaja', () => {
+    const q = baharuSorok();
+    const t = q.panggil(tokenUji(ADMIN), 'muatAwal').tetapan;
+    q.panggil(tokenUji(ADMIN), 'simpanTetapan', { folder: t.folder, guru: { sorok: t.guru.sorok, buang: [], peranan: Object.assign({}, t.guru.peranan, { sub: '' }) },
+      murid: { sorok: t.murid.sorok, buang: [], peranan: t.murid.peranan }, apdm: { sorok: [], buang: [], peranan: t.apdm.peranan } });
+    sama(idGuru(q, HAMIDAH).filter((x) => x === KAMAL || x === ZAINAB), [KAMAL]);
+  });
+}
+
 console.log('\n== Diagnosis ==');
 {
   const p = baharu();
@@ -567,6 +710,7 @@ console.log('\n== Diagnosis ==');
     p.sandbox.Logger.log = (...a) => log.push(a.join(' '));
     p.nilai('wargaUji')();
     assert.ok(log.length >= 10 && log.some((x) => /Folder gambar/.test(x)) && log.some((x) => /Padanan APDM/.test(x)) && log.some((x) => /Semakan token Firebase/.test(x)));
+    assert.ok(log.some((x) => /^Cache senarai guru/.test(x)) && log.some((x) => /^Guru yang disorok daripada senarai/.test(x)));
     assert.strictEqual(JSON.stringify([tab(p, 'Users').d, tab(p, 'UsersGuru').d, tab(p, 'APDM').d]), sebelum);
     assert.strictEqual(p.ss.sheets['Wargaku Dipadam'], undefined);
   });

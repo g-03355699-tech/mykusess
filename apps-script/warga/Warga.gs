@@ -22,14 +22,21 @@
  * EKSPORT — eksportKelas memulangkan senarai murid satu kelas (nama, tahap/tingkatan, kelas, jantina, rumah sukan, emel)
  * kepada guru; fail CSV / Excel / PDF dijana oleh antara muka. Lajur yang disorok daripada guru tidak disertakan.
  *
+ * GURU YANG DISOROK — guru yang sudah berpindah tidak dihantar kepada guru lain: nama atau jawatannya mengandungi satu
+ * perkataan yang ditetapkan admin (lalai "TPS" = telah pindah sekolah), atau admin menyoroknya secara individu
+ * (Script Property WG_SOROK_GURU). Admin masih menerimanya (bertanda). Tab UsersGuru TIDAK diubah, dan guru itu masih
+ * boleh log masuk selagi barisnya ada dalam UsersGuru.
+ *
  * KELAJUAN — senarai murid hanya membaca lajur nama, tingkatan dan kelas; butiran dibaca sebaris apabila diminta.
+ * Senarai log masuk guru dicache 6 jam (dipecah jika melebihi 100 KB) dan token hingga tamat tempohnya; emel yang tidak
+ * dikenali atau admin yang menekan Muat semula → UsersGuru dibaca semula, paling kerap sekali seminit.
  * Senarai fail gambar dicache 6 jam; lakaran dicache 6 jam.
  *
  * Deploy: Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone.
  * Akaun yang deploy mesti boleh EDIT Sheet ini dan EDIT folder gambar (gambar baharu disimpan di situ).
  */
 
-const VERSI = '1.3.0';
+const VERSI = '1.4.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const WG_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
@@ -65,22 +72,34 @@ const WG_BUANG = /^qr|qr ?code/;
 const WG_MAKS_GAMBAR = 24;           // gambar bagi satu panggilan
 const WG_SAIZ = { kecil: 160, besar: 480 };
 const WG_MAKS_MEDAN = 500;           // aksara bagi satu sel yang ditulis
+/** Perkataan lalai (selagi admin belum menyimpan): guru yang nama / jawatannya mengandunginya disorok. TPS = telah pindah sekolah. */
+const WG_SOROK_KATA = ['TPS'];
 
 /* ============================ Web app (API JSON) ============================ */
 
 let SESI_ = null;
 let SS_ = null;
 let JADUAL_ = {};
+let GURU_ = null;          // senarai log masuk guru: dibaca (cache / Sheet) sekali sahaja bagi setiap panggilan
+let TETAPAN_ = null;       // tetapan: dibaca sekali sahaja bagi setiap panggilan
+let SOROK_ = null;         // nama guru yang disorok: dibaca sekali sahaja bagi setiap panggilan
+
+/* Cache skrip (CacheService): paling lama 6 jam bagi setiap nilai, dan 100 KB bagi setiap kunci. Sama seperti e-Relief v1.8.6. */
+const WG_CACHE_GURU = 'wg_guru_v2';
+const WG_CACHE_GURU_SAAT = 21600;        // senarai log masuk guru (tab UsersGuru): 6 jam
+const WG_CACHE_GURU_SEMAK_MS = 60000;    // emel tidak dikenali / admin menekan Muat semula: UsersGuru dibaca semula, paling kerap sekali seminit
+const WG_CACHE_TOKEN_SAAT = 3600;        // token ID Firebase: hingga tamat tempohnya (paling lama sejam)
+const WG_CACHE_KEPING = 30000;           // aksara bagi setiap keping cache: ≤ 90 KB walaupun setiap aksara 3 bait
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
-const WG_API = { muatAwal, guru, murid, eksportKelas, butiran, apdm, gambar, simpan, tambah, padam, simpanGambar, simpanTetapan };
+const WG_API = { muatAwal, guru, murid, eksportKelas, butiran, apdm, gambar, simpan, tambah, padam, simpanGambar, simpanTetapan, simpanSorokGuru };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
   let out;
   const t0 = Date.now();
   try {
-    SS_ = null; JADUAL_ = {}; SESI_ = null;     // tiada keadaan dibawa dari panggilan lain
+    SS_ = null; JADUAL_ = {}; SESI_ = null; GURU_ = null; TETAPAN_ = null; SOROK_ = null;     // tiada keadaan dibawa dari panggilan lain
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const fn = String(req.fn || '');
     if (!Object.prototype.hasOwnProperty.call(WG_API, fn)) throw new Error('Fungsi tidak dikenali: ' + fn);
@@ -110,6 +129,67 @@ function b64Json_(part) {
   let s = String(part);
   while (s.length % 4) s += '=';
   return JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(s)).getDataAsString());
+}
+
+/* ============================ Cache skrip (nilai besar dipecah) ============================ */
+
+/** Pecah teks kepada keping ≤ WG_CACHE_KEPING aksara (pasangan pengganti UTF-16 tidak dipisahkan). */
+function kepingCache_(teks) {
+  const keping = [];
+  let i = 0;
+  while (i < teks.length) {
+    let j = Math.min(teks.length, i + WG_CACHE_KEPING);
+    const kod = teks.charCodeAt(j - 1);
+    if (j < teks.length && kod >= 0xD800 && kod <= 0xDBFF) j--;
+    keping.push(teks.slice(i, j));
+    i = j;
+  }
+  return keping.length ? keping : [''];
+}
+
+/**
+ * Simpan teks dalam cache skrip. CacheService menolak nilai melebihi 100 KB (dahulu senarai guru yang besar gagal
+ * disimpan secara senyap, lalu UsersGuru dibaca pada setiap panggilan), jadi teks panjang dipecah kepada beberapa kunci
+ * (`kunci`, `kunci_1`, …). Keping pertama membawa bilangan keping dan cap set, supaya keping daripada simpanan yang
+ * berlainan tidak bercampur. Pulangkan true jika tersimpan.
+ */
+function cacheSimpan_(kunci, teks, saat) {
+  try {
+    const keping = kepingCache_(String(teks));
+    const cap = Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+    const semua = {};
+    semua[kunci] = keping.length + '|' + cap + '|' + keping[0];
+    for (let i = 1; i < keping.length; i++) semua[kunci + '_' + i] = cap + '|' + keping[i];
+    const cache = CacheService.getScriptCache();
+    if (keping.length === 1) cache.put(kunci, semua[kunci], saat);
+    else cache.putAll(semua, saat);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+/** Teks yang disimpan oleh cacheSimpan_; null jika tiada, tamat tempoh atau tidak lengkap. */
+function cacheAmbil_(kunci) {
+  try {
+    const cache = CacheService.getScriptCache(), kepala = cache.get(kunci);
+    const m = /^(\d+)\|([a-z0-9]+)\|/.exec(kepala || '');
+    if (!m) return null;
+    let teks = kepala.slice(m[0].length);
+    if (+m[1] > 1) {
+      const kunciLain = [];
+      for (let i = 1; i < +m[1]; i++) kunciLain.push(kunci + '_' + i);
+      const lain = cache.getAll(kunciLain);
+      for (let i = 0; i < kunciLain.length; i++) {
+        const v = lain[kunciLain[i]];
+        if (typeof v !== 'string' || v.indexOf(m[2] + '|') !== 0) return null;
+        teks += v.slice(m[2].length + 1);
+      }
+    }
+    return teks;
+  } catch (e) {
+    return null;
+  }
 }
 
 function hex_(bytes) { return bytes.map(b => ('0' + (b & 255).toString(16)).slice(-2)).join(''); }
@@ -157,7 +237,7 @@ function sahToken_(idToken) {
   if (!email || !disahkan) throw new Error('AKSES_DITOLAK: Emel akaun ini belum disahkan.');
   if (!p.firebase || p.firebase.sign_in_provider !== 'google.com') throw new Error('AKSES_DITOLAK: Sila log masuk dengan akaun Google.');
   const sesi = { email, nama: String(p.name || '').trim().slice(0, 80), exp: p.exp };
-  try { cache.put(kunci, JSON.stringify(sesi), Math.max(1, Math.min(600, Math.floor(p.exp - kini / 1000)))); } catch (e) {}
+  try { cache.put(kunci, JSON.stringify(sesi), Math.max(1, Math.min(WG_CACHE_TOKEN_SAAT, Math.floor(p.exp - kini / 1000)))); } catch (e) {}
   return sesi;
 }
 
@@ -177,13 +257,20 @@ function emelDalam_(teks) {
  * Setiap baris guru mesti ada nama dan sekurang-kurangnya satu emel. SEMUA emel pada baris itu (mana-mana lajur, cth
  * ID DELIMa @moe-dl.edu.my dan emel @kusess.edu.my) merujuk guru yang sama, jadi guru boleh log masuk dengan mana-mana
  * satu. Emel yang muncul pada baris guru yang BERLAINAN (cth emel pejabat) tidak dikira akaun peribadi (petaEmel = -1).
- * Dicache 10 minit (ralat 2 minit).
+ * Dicache 6 jam (ralat 2 minit) dan diambil sekali sahaja bagi setiap panggilan. `segar` = baca UsersGuru semula sekarang;
+ * jika bacaan semula itu gagal, salinan yang baik dikekalkan. `dibaca` / `disemak` = bila UsersGuru dibaca / cuba dibaca.
+ * Rekod guru yang ditambah / diubah / dipadam melalui Wargaku mengosongkan cache ini (selepasTulis_).
  */
-function guru_() {
-  const cache = CacheService.getScriptCache(), kunci = 'wg_guru_v1';
-  const simpan = cache.get(kunci);
-  if (simpan) { try { return JSON.parse(simpan); } catch (e) {} }
-  const out = { baris: [], nama: [], emel: [], petaEmel: {}, lajurNama: -1, ralat: '' };
+function guru_(segar) {
+  if (GURU_ && !segar) return GURU_;
+  let lama = GURU_;
+  if (!lama) {
+    const simpan = cacheAmbil_(WG_CACHE_GURU);
+    if (simpan) { try { const c = JSON.parse(simpan); if (c && Array.isArray(c.baris) && c.petaEmel) lama = c; } catch (e) {} }
+  }
+  if (lama && !segar) { GURU_ = lama; return lama; }
+  const kini = Date.now();
+  const out = { baris: [], nama: [], emel: [], petaEmel: {}, lajurNama: -1, ralat: '', dibaca: kini, disemak: kini };
   try {
     const ss = ss_();
     let sh = ss.getSheetByName(WG_GURU_TAB);
@@ -214,9 +301,21 @@ function guru_() {
   } catch (err) {
     out.ralat = String((err && err.message) || err);
   }
-  try { cache.put(kunci, JSON.stringify(out), out.ralat ? 120 : 600); } catch (e) {}
+  if (out.ralat && lama && !lama.ralat) {
+    // bacaan semula gagal: salinan yang baik kekal hingga tamat tempoh asalnya, dan percubaan seterusnya selepas seminit
+    lama.disemak = kini;
+    const baki = Math.floor(WG_CACHE_GURU_SAAT - (kini - (lama.dibaca || kini)) / 1000);
+    cacheSimpan_(WG_CACHE_GURU, JSON.stringify(lama), Math.max(60, Math.min(WG_CACHE_GURU_SAAT, baki)));
+    GURU_ = lama;
+    return lama;
+  }
+  cacheSimpan_(WG_CACHE_GURU, JSON.stringify(out), out.ralat ? 120 : WG_CACHE_GURU_SAAT);
+  GURU_ = out;
   return out;
 }
+
+/** Sudah lebih seminit sejak UsersGuru kali terakhir dibaca (atau cuba dibaca)? */
+function guruBasi_(g) { return Date.now() - (g.disemak || g.dibaca || 0) >= WG_CACHE_GURU_SEMAK_MS; }
 
 /** Guru bagi emel ini: {nama, indeks} atau null. */
 function guruIkutEmel_(g, emel) {
@@ -224,10 +323,20 @@ function guruIkutEmel_(g, emel) {
   return i < 0 ? null : { nama: g.nama[i], indeks: i };
 }
 
+/**
+ * Guru bagi emel log masuk → {g, saya}. Emel yang tiada dalam salinan cache (cth guru yang baru ditambah terus dalam Google Sheet):
+ * UsersGuru dibaca semula, paling kerap sekali seminit, sebelum akaun itu ditolak.
+ */
+function kenalGuru_(emel) {
+  let g = guru_(), saya = guruIkutEmel_(g, emel);
+  if (!saya && !g.ralat && !adminTetap_(emel) && guruBasi_(g)) { g = guru_(true); saya = guruIkutEmel_(g, emel); }
+  return { g, saya };
+}
+
 /** Pengguna semasa mesti guru dalam UsersGuru atau admin MyKUSESS. Pulangkan {emel, nama, admin, guru}. */
 function wajibGuru_() {
   if (!SESI_ || !SESI_.email) throw new Error('SESI_TAMAT: Sila log masuk dengan akaun Google anda.');
-  const emel = SESI_.email, g = guru_(), saya = guruIkutEmel_(g, emel), admin = adminTetap_(emel);
+  const emel = SESI_.email, k = kenalGuru_(emel), g = k.g, saya = k.saya, admin = adminTetap_(emel);
   if (!saya && !admin) {
     throw new Error(g.ralat
       ? 'TIADA_AKSES: Senarai guru tidak dapat disemak buat masa ini. Cuba lagi sebentar atau hubungi admin MyKUSESS.'
@@ -303,8 +412,10 @@ function idFolder_(x) {
  * Selagi admin belum menyimpan (`auto`), lajur sulit (WG_SOROK) disorok, lajur pautan kod QR (WG_BUANG) dibuang
  * daripada paparan dan peranan dikesan daripada tajuk. `sorok` = admin sahaja; `buang` = tiada sesiapa.
  * Padanan APDM: `murid.peranan.kunci` ↔ `apdm.peranan.kunci` (No. KP jika kedua-dua tab ada, selainnya nama).
+ * `sorokGuru` = sorokGuru_() (disimpan berasingan). Dibaca sekali sahaja bagi setiap panggilan.
  */
 function tetapan_() {
+  if (TETAPAN_) return TETAPAN_;
   let simpan = null;
   try { simpan = JSON.parse(PropertiesService.getScriptProperties().getProperty('WG_TETAPAN') || 'null'); } catch (e) {}
   const s = simpan && typeof simpan === 'object' ? simpan : {};
@@ -338,7 +449,45 @@ function tetapan_() {
     a.peranan.kunci = a.kunciDisimpan || (m.peranan.kp && kpApdm && !m.kunciDisimpan ? kpApdm : a.peranan.nama);
   }
   Object.keys(WG_TAB).forEach(j => { delete out[j].kunciDisimpan; });
+  out.sorokGuru = sorokGuru_();
+  TETAPAN_ = out;
   return out;
+}
+
+/**
+ * Guru yang disorok daripada senarai (Script Property WG_SOROK_GURU, berasingan daripada WG_TETAPAN):
+ *   {lalai, kata: [perkataan…], nama: [nama penuh…], dikemasKini, oleh}
+ * `kata`: guru yang nama atau jawatannya mengandungi perkataan itu disorok. `nama`: disorok secara individu oleh admin.
+ * Selagi admin belum menyimpan (`lalai`): kata = WG_SOROK_KATA, tiada nama.
+ */
+function sorokGuru_() {
+  if (SOROK_) return SOROK_;
+  let s = null;
+  try { s = JSON.parse(PropertiesService.getScriptProperties().getProperty('WG_SOROK_GURU') || 'null'); } catch (e) {}
+  const ada = !!s && typeof s === 'object' && !Array.isArray(s);
+  const bersih = (a, maks, had) => (Array.isArray(a) ? a : []).map(x => ruang_(x).slice(0, maks))
+    .filter((x, i, b) => x && b.findIndex(y => kecil_(y) === kecil_(x)) === i).slice(0, had);
+  const out = { lalai: !ada, kata: ada ? bersih(s.kata, 40, 20) : WG_SOROK_KATA.slice(), nama: ada ? bersih(s.nama, 150, 400) : [] };
+  if (ada && s.dikemasKini) { out.dikemasKini = String(s.dikemasKini); out.oleh = String(s.oleh || ''); }
+  SOROK_ = out;
+  return out;
+}
+
+/**
+ * Penyemak guru yang disorok: (nama, jawatan) → '' (dipaparkan) | 'nama' (disorok secara individu) | 'kata'.
+ * Perkataan dipadankan sebagai perkataan penuh tanpa mengira huruf besar / kecil: "TPS" sepadan dengan
+ * "AHMAD BIN ALI (TPS)" dan "TPS - AHMAD", tetapi tidak dengan "LATPSAH".
+ */
+function penyorok_(s) {
+  const nama = Object.create(null);            // tiada sifat warisan: nama seperti "constructor" tidak dianggap disorok
+  s.nama.forEach(x => { nama[kecil_(ruang_(x))] = 1; });
+  const pola = s.kata.map(k => kecil_(ruang_(k))).filter(String)
+    .map(k => new RegExp('(^|[^a-z0-9])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9]|$)'));
+  return (namaGuru, jawatan) => {
+    const n = kecil_(ruang_(namaGuru)), j = kecil_(ruang_(jawatan));
+    if (nama[n]) return 'nama';
+    return pola.some(p => p.test(n) || (j && p.test(j))) ? 'kata' : '';
+  };
 }
 
 /** Tetapan untuk antara muka: admin menerima semuanya; guru hanya apa yang diperlukan untuk paparan. */
@@ -357,7 +506,7 @@ function wajibAdmin_(perbuatan) {
 function simpanTetapan(t) {
   const saya = wajibAdmin_('mengubah tetapan Wargaku');
   const p = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache();
-  if (t === null || t === undefined) { p.deleteProperty('WG_TETAPAN'); return tetapan_(); }
+  if (t === null || t === undefined) { p.deleteProperty('WG_TETAPAN'); TETAPAN_ = null; return tetapan_(); }
   if (typeof t !== 'object') throw new Error('Tetapan tidak sah.');
   const out = { folder: [] };
   (Array.isArray(t.folder) ? t.folder : String(t.folder || '').split(/[\n,]+/)).forEach(x => {
@@ -396,7 +545,46 @@ function simpanTetapan(t) {
   if (teks.length > 9000) throw new Error('Tetapan terlalu panjang. Kurangkan bilangan lajur yang disorok.');
   p.setProperty('WG_TETAPAN', teks);
   try { cache.remove('wg_fail_v1'); } catch (e) {}
+  TETAPAN_ = null;
   return tetapan_();
+}
+
+/**
+ * ADMIN: simpan guru yang disorok {kata: [perkataan…] atau teks dipisah koma, nama: [nama penuh…]}. null = pulih lalai
+ * (perkataan WG_SOROK_KATA, tiada nama). → {tetapan, guru} (tetapan dan senarai guru yang baharu, dalam panggilan yang sama).
+ * Tab UsersGuru tidak diubah.
+ */
+function simpanSorokGuru(s) {
+  const saya = wajibAdmin_('mengubah senarai guru yang disorok');
+  const p = PropertiesService.getScriptProperties();
+  if (s === null || s === undefined) p.deleteProperty('WG_SOROK_GURU');
+  else {
+    if (typeof s !== 'object' || Array.isArray(s)) throw new Error('Tetapan tidak sah.');
+    const senarai = (v, maks, had, apa) => {
+      const out = [];
+      v.forEach(x => {
+        const t = ruang_(x);
+        if (!t) return;
+        if (t.length > maks) throw new Error(apa + ' terlalu panjang (maksimum ' + maks + ' aksara): ' + t.slice(0, 40) + '…');
+        if (!out.some(y => kecil_(y) === kecil_(t))) out.push(t);
+      });
+      if (out.length > had) throw new Error('Terlalu banyak ' + apa.toLowerCase() + ' (maksimum ' + had + ').');
+      return out;
+    };
+    const kata = senarai(Array.isArray(s.kata) ? s.kata : String(s.kata == null ? '' : s.kata).split(/[\n,;]+/), 40, 20, 'Perkataan');
+    kata.forEach(k => {
+      if (k.replace(/[^A-Za-z0-9]/g, '').length < 2) throw new Error('Perkataan "' + k + '" terlalu pendek (sekurang-kurangnya 2 huruf atau angka).');
+    });
+    const nama = senarai(Array.isArray(s.nama) ? s.nama : [], 150, 400, 'Nama');
+    const teks = JSON.stringify({ kata, nama, dikemasKini: masaKini_(), oleh: saya.emel });
+    if (teks.length > 9000) throw new Error('Terlalu banyak nama disorok secara individu. Tambah perkataan (cth TPS) pada nama guru itu dalam Google Sheet.');
+    p.setProperty('WG_SOROK_GURU', teks);
+  }
+  SOROK_ = null; TETAPAN_ = null;
+  const t = tetapan_();
+  let guru = null;
+  try { guru = senaraiGuru_(t, true); } catch (e) {}
+  return { tetapan: t, guru };
 }
 
 /* ============================ Rekod ============================ */
@@ -434,9 +622,15 @@ function barisIkutId_(jd, tj, id) {
 
 /* ============================ API: mula, guru, murid ============================ */
 
-/** Panggilan pertama: kenal pasti pengguna. Bukan guru UsersGuru → peranan TIADA (amaran di antara muka), tiada data. */
-function muatAwal() {
-  const emel = SESI_.email, g = guru_(), saya = guruIkutEmel_(g, emel), admin = adminTetap_(emel);
+/**
+ * Panggilan pertama: kenal pasti pengguna. Bukan guru UsersGuru → peranan TIADA (amaran di antara muka), tiada data.
+ * @param {boolean} [segar]  butang Muat semula ditekan: bagi admin MyKUSESS, UsersGuru dibaca semula (paling kerap sekali
+ *   seminit) supaya perubahan senarai guru terus berkuat kuasa untuk semua guru.
+ */
+function muatAwal(segar) {
+  const emel = SESI_.email, admin = adminTetap_(emel);
+  if (segar === true && admin && guruBasi_(guru_())) guru_(true);
+  const k = kenalGuru_(emel), g = k.g, saya = k.saya;
   const asas = { emel, versi: VERSI, sekolah: NAMA_SEKOLAH, url: WG_URL };
   if (!saya && !admin) return Object.assign(asas, { peranan: 'TIADA', sebab: g.ralat ? 'SEMAK_GAGAL' : 'BUKAN_GURU' });
   const t = tetapan_();
@@ -449,18 +643,24 @@ function muatAwal() {
 }
 
 /**
- * Semua guru: {tajuk: [{tajuk, sorok}], peranan: {nama, sub, emel, gambar}, rekod: [{id, n: [nilai ikut tajuk]}]}.
+ * Semua guru: {tajuk: [{tajuk, sorok}], peranan: {nama, sub, emel, gambar}, rekod: [{id, n: [nilai ikut tajuk], sorok?}]}.
  * Rekod mengikut susunan baris dalam Google Sheet (tidak disusun mengikut abjad).
+ * Guru yang disorok (penyorok_) TIDAK dihantar kepada guru; admin menerimanya dengan `sorok` = 'kata' | 'nama'.
  */
 function senaraiGuru_(t, admin) {
   const jd = jadual_('guru'), tj = t.guru;
   if (tj.ralat) throw new Error(tj.ralat);
-  const lajur = lajurPapar_(jd, tj, admin), iNama = indeks_(jd, tj.peranan.nama);
+  const lajur = lajurPapar_(jd, tj, admin), iNama = indeks_(jd, tj.peranan.nama), iSub = indeks_(jd, tj.peranan.sub);
   if (iNama < 0) throw new Error('Lajur nama tidak dijumpai dalam tab ' + WG_TAB.guru + '.');
-  const v = jd.n ? jd.sh.getRange(jd.mula, 1, jd.n, jd.lebar).getDisplayValues() : [], rekod = [];
+  const v = jd.n ? jd.sh.getRange(jd.mula, 1, jd.n, jd.lebar).getDisplayValues() : [], rekod = [], sorok = penyorok_(sorokGuru_());
   v.forEach((r, n) => {
     const nama = ruang_(r[iNama]);
-    if (nama) rekod.push({ id: (jd.mula + n) + '|' + nama, n: lajur.map(l => String(r[l.i] == null ? '' : r[l.i]).trim()) });
+    if (!nama) return;
+    const s = sorok(nama, iSub < 0 ? '' : r[iSub]);
+    if (s && !admin) return;
+    const o = { id: (jd.mula + n) + '|' + nama, n: lajur.map(l => String(r[l.i] == null ? '' : r[l.i]).trim()) };
+    if (s) o.sorok = s;
+    rekod.push(o);
   });
   return { tajuk: lajur.map(l => ({ tajuk: l.tajuk, sorok: l.sorok })), peranan: perananPapar_(tj, lajur), rekod };
 }
@@ -561,6 +761,10 @@ function butiran(jenis, id) {
   const jd = jadual_(jenis), baris = barisIkutId_(jd, tj, id);
   if (!baris) throw new Error('Rekod tidak dijumpai. Muat semula senarai.');
   const r = baris_(jd, baris), lajur = lajurPapar_(jd, tj, saya.admin);
+  if (jenis === 'guru' && !saya.admin) {               // guru yang disorok tidak didedahkan melalui id yang diteka
+    const iSub = indeks_(jd, tj.peranan.sub);
+    if (penyorok_(sorokGuru_())(r[indeks_(jd, tj.peranan.nama)], iSub < 0 ? '' : r[iSub])) throw new Error('Rekod tidak dijumpai. Muat semula senarai.');
+  }
   const out = { id: baris + '|' + ruang_(r[indeks_(jd, tj.peranan.nama)]), tajuk: lajur.map(l => ({ tajuk: l.tajuk, sorok: l.sorok })),
     n: lajur.map(l => r[l.i]), peranan: perananPapar_(tj, lajur) };
   if (jenis === 'murid') {
@@ -745,7 +949,7 @@ function lakaran_(idFail, px) {
  * Fail dicari dalam folder gambar mengikut nilai lajur gambar, kemudian emel / ID DELIMa, No. KP dan nama.
  */
 function gambar(jenis, ids, saiz) {
-  wajibGuru_();
+  const saya = wajibGuru_();
   if (jenis !== 'guru' && jenis !== 'murid') throw new Error('Jenis rekod tidak dikenali.');
   const px = WG_SAIZ[saiz] || WG_SAIZ.kecil;
   const senarai = (Array.isArray(ids) ? ids : []).map(String).slice(0, WG_MAKS_GAMBAR);
@@ -755,10 +959,19 @@ function gambar(jenis, ids, saiz) {
   const jd = jadual_(jenis), iNama = indeks_(jd, tj.peranan.nama);
   const lajur = ['gambar', 'emel', 'kp', 'nama'].map(p => indeks_(jd, tj.peranan[p])).filter((i, n, a) => i >= 0 && a.indexOf(i) === n);
   const data = lajur.map(i => lajur_(jd, i)), nama = lajur_(jd, iNama);
+  // gambar guru yang disorok tidak dihantar kepada guru
+  let disorok = () => '';
+  if (jenis === 'guru' && !saya.admin) {
+    const s = sorokGuru_();
+    if (s.kata.length || s.nama.length) {
+      const sorok = penyorok_(s), iSub = indeks_(jd, tj.peranan.sub), sub = iSub < 0 || !s.kata.length ? null : lajur_(jd, iSub);
+      disorok = n => sorok(nama[n], sub ? sub[n] : '');
+    }
+  }
   const peta = petaFail_(t.folder).peta, fail = {};
   senarai.forEach(id => {
     const pisah = id.indexOf('|'), baris = Number(id.slice(0, pisah)), n = baris - jd.mula;
-    if (pisah < 0 || !(n >= 0 && n < jd.n) || kecil_(nama[n]) !== kecil_(ruang_(id.slice(pisah + 1)))) return;
+    if (pisah < 0 || !(n >= 0 && n < jd.n) || kecil_(nama[n]) !== kecil_(ruang_(id.slice(pisah + 1))) || disorok(n)) return;
     const f = failRekod_(peta, data.map(d => d[n]));
     if (f) fail[id] = f;
   });
@@ -802,7 +1015,7 @@ function tulisSel_(jd, baris, sel) {
 }
 function selepasTulis_(jenis) {
   SpreadsheetApp.flush();
-  if (jenis === 'guru') { try { CacheService.getScriptCache().remove('wg_guru_v1'); } catch (e) {} }
+  if (jenis === 'guru') { GURU_ = null; try { CacheService.getScriptCache().remove(WG_CACHE_GURU); } catch (e) {} }       // senarai log masuk dibaca semula
 }
 
 /** ADMIN: ubah rekod. nilai = {tajuk lajur: nilai baharu}; hanya sel yang berubah ditulis. */
@@ -955,7 +1168,7 @@ function simpanGambar(jenis, id, g) {
 function wargaUji() {
   Logger.log('Sheet: %s', ss_().getName());
   const cache = CacheService.getScriptCache();
-  cache.remove('wg_guru_v1'); cache.remove('wg_fail_v1');
+  cache.remove('wg_fail_v1');
   const t = tetapan_();
   Object.keys(WG_TAB).forEach(j => {
     if (t[j].ralat) { Logger.log('Tab %s: RALAT %s', WG_TAB[j], t[j].ralat); return; }
@@ -973,8 +1186,21 @@ function wargaUji() {
         (t.murid.buang.some(x => kecil_(x) === kecil_(h)) ? ' (tidak dipaparkan: tidak dieksport)' : t.murid.sorok.some(x => kecil_(x) === kecil_(h)) ? ' (admin sahaja)' : ''));
     }).join(' | '));
   }
-  const g = guru_();
+  // senarai log masuk guru: dibaca semula daripada UsersGuru (cache diganti), kemudian cache itu disemak
+  const g0 = Date.now(), g = guru_(true), g1 = Date.now();
+  const teksGuru = JSON.stringify(g), dariCache = cacheAmbil_(WG_CACHE_GURU), g2 = Date.now();
+  Logger.log('Cache senarai guru: %s aksara (%s bait) dalam %s keping | tersimpan dan dibaca semula: %s | baca UsersGuru %s ms, baca cache %s ms',
+    teksGuru.length, Utilities.newBlob(teksGuru).getBytes().length, kepingCache_(teksGuru).length,
+    dariCache === teksGuru ? 'YA' : 'TIDAK (UsersGuru akan dibaca pada setiap panggilan: maklumkan pembangun)', g1 - g0, g2 - g1);
   Logger.log('Guru yang boleh log masuk: %s orang%s', g.baris.length, g.ralat ? ' | RALAT: ' + g.ralat : '');
+  if (!t.guru.ralat) {
+    try {
+      const s = sorokGuru_(), semua = senaraiGuru_(t, true).rekod, ds = semua.filter(r => r.sorok);
+      Logger.log('Guru yang disorok daripada senarai: %s daripada %s | perkataan: %s%s | disorok secara individu: %s nama', ds.length, semua.length,
+        s.kata.length ? s.kata.join(', ') : 'tiada', s.lalai ? ' (lalai, belum disimpan admin)' : '', s.nama.length);
+      ds.forEach(r => Logger.log('  disorok (%s): %s', r.sorok === 'nama' ? 'individu' : 'perkataan', r.id.slice(r.id.indexOf('|') + 1)));
+    } catch (e) { Logger.log('Guru yang disorok: RALAT %s', e.message); }
+  }
   WG_ADMIN_EMEL.forEach(e => { const x = guruIkutEmel_(g, e); Logger.log('Admin %s → %s', e, x ? 'guru "' + x.nama + '"' : 'TIADA pada mana-mana baris UsersGuru'); });
   const pf = petaFail_(t.folder), namaFail = Object.keys(pf.peta);
   Logger.log('Folder gambar: %s fail gambar (cara: %s)%s | contoh nama fail: %s', pf.bil, pf.cara || '-', pf.ralat ? ' | RALAT: ' + pf.ralat : '', namaFail.slice(0, 5).join(', '));

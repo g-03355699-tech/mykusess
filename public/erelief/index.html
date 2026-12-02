@@ -43,6 +43,7 @@
     .btn-h { width: 40px; height: 40px; border-radius: 11px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff;
       display: grid; place-items: center; cursor: pointer; text-decoration: none; }
     .btn-h:hover { background: rgba(255,255,255,.22); }
+.btn-h.sibuk .ik { animation: putar .9s linear infinite; }
     .ik { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 
     main { max-width: 760px; margin: 0 auto; padding: 12px 12px 40px; }
@@ -1016,25 +1017,48 @@ function kiniTeks() {
 }
 const hariIni = () => kiniTeks().slice(0, 10);
 
-async function mula(segar) {
-  if (!FB.auth) { return tunjukTiada({ sebab: 'RALAT', ralat: 'Firebase gagal dimuatkan' + (FB.ralat ? ': ' + FB.ralat : '') + '. Semak sambungan internet dan muat semula halaman.' }); }
-  if (!FB.auth.currentUser) { $('subTajuk').textContent = 'Guru tiada di sekolah'; return paparan('vMasuk'); }
-  $('muatTeks').textContent = 'Menyemak senarai guru…';
-  paparan('vMuat');
+/* ---------- Salinan terakhir dalam peranti: app dibuka serta-merta sementara pelayan dihubungi ----------
+ * Jawapan muatAwal terakhir (nama pengguna, tetapan, senarai nama guru dan senarai guru tiada bagi tempoh lalai) disimpan dalam localStorage
+ * pelayar (keputusan pengguna, 2 Dis 2026). Ia dipaparkan dahulu, kemudian diganti apabila jawapan pelayan tiba. Dibuang apabila log keluar,
+ * akaun bertukar, akses ditarik balik, versi app berubah atau selepas 7 hari. Butang Muat semula sentiasa menunggu pelayan. */
+const KUNCI_AWAL = 'erelief_awal_v1', HAD_SIMPAN_AWAL_MS = 7 * 86400000;
+function bacaSimpananAwal(uid) {
   try {
-    D = await run('muatAwal', segar === true);     // segar: butang Muat semula (admin → pelayan membaca semula senarai guru)
-  } catch (e) {
-    if (!FB.auth.currentUser) return;                    // sesi tamat: onAuthStateChanged akan memaparkan log masuk
-    return tunjukTiada({ sebab: 'RALAT', ralat: e.message, emel: FB.auth.currentUser.email });
-  }
+    const s = JSON.parse(localStorage.getItem(KUNCI_AWAL) || 'null'), umur = s ? Date.now() - s.pada : -1;
+    if (s && s.uid === uid && s.versi === ERELIEF_CFG.versi && s.d && s.d.peranan === 'GURU' && s.d.tetapan && umur >= 0 && umur < HAD_SIMPAN_AWAL_MS) return s;
+  } catch (e) {}
+  return null;
+}
+function simpanAwal(uid, d, anjakan) { try { localStorage.setItem(KUNCI_AWAL, JSON.stringify({ uid, versi: ERELIEF_CFG.versi, pada: Date.now(), anjakan, d })); } catch (e) {} }
+function buangSimpananAwal() { try { localStorage.removeItem(KUNCI_AWAL); } catch (e) {} }
+/** Ikon Muat semula berpusing selagi pelayan dihubungi di latar belakang. */
+function tandaSegar(on) { $('btnSegar').classList.toggle('sibuk', !!on); $('btnSegar').setAttribute('aria-busy', on ? 'true' : 'false'); }
+
+/**
+ * Pasang jawapan muatAwal. `penuh` = app dibuka (tab, borang dan cache ditetapkan semula). Selainnya app sudah dipaparkan daripada salinan
+ * terakhir: data dikemas kini di tempatnya tanpa mengganggu apa yang sedang dibuat pengguna (borang yang sedang diisi, tab yang dibuka).
+ */
+function pasangAwal(d, anjakan, penuh) {
+  const dulu = D, berubah = !dulu || !penuh && (JSON.stringify(dulu.tetapan) !== JSON.stringify(d.tetapan) || dulu.admin !== d.admin || dulu.nama !== d.nama ||
+    JSON.stringify(dulu.guru) !== JSON.stringify(d.guru));
+  D = d; T = d.tetapan; anjakanJam = anjakan || 0;
   $('versi').textContent = 'v' + D.versi;
-  if (D.peranan !== 'GURU') return tunjukTiada(D);
-  T = D.tetapan;
-  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(D.kini || '');
-  if (m) anjakanJam = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 8, +m[5], +m[6]) - Date.now();
   $('subTajuk').innerHTML = esc(D.nama) + (D.admin ? ' · Admin' : '') + '<span class="sek"> · ' + esc(D.sekolah || '') + '</span>';
   $('tabBtnTetapan').classList.toggle('tersembunyi', !D.admin);
   document.querySelector('.tab-modul').classList.toggle('tujuh', !!D.admin);
+  if (!penuh) {
+    // senarai yang baru tiba menggantikan salinan lama; paparan lain dimuat semula apabila dibuka
+    S.cache = {};
+    if (D.senaraiAwal) S.cache[D.senaraiAwal.dari + '|' + D.senaraiAwal.hingga] = D.senaraiAwal;
+    if (berubah) {
+      lukisPanduan();
+      if (D.admin && tabSemasa !== 'Tetapan') lukisTetapan();
+      if (tabSemasa !== 'Borang') { B = borangKosong(); B_DRAF = null; lukisBorang(); }       // borang yang sedang diisi tidak diganggu
+    }
+    if (tabSemasa === 'Tetapan' && !D.admin) tukarTab('Senarai');
+    else if (tabSemasa === 'Senarai') muatSenarai();
+    return;
+  }
   S.mod = T.tempoh; S.sauh = hariIni(); kosongkanCache();
   G.tarikh = hariIni(); G.paparan = 'saya'; G.data = null; G.lipat = {}; G.semuaBuka = null; G.lipatTarikh = '';      // tab Penggantian: hari ini, paparan Penggantian saya
   // senarai tempoh lalai tiba bersama muatAwal: tab Senarai dipaparkan tanpa panggilan kedua ke pelayan
@@ -1047,7 +1071,37 @@ async function mula(segar) {
   if (D.admin) lukisTetapan();
   paparan('vApp');
   tukarTab(tabSemasa === 'Tetapan' && !D.admin ? 'Senarai' : tabSemasa);
-  if (D.amaranGuru) mesej(D.amaranGuru, 'ralat');
+}
+
+let sesiMula = 0;
+async function mula(segar) {
+  if (!FB.auth) { return tunjukTiada({ sebab: 'RALAT', ralat: 'Firebase gagal dimuatkan' + (FB.ralat ? ': ' + FB.ralat : '') + '. Semak sambungan internet dan muat semula halaman.' }); }
+  const u = FB.auth.currentUser, sesi = ++sesiMula;
+  if (!u) { buangSimpananAwal(); tandaSegar(false); $('subTajuk').textContent = 'Guru tiada di sekolah'; return paparan('vMasuk'); }
+  // salinan terakhir pengguna ini dipaparkan dahulu (bukan apabila butang Muat semula ditekan)
+  const simpan = segar === true ? null : bacaSimpananAwal(u.uid);
+  if (simpan) { pasangAwal(simpan.d, simpan.anjakan, true); tandaSegar(true); }
+  else { $('muatTeks').textContent = 'Menyemak senarai guru…'; paparan('vMuat'); }
+  let d;
+  try {
+    d = await run('muatAwal', segar === true);     // segar: butang Muat semula (admin → pelayan membaca semula senarai guru)
+  } catch (e) {
+    if (sesi !== sesiMula) return;
+    tandaSegar(false);
+    if (!FB.auth.currentUser) return;                    // sesi tamat: onAuthStateChanged akan memaparkan log masuk
+    if (simpan) return mesej('Pelayan tidak dapat dihubungi, jadi data terakhir (' + masaPapar(simpan.d.kini) + ') dipaparkan. ' + e.message, 'ralat');
+    return tunjukTiada({ sebab: 'RALAT', ralat: e.message, emel: FB.auth.currentUser.email });
+  }
+  if (sesi !== sesiMula) return;                         // panggilan mula() yang lebih baharu mengambil alih
+  tandaSegar(false);
+  if (!FB.auth.currentUser || FB.auth.currentUser.uid !== u.uid) return;
+  $('versi').textContent = 'v' + d.versi;
+  if (d.peranan !== 'GURU') { buangSimpananAwal(); D = d; return tunjukTiada(d); }
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(d.kini || '');
+  const anjakan = m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 8, +m[5], +m[6]) - Date.now() : 0;
+  simpanAwal(u.uid, d, anjakan);
+  pasangAwal(d, anjakan, !simpan);
+  if (d.amaranGuru) mesej(d.amaranGuru, 'ralat');
 }
 
 /** Amaran untuk pengguna yang bukan guru dalam tab UsersGuru (atau ralat permulaan). */
@@ -3448,7 +3502,8 @@ function lukisPanduan() {
       <li>Turut dipaparkan: guru tidak hadir yang kelasnya diganti, sebab, waktu dan hari yang paling kerap, kelas dan subjek, serta kelas yang belum ada guru ganti.</li></ul>`) +
     bhg('kunci', 'Lampiran dan privasi', `
       <p>Semua guru dalam senarai guru sekolah boleh melihat Senarai dan Analisis. Lampiran (PDF dan gambar) hanya boleh dibuka oleh guru berkenaan, orang yang mengisi borang itu, dan admin MyKUSESS.</p>
-      <p>Emel orang yang mengisi direkodkan pada setiap borang. Selepas dihantar, rekod hanya boleh diubah atau dipadam oleh admin MyKUSESS; guru hanya boleh menambah lampiran.</p>`) +
+      <p>Emel orang yang mengisi direkodkan pada setiap borang. Selepas dihantar, rekod hanya boleh diubah atau dipadam oleh admin MyKUSESS; guru hanya boleh menambah lampiran.</p>
+      <p><b>Dibuka dengan pantas</b>: supaya app terus dipaparkan, salinan senarai terakhir yang anda lihat disimpan dalam pelayar peranti ini dan diganti sebaik sahaja data terkini tiba (ikon Muat semula berpusing sementara itu). Salinan itu dibuang apabila anda <b>log keluar</b>; log keluar jika menggunakan peranti yang dikongsi.</p>`) +
     bhg('soalan', 'Soalan lazim', `
       <p><b>Saya tersilap isi borang.</b><br>Guru tidak boleh mengubah atau memadam rekod yang sudah dihantar; hanya lampiran boleh ditambah. Hubungi admin MyKUSESS untuk membetulkan butiran atau memadam rekod itu.</p>
       <p><b>Bolehkah saya mengisi untuk guru lain?</b><br>Boleh. Tekan <b>Tukar</b> di sebelah nama anda dalam borang dan pilih nama guru itu. Emel anda direkodkan sebagai pengisi.</p>

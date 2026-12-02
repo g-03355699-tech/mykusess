@@ -1,5 +1,24 @@
 # Log Perubahan MyKUSESS
 
+## 1.35.11 — 2 Dis 2026
+**Wargaku v1.4.0**
+- **Guru yang disorok** (admin): guru yang sudah berpindah tidak lagi dipaparkan kepada guru lain dalam tab Guru. Guru yang **nama atau keterangannya (jawatan)** mengandungi perkataan **TPS** (telah pindah sekolah) disorok secara automatik; admin boleh menukar atau menambah perkataan dalam tab **Admin → Guru yang disorok** (dipisah koma, dipadankan sebagai perkataan penuh tanpa mengira huruf besar / kecil)
+- Admin juga boleh menyorok seorang guru tanpa mengubah namanya: buka nama guru itu dan tekan **Sorok daripada senarai**; **Papar semula** ada dalam popup yang sama dan dalam tab Admin
+- Dalam tab Guru, admin melihat pautan **Papar n guru yang disorok**; guru itu dipaparkan bertanda "disorok". Bilangan guru di kepala senarai tidak mengira yang disorok
+- Kerahsiaan: guru yang disorok **tidak dihantar** kepada guru lain oleh pelayan (senarai, butiran dan gambar), bukan sekadar disembunyikan dalam paparan. Tab `UsersGuru` **tidak diubah**: guru itu masih boleh log masuk, dan senarai nama guru dalam modul lain (cth e-Relief) tidak terjejas. API baharu `simpanSorokGuru` (admin sahaja); `wargaUji` melogkan guru yang disorok
+- **Pembukaan lebih pantas**: senarai log masuk guru dicache 6 jam (dahulu 10 minit) dan pengesahan log masuk hingga token tamat tempoh, sama seperti e-Relief v1.8.6. Senarai yang melebihi 100 KB dipecah kepada beberapa keping. Guru baharu yang ditambah terus dalam Google Sheet diterima dalam masa seminit; guru yang dibuang hilang akses apabila admin menekan **Muat semula** (atau dalam masa 6 jam). Rekod guru yang diubah melalui Wargaku berkuat kuasa serta-merta
+
+**e-Relief v1.9.3**
+- **App dibuka serta-merta**: jawapan pelayan yang terakhir (nama anda, tetapan, senarai nama guru dan senarai guru tiada bagi tempoh lalai) disimpan dalam pelayar dan dipaparkan dahulu, sementara pelayan dihubungi di latar belakang (ikon Muat semula berpusing). Data baharu menggantikannya tanpa mengganggu borang yang sedang diisi
+- Salinan itu dibuang apabila log keluar, akaun bertukar, akses ditarik balik, versi app berubah, atau selepas 7 hari. Butang **Muat semula** sentiasa menunggu pelayan. Jika pelayan tidak dapat dihubungi, data terakhir kekal dipaparkan dengan mesej yang menyatakan masanya. Panduan dalam app menerangkan perkara ini (peranti yang dikongsi: log keluar)
+- `ereliefUji` kini menyenaraikan punca butang WhatsApp guru ganti tidak muncul: nama guru ganti yang tidak sama dengan mana-mana nama UsersGuru, guru ganti yang dikenali tetapi tiada nombor telefon yang sah, guru UsersGuru tanpa nombor yang sah, dan nama yang ada lebih daripada satu baris
+
+**e-Booking v1.0.4**
+- **Pembukaan lebih pantas**: cache pelayan yang sama seperti e-Relief v1.8.6 (senarai guru 6 jam, dipecah jika melebihi 100 KB; token hingga tamat tempoh; zon masa Sheet 6 jam; senarai guru, tetapan dan zon masa dibaca sekali sahaja bagi setiap panggilan). `ebookingUji` melogkan saiz cache senarai guru
+
+**Guruku**
+- `gurukusess.web.app/CLAUDE.md` tidak lagi boleh dibuka oleh orang awam: fail `.md` dikecualikan daripada hosting
+
 ## 1.35.10 — 2 Dis 2026
 - e-Relief v1.9.2, tab Penggantian: **paparan lalai** kini **PDF penggantian**. Admin memilih paparan lalai (PDF penggantian atau Jadual penggantian) dalam **Tetapan → Tab Penggantian**. Guru masih boleh menukar paparan dengan suis di bahagian atas tab; pilihannya kekal sehingga log keluar
 - **PDF penggantian**: kotak senarai di bawah kalendar dibuang. Menekan tarikh yang bertanda kini memaparkan **popup** tarikh itu dengan butang **Lihat** dan **Muat turun** bagi setiap PDF. Tarikh tanpa PDF tidak boleh ditekan

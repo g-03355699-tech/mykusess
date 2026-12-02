@@ -46,7 +46,17 @@ Sama seperti app AppSheet, dan dipadankan **ikut tajuk lajur** (susunan tidak pe
 | Lain-lain | Amaran "tiada dalam senarai guru"; tiada data dipulangkan |
 
 Pemilikan ditentukan oleh lajur `Nama` (tiada lajur emel dalam DataBooking): tempahan milik guru yang namanya sepadan
-dengan baris UsersGuru akaun yang log masuk. Senarai guru dicache 10 minit.
+dengan baris UsersGuru akaun yang log masuk.
+
+### Cache senarai guru (v1.0.4)
+Sama seperti e-Relief v1.8.6 (kod `kepingCache_` / `cacheSimpan_` / `cacheAmbil_` disalin daripada `Erelief.gs`):
+- Senarai guru dicache **6 jam** (`eb_guru_v2`; ralat bacaan 2 minit), dipecah kepada keping 30 000 aksara jika melebihi 100 KB.
+- Token log masuk dicache hingga tamat tempohnya (paling lama sejam; dahulu 10 minit).
+- Guru baharu yang ditambah dalam UsersGuru diterima dalam masa seminit: emel yang tiada dalam salinan cache menyebabkan UsersGuru
+  dibaca semula (paling kerap sekali seminit) sebelum akaun itu ditolak.
+- Guru yang dibuang atau nama yang ditukar berkuat kuasa apabila admin MyKUSESS menekan **Muat semula** (`muatAwal(true)`),
+  `ebookingUji` dijalankan, atau dalam masa 6 jam.
+- `ebookingUji` membaca UsersGuru semula dan melogkan baris "Cache senarai guru" (saiz, bilangan keping, sama ada tersimpan, masa).
 
 ## Peraturan tempahan (dikuatkuasakan oleh pelayan)
 | Peraturan | Lalai | Siapa |
@@ -81,6 +91,9 @@ Jadual waktu (waktu ke-1 hingga ke-16) berada dalam `public/ebooking/config.js` 
 Tiada fungsi yang membaca keseluruhan tab untuk senarai: lajur Nama, Bilik dan Tarikh dibaca dahulu untuk mencari baris
 dalam tempoh yang diminta, kemudian baris itu sahaja dibaca penuh (nilai + teks paparan). `muatAwal` membawa senarai
 tempoh lalai, jadi app hanya memanggil pelayan sekali semasa dibuka. Setiap jawapan membawa `ms`.
+
+Senarai guru, tetapan dan zon masa dibaca sekali sahaja bagi setiap panggilan (`GURU_`, `TETAPAN_`, `ZON_`). Zon masa dan lokaliti
+Sheet dicache 6 jam (`eb_zon_v1`), tetapi sentiasa dibaca daripada Sheet sebelum tarikh ditulis (`keSel_`).
 
 ## Fungsi API
 `muatAwal`, `senarai(dari, hingga)`, `rekodSaya(dari, hingga)`, `analisis(tahun)` (tahun itu + tahun sebelumnya, baris

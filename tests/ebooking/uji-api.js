@@ -47,7 +47,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
     assert.strictEqual(d.peranan, 'GURU'); assert.strictEqual(d.nama, 'HAZLIZA BINTI ABD HALIM'); assert.strictEqual(d.admin, false);
     sama(d.guru, []);
-    assert.strictEqual(d.kini, '2026-11-16 10:00:00'); assert.strictEqual(d.versi, '1.0.3');
+    assert.strictEqual(d.kini, '2026-11-16 10:00:00'); assert.strictEqual(d.versi, '1.0.4');
     assert.strictEqual(d.tetapan.maksMinit, 120); assert.strictEqual(d.tetapan.hariAwal, 2); assert.strictEqual(d.tetapan.tempoh, 'minggu');
     sama([d.senaraiAwal.dari, d.senaraiAwal.hingga, d.senaraiAwal.rekod.length], ['2026-11-16', '2026-11-22', 7]);
   });
@@ -519,6 +519,59 @@ console.log('\n== Diagnosis ==');
     p.nilai('ebookingUji')();
     assert.ok(log.length >= 10 && log.some((x) => /lajur dikesan/.test(x)) && log.some((x) => /Bilik dalam rekod/.test(x)) && log.some((x) => /Semakan token Firebase/.test(x)));
     assert.strictEqual(JSON.stringify(tab(p).d), sebelum);
+  });
+}
+
+console.log('\n== Kelajuan: cache senarai guru / token / zon masa (v1.0.4, sama seperti e-Relief 1.8.6) ==');
+{
+  const saatCache = (p, awalan) => [...p.cache.entries()].filter((x) => x[0].indexOf(awalan) === 0).map((x) => x[1].saat);
+  /** Bilangan bacaan tab UsersGuru semasa fn. */
+  const bacaGuru = (p, fn) => { const g = p.ss.sheets.UsersGuru; g.bilBacaan = 0; const hasil = fn(); return { hasil, guru: g.bilBacaan }; };
+  uji('senarai guru dibaca sekali dan dicache 6 jam; token hingga tamat tempoh (paling lama sejam); zon masa dan lajur kunci 6 jam', () => {
+    const p = baharu();
+    const a = bacaGuru(p, () => p.panggil(tokenUji(HAMIDAH), 'muatAwal'));
+    sama([a.hasil.peranan, a.guru], ['GURU', 1]);
+    sama([saatCache(p, 'eb_guru_v2'), saatCache(p, 'eb_tok_'), saatCache(p, 'eb_zon_v1'), saatCache(p, 'eb_kunci_')], [[21600], [3600], [21600], [21600]]);
+    const b = bacaGuru(p, () => { p.panggil(tokenUji(HAMIDAH), 'muatAwal'); p.panggil(tokenUji(SALIZA), 'senarai', '2026-11-16', '2026-11-22'); return p.panggil(tokenUji(HAMIDAH), 'tempah', borang()); });
+    assert.strictEqual(b.guru, 0);
+  });
+  uji('guru baharu diterima selepas seminit; bukan guru tidak boleh memaksa bacaan berulang; admin menekan Muat semula → UsersGuru dibaca semula', () => {
+    const p = baharu(), d = p.ss.sheets.UsersGuru.d, BARU = 'g-10000009@moe-dl.edu.my';
+    p.panggil(tokenUji(HAMIDAH), 'muatAwal');
+    d.push(['G009', 'CIKGU BAHARU BIN ALI', BARU, 'Guru']);
+    sama([bacaGuru(p, () => p.panggil(tokenUji(BARU), 'muatAwal').peranan)], [{ hasil: 'TIADA', guru: 0 }]);
+    p.jam = '2026-11-16 10:02:00';
+    const b = bacaGuru(p, () => p.panggil(tokenUji(BARU), 'muatAwal'));
+    sama([b.hasil.peranan, b.hasil.nama, b.guru], ['GURU', 'CIKGU BAHARU BIN ALI', 1]);
+    p.jam = '2026-11-16 10:04:00';
+    assert.strictEqual(bacaGuru(p, () => { for (let i = 0; i < 4; i++) p.panggil(tokenUji(LUAR), 'muatAwal'); tolak(() => p.panggil(tokenUji(MURID), 'senarai', '2026-11-16', '2026-11-22'), /^TIADA_AKSES/); }).guru, 1);
+    // guru dibuang: masih ada akses sehingga admin menekan Muat semula
+    d.splice(d.findIndex((x) => x[1] === 'HAZLIZA BINTI ABD HALIM'), 1);
+    p.jam = '2026-11-16 10:10:00';
+    sama([bacaGuru(p, () => p.panggil(tokenUji(HAZLIZA), 'muatAwal', true).peranan)], [{ hasil: 'GURU', guru: 0 }]);
+    assert.strictEqual(bacaGuru(p, () => p.panggil(tokenUji(ADMIN), 'muatAwal')).guru, 0);
+    const c = bacaGuru(p, () => p.panggil(tokenUji(ADMIN), 'muatAwal', true));
+    assert.strictEqual(c.guru, 1); assert.ok(!c.hasil.guru.includes('HAZLIZA BINTI ABD HALIM') && c.hasil.guru.includes('CIKGU BAHARU BIN ALI'));
+    assert.strictEqual(p.panggil(tokenUji(HAZLIZA), 'muatAwal').peranan, 'TIADA');
+  });
+  uji('senarai guru melebihi 100 KB dipecah kepada beberapa kunci cache dan tidak dibaca semula; simpanTetapan memulangkan nilai baharu dalam panggilan yang sama', () => {
+    const p = baharu(), d = p.ss.sheets.UsersGuru.d, tiga = (n) => ('00' + n).slice(-3);
+    for (let i = 1; i <= 300; i++) d.push(['B' + tiga(i), 'GURU BESAR ' + tiga(i), 'g-20000' + tiga(i) + '@moe-dl.edu.my', 'Guru'].concat(Array.from({ length: 16 }, (x, j) => 'Maklumat lajur ' + j + ' guru ' + i + ' ' + 'x'.repeat(20))));
+    const a = bacaGuru(p, () => p.panggil(tokenUji('g-20000300@moe-dl.edu.my'), 'muatAwal'));
+    sama([a.hasil.peranan, a.hasil.nama, a.guru], ['GURU', 'GURU BESAR 300', 1]);
+    assert.ok(Buffer.byteLength(p.nilai('JSON.stringify(guru_())'), 'utf8') > 150 * 1024);
+    assert.ok([...p.cache.keys()].filter((k) => /^eb_guru_v2(_\d+)?$/.test(k)).length >= 3);
+    sama([bacaGuru(p, () => p.panggil(tokenUji('g-20000150@moe-dl.edu.my'), 'muatAwal').nama)], [{ hasil: 'GURU BESAR 150', guru: 0 }]);
+    const t = p.panggil(tokenUji(ADMIN), 'muatAwal').tetapan;
+    assert.strictEqual(p.panggil(tokenUji(ADMIN), 'simpanTetapan', Object.assign({}, t, { maksMinit: 90 })).maksMinit, 90);
+    assert.strictEqual(p.panggil(tokenUji(HAMIDAH), 'muatAwal').tetapan.maksMinit, 90);
+    assert.strictEqual(p.panggil(tokenUji(ADMIN), 'simpanTetapan', null).maksMinit, 120);
+  });
+  uji('ebookingUji melog saiz cache senarai guru', () => {
+    const p = baharu(), log = [];
+    p.sandbox.Logger.log = (...a) => log.push(a.join(' '));
+    p.nilai('ebookingUji')();
+    assert.ok(log.some((x) => /^Cache senarai guru/.test(x)));
   });
 }
 

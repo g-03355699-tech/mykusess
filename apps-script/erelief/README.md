@@ -54,6 +54,17 @@ bilangan keping, sama ada cache itu dapat dibaca semula, masa bacaan, bilangan e
 Token log masuk dicache hingga tamat tempohnya (paling lama sejam; dahulu 10 minit), jadi akaun yang dinyahaktifkan dalam Firebase
 masih diterima sehingga tokennya tamat.
 
+### Salinan terakhir dalam peranti (v1.9.3)
+Antara muka menyimpan jawapan `muatAwal` yang terakhir dalam `localStorage` pelayar (`erelief_awal_v1`: uid, versi app, masa, anjakan jam
+dan jawapan itu, iaitu nama pengguna, tetapan, senarai nama guru dan senarai guru tiada bagi tempoh lalai). Apabila app dibuka, salinan
+itu dipaparkan serta-merta dan `muatAwal` dipanggil di latar belakang (ikon Muat semula berpusing); jawapan baharu menggantikannya
+tanpa mengganggu borang yang sedang diisi (`pasangAwal(d, anjakan, penuh)`).
+- Dibuang apabila log keluar, akaun bertukar, pelayan menjawab `peranan: TIADA`, versi app berubah, atau selepas 7 hari.
+- Butang **Muat semula** tidak memakai salinan itu: ia sentiasa menunggu pelayan.
+- Pelayan gagal dihubungi: salinan kekal dipaparkan dengan mesej yang menyatakan masanya.
+- Pelayan tetap mengesahkan token dan akses bagi setiap panggilan; salinan itu hanya paparan. Diputuskan oleh pengguna (2 Dis 2026);
+  Panduan dalam app menasihatkan log keluar pada peranti yang dikongsi.
+
 ## Peraturan lewat
 Borang untuk cuti bermula hari H dikira **lewat** jika diisi selepas jam `jamLewat` (lalai 14:00) pada hari H-1.
 Guru melihat amaran sebelum menghantar, dan namanya berwarna merah dalam senarai. Had masa boleh diubah dalam Tetapan.
@@ -232,7 +243,9 @@ Akaun yang deploy mesti boleh **edit** Sheet rekod dan dua folder lampiran, dan 
    `clasp push -f`, `clasp deploy -d "e-Relief API v1.8.4"` — atau tampal `Erelief.gs` + `appsscript.json` secara manual dan
    **Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone**.
 2. Dalam editor, jalankan fungsi **`ereliefUji`** → benarkan akses. Log memaparkan lajur yang dikesan, bilangan guru,
-   jenis kunci lajur Nama, zon masa Sheet dan nama dua folder.
+   jenis kunci lajur Nama, zon masa Sheet dan nama dua folder. Sejak v1.9.3 ia juga menyenaraikan punca butang WhatsApp guru ganti
+   tidak muncul: baris "WhatsApp guru ganti — nama … yang TIDAK SAMA dengan mana-mana nama UsersGuru", "guru ganti yang dikenali tetapi
+   TIADA nombor telefon yang sah", "UsersGuru — guru tanpa nombor telefon yang sah" dan "nama yang ada lebih daripada satu baris".
 3. Salin URL `/exec` ke `public/erelief/config.js` (`ERELIEF_CFG.apiUrl`) → `firebase deploy --only hosting`.
 4. MyKUSESS → **Admin → Jubin → Tambah jubin e-Relief**.
 

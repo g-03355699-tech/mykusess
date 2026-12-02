@@ -824,13 +824,13 @@ const tingKelas = r => ruang(r.tingkatan + ' ' + pecahKelas(r.kelas).join(', '))
 const TANPA_KELAS = /^tanpa\b/i;                 // pilihan "TANPA KELAS" tidak digabungkan dengan kelas lain
 const kelasTeks = r => [tingKelas(r), r.subjek].filter(Boolean).join(' · ');
 
-async function mula() {
+async function mula(segar) {
   if (!FB.auth) { return tunjukTiada({ sebab: 'RALAT', ralat: 'Firebase gagal dimuatkan' + (FB.ralat ? ': ' + FB.ralat : '') + '. Semak sambungan internet dan muat semula halaman.' }); }
   if (!FB.auth.currentUser) { $('subTajuk').textContent = 'Tempahan bilik khas'; return paparan('vMasuk'); }
   $('muatTeks').textContent = 'Menyemak senarai guru…';
   paparan('vMuat');
   try {
-    D = await run('muatAwal');
+    D = await run('muatAwal', segar === true);     // segar: butang Muat semula (admin → pelayan membaca semula senarai guru)
   } catch (e) {
     if (!FB.auth.currentUser) return;                    // sesi tamat: onAuthStateChanged akan memaparkan log masuk
     return tunjukTiada({ sebab: 'RALAT', ralat: e.message, emel: FB.auth.currentUser.email });
@@ -886,7 +886,7 @@ function tukarTab(t) {
 }
 /** Buang semua data yang disimpan sementara (selepas tempahan dibuat / diubah / dipadam, tetapan diubah, atau butang muat semula). */
 function kosongkanCache() { S.cache = {}; R.cache = {}; A.cache = {}; H.cache = {}; }
-function segar() { kosongkanCache(); mula(); }
+function segar() { kosongkanCache(); mula(true); }
 
 /* ======================= BILIK: senarai lokasi → tempahan ======================= */
 /** bilik: null = senarai bilik; '' = semua tempahan; selainnya kunci bilik yang dibuka. */

@@ -96,6 +96,7 @@ async function uji(nama, fn) {
   fs.writeFileSync(failPdf, Buffer.from(PDF_UJI, 'base64')); fs.writeFileSync(failPng, PNG);
 
   /* ---- pelayan: public/ + API tiruan ---- */
+  const lengah = {}, bilJawab = {};
   const panggilan = [], argAwal = [], argPdf = [];          // argAwal / argPdf: argumen setiap panggilan muatAwal / pdfGanti ([true] = butang Muat semula)
   const pelayan = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
@@ -103,9 +104,14 @@ async function uji(nama, fn) {
       let badan = '';
       req.on('data', (c) => { badan += c; });
       req.on('end', () => {
-        try { const j = JSON.parse(badan); panggilan.push(j.fn); if (j.fn === 'muatAwal') argAwal.push(j.args); if (j.fn === 'pdfGanti') argPdf.push(j.args); } catch (e) {}
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(p.doPostMentah(badan));
+        let fn = '';
+        try { const j = JSON.parse(badan); fn = j.fn; panggilan.push(j.fn); if (j.fn === 'muatAwal') argAwal.push(j.args); if (j.fn === 'pdfGanti') argPdf.push(j.args); } catch (e) {}
+        // lengah[fn] = ms: pelayan lambat menjawab (untuk menguji paparan daripada salinan terakhir); permintaan diproses apabila dijawab
+        setTimeout(() => {
+          bilJawab[fn] = (bilJawab[fn] || 0) + 1;
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(p.doPostMentah(badan));
+        }, lengah[fn] || 0);
       });
       return;
     }
@@ -415,6 +421,84 @@ async function uji(nama, fn) {
     await g.page.click('#segTempoh [data-mod="bulan"]');
     await g.page.waitForFunction(() => document.querySelectorAll('#senarai .rekod').length === 3);
     assert.deepStrictEqual(await tajuk(), ['Isnin, 15 Jun 2026 2 Hari ini', 'Rabu, 10 Jun 2026 1']);        // dalam bulan yang sama: seperti dahulu
+  });
+
+  /* ---------------- Salinan terakhir dalam peranti ---------------- */
+  console.log('\n== Salinan terakhir dalam peranti: app dibuka serta-merta, kemudian dikemas kini ==');
+  await uji('pembukaan pertama menunggu pelayan dan menyimpan jawapan; muat semula halaman → app dipaparkan TERUS daripada salinan, kemudian senarai dikemas kini apabila pelayan menjawab', async () => {
+    await denganPengguna(HAMIDAH, async (page) => {
+      const simpanan = () => page.evaluate(() => JSON.parse(localStorage.getItem('erelief_awal_v1')));
+      const s1 = await simpanan();
+      assert.deepStrictEqual([s1.uid, s1.d.peranan, s1.d.nama, s1.versi === s1.d.versi, s1.d.senaraiAwal.rekod.length > 0], ['uid-' + HAMIDAH, 'GURU', 'NOR HAMIDAH BINTI AHMAD', true, true]);
+      await page.waitForSelector('#senarai .rekod');
+      const bil = await page.locator('#senarai .rekod').count();
+      // pelayan lambat (1.5 s) dan satu rekod baharu sudah ada dalam Sheet
+      lengah.muatAwal = 1500;
+      sh.d.push(['6/15/2026 9:59:00', 'SALIZA BINTI ABDUL GHANI', 'Cuti Sakit (MC)', '6/16/2026', '6/16/2026', '', '', 'rekod baharu selepas salinan', 'Ya', 'g-10000003@moe-dl.edu.my', '', '', '']);
+      try {
+        const dijawab = bilJawab.muatAwal || 0;
+        await page.reload();
+        await page.waitForSelector('#senarai .rekod');
+        assert.deepStrictEqual([await nampak(page, '#vApp'), await nampak(page, '#vMuat'), await page.locator('#senarai .rekod').count(), bilJawab.muatAwal || 0,
+          await page.$eval('#btnSegar', (b) => b.classList.contains('sibuk'))], [true, false, bil, dijawab, true], 'app dipaparkan daripada salinan sebelum pelayan menjawab');
+        assert.ok(/NOR HAMIDAH BINTI AHMAD/.test(await page.textContent('#subTajuk')));
+        await page.waitForFunction((n) => document.querySelectorAll('#senarai .rekod').length === n, bil + 1);
+        assert.deepStrictEqual([bilJawab.muatAwal, await page.$eval('#btnSegar', (b) => b.classList.contains('sibuk'))], [dijawab + 1, false]);
+        const s2 = await simpanan();
+        assert.ok(s2.pada > s1.pada && s2.d.senaraiAwal.rekod.length === s1.d.senaraiAwal.rekod.length + 1, 'salinan dikemas kini');
+        // borang yang sedang diisi tidak diganggu apabila jawapan tiba, walaupun tetapan berubah di pelayan
+        p.props.set('ER_TETAPAN', JSON.stringify({ jamLewat: 15, skema: 2 }));
+        await page.reload();
+        await page.waitForSelector('#vApp:not(.tersembunyi)');
+        await page.click('.tab-modul [data-tab="Borang"]');
+        await page.fill('#fNota', 'sedang menaip');
+        await page.waitForFunction(() => !document.getElementById('btnSegar').classList.contains('sibuk') && T.jamLewat === 15);
+        assert.strictEqual(await page.inputValue('#fNota'), 'sedang menaip');
+        // butang Muat semula sentiasa menunggu pelayan (tiada salinan dipaparkan)
+        const dijawab2 = bilJawab.muatAwal;
+        await page.click('#btnSegar');
+        await page.waitForSelector('#vMuat:not(.tersembunyi)');
+        assert.deepStrictEqual([await nampak(page, '#vApp'), bilJawab.muatAwal], [false, dijawab2]);
+        await page.waitForSelector('#vApp:not(.tersembunyi)');
+      } finally { lengah.muatAwal = 0; sh.d.pop(); p.props.delete('ER_TETAPAN'); }
+    });
+  });
+  await uji('pelayan tidak dapat dihubungi: salinan terakhir kekal dipaparkan dengan mesej; akses ditarik balik: amaran dipaparkan dan salinan dibuang', async () => {
+    await denganPengguna(HAMIDAH, async (page) => {
+      await page.waitForSelector('#senarai .rekod');
+      await page.route('**/__api', (r) => r.abort());
+      await page.reload();
+      await page.waitForFunction(() => /Pelayan tidak dapat dihubungi, jadi data terakhir \(.*\) dipaparkan/.test(document.getElementById('mesej').textContent));
+      assert.ok((await nampak(page, '#vApp')) && (await page.locator('#senarai .rekod').count()) > 0 && !(await page.$eval('#btnSegar', (b) => b.classList.contains('sibuk'))));
+      await page.unroute('**/__api');
+      // guru dibuang daripada UsersGuru: salinan dipaparkan sekejap, kemudian amaran; salinan dalam peranti dibuang
+      const guruTab = p.ssGuru.sheets.UsersGuru.d, baris = guruTab.find((b) => b.indexOf(HAMIDAH) >= 0), asal = baris.slice();
+      baris[baris.indexOf(HAMIDAH)] = 'lain@moe-dl.edu.my'; p.cache.delete('er_guru_v4');
+      try {
+        await page.reload();
+        await page.waitForSelector('#vTiada:not(.tersembunyi)');
+        assert.deepStrictEqual([await nampak(page, '#vApp'), await page.evaluate(() => localStorage.getItem('erelief_awal_v1'))], [false, null]);
+      } finally { baris.splice(0, baris.length, ...asal); p.cache.delete('er_guru_v4'); }
+    });
+  });
+  await uji('log keluar membuang salinan; salinan pengguna lain dalam peranti yang sama tidak dipaparkan', async () => {
+    await denganPengguna(HAMIDAH, async (page) => {
+      assert.ok(await page.evaluate(() => !!localStorage.getItem('erelief_awal_v1')));
+      await page.click('#btnKeluar');
+      await page.waitForSelector('#vMasuk:not(.tersembunyi)');
+      assert.strictEqual(await page.evaluate(() => localStorage.getItem('erelief_awal_v1')), null);
+      await page.evaluate(() => localStorage.setItem('erelief_awal_v1', JSON.stringify({ uid: 'uid-orang-lain', versi: ERELIEF_CFG.versi, pada: Date.now(), anjakan: 0,
+        d: { peranan: 'GURU', nama: 'ORANG LAIN', sekolah: 'X', versi: ERELIEF_CFG.versi, guru: [], tetapan: T, senaraiAwal: null } })));
+      lengah.muatAwal = 800;
+      try {
+        await logGoogle(page, HAMIDAH);
+        await page.waitForSelector('#vMuat:not(.tersembunyi)');
+        assert.ok(!(await nampak(page, '#vApp')) && !/ORANG LAIN/.test(await page.textContent('header')));
+        await page.waitForSelector('#vApp:not(.tersembunyi)');
+        assert.ok(/NOR HAMIDAH BINTI AHMAD/.test(await page.textContent('#subTajuk')));
+        assert.strictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('erelief_awal_v1')).uid), 'uid-' + HAMIDAH);
+      } finally { lengah.muatAwal = 0; }
+    });
   });
 
   console.log('\n== Penggantian ==');

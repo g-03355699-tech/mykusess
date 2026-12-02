@@ -476,7 +476,7 @@ async function uji(nama, fn) {
     const teks = hasil.teks[0];
     ['SM SAINS KUALA SELANGOR', 'Senarai Murid', 'T1 BERLIAN', '2 MURID', '1 LELAKI', '1 PEREMPUAN', 'SENARAI MURID', 'BIL NAMA TGKT KELAS JANTINA RUMAH EMEL',
       '1 AHMAD BIN ALI T1 BERLIAN LELAKI MERAH m-1000001@moe-dl.edu.my', '2 SITI AISYAH BINTI OMAR T1 BERLIAN PEREMPUAN BIRU m-1000002@moe-dl.edu.my',
-      'Wargaku MyKUSESS v1.3.0 · SM Sains Kuala Selangor', 'Sulit · Dijana 29 Nov 2026, 10:00 PG', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
+      'Wargaku MyKUSESS v1.4.0 · SM Sains Kuala Selangor', 'Sulit · Dijana 29 Nov 2026, 10:00 PG', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
     assert.ok(!/MK00|130101|1111/.test(teks) && hasil.dalamHalaman, JSON.stringify(hasil.luar));
   });
   await uji('PDF kelas besar (40 murid, nama panjang): nama bersambung ke baris kedua, kepala jadual diulang pada halaman kedua, tiada teks terkeluar dari halaman', async () => {
@@ -709,6 +709,84 @@ async function uji(nama, fn) {
     await g.page.click('.tab-modul [data-tab="Panduan"]');
     assert.ok(/Untuk admin MyKUSESS/.test(await g.page.textContent('#panduanIsi')));
   });
+  console.log('\n== Admin: guru yang disorok (TPS: telah pindah sekolah) ==');
+  const ZAINAB = '8|ZAINAB BINTI OSMAN (TPS)', KAMAL = '9|KAMAL BIN SALMI', SALIZA_ID = '5|SALIZA BINTI ABDUL GHANI';
+  const idGuruBagi = (emel) => p.panggil(tokenUji(emel), 'guru').rekod.map((r) => r.id);
+  await uji('guru bertanda TPS (nama atau jawatan) tidak dipaparkan; admin menekan "Papar 2 guru yang disorok" → dipaparkan bertanda; guru lain tidak menerimanya', async () => {
+    assert.strictEqual(tab('UsersGuru').d.length, 7, 'baris UsersGuru sebelum ujian');
+    tab('UsersGuru').d.push(['G007', 'ZAINAB BINTI OSMAN (TPS)', 'g-10000007@moe-dl.edu.my', 'Guru Sejarah', '0123456707', '', 'rahsia7'],
+      ['G009', 'KAMAL BIN SALMI', 'g-10000010@moe-dl.edu.my', 'tps 2025', '', '', '']);
+    await g.page.click('#btnSegar');
+    await g.page.waitForSelector('#vApp:not(.tersembunyi)');
+    await g.page.click('.tab-modul [data-tab="Guru"]');
+    await g.page.waitForSelector('#gSenarai .org');
+    assert.strictEqual(await g.page.textContent('#gBil'), '5 guru');
+    assert.strictEqual(await g.page.textContent('#btnPaparSorok'), 'Papar 2 guru yang disorok');
+    assert.strictEqual(await g.page.locator(org('#gSenarai', ZAINAB)).count() + await g.page.locator(org('#gSenarai', KAMAL)).count(), 0);
+    // carian tidak menemui guru yang disorok selagi tidak dipaparkan
+    await g.page.fill('#gCari', 'zainab');
+    assert.strictEqual(await g.page.locator('#gSenarai .org').count(), 0);
+    await g.page.fill('#gCari', '');
+    await g.page.click('#btnPaparSorok');
+    assert.strictEqual(await g.page.textContent('#gBil'), '7 guru');
+    assert.strictEqual(await g.page.textContent('#btnPaparSorok'), 'Sembunyikan guru yang disorok (2)');
+    assert.deepStrictEqual(await g.page.$$eval('#gSenarai .org.disorok', (x) => x.map((b) => [b.dataset.id, b.querySelector('.cip.sorok').textContent])), [[ZAINAB, 'disorok'], [KAMAL, 'disorok']]);
+    await tangkap(g.page, 'warga-40-admin-guru-disorok', true);
+    await g.page.click(org('#gSenarai', ZAINAB));
+    await g.page.waitForSelector('#btnUbah');
+    assert.ok(/kerana nama atau keterangannya mengandungi perkataan TPS/.test(await g.page.textContent('#oSorokNota')));
+    assert.strictEqual(await g.page.locator('#btnSorok').count(), 0, 'disorok kerana perkataan: tiada butang papar semula');
+    await g.page.click('#btnTutupX');
+    assert.deepStrictEqual(idGuruBagi(HAZLIZA).filter((x) => x === ZAINAB || x === KAMAL), []);
+  });
+  await uji('admin menyorok seorang guru dari popupnya (tanpa mengubah Google Sheet); tab Admin menyenaraikan semuanya', async () => {
+    const sebelum = JSON.stringify(tab('UsersGuru').d);
+    await g.page.click(org('#gSenarai', SALIZA_ID));
+    await g.page.waitForSelector('#btnSorok');
+    assert.ok(/Sorok daripada senarai/.test(await g.page.textContent('#btnSorok')));
+    await tangkap(g.page, 'warga-41-admin-popup-sorok');
+    await g.page.click('#btnSorok');
+    await tungguMesej(g.page, 'SALIZA BINTI ABDUL GHANI disorok daripada senarai guru');
+    assert.ok(!(await nampak(g.page, '#modalOrang')));
+    assert.deepStrictEqual([JSON.parse(p.props.get('WG_SOROK_GURU')).kata, JSON.parse(p.props.get('WG_SOROK_GURU')).nama], [['TPS'], ['SALIZA BINTI ABDUL GHANI']]);
+    assert.strictEqual(JSON.stringify(tab('UsersGuru').d), sebelum);
+    assert.strictEqual(await g.page.textContent(org('#gSenarai', SALIZA_ID) + ' .cip.sorok'), 'disorok');
+    assert.ok(!idGuruBagi(HAZLIZA).includes(SALIZA_ID));
+    await g.page.click('#btnPaparSorok');
+    assert.strictEqual(await g.page.textContent('#gBil'), '4 guru');
+    assert.strictEqual(await g.page.locator(org('#gSenarai', SALIZA_ID)).count(), 0);
+    await g.page.click('.tab-modul [data-tab="Admin"]');
+    assert.strictEqual(await g.page.textContent('#aSorokBil'), '3 daripada 7 guru');
+    assert.strictEqual(await g.page.inputValue('#aSorokKata'), 'TPS');
+    assert.deepStrictEqual(await g.page.$$eval('#aSorokKini > div > span', (x) => x.map((s) => s.innerText.split('\n')[0])), ['ZAINAB BINTI OSMAN (TPS)', 'KAMAL BIN SALMI']);
+    assert.deepStrictEqual(await g.page.$$eval('#aSorokNama > div > span', (x) => x.map((s) => s.textContent)), ['SALIZA BINTI ABDUL GHANI']);
+    assert.ok(/Kali terakhir disimpan: 29 Nov 2026/.test(await g.page.textContent('#aSorokMaklumat')));
+    await tangkap(g.page, 'warga-42-admin-kad-sorok');
+  });
+  await uji('tab Admin: tukar perkataan dan papar semula seorang guru → Simpan; guru lain melihat perubahan itu; perkataan TPS dipulihkan', async () => {
+    await g.page.click('#aSorokNama button');
+    assert.ok(/Perubahan belum disimpan/.test(await g.page.textContent('#aSorokMaklumat')));
+    assert.ok(JSON.parse(p.props.get('WG_SOROK_GURU')).nama.length === 1, 'belum disimpan selagi Simpan tidak ditekan');
+    await g.page.fill('#aSorokKata', 'pindah');
+    await g.page.click('#btnSimpanSorok');
+    await tungguMesej(g.page, 'Disimpan: tiada guru disorok');
+    assert.deepStrictEqual([JSON.parse(p.props.get('WG_SOROK_GURU')).kata, JSON.parse(p.props.get('WG_SOROK_GURU')).nama], [['pindah'], []]);
+    assert.strictEqual(await g.page.textContent('#aSorokBil'), '0 daripada 7 guru');
+    assert.deepStrictEqual(idGuruBagi(HAZLIZA).slice(-2), [ZAINAB, KAMAL]);
+    await g.page.click('.tab-modul [data-tab="Guru"]');
+    assert.strictEqual(await g.page.textContent('#gBil'), '7 guru');
+    assert.ok(!(await nampak(g.page, '#gSorokBaris')));
+    await g.page.click('.tab-modul [data-tab="Admin"]');
+    await g.page.fill('#aSorokKata', 'pindah, T');
+    await g.page.click('#btnSimpanSorok');
+    await g.page.waitForFunction(() => /ralat/.test(document.getElementById('mesej').className) && /Perkataan "T" terlalu pendek/.test(document.getElementById('mesej').textContent));
+    await g.page.fill('#aSorokKata', 'tps');
+    await g.page.click('#btnSimpanSorok');
+    await tungguMesej(g.page, 'Disimpan: 2 guru disorok daripada senarai');
+    assert.deepStrictEqual(idGuruBagi(HAZLIZA).filter((x) => x === ZAINAB || x === KAMAL), []);
+    await g.page.click('.tab-modul [data-tab="Panduan"]');
+    assert.ok(/Guru yang sudah berpindah/.test(await g.page.textContent('#panduanIsi')));
+  });
   await uji('tiada ralat JavaScript (komputer)', async () => assert.deepStrictEqual(g.ralat, []));
   await g.ctx.close();
 
@@ -816,6 +894,22 @@ async function uji(nama, fn) {
     assert.deepStrictEqual(await t.page.evaluate(() => [!!EKSPORT.data, !!failSedia]), [true, true]);
     await keluar(t.page);
     assert.deepStrictEqual(await t.page.evaluate(() => [!!EKSPORT.data, !!failSedia]), [false, false]);
+  });
+  await uji('telefon (admin): pautan "Papar guru yang disorok" dan kad Guru yang disorok muat tanpa limpah; sasaran sentuh ≥ 44 px', async () => {
+    await logGoogle(t.page, ADMIN);
+    await t.page.waitForSelector('#gSenarai .org');
+    assert.strictEqual(await t.page.textContent('#btnPaparSorok'), 'Papar 2 guru yang disorok');
+    assert.ok((await t.page.$eval('#btnPaparSorok', (b) => b.getBoundingClientRect().height)) >= 44);
+    await t.page.click('#btnPaparSorok');
+    await t.page.waitForSelector('#gSenarai .org.disorok');
+    assert.strictEqual(await tiadaLimpah(t.page), true);
+    await tangkap(t.page, 'warga-43-telefon-guru-disorok');
+    await t.page.click('.tab-modul [data-tab="Admin"]');
+    await t.page.waitForSelector('#aSorokKini > div');
+    assert.strictEqual(await tiadaLimpah(t.page), true);
+    assert.ok(await t.page.$$eval('#btnSimpanSorok, #aSorokKata', (x) => x.every((b) => b.getBoundingClientRect().height >= 44)));
+    await tangkap(t.page, 'warga-44-telefon-kad-sorok');
+    await keluar(t.page);
   });
   await uji('tiada ralat JavaScript (telefon)', async () => assert.deepStrictEqual(t.ralat, []));
   await t.ctx.close();

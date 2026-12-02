@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.9.2');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.9.3');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -868,7 +868,7 @@ console.log('\n== GET ?ics: fail kalendar untuk iPhone (tanpa token, tiada data 
   const p = muatPelayan(); isiData(p);
   uji('GET tanpa ics: versi; GET ics: acara text/calendar dengan masa, tempat, catatan dan peringatan 10 minit', () => {
     const v = p.doGet({});
-    sama([v.jenis, JSON.parse(v.teks)], ['json', { ok: true, app: 'e-Relief MyKUSESS API', versi: '1.9.2' }]);
+    sama([v.jenis, JSON.parse(v.teks)], ['json', { ok: true, app: 'e-Relief MyKUSESS API', versi: '1.9.3' }]);
     const r = p.doGet({ ics: '1', t: 'Ganti kelas 4N · BML', m: '20261111T003000Z', a: '20261111T013000Z', l: 'BK.4N', u: '2026-11-11-HANI-0-3',
       d: 'Menggantikan: HANI NABILA (CTR)\nWaktu 3–4 (08:30–09:30); Bilik, BK.4N' });
     assert.strictEqual(r.jenis, 'ical');
@@ -1181,6 +1181,32 @@ console.log('\n== PDF penggantian: fail PDF dalam folder Google Drive, paparan k
     p.nilai('ereliefUji')();
     const baris = log.find((x) => /^PDF penggantian/.test(x));
     assert.ok(/PDF Jadual Ganti/.test(baris) && / 7 /.test(baris) && /Memo relief\.pdf/.test(baris), baris);
+  });
+}
+
+console.log('\n== ereliefUji: nama guru ganti tanpa butang WhatsApp (v1.9.3) ==');
+{
+  const p = muatPelayan(); isiData(p); p.jam = '2026-12-02 08:00:00';
+  isiTelefon(p, { 'NOR HAMIDAH BINTI AHMAD': '012-345 6701', 'SALIZA BINTI ABDUL GHANI': '0193456703 0123456789', 'NOR FAWAZZAHIN BIN SHAARI': '019-345 6704' });
+  p.ssGuru.sheets.UsersGuru.d.push(['G007', 'NOR FAWAZZAHIN BIN SHAARI', 'fawaz@kusess.edu.my', 'Guru', '']);          // baris kedua guru yang sama
+  isiGanti(p, [
+    ['2026-12-02', '1', '07:30–08:00', 'AZIZAH BINTI ALI', 'MC', 'T1', 'BM', '', 'NOR HAMIDAH BINTI AHMAD'],
+    ['2026-12-02', '2', '08:00–08:30', 'AZIZAH BINTI ALI', 'MC', 'T2', 'BM', '', 'NOR ALWANI BT SULAIMAN'],
+    ['2026-12-02', '3', '08:30–09:00', 'AZIZAH BINTI ALI', 'MC', 'T3', 'BM', '', 'nor alwani bt sulaiman'],
+    ['2026-12-02', '4', '09:00–09:30', 'AZIZAH BINTI ALI', 'MC', 'T4', 'BM', '', 'SALIZA BINTI ABDUL GHANI'],
+    ['2026-12-02', '5', '09:30–10:00', 'AZIZAH BINTI ALI', 'MC', 'T5', 'BM', '', 'HAZLIZA BINTI ABD HALIM'],
+    ['2026-12-02', '6', '10:00–10:30', 'AZIZAH BINTI ALI', 'MC', 'T5', 'BM', '', ''],
+  ]);
+  uji('log menamakan guru ganti yang tidak sepadan dengan UsersGuru, yang tiada nombor sah, dan nama yang ada dua baris; tiada apa-apa ditulis', () => {
+    const log = [], sebelum = JSON.stringify([p.ss.sheets.Penggantian.d, p.ssGuru.sheets.UsersGuru.d]);
+    p.sandbox.Logger.log = (...a) => { let i = 1; log.push(String(a[0]).replace(/%s/g, () => a[i++])); };
+    p.nilai('ereliefUji')();
+    const cari = (pola) => log.find((x) => pola.test(x)) || '';
+    assert.ok(/TIDAK SAMA dengan mana-mana nama UsersGuru \(6 baris terakhir; betulkan ejaan\): NOR ALWANI BT SULAIMAN \(2 kelas\)$/.test(cari(/TIDAK SAMA/)), cari(/TIDAK SAMA/));
+    assert.ok(/TIADA nombor telefon yang sah: HAZLIZA BINTI ABD HALIM \| SALIZA BINTI ABDUL GHANI$/.test(cari(/dikenali tetapi TIADA nombor/)), cari(/dikenali tetapi TIADA nombor/));
+    assert.ok(/guru tanpa nombor telefon yang sah.*: HAZLIZA BINTI ABD HALIM \| SALIZA BINTI ABDUL GHANI \| NOR FAWAZZAHIN BIN SHAARI$/.test(cari(/UsersGuru — guru tanpa nombor/)), cari(/UsersGuru — guru tanpa nombor/));
+    assert.ok(/lebih daripada satu baris.*: NOR FAWAZZAHIN BIN SHAARI \(2 baris\)$/.test(cari(/lebih daripada satu baris/)), cari(/lebih daripada satu baris/));
+    assert.strictEqual(JSON.stringify([p.ss.sheets.Penggantian.d, p.ssGuru.sheets.UsersGuru.d]), sebelum);
   });
 }
 

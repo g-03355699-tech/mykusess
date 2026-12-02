@@ -24,7 +24,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    `tests/out/diagnosis/` (skrip sekali guna, cth `kira-panggilan.js` yang mengira panggilan perkhidmatan Google dalam `muatAwal`
    e-Relief) dan `tests/out/clasp-semak/` (salinan `clasp pull` untuk dibandingkan sebelum push).
 2. **Ujian**: `cd tests && npm install` (diuji dengan Node 24). Amaran npm bahawa skrip pasang `canvas` disekat boleh diabaikan:
-   semua ujian lulus tanpanya. `npm test` mengambil ±5 minit; kali terakhir (2 Dis 2026, v1.35.10) 414 ujian API dan 259 ujian pelayar,
+   semua ujian lulus tanpanya. `npm test` mengambil ±5 minit; kali terakhir (2 Dis 2026, v1.35.11) 429 ujian API dan 266 ujian pelayar,
    semua lulus. `npm test` berhenti pada fail ujian pertama yang gagal; jalankan fail itu sendiri dengan `RALAT_PENUH=1` untuk mesej penuh.
 3. **Firebase**: `npm i -g firebase-tools`, kemudian `firebase login` dengan akaun admin projek `mykusess`
    (`ibrahim.kadri@kusess.edu.my`). Semak: `firebase login:list`.
@@ -48,10 +48,10 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.35.10 · e-Relief 1.9.2 (antara muka dan API, deployment @21; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, Simpan PDF jadual ganti untuk admin sahaja) · Wargaku 1.3.0 (antara muka dan API, deployment @7; eksport senarai kelas) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.35.11 · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
-Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
+Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
 
 **Keluaran 2 Dis 2026** (semuanya hidup, di-commit dan di-push; butiran dalam `CHANGELOG.md`):
 | Versi portal | App | Perubahan |
@@ -61,31 +61,35 @@ Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
 | 1.35.8 | e-Relief 1.9.0 | Tab Penggantian: suis Jadual penggantian / PDF penggantian (kalendar bulanan PDF dalam folder Drive; folder ditetapkan admin) |
 | 1.35.9 | e-Relief 1.9.1 | Butang Simpan PDF jadual ganti hanya untuk admin |
 | 1.35.10 | e-Relief 1.9.2 | Paparan lalai tab Penggantian = PDF penggantian (admin boleh menukarnya); tekan tarikh → popup Lihat / Muat turun, tanpa kotak senarai di bawah kalendar |
+| 1.35.11 | Wargaku 1.4.0, e-Relief 1.9.3, e-Booking 1.0.4 | Wargaku: admin menyorok guru yang sudah berpindah (perkataan TPS atau secara individu). e-Relief: app dibuka serta-merta daripada salinan terakhir; `ereliefUji` menyenaraikan punca butang WhatsApp guru ganti tiada. Cache pelayan e-Relief diport ke e-Booking dan Wargaku. Guruku: `.md` tidak lagi dihoskan |
 
 **Jubin hidup (Firestore)**: 16 jubin. Guruku sudah menghala ke `guruku/` (ujian pengguna pada iPhone lulus). Satu jubin utama
 `extapp` dengan sub-jubin Telegram, Infomurid dan KusessAppV2, dicipta oleh pengguna: ciri jubin utama berfungsi dengan Firestore
 sebenar. Wardenku masih `https://wardenkusess.web.app`.
 
-**Menunggu pengesahan atau keputusan pengguna (daripada kerja 2 Dis 2026)**:
-- **Belum disahkan dengan data sebenar selepas keluaran 2 Dis 2026** (pembantu tidak boleh membaca Sheet / Drive; minta log daripada pengguna):
-  - **PDF penggantian**: SUDAH disahkan oleh tangkapan skrin pengguna (2 Dis 2026): folder sebenar dibaca dan fail `20261130 MON.pdf`
-    muncul pada tarikh yang betul (8 PDF pada November 2026). Masih belum disahkan pengguna: fail tanpa tarikh dalam nama diletakkan pada
-    tarikh ia dimuat naik (keputusan pembantu).
+**Keputusan pengguna 2 Dis 2026** (jangan tanya lagi): PDF penggantian tanpa tarikh dalam nama fail kekal pada tarikh ia dimuat naik;
+kumpulan dalam paparan Semua (tab Penggantian) bermula tertutup apabila lebih 10 kelas; senarai guru yang mengganti dalam Analisis penggantian
+kelihatan kepada semua guru; e-Relief boleh menyimpan salinan terakhir `muatAwal` dalam peranti; fail `.md` Guruku ditutup daripada umum.
+
+**Menunggu pengesahan pengguna (daripada kerja 2 Dis 2026)**:
+- **Belum disahkan dengan data sebenar** (pembantu tidak boleh membaca Sheet / Drive; minta log daripada pengguna):
+  - **Guru yang disorok (Wargaku 1.4.0)**: tidak diketahui di mana "TPS" ditulis dalam UsersGuru sebenar (dalam nama, atau dalam lajur
+    jawatan). Kedua-duanya dipadankan. Minta baris log "Guru yang disorok daripada senarai" daripada `wargaUji`, atau pengguna menyemak tab
+    Admin → Guru yang disorok. Jika TPS berada dalam lajur lain, tambah lajur itu ke `penyorok_` / `senaraiGuru_`.
   - **Eksport Wargaku**: tajuk sebenar lajur jantina dan rumah sukan dalam tab `Users` tidak diketahui (dikesan daripada tajuk; jika tiada,
     fail dijana tanpa lajur itu dan mesej menyatakannya; admin memilih lajur dalam Admin → Peranan lajur). Minta baris log "Eksport senarai
     kelas" daripada `wargaUji`. Fail Excel belum dibuka dalam Microsoft Excel sebenar (disahkan dengan openpyxl sahaja).
-  - **Kelajuan e-Relief**: kesan sebenar belum diukur. Minta baris log "Cache senarai guru" daripada `ereliefUji` (mengesahkan senarai guru
-    muat dalam cache) dan nilai `ms` permintaan `exec` bagi `muatAwal` (Chrome → F12 → Network).
-  - Aliran telefon (pemapar PDF penggantian, pilihan fail eksport Wargaku) diuji dalam pelayar simulasi sahaja, belum pada iPhone / Android sebenar.
-- **Kelajuan e-Relief, baki kerja**: lantai tetap Apps Script ±1.2–1.5 s setiap panggilan (diukur pada `/exec`) tidak boleh dikurangkan. Dua punca
-  belum dibaiki: (1) antara muka menunggu `muatAwal` sebelum memaparkan apa-apa; cadangan: papar salinan terakhir dahulu, tetapi itu menyimpan
-  senarai ketidakhadiran guru dalam peranti, jadi **perlu keputusan pengguna**; (2) `cariBaris_` membaca lajur Nama dan tarikh semua baris tab
-  `e-Relief` setiap kali (membesar dengan bilangan rekod; bilangan baris sebenar tidak diketahui). e-Booking dan Wargaku masih memakai corak
-  cache lama (10 minit, tanpa pemecahan, `guru_()` berulang): belum diubah kerana pengguna hanya meminta e-Relief.
-- **Guru ganti tanpa butang WhatsApp** (pengguna bertanya tentang seorang guru, 2 Dis 2026): tiga punca yang mungkin ialah nama dalam tab
-  `Penggantian` tidak sama dengan UsersGuru, nombor telefon kosong / dua nombor dipisah dengan ruang, `&` atau "dan" (`nomborWs_` hanya memecah
-  pada `/ , ;` dan "atau"), atau guru itu ada dua baris dalam UsersGuru (baris pertama dipakai). Pengguna belum memberitahu yang mana. Tawaran
-  yang belum diterima: `ereliefUji` melog NAMA guru ganti yang tidak dikenali dan guru tanpa nombor sah (kini hanya bilangan).
+  - **Kelajuan**: kesan sebenar belum diukur. Minta baris log "Cache senarai guru" daripada `ereliefUji` / `ebookingUji` / `wargaUji`
+    (mengesahkan senarai guru muat dalam cache) dan nilai `ms` permintaan `exec` bagi `muatAwal` (Chrome → F12 → Network).
+  - **Guru ganti tanpa butang WhatsApp** (pengguna bertanya tentang seorang guru, 2 Dis 2026; pengguna kata "sudah" semak tetapi tidak
+    menyatakan puncanya): `ereliefUji` v1.9.3 kini menyenaraikan NAMA guru ganti yang tidak sama dengan UsersGuru, guru tanpa nombor sah
+    dan nama dengan lebih satu baris. Minta log itu jika soalan ini timbul lagi. `nomborWs_` hanya memecah dua nombor pada `/ , ;` dan "atau".
+  - Aliran telefon (pemapar PDF penggantian, pilihan fail eksport Wargaku, salinan terakhir e-Relief) diuji dalam pelayar simulasi sahaja,
+    belum pada iPhone / Android sebenar.
+- **Kelajuan e-Relief, baki kerja**: lantai tetap Apps Script ±1.2–1.5 s setiap panggilan (diukur pada `/exec`) tidak boleh dikurangkan;
+  salinan terakhir (v1.9.3) menyembunyikannya semasa app dibuka. Belum dibaiki: `cariBaris_` membaca lajur Nama dan tarikh semua baris tab
+  `e-Relief` setiap kali (membesar dengan bilangan rekod; bilangan baris sebenar tidak diketahui). e-Booking dan Wargaku belum ada salinan
+  terakhir dalam peranti (Wargaku sengaja tidak: data sulit).
 - **Penerangan jubin dalam Firestore lapuk**: jubin hidup `erelief` masih `versiPenerangan` 2 (lalai kini 5) dan `warga` 2 (lalai kini 3).
   Hanya admin boleh mengemas kininya: Admin → Jubin → **Kemas kini penerangan**. Pengguna dimaklumkan pada 2 Dis 2026.
 
@@ -94,8 +98,8 @@ sebenar. Wardenku masih `https://wardenkusess.web.app`.
    padanan nama guru ganti, nombor WhatsApp dan kalendar telefon belum disahkan. Minta pengguna menjalankan
    `ereliefUji` (log lajur tab `Penggantian` yang dikesan, bilangan nama guru ganti yang dikenali dalam UsersGuru dan bilangan guru
    yang ada nombor WhatsApp), dan menguji simpan ke kalendar pada iPhone dan Android sebenar. Nilai lajur `Status` selain `Ganti`
-   belum diketahui: kini dipaparkan sebagai cip, dan sebagai teks merah jika `Guru Ganti` kosong. Dua keputusan reka bentuk yang pengguna
-   belum sahkan: kumpulan dalam paparan Semua bermula tertutup apabila lebih 10 kelas (`G_PANJANG`), dan senarai guru yang mengganti
+   belum diketahui: kini dipaparkan sebagai cip, dan sebagai teks merah jika `Guru Ganti` kosong. Dua keputusan reka bentuk disahkan pengguna pada 2 Dis 2026:
+   kumpulan dalam paparan Semua bermula tertutup apabila lebih 10 kelas (`G_PANJANG`), dan senarai guru yang mengganti
    dalam Analisis penggantian kelihatan kepada semua guru. Analisis penggantian (v1.8.0) juga belum disahkan dengan Sheet sebenar.
 1. **Wardenku ke dalam MyKUSESS** (langkah seterusnya yang dipersetujui, sama seperti Guruku). Pengguna belum berkongsi repo Wardenku.
    Yang diketahui daripada laman hidup: projek Firebase `e-outing-kusess`; satu `index.html` besar (±330 KB) + `kiosk.html`,
@@ -107,8 +111,8 @@ sebenar. Wardenku masih `https://wardenkusess.web.app`.
 2. **Hos lama Guruku**: pengguna memilih untuk mengemas kini hos lama (bukan melencongkannya). `gurukusess.web.app` dikemas kini
    pada 30 Nov 2026 (V1.48, kemudian V1.49) dengan `firebase deploy --only hosting:utama --project hadirkusess` dari `_migrasi/HadirKUSESS`;
    26 fail hidup disahkan sama dengan repo. Kedua-dua alamat kekal hidup: **selepas setiap keluaran Guruku, deploy kedua-duanya**
-   (hos lama, kemudian `node tools/salin-guruku.js` + hosting MyKUSESS). Masih terbuka: `gurukusess.web.app/CLAUDE.md` boleh dibuka
-   umum kerana tidak dikecualikan dalam `firebase.json` Guruku; pengguna sudah dimaklumkan, belum minta diubah.
+   (hos lama, kemudian `node tools/salin-guruku.js` + hosting MyKUSESS). `firebase.json` Guruku kini mengabaikan `**/*.md` pada
+   kedua-dua sasaran hosting (commit HadirKUSESS `ed3a896`, 2 Dis 2026): `gurukusess.web.app/CLAUDE.md` menjawab 404.
 3. **Takwimku, simpan ke kalendar**: hanya pilihan Google Calendar (pautan) dan fail .ics yang dibina. Dua cadangan belum dibina:
    fail .ics dihidang oleh API (`doGet`) supaya iPhone memaparkan "Tambah ke Kalendar" (e-Relief sudah melakukannya sejak v1.8.5:
    `icsGet_`, boleh dijadikan contoh), dan langganan seluruh takwim (`webcal://`).
@@ -233,7 +237,14 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   Muat semula → `muatAwal(true)` → `guru_(true)`. Guru yang dibuang kekal ada akses hingga itu berlaku atau 6 jam. Token dicache hingga
   tamat tempoh (≤ sejam). Zon masa / lokaliti dicache 6 jam, tetapi `keSel_` (tulisan) memaksa bacaan daripada Sheet. Baris tajuk tab
   sengaja TIDAK dicache (tab dikongsi dengan AppSheet). Belum disahkan dengan Sheet sebenar: minta log `ereliefUji` (baris "Cache senarai
-  guru") dan `ms` panggilan `muatAwal`. Corak lama yang sama masih ada dalam e-Booking dan Wargaku (belum diubah).
+  guru") dan `ms` panggilan `muatAwal`. Corak yang sama diport ke e-Booking 1.0.4 dan Wargaku 1.4.0 (pembantu cache disalin; jika satu
+  dibaiki, baiki ketiga-tiganya).
+- **Salinan terakhir dalam peranti** (v1.9.3, keputusan pengguna): jawapan `muatAwal` terakhir disimpan dalam `localStorage`
+  (`erelief_awal_v1`: uid, versi, masa, anjakan jam, data) dan dipaparkan dahulu oleh `mula()`; `muatAwal` kemudian dipanggil di latar
+  belakang (`tandaSegar`: ikon Muat semula berpusing) dan `pasangAwal(d, anjakan, penuh=false)` mengemas kini di tempatnya tanpa mengganggu
+  borang yang sedang diisi. Dibuang apabila log keluar, akaun bertukar, `peranan: TIADA`, versi berubah atau selepas 7 hari. `mula(true)`
+  (butang Muat semula) tidak memakainya. `sesiMula` membatalkan jawapan panggilan `mula()` yang lebih lama. Hanya `muatAwal` disimpan:
+  jangan simpan lampiran, Rekod Saya atau data lain tanpa keputusan pengguna.
 - **Tidak sepanjang hari**: ayat "Guru tiada pada waktu ke X hingga Y (masa)." di hadapan Nota; jadual waktu dalam
   `ERELIEF_CFG.waktu`.
 - **PDF**: dijana dalam pelayar (`alatPdf`, `pdfRekodSaya`, `pdfAnalisis`, `pdfPenggantian`); jangan guna `window.print()`.
@@ -290,6 +301,8 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   dan `pecahKelas` (klien) memecahkannya. "TANPA KELAS" tidak digabungkan dengan kelas lain dalam borang.
 - **Akses**: sama seperti e-Relief (UsersGuru; admin = `EB_ADMIN_EMEL`). Pemilikan tempahan ditentukan oleh lajur `Nama`
   (tiada lajur emel dalam DataBooking).
+- **Cache pelayan** (v1.0.4): sama seperti e-Relief v1.8.6 (`eb_guru_v2` 6 jam berkeping, token hingga tamat tempoh, `eb_zon_v1`,
+  `GURU_` / `TETAPAN_` / `ZON_` sekali setiap panggilan, `kenalGuru_`, `muatAwal(true)` untuk admin). `ebookingUji` melog "Cache senarai guru".
 - **Lajur Emel** (`emelTempahan_`): diisi dengan emel tempahan terdahulu guru itu, jika tiada emel log masuk / UsersGuru.
   Tab sebenar mungkin ada lajur yang belum dikenali; `ebookingUji` melog "Lajur lain" — tanya pengguna sebelum meneka.
 - **Tab dikongsi dengan AppSheet**: jangan cipta tab, jangan tambah lajur, tulis hanya lajur yang dikenali
@@ -306,7 +319,7 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   Rekod Saya (semasa / minggu / bulan / tahun; lalai minggu), Analisis, Panduan, Admin. `halangan()` dalam borang
   mencerminkan peraturan pelayan supaya amaran muncul sebelum hantar.
 
-## Wargaku: peraturan semasa (v1.3)
+## Wargaku: peraturan semasa (v1.4)
 - **Jenama**: modul ini bernama **Wargaku** (dahulu Warga, ditukar pada v1.2.1). Gunakan Wargaku dalam semua teks yang
   dilihat pengguna. Pengecam teknikal kekal `warga`: laluan `/warga/`, id jubin, folder, `Warga.gs`, `WARGA_CFG`, `WG_*`,
   `wargaUji`, tajuk projek Apps Script "MyKUSESS Warga API".
@@ -320,7 +333,18 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **APDM bersama butiran**: `butiran('murid')` membawa `apdm` (`apdm_`), supaya butang WhatsApp penjaga muncul tanpa
   panggilan kedua; `apdm(id)` kekal sebagai sandaran.
   Setiap fungsi baharu yang memulangkan data mesti melalui `wajibGuru_` dan `lajurPapar_`, dengan ujian API.
-- **Tiada data dalam peranti**: tiada localStorage / cache klien; `kosongkanData()` dipanggil apabila akaun bertukar.
+- **Tiada data dalam peranti**: tiada localStorage / cache klien; `kosongkanData()` dipanggil apabila akaun bertukar. Jangan tiru
+  salinan terakhir e-Relief di sini (data sulit).
+- **Guru yang disorok** (v1.4.0, permintaan pengguna: guru yang sudah berpindah): `sorokGuru_()` membaca Script Property `WG_SOROK_GURU`
+  (`{kata, nama}`; lalai `WG_SOROK_KATA = ['TPS']`, telah pindah sekolah). `penyorok_` memadankan `kata` sebagai perkataan penuh pada nama
+  atau lajur peranan `sub` (jawatan), dan `nama` secara tepat. `senaraiGuru_`, `butiran('guru')` dan `gambar('guru')` TIDAK menghantar guru
+  itu kepada guru; admin menerimanya dengan `sorok: 'kata' | 'nama'`. Jangan tapis di antara muka sahaja. Admin: kad **Guru yang disorok**
+  dalam tab Admin (`lukisSorok`, `simpanSorok`), butang **Sorok daripada senarai** / **Papar semula** dalam popup guru (`sorokOrang`), dan
+  pautan **Papar n guru yang disorok** dalam tab Guru (`SOROK.papar`). `simpanSorokGuru` memulangkan `{tetapan, guru}`. UsersGuru tidak
+  diubah: guru itu masih boleh log masuk dan masih ada dalam senarai nama modul lain. Murid bertanda TPS tidak terlibat (tidak diminta).
+- **Cache pelayan** (v1.4.0): sama seperti e-Relief v1.8.6 (`wg_guru_v2` 6 jam berkeping, token hingga tamat tempoh, `GURU_` / `TETAPAN_` /
+  `SOROK_` sekali setiap panggilan, `kenalGuru_`, `muatAwal(true)` untuk admin). `selepasTulis_('guru')` mengosongkan cache senarai log masuk.
+  `tetapan_()` masih membaca baris tajuk tiga tab pada setiap panggilan (sengaja tidak dicache: tab dikongsi dengan AppSheet).
 - **Struktur tidak ditetapkan**: lajur dibaca daripada baris tajuk (`jadual_`), peranan dikesan (`WG_POLA`) dan boleh
   ditukar admin (`WG_TETAPAN`). Struktur sebenar UsersGuru / Users / APDM belum disahkan: `wargaUji` melog lajur,
   peranan, padanan gambar dan padanan APDM — minta log itu daripada pengguna sebelum mengubah pola.

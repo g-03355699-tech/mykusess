@@ -11,7 +11,7 @@ JSON nipis ke Google Sheet dan folder gambar Drive.
 | Butiran APDM | Sheet yang sama, tab **APDM** (dibaca sahaja) | `WG_TAB.apdm` |
 | Gambar | Folder Drive `11s7VZdT…` (murid) dan `10uSAB9n…` (guru), serta subfoldernya (2 aras) | `WG_FOLDER_GAMBAR` |
 | Rekod yang dipadam | Sheet yang sama, tab **Wargaku Dipadam** (dicipta apabila rekod pertama dipadam) | `WG_TAB_DIPADAM` |
-| Tetapan | Script Properties `WG_TETAPAN` | — |
+| Tetapan | Script Properties `WG_TETAPAN` (lajur, peranan, folder) dan `WG_SOROK_GURU` (guru yang disorok) | — |
 
 ## Sulit: siapa menerima apa
 | Akaun | Hasil |
@@ -29,7 +29,11 @@ Setiap lajur berada dalam satu daripada tiga keadaan (tab Admin):
   Lalai (`WG_BUANG`): tajuk yang bermula dengan `qr` atau mengandungi `qrcode` (`QRcodeImgLink`, `QRmykusess` ialah
   pautan imej kod QR quickchart.io).
 - Antara muka tidak menyimpan apa-apa dalam peranti (tiada localStorage); log keluar atau tukar akaun mengosongkan skrin.
-- Senarai guru dicache 10 minit (`wg_guru_v1`).
+- Senarai log masuk guru dicache **6 jam** (`wg_guru_v2`, dipecah kepada keping 30 000 aksara jika melebihi 100 KB) dan token hingga
+  tamat tempohnya (paling lama sejam), sama seperti e-Relief v1.8.6. Emel yang tiada dalam salinan cache → UsersGuru dibaca semula,
+  paling kerap sekali seminit, sebelum akaun itu ditolak (guru baharu diterima dalam masa seminit). Guru yang dibuang terus dalam
+  Google Sheet hilang akses apabila admin menekan **Muat semula** (`muatAwal(true)`), `wargaUji` dijalankan, atau dalam masa 6 jam.
+  Rekod guru yang ditambah / diubah / dipadam melalui Wargaku mengosongkan cache itu serta-merta (`selepasTulis_`).
 - Tab Guru memaparkan guru mengikut **susunan baris dalam Sheet** (tidak disusun mengikut abjad). Murid dalam satu kelas
   disusun mengikut abjad.
 
@@ -120,6 +124,26 @@ tidak dipaparkan dan peranan dikesan secara automatik. Tetapan yang disimpan tan
 menggunakan lalai `WG_BUANG`. Tetapan yang disimpan sebelum v1.1.1 (tiada `v: 2`) menerima folder lalai yang belum ada
 dalam senarainya (folder gambar guru); selepas itu senarai folder admin digunakan seadanya.
 
+## Guru yang disorok (v1.4.0)
+Guru yang sudah berpindah tidak perlu dipadam daripada UsersGuru. Seorang guru **disorok** jika:
+- nama atau keterangannya (lajur peranan `nama` / `sub`, biasanya Jawatan) mengandungi satu **perkataan** dalam senarai `kata`.
+  Lalai `WG_SOROK_KATA = ['TPS']` (telah pindah sekolah). Dipadankan sebagai perkataan penuh tanpa mengira huruf besar / kecil:
+  `AHMAD BIN ALI (TPS)`, `TPS - AHMAD` dan jawatan `tps 2025` sepadan; `LATPSAH` tidak; atau
+- namanya ada dalam senarai `nama` (disorok secara individu oleh admin: popup guru → **Sorok daripada senarai**).
+
+| Pemanggil | Kesan |
+|---|---|
+| Guru | Guru yang disorok **tidak dihantar**: tiada dalam `muatAwal` / `guru`, `butiran('guru', id)` menjawab "Rekod tidak dijumpai", `gambar('guru', …)` melangkaunya |
+| Admin | Menerima semuanya; rekod yang disorok membawa `sorok: 'kata' \| 'nama'`. Antara muka menyembunyikannya sehingga **Papar n guru yang disorok** ditekan |
+
+- Disimpan dalam Script Property berasingan `WG_SOROK_GURU` (`{kata, nama, dikemasKini, oleh}`), jadi **Pulih tetapan lalai** (lajur)
+  tidak menyentuhnya. `simpanSorokGuru({kata: [...] | 'teks dipisah koma', nama: [...]})` → `{tetapan, guru}`; `null` memulihkan lalai (TPS).
+  Had: 20 perkataan (2 hingga 40 aksara, sekurang-kurangnya 2 huruf / angka), 400 nama, 9 000 aksara JSON.
+- `tetapan.sorokGuru` (`{lalai, kata, nama}`) dihantar kepada admin sahaja.
+- Tab UsersGuru **tidak diubah**: guru yang disorok masih boleh log masuk ke Wargaku dan modul lain, dan masih ada dalam senarai nama
+  guru e-Relief / e-Booking. Ini paparan Wargaku sahaja. Murid bertanda TPS tidak terlibat.
+- `wargaUji` melogkan bilangan dan nama guru yang disorok serta sebabnya (perkataan / individu).
+
 ## Eksport senarai kelas (v1.3.0)
 Dalam senarai murid sesuatu kelas, butang **Eksport** menjana fail **CSV**, **Excel (.xlsx)** atau **PDF** dalam pelayar.
 `eksportKelas(tingkatan, kelas)` (label daripada indeks `murid()`, tanpa mengira huruf besar / kecil) memulangkan
@@ -143,7 +167,8 @@ Dalam senarai murid sesuatu kelas, butang **Eksport** menjana fail **CSV**, **Ex
 
 ## Fungsi API
 `muatAwal` (membawa senarai guru), `guru`, `murid`, `eksportKelas(tingkatan, kelas)`, `butiran(jenis, id)`, `apdm(id)`,
-`gambar(jenis, [id…], 'kecil' | 'besar')`, `simpan`, `tambah`, `padam`, `simpanGambar(jenis, id, {data})`, `simpanTetapan`.
+`gambar(jenis, [id…], 'kecil' | 'besar')`, `simpan`, `tambah`, `padam`, `simpanGambar(jenis, id, {data})`, `simpanTetapan`,
+`simpanSorokGuru`. `muatAwal(true)` = butang Muat semula (admin: UsersGuru dibaca semula, paling kerap sekali seminit).
 
 ## Projek semasa
 - Editor: https://script.google.com/d/1mlmV15PdQPaK6SKie0eMUf27giLGa5nB3z4rcMy4X3YwClhGOmg3LIY-/edit (`.clasp.json`)

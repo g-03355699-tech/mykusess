@@ -50,7 +50,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.40.0 (jubin lalai Jadualku) · Jadualku 1.2.0 (antara muka dan API, deployment @5; jadual yang disorok, versi lama untuk rujukan; **skop `spreadsheets` belum diberi oleh pengguna**: `/exec` hidup tetapi Sheet tidak terbaca sehingga `jadualkuUji` v1.0.2 dijalankan dan kebenaran diberi) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.2.0 (antara muka dan API; kalendar Pentadbiran) ·
+**Versi hidup**: portal 1.41.0 (penerangan semua jubin; butang Kemas kini semua penerangan) · Jadualku 1.2.0 (antara muka dan API, deployment @5; jadual yang disorok, versi lama untuk rujukan; **skop `spreadsheets` belum diberi oleh pengguna**: `/exec` hidup tetapi Sheet tidak terbaca sehingga `jadualkuUji` v1.0.2 dijalankan dan kebenaran diberi) · ID DELIMa 1.0.1 (antara muka dan API, deployment @2; sudah dibenarkan oleh pengguna) · e-Relief 1.9.3 (antara muka dan API, deployment @22; PDF penggantian sebagai kalendar bulanan dan paparan lalai tab Penggantian, cache pelayan, salinan terakhir dalam peranti) · Wargaku 1.4.0 (antara muka dan API, deployment @8; eksport senarai kelas, guru yang disorok, cache pelayan) · e-Booking 1.0.4 (antara muka dan API, deployment @6; cache pelayan) · Takwimku 1.2.0 (antara muka dan API; kalendar Pentadbiran) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting = GitHub (semua kerja hingga 2 Dis 2026 sudah di-deploy dan di-push); semak `git status` untuk commit yang belum di-push;
 Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
@@ -67,6 +67,7 @@ Guruku: kod HadirKUSESS `c057b12` pada kedua-dua alamat; `ed3a896` (2 Dis 2026) 
 | 1.36.0 | ID DELIMa 1.0.0 (modul baharu) | Borang awam reset kata laluan ID DELIMa: murid (nama + ID + No. KP) / guru (ID + telefon) → kata laluan sementara 8–12 aksara; admin menanda selesai; lencana bilangan menunggu pada jubin portal |
 | 1.36.1 | ID DELIMa 1.0.1 | Pembetulan: tab `Users` sebenar tiada No. KP, jadi No. KP murid kini disemak dalam tab `APDM` melalui nama yang sama |
 | 1.36.2 | Portal (Enrolmen) | Butang PDF: infografik Enrolmen sebagai satu halaman A4 yang sama dengan paparan (`lukisDom` + `pdfKanvas`, tanpa pustaka) |
+| 1.41.0 | Portal | Penerangan popup semua jubin ditulis semula (`APPS_LALAI`, `versiPenerangan` dinaikkan) + `PENERANGAN_LAIN` untuk jubin ciptaan admin (`extapp`, `telegram`, `infomurid`, `kusessappv2`); Admin → Jubin → **Kemas kini semua penerangan** (`kemasSemuaPenerangan`) |
 | 1.40.0 | Takwimku 1.2.0 | Kalendar kelima **Pentadbiran** (ungu); `versiPenerangan` jubin Takwimku 2 |
 | 1.39.0 | Jadualku 1.2.0 | Versi lama untuk rujukan (permintaan pengguna: `2027 V1.00` dalam folder yang sama): senarai **Versi** + jalur peringatan; tetapan `versiLama` (semua / guru / tiada); `muatAwal(segar, versi)`, `fail(id, versi)`; `versiPenerangan` jubin 2 |
 | 1.38.0 | Jadualku 1.1.0 | Admin memilih jadual yang tidak dipaparkan: tetapan `sorok` + kad **Jadual yang disorok** (carian, penapis jenis, sorok / papar semua dalam senarai). Permintaan pengguna selepas melihat 55 bilik (25 daripadanya `BILIK KELAS …`) |
@@ -125,8 +126,10 @@ kelihatan kepada semua guru; e-Relief boleh menyimpan salinan terakhir `muatAwal
   salinan terakhir (v1.9.3) menyembunyikannya semasa app dibuka. Belum dibaiki: `cariBaris_` membaca lajur Nama dan tarikh semua baris tab
   `e-Relief` setiap kali (membesar dengan bilangan rekod; bilangan baris sebenar tidak diketahui). e-Booking dan Wargaku belum ada salinan
   terakhir dalam peranti (Wargaku sengaja tidak: data sulit).
-- **Penerangan jubin dalam Firestore lapuk**: jubin hidup `erelief` masih `versiPenerangan` 2 (lalai kini 5) dan `warga` 2 (lalai kini 3).
-  Hanya admin boleh mengemas kininya: Admin → Jubin → **Kemas kini penerangan**. Pengguna dimaklumkan pada 2 Dis 2026.
+- **Penerangan jubin dalam Firestore** (dibaca 2 Dis 2026, 4:44 ptg): 18 jubin hidup. Lapuk berbanding `config.js` v1.41.0: `guruku`,
+  `kelasku` (2→3), `wardenku`, `pbdku`, `sidia`, `gantikad`, `enrolmen`, `hubungi`, `takwimku` (1→2), `jadualku` (1→2) dan jubin ciptaan
+  admin `extapp`, `telegram`, `infomurid`, `kusessappv2` (`PENERANGAN_LAIN`). `erelief` (5), `ebooking`, `warga` (3), `delima` sudah terkini.
+  Hanya admin boleh menulisnya: Admin → Jubin → **Kemas kini semua penerangan** (v1.41.0). Semak semula melalui bacaan awam Firestore.
 
 **Kerja tertangguh yang lebih lama**:
 0. **e-Relief 1.7 (tab Penggantian), hidup sejak 1 Dis 2026**: pengguna sudah melihat rekod sebenar dipaparkan (25 Nov 2026: 25 kelas), tetapi
@@ -235,6 +238,12 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Jubin lalai baharu** (cth `delima`, v1.36): tambah ke `APPS_LALAI` (`public/config.js`) dan ke `APP_FIREBASE` (`public/index.html`) supaya
   Admin → Jubin menawarkan **Tambah jubin …** apabila jubin itu tiada dalam Firestore. Ujian kumpulan portal (`berkumpulan()`) mengecualikan
   jubin baharu supaya senarai yang diharapkan tidak berubah.
+- **Penerangan jubin** (v1.41.0): `peneranganTerkini(id)` = entri `APPS_LALAI`, atau `PENERANGAN_LAIN[id]` (`config.js`) bagi jubin ciptaan
+  admin. `peneranganLama(id)` membandingkan `versiPenerangan`; `jubinPeneranganLama()` → nota `#notaPenerangan` dalam Admin → Jubin dengan
+  **Kemas kini semua penerangan** (`kemasSemuaPenerangan`, satu batch) dan cip setiap jubin (`kemasPeneranganJubin`, teks dipaparkan dalam
+  pengesahan). Hanya `ringkas`, `penerangan`, `versiPenerangan` (dan `nama` bagi `namaLama`) ditulis. Teks jubin ciptaan admin dalam
+  `PENERANGAN_LAIN` mengekalkan fakta yang ditaip pengguna (cth cara log masuk Infomurid): jangan reka fakta baharu tentang aplikasi luar.
+  Apabila fungsi sesuatu app berubah: kemas kini teksnya dan naikkan `versiPenerangan`.
 - **Ujian**: `tests/portal/uji-ui.js` (Firestore tiruan `FIRESTORE_TIRUAN`, data dalam `localStorage.uji_fs`).
 
 ## Portal: PDF Enrolmen (v1.36.2)

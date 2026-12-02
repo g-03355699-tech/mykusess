@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.40.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.41.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "2 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -32,29 +32,32 @@ const APPS_LALAI = [
   {
     // Guruku: projek Firebase berasingan (hadirkusess); antara mukanya disalin ke public/guruku/ (tools/salin-guruku.js)
     id: "guruku", nama: "Guruku", ikon: "school", warna: "#C8141C",
-    ringkas: "Aplikasi pengurusan guru",
-    penerangan: "Aplikasi untuk guru SM Sains Kuala Selangor.",
+    ringkas: "Portal harian guru & guru bertugas",
+    penerangan: "Portal harian guru SM Sains Kuala Selangor, termasuk guru bertugas mingguan.\n\n1. Kehadiran harian: tanda murid tidak hadir mengikut kelas beserta sebab. Dashboard menunjukkan kelas yang sudah dan belum direkod.\n2. Laporan guru bertugas: laporan kehadiran harian semua kelas, boleh disimpan sebagai PDF format rasmi.\n3. Program 3K: markah semakan 3K setiap kelas mengikut minggu, dengan PDF borang.\n4. Klinik: rekod murid yang ke klinik dan PDF harian.\n5. Jadual guru bertugas: jadual mingguan yang disusun oleh Ketua Guru Bertugas. Setiap guru boleh melihat tugasan dan analisis agihan tugasnya.\n\nLog masuk dengan akaun Google sekolah: ID DELIMa (@moe-dl.edu.my) atau @kusess.edu.my.",
+    versiPenerangan: 1,
     pengguna: "Guru", url: "guruku/", nota: "", susunan: 1, aktif: true,
   },
   {
     // Kelasku edisi Firebase: dihoskan dalam portal ini (public/kelasku/); setiap guru ada Google Sheet + folder Drive sendiri
     id: "kelasku", nama: "Kelasku", ikon: "chalkboard", warna: "#12386B",
     ringkas: "Buku rekod guru kelas",
-    penerangan: "Untuk guru kelas: rekod kutipan yuran murid (termasuk YMA ikut kadar harian dan penaja), simpan resit bayaran (dibaca secara automatik), jana resit dan penyata PDF, hantar peringatan baki dan pengesahan bayaran melalui WhatsApp, serta simpan surat / MC ketidakhadiran murid. Senarai murid diambil daripada APDM. Setiap guru mempunyai Google Sheet dan folder Google Drive sendiri yang tidak boleh dilihat oleh guru lain. Log masuk dengan ID DELIMa atau emel @kusess.edu.my.",
-    versiPenerangan: 2,
+    penerangan: "Untuk guru kelas SM Sains Kuala Selangor.\n\n1. Yuran: rekod kutipan yuran murid (termasuk YMA mengikut kadar harian dan penaja), dengan ringkasan kutipan dan tertunggak.\n2. Resit: simpan resit bayaran (dibaca secara automatik), jana resit dan penyata PDF.\n3. WhatsApp: hantar peringatan baki dan pengesahan bayaran kepada penjaga, seorang demi seorang atau secara pukal.\n4. Surat: simpan surat / MC ketidakhadiran murid mengikut bulan.\n5. Murid: senarai dan butiran murid, diambil daripada APDM.\n\nSetiap guru mempunyai Google Sheet dan folder Google Drive sendiri yang tidak boleh dilihat oleh guru lain.\n\nLog masuk dengan ID DELIMa atau emel @kusess.edu.my yang didaftarkan dalam senarai guru.",
+    versiPenerangan: 3,
     pengguna: "Guru Kelas", url: "kelasku/", nota: "", susunan: 2, aktif: true,
   },
   {
     id: "wardenku", nama: "Wardenku", ikon: "home-shield", warna: "#0E5A8A",
-    ringkas: "Pengurusan asrama",
-    penerangan: "Permohonan outing dan pulang bermalam, makluman warden, jadual bertugas dan rekod keluar-masuk asrama.",
+    ringkas: "Pengurusan asrama: outing & warden bertugas",
+    penerangan: "Portal pengurusan asrama SM Sains Kuala Selangor.\n\n1. Outing dan balik bermalam: murid atau ibu bapa memohon; warden atau pentadbir meluluskan. Kalendar outing berjadual turut dipaparkan.\n2. Pondok jaga: rekod keluar dan masuk pagar dengan imbasan kad QR murid.\n3. Laporan warden: laporan harian warden bertugas (kehadiran asrama, disiplin, murid sakit, kebersihan), boleh disimpan sebagai PDF.\n4. Jadual warden bertugas: jadual mingguan yang disusun oleh SU Warden.\n\nMurid dan ibu bapa tidak perlu log masuk: kenal pasti dengan kad murid (QR) atau nombor kad pengenalan. Guru dan warden log masuk dengan akaun Google sekolah: ID DELIMa (@moe-dl.edu.my) atau @kusess.edu.my.",
+    versiPenerangan: 1,
     pengguna: "Murid, Ibu Bapa, Guru, Warden", url: "https://wardenkusess.web.app", nota: "", susunan: 3, aktif: true,
   },
   {
     // PBDku edisi Firebase: dihoskan dalam portal ini (public/pbdku/), ibu bapa log masuk dengan akaun DELIMa anak
     id: "pbdku", nama: "PBDku", ikon: "file-download", warna: "#4338CA",
     ringkas: "Laporan PBD murid",
-    penerangan: "Ibu bapa melihat dan memuat turun laporan PBD anak (PDF).\n\nLog masuk dengan akaun DELIMa anak (…@moe-dl.edu.my).",
+    penerangan: "Laporan Pentaksiran Bilik Darjah (PBD) murid dalam bentuk PDF, untuk ibu bapa dan murid.\n\n1. Log masuk dengan ID DELIMa murid (…@moe-dl.edu.my). Dalam tetingkap Google, pilih atau tambah akaun itu, bukan akaun Gmail peribadi.\n2. Laporan murid itu dipaparkan. Tekan Lihat untuk membukanya, atau Muat turun untuk menyimpannya.\n\nSetiap akaun hanya dapat melihat laporan murid itu sendiri. Lupa kata laluan ID DELIMa? Guna jubin ID DELIMa.",
+    versiPenerangan: 1,
     pengguna: "Ibu Bapa, Murid",
     url: "pbdku/", nota: "",
     susunan: 4, aktif: true,
@@ -63,7 +66,8 @@ const APPS_LALAI = [
     // SiDIA edisi Firebase: dihoskan dalam portal ini (public/sidia/), log masuk Google @moe-dl.edu.my / @kusess.edu.my
     id: "sidia", nama: "SiDIA", ikon: "shield-check", warna: "#B7791F",
     ringkas: "Rekod disiplin & amalan baik murid",
-    penerangan: "Sistem Disiplin Asrama SM Sains Kuala Selangor. Pelaporan disiplin dan amalan baik.\n\nLog masuk dengan akaun Google sekolah: ID DELIMa (@moe-dl.edu.my) atau @kusess.edu.my.",
+    penerangan: "Sistem Disiplin Asrama (SiDIA) SM Sains Kuala Selangor: pelaporan kesalahan disiplin dan amalan baik murid.\n\n1. Kesalahan: pilih kesalahan, pilih murid dan hantar laporan.\n2. Amalan baik: rekod amalan baik murid. Mata dikumpul mengikut rumah.\n3. Rekod terkini: semak laporan yang baru dihantar.\n\nGuru log masuk dengan akaun Google sekolah (ID DELIMa atau @kusess.edu.my) dan memilih peranan Guru, Guru Disiplin atau Warden; tiada PIN diperlukan. Murid (Pengawas dan Majlis Tertinggi) log masuk dengan ID DELIMa dan PIN peranannya.",
+    versiPenerangan: 1,
     pengguna: "Guru, Warden, LPS, MT", url: "sidia/", nota: "", susunan: 5, aktif: true,
   },
   {
@@ -111,19 +115,22 @@ const APPS_LALAI = [
   {
     id: "gantikad", nama: "Ganti Kad", ikon: "id-badge-2", warna: "#E07B00",
     ringkas: "Permohonan penggantian kad MyKUSESS",
-    penerangan: "Mohon kad MyKUSESS baharu jika kad hilang atau rosak.\n\n1. Masukkan ID DELIMa murid — maklumat murid diisi automatik.\n2. Isi maklumat pemohon dan sebab.\n3. Bayar RM10 dan muat naik resit.\n\nKad baharu akan dimaklumkan apabila siap.",
+    penerangan: "Mohon kad MyKUSESS baharu jika kad hilang atau rosak. Tiada log masuk diperlukan.\n\n1. Masukkan ID DELIMa murid dan tekan Semak. Maklumat murid diisi secara automatik.\n2. Isi maklumat pemohon (ibu bapa / penjaga atau murid sendiri) dan sebab.\n3. Bayar RM10 dan muat naik resit, kemudian hantar.\n\nPemohon dimaklumkan apabila kad baharu siap. Kad lama tidak lagi sah selepas kad baharu diserahkan.",
+    versiPenerangan: 1,
     pengguna: "Murid, Ibu Bapa", url: "#kad", nota: "", susunan: 11, aktif: true, baru: true,
   },
   {
     id: "enrolmen", nama: "Enrolmen", ikon: "chart-pie", warna: "#1B3A9E",
     ringkas: "Infografik enrolmen murid",
-    penerangan: "Statistik terkini murid SM Sains Kuala Selangor: jumlah murid, jantina, asrama, DLP, dan taburan mengikut tingkatan serta kelas. Butang PDF menyimpan infografik ini sebagai fail PDF.\n\nSumber data: APDM.",
+    penerangan: "Statistik terkini murid SM Sains Kuala Selangor: jumlah murid, jantina, asrama, DLP, dan taburan mengikut tingkatan serta kelas. Butang PDF menyimpan infografik ini sebagai satu halaman PDF.\n\nSumber data: APDM. Tiada log masuk diperlukan.",
+    versiPenerangan: 1,
     pengguna: "Semua", url: "#enrolmen", nota: "", susunan: 12, aktif: true, baru: true,
   },
   {
     id: "hubungi", nama: "Hubungi Kami", ikon: "address-book", warna: "#0D9488",
     ringkas: "Alamat, peta, telefon & media sosial sekolah",
-    penerangan: "Maklumat perhubungan SM Sains Kuala Selangor: alamat, peta lokasi, e-mel, laman web, telefon, faks dan media sosial rasmi sekolah.",
+    penerangan: "Maklumat perhubungan SM Sains Kuala Selangor: alamat, peta lokasi (Google Maps / Waze), e-mel, laman web, telefon, faks dan media sosial rasmi sekolah. Tekan nombor telefon untuk terus mendail. Tiada log masuk diperlukan.",
+    versiPenerangan: 1,
     pengguna: "Semua", url: "#hubungi", nota: "", susunan: 13, aktif: true, baru: true,
   },
   {
@@ -136,6 +143,32 @@ const APPS_LALAI = [
     pengguna: "Guru, Murid", url: "jadualku/", nota: "", susunan: 14, aktif: true, baru: true,
   },
 ];
+
+// Penerangan terkini bagi jubin yang BUKAN jubin lalai (dicipta oleh admin dalam Admin → Jubin), mengikut id jubin dalam Firestore.
+// Hanya ringkas dan penerangan: nama, pautan, ikon dan susunan jubin itu tidak disentuh. Admin → Jubin → "Kemas kini semua penerangan"
+// menulisnya jika jubin itu wujud. Naikkan versiPenerangan apabila teks diubah.
+const PENERANGAN_LAIN = {
+  extapp: {
+    ringkas: "Aplikasi dan laman lain di luar MyKUSESS",
+    penerangan: "Pautan ke aplikasi dan laman lain yang digunakan oleh warga SM Sains Kuala Selangor tetapi tidak dihoskan dalam MyKUSESS. Setiap satunya mempunyai log masuk sendiri.",
+    versiPenerangan: 1,
+  },
+  telegram: {
+    ringkas: "Kumpulan Telegram mengikut tingkatan",
+    penerangan: "Kumpulan Telegram SM Sains Kuala Selangor untuk makluman kepada guru dan ibu bapa.\n\nTekan tingkatan yang berkenaan di bawah untuk membuka kumpulan itu dalam aplikasi Telegram.",
+    versiPenerangan: 1,
+  },
+  infomurid: {
+    ringkas: "Maklumat murid & keputusan peperiksaan",
+    penerangan: "Laman web Infomurid: ibu bapa dan murid melihat maklumat murid dan keputusan peperiksaan.\n\n1. Kod sekolah: BEA3083\n2. ID Pengguna: nama awal murid\n3. Kata laluan: nombor kad pengenalan murid tanpa tanda \"-\"\n4. Tandakan Ibu bapa / Penjaga / Murid, kemudian tekan Submit.",
+    versiPenerangan: 1,
+  },
+  kusessappv2: {
+    ringkas: "Aplikasi AppSheet untuk guru",
+    penerangan: "Aplikasi AppSheet untuk guru SM Sains Kuala Selangor: mengisi relief, melihat jadual waktu, menempah bilik dan fungsi lain.\n\nRelief, tempahan bilik dan jadual waktu juga ada dalam MyKUSESS: jubin e-Relief, e-Booking dan Jadualku.",
+    versiPenerangan: 1,
+  },
+};
 
 // Maklumat perhubungan lalai (diurus dalam Admin → Hubungi). Kosongkan nilai = tidak dipapar.
 // jenis: alamat | peta | emel | web | telefon | faks | whatsapp | facebook | instagram | youtube | tiktok | telegram | lain

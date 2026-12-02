@@ -234,7 +234,8 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 2. Tukar `VERSI` dalam `public/sw.js` kepada nombor yang sama
 3. Jika app (SiDIA / PBDku / e-Relief / e-Booking / Wargaku / Takwimku / ID DELIMa / Jadualku / Kelasku) berubah: naikkan versinya dalam `public/<app>/config.js` dan fail `.gs`
 4. Jika ringkasan / penerangan jubin lalai diubah: naikkan `versiPenerangan` jubin itu dalam `public/config.js`;
-   Admin → Jubin akan menawarkan **Kemas kini penerangan** (jubin sebenar disimpan dalam Firestore)
+   Admin → Jubin akan menawarkan **Kemas kini semua penerangan** dan cip bagi setiap jubin (jubin sebenar disimpan dalam Firestore).
+   Jubin yang dicipta oleh admin: teksnya dalam `PENERANGAN_LAIN` (`public/config.js`), mengikut id jubin
 5. Catat dalam `CHANGELOG.md`
 
 ## Ujian

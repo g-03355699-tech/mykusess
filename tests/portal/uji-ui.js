@@ -263,6 +263,62 @@ async function uji(nama, fn) {
     await baris.click();
     await g.page.waitForURL('**/guruku/');
   });
+  await uji('Kemas kini semua penerangan: jubin lalai dan jubin ciptaan admin yang lapuk diganti dalam satu tekan; nama, pautan, pengguna dan jubin lain tidak disentuh', async () => {
+    const terkini = (id) => LALAI.find((x) => x.id === id);
+    const lain = vm.runInNewContext(fs.readFileSync(path.join(AKAR, 'config.js'), 'utf8') + '\n;PENERANGAN_LAIN');
+    const apps = jubin({
+      guruku: { ringkas: 'Aplikasi pengurusan guru', penerangan: 'Teks lama yang ditaip admin.', versiPenerangan: 0 },
+      kelasku: { pengguna: 'Guru Kelas / Mentor', versiPenerangan: 2, penerangan: 'lama' },
+      takwimku: { versiPenerangan: 1, penerangan: 'Empat kalendar' },
+      warga: { nama: 'Warga', versiPenerangan: 2, penerangan: 'lama' },                                   // jenama lama: dinamakan semula
+      infomurid: { nama: 'Infomurid', ikon: 'apps', warna: '#C8141C', ringkas: 'Laman web infomurid', penerangan: 'lama', pengguna: 'Guru, Ibubapa, Murid', url: 'https://www.infomurid.com/', aktif: true, susunan: 30 },
+      telegram: { nama: 'Telegram', ikon: 'brand-telegram', warna: '#4169E1', ringkas: 'Link telegram', penerangan: 'Link telegram kelas', url: '', pautan: [{ label: 'T1', url: 'https://t.me/contoh' }], aktif: true, susunan: 31 },
+      jubinsendiri: { nama: 'Jubin Sendiri', ikon: 'apps', warna: '#333333', ringkas: 'Ringkasan sendiri', penerangan: 'Penerangan sendiri', url: 'https://contoh.my/', aktif: true, susunan: 32 },
+    });
+    await buka(g.page, apps, ADMIN);
+    await keAdmin(g.page);
+    const nota = g.page.locator('#notaPenerangan');
+    assert.ok(/^Penerangan 6 jubin ada versi baharu\./.test((await nota.textContent()).trim()));
+    assert.deepStrictEqual(await nota.locator('.chip-btn').allTextContents(), ['Kemas kini semua penerangan', 'Guruku', 'Kelasku', 'Warga → Wargaku', 'Takwimku', 'Infomurid', 'Telegram']);
+    const dialog = [];
+    const dengar = (d) => { dialog.push(d.message()); };
+    g.page.on('dialog', dengar);
+    await nota.locator('.chip-btn', { hasText: 'Kemas kini semua penerangan' }).click();                // pengesahan diterima automatik
+    await tungguToast(g.page, 'Penerangan 6 jubin dikemas kini.');
+    g.page.off('dialog', dengar);
+    assert.ok(/Ganti ringkasan dan penerangan 6 jubin/.test(dialog[0]) && /• Guruku/.test(dialog[0]) && /• Telegram/.test(dialog[0]) && !/Jubin Sendiri/.test(dialog[0]), dialog[0]);
+    const a = await fsApps(g.page);
+    ['guruku', 'kelasku', 'takwimku', 'warga'].forEach((id) => assert.deepStrictEqual([a[id].ringkas, a[id].penerangan, a[id].versiPenerangan],
+      [terkini(id).ringkas, terkini(id).penerangan, terkini(id).versiPenerangan], id));
+    ['infomurid', 'telegram'].forEach((id) => assert.deepStrictEqual([a[id].ringkas, a[id].penerangan, a[id].versiPenerangan], [lain[id].ringkas, lain[id].penerangan, 1], id));
+    assert.deepStrictEqual([a.warga.nama, a.kelasku.pengguna, a.kelasku.nama, a.telegram.pautan, a.telegram.nama, a.infomurid.url, a.guruku.url],
+      ['Wargaku', 'Guru Kelas / Mentor', 'Kelasku', [{ label: 'T1', url: 'https://t.me/contoh' }], 'Telegram', 'https://www.infomurid.com/', 'guruku/']);
+    assert.deepStrictEqual([a.jubinsendiri.ringkas, a.jubinsendiri.penerangan, a.jubinsendiri.versiPenerangan], ['Ringkasan sendiri', 'Penerangan sendiri', undefined]);
+    assert.deepStrictEqual([a.erelief.penerangan, a.erelief.versiPenerangan], [terkini('erelief').penerangan, terkini('erelief').versiPenerangan]);
+    assert.strictEqual(await nota.count(), 0);                                                         // tiada lagi yang lapuk
+    await g.page.click('.tab-btn:has-text("Utama")');
+    await tekanJubin(g.page, 'Guruku');
+    assert.ok(/Portal harian guru SM Sains Kuala Selangor/.test(await g.page.textContent('.pw-kad .pw-penerangan')));
+    await g.page.keyboard.press('Escape');
+  });
+  await uji('satu jubin sahaja: cip nama jubin memaparkan teks baharu dalam pengesahan dan hanya jubin itu diganti (jubin ciptaan admin memakai namanya sendiri)', async () => {
+    const apps = jubin({
+      guruku: { penerangan: 'lama', versiPenerangan: 0 },
+      kusessappv2: { nama: 'KusessAppV2', ikon: 'send', warna: '#C8141C', ringkas: 'Sistem kusessapp untuk guru', penerangan: 'lama', url: 'https://www.appsheet.com/contoh', aktif: true, susunan: 30 },
+    });
+    await buka(g.page, apps, ADMIN);
+    await keAdmin(g.page);
+    const dialog = [];
+    const dengar = (d) => { dialog.push(d.message()); };
+    g.page.on('dialog', dengar);
+    await g.page.locator('#notaPenerangan .chip-btn', { hasText: 'KusessAppV2' }).click();
+    await tungguToast(g.page, 'Penerangan jubin KusessAppV2 dikemas kini.');
+    g.page.off('dialog', dengar);
+    assert.ok(/penerangan jubin KusessAppV2 dengan versi terkini/.test(dialog[0]) && /Aplikasi AppSheet untuk guru/.test(dialog[0]), dialog[0]);
+    const a = await fsApps(g.page);
+    assert.deepStrictEqual([a.kusessappv2.versiPenerangan, a.kusessappv2.nama, a.guruku.penerangan, a.guruku.versiPenerangan], [1, 'KusessAppV2', 'lama', 0]);
+    assert.deepStrictEqual(await g.page.locator('#notaPenerangan .chip-btn').allTextContents(), ['Kemas kini semua penerangan', 'Guruku']);
+  });
   await uji('tambah jubin utama: medan aplikasi disorok, sub-jubin dipilih daripada senarai; jubin yang dipilih berpindah daripada jubin utama lamanya', async () => {
     await buka(g.page, berkumpulan(), ADMIN);
     await keAdmin(g.page);

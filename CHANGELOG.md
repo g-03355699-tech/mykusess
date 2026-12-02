@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.41.0 — 2 Dis 2026
+**Penerangan popup semua jubin dikemas kini**
+- Penerangan jubin ditulis semula mengikut fungsi semasa setiap aplikasi, dengan langkah bernombor dan cara log masuk: **Guruku** (kehadiran harian, laporan guru bertugas, Program 3K, klinik, jadual guru bertugas), **Kelasku**, **Wardenku** (outing, pondok jaga, laporan warden, jadual warden), **PBDku**, **SiDIA**, **Ganti Kad**, **Enrolmen** dan **Hubungi Kami**. Penerangan **Takwimku** (lima kalendar) dan **Jadualku** (versi lama untuk rujukan) sudah dikemas kini dalam keluaran sebelum ini; e-Relief, e-Booking, Wargaku dan ID DELIMa sudah terkini dan tidak diubah
+- Jubin yang dicipta oleh admin turut mendapat teks yang dikemaskan, dengan fakta asal dikekalkan: **Aplikasi luar**, **Telegram**, **Infomurid** (kod sekolah dan cara log masuk) dan **KusessAppV2**
+- **Admin → Jubin → Kemas kini semua penerangan**: satu butang menggantikan ringkasan dan penerangan semua jubin yang lapuk sekali gus. Nama, pautan, ikon, pengguna dan susunan jubin tidak disentuh. Untuk satu jubin sahaja, tekan cip nama jubin itu: teks baharu dipaparkan dahulu untuk disahkan
+- Jubin lain yang dicipta admin (tiada dalam senarai di atas) tidak disentuh
+
 ## 1.40.0 — 2 Dis 2026
 **Takwimku v1.2.0: kalendar Pentadbiran**
 - Kalendar kelima, **Pentadbiran** (warna ungu), untuk mesyuarat guru, mesyuarat pengurusan, taklimat dan urusan pentadbiran. Susunan kalendar: Umum, Pentadbiran, Akademik, HEM, Kokurikulum

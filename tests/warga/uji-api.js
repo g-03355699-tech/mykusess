@@ -47,7 +47,7 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
   });
   uji('guru: senarai guru disertakan dalam muatAwal, TANPA lajur sulit (Password); tetapan penuh tidak dihantar', () => {
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
-    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.4.0']);
+    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.4.1']);
     sama(d.guru.tajuk.map((t) => t.tajuk), ['ID', 'Nama', 'Emel', 'Jawatan', 'No Telefon', 'Gambar']);
     assert.ok(!/rahsia/.test(JSON.stringify(d)));
     sama(d.tetapan, { adaApdm: true, ralatMurid: '' });
@@ -713,6 +713,43 @@ console.log('\n== Diagnosis ==');
     assert.ok(log.some((x) => /^Cache senarai guru/.test(x)) && log.some((x) => /^Guru yang disorok daripada senarai/.test(x)));
     assert.strictEqual(JSON.stringify([tab(p, 'Users').d, tab(p, 'UsersGuru').d, tab(p, 'APDM').d]), sebelum);
     assert.strictEqual(p.ss.sheets['Wargaku Dipadam'], undefined);
+  });
+}
+
+console.log('\n== Guru bertanda TPS (telah pindah sekolah): tidak boleh log masuk ==');
+{
+  const SALIZA = 'g-10000003@moe-dl.edu.my';
+  /** Tukar nama seorang guru dalam UsersGuru (cth menambah awalan TPS), dan kosongkan cache senarai guru. */
+  const namakan = (p, lama, baharu) => { const d = p.ss.sheets.UsersGuru.d, b = d.find((r) => r[1] === lama); b[1] = baharu; p.cache.clear(); };
+  uji('guru yang namanya bertanda TPS ditolak dengan mesej yang menyatakannya; guru lain dan admin tidak terjejas', () => {
+    const p = baharu();
+    assert.strictEqual(p.panggil(tokenUji(SALIZA), 'muatAwal').nama, 'SALIZA BINTI ABDUL GHANI');
+    namakan(p, 'SALIZA BINTI ABDUL GHANI', 'TPS SALIZA BINTI ABDUL GHANI');
+    const d = p.panggil(tokenUji(SALIZA), 'muatAwal');
+    sama([d.peranan, d.sebab, Object.keys(d).sort()], ['TIADA', 'PINDAH', ['emel', 'peranan', 'sebab', 'sekolah', 'url', 'versi']]);
+    tolak(() => p.panggil(tokenUji(SALIZA), 'guru'), /^TIADA_AKSES: Akaun g-10000003@moe-dl\.edu\.my bertanda TPS \(telah pindah sekolah\).*Wargaku sudah ditamatkan/);
+    assert.strictEqual(p.panggil(tokenUji(HAMIDAH), 'muatAwal').nama, 'NOR HAMIDAH BINTI AHMAD');
+    assert.strictEqual(p.panggil(tokenUji(ADMIN), 'muatAwal').admin, true);
+  });
+  uji('TPS dikenali sebagai perkataan penuh di mana-mana dalam nama, tanpa mengira huruf; nama yang sekadar mengandungi huruf itu tidak disekat', () => {
+    ['SALIZA BINTI ABDUL GHANI (TPS)', 'tps - SALIZA BINTI ABDUL GHANI', 'SALIZA BINTI ABDUL GHANI TPS 2026'].forEach((n) => {
+      const p = baharu();
+      namakan(p, 'SALIZA BINTI ABDUL GHANI', n);
+      sama([p.panggil(tokenUji(SALIZA), 'muatAwal').sebab], ['PINDAH']);
+      tolak(() => p.panggil(tokenUji(SALIZA), 'guru'), /bertanda TPS/);
+    });
+    ['LATPSAH BINTI ABDUL GHANI', 'SALIZA TPSA BINTI GHANI', 'ATPS SALIZA'].forEach((n) => {
+      const p = baharu();
+      namakan(p, 'SALIZA BINTI ABDUL GHANI', n);
+      assert.strictEqual(p.panggil(tokenUji(SALIZA), 'muatAwal').nama, n);
+    });
+  });
+  uji('tanda TPS dibuang daripada nama: guru itu boleh masuk semula', () => {
+    const p = baharu();
+    namakan(p, 'SALIZA BINTI ABDUL GHANI', 'TPS SALIZA BINTI ABDUL GHANI');
+    tolak(() => p.panggil(tokenUji(SALIZA), 'guru'), /bertanda TPS/);
+    namakan(p, 'TPS SALIZA BINTI ABDUL GHANI', 'SALIZA BINTI ABDUL GHANI');
+    assert.strictEqual(p.panggil(tokenUji(SALIZA), 'muatAwal').nama, 'SALIZA BINTI ABDUL GHANI');
   });
 }
 

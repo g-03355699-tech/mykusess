@@ -25,7 +25,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini (tab DL_TAB_MOHON dicipta). Jalankan delimaUji sekali dalam editor.
  */
 
-const VERSI = '1.0.1';
+const VERSI = '1.0.2';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 /** Google Sheet yang sama dengan Wargaku: tab Users (murid: nama, ID DELIMa, kelas), APDM (murid: No. KP) dan UsersGuru (guru). */
@@ -277,6 +277,10 @@ function namaApdm_(kp) {
  * No. KP seorang tidak boleh membuka akaun murid lain yang senama.
  * Hanya lajur emel / ID DELIMa dibaca dahulu untuk mencari baris; baris yang sepadan sahaja dibaca penuh.
  */
+/** Bertanda TPS (telah pindah sekolah)? Perkataan penuh TPS pada nama guru, atau pada kelas / tingkatan / nama murid. Rekod bertanda TPS
+ *  tidak dipadankan (permintaan pengguna, Dis 2026): ID DELIMa mereka kini diurus oleh sekolah baharu, bukan oleh sekolah ini. */
+function tps_(teks) { return /(^|[^A-Za-z0-9])TPS(?![A-Za-z0-9])/i.test(String(teks == null ? '' : teks)); }
+
 function padanMurid_(id, nama, kp) {
   const jd = jadual_(DL_TAB.murid);
   const iNama = lajurPeranan_(jd, 'nama'), iKp = lajurPeranan_(jd, 'kp');
@@ -301,6 +305,7 @@ function padanMurid_(id, nama, kp) {
   for (let b = 0; b < baris.length; b++) {
     const r = jd.sh.getRange(jd.mula + baris[b], 1, 1, jd.lebar).getDisplayValues()[0];
     if (kunciNama_(r[iNama]) !== kNama) continue;
+    if (tps_(iK < 0 ? '' : r[iK]) || tps_(iT < 0 ? '' : r[iT]) || tps_(r[iNama])) continue;      // murid bertanda TPS: bukan murid sekolah ini lagi
     const kpBaris = iKp < 0 ? '' : kunciKp_(r[iKp]);
     if (kpBaris ? kpBaris === kp : sahApdm())
       return { nama: ruang_(r[iNama]), kelas: ruang_([iT < 0 ? '' : r[iT], iK < 0 ? '' : r[iK]].join(' ')) };
@@ -321,6 +326,7 @@ function padanGuru_(id, tel) {
   const v = jd.n ? jd.sh.getRange(jd.mula, 1, jd.n, jd.lebar).getDisplayValues() : [];
   for (let r = 0; r < v.length; r++) {
     if (!v[r].some(sel => sel.indexOf('@') >= 0 && emelDalam_(sel).indexOf(id) >= 0)) continue;
+    if (tps_(v[r][iNama])) continue;                                                             // guru bertanda TPS: bukan guru sekolah ini lagi
     const nombor = [];
     lajurTel.forEach(i => String(v[r][i]).split(/[\/,;]|\batau\b/i).forEach(x => { const k = kunciTel_(x); if (/^\d{8,11}$/.test(k)) nombor.push(k); }));
     if (nombor.indexOf(tel) >= 0) return { nama: ruang_(v[r][iNama]) };

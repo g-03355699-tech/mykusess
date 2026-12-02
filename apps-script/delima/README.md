@@ -6,6 +6,8 @@ laluan yang dilupakan), jadi borang ini **terbuka tanpa log masuk**. `Delima.gs`
 menjana kata laluan sementara dan merekodkan permohonan. **Skrip ini tidak menukar kata laluan**: admin menetapkannya secara
 manual dalam konsol pentadbir DELIMa, kemudian menandakan permohonan itu selesai.
 
+> **Akaun bertanda TPS (telah pindah sekolah)** tidak boleh log masuk sejak portal v1.46.0: permohonan bagi guru (nama) atau murid (kelas, tingkatan atau nama) bertanda TPS tidak dipadankan (`padanGuru_`, `padanMurid_`) dan dijawab `TIDAK_SEPADAN`. Baris itu kekal dalam Sheet; buang perkataan TPS untuk memulihkan akses.
+
 | Data | Lokasi | Pemalar |
 |---|---|---|
 | Rekod murid, rekod guru (dibaca sahaja) | Google Sheet Wargaku `167l6bqv…` ("DataKehadiran"), tab **Users** (nama, ID DELIMa, kelas), **APDM** (No. KP) dan **UsersGuru** | `DL_SPREADSHEET_ID`, `DL_TAB` |

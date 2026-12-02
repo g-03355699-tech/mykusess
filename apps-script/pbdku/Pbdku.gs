@@ -19,7 +19,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet PBDku & folder PDF, dan LIHAT Sheet senarai murid.
  */
 
-const VERSI = '2.1.1';
+const VERSI = '2.1.2';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet PBDku (tab Laporan, Admin, Log) — sama seperti versi Apps Script. */
 const PBD_SPREADSHEET_ID = '1rmtZbfI3AUFkb1sGznRtd7Ip6aM0Ypp9kFaAhr2ERd0';
@@ -167,7 +167,7 @@ function muatAwal() {
     return { peranan: 'TIADA', sebab: 'DITUTUP', emel, versi: VERSI, sekolah: NAMA_SEKOLAH, url };
 
   const murid = cariMuridIkutEmel_(emel);
-  if (!murid) return { peranan: 'TIADA', sebab: 'TIADA_MURID', emel, versi: VERSI, sekolah: NAMA_SEKOLAH, url };
+  if (!murid) return { peranan: 'TIADA', sebab: emelPindah_(emel) ? 'PINDAH' : 'TIADA_MURID', emel, versi: VERSI, sekolah: NAMA_SEKOLAH, url };
 
   const laporan = laporanMurid_(murid, emel).map(r => ({
     id: r.fileId, tajuk: r.tajuk, kelas: r.kelas, masa: tarikhIso_(r.masa), saiz: r.saiz
@@ -591,8 +591,19 @@ function padanMurid_(s, kp, nama) {
   return n ? s.senarai.find(x => normNama_(x.nama) === n) || null : null;
 }
 
+/** Bertanda TPS (telah pindah sekolah)? Perkataan penuh TPS pada kelas atau nama murid dalam senarai murid.
+ *  Akaun bertanda TPS tidak lagi boleh log masuk ke PBDku (permintaan pengguna, Dis 2026); admin masih boleh membuka laporannya. */
+function tps_(teks) { return /(^|[^A-Za-z0-9])TPS(?![A-Za-z0-9])/i.test(String(teks == null ? '' : teks)); }
+function muridPindah_(m) { return !!m && (tps_(m.kelas) || tps_(m.nama)); }
+
+/** Murid bagi ID DELIMa yang log masuk. Murid bertanda TPS tidak dipulangkan (kecuali ID itu juga ada pada baris yang tidak bertanda). */
 function cariMuridIkutEmel_(emel) {
-  return senaraiMurid_().senarai.find(m => m.delima === emel) || null;
+  return senaraiMurid_().senarai.find(m => m.delima === emel && !muridPindah_(m)) || null;
+}
+/** ID DELIMa ini hanya ada pada baris murid yang bertanda TPS? (untuk mesej penolakan yang tepat) */
+function emelPindah_(emel) {
+  const baris = senaraiMurid_().senarai.filter(m => m.delima === emel);
+  return baris.length > 0 && baris.every(muridPindah_);
 }
 
 function laporanMurid_(murid, emel) {

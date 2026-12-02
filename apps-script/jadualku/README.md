@@ -5,6 +5,8 @@ di `public/jadualku/` (https://mykusess.web.app/jadualku/). Semua jadual ialah f
 setiap jadual dikenali daripada **nama fail**. `Jadualku.gs` menentukan siapa pengguna itu (guru atau murid), menyenaraikan jadual
 yang boleh dilihatnya dan menghidangkan PDF.
 
+> **Akaun bertanda TPS (telah pindah sekolah)** tidak boleh log masuk sejak portal v1.46.0: guru (nama dalam `UsersGuru`) dan murid (Kelas, Tahap/Tgkt atau nama dalam `Users`) bertanda TPS mendapat `peranan: 'TIADA'`, `sebab: 'PINDAH'`. Guru TPS tidak disenaraikan sebagai "guru tanpa jadual". Baris itu kekal dalam Sheet; buang perkataan TPS untuk memulihkan akses.
+
 | Data | Lokasi | Pemalar / tetapan |
 |---|---|---|
 | Jadual waktu (PDF, dibaca sahaja) | Satu folder Google Drive; subfolder satu aras turut diimbas | tetapan `folder` (admin: tab Admin); lalai `JW_FOLDER` (kosong) |

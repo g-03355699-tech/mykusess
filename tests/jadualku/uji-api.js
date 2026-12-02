@@ -48,13 +48,13 @@ console.log('\n== Akses: log masuk wajib ==');
   });
   uji('akaun yang bukan guru dan bukan murid: peranan TIADA tanpa sebarang jadual; fail ditolak tanpa membaca Drive', () => {
     const d = p.panggil(tokenUji(LUAR), 'muatAwal');
-    sama(d, { versi: '1.3.0', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
+    sama(d, { versi: '1.3.1', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
     tolak(() => p.panggil(tokenUji(LUAR), 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /^TIADA_AKSES: Akaun orang\.luar@gmail\.com tiada dalam senarai guru atau murid/);
     tolak(() => p.panggil(tokenUji(LUAR), 'simpanTetapan', {}), /^TIADA_AKSES: Hanya admin/);
     sama(p.stat.failDibaca, []);
   });
   uji('GET /exec memulangkan versi sahaja', () => {
-    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.3.0' });
+    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.3.1' });
   });
 }
 
@@ -89,11 +89,16 @@ console.log('\n== Murid (ID DELIMa murid): jadual kelas sahaja ==');
     const d = p.panggil(tokenUji(IMAN), 'muatAwal');
     sama([d.nama, d.kelas, d.milik], ['NUR IMAN BINTI HASSAN', '2 INTAN', idFail(p, '2026 V4.16 2 INTAN DLP.pdf')]);
   });
-  uji('bekas murid (T5 [2024]) dan murid tanpa tingkatan semasa: boleh melihat senarai kelas tetapi tiada kelas sendiri', () => {
+  uji('bekas murid (T5 [2024], tanpa tingkatan semasa): boleh melihat senarai kelas tetapi tiada kelas sendiri', () => {
     const d = p.panggil(tokenUji(ALUMNI), 'muatAwal');
     sama([d.peranan, d.kelas, d.milik, d.jadual.length], ['MURID', '', '', 5]);
-    const tps = p.panggil(tokenUji('m-1100007@moe-dl.edu.my'), 'muatAwal');
-    sama([tps.peranan, tps.kelas, tps.milik], ['MURID', '', '']);
+  });
+  uji('murid bertanda TPS (telah pindah sekolah): tiada akses; tiada jadual dalam jawapan; fail ditolak tanpa membaca Drive', () => {
+    const tt = tokenUji('m-1100007@moe-dl.edu.my'), d = p.panggil(tt, 'muatAwal');
+    sama(d, { versi: '1.3.1', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: 'm-1100007@moe-dl.edu.my', sebab: 'PINDAH' });
+    p.stat.failDibaca.length = 0;
+    tolak(() => p.panggil(tt, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /^TIADA_AKSES: Akaun m-1100007@moe-dl\.edu\.my bertanda TPS \(telah pindah sekolah\)/);
+    sama(p.stat.failDibaca, []);
   });
   uji('murid tidak boleh menyimpan tetapan', () => {
     tolak(() => p.panggil(tm, 'simpanTetapan', { folder: ID_FOLDER, lihat: 'semua' }), /^TIADA_AKSES: Hanya admin/);
@@ -363,7 +368,7 @@ console.log('\n== Jadual tahun baharu: guru dahulu, murid selepas admin membuka 
     sama([m.versiJadual, m.versiSemasa, m.versiAda, m.tahunMenunggu, m.jadual.filter((b) => /BERLIAN/.test(b.nama)).length, m.milik], ['', '', [], 2027, 0, '']);
     tolak(() => p.panggil(tm, 'fail', idFail(p, F27[0])), /tidak dijumpai atau tidak dibenarkan/);
   });
-  uji('tetapan lama tanpa tahunMurid (sebelum v1.3.0) dibaca sebagai 2026; nilai rosak diabaikan', () => {
+  uji('tetapan lama tanpa tahunMurid (sebelum v1.3.1) dibaca sebagai 2026; nilai rosak diabaikan', () => {
     const p = dengan2027();
     p.props.set('JW_TETAPAN', JSON.stringify({ folder: ID_FOLDER, lihat: 'semua', versi: 'auto', versiLama: 'semua' }));
     sama([p.panggil(ta, 'muatAwal').tetapan.tahunMurid, p.panggil(tm, 'muatAwal').versiJadual], [2026, V416]);
@@ -706,7 +711,7 @@ console.log('\n== Dibaca sahaja dan diagnosis ==');
     p.nilai('jadualkuUji')();
     const teks = log.join('\n');
     [/Folder jadual: "Jadual Waktu 2026".*19 fail PDF/, /Versi dalam folder: 2026 V4\.16 = 16 fail ; 2026 V4\.9 = 2 fail ; 2025 V5\.2 = 1 fail \| dipaparkan: 2026 V4\.16/,
-      /Dikelaskan: 4 guru \| 5 kelas \| 5 bilik \| 2 induk \| 0 disorok/, /TIDAK SAMA dengan mana-mana nama UsersGuru.*ZAINAB BINTI OMAR/, /TANPA fail jadual: IBRAHIM BIN KADRI/,
+      /Dikelaskan: 4 guru \| 5 kelas \| 5 bilik \| 2 induk \| 0 disorok/, /TIDAK SAMA dengan mana-mana nama UsersGuru.*ZAINAB BINTI OMAR/, /TANPA fail jadual \(tidak termasuk TPS\): IBRAHIM BIN KADRI/, /1 murid bertanda TPS \(telah pindah sekolah\): TIDAK boleh log masuk/, /Guru bertanda TPS \(telah pindah sekolah\): 0 orang/,
       /Bilik: .*PSS \(diteka\).*TAN MEI LING \(diteka\)/, /TANPA fail jadual kelas yang sepadan: tiada/, /Semakan token Firebase/].forEach((pola) => assert.ok(pola.test(teks), pola + '\n' + teks));
     assert.ok(!/RALAT/.test(teks), teks);
   });
@@ -715,6 +720,50 @@ console.log('\n== Dibaca sahaja dan diagnosis ==');
     p.sandbox.Logger.log = (...a) => { let i = 1; log.push(String(a[0]).replace(/%s/g, () => a[i++])); };
     p.nilai('jadualkuUji')();
     assert.ok(/Folder jadual: BELUM DITETAPKAN/.test(log.join('\n')) && !/RALAT/.test(log.join('\n')));
+  });
+}
+
+console.log('\n== Akaun bertanda TPS (telah pindah sekolah): tidak boleh log masuk ==');
+{
+  const namakan = (p, lama, baharu) => { const d = p.ss.sheets.UsersGuru.d, b = d.find((r) => r[1] === lama); b[1] = baharu; p.cache.clear(); };
+  const barisMurid = (p, emel) => { const u = p.ss.sheets.Users.d, iE = u[0].indexOf('Emel'); return [u[0], u.find((r) => r[iE] === emel)]; };
+  uji('guru bertanda TPS: peranan TIADA dengan sebab PINDAH, tiada jadual; fail ditolak; admin tidak lagi menyenaraikannya sebagai "guru tanpa jadual"', () => {
+    const p = baharu();
+    assert.strictEqual(p.panggil(tokenUji(SALIZA), 'muatAwal').peranan, 'GURU');
+    namakan(p, 'SALIZA BINTI ABDUL GHANI', 'TPS SALIZA BINTI ABDUL GHANI');
+    const d = p.panggil(tokenUji(SALIZA), 'muatAwal');
+    sama([d.peranan, d.sebab, d.jadual, d.nama], ['TIADA', 'PINDAH', null, null]);
+    tolak(() => p.panggil(tokenUji(SALIZA), 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /bertanda TPS \(telah pindah sekolah\).*Jadualku sudah ditamatkan/);
+    const a = p.panggil(ta, 'muatAwal');
+    // fail jadual lamanya masih dipadankan dengan namanya (rekod), tetapi dia tidak dikira "guru tanpa jadual"
+    sama([a.semakan.guruTanpa, a.semakan.guruAda, a.semakan.guru.length], [['IBRAHIM BIN KADRI'], 3, 4]);
+    assert.strictEqual(p.panggil(tg, 'muatAwal').peranan, 'GURU');
+  });
+  uji('guru TPS tanpa fail jadual tidak disenaraikan sebagai "guru tanpa jadual"', () => {
+    const p = baharu();
+    namakan(p, 'IBRAHIM BIN KADRI', 'TPS IBRAHIM BIN KADRI');
+    sama(p.panggil(ta, 'muatAwal').semakan.guruTanpa, []);            // admin tetap masuk melalui JW_ADMIN_EMEL
+  });
+  uji('murid yang kelasnya ditukar kepada TPS (tingkatan kekal): akses ditamatkan selepas cache dikosongkan; dibuang tandanya = masuk semula', () => {
+    const p = baharu(), [h, b] = barisMurid(p, AHMAD), iK = h.indexOf('Kelas');
+    assert.strictEqual(p.panggil(tm, 'muatAwal').peranan, 'MURID');
+    b[iK] = 'TPS'; p.cache.clear();
+    const d = p.panggil(tm, 'muatAwal');
+    sama([d.peranan, d.sebab, d.jadual], ['TIADA', 'PINDAH', null]);
+    tolak(() => p.panggil(tm, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /bertanda TPS/);
+    b[iK] = 'BERLIAN'; p.cache.clear();
+    sama([p.panggil(tm, 'muatAwal').peranan, p.panggil(tm, 'muatAwal').kelas], ['MURID', '1 BERLIAN']);
+  });
+  uji('ID DELIMa pada dua baris (satu TPS, satu semasa): baris semasa dipakai', () => {
+    const p = baharu(), u = p.ss.sheets.Users.d, [h, b] = barisMurid(p, AHMAD), salinan = b.slice();
+    salinan[h.indexOf('Kelas')] = 'TPS';
+    u.splice(2, 0, salinan); p.cache.clear();                     // baris TPS mendahului baris semasa
+    sama([p.panggil(tm, 'muatAwal').peranan, p.panggil(tm, 'muatAwal').kelas], ['MURID', '1 BERLIAN']);
+  });
+  uji('murid yang kelasnya sekadar mengandungi huruf TPS (cth "ATPS") tidak disekat', () => {
+    const p = baharu(), [h, b] = barisMurid(p, AHMAD);
+    b[h.indexOf('Kelas')] = 'ATPS'; p.cache.clear();
+    assert.strictEqual(p.panggil(tm, 'muatAwal').peranan, 'MURID');
   });
 }
 

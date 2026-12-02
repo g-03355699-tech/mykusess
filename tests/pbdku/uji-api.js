@@ -41,7 +41,7 @@ console.log('\n== Token & akses ==');
   uji('murid dalam tab "Users" (pemalar "users", tidak peka huruf): nampak laporan sendiri sahaja', () => {
     const d = p.panggil(tokenUji(IMAN), 'muatAwal');
     assert.strictEqual(d.peranan, 'IBUBAPA'); assert.strictEqual(d.murid.nama, 'NUR IMAN BINTI HASSAN');
-    assert.strictEqual(d.url, 'https://mykusess.web.app/pbdku/'); assert.strictEqual(d.versi, '2.1.1');
+    assert.strictEqual(d.url, 'https://mykusess.web.app/pbdku/'); assert.strictEqual(d.versi, '2.1.2');
     assert.deepStrictEqual(d.laporan.map((l) => l.id), [failLama]);
     assert.strictEqual(d.tetapan, undefined); assert.strictEqual(d.ringkasan, undefined);
     assert.deepStrictEqual([...new Set(p.stat.dibuka)].sort(), [ID_SENARAI, ID_PBDKU].sort());
@@ -251,6 +251,29 @@ console.log('\n== ID DELIMa ditambah SELEPAS laporan dimuat naik ==');
     assert.strictEqual(p.panggil(ADMIN, 'senaraiLaporan', true).find((x) => x.id === id2).delima, '');
     assert.deepStrictEqual(p.panggil(tokenUji('m-7000002@moe-dl.edu.my'), 'muatAwal').laporan, []);
     tolak(() => p.panggil(tokenUji('m-7000002@moe-dl.edu.my'), 'muatTurun', id2), /tidak dibenarkan membuka laporan/);
+  });
+}
+
+console.log('\n== Murid bertanda TPS (telah pindah sekolah): tidak boleh log masuk ==');
+{
+  const sediakan = (kelas) => { const p = muatPelayan(); const x = isiData(p); p.ssSenarai.sheets.Users.d[4][2] = kelas; p.cache.clear(); return { p, failLama: x.failLama }; };
+  uji('murid yang kelasnya TPS: peranan TIADA dengan sebab PINDAH, tiada laporan; laporannya tidak boleh dilihat atau dimuat turun', () => {
+    const { p, failLama } = sediakan('TPS');
+    const d = p.panggil(tokenUji(IMAN), 'muatAwal');
+    assert.deepStrictEqual([d.peranan, d.sebab, d.laporan, d.murid], ['TIADA', 'PINDAH', undefined, undefined]);
+    tolak(() => p.panggil(tokenUji(IMAN), 'lihatLaporan', failLama), /tidak dibenarkan membuka laporan ini/);
+    tolak(() => p.panggil(tokenUji(IMAN), 'muatTurun', failLama), /tidak dibenarkan membuka laporan ini/);
+    assert.strictEqual(p.panggil(tokenUji(AHMAD), 'muatAwal').peranan, 'IBUBAPA');                 // murid lain tidak terjejas
+  });
+  uji('admin masih boleh membuka laporan murid TPS (rekod kekal), termasuk melalui Lihat sebagai ibu bapa', () => {
+    const { p, failLama } = sediakan('TPS');
+    assert.ok(p.panggil(tokenUji(ADMIN_TETAP), 'muatTurun', failLama).data);
+    assert.strictEqual(p.panggil(tokenUji(ADMIN_TETAP), 'lihatSebagaiIbuBapa', 'm-1000004@moe-dl.edu.my').murid.nama, 'NUR IMAN BINTI HASSAN');
+  });
+  uji('kelas yang sekadar mengandungi huruf TPS tidak disekat; akaun yang tiada dalam senarai kekal TIADA_MURID', () => {
+    const { p } = sediakan('ATPS');
+    assert.strictEqual(p.panggil(tokenUji(IMAN), 'muatAwal').peranan, 'IBUBAPA');
+    assert.strictEqual(p.panggil(tokenUji(LUAR), 'muatAwal').sebab, 'TIADA_MURID');
   });
 }
 

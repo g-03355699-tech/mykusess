@@ -1,5 +1,16 @@
 # Log Perubahan MyKUSESS
 
+## 1.46.0 — 2 Dis 2026
+**Akaun bertanda TPS (telah pindah sekolah) tidak lagi boleh log masuk**
+- **Guru**: baris `UsersGuru` yang NAMANYA mengandungi perkataan TPS (cth `TPS JUNAIDAH BINTI ABDULLAH`) tidak lagi dikira guru sekolah ini. Akaun itu ditolak dalam **Kelasku 3.10.1, Jadualku 1.3.1, e-Relief 1.9.4, e-Booking 1.0.5, Wargaku 1.4.1 dan SiDIA 2.3.1**, dengan mesej "bertanda TPS (telah pindah sekolah) … akses sudah ditamatkan"
+- **Murid**: baris `Users` yang Kelas, Tahap/Tgkt atau namanya mengandungi perkataan TPS (cth kelas `TPS`) ditolak dalam **Jadualku** dan **PBDku 2.1.2**. Admin PBDku masih boleh membuka laporan murid itu
+- **ID DELIMa 1.0.2**: permohonan reset bagi guru atau murid bertanda TPS tidak diterima (dijawab "tidak sepadan dengan rekod sekolah")
+- TPS dikenali sebagai perkataan penuh, tanpa mengira huruf besar atau kecil; nama seperti `LATPSAH` tidak terjejas. Buang perkataan TPS daripada Sheet dan akaun itu boleh masuk semula
+- Tiada baris dipadam dan tiada rekod diubah: ruang Kelasku, laporan PBD, rekod e-Relief dan sebagainya kekal
+- Jadualku: guru bertanda TPS tidak lagi disenaraikan sebagai "guru tanpa jadual"; Kelasku: mereka tidak dikira dalam "daripada N guru" laporan Penggunaan
+- SiDIA: guru TPS dengan emel @kusess.edu.my juga ditolak (dahulu masih boleh masuk melalui peranan + PIN). Emel dalam tab PENGGUNA atau senarai admin tambahan SiDIA tetap diutamakan
+- **Tidak diliputi**: Guruku dan Wardenku (di luar projek ini), Ganti Kad (borang awam; skripnya ditampal sendiri), Takwimku (awam; pentadbir ditetapkan mengikut emel), dan murid yang masuk ke SiDIA dengan PIN pengawas
+
 ## 1.45.0 — 2 Dis 2026
 **Jadualku v1.3.0: jadual tahun baharu sampai kepada murid hanya selepas admin membukanya**
 - Kelas setiap murid dibaca daripada tab **Users**. Dahulu, sebaik sahaja fail `2027 V1.00 …` dimuat naik, ia menjadi versi semasa untuk semua; jika tab Users masih 2026, murid melihat jadual 2027 bagi kelas lamanya

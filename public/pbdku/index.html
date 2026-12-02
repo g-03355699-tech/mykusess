@@ -869,6 +869,7 @@ function bukaTiada() {
     BUKAN_DELIMA: ['amaran', 'Akaun ini bukan akaun DELIMa', 'Akaun yang dipilih bukan akaun DELIMa (…@moe-dl.edu.my). Log masuk semula dan pilih akaun DELIMa anak anda, bukan akaun Gmail peribadi.'],
     SESI: ['kunci', 'Sesi log masuk tamat', 'Sila log masuk semula dengan akaun DELIMa anak anda.'],
     TIADA_MURID: ['amaran', 'Akaun tidak ditemui dalam senarai murid', 'Akaun DELIMa ini tiada dalam senarai murid. Pastikan anda log masuk dengan akaun DELIMa anak anda, bukan akaun ibu bapa, guru atau adik-beradik.'],
+    PINDAH: ['amaran', 'Akses sudah ditamatkan', 'Akaun DELIMa ini bertanda TPS (telah pindah sekolah) dalam senarai murid, jadi ia tidak lagi boleh membuka PBDku. Untuk mendapatkan laporan PBD yang lama, hubungi guru kelas atau pejabat sekolah.'],
     DITUTUP: ['kalendar', 'Semakan laporan ditutup', 'Tempoh muat turun laporan telah tamat atau belum dibuka. Sila hubungi guru kelas anak anda.'],
     RALAT: ['amaran', 'Tidak dapat membuka PBDku', D.ralat || 'Ralat tidak diketahui.']
   }[s] || ['amaran', 'Akaun tidak dikenal pasti', ''];
@@ -877,7 +878,7 @@ function bukaTiada() {
   $('tiadaEmel').innerHTML = D.emel ? ik('emel') + esc(D.emel) : '';
   const masuk = !!(FB.auth && FB.auth.currentUser);
   $('btnLogMasuk').lastChild.textContent = masuk ? 'Tukar kepada akaun DELIMa anak' : 'Log masuk dengan akaun DELIMa anak';
-  $('tiadaLangkah').innerHTML = s === 'DITUTUP' ? '' :
+  $('tiadaLangkah').innerHTML = s === 'DITUTUP' || s === 'PINDAH' ? '' :
     '<li>Tekan butang di bawah dan pilih / tambah akaun <b>DELIMa anak</b>.</li>' +
     '<li>ID DELIMa biasanya bermula dengan <b>m-</b> dan berakhir <b>@moe-dl.edu.my</b>.</li>' +
     '<li>Lupa kata laluan DELIMa? Hubungi guru kelas atau guru ICT sekolah.</li>';

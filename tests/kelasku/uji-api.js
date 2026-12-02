@@ -1054,5 +1054,43 @@ console.log('\n== Import fail APDM, arkib tahun lama, pautan penyata ==');
   });
 }
 
+console.log('\n== Guru bertanda TPS (telah pindah sekolah): tidak boleh log masuk ==');
+{
+  const namakan = (p, lama, baharu) => { const d = p.ssGuru.sheets.UsersGuru.d, b = d.find((r) => r[1] === lama); b[1] = baharu; p.cache.clear(); };
+  uji('guru bertanda TPS ditolak oleh setiap fungsi walaupun sudah ada ruang Kelasku; ruangnya kekal; guru lain dan admin tidak terjejas', () => {
+    const p = sedia();
+    p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
+    const ruangB = ruang(p, BADRUL);
+    namakan(p, 'BADRUL BIN HASSAN', 'TPS BADRUL BIN HASSAN');
+    ['muatAwal', 'segerakMurid', 'senaraiKelas', 'laporanYuran'].forEach((fn) =>
+      tolak(() => p.panggil(tB, fn), /^TIADA_AKSES: Akaun g-22222222@moe-dl\.edu\.my bertanda TPS \(telah pindah sekolah\).*Kelasku sudah ditamatkan/));
+    tolak(() => p.panggil(tB, 'simpanBayaran', { kp: '100404104444', tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 1 }] }), /bertanda TPS/);
+    sama([ruang(p, BADRUL).ss, p.panggil(tA, 'muatAwal').sedia, p.panggil(tAdmin, 'muatAwal').saya.admin], [ruangB.ss, true, true]);
+    // laporan admin masih memaparkan kelas guru itu (rekodnya kekal), tetapi dia tidak lagi dikira dalam jumlah guru
+    const L = p.panggil(tAdmin, 'laporanYuran');
+    sama([L.ruang.map((r) => r.guru), L.jumlahGuru], [['AMINAH BINTI ALI', 'BADRUL BIN HASSAN'], 2]);
+  });
+  uji('guru bertanda TPS tidak boleh ditambah sebagai rakan guru atau diberi akses laporan', () => {
+    const p = sedia();
+    namakan(p, 'BADRUL BIN HASSAN', 'BADRUL BIN HASSAN (TPS)');
+    tolak(() => p.panggil(tA, 'tambahRakan', BADRUL), /tiada dalam senarai guru sekolah/);
+    tolak(() => p.panggil(tAdmin, 'simpanTetapanAdmin', { pelapor: [BADRUL] }), /tiada dalam senarai guru sekolah/);
+  });
+  uji('rakan guru yang kemudian ditanda TPS kehilangan akses ke ruang yang dikongsi; tanda dibuang = akses kembali', () => {
+    const p = sedia();
+    p.panggil(tA, 'tambahRakan', BADRUL);
+    assert.strictEqual(p.panggil(tB, 'muatAwal').murid.length, 3);
+    namakan(p, 'BADRUL BIN HASSAN', 'tps badrul bin hassan');
+    tolak(() => p.panggil(tB, 'muatAwal'), /bertanda TPS/);
+    namakan(p, 'tps badrul bin hassan', 'BADRUL BIN HASSAN');
+    assert.strictEqual(p.panggil(tB, 'muatAwal').murid.length, 3);
+  });
+  uji('nama yang sekadar mengandungi huruf TPS tidak disekat', () => {
+    const p = sedia();
+    namakan(p, 'BADRUL BIN HASSAN', 'LATPSAH BIN HASSAN');
+    assert.strictEqual(p.panggil(tB, 'muatAwal').saya.nama, 'LATPSAH BIN HASSAN');
+  });
+}
+
 console.log('\n' + lulus + ' lulus, ' + gagalList.length + ' gagal');
 if (gagalList.length) { console.log('Gagal: ' + gagalList.join(' | ')); process.exit(1); }

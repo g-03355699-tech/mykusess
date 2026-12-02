@@ -31,7 +31,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini.
  */
 
-const VERSI = '1.0.4';
+const VERSI = '1.0.5';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const EB_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
@@ -346,10 +346,18 @@ function guru_(segar) {
 /** Sudah lebih seminit sejak UsersGuru kali terakhir dibaca (atau cuba dibaca)? */
 function guruBasi_(g) { return Date.now() - (g.disemak || g.dibaca || 0) >= EB_CACHE_GURU_SEMAK_MS; }
 
-/** Guru bagi emel ini: {nama, indeks} atau null. */
+/** Bertanda TPS (telah pindah sekolah)? Perkataan penuh TPS pada nama guru (cth "TPS AHMAD BIN ALI") atau pada kelas / tingkatan murid.
+ *  Akaun bertanda TPS tidak lagi boleh log masuk ke MyKUSESS (permintaan pengguna, Dis 2026); barisnya kekal dalam Sheet sebagai rekod. */
+function tps_(teks) { return /(^|[^A-Za-z0-9])TPS(?![A-Za-z0-9])/i.test(String(teks == null ? '' : teks)); }
+/** Guru bagi emel ini: {nama, indeks} atau null. Guru bertanda TPS dikira bukan guru sekolah ini lagi (null). */
 function guruIkutEmel_(g, emel) {
   const e = kecil_(emel), i = Object.prototype.hasOwnProperty.call(g.petaEmel, e) ? g.petaEmel[e] : -1;
-  return i < 0 ? null : { nama: g.nama[i], indeks: i };
+  return i < 0 || tps_(g.nama[i]) ? null : { nama: g.nama[i], indeks: i };
+}
+/** Emel ini milik guru yang bertanda TPS dalam UsersGuru? (untuk mesej penolakan yang tepat) */
+function guruPindah_(g, emel) {
+  const e = kecil_(emel), i = Object.prototype.hasOwnProperty.call(g.petaEmel, e) ? g.petaEmel[e] : -1;
+  return i >= 0 && tps_(g.nama[i]);
 }
 
 /**
@@ -369,6 +377,7 @@ function wajibGuru_() {
   if (!saya && !admin) {
     throw new Error(g.ralat
       ? 'TIADA_AKSES: Senarai guru tidak dapat disemak buat masa ini. Cuba lagi sebentar atau hubungi admin MyKUSESS.'
+      : guruPindah_(g, emel) ? 'TIADA_AKSES: Akaun ' + emel + ' bertanda TPS (telah pindah sekolah) dalam senarai guru ' + NAMA_SEKOLAH + ', jadi akses ke e-Booking sudah ditamatkan. Jika ini silap, hubungi admin MyKUSESS.'
       : 'TIADA_AKSES: Akaun ' + emel + ' tiada dalam senarai guru ' + NAMA_SEKOLAH + '. e-Booking hanya untuk guru sekolah ini.');
   }
   return { emel, nama: saya ? saya.nama : (SESI_.nama || emel), admin, guru: saya };
@@ -858,7 +867,8 @@ function muatAwal(segar) {
   if (segar === true && admin && guruBasi_(guru_())) guru_(true);
   const k = kenalGuru_(emel), g = k.g, saya = k.saya;
   const asas = { emel, versi: VERSI, sekolah: NAMA_SEKOLAH, url: EB_URL };
-  if (!saya && !admin) return Object.assign(asas, { peranan: 'TIADA', sebab: g.ralat ? 'SEMAK_GAGAL' : 'BUKAN_GURU' });
+  // PINDAH: guru bertanda TPS (telah pindah sekolah) dalam UsersGuru: tiada akses, dengan mesej yang menyatakannya
+  if (!saya && !admin) return Object.assign(asas, { peranan: 'TIADA', sebab: g.ralat ? 'SEMAK_GAGAL' : guruPindah_(g, emel) ? 'PINDAH' : 'BUKAN_GURU' });
   const t = tetapan_(), kini = masaKini_();
   // senarai bagi tempoh lalai dihantar sekali, supaya app tidak perlu memanggil pelayan kali kedua semasa dibuka
   let senaraiAwal = null, amaranData = '';

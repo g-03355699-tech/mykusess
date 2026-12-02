@@ -5,6 +5,8 @@ e-Booking ialah tempahan bilik khas dalam MyKUSESS: antara muka di `public/ebook
 sebagai API JSON nipis ke Google Sheet. Ia berkongsi data dengan app AppSheet sedia ada: tempahan yang dibuat di satu
 tempat muncul di tempat yang lain.
 
+> **Akaun bertanda TPS (telah pindah sekolah)** tidak boleh log masuk sejak portal v1.46.0: guru yang NAMANYA dalam `UsersGuru` mengandungi perkataan TPS ditolak (`guruIkutEmel_` → null; `muatAwal` memulangkan `sebab: 'PINDAH'`). Baris itu kekal dalam Sheet; buang perkataan TPS untuk memulihkan akses.
+
 | Data | Lokasi | Pemalar |
 |---|---|---|
 | Tempahan | Google Sheet `167l6bqv…`, tab **DataBooking** | `EB_SPREADSHEET_ID`, `EB_TAB` |

@@ -772,6 +772,7 @@ function tunjukTiada(d) {
   const sekolah = (d && d.sekolah) || 'SM Sains Kuala Selangor';
   const peta = {
     BUKAN_GURU: ['Akses ditolak', 'AMARAN: Akaun ini tiada dalam senarai guru ' + sekolah + '. Modul Wargaku mengandungi maklumat sulit dan peribadi, dan hanya untuk kegunaan guru sekolah ini. Jika anda guru ' + sekolah + ', log masuk dengan akaun yang didaftarkan atau hubungi admin MyKUSESS.'],
+    PINDAH: ['Akses sudah ditamatkan', 'Akaun ini bertanda TPS (telah pindah sekolah) dalam senarai guru ' + sekolah + ', jadi ia tidak lagi boleh membuka Wargaku. Jika ini silap, hubungi admin MyKUSESS.'],
     SEMAK_GAGAL: ['Senarai guru tidak dapat disemak', 'Senarai guru ' + sekolah + ' tidak dapat dibaca buat masa ini, jadi akaun anda tidak dapat disahkan. Cuba lagi sebentar atau hubungi admin MyKUSESS.'],
     RALAT: ['Wargaku tidak dapat dibuka', (d && d.ralat) || 'Ralat tidak diketahui.']
   }[d && d.sebab] || ['Akses ditolak', ''];
@@ -779,7 +780,7 @@ function tunjukTiada(d) {
   $('tiadaTeks').textContent = peta[1];
   $('tiadaEmel').classList.toggle('tersembunyi', !(d && d.emel));
   $('tiadaEmel').textContent = (d && d.emel) || '';
-  $('btnCubaLagi').classList.toggle('tersembunyi', d && d.sebab === 'BUKAN_GURU');
+  $('btnCubaLagi').classList.toggle('tersembunyi', d && (d.sebab === 'BUKAN_GURU' || d.sebab === 'PINDAH'));
   $('subTajuk').textContent = 'Direktori guru dan murid';
   paparan('vTiada');
 }

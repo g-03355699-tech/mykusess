@@ -47,7 +47,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
     assert.strictEqual(d.peranan, 'GURU'); assert.strictEqual(d.nama, 'HAZLIZA BINTI ABD HALIM'); assert.strictEqual(d.admin, false);
     sama(d.guru, []);
-    assert.strictEqual(d.kini, '2026-11-16 10:00:00'); assert.strictEqual(d.versi, '1.0.4');
+    assert.strictEqual(d.kini, '2026-11-16 10:00:00'); assert.strictEqual(d.versi, '1.0.5');
     assert.strictEqual(d.tetapan.maksMinit, 120); assert.strictEqual(d.tetapan.hariAwal, 2); assert.strictEqual(d.tetapan.tempoh, 'minggu');
     sama([d.senaraiAwal.dari, d.senaraiAwal.hingga, d.senaraiAwal.rekod.length], ['2026-11-16', '2026-11-22', 7]);
   });
@@ -522,7 +522,7 @@ console.log('\n== Diagnosis ==');
   });
 }
 
-console.log('\n== Kelajuan: cache senarai guru / token / zon masa (v1.0.4, sama seperti e-Relief 1.8.6) ==');
+console.log('\n== Kelajuan: cache senarai guru / token / zon masa (v1.0.5, sama seperti e-Relief 1.8.6) ==');
 {
   const saatCache = (p, awalan) => [...p.cache.entries()].filter((x) => x[0].indexOf(awalan) === 0).map((x) => x[1].saat);
   /** Bilangan bacaan tab UsersGuru semasa fn. */
@@ -572,6 +572,42 @@ console.log('\n== Kelajuan: cache senarai guru / token / zon masa (v1.0.4, sama 
     p.sandbox.Logger.log = (...a) => log.push(a.join(' '));
     p.nilai('ebookingUji')();
     assert.ok(log.some((x) => /^Cache senarai guru/.test(x)));
+  });
+}
+
+console.log('\n== Guru bertanda TPS (telah pindah sekolah): tidak boleh log masuk ==');
+{
+  /** Tukar nama seorang guru dalam UsersGuru (cth menambah awalan TPS), dan kosongkan cache senarai guru. */
+  const namakan = (p, lama, baharu) => { const d = p.ss.sheets.UsersGuru.d, b = d.find((r) => r[1] === lama); b[1] = baharu; p.cache.clear(); };
+  uji('guru yang namanya bertanda TPS ditolak dengan mesej yang menyatakannya; guru lain dan admin tidak terjejas', () => {
+    const p = baharu();
+    assert.strictEqual(p.panggil(tokenUji(SALIZA), 'muatAwal').nama, 'SALIZA BINTI ABDUL GHANI');
+    namakan(p, 'SALIZA BINTI ABDUL GHANI', 'TPS SALIZA BINTI ABDUL GHANI');
+    const d = p.panggil(tokenUji(SALIZA), 'muatAwal');
+    sama([d.peranan, d.sebab, Object.keys(d).sort()], ['TIADA', 'PINDAH', ['emel', 'peranan', 'sebab', 'sekolah', 'url', 'versi']]);
+    tolak(() => p.panggil(tokenUji(SALIZA), 'senarai', '2026-11-01', '2026-11-30'), /^TIADA_AKSES: Akaun g-10000003@moe-dl\.edu\.my bertanda TPS \(telah pindah sekolah\).*e-Booking sudah ditamatkan/);
+    assert.strictEqual(p.panggil(tokenUji(HAMIDAH), 'muatAwal').nama, 'NOR HAMIDAH BINTI AHMAD');
+    assert.strictEqual(p.panggil(tokenUji(ADMIN), 'muatAwal').admin, true);
+  });
+  uji('TPS dikenali sebagai perkataan penuh di mana-mana dalam nama, tanpa mengira huruf; nama yang sekadar mengandungi huruf itu tidak disekat', () => {
+    ['SALIZA BINTI ABDUL GHANI (TPS)', 'tps - SALIZA BINTI ABDUL GHANI', 'SALIZA BINTI ABDUL GHANI TPS 2026'].forEach((n) => {
+      const p = baharu();
+      namakan(p, 'SALIZA BINTI ABDUL GHANI', n);
+      sama([p.panggil(tokenUji(SALIZA), 'muatAwal').sebab], ['PINDAH']);
+      tolak(() => p.panggil(tokenUji(SALIZA), 'senarai', '2026-11-01', '2026-11-30'), /bertanda TPS/);
+    });
+    ['LATPSAH BINTI ABDUL GHANI', 'SALIZA TPSA BINTI GHANI', 'ATPS SALIZA'].forEach((n) => {
+      const p = baharu();
+      namakan(p, 'SALIZA BINTI ABDUL GHANI', n);
+      assert.strictEqual(p.panggil(tokenUji(SALIZA), 'muatAwal').nama, n);
+    });
+  });
+  uji('tanda TPS dibuang daripada nama: guru itu boleh masuk semula', () => {
+    const p = baharu();
+    namakan(p, 'SALIZA BINTI ABDUL GHANI', 'TPS SALIZA BINTI ABDUL GHANI');
+    tolak(() => p.panggil(tokenUji(SALIZA), 'senarai', '2026-11-01', '2026-11-30'), /bertanda TPS/);
+    namakan(p, 'TPS SALIZA BINTI ABDUL GHANI', 'SALIZA BINTI ABDUL GHANI');
+    assert.strictEqual(p.panggil(tokenUji(SALIZA), 'muatAwal').nama, 'SALIZA BINTI ABDUL GHANI');
   });
 }
 

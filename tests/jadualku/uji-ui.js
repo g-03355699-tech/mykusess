@@ -120,7 +120,7 @@ async function uji(nama, fn) {
   await uji('tanpa log masuk: penerangan dan butang Log masuk dengan ID DELIMa; pelayan tidak dipanggil', async () => {
     await g.page.goto(asas + '/jadualku/');
     await g.page.waitForSelector('#btnLogMasuk');
-    assert.strictEqual(await g.page.textContent('#versi'), 'v1.3.0');
+    assert.strictEqual(await g.page.textContent('#versi'), 'v1.3.1');
     const teks = await g.page.textContent('#vMasuk');
     assert.ok(/ID DELIMa murid untuk melihat jadual waktu kelas/.test(teks) && /ID DELIMa guru untuk melihat semua jadual/.test(teks));
     for (const sel of ['#vApp', '#btnKeluar', '#btnSegar']) assert.ok(!(await nampak(g.page, sel)), sel);
@@ -324,6 +324,15 @@ async function uji(nama, fn) {
     assert.ok(/tiada dalam senarai murid atau senarai guru/.test(await g.page.textContent('#tiadaTeks')) && (await g.page.textContent('#tiadaEmel')).trim() === LUAR);
     assert.ok(!(await nampak(g.page, '#vApp')) && !(await nampak(g.page, '#btnCubaLagi')));
     await tangkap(g.page, 'jadualku-10-akaun-tidak-dikenali');
+  });
+  await uji('akaun bertanda TPS (telah pindah sekolah): "Akses sudah ditamatkan"; tiada jadual dan tiada butang Cuba lagi', async () => {
+    await g.page.evaluate((e) => localStorage.setItem('uji_emel', e), 'm-1100007@moe-dl.edu.my');          // murid ujian: Tahap/Tgkt dan Kelas = TPS
+    await g.page.click('#vTiada .btn');
+    await g.page.waitForFunction(() => document.getElementById('tiadaTajuk').textContent === 'Akses sudah ditamatkan');
+    assert.ok(/bertanda TPS \(telah pindah sekolah\)/.test(await g.page.textContent('#tiadaTeks')) && (await g.page.textContent('#tiadaEmel')).trim() === 'm-1100007@moe-dl.edu.my');
+    assert.ok(!(await nampak(g.page, '#vApp')) && !(await nampak(g.page, '#btnCubaLagi')));
+    assert.strictEqual(await g.page.evaluate(() => document.getElementById('isiTab').innerHTML), '');
+    await tangkap(g.page, 'jadualku-10b-akaun-tps');
   });
   await g.ctx.close();
 

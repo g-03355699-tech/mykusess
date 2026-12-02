@@ -758,6 +758,7 @@ function tunjukTiada(d) {
   const sekolah = (d && d.sekolah) || 'SM Sains Kuala Selangor';
   const peta = {
     BUKAN_WARGA: ['Akaun ini tidak dikenali', 'Akaun ini tiada dalam senarai murid atau senarai guru ' + sekolah + '. Sila log masuk dengan ID DELIMa (…@moe-dl.edu.my) anda.'],
+    PINDAH: ['Akses sudah ditamatkan', 'Akaun ini bertanda TPS (telah pindah sekolah) dalam senarai ' + sekolah + ', jadi ia tidak lagi boleh membuka Jadualku. Jika ini silap, hubungi admin MyKUSESS.'],
     SEMAK_GAGAL: ['Akaun tidak dapat disemak', 'Senarai guru dan murid ' + sekolah + ' tidak dapat dibaca buat masa ini, jadi akaun anda tidak dapat disahkan. Cuba lagi sebentar atau hubungi admin MyKUSESS.'],
     RALAT: ['Jadualku tidak dapat dibuka', (d && d.ralat) || 'Ralat tidak diketahui.']
   }[d && d.sebab] || ['Akaun ini tidak dikenali', ''];
@@ -765,7 +766,7 @@ function tunjukTiada(d) {
   $('tiadaTeks').textContent = peta[1];
   $('tiadaEmel').classList.toggle('tersembunyi', !(d && d.emel));
   $('tiadaEmel').innerHTML = d && d.emel ? ik('emel') + esc(d.emel) : '';
-  $('btnCubaLagi').classList.toggle('tersembunyi', !!d && d.sebab === 'BUKAN_WARGA');
+  $('btnCubaLagi').classList.toggle('tersembunyi', !!d && (d.sebab === 'BUKAN_WARGA' || d.sebab === 'PINDAH'));
   $('subTajuk').textContent = 'Jadual waktu guru, kelas dan bilik';
   paparan('vTiada');
 }
@@ -983,7 +984,7 @@ function tabAdmin() {
     ${kadSorok()}
     <section class="kad"><h2>Padanan nama fail<small>${k.ralatGuru ? 'senarai guru tidak dapat dibaca' : perlu.length ? perlu.length + ' perlu semakan' : 'semua dikenali'}</small></h2>
       ${k.ralatGuru ? `<div class="banner lewat" id="aRalatGuru" style="margin:0 0 12px">${ik('amaran')}<span>${esc(k.ralatGuru)}</span></div>` : ''}
-      <div class="jw-status tiga"><div><b>${bilGuru(k.guru.length - k.guruTanpa.length)}</b><span>guru ada jadual</span></div><div class="${perlu.length ? 'kurang' : ''}"><b>${perlu.length}</b><span>fail perlu semakan</span></div><div class="${k.guruTanpa.length ? 'kurang' : ''}"><b>${bilGuru(k.guruTanpa.length)}</b><span>guru tanpa jadual</span></div></div>
+      <div class="jw-status tiga"><div><b>${bilGuru(k.guruAda != null ? k.guruAda : k.guru.length - k.guruTanpa.length)}</b><span>guru ada jadual</span></div><div class="${perlu.length ? 'kurang' : ''}"><b>${perlu.length}</b><span>fail perlu semakan</span></div><div class="${k.guruTanpa.length ? 'kurang' : ''}"><b>${bilGuru(k.guruTanpa.length)}</b><span>guru tanpa jadual</span></div></div>
       <p class="nota">Fail guru dipadankan dengan nama dalam senarai guru (UsersGuru) supaya muncul sebagai “Jadual saya”. Fail yang namanya tidak dikenali diteka sebagai bilik: betulkan jenisnya di sini jika salah. Jadual yang disorok tidak disenaraikan di sini.</p>
       <div id="aPerlu">${perlu.map(barisFail).join('')}</div>
       <details class="jw-lipat" id="aSemua"${S.semuaFail ? ' open' : ''}><summary>Semua fail (${k.fail.length})</summary><div>${S.semuaFail ? k.fail.map(barisFail).join('') : ''}</div></details>

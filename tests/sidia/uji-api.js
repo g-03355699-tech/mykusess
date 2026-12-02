@@ -74,7 +74,7 @@ console.log('\n== Token & akses ==');
     assert.strictEqual(c.needPin, false); assert.strictEqual(c.userListMode, false); assert.strictEqual(c.akaunGuru, true);
     assert.strictEqual(c.email, GURU); assert.strictEqual(c.akaunMurid, false); assert.strictEqual(c.ditolak, '');
     assert.deepStrictEqual(c.peranan, ['Guru', 'Guru Disiplin', 'Warden']);
-    assert.strictEqual(c.versi, '2.3.0');
+    assert.strictEqual(c.versi, '2.3.1');
   });
   uji('guru g-… masuk tanpa PIN dengan peranan pilihan; nama daripada borang atau akaun Google', () => {
     const d = p.panggil(tokenUji(GURU), 'getBootstrap', { nama: 'Cikgu Satu', peranan: 'warden' });
@@ -415,7 +415,7 @@ console.log('\n== Guru luar: pengecualian yang sah & sheet guru tidak dapat diba
   uji('guru ditambah ke tab UsersGuru → boleh masuk selepas cache senarai tamat', () => {
     p.ssGuru.sheets.UsersGuru.d.push([9, 'GURU BAHARU', GURU_LUAR]);
     tolak(() => p.panggil(tokenUji(GURU_LUAR), 'getBootstrap', { peranan: 'Guru' }), /^AKSES_DITOLAK: AMARAN/);   // masih dicache
-    p.cache.delete('sidia_guru_v1');
+    p.cache.delete('sidia_guru_v2');
     assert.strictEqual(p.panggil(tokenUji(GURU_LUAR), 'getConfig').bukanWarga, false);
     assert.strictEqual(p.panggil(tokenUji(GURU_LUAR), 'getBootstrap', { peranan: 'Guru' }).user.nama, 'GURU BAHARU');
   });
@@ -460,6 +460,48 @@ console.log('\n== Sandaran pengesahan (kunci API disekat) & Sheet lama ==');
     const a = p.panggil(tokenUji(GURU), 'getAmalan', ctxGuru);
     assert.strictEqual(a.jenis.length, 18); assert.strictEqual(a.bolehTambah, true);
     assert.ok(p.sheets.AMALAN_BAIK && p.sheets.REKOD_AMALAN);
+  });
+}
+
+console.log('\n== Guru bertanda TPS (telah pindah sekolah): tidak boleh masuk ==');
+{
+  const dengan = (usersGuru) => { const p = muatPelayan(); isiData(p, { usersGuru }); return p; };
+  const ASAL = [['CIKGU SATU BIN ALI', GURU], ['AMINAH BINTI ALI', 'Cikgu.Aminah@kusess.edu.my'], ['ZAKI BIN OMAR', 'g-55555555@moe-dl.edu.my']];
+  uji('g-…@moe-dl.edu.my bertanda TPS: ditolak sepenuhnya dengan mesej yang menyatakannya; tiada laluan peranan atau PIN', () => {
+    const p = dengan([['TPS CIKGU SATU BIN ALI', GURU]].concat(ASAL.slice(1)));
+    const c = p.panggil(tokenUji(GURU), 'getConfig');
+    assert.ok(/bertanda TPS \(telah pindah sekolah\).*akses ke SiDIA sudah ditamatkan/.test(c.ditolak), c.ditolak);
+    assert.strictEqual(c.akaunGuru, false);
+    tolak(() => p.panggil(tokenUji(GURU), 'getBootstrap', { peranan: 'Guru' }), /^AKSES_DITOLAK: AMARAN: Akaun g-11111111@moe-dl\.edu\.my bertanda TPS/);
+    tolak(() => p.panggil(tokenUji(GURU), 'getBootstrap', ctxGuru), /^AKSES_DITOLAK: .*bertanda TPS/);          // PIN guru yang betul pun tidak membantu
+    assert.strictEqual(p.panggil(tokenUji(GURU2), 'getBootstrap', { peranan: 'Warden' }).user.peranan, 'Warden');   // guru lain tidak terjejas
+  });
+  uji('@kusess.edu.my bertanda TPS: juga ditolak (dahulu jatuh ke laluan peranan + PIN)', () => {
+    const p = dengan([ASAL[0], ['AMINAH BINTI ALI (TPS)', 'Cikgu.Aminah@kusess.edu.my'], ASAL[2]]);
+    tolak(() => p.panggil(tokenUji(GURU2), 'getBootstrap', ctxWarden), /^AKSES_DITOLAK: .*bertanda TPS/);
+    assert.ok(/bertanda TPS/.test(p.panggil(tokenUji(GURU2), 'getConfig').ditolak));
+    assert.strictEqual(p.panggil(tokenUji(STAF), 'getBootstrap', ctxStaf).user.peranan, 'Guru');                    // akaun lain dengan PIN: seperti dahulu
+  });
+  uji('admin tambahan dan emel dalam tab PENGGUNA tetap masuk walaupun barisnya bertanda TPS (senarai yang diurus admin diutamakan)', () => {
+    const p = dengan([['TPS CIKGU SATU BIN ALI', GURU]].concat(ASAL.slice(1)));
+    p.panggil(tokenUji(ADMIN), 'saveAdminEmel', {}, [GURU]);
+    assert.strictEqual(p.panggil(tokenUji(GURU), 'getBootstrap', {}).user.isAdmin, true);
+    const q = muatPelayan(); isiData(q, { usersGuru: [['TPS CIKGU SATU BIN ALI', GURU]], pengguna: [[GURU, 'Cikgu Satu', 'Warden']] });
+    assert.strictEqual(q.panggil(tokenUji(GURU), 'getBootstrap', {}).user.peranan, 'Warden');
+  });
+  uji('emel yang sama pada baris TPS dan baris semasa: baris semasa dipakai (tidak tersekat), tanpa mengira susunan baris', () => {
+    [[['TPS ORANG LAMA', GURU], ['CIKGU SATU BIN ALI', GURU]], [['CIKGU SATU BIN ALI', GURU], ['TPS ORANG LAMA', GURU]]].forEach((senarai) => {
+      const p = dengan(senarai);
+      assert.strictEqual(p.panggil(tokenUji(GURU), 'getBootstrap', { peranan: 'Guru' }).user.nama, 'CIKGU SATU BIN ALI');
+    });
+  });
+  uji('nama yang sekadar mengandungi huruf TPS tidak disekat; tanda dibuang = masuk semula selepas cache tamat', () => {
+    const p = dengan([['LATPSAH BIN ALI', GURU]]);
+    assert.strictEqual(p.panggil(tokenUji(GURU), 'getBootstrap', { peranan: 'Guru' }).user.nama, 'LATPSAH BIN ALI');
+    const q = dengan([['TPS CIKGU SATU BIN ALI', GURU]]);
+    tolak(() => q.panggil(tokenUji(GURU), 'getBootstrap', { peranan: 'Guru' }), /bertanda TPS/);
+    q.ssGuru.sheets.UsersGuru.d[2][1] = 'CIKGU SATU BIN ALI'; q.cache.delete('sidia_guru_v2');
+    assert.strictEqual(q.panggil(tokenUji(GURU), 'getBootstrap', { peranan: 'Guru' }).user.nama, 'CIKGU SATU BIN ALI');
   });
 }
 

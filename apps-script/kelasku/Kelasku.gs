@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.10.0';
+const VERSI = '3.10.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -257,10 +257,18 @@ function guru_() {
   return out;
 }
 
-/** Guru bagi emel ini: {nama, indeks} atau null. */
+/** Bertanda TPS (telah pindah sekolah)? Perkataan penuh TPS pada nama guru (cth "TPS AHMAD BIN ALI") atau pada kelas / tingkatan murid.
+ *  Akaun bertanda TPS tidak lagi boleh log masuk ke MyKUSESS (permintaan pengguna, Dis 2026); barisnya kekal dalam Sheet sebagai rekod. */
+function tps_(teks) { return /(^|[^A-Za-z0-9])TPS(?![A-Za-z0-9])/i.test(String(teks == null ? '' : teks)); }
+/** Guru bagi emel ini: {nama, indeks} atau null. Guru bertanda TPS dikira bukan guru sekolah ini lagi (null). */
 function guruIkutEmel_(g, emel) {
   const e = kecil_(emel), i = Object.prototype.hasOwnProperty.call(g.petaEmel, e) ? g.petaEmel[e] : -1;
-  return i < 0 ? null : { nama: g.nama[i], indeks: i };
+  return i < 0 || tps_(g.nama[i]) ? null : { nama: g.nama[i], indeks: i };
+}
+/** Emel ini milik guru yang bertanda TPS dalam UsersGuru? (untuk mesej penolakan yang tepat) */
+function guruPindah_(g, emel) {
+  const e = kecil_(emel), i = Object.prototype.hasOwnProperty.call(g.petaEmel, e) ? g.petaEmel[e] : -1;
+  return i >= 0 && tps_(g.nama[i]);
 }
 
 /** Pengguna semasa mesti guru dalam UsersGuru atau admin MyKUSESS. Pulangkan {emel, nama, admin, guru}. */
@@ -270,6 +278,7 @@ function wajibGuru_() {
   if (!saya && !adminTetap_(emel)) {
     throw new Error(g.ralat
       ? 'TIADA_AKSES: Senarai guru tidak dapat disemak buat masa ini. Cuba lagi sebentar atau hubungi admin MyKUSESS.'
+      : guruPindah_(g, emel) ? 'TIADA_AKSES: Akaun ' + emel + ' bertanda TPS (telah pindah sekolah) dalam senarai guru ' + NAMA_SEKOLAH + ', jadi akses ke Kelasku sudah ditamatkan. Jika ini silap, hubungi admin MyKUSESS.'
       : 'TIADA_AKSES: Akaun ' + emel + ' tiada dalam senarai guru ' + NAMA_SEKOLAH + '. Kelasku hanya untuk guru sekolah ini.');
   }
   // Semua emel peribadi guru ini (emel yang dikongsi oleh guru berlainan, cth emel pejabat, tidak dikira)
@@ -1077,7 +1086,7 @@ function laporanYuran(sejak) {
   const ada = {};
   ruang.forEach(r => (r.kelas || []).forEach(k => { ada[normKelas_(k)] = 1; }));
   const apdm = kelasApdm_();
-  return { kini: masaKini_(), sejak, tertunda, jumlahGuru: guru_().nama.length, ruang: out, ralatApdm: apdm.ralat || '',
+  return { kini: masaKini_(), sejak, tertunda, jumlahGuru: guru_().nama.filter(n => !tps_(n)).length, ruang: out, ralatApdm: apdm.ralat || '',     // guru bertanda TPS tidak dikira
     tiadaRuang: apdm.kelas.filter(k => !ada[normKelas_(k.nama)]).map(k => ({ kelas: k.nama, murid: k.bil })) };
 }
 

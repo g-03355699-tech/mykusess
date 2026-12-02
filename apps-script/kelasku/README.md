@@ -4,6 +4,8 @@ Kelasku ialah buku rekod guru kelas dalam MyKUSESS (yuran murid, surat / MC keti
 `public/kelasku/` (https://mykusess.web.app/kelasku/), log masuk **Firebase Authentication (Google)**. `Kelasku.gs` ialah
 API JSON pusat. Dimigrasi daripada Kelasku lama (Apps Script, repo `kelasku`, v2.3.2).
 
+> **Akaun bertanda TPS (telah pindah sekolah)** tidak boleh log masuk sejak portal v1.46.0: guru yang NAMANYA dalam `UsersGuru` mengandungi perkataan TPS ditolak oleh `wajibGuru_` (`TIADA_AKSES`), tidak boleh ditambah sebagai rakan guru atau pelapor, dan tidak dikira dalam `jumlahGuru`. Ruang Kelasku mereka kekal. Baris itu kekal dalam Sheet; buang perkataan TPS untuk memulihkan akses.
+
 ## Skrip pusat, satu ruang bagi setiap guru
 Skrip berjalan sebagai **akaun yang men-deploy-nya**. Kali pertama seorang guru (dalam tab `UsersGuru`) menggunakan
 Kelasku, `sediaRuang` mencipta dalam Drive akaun itu:

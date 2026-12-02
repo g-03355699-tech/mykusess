@@ -32,11 +32,11 @@ console.log('\n== Akses: borang terbuka, senarai untuk admin sahaja ==');
 {
   const p = baharu();
   uji('orang awam: muatAwal tanpa token memulangkan maklumat asas sahaja; tiada tab dicipta', () => {
-    sama(p.panggil('', 'muatAwal'), { versi: '1.0.1', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/delima/', domain: 'moe-dl.edu.my', admin: false });
+    sama(p.panggil('', 'muatAwal'), { versi: '1.0.2', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/delima/', domain: 'moe-dl.edu.my', admin: false });
     assert.strictEqual(tab(p, 'Reset DELIMa'), undefined);
   });
   uji('guru yang log masuk bukan admin: tiada senarai; fungsi admin ditolak', () => {
-    sama(p.panggil(tg, 'muatAwal'), { versi: '1.0.1', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/delima/', domain: 'moe-dl.edu.my', admin: false, emel: HAMIDAH });
+    sama(p.panggil(tg, 'muatAwal'), { versi: '1.0.2', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/delima/', domain: 'moe-dl.edu.my', admin: false, emel: HAMIDAH });
     [['senarai'], ['bilMenunggu'], ['selesai', 'dl1'], ['tolak', 'dl1']].forEach((a) => {
       tolak(() => p.panggil(tg, ...a), /^TIADA_AKSES: Hanya admin MyKUSESS boleh/);
       tolak(() => p.panggil('', ...a), /^SESI_TAMAT/);
@@ -313,7 +313,32 @@ console.log('\n== Diagnosis ==');
   });
   uji('GET /exec memulangkan versi', () => {
     const p = baharu();
-    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'ID DELIMa MyKUSESS API', versi: '1.0.1' });
+    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'ID DELIMa MyKUSESS API', versi: '1.0.2' });
+  });
+}
+
+console.log('\n== Rekod bertanda TPS (telah pindah sekolah): permohonan tidak diterima ==');
+{
+  uji('guru bertanda TPS: permohonan ditolak sebagai tidak sepadan dan tiada permohonan direkod; guru lain tidak terjejas', () => {
+    const p = baharu(), d = tab(p, 'UsersGuru').d, b = d.find((r) => r[1] === 'NOR HAMIDAH BINTI AHMAD');
+    b[1] = 'TPS NOR HAMIDAH BINTI AHMAD';
+    tolak(() => mohon(p, GURU), /^TIDAK_SEPADAN: Maklumat yang diisi tidak sepadan dengan rekod sekolah/);
+    assert.strictEqual(tab(p, 'Reset DELIMa'), undefined);
+    assert.ok(POLA_KL.test(mohon(p, { jenis: 'guru', idDelima: 'g-10000006', telefon: '019-300 2591' }).kataLaluan));
+    b[1] = 'NOR HAMIDAH BINTI AHMAD';
+    assert.ok(POLA_KL.test(mohon(p, GURU).kataLaluan));
+  });
+  uji('murid yang kelasnya TPS: permohonan ditolak sebagai tidak sepadan; kelas dipulihkan = diterima semula', () => {
+    const p = baharu(), u = tab(p, 'Users').d, h = u.find((r) => r.indexOf('Emel') >= 0), b = u.find((r) => r[h.indexOf('Emel')] === AHMAD.idDelima), iK = h.indexOf('Kelas');
+    const asal = b[iK];
+    b[iK] = 'TPS';
+    tolak(() => mohon(p, AHMAD), /^TIDAK_SEPADAN: Maklumat yang diisi tidak sepadan dengan rekod sekolah/);
+    b[iK] = asal;
+    assert.ok(POLA_KL.test(mohon(p, AHMAD).kataLaluan));
+  });
+  uji('murid ujian yang sedia bertanda TPS (Tahap/Tgkt dan Kelas = TPS) tidak boleh memohon walaupun nama, ID dan No. KP betul', () => {
+    const p = baharu();
+    tolak(() => mohon(p, { jenis: 'murid', nama: 'MURID TPS', idDelima: 'm-1100007@moe-dl.edu.my', kp: '140707101237' }), /^TIDAK_SEPADAN/);
   });
 }
 

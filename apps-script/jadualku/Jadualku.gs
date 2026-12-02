@@ -26,7 +26,7 @@
  * Akaun yang deploy mesti boleh membuka Google Sheet JW_SPREADSHEET_ID dan folder jadual. Jalankan jadualkuUji sekali dalam editor.
  */
 
-const VERSI = '1.3.0';
+const VERSI = '1.3.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 /** Google Sheet sekolah ("DataKehadiran"): tab UsersGuru (guru) dan Users (murid). Dibaca sahaja. */
@@ -349,10 +349,18 @@ function guru_(segar) {
 
 function guruBasi_(g) { return Date.now() - (g.disemak || g.dibaca || 0) >= JW_CACHE_GURU_SEMAK_MS; }
 
-/** Guru bagi emel ini: {nama, indeks} atau null. */
+/** Bertanda TPS (telah pindah sekolah)? Perkataan penuh TPS pada nama guru (cth "TPS AHMAD BIN ALI") atau pada kelas / tingkatan murid.
+ *  Akaun bertanda TPS tidak lagi boleh log masuk ke MyKUSESS (permintaan pengguna, Dis 2026); barisnya kekal dalam Sheet sebagai rekod. */
+function tps_(teks) { return /(^|[^A-Za-z0-9])TPS(?![A-Za-z0-9])/i.test(String(teks == null ? '' : teks)); }
+/** Guru bagi emel ini: {nama, indeks} atau null. Guru bertanda TPS dikira bukan guru sekolah ini lagi (null). */
 function guruIkutEmel_(g, emel) {
   const e = kecil_(emel), i = Object.prototype.hasOwnProperty.call(g.petaEmel, e) ? g.petaEmel[e] : -1;
-  return i < 0 ? null : { nama: g.nama[i], indeks: i };
+  return i < 0 || tps_(g.nama[i]) ? null : { nama: g.nama[i], indeks: i };
+}
+/** Emel ini milik guru yang bertanda TPS dalam UsersGuru? (untuk mesej penolakan yang tepat) */
+function guruPindah_(g, emel) {
+  const e = kecil_(emel), i = Object.prototype.hasOwnProperty.call(g.petaEmel, e) ? g.petaEmel[e] : -1;
+  return i >= 0 && tps_(g.nama[i]);
 }
 
 /* ============================ Murid (tab Users) ============================ */
@@ -393,14 +401,14 @@ function kelasMurid_(selTkt, selKelas) {
 }
 
 /**
- * Murid bagi ID DELIMa ini (tab Users) → {nama, tkt, kelas} atau null. Hanya lajur emel dibaca dahulu; baris yang sepadan sahaja
+ * Murid bagi ID DELIMa ini (tab Users) → {nama, tkt, kelas}, {pindah: 1} jika semua barisnya bertanda TPS, atau null. Hanya lajur emel dibaca dahulu; baris yang sepadan sahaja
  * dibaca penuh. Jika emel itu ada pada lebih satu baris, baris dengan tingkatan semasa (1–6) diutamakan (baris lain = rekod lama).
  * Dicache mengikut emel: 6 jam jika dikenali, 2 minit jika tidak.
  */
 function murid_(emel) {
-  const e = kecil_(emel), kunci = 'jw_m_' + cincang_(e).slice(0, 40);
+  const e = kecil_(emel), kunci = 'jw_m2_' + cincang_(e).slice(0, 40);     // m2: v1.3.1 (murid bertanda TPS tidak lagi dikenali)
   const cache = CacheService.getScriptCache(), simpan = cache.get(kunci);
-  if (simpan) { try { const c = JSON.parse(simpan); return c && c.nama ? c : null; } catch (x) {} }
+  if (simpan) { try { const c = JSON.parse(simpan); return c && (c.nama || c.pindah) ? c : null; } catch (x) {} }
   const jd = jadual_(JW_TAB_MURID);
   const iNama = lajurPeranan_(jd, 'nama'), iT = lajurPeranan_(jd, 'tingkatan'), iK = lajurPeranan_(jd, 'kelas');
   if (iNama < 0) throw new Error('Lajur nama tidak dijumpai dalam tab ' + JW_TAB_MURID + '.');
@@ -408,15 +416,18 @@ function murid_(emel) {
   if (!lajurEmel.length) throw new Error('Lajur ID DELIMa / emel tidak dijumpai dalam tab ' + JW_TAB_MURID + '.');
   const calon = {};
   lajurEmel.forEach(i => lajur_(jd, i).forEach((sel, n) => { if (sel.indexOf('@') >= 0 && emelDalam_(sel).indexOf(e) >= 0) calon[n] = 1; }));
-  let pilih = null;
+  let pilih = null, pindah = false;
   Object.keys(calon).map(Number).sort((a, b) => a - b).forEach(n => {
     const r = jd.sh.getRange(jd.mula + n, 1, 1, jd.lebar).getDisplayValues()[0], nama = ruang_(r[iNama]);
     if (!nama) return;
+    // baris bertanda TPS (telah pindah sekolah) pada kelas, tingkatan atau nama: bukan murid sekolah ini lagi
+    if (tps_(iK < 0 ? '' : r[iK]) || tps_(iT < 0 ? '' : r[iT]) || tps_(nama)) { pindah = true; return; }
     const k = kelasMurid_(iT < 0 ? '' : r[iT], iK < 0 ? '' : r[iK]);
     const m = { nama, tkt: k.tkt, kelas: k.kelas };
     if (!pilih || (!pilih.tkt && m.tkt)) pilih = m;
   });
-  try { cache.put(kunci, JSON.stringify(pilih || { tiada: 1 }), pilih ? JW_CACHE_MURID_SAAT : JW_CACHE_BUKAN_SAAT); } catch (x) {}
+  if (!pilih && pindah) pilih = { pindah: 1 };          // SEMUA baris murid ini bertanda TPS: {pindah: 1} (tiada nama) → akses ditolak
+  try { cache.put(kunci, JSON.stringify(pilih || { tiada: 1 }), pilih && pilih.nama ? JW_CACHE_MURID_SAAT : JW_CACHE_BUKAN_SAAT); } catch (x) {}
   return pilih;
 }
 
@@ -434,12 +445,14 @@ function siapa_() {
   if (saya || admin) return { peranan: 'GURU', emel, nama: saya ? saya.nama : (SESI_.nama || emel), admin, guru: saya, murid: null };
   let murid = null, ralatMurid = '';
   try { murid = murid_(emel); } catch (e) { ralatMurid = String((e && e.message) || e); }
-  if (murid) return { peranan: 'MURID', emel, nama: murid.nama, admin: false, guru: null, murid };
+  if (murid && murid.nama) return { peranan: 'MURID', emel, nama: murid.nama, admin: false, guru: null, murid };
   if (!g.ralat && guruBasi_(g)) {          // mungkin guru yang baru ditambah ke UsersGuru
     g = guru_(true); saya = guruIkutEmel_(g, emel);
     if (saya) return { peranan: 'GURU', emel, nama: saya.nama, admin: false, guru: saya, murid: null };
   }
-  return { peranan: 'TIADA', emel, nama: '', admin: false, guru: null, murid: null, sebab: g.ralat || ralatMurid ? 'SEMAK_GAGAL' : 'BUKAN_WARGA' };
+  // PINDAH: guru atau murid bertanda TPS (telah pindah sekolah) dalam senarai: tiada akses, dengan mesej yang menyatakannya
+  const pindah = guruPindah_(g, emel) || !!(murid && murid.pindah);
+  return { peranan: 'TIADA', emel, nama: '', admin: false, guru: null, murid: null, sebab: pindah ? 'PINDAH' : g.ralat || ralatMurid ? 'SEMAK_GAGAL' : 'BUKAN_WARGA' };
 }
 /** Pengguna semasa mesti guru atau murid sekolah ini. */
 function wajibWarga_() {
@@ -447,6 +460,7 @@ function wajibWarga_() {
   if (s.peranan === 'TIADA') {
     throw new Error(s.sebab === 'SEMAK_GAGAL'
       ? 'TIADA_AKSES: Senarai guru dan murid tidak dapat disemak buat masa ini. Cuba lagi sebentar atau hubungi admin MyKUSESS.'
+      : s.sebab === 'PINDAH' ? 'TIADA_AKSES: Akaun ' + s.emel + ' bertanda TPS (telah pindah sekolah) dalam senarai ' + NAMA_SEKOLAH + ', jadi akses ke Jadualku sudah ditamatkan.'
       : 'TIADA_AKSES: Akaun ' + s.emel + ' tiada dalam senarai guru atau murid ' + NAMA_SEKOLAH + '.');
   }
   return s;
@@ -813,7 +827,7 @@ function muatAwal(segar, versi) {
       versiAda: J0.versiAda.map(v => ({ tag: v.tag, bil: v.bil })), versiDipakai: J0.tagSemasa, bil, cara: J0.cara,
       fail: J0.butir.map(b => ({ id: b.id, kunci: kunciNama_(huraiNama_(b.fail).nama), fail: b.fail, nama: b.nama, jenis: b.jenis, auto: b.auto, agak: b.agak, sorok: b.sorok,
         padan: b.jenis !== 'guru' || b.guru >= 0 || !!g.ralat })),      // senarai guru tidak dapat dibaca: padanan tidak diketahui, jangan tandakan
-      guru: g.nama.slice(), guruTanpa: g.nama.filter((n, i) => !ada[i]), ralatGuru: g.ralat ? amaranGuru_(g.ralat) : ''
+      guru: g.nama.slice(), guruAda: Object.keys(ada).length, guruTanpa: g.nama.filter((n, i) => !ada[i] && !tps_(n)), ralatGuru: g.ralat ? amaranGuru_(g.ralat) : ''     // guru bertanda TPS tidak dikira "tanpa jadual"
     };
   }
   return out;
@@ -921,9 +935,11 @@ function jadualkuUji() {
       lajurEmel.length ? lajurEmel.map(i => '"' + jd.tajuk[i] + '"').join(', ') : 'TIADA (murid tidak dapat dikenali)');
     const nama = lajur_(jd, iNama), tk = lajur_(jd, iT), kl = lajur_(jd, iK), ada = {};
     lajurEmel.forEach(i => lajur_(jd, i).forEach((sel, n) => { if (emelDalam_(sel).length) ada[n] = 1; }));
-    nama.forEach((x, n) => { if (ruang_(x) && ada[n]) murid.push(kelasMurid_(tk[n], kl[n])); });
+    let bilPindah = 0;
+    nama.forEach((x, n) => { if (!ruang_(x) || !ada[n]) return; if (tps_(kl[n]) || tps_(tk[n]) || tps_(x)) bilPindah++; else murid.push(kelasMurid_(tk[n], kl[n])); });
     Logger.log('  %s murid ada ID DELIMa / emel | %s dalam tingkatan semasa (1–6) | selebihnya (cth bekas murid) boleh log masuk tetapi tiada "Kelas saya"',
       String(murid.length), String(murid.filter(m => m.tkt).length));
+    Logger.log('  %s murid bertanda TPS (telah pindah sekolah): TIDAK boleh log masuk', String(bilPindah));
   } catch (e) { Logger.log('Tab %s: RALAT %s', JW_TAB_MURID, e.message); }
 
   const t = tetapan_();
@@ -950,7 +966,8 @@ function jadualkuUji() {
       senaraiNama(ikut('guru').filter(b => b.guru < 0).map(b => b.nama)));
     const ada = {};
     ikut('guru').forEach(b => { if (b.guru >= 0) ada[b.guru] = 1; });
-    Logger.log('Guru UsersGuru TANPA fail jadual: %s', senaraiNama(g.nama.filter((n, i) => !ada[i])));
+    Logger.log('Guru bertanda TPS (telah pindah sekolah): %s orang, TIDAK boleh log masuk', String(g.nama.filter(n => tps_(n)).length));
+    Logger.log('Guru UsersGuru TANPA fail jadual (tidak termasuk TPS): %s', senaraiNama(g.nama.filter((n, i) => !ada[i] && !tps_(n))));
     // kelas murid (tab Users) lawan fail kelas
     const kira = {};
     murid.filter(m => m.tkt).forEach(m => { const k = m.tkt + ' ' + m.kelas; kira[k] = (kira[k] || 0) + 1; });

@@ -27,7 +27,7 @@
  */
 
 /** Versi SiDIA (edisi Firebase). Samakan dengan public/sidia/config.js. */
-var SIDIA_VERSION = '2.3.0';
+var SIDIA_VERSION = '2.3.1';
 /** Google Sheet SiDIA (sama seperti versi Apps Script). */
 var SIDIA_SPREADSHEET_ID = '13MwxgUaWbBmWaxJuB9vRFFoJKllOFoPtYSEHeBfsu9s';
 /** Projek Firebase yang mengeluarkan token log masuk. */
@@ -186,8 +186,11 @@ function adminEmel_(s, email) {
 /* ---------- Akaun guru: tab UsersGuru dalam sheet guru ----------
  * Semua emel yang muncul dalam tab itu (mana-mana lajur) dikira akaun guru. Nama diambil daripada lajur
  * "Nama" jika ada. Dicache 5 minit; jika sheet tidak dapat dibaca, senarai dianggap kosong (ralat dicache 2 minit). */
+/** Bertanda TPS (telah pindah sekolah)? Perkataan penuh TPS pada nama guru dalam UsersGuru (cth "TPS AHMAD BIN ALI").
+ *  Akaun bertanda TPS tidak lagi boleh masuk ke SiDIA (permintaan pengguna, Dis 2026); barisnya kekal dalam Sheet sebagai rekod. */
+function tps_(teks) { return /(^|[^A-Za-z0-9])TPS(?![A-Za-z0-9])/i.test(String(teks == null ? '' : teks)); }
 function senaraiGuru_() {
-  var cache = CacheService.getScriptCache(), kunci = 'sidia_guru_v1';
+  var cache = CacheService.getScriptCache(), kunci = 'sidia_guru_v2';
   var simpan = cache.get(kunci);
   if (simpan) { try { return JSON.parse(simpan); } catch (e) {} }
   var out = { emel: {}, bil: 0, ralat: '' };
@@ -204,8 +207,11 @@ function senaraiGuru_() {
     v.forEach(function (row) {
       row.forEach(function (sel) {
         var e = lower_(sel);
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || out.emel[e] != null) return;
-        out.emel[e] = lajurNama >= 0 ? String(row[lajurNama] || '').trim().slice(0, 80) : '';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return;
+        var nama = lajurNama >= 0 ? String(row[lajurNama] || '').trim().slice(0, 80) : '';
+        // emel yang sama pada beberapa baris (cth emel pejabat): baris yang TIDAK bertanda TPS diutamakan, supaya ia tidak tersekat
+        if (out.emel[e] != null) { if (tps_(out.emel[e]) && !tps_(nama)) out.emel[e] = nama; return; }
+        out.emel[e] = nama;
         out.bil++;
       });
     });
@@ -229,7 +235,7 @@ function delimaGuru_(email) {
 function akaunGuru_(sesi) {
   if (!sesi || !sesi.email || sesi.murid) return null;
   var g = senaraiGuru_();
-  if (Object.prototype.hasOwnProperty.call(g.emel, sesi.email)) return { nama: g.emel[sesi.email] || sesi.nama };
+  if (Object.prototype.hasOwnProperty.call(g.emel, sesi.email) && !tps_(g.emel[sesi.email])) return { nama: g.emel[sesi.email] || sesi.nama };
   return null;
 }
 
@@ -239,10 +245,15 @@ function akaunGuru_(sesi) {
  * (Emel dalam tab PENGGUNA / senarai admin disemak lebih awal oleh pemanggil dan tidak sampai ke sini.)
  */
 function tolakGuruLuar_(sesi, s) {
-  if (!sesi || !delimaGuru_(sesi.email)) return null;
-  var g = senaraiGuru_();
-  if (Object.prototype.hasOwnProperty.call(g.emel, sesi.email)) return null;
+  if (!sesi || !sesi.email) return null;
+  var g = senaraiGuru_(), ada = Object.prototype.hasOwnProperty.call(g.emel, sesi.email);
   var sekolah = String((s && s.NAMA_SEKOLAH) || '').trim() || SIDIA_NAMA_SEKOLAH;
+  // Guru bertanda TPS (telah pindah sekolah) dalam UsersGuru: ditolak sepenuhnya, apa jua domain emelnya (tiada laluan peranan + PIN)
+  if (ada && tps_(g.emel[sesi.email])) {
+    return { bukanWarga: true, mesej: 'AMARAN: Akaun ' + sesi.email + ' bertanda TPS (telah pindah sekolah) dalam senarai guru ' + sekolah +
+      ', jadi akses ke SiDIA sudah ditamatkan. Jika ini silap, hubungi admin SiDIA.' };
+  }
+  if (!delimaGuru_(sesi.email) || ada) return null;
   if (g.ralat) {
     return { bukanWarga: false, mesej: 'Senarai guru ' + sekolah + ' tidak dapat disemak buat masa ini, jadi akaun ' + sesi.email +
       ' tidak dapat disahkan. Cuba lagi sebentar, atau hubungi admin SiDIA.' };

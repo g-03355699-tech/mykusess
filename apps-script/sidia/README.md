@@ -4,6 +4,8 @@ SiDIA kini berjalan di **Firebase**: antara muka di `public/sidia/` (Firebase Ho
 https://mykusess.web.app/sidia/) dan log masuk melalui **Firebase Authentication (Google)**.
 Data kekal dalam **Google Sheet SiDIA yang sama** (`13MwxgUaWbBmWaxJuB9vRFFoJKllOFoPtYSEHeBfsu9s`).
 
+> **Akaun bertanda TPS (telah pindah sekolah)** tidak boleh log masuk sejak portal v1.46.0: guru yang NAMANYA dalam `UsersGuru` mengandungi perkataan TPS ditolak sepenuhnya (`tolakGuruLuar_`, `akaunGuru_`), apa jua domain emelnya; emel dalam tab PENGGUNA atau senarai admin tambahan tetap diutamakan. Baris itu kekal dalam Sheet; buang perkataan TPS untuk memulihkan akses.
+
 `Sidia.gs` ialah API JSON nipis antara Firebase dan Google Sheet itu — corak yang sama dengan
 `../KadMyKusess.gs`. Ia projek Apps Script **berasingan (standalone)**; skrip lama yang terikat pada
 Sheet (menu *SiDIA › Mula di sini*, wizard murid) tidak disentuh dan masih boleh digunakan.

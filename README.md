@@ -135,7 +135,8 @@ Mengandungi maklumat sulit dan peribadi: hanya guru dalam tab `UsersGuru` meneri
 
 Lajur pautan imej kod QR (`QRcodeImgLink`, `QRmykusess`) tidak dipaparkan kepada sesiapa; kod QR dijana dalam pelayar
 daripada `IDmykusess`. Rekod yang dipadam disalin ke tab `Wargaku Dipadam`. Tab `APDM` dibaca sahaja. Tiada data disimpan
-dalam peranti.
+dalam peranti, kecuali fail yang guru eksport sendiri: butang **Eksport** dalam senarai kelas menyimpan nama, tahap/tingkatan, kelas,
+jantina, rumah sukan dan emel murid kelas itu sebagai CSV, Excel atau PDF (lajur **Admin sahaja** tidak dieksport kepada guru).
 `UsersGuru` juga senarai log masuk modul lain, jadi perubahan padanya mengubah akses guru.
 
 Lajur, padanan gambar dan APDM, serta cara pasang: `apps-script/warga/README.md`.

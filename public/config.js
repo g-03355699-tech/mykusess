@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.35.6",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.35.7",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "1 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -86,8 +86,8 @@ const APPS_LALAI = [
     // Wargaku: dihoskan dalam portal ini (public/warga/), hanya guru dalam tab UsersGuru (maklumat sulit)
     id: "warga", nama: "Wargaku", ikon: "users-group", warna: "#9A3412",
     ringkas: "Direktori guru & murid (guru sahaja)",
-    penerangan: "Untuk guru SM Sains Kuala Selangor sahaja. Modul ini mengandungi maklumat sulit dan peribadi.\n\n1. Guru: senarai guru dan maklumat perhubungan.\n2. Murid: pilih tingkatan, kemudian kelas, untuk senarai murid bergambar. Tekan nama untuk maklumat murid.\n3. APDM: butang dalam paparan murid yang mengembangkan maklumat terperinci daripada rekod APDM.\n\nGunakan maklumat ini untuk urusan rasmi sekolah sahaja.\n\nLog masuk dengan ID DELIMa atau emel @kusess.edu.my yang didaftarkan dalam senarai guru. Akaun lain tidak dapat melihat sebarang maklumat.",
-    versiPenerangan: 2,
+    penerangan: "Untuk guru SM Sains Kuala Selangor sahaja. Modul ini mengandungi maklumat sulit dan peribadi.\n\n1. Guru: senarai guru dan maklumat perhubungan.\n2. Murid: pilih tingkatan, kemudian kelas, untuk senarai murid bergambar. Tekan nama untuk maklumat murid. Butang Eksport menyimpan senarai kelas sebagai CSV, Excel atau PDF.\n3. APDM: butang dalam paparan murid yang mengembangkan maklumat terperinci daripada rekod APDM.\n\nGunakan maklumat ini untuk urusan rasmi sekolah sahaja.\n\nLog masuk dengan ID DELIMa atau emel @kusess.edu.my yang didaftarkan dalam senarai guru. Akaun lain tidak dapat melihat sebarang maklumat.",
+    versiPenerangan: 3,
     namaLama: ["Warga"],    // jubin dalam Firestore yang masih bernama ini dinamakan semula oleh "Kemas kini penerangan"
     pengguna: "Guru", url: "warga/", nota: "", susunan: 8, aktif: true, baru: true,
   },

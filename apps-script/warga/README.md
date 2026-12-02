@@ -47,6 +47,7 @@ Peranan lajur dikesan daripada tajuk (`WG_POLA`) dan boleh ditukar dalam tab Adm
 | `gambar` | Nama fail atau pautan Drive gambar | `Gambar`, `Foto`, `Photo` |
 | `emel`, `kp` | Padanan gambar; `kp` juga padanan APDM | `Emel`, `ID DELIMa`; `No KP`, `No. Pengenalan` |
 | `qr` (murid) | Nilai yang dijadikan kod QR di sebelah gambar | `IDmykusess` |
+| `jantina`, `rumah` (murid) | Medan eksport senarai kelas | `Jantina`, `Gender`; `Rumah Sukan`, `RumahSukan`, `Rumah` (bukan `Alamat Rumah`) |
 | `kunci` (murid dan APDM) | Padanan Users ↔ APDM | No. KP jika kedua-dua tab ada lajurnya, selainnya nama |
 
 ID rekod ialah `<nombor baris>|<nama>`: jika baris sudah beralih (Sheet disusun semula), rekod dicari semula mengikut
@@ -119,9 +120,30 @@ tidak dipaparkan dan peranan dikesan secara automatik. Tetapan yang disimpan tan
 menggunakan lalai `WG_BUANG`. Tetapan yang disimpan sebelum v1.1.1 (tiada `v: 2`) menerima folder lalai yang belum ada
 dalam senarainya (folder gambar guru); selepas itu senarai folder admin digunakan seadanya.
 
+## Eksport senarai kelas (v1.3.0)
+Dalam senarai murid sesuatu kelas, butang **Eksport** menjana fail **CSV**, **Excel (.xlsx)** atau **PDF** dalam pelayar.
+`eksportKelas(tingkatan, kelas)` (label daripada indeks `murid()`, tanpa mengira huruf besar / kecil) memulangkan
+`{tingkatan, kelas, lajur: [{kunci, tajuk}], rekod, tiada, disorok, kini}`, dengan rekod mengikut abjad nama.
+
+| Medan (`WG_EKSPORT`) | Sumber (tab Users) | Dihantar |
+|---|---|---|
+| Nama, Tahap/Tingkatan, Kelas | peranan `nama`, `tingkatan`, `kelas` | Sentiasa (sama seperti indeks `murid()`) |
+| Jantina, Rumah Sukan, Emel | peranan `jantina`, `rumah`, `emel` | Hanya jika lajur itu dihantar kepada pemanggil (`lajurPapar_`) |
+
+- Lajur **Admin sahaja** tidak dieksport kepada guru (`disorok`); lajur **Tidak dipaparkan** atau yang tidak dijumpai tidak dieksport
+  kepada sesiapa (`tiada`). Antara muka menyatakan lajur yang tiada dalam mesej selepas fail dijana.
+- Tiada medan lain (No. KP, IDmykusess, gambar, PIN) dihantar, dan tiada apa-apa ditulis ke Sheet.
+- Lajur yang berdekatan (jarak < 16 lajur) dibaca dalam satu panggilan; selainnya satu panggilan bagi setiap lajur.
+- **CSV**: UTF-8 dengan BOM, baris CRLF; sel yang bermula dengan `=`, `+`, `-`, `@` diawali `'` supaya Excel tidak mentafsirnya
+  sebagai formula. **Excel**: fail ZIP tanpa mampatan yang dibina oleh antara muka (`zipTanpaMampat`, `xlsxKelas`), semua sel teks.
+- **PDF** (`lukisSenaraiKelas`): reka bentuk PDF Jadual Ganti e-Relief dengan warna tema Wargaku. Enjin teks (kerning Inter, pemecahan
+  baris) dan `kesInter` ialah **salinan tepat** daripada `public/erelief/index.html`; `tests/warga/uji-ui.js` gagal jika kedua-duanya
+  berbeza. jsPDF dan fon Inter dimuat daripada `/erelief/vendor/` hanya apabila PDF pertama dijana; tanpa fail fon, Helvetica dipakai.
+- Struktur sebenar tab Users belum disahkan: `wargaUji` melogkan baris "Eksport senarai kelas" (lajur yang dikesan bagi setiap medan).
+
 ## Fungsi API
-`muatAwal` (membawa senarai guru), `guru`, `murid`, `butiran(jenis, id)`, `apdm(id)`, `gambar(jenis, [id…], 'kecil' | 'besar')`,
-`simpan`, `tambah`, `padam`, `simpanGambar(jenis, id, {data})`, `simpanTetapan`.
+`muatAwal` (membawa senarai guru), `guru`, `murid`, `eksportKelas(tingkatan, kelas)`, `butiran(jenis, id)`, `apdm(id)`,
+`gambar(jenis, [id…], 'kecil' | 'besar')`, `simpan`, `tambah`, `padam`, `simpanGambar(jenis, id, {data})`, `simpanTetapan`.
 
 ## Projek semasa
 - Editor: https://script.google.com/d/1mlmV15PdQPaK6SKie0eMUf27giLGa5nB3z4rcMy4X3YwClhGOmg3LIY-/edit (`.clasp.json`)

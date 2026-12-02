@@ -13,7 +13,7 @@ const { FIREBASE_TIRUAN } = require('../sidia/pelayan');
 const AKAR = path.join(__dirname, '..', '..', 'public');
 const OUT = path.join(__dirname, '..', 'out');
 fs.mkdirSync(OUT, { recursive: true });
-const JENIS = { '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const JENIS = { '.ttf': 'font/ttf', '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const HAMIDAH = 'g-10000001@moe-dl.edu.my', HAZLIZA = 'hazliza@kusess.edu.my', ADMIN = 'ibrahim.kadri@kusess.edu.my';
 const LUAR = 'g-99999999@moe-dl.edu.my', MURID = 'm-1000001@moe-dl.edu.my';
 const AHMAD = '2|AHMAD BIN ALI', SITI = '3|SITI AISYAH BINTI OMAR', CHONG = '4|CHONG WEI MING', IMAN = '5|NUR IMAN BINTI HASSAN', RAJ = '6|RAJ A/L KUMAR';
@@ -53,6 +53,11 @@ async function uji(nama, fn) {
       });
       return;
     }
+    if (url.pathname.startsWith('/__pdfjs/')) {
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+      res.end(fs.readFileSync(path.join(__dirname, '..', 'node_modules', 'pdfjs-dist', 'build', path.basename(url.pathname))));
+      return;
+    }
     if (url.pathname === '/__kosong') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><html><body style="margin:8px;background:#888"></body></html>'); return; }
     let fail = decodeURIComponent(url.pathname);
     if (fail.endsWith('/')) fail += 'index.html';
@@ -86,6 +91,39 @@ async function uji(nama, fn) {
     return { ctx, page, ralat };
   }
   const nampak = (page, sel) => page.locator(sel).isVisible();
+  /** Buka PDF yang dijana dengan pdf.js: bilangan halaman, teks setiap halaman, tangkapan skrin semua halaman, dan sama ada semua teks berada dalam halaman. */
+  async function lakarPdf(failPdf, namaPng) {
+    const k = await konteks({ viewport: { width: 880, height: 1200 } });
+    await k.page.goto(asas + '/__kosong');
+    await k.page.addScriptTag({ url: asas + '/__pdfjs/pdf.js' });
+    const hasil = await k.page.evaluate(async (b64) => {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = '/__pdfjs/pdf.worker.js';
+      const pdf = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) }).promise;
+      const teks = [], luar = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const hal = await pdf.getPage(i), vp = hal.getViewport({ scale: 1.45 }), asal = hal.getViewport({ scale: 1 });
+        const cv = document.createElement('canvas');
+        cv.width = vp.width; cv.height = vp.height; cv.style.cssText = 'display:block;margin:0 0 8px;background:#fff';
+        document.body.appendChild(cv);
+        await hal.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+        const item = (await hal.getTextContent()).items;
+        teks.push(item.map((x) => x.str).join(' ').replace(/\s+/g, ' '));
+        // jidar halaman 30 pt: tiada teks melepasi tepi kanan kandungan atau tepi bawah halaman
+        item.forEach((x) => { if (x.str.trim() && (x.transform[4] < 29.5 || x.transform[4] + x.width > asal.width - 29.5 || x.transform[5] < 15)) luar.push([i, x.str, Math.round(x.transform[4]), Math.round(x.width)]); });
+      }
+      return { halaman: pdf.numPages, teks, luar, dalamHalaman: !luar.length };
+    }, fs.readFileSync(failPdf).toString('base64'));
+    await k.page.screenshot({ path: path.join(OUT, namaPng + '.png'), fullPage: true });
+    await k.ctx.close();
+    return hasil;
+  }
+  /** Tekan butang yang memuat turun fail; simpan ke tests/out dan pulangkan laluannya. */
+  async function muatTurun(page, sel) {
+    const [muat] = await Promise.all([page.waitForEvent('download'), page.click(sel)]);
+    const ke = path.join(OUT, muat.suggestedFilename());
+    await muat.saveAs(ke);
+    return { nama: muat.suggestedFilename(), laluan: ke };
+  }
   async function logGoogle(page, emel, sel) {
     await page.evaluate((e) => localStorage.setItem('uji_emel', e), emel);
     await page.click(sel || '#btnLogMasuk');
@@ -100,6 +138,16 @@ async function uji(nama, fn) {
   const tungguMesej = (page, teks) => page.waitForFunction((x) => { const m = document.getElementById('mesej'); return /\bok\b/.test(m.className) && m.textContent.indexOf(x) >= 0; }, teks);
   const org = (akar, id) => akar + ' .org[data-id="' + id + '"]';
   async function keluar(page) { await page.click('#btnKeluar'); await page.waitForSelector('#vMasuk:not(.tersembunyi)'); }
+  /** Buka senarai satu kelas dari mana-mana paparan tab Murid (tingkatan mungkin sudah terbuka). */
+  async function keKelas(page, tingkatan, kelas) {
+    if (await page.locator('#btnKembali').count()) await page.click('#btnKembali');
+    const tkt = page.locator('#mSenarai .tkt[data-t]', { hasText: tingkatan }).first();
+    if ((await tkt.getAttribute('aria-expanded')) !== 'true') await tkt.click();
+    await page.locator('#mSenarai .kls', { hasText: kelas }).click();
+    await page.waitForSelector('#mTajuk');
+  }
+  /** Teks PDF mengandungi x? (tanpa mengira ruang: teks berjarak huruf diekstrak sebagai huruf berasingan) */
+  const adaTeks = (teks, x) => teks.replace(/\s+/g, '').includes(x.replace(/\s+/g, ''));
   async function bukaKelas(page, tingkatan, kelas) {
     await page.locator('#mSenarai .tkt[data-t]', { hasText: tingkatan }).first().click();
     await page.locator('#mSenarai .kls', { hasText: kelas }).click();
@@ -330,6 +378,151 @@ async function uji(nama, fn) {
     assert.strictEqual(await g.page.locator('#mSenarai .org').count(), 7);
     await g.page.click('#btnKembali');
     assert.strictEqual(await g.page.locator('#mSenarai .tkt[data-t]').count(), 4);
+  });
+  /* ---------------- Eksport senarai kelas ---------------- */
+  console.log('\n== Eksport senarai kelas: CSV, Excel, PDF ==');
+  /** Tab Users sebenar dijangka ada lajur jantina dan rumah sukan: ditambah untuk ujian eksport, kemudian dibuang semula. */
+  const lajurEksport = (ada) => {
+    const d = tab('Users').d, c = d[0].indexOf('Jantina');
+    if (!ada) { if (c >= 0) d.forEach((b) => b.splice(c, 2)); return; }
+    if (c >= 0) return;
+    const nilai = { 'AHMAD BIN ALI': ['LELAKI', 'MERAH'], 'SITI AISYAH BINTI OMAR': ['PEREMPUAN', 'BIRU'], 'CHONG WEI MING': ['LELAKI', 'KUNING'], 'NUR IMAN BINTI HASSAN': ['PEREMPUAN', 'HIJAU'] };
+    d.forEach((b, i) => b.push(...(i === 0 ? ['Jantina', 'Rumah Sukan'] : nilai[b[1]] || ['', ''])));
+  };
+  /** Kandungan fail ZIP tanpa mampatan (xlsx yang dijana): {nama: teks}; CRC setiap fail disemak. */
+  const bacaZip = (buf) => {
+    const fail = {};
+    let p = 0;
+    while (buf.readUInt32LE(p) === 0x04034b50) {
+      assert.strictEqual(buf.readUInt16LE(p + 8), 0, 'kaedah mesti "stored"');
+      const crc = buf.readUInt32LE(p + 14), saiz = buf.readUInt32LE(p + 18), nNama = buf.readUInt16LE(p + 26), nLebih = buf.readUInt16LE(p + 28);
+      const nama = buf.slice(p + 30, p + 30 + nNama).toString('utf8'), isi = buf.slice(p + 30 + nNama + nLebih, p + 30 + nNama + nLebih + saiz);
+      assert.strictEqual(require('zlib').crc32(isi) >>> 0, crc, 'CRC ' + nama);
+      fail[nama] = isi.toString('utf8');
+      p += 30 + nNama + nLebih + saiz;
+    }
+    let bilPusat = 0;
+    while (buf.readUInt32LE(p) === 0x02014b50) { bilPusat++; p += 46 + buf.readUInt16LE(p + 28) + buf.readUInt16LE(p + 30) + buf.readUInt16LE(p + 32); }
+    assert.strictEqual(buf.readUInt32LE(p), 0x06054b50, 'rekod akhir direktori pusat');
+    assert.deepStrictEqual([bilPusat, buf.readUInt16LE(p + 10), p + 22], [Object.keys(fail).length, Object.keys(fail).length, buf.length]);
+    return fail;
+  };
+  const selHelaian = (xml) => [...xml.matchAll(/<row r="\d+">(.*?)<\/row>/g)].map((r) => [...r[1].matchAll(/<c r="[A-Z]+\d+" t="inlineStr"(?: s="1")?><is><t xml:space="preserve">(.*?)<\/t><\/is><\/c>/g)].map((c) => c[1]));
+  const bilEksport = () => panggilan.filter((x) => x === 'eksportKelas').length;
+  const BARIS_BERLIAN = [['Nama', 'Tahap/Tingkatan', 'Kelas', 'Jantina', 'Rumah Sukan', 'Emel'],
+    ['AHMAD BIN ALI', 'T1', 'BERLIAN', 'LELAKI', 'MERAH', 'm-1000001@moe-dl.edu.my'], ['SITI AISYAH BINTI OMAR', 'T1', 'BERLIAN', 'PEREMPUAN', 'BIRU', 'm-1000002@moe-dl.edu.my']];
+
+  await uji('enjin teks PDF dan bentuk "case" Inter dalam Wargaku ialah salinan tepat daripada e-Relief (PDF Jadual Ganti)', async () => {
+    const baca = (app) => fs.readFileSync(path.join(AKAR, app, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+    const antara = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); assert.ok(i >= 0 && j > i, 'penanda tidak dijumpai: ' + a); return s.slice(i, j); };
+    const w = baca('warga'), e = baca('erelief');
+    assert.strictEqual(antara(w, '  /* ===== Enjin teks: meniru susun atur PDF contoh', '  /* </enjin-pdf-inter> */'), antara(e, '  /* ===== Enjin teks: meniru susun atur PDF contoh', '  const noWaktu = '));
+    assert.strictEqual(antara(w, '/** Tanda yang mempunyai bentuk "case" dalam Inter', '/* </kes-inter> */'), antara(e, '/** Tanda yang mempunyai bentuk "case" dalam Inter', '/* </kes-inter> */'));
+  });
+  await uji('butang Eksport hanya dalam paparan kelas (bukan pohon, Semua atau carian); popup dengan tiga pilihan', async () => {
+    lajurEksport(true);
+    assert.strictEqual(await g.page.locator('#btnEksport').count(), 0, 'pohon tingkatan');
+    await g.page.click('#btnSemua');
+    assert.strictEqual(await g.page.locator('#btnEksport').count(), 0, 'Semua');
+    await keKelas(g.page, 'T1', 'BERLIAN');
+    assert.ok(await nampak(g.page, '#btnEksport'));
+    await g.page.fill('#mCari', 'iman');
+    assert.strictEqual(await g.page.locator('#btnEksport').count(), 0, 'carian');
+    await g.page.fill('#mCari', '');
+    await tangkap(g.page, 'warga-28-kelas-butang-eksport');
+    await g.page.click('#btnEksport');
+    await g.page.waitForSelector('#modalEksport:not(.tersembunyi)');
+    assert.strictEqual(await g.page.textContent('#ekKelas'), 'T1 BERLIAN · 2 murid');
+    assert.deepStrictEqual(await g.page.$$eval('#modalEksport .btn.garis', (x) => x.map((b) => b.textContent.trim())), ['CSV (.csv)', 'Excel (.xlsx)', 'PDF']);
+    assert.strictEqual(bilEksport(), 0, 'pelayan hanya dipanggil apabila satu pilihan ditekan');
+    await tangkap(g.page, 'warga-29-popup-eksport');
+    await g.page.keyboard.press('Escape');
+    assert.ok(!(await nampak(g.page, '#modalEksport')));
+  });
+  await uji('CSV: UTF-8 dengan BOM, baris CRLF, enam medan mengikut susunan, murid kelas itu sahaja mengikut abjad', async () => {
+    await g.page.click('#btnEksport');
+    const f = await muatTurun(g.page, '#ekCsv');
+    assert.strictEqual(f.nama, 'Senarai-Murid-T1-BERLIAN.csv');
+    const bait = fs.readFileSync(f.laluan);
+    assert.deepStrictEqual([...bait.slice(0, 3)], [0xEF, 0xBB, 0xBF]);
+    assert.strictEqual(bait.slice(3).toString('utf8'), BARIS_BERLIAN.map((r) => r.map((v) => '"' + v + '"').join(',')).join('\r\n') + '\r\n');
+    await tungguMesej(g.page, 'Fail disimpan: Senarai-Murid-T1-BERLIAN.csv');
+    assert.ok(!(await nampak(g.page, '#modalEksport')) && !(await nampak(g.page, '#modalFail')), 'komputer: muat turun terus');
+    assert.ok(!/MK00|130101|1111|Users_Images/.test(bait.toString('utf8')), 'medan lain tidak boleh ada dalam fail');
+    assert.strictEqual(bilEksport(), 1);
+  });
+  await uji('Excel: fail .xlsx yang sah (ZIP + XML), baris tajuk tebal dan dibekukan, semua sel teks; data kelas tidak diminta semula', async () => {
+    await g.page.click('#btnEksport');
+    const f = await muatTurun(g.page, '#ekXlsx');
+    assert.strictEqual(f.nama, 'Senarai-Murid-T1-BERLIAN.xlsx');
+    const z = bacaZip(fs.readFileSync(f.laluan));
+    assert.deepStrictEqual(Object.keys(z), ['[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml', 'xl/worksheets/sheet1.xml']);
+    assert.ok(/<sheet name="T1 BERLIAN" sheetId="1" r:id="rId1"\/>/.test(z['xl/workbook.xml']));
+    const xml = z['xl/worksheets/sheet1.xml'];
+    assert.deepStrictEqual(selHelaian(xml), BARIS_BERLIAN);
+    assert.ok(/<pane ySplit="1" topLeftCell="A2"/.test(xml) && (xml.match(/ s="1"/g) || []).length === 6 && (xml.match(/<col /g) || []).length === 6);
+    assert.ok(!/<f>|t="n"/.test(xml), 'tiada formula atau sel nombor');
+    assert.strictEqual(bilEksport(), 1, 'data kelas yang sama dipakai semula');
+  });
+  await uji('PDF: reka bentuk Jadual Ganti (fon Inter dibenamkan), kepala dengan bilangan murid / lelaki / perempuan, jadual, kaki halaman', async () => {
+    await g.page.click('#btnEksport');
+    const f = await muatTurun(g.page, '#ekPdf');
+    assert.strictEqual(f.nama, 'Senarai-Murid-T1-BERLIAN.pdf');
+    const mentah = fs.readFileSync(f.laluan).toString('latin1');
+    ['Regular', 'Medium', 'SemiBold', 'Bold'].forEach((b) => assert.ok(mentah.includes('/BaseFont /Inter-' + b), 'Inter-' + b + ' tidak dibenamkan'));
+    assert.ok(mentah.length < 120000, 'saiz PDF: ' + mentah.length);
+    const hasil = await lakarPdf(f.laluan, 'warga-30-pdf-senarai-kelas');
+    assert.strictEqual(hasil.halaman, 1);
+    const teks = hasil.teks[0];
+    ['SM SAINS KUALA SELANGOR', 'Senarai Murid', 'T1 BERLIAN', '2 MURID', '1 LELAKI', '1 PEREMPUAN', 'SENARAI MURID', 'BIL NAMA TGKT KELAS JANTINA RUMAH EMEL',
+      '1 AHMAD BIN ALI T1 BERLIAN LELAKI MERAH m-1000001@moe-dl.edu.my', '2 SITI AISYAH BINTI OMAR T1 BERLIAN PEREMPUAN BIRU m-1000002@moe-dl.edu.my',
+      'Wargaku MyKUSESS v1.3.0 · SM Sains Kuala Selangor', 'Sulit · Dijana 29 Nov 2026, 10:00 PG', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
+    assert.ok(!/MK00|130101|1111/.test(teks) && hasil.dalamHalaman, JSON.stringify(hasil.luar));
+  });
+  await uji('PDF kelas besar (40 murid, nama panjang): nama bersambung ke baris kedua, kepala jadual diulang pada halaman kedua, tiada teks terkeluar dari halaman', async () => {
+    const d = tab('Users').d, asal = d.length, k = d[0];
+    const nama = ['MUHAMMAD AQIL DANISH BIN MOHD FIRDAUS', 'NUR AISYAH HUMAIRA BINTI ABDUL RAHMAN', 'TENGKU PUTERI NUR ALEESYA DAMIA BINTI TENGKU MOHD ZULKIFLI', 'LEE WEI JIE', 'PRIYA A/P SUBRAMANIAM',
+      'SHARIFAH NUR QISTINA BINTI SYED AHMAD FAUZI', 'AMIRUL', "ASMA' BINTI MOHD SHAZWAN"];
+    for (let i = 0; i < 40; i++) {
+      const o = { IDMyKusess: 'MK9' + i, Nama: nama[i % nama.length] + (i >= nama.length ? ' ' + (i + 1) : ''), 'Tahap/Tgkt': 'T3', Kelas: 'ZAMRUD', Emel: 'm-' + (2000000 + i) + '@moe-dl.edu.my',
+        Jantina: i % 3 ? 'PEREMPUAN' : 'LELAKI', 'Rumah Sukan': ['TEMENGGUNG', 'BENDAHARA', 'LAKSAMANA', 'SHAHBANDAR'][i % 4] };
+      d.push(k.map((h) => (o[h] === undefined ? '' : o[h])));
+    }
+    try {
+      await g.page.click('#btnSegar');
+      await g.page.waitForSelector('#mSenarai .tkt[data-t]');
+      await keKelas(g.page, 'T3', 'ZAMRUD');
+      await g.page.click('#btnEksport');
+      assert.strictEqual(await g.page.textContent('#ekKelas'), 'T3 ZAMRUD · 40 murid');
+      const f = await muatTurun(g.page, '#ekPdf');
+      const hasil = await lakarPdf(f.laluan, 'warga-31-pdf-kelas-besar');
+      assert.strictEqual(hasil.halaman, 2);
+      assert.ok(adaTeks(hasil.teks[0], '26 PEREMPUAN 14 LELAKI 40 MURID'), hasil.teks[0].slice(0, 200));
+      hasil.teks.forEach((x, i) => assert.ok(adaTeks(x, 'BIL NAMA TGKT KELAS JANTINA RUMAH EMEL') && adaTeks(x, 'Halaman ' + (i + 1) + ' daripada 2'), 'halaman ' + (i + 1) + ': ' + x.slice(0, 200)));
+      assert.ok(adaTeks(hasil.teks[1], '40 TENGKU PUTERI NUR ALEESYA DAMIA BINTI TENGKU MOHD ZULKIFLI 35 T3 ZAMRUD PEREMPUAN LAKSAMANA m-2000034@moe-dl.edu.my'), hasil.teks[1].slice(-400));
+      assert.ok(hasil.dalamHalaman, 'teks terkeluar dari halaman: ' + JSON.stringify(hasil.luar));
+      // Excel kelas yang sama: 41 baris
+      await g.page.click('#btnEksport');
+      const x = await muatTurun(g.page, '#ekXlsx');
+      assert.strictEqual(selHelaian(bacaZip(fs.readFileSync(x.laluan))['xl/worksheets/sheet1.xml']).length, 41);
+    } finally { d.splice(asal); }
+  });
+  await uji('lajur jantina / rumah sukan tiada dalam tab Users: fail tetap dijana tanpa lajur itu dan mesej menyatakannya; nilai seperti formula kekal teks dalam CSV', async () => {
+    lajurEksport(false);
+    const d = tab('Users').d, iNama = d[0].indexOf('Nama'), asal = d[1][iNama];
+    d[1][iNama] = '=HYPERLINK("http://x","AHMAD")';
+    try {
+      await g.page.click('#btnSegar');
+      await g.page.waitForSelector('#mSenarai .tkt[data-t]');
+      await keKelas(g.page, 'T1', 'BERLIAN');
+      await g.page.click('#btnEksport');
+      const f = await muatTurun(g.page, '#ekCsv');
+      const baris = fs.readFileSync(f.laluan).toString('utf8').slice(1).split('\r\n');
+      assert.deepStrictEqual(baris.slice(0, 2), ['"Nama","Tahap/Tingkatan","Kelas","Emel"', '"\'=HYPERLINK(""http://x"",""AHMAD"")","T1","BERLIAN","m-1000001@moe-dl.edu.my"']);
+      await tungguMesej(g.page, 'Tanpa lajur Jantina, Rumah Sukan: tidak dijumpai dalam senarai murid (maklumkan admin MyKUSESS).');
+    } finally { d[1][iNama] = asal; }
+    await g.page.click('#btnSegar');
+    await g.page.waitForSelector('#mSenarai .tkt[data-t]');
   });
   await uji('Panduan guru (tanpa bahagian admin); tiada data disimpan dalam peranti; log keluar mengosongkan skrin', async () => {
     await g.page.click('.tab-modul [data-tab="Panduan"]');
@@ -588,6 +781,41 @@ async function uji(nama, fn) {
     assert.deepStrictEqual(atasSemula, [0, true]);
     await t.page.click('#btnTutupX');
     await keluar(t.page);
+  });
+  await uji('telefon: butang Eksport muat dalam kepala senarai; popup pilihan; fail sedia → Muat turun / Kongsi / Buka PDF; data eksport dibuang selepas log keluar', async () => {
+    await logGoogle(t.page, HAMIDAH);
+    await t.page.waitForSelector('#gSenarai .org');
+    await t.page.click('.tab-modul [data-tab="Murid"]');
+    await t.page.waitForSelector('#mSenarai .tkt[data-t]');
+    await bukaKelas(t.page, 'T1', 'BERLIAN');
+    const kepala = await t.page.evaluate(() => { const b = document.getElementById('btnEksport').getBoundingClientRect(), k = document.querySelector('#mSenarai .kepala-senarai').getBoundingClientRect();
+      return [b.height >= 44, b.right <= k.right + 0.5, document.getElementById('mTajuk').getBoundingClientRect().right <= b.left]; });
+    assert.deepStrictEqual(kepala, [true, true, true]);
+    assert.strictEqual(await tiadaLimpah(t.page), true);
+    await tangkap(t.page, 'warga-32-telefon-butang-eksport');
+    await t.page.click('#btnEksport');
+    await t.page.waitForSelector('#modalEksport:not(.tersembunyi)');
+    assert.ok(await t.page.$$eval('#modalEksport .btn', (x) => x.every((b) => b.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().right <= b.closest('.kotak').getBoundingClientRect().right)));
+    await tangkap(t.page, 'warga-33-telefon-popup-eksport');
+    await t.page.click('#ekPdf');
+    await t.page.waitForSelector('#modalFail:not(.tersembunyi)');
+    assert.ok(/^Senarai-Murid-T1-BERLIAN\.pdf · \d+ KB$/.test(await t.page.textContent('#failNama')));
+    assert.ok(!(await nampak(t.page, '#modalEksport')) && (await nampak(t.page, '#failBuka')) && /^blob:/.test(await t.page.getAttribute('#failBuka', 'href')));
+    assert.ok(/Tanpa lajur Jantina, Rumah Sukan/.test(await t.page.textContent('#failAmaran')));
+    await tangkap(t.page, 'warga-34-telefon-fail-sedia');
+    const f = await muatTurun(t.page, '#btnFailMuatTurun');
+    assert.strictEqual(f.nama, 'Senarai-Murid-T1-BERLIAN.pdf');
+    assert.ok(fs.readFileSync(f.laluan).slice(0, 5).toString() === '%PDF-');
+    await t.page.click('#modalFail .btn.sekunder');
+    // Excel pada telefon: tiada butang "Buka PDF"
+    await t.page.click('#btnEksport');
+    await t.page.click('#ekXlsx');
+    await t.page.waitForSelector('#modalFail:not(.tersembunyi)');
+    assert.ok(/\.xlsx · \d+ KB$/.test(await t.page.textContent('#failNama')) && !(await nampak(t.page, '#failBuka')));
+    await t.page.click('#modalFail .btn.sekunder');
+    assert.deepStrictEqual(await t.page.evaluate(() => [!!EKSPORT.data, !!failSedia]), [true, true]);
+    await keluar(t.page);
+    assert.deepStrictEqual(await t.page.evaluate(() => [!!EKSPORT.data, !!failSedia]), [false, false]);
   });
   await uji('tiada ralat JavaScript (telefon)', async () => assert.deepStrictEqual(t.ralat, []));
   await t.ctx.close();

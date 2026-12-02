@@ -39,7 +39,7 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
       const d = p.panggil(tokenUji(e), 'muatAwal');
       sama([d.peranan, d.sebab, d.guru === undefined, d.tetapan === undefined], ['TIADA', 'BUKAN_GURU', true, true]);
       assert.ok(!/HAMIDAH|AHMAD BIN ALI|0123456701/.test(JSON.stringify(d)));
-      [['guru'], ['murid'], ['butiran', 'murid', AHMAD], ['butiran', 'guru', '3|NOR HAMIDAH BINTI AHMAD'], ['apdm', AHMAD], ['gambar', 'murid', [AHMAD], 'kecil'],
+      [['guru'], ['murid'], ['eksportKelas', 'T1', 'BERLIAN'], ['butiran', 'murid', AHMAD], ['butiran', 'guru', '3|NOR HAMIDAH BINTI AHMAD'], ['apdm', AHMAD], ['gambar', 'murid', [AHMAD], 'kecil'],
         ['simpan', 'murid', AHMAD, { Kelas: 'X' }], ['tambah', 'murid', { Nama: 'X' }], ['padam', 'murid', AHMAD], ['simpanTetapan', null]].forEach((a) =>
         tolak(() => p.panggil(tokenUji(e), ...a), /^TIADA_AKSES: Akaun .* tiada dalam senarai guru SM Sains Kuala Selangor/));
     });
@@ -47,7 +47,7 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
   });
   uji('guru: senarai guru disertakan dalam muatAwal, TANPA lajur sulit (Password); tetapan penuh tidak dihantar', () => {
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
-    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.2.1']);
+    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.3.0']);
     sama(d.guru.tajuk.map((t) => t.tajuk), ['ID', 'Nama', 'Emel', 'Jawatan', 'No Telefon', 'Gambar']);
     assert.ok(!/rahsia/.test(JSON.stringify(d)));
     sama(d.tetapan, { adaApdm: true, ralatMurid: '' });
@@ -64,7 +64,7 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
     assert.ok(/rahsia1/.test(JSON.stringify(d.guru)));
     sama([d.tetapan.auto, d.tetapan.folder], [true, ['11s7VZdTHeJWVET8Whd1dEaCmyG2yCoou', '10uSAB9nfOqKum2Jo6lyvi5rK4g1rwcII']]);
     sama(d.tetapan.murid.sorok, ['IDMyKusess', 'PIN']);
-    sama(d.tetapan.murid.peranan, { nama: 'Nama', tingkatan: 'Tahap/Tgkt', kelas: 'Kelas', gambar: 'Gambar', emel: 'Emel', kp: 'No KP', qr: 'IDMyKusess', kunci: 'No KP' });
+    sama(d.tetapan.murid.peranan, { nama: 'Nama', tingkatan: 'Tahap/Tgkt', kelas: 'Kelas', gambar: 'Gambar', emel: 'Emel', jantina: '', rumah: '', kp: 'No KP', qr: 'IDMyKusess', kunci: 'No KP' });
     sama([d.tetapan.guru.buang, d.tetapan.murid.buang, d.tetapan.apdm.buang], [[], [], []]);
     sama(d.tetapan.apdm.peranan, { nama: 'NAMA', kunci: 'NO. PENGENALAN' });
     sama(d.tetapan.apdm.tajuk, KEPALA_APDM);
@@ -413,6 +413,109 @@ console.log('\n== Kod QR, lajur yang dibuang, APDM bersama butiran ==');
     t = q.panggil(ta, 'simpanTetapan', { folder: [], murid: { sorok: [], buang: [], peranan: { nama: 'Nama', qr: '' } } });
     sama([t.murid.buang, t.murid.peranan.qr, q.panggil(tg, 'butiran', 'murid', AHMAD).qr], [[], '', '']);
     tolak(() => q.panggil(ta, 'simpanTetapan', { folder: [], murid: { sorok: [], buang: ['Nama'], peranan: { nama: 'Nama' } } }), /Lajur nama tidak boleh disorok/);
+  });
+}
+
+console.log('\n== Eksport senarai kelas (nama, tahap/tingkatan, kelas, jantina, rumah sukan, emel) ==');
+{
+  const KEPALA_E = ['IDMyKusess', 'Nama', 'Tahap/Tgkt', 'Kelas', 'Jantina', 'Rumah Sukan', 'Dormitri', 'Emel', 'No KP', 'Gambar', 'PIN'];
+  /** Isi satu lajur tab Users mengikut nama murid. */
+  const isi = (q, tajuk, peta) => { const d = tab(q, 'Users').d, c = d[0].indexOf(tajuk), n = d[0].indexOf('Nama'); d.slice(1).forEach((b) => { if (peta[b[n]] !== undefined) b[c] = peta[b[n]]; }); };
+  const sedia = (kepala) => {
+    const q = baharu({ kepalaMurid: kepala || KEPALA_E });
+    if (tab(q, 'Users').d[0].indexOf('Jantina') >= 0) isi(q, 'Jantina', { 'AHMAD BIN ALI': 'LELAKI', 'SITI AISYAH BINTI OMAR': 'PEREMPUAN', 'CHONG WEI MING': 'LELAKI', 'NUR IMAN BINTI HASSAN': 'PEREMPUAN' });
+    if (tab(q, 'Users').d[0].indexOf('Rumah Sukan') >= 0) isi(q, 'Rumah Sukan', { 'AHMAD BIN ALI': 'MERAH', 'SITI AISYAH BINTI OMAR': 'BIRU', 'CHONG WEI MING': 'KUNING' });
+    return q;
+  };
+  const p = sedia();
+  const tg = tokenUji(HAMIDAH), ta = tokenUji(ADMIN);
+  const SULIT = /MK00|1301011|130202|\b1111\b|\b2222\b|\bA1\b|Users_Images/;       // IDMyKusess, No KP, PIN, Dormitri, Gambar: bukan medan eksport
+  uji('guru: enam medan mengikut susunan, murid kelas itu sahaja mengikut abjad; tiada medan lain (No KP, PIN, IDMyKusess, gambar)', () => {
+    const e = p.panggil(tg, 'eksportKelas', 'T1', 'BERLIAN');
+    sama(e.lajur, [{ kunci: 'nama', tajuk: 'Nama' }, { kunci: 'tingkatan', tajuk: 'Tahap/Tingkatan' }, { kunci: 'kelas', tajuk: 'Kelas' }, { kunci: 'jantina', tajuk: 'Jantina' },
+      { kunci: 'rumah', tajuk: 'Rumah Sukan' }, { kunci: 'emel', tajuk: 'Emel' }]);
+    sama(e.rekod, [['AHMAD BIN ALI', 'T1', 'BERLIAN', 'LELAKI', 'MERAH', 'm-1000001@moe-dl.edu.my'], ['SITI AISYAH BINTI OMAR', 'T1', 'BERLIAN', 'PEREMPUAN', 'BIRU', 'm-1000002@moe-dl.edu.my']]);
+    sama([e.tingkatan, e.kelas, e.tiada, e.disorok, e.kini], ['T1', 'BERLIAN', [], [], '2026-11-29 10:00:00']);
+    assert.ok(!SULIT.test(JSON.stringify(e)), JSON.stringify(e));
+    sama(Object.keys(e).sort(), ['disorok', 'kelas', 'kini', 'lajur', 'rekod', 'tiada', 'tingkatan']);
+  });
+  uji('kelas dipadankan tanpa mengira huruf besar/kecil dan ruang; medan kosong kekal kosong; baris tanpa nama diabaikan', () => {
+    const e = p.panggil(tg, 'eksportKelas', ' t2 ', 'intan');
+    sama(e.rekod, [['NUR IMAN BINTI HASSAN', 'T2', 'INTAN', 'PEREMPUAN', '', 'm-1000004@moe-dl.edu.my'], ['RAJ A/L KUMAR', 'T2', 'INTAN', '', '', 'm-1000005@moe-dl.edu.my']]);
+    sama(p.panggil(tg, 'eksportKelas', 'T5 [2024]', 'NILAM').rekod.map((r) => r[0]), ['ALUMNI BIN LAMA']);
+  });
+  uji('bukan guru ditolak; kelas tidak wujud / argumen tidak sah ditolak; tiada apa-apa ditulis ke Sheet', () => {
+    const sebelum = JSON.stringify([tab(p, 'Users').d, tab(p, 'UsersGuru').d, tab(p, 'APDM').d]);
+    [MURID, LUAR, 'orang@gmail.com'].forEach((e) => tolak(() => p.panggil(tokenUji(e), 'eksportKelas', 'T1', 'BERLIAN'), /^TIADA_AKSES: Akaun .* tiada dalam senarai guru/));
+    tolak(() => p.panggil(tg, 'eksportKelas', 'T1', 'ZAMRUD'), /Tiada murid dalam kelas ini/);
+    tolak(() => p.panggil(tg, 'eksportKelas', 'T9', 'BERLIAN'), /Tiada murid dalam kelas ini/);
+    [[], ['T1'], ['', 'BERLIAN'], ['T1', ''], [1, 2], [null, null], [['T1'], 'BERLIAN'], ['T1', { toString: 1 }], ['x'.repeat(101), 'BERLIAN']].forEach((a) =>
+      tolak(() => p.panggil(tg, 'eksportKelas', ...a), /Kelas tidak sah/));
+    assert.strictEqual(JSON.stringify([tab(p, 'Users').d, tab(p, 'UsersGuru').d, tab(p, 'APDM').d]), sebelum);
+    assert.strictEqual(p.ss.sheets['Wargaku Dipadam'], undefined); assert.strictEqual(p.props.size, 0);
+  });
+  uji('murid tanpa tingkatan / kelas: dieksport di bawah "Tiada tingkatan" / "Tiada kelas" dengan nilai kosong', () => {
+    const q = sedia();
+    tab(q, 'Users').d.push(['MK099', 'MURID BAHARU TANPA KELAS', '', '', 'LELAKI', '', '', 'm-1000099@moe-dl.edu.my', '', '', '']);
+    const e = q.panggil(tg, 'eksportKelas', 'Tiada tingkatan', 'Tiada kelas');
+    sama([e.tingkatan, e.kelas, e.rekod], ['Tiada tingkatan', 'Tiada kelas', [['MURID BAHARU TANPA KELAS', '', '', 'LELAKI', '', 'm-1000099@moe-dl.edu.my']]]);
+  });
+  uji('lajur jantina / rumah sukan tiada dalam tab Users: dilaporkan dalam `tiada`, medan lain tetap dieksport', () => {
+    const q = sedia(KEPALA_MURID);
+    const e = q.panggil(tg, 'eksportKelas', 'T1', 'BERLIAN');
+    sama([e.lajur.map((l) => l.kunci), e.tiada, e.disorok], [['nama', 'tingkatan', 'kelas', 'emel'], ['Jantina', 'Rumah Sukan'], []]);
+    sama(e.rekod[0], ['AHMAD BIN ALI', 'T1', 'BERLIAN', 'm-1000001@moe-dl.edu.my']);
+    sama([q.panggil(ta, 'muatAwal').tetapan.murid.peranan.jantina, q.panggil(ta, 'muatAwal').tetapan.murid.peranan.rumah], ['', '']);
+  });
+  uji('lajur yang admin tetapkan "Admin sahaja" tidak dieksport kepada guru (dilaporkan `disorok`); admin menerimanya; "Tidak dipaparkan" → tiada sesiapa', () => {
+    const q = sedia();
+    q.panggil(ta, 'simpanTetapan', { folder: [], murid: { sorok: ['IDMyKusess', 'PIN', 'Emel', 'Jantina'], buang: ['Rumah Sukan'], peranan: { nama: 'Nama' } } });
+    const e = q.panggil(tg, 'eksportKelas', 'T1', 'BERLIAN');
+    sama([e.lajur.map((l) => l.kunci), e.disorok, e.tiada], [['nama', 'tingkatan', 'kelas'], ['Jantina', 'Emel'], ['Rumah Sukan']]);
+    sama(e.rekod, [['AHMAD BIN ALI', 'T1', 'BERLIAN'], ['SITI AISYAH BINTI OMAR', 'T1', 'BERLIAN']]);
+    assert.ok(!/@moe-dl|LELAKI|PEREMPUAN|MERAH|BIRU/.test(JSON.stringify(e)), JSON.stringify(e));
+    const a = q.panggil(ta, 'eksportKelas', 'T1', 'BERLIAN');
+    sama([a.lajur.map((l) => l.kunci), a.disorok, a.tiada], [['nama', 'tingkatan', 'kelas', 'jantina', 'emel'], [], ['Rumah Sukan']]);
+    sama(a.rekod[0], ['AHMAD BIN ALI', 'T1', 'BERLIAN', 'LELAKI', 'm-1000001@moe-dl.edu.my']);
+    assert.ok(!/MERAH|BIRU/.test(JSON.stringify(a)));
+  });
+  uji('peranan lajur: dikesan daripada tajuk (Jantina, Rumah Sukan / RumahSukan / Rumah), bukan "Alamat Rumah"; admin boleh menetapkan lajur lain', () => {
+    const kesan = (kepala) => { const q = sedia(kepala), r = q.panggil(ta, 'muatAwal').tetapan.murid.peranan; return [r.jantina, r.rumah]; };
+    sama(kesan(KEPALA_E), ['Jantina', 'Rumah Sukan']);
+    sama(kesan(['Nama', 'Tahap/Tgkt', 'Kelas', 'JANTINA', 'Alamat Rumah', 'No Tel Rumah', 'RumahSukan', 'Emel']), ['JANTINA', 'RumahSukan']);
+    sama(kesan(['Nama', 'Tahap/Tgkt', 'Kelas', 'Gender', 'Alamat Rumah', 'Rumah', 'Emel']), ['Gender', 'Rumah']);
+    sama(kesan(['Nama', 'Tahap/Tgkt', 'Kelas', 'Alamat Rumah', 'No Tel Rumah', 'Emel']), ['', '']);
+    const q = sedia();
+    const t = q.panggil(ta, 'simpanTetapan', { folder: [], murid: { sorok: ['IDMyKusess', 'PIN'], buang: [], peranan: { nama: 'Nama', rumah: 'Dormitri', jantina: '' } } });
+    sama([t.murid.peranan.rumah, t.murid.peranan.jantina], ['Dormitri', '']);
+    const e = q.panggil(tg, 'eksportKelas', 'T1', 'BERLIAN');
+    sama([e.lajur.map((l) => l.tajuk), e.tiada, e.rekod[0]], [['Nama', 'Tahap/Tingkatan', 'Kelas', 'Rumah Sukan', 'Emel'], ['Jantina'], ['AHMAD BIN ALI', 'T1', 'BERLIAN', 'A1', 'm-1000001@moe-dl.edu.my']]);
+    tolak(() => q.panggil(ta, 'simpanTetapan', { folder: [], murid: { sorok: [], peranan: { nama: 'Nama', rumah: 'Tiada Lajur Ini' } } }), /Lajur "Tiada Lajur Ini" tiada dalam tab Users/);
+  });
+  uji('kelajuan: lajur berdekatan dibaca dalam SATU panggilan (bukan seluruh tab); lajur berselerak → satu panggilan setiap lajur; nilai sama', () => {
+    const sh = tab(p, 'Users');
+    p.panggil(tg, 'eksportKelas', 'T1', 'BERLIAN');                          // token dan senarai guru sudah dicache
+    sh.selDibaca = 0; sh.bilBacaan = 0;
+    const e = p.panggil(tg, 'eksportKelas', 'T1', 'BERLIAN');
+    sama([sh.bilBacaan, sh.selDibaca], [2, 9 * 11 + 8 * 7]);                  // carian baris tajuk (9 baris × 11 lajur) + lajur Nama…Emel (8 baris × 7 lajur)
+    const lebar = ['Nama', 'Tahap/Tgkt', 'Kelas'].concat(Array.from({ length: 20 }, (x, i) => 'Lain ' + i), ['Jantina', 'Rumah Sukan', 'Emel']);
+    const q = sedia(lebar), shq = tab(q, 'Users');
+    q.panggil(tg, 'eksportKelas', 'T1', 'BERLIAN');
+    shq.selDibaca = 0; shq.bilBacaan = 0;
+    const f = q.panggil(tg, 'eksportKelas', 'T1', 'BERLIAN');
+    sama([shq.bilBacaan, shq.selDibaca], [7, 9 * 26 + 8 * 6]);
+    sama(f.rekod, e.rekod);
+  });
+  uji('wargaUji melog lajur eksport yang dikesan', () => {
+    const log = [];
+    p.sandbox.Logger.log = (...a) => log.push(a.join(' '));
+    p.nilai('wargaUji')();
+    const baris = log.find((x) => /Eksport senarai kelas/.test(x));
+    assert.ok(/Jantina = "Jantina"/.test(baris) && /Rumah Sukan = "Rumah Sukan"/.test(baris) && /Emel = "Emel"/.test(baris), baris);
+    const q = sedia(KEPALA_MURID), log2 = [];
+    q.sandbox.Logger.log = (...a) => log2.push(a.join(' '));
+    q.nilai('wargaUji')();
+    assert.ok(/Jantina = TIADA LAJUR/.test(log2.find((x) => /Eksport senarai kelas/.test(x))));
   });
 }
 

@@ -40,7 +40,7 @@ antara muka Guruku (`public/guruku/`, daripada repo lain: lihat "Guruku dalam My
    setiap kerja. Perkara lain yang memerlukan keputusan pengguna (cth data sulit, lajur AppSheet, memadam data) masih ditanya.
 
 ## Status semasa (kemas kini 2 Dis 2026)
-**Versi hidup**: portal 1.35.6 · e-Relief 1.8.6 (antara muka dan API, deployment @18; cache pelayan untuk pembukaan lebih pantas) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
+**Versi hidup**: portal 1.35.7 · e-Relief 1.8.6 (antara muka dan API, deployment @18; cache pelayan untuk pembukaan lebih pantas) · Wargaku 1.3.0 (antara muka dan API, deployment @7; eksport senarai kelas) · e-Booking 1.0.3 (antara muka dan API, deployment @5) · Takwimku 1.1.0 (antara muka dan API) ·
 Guruku V1.49 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yang sama) · app lain tidak berubah sejak v1.30.1.
 `main` = hosting; semak `git status` untuk commit yang belum di-push ke GitHub;
 Guruku: commit HadirKUSESS `c057b12` pada kedua-dua alamat.
@@ -93,8 +93,8 @@ baharu, mesej commit dan jawapan kepada pengguna ditulis dalam **Bahasa Melayu**
 - **Data kekal dalam Google Sheet / Drive pengguna**; Firestore hanya untuk portal (jubin `apps`, makluman, tetapan).
 - **Kebenaran dikuatkuasakan di pelayan** (`.gs`), bukan di antara muka. Setiap peraturan akses mesti ada ujian API.
 - Tiada pustaka luar dalam antara muka, kecuali `public/erelief/vendor/jspdf.umd.min.js` (PDF; dimuat bila perlu;
-  dikongsi oleh e-Relief dan e-Booking), fon PDF `public/erelief/vendor/fon/` (Poppins, dikongsi oleh dua app itu; Inter dan
-  `Inter-kerning.json` untuk PDF Jadual Ganti e-Relief) dan
+  dikongsi oleh e-Relief, e-Booking dan Wargaku), fon PDF `public/erelief/vendor/fon/` (Poppins, dikongsi oleh e-Relief dan
+  e-Booking; Inter dan `Inter-kerning.json` untuk PDF Jadual Ganti e-Relief dan PDF senarai kelas Wargaku) dan
   `public/warga/vendor/qrcode.js` (kod QR; dimuat bila perlu).
 - e-Booking dibina daripada e-Relief: CSS, ikon, utiliti, log masuk, carta dan alat PDF adalah salinan yang sama dengan
   warna tema ditukar. Pembetulan pada bahagian kongsi itu patut dibuat dalam kedua-dua fail.
@@ -250,7 +250,7 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   Rekod Saya (semasa / minggu / bulan / tahun; lalai minggu), Analisis, Panduan, Admin. `halangan()` dalam borang
   mencerminkan peraturan pelayan supaya amaran muncul sebelum hantar.
 
-## Wargaku: peraturan semasa (v1.2)
+## Wargaku: peraturan semasa (v1.3)
 - **Jenama**: modul ini bernama **Wargaku** (dahulu Warga, ditukar pada v1.2.1). Gunakan Wargaku dalam semua teks yang
   dilihat pengguna. Pengecam teknikal kekal `warga`: laluan `/warga/`, id jubin, folder, `Warga.gs`, `WARGA_CFG`, `WG_*`,
   `wargaUji`, tajuk projek Apps Script "MyKUSESS Warga API".
@@ -287,6 +287,16 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   Paparan guru: lajur telefon guru (`wsGuru`: `POLA_TEL` kecuali pejabat / rumah / faks) mendapat butang di bawah nama dan
   di sebelah nombor. Lajur telefon lain hanya pautan `tel:`. Semua butang membawa mesej sedia ditaip (`?text=`): `TEKS_WS`
   ditetapkan oleh `mesejPenjaga` / `mesejGuru` apabila rekod dibuka (ayat lalai dipilih oleh pembantu, bukan pengguna).
+- **Eksport senarai kelas** (v1.3.0; butang `#btnEksport` dalam paparan kelas sahaja → `modalEksport` → CSV / Excel / PDF):
+  `eksportKelas(tingkatan, kelas)` memulangkan enam medan `WG_EKSPORT` sahaja (nama, tahap/tingkatan, kelas, jantina, rumah sukan,
+  emel). Nama / tingkatan / kelas sentiasa dihantar (seperti `murid()`); jantina, rumah dan emel melalui `lajurPapar_` (`disorok` =
+  admin sahaja, `tiada` = tidak dijumpai / dibuang). Peranan baharu `jantina` dan `rumah` (`WG_POLA`, boleh ditukar dalam tab Admin).
+  Jangan tambah medan lain pada eksport tanpa bertanya pengguna. Fail dijana dalam pelayar: `csvKelas`, `xlsxKelas` (ZIP tanpa
+  mampatan, `zipTanpaMampat`, tiada pustaka), `lukisSenaraiKelas` (reka bentuk PDF Jadual Ganti; warna `W.utama` / `W.aksen` Wargaku).
+  Blok `<enjin-pdf-inter>` dan `<kes-inter>` dalam `public/warga/index.html` ialah SALINAN TEPAT daripada e-Relief (ujian UI Wargaku
+  membandingkannya): ubah di e-Relief dahulu, kemudian salin. `EKSPORT` dan `failSedia` (URL blob) dikosongkan oleh `kosongkanData()`.
+  `serahFail`: komputer muat turun terus; telefon `modalFail`. Tajuk sebenar lajur jantina / rumah sukan dalam tab Users belum
+  disahkan: minta baris log "Eksport senarai kelas" daripada `wargaUji`.
 - **Antara muka**: tab Guru, Murid (pohon tingkatan → kelas → senarai; carian ≥ 2 huruf merentas tingkatan; butang APDM
   dalam butiran), Panduan, Admin. Paparan maklumat (`modalOrang`) ada butang tutup terapung (`.tutup-apung`, sticky). Dibina daripada e-Booking (CSS, ikon, utiliti, log masuk).
 

@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.35.7 — 2 Dis 2026
+- Wargaku v1.3.0, tab Murid: butang **Eksport** dalam senarai murid sesuatu kelas. Pilih **CSV**, **Excel (.xlsx)** atau **PDF**; fail mengandungi nama, tahap/tingkatan, kelas, jantina, rumah sukan dan emel murid kelas itu, mengikut abjad. Nama fail `Senarai-Murid-<tingkatan>-<kelas>`
+- **PDF** memakai reka bentuk dan fon (Inter) PDF Jadual Ganti e-Relief dengan warna tema Wargaku: kepala dengan bilangan murid, lelaki dan perempuan; jadual bernombor; kaki halaman bertanda Sulit. Nama panjang bersambung ke baris kedua dan kepala jadual diulang pada halaman seterusnya
+- **Excel** dijana dalam pelayar tanpa pustaka tambahan: baris tajuk tebal dan dibekukan, semua sel teks. **CSV** dalam UTF-8 (dibuka terus oleh Excel); nilai yang bermula dengan `=`, `+`, `-` atau `@` kekal teks
+- Pada telefon, fail yang siap dipaparkan dengan pilihan **Muat turun**, **Kongsi** dan (PDF) **Buka PDF**; pada komputer fail dimuat turun terus
+- Kerahsiaan: API baharu `eksportKelas` hanya untuk guru dalam UsersGuru dan hanya menghantar enam medan itu. Lajur yang ditetapkan **Admin sahaja** tidak dieksport kepada guru, dan lajur **Tidak dipaparkan** tidak dieksport kepada sesiapa. Data eksport tidak disimpan dalam peranti dan dibuang apabila log keluar
+- Lajur jantina dan rumah sukan dikesan daripada tajuk lajur tab Users (cth `Jantina`, `Rumah Sukan`, `RumahSukan`, `Rumah`); admin boleh menetapkannya dalam tab **Admin** → **Peranan lajur**. Jika lajur tiada, fail tetap dijana tanpa lajur itu dan mesej menyatakannya. `wargaUji` melogkan lajur eksport yang dikesan
+
 ## 1.35.6 — 2 Dis 2026
 - e-Relief v1.8.6, **pembukaan app lebih pantas** (peringkat "Menyemak senarai guru…"). Tiada perubahan pada paparan
 - Senarai guru (tab `UsersGuru`) kini disimpan dalam cache pelayan selama **6 jam** (dahulu 10 minit) dan pengesahan log masuk hingga token tamat tempoh, paling lama sejam (dahulu 10 minit). Sebelum ini kebanyakan pembukaan app selepas 10 minit sunyi membuka Sheet guru, membaca seluruh tab itu dan mengesahkan token dengan Google semula

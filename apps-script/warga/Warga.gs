@@ -19,6 +19,9 @@
  * Peranan lajur (nama, tingkatan, kelas, gambar, padanan APDM) dikesan daripada tajuk dan boleh ditukar oleh admin.
  * Tiada lajur ditambah dan tiada tab data dicipta.
  *
+ * EKSPORT — eksportKelas memulangkan senarai murid satu kelas (nama, tahap/tingkatan, kelas, jantina, rumah sukan, emel)
+ * kepada guru; fail CSV / Excel / PDF dijana oleh antara muka. Lajur yang disorok daripada guru tidak disertakan.
+ *
  * KELAJUAN — senarai murid hanya membaca lajur nama, tingkatan dan kelas; butiran dibaca sebaris apabila diminta.
  * Senarai fail gambar dicache 6 jam; lakaran dicache 6 jam.
  *
@@ -26,7 +29,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini dan EDIT folder gambar (gambar baharu disimpan di situ).
  */
 
-const VERSI = '1.2.1';
+const VERSI = '1.3.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const WG_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
@@ -70,7 +73,7 @@ let SS_ = null;
 let JADUAL_ = {};
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
-const WG_API = { muatAwal, guru, murid, butiran, apdm, gambar, simpan, tambah, padam, simpanGambar, simpanTetapan };
+const WG_API = { muatAwal, guru, murid, eksportKelas, butiran, apdm, gambar, simpan, tambah, padam, simpanGambar, simpanTetapan };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -276,6 +279,8 @@ const WG_POLA = {
   emel: [/^(emel|e-mel|email|e-mail)$/, /^id ?delima/, /emel|e-?mail|delima/],
   kp: [/^(no\.? ?)?(kp|k\/p|kad pengenalan|mykid|mykad|ic)\b/, /pengenalan|mykid|mykad|\bkp\b|\bic\b/],
   sub: [/^jawatan\b/, /^(gred|opsyen|subjek|panitia|unit)\b/, /jawatan/],
+  jantina: [/^jantina$/, /^(jantina|gender|sex)\b/, /jantina/],
+  rumah: [/^rumah ?sukan$/, /rumah ?sukan/, /^rumah$/, /^(rumah|house)\b/],       // "Alamat Rumah" / "No Tel Rumah" tidak sepadan
   qr: [/^id ?mykusess$/, /id ?mykusess/]
 };
 function kesan_(jd, peranan) {
@@ -283,7 +288,7 @@ function kesan_(jd, peranan) {
   for (let p = 0; p < pola.length; p++) { const i = kecil.findIndex(h => h && pola[p].test(h)); if (i >= 0) return jd.tajuk[i]; }
   return '';
 }
-const WG_PERANAN = { guru: ['nama', 'sub', 'gambar', 'emel'], murid: ['nama', 'tingkatan', 'kelas', 'gambar', 'emel', 'kp', 'qr', 'kunci'], apdm: ['nama', 'kunci'] };
+const WG_PERANAN = { guru: ['nama', 'sub', 'gambar', 'emel'], murid: ['nama', 'tingkatan', 'kelas', 'gambar', 'emel', 'jantina', 'rumah', 'kp', 'qr', 'kunci'], apdm: ['nama', 'kunci'] };
 
 /* ============================ Tetapan ============================ */
 
@@ -487,6 +492,58 @@ function murid() {
   const baris = [];
   for (let i = 0; i < jd.n; i++) if (nama[i]) baris.push([nama[i], kod('t', ting[i] || 'Tiada tingkatan'), kod('k', kelas[i] || 'Tiada kelas'), jd.mula + i]);
   return { tingkatan: kamus.t, kelas: kamus.k, baris, jumlah: baris.length };
+}
+
+/** Medan eksport senarai kelas mengikut susunan lajur fail: [peranan lajur dalam tab Users, tajuk dalam fail]. */
+const WG_EKSPORT = [['nama', 'Nama'], ['tingkatan', 'Tahap/Tingkatan'], ['kelas', 'Kelas'], ['jantina', 'Jantina'], ['rumah', 'Rumah Sukan'], ['emel', 'Emel']];
+
+/**
+ * Senarai murid satu kelas untuk dieksport (fail CSV / Excel / PDF dijana oleh antara muka):
+ *   {tingkatan, kelas, lajur: [{kunci, tajuk}], rekod: [[nilai ikut lajur]…] (mengikut abjad nama), tiada: [tajuk…], disorok: [tajuk…], kini}
+ * `tingkatan` dan `kelas` = label daripada indeks murid() (termasuk "Tiada tingkatan" / "Tiada kelas"; huruf besar / kecil tidak dikira).
+ * Nama, tingkatan dan kelas sentiasa disertakan, sama seperti indeks murid(). Jantina, rumah sukan dan emel hanya jika lajurnya
+ * dihantar kepada pemanggil (lajurPapar_): lajur yang disorok daripada guru dilaporkan dalam `disorok`; lajur yang tidak dijumpai
+ * dalam tab Users atau ditetapkan "Tidak dipaparkan" dilaporkan dalam `tiada`. Tiada apa-apa ditulis.
+ */
+function eksportKelas(tingkatan, kelas) {
+  const saya = wajibGuru_();
+  if (typeof tingkatan !== 'string' || typeof kelas !== 'string') throw new Error('Kelas tidak sah.');
+  const kT = kecil_(ruang_(tingkatan)), kK = kecil_(ruang_(kelas));
+  if (!kT || !kK || kT.length > 100 || kK.length > 100) throw new Error('Kelas tidak sah.');
+  const t = tetapan_(), tj = t.murid;
+  if (tj.ralat) throw new Error(tj.ralat);
+  const jd = jadual_('murid'), iNama = indeks_(jd, tj.peranan.nama);
+  if (iNama < 0) throw new Error('Lajur nama tidak dijumpai dalam tab ' + WG_TAB.murid + '.');
+  const boleh = {}, buang = {};
+  lajurPapar_(jd, tj, saya.admin).forEach(l => { boleh[l.i] = true; });
+  (tj.buang || []).forEach(h => { buang[kecil_(h)] = true; });
+  const teras = { nama: true, tingkatan: true, kelas: true }, lajur = [], tiada = [], disorok = [];
+  WG_EKSPORT.forEach(m => {
+    const i = indeks_(jd, tj.peranan[m[0]]);
+    if (teras[m[0]]) lajur.push({ kunci: m[0], tajuk: m[1], i });           // i < 0 (tiada lajur tingkatan / kelas): nilai kosong
+    else if (i < 0 || buang[kecil_(jd.tajuk[i])]) tiada.push(m[1]);
+    else if (!boleh[i]) disorok.push(m[1]);
+    else lajur.push({ kunci: m[0], tajuk: m[1], i });
+  });
+  // lajur yang berdekatan dibaca dalam satu panggilan; jika berselerak, satu panggilan bagi setiap lajur
+  const idx = lajur.map(l => l.i).filter(i => i >= 0), kiri = Math.min.apply(null, idx), kanan = Math.max.apply(null, idx);
+  let ambil = () => [];
+  if (jd.n && kanan - kiri < 16) {
+    const v = jd.sh.getRange(jd.mula, kiri + 1, jd.n, kanan - kiri + 1).getDisplayValues();
+    ambil = i => v.map(r => ruang_(r[i - kiri]));
+  } else if (jd.n) ambil = i => lajur_(jd, i);
+  const data = lajur.map(l => (l.i < 0 ? null : ambil(l.i))), rekod = [];
+  let labelT = '', labelK = '';
+  for (let r = 0; r < jd.n; r++) {
+    if (!data[0][r]) continue;
+    const vT = data[1] ? data[1][r] : '', vK = data[2] ? data[2][r] : '';
+    if (kecil_(vT || 'Tiada tingkatan') !== kT || kecil_(vK || 'Tiada kelas') !== kK) continue;
+    labelT = labelT || vT || 'Tiada tingkatan'; labelK = labelK || vK || 'Tiada kelas';
+    rekod.push(data.map(d => (d ? d[r] : '')));
+  }
+  if (!rekod.length) throw new Error('Tiada murid dalam kelas ini. Muat semula senarai.');
+  rekod.sort((a, b) => a[0].localeCompare(b[0]));
+  return { tingkatan: labelT, kelas: labelK, lajur: lajur.map(l => ({ kunci: l.kunci, tajuk: l.tajuk })), rekod, tiada, disorok, kini: masaKini_() };
 }
 
 /**
@@ -908,6 +965,14 @@ function wargaUji() {
       t[j].sorok.length ? t[j].sorok.join(', ') : 'tiada', t[j].buang.length ? t[j].buang.join(', ') : 'tiada');
   });
   Logger.log('Tetapan: %s', t.auto ? 'automatik (belum disimpan admin)' : 'disimpan ' + t.dikemasKini);
+  if (!t.murid.ralat) {
+    const jm = jadual_('murid');
+    Logger.log('Eksport senarai kelas (tab %s): %s', WG_TAB.murid, WG_EKSPORT.map(m => {
+      const i = indeks_(jm, t.murid.peranan[m[0]]), h = i < 0 ? '' : jm.tajuk[i];
+      return m[1] + ' = ' + (!h ? 'TIADA LAJUR (tetapkan dalam Admin → Peranan lajur)' : '"' + h + '"' +
+        (t.murid.buang.some(x => kecil_(x) === kecil_(h)) ? ' (tidak dipaparkan: tidak dieksport)' : t.murid.sorok.some(x => kecil_(x) === kecil_(h)) ? ' (admin sahaja)' : ''));
+    }).join(' | '));
+  }
   const g = guru_();
   Logger.log('Guru yang boleh log masuk: %s orang%s', g.baris.length, g.ralat ? ' | RALAT: ' + g.ralat : '');
   WG_ADMIN_EMEL.forEach(e => { const x = guruIkutEmel_(g, e); Logger.log('Admin %s → %s', e, x ? 'guru "' + x.nama + '"' : 'TIADA pada mana-mana baris UsersGuru'); });

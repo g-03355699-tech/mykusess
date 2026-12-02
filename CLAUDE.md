@@ -74,13 +74,13 @@ kumpulan dalam paparan Semua (tab Penggantian) bermula tertutup apabila lebih 10
 kelihatan kepada semua guru; e-Relief boleh menyimpan salinan terakhir `muatAwal` dalam peranti; fail `.md` Guruku ditutup daripada umum.
 
 **Menunggu pengesahan pengguna (daripada kerja 2 Dis 2026)**:
-- **ID DELIMa** (dibenarkan oleh pengguna pada 2 Dis 2026; log `delimaUji` v1.0.0 diterima): Sheet bernama "DataKehadiran"; tab `Users`
-  1 769 baris dengan `Nama`, `Emel`, `Tahap/Tgkt`, `Kelas` dan TIADA No. KP; `UsersGuru` 123 guru, lajur telefon `NoTelefon`, 87 boleh
-  memohon. v1.0.1 menyemak No. KP dalam tab `APDM`. Jubin `delima` sudah ada dalam Firestore; API hidup disahkan (GET `/exec`, `mohon`
-  dengan ID yang tidak wujud → `TIDAK_SEPADAN` bagi murid dan guru: tab sebenar dapat dibaca). Masih menunggu: log `delimaUji` v1.0.1 (baris "BOLEH MEMOHON": berapa murid yang
-  namanya sepadan antara `Users` dan `APDM`) dan satu permohonan sebenar
-  hujung-ke-hujung (mohon → lencana → Tandakan selesai). Jika ramai murid "tiada nama yang sama", punca biasanya ejaan nama berbeza
-  antara dua tab: bincang dengan pengguna sebelum melonggarkan padanan nama (nama ialah satu-satunya pengikat No. KP kepada ID DELIMa).
+- **ID DELIMa** (dibenarkan oleh pengguna pada 2 Dis 2026; log `delimaUji` v1.0.1 diterima): Sheet bernama "DataKehadiran"; tab `Users`
+  1 769 baris (`Nama`, `Emel`, `Tahap/Tgkt`, `Kelas`; TIADA No. KP), 730 murid ada ID DELIMa; tab `APDM` 726 murid (`NAMA`,
+  `NO. PENGENALAN`, semua 12 digit). **719 daripada 730 murid boleh memohon** melalui nama yang sama dalam `APDM`; 11 tidak (bekas murid
+  atau ejaan nama berbeza antara dua tab; pengguna dimaklumkan: betulkan ejaan dalam Sheet), 0 nama berulang. `UsersGuru` 123 guru, lajur
+  telefon `NoTelefon`, 87 boleh memohon. Jubin `delima` sudah ada dalam Firestore; API hidup disahkan. Masih menunggu: satu permohonan
+  sebenar hujung-ke-hujung (mohon → lencana → Tandakan selesai). Jangan longgarkan padanan nama tanpa berbincang dengan pengguna: nama
+  ialah satu-satunya pengikat No. KP kepada ID DELIMa.
 - **Belum disahkan dengan data sebenar** (pembantu tidak boleh membaca Sheet / Drive; minta log daripada pengguna):
   - **Guru yang disorok (Wargaku 1.4.0)**: tidak diketahui di mana "TPS" ditulis dalam UsersGuru sebenar (dalam nama, atau dalam lajur
     jawatan). Kedua-duanya dipadankan. Minta baris log "Guru yang disorok daripada senarai" daripada `wargaUji`, atau pengguna menyemak tab

@@ -43,7 +43,7 @@
    Keep in lockstep with public/kiosk.html's APP_VERSION; bump both together
    on every release, even if only one file actually changed.
    ========================================================================= */
-const APP_VERSION = 'v3.16.0';
+const APP_VERSION = 'v3.16.1';
 const APP_VERSION_DATE = '3 Dis 2026'; // tarikh versi — dipapar dlm footer PDF laporan warden (kemas kini bersama APP_VERSION)
 /* syncAt: masa PELAYAN Firestore pada setiap tulisan ke `requests` & `students`.
    Program desktop outingkusess.exe hanya membaca dokumen yang berubah (where syncAt > terakhir)
@@ -2604,7 +2604,7 @@ function setPortalTab(t){ state.portalTab = t; render(); }
 function renderPortalPermohonan(who){
   const mine = [...state.myRequests].sort((a,b)=>b.createdAt-a.createdAt);
   if(portalIbuBapa()) return mohonBorangHtml('ibubapa');
-  if(!state.loginName) return kenalPastiHtml();
+  if(!state.loginName) return kenalPastiHtml('permohonan');
   if(state.murid) return mohonBorangHtml('pelajar');
   return `
     <p class="back-link" onclick="portalLogout()">← Bukan ${escapeHtml(state.loginName)}?</p>
@@ -2873,7 +2873,7 @@ let maklumBusy = false, maklumPortal = { senarai:null, busy:false, err:'' };
 function setMaklumSeg(k){ state.maklumSeg = k; if(k==='status') maklumPortal.senarai = null; render(); window.scrollTo(0,0); }
 function renderPortalMakluman(who){
   if(!portalIbuBapa()){
-    if(!state.loginName) return kenalPastiHtml(); // kad "Kenal Pasti" yang sama
+    if(!state.loginName) return kenalPastiHtml('makluman'); // kad "Kenal Pasti" yang sama, penerangan tab berbeza
     if(!state.murid) return `<p class="back-link" onclick="portalLogout()">← Bukan ${escapeHtml(state.loginName)}?</p><div class="empty">Makluman belum tersedia — sistem Google Sheet belum disediakan. Sila hubungi warden.</div>`;
   }
   const seg = state.maklumSeg==='status' ? 'status' : 'borang';
@@ -3119,13 +3119,26 @@ async function maklumButiran(id){
    IBU BAPA: log masuk Google (mana-mana e-mel) → isi borang & pilih anak di "Butiran Murid" (No. KP, tingkatan,
    kelas, cari nama). Token Google disahkan di Apps Script; senarai nama kelas tidak mendedahkan ID kad / APDM. */
 function portalIbuBapa(){ return state.pemohon==='ibubapa' && !!state.akaunIbuBapa; }
-function kenalPastiHtml(){
+/* Penerangan ringkas kegunaan tab, dipaparkan di atas kad Kenal Pasti: tanpa ini tab Permohonan dan Makluman kelihatan serupa
+   sebelum murid dikenal pasti (kedua-duanya hanya memaparkan kad yang sama). */
+const PORTAL_TERANG = {
+  permohonan: { ikon: 'file-plus', tajuk: 'Permohonan Outing / Pulang Bermalam',
+    isi: 'Mohon kebenaran untuk <b>keluar dari asrama</b> pada tarikh yang <b>tiada dalam jadual</b> (lihat tab Jadual Outing/PB). Permohonan dihantar kepada warden; semak di sini sama ada ia <b>diluluskan</b>.' },
+  makluman: { ikon: 'bell', tajuk: 'Makluman Kembali ke Asrama',
+    isi: 'Maklumkan warden jika murid akan <b>lewat</b> atau <b>tidak dapat kembali</b> ke asrama pada masa yang ditetapkan, contohnya kerana sakit atau urusan keluarga. Ini <b>bukan</b> permohonan untuk keluar.' }
+};
+function portalTerangHtml(tab){
+  const t = PORTAL_TERANG[tab];
+  return t ? `<div class="portal-terang" id="portalTerang">${ic(t.ikon,'#0E5A8A')}<div><b>${t.tajuk}</b><span>${t.isi}</span></div></div>` : '';
+}
+function kenalPastiHtml(tab){
   const ibu = state.pemohon==='ibubapa';
   const sedia = ibu && auth && auth.currentUser ? (auth.currentUser.email||'').toLowerCase() : '';
   return `
+    ${portalTerangHtml(tab)}
     <div class="section-title"><span class="num">01</span><h3>${ibu ? 'Log Masuk Ibu Bapa' : 'Kenal Pasti Murid'}</h3><div class="line"></div></div>
     <div class="form-card kenal-card">
-      ${pemohonToggleHtml()}
+      ${pemohonToggleHtml(tab==='makluman' ? 'Dimaklumkan oleh' : '')}
       ${ ibu ? `
         <p class="note-line">Log masuk dengan akaun Google anda (<b>mana-mana e-mel</b>). Selepas itu isi borang dan pilih anak anda di bahagian <b>02 Butiran Murid</b> (No. kad pengenalan, tingkatan, kelas &amp; nama).</p>
         ${ sedia ? `<button class="primary" style="width:100%;" onclick="teruskanIbuBapa()">${ic('user-check','#ffffff')} Teruskan sebagai ${escapeHtml(sedia)}</button>
@@ -3665,9 +3678,9 @@ function setReqType(t){
   document.getElementById('fieldDateBack').style.display = t==='outing' ? 'none' : '';
 }
 /* Siapa yang memohon (Murid / Ibu Bapa) — direkod sebagai requestedBy ("Mohon oleh …"). */
-function pemohonToggleHtml(){
+function pemohonToggleHtml(label){
   const w = state.pemohon==='ibubapa' ? 'ibubapa' : 'pelajar';
-  return `<div class="pemohon-pilih"><span>Dimohon oleh</span><div class="type-toggle mini">
+  return `<div class="pemohon-pilih"><span>${label || 'Dimohon oleh'}</span><div class="type-toggle mini">
     <label class="${w==='pelajar'?'active':''}" onclick="setPemohon('pelajar')">${ic('school')} Murid</label>
     <label class="${w==='ibubapa'?'active':''}" onclick="setPemohon('ibubapa')">${ic('users-group')} Ibu Bapa</label></div></div>`;
 }

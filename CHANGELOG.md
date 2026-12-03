@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.55.1 — 3 Dis 2026
+**Outing / PB: penerangan ringkas pada tab Permohonan dan Makluman**
+- Di atas kad Kenal Pasti Murid kini ada penerangan ringkas kegunaan tab itu, supaya murid dan ibu bapa tahu yang mana satu perlu digunakan (Wardenku v3.16.1):
+  - **Permohonan**: mohon kebenaran untuk keluar dari asrama pada tarikh yang tiada dalam jadual; permohonan dihantar kepada warden dan statusnya boleh disemak di situ
+  - **Makluman**: maklumkan warden jika murid akan lewat atau tidak dapat kembali ke asrama; ini bukan permohonan untuk keluar
+- Pada tab Makluman, pilihan Murid / Ibu Bapa kini berlabel "Dimaklumkan oleh" (dahulu "Dimohon oleh")
+
 ## 1.55.0 — 3 Dis 2026
 **Outing / PB: tab Rekod mengikut tarikh, carian nama dengan cadangan, carian tarikh**
 - **Senarai mengikut tarikh** (guru): setiap tarikh ialah satu baris dengan bilangan rekodnya. Tekan tarikh untuk membuka semua rekod tarikh itu, tekan lagi untuk menutupnya. Tarikh terkini terbuka semasa mula

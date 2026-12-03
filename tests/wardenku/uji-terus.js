@@ -166,6 +166,10 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     assert.deepStrictEqual([await tab(g.page), await tabAktif(g.page)], [['Permohonan', 'Makluman', 'Rekod', 'Jadual Outing/PB', 'Peraturan'], 'Permohonan']);
     assert.deepStrictEqual(await kepala(g.page), { nama: 'Outing dan Pulang Bermalam', versi: VERSI, pengguna: 'Murid & Ibu Bapa', rumah: 1, tukar: 0 });
     assert.ok(/Kenal Pasti Murid/.test(await g.page.textContent('#app')) && (await g.page.locator('#kpId, .qr-btn, .google-btn').count()) === 3);
+    // penerangan ringkas kegunaan tab, di atas kad Kenal Pasti
+    const terang = bersih(await g.page.textContent('#portalTerang'));
+    assert.ok(/^Permohonan Outing \/ Pulang Bermalam/.test(terang) && /keluar dari asrama pada tarikh yang tiada dalam jadual/.test(terang) && /diluluskan/.test(terang), terang);
+    assert.strictEqual(bersih(await g.page.textContent('.kenal-card .pemohon-pilih > span')), 'Dimohon oleh');
     assert.ok(/^Outing dan Pulang Bermalam — SM Sains Kuala Selangor$/.test(await g.page.title()));
     await tangkap(g.page, 'wardenku-01-terus-permohonan');
   });
@@ -173,6 +177,15 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     await buka(g.page, A.asas + '/wardenku/?buka=makluman');
     await g.page.waitForSelector('.kenal-card');
     assert.strictEqual(await tabAktif(g.page), 'Makluman');
+    // tab Makluman: penerangan sendiri (bukan permohonan), kekal apabila pemohon ditukar kepada Ibu Bapa
+    const terang = bersih(await g.page.textContent('#portalTerang'));
+    assert.ok(/^Makluman Kembali ke Asrama/.test(terang) && /lewat atau tidak dapat kembali ke asrama/.test(terang) && /bukan permohonan untuk keluar/.test(terang), terang);
+    assert.strictEqual(bersih(await g.page.textContent('.kenal-card .pemohon-pilih > span')), 'Dimaklumkan oleh');
+    await tangkap(g.page, 'wardenku-08-penerangan-makluman');
+    await g.page.click('.kenal-card .pemohon-pilih label:has-text("Ibu Bapa")');
+    await g.page.waitForFunction(() => /Log Masuk Ibu Bapa/.test(document.getElementById('app').textContent));
+    assert.ok(/^Makluman Kembali ke Asrama/.test(bersih(await g.page.textContent('#portalTerang'))));
+    await g.page.click('.kenal-card .pemohon-pilih label:has-text("Murid")');
     await buka(g.page, A.asas + '/wardenku/?buka=jadual');
     await g.page.waitForSelector('.gatelog-row');
     assert.strictEqual(await tabAktif(g.page), 'Jadual Outing/PB');
@@ -215,7 +228,7 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     await g.page.click('#kpIdBtn');
     await g.page.waitForFunction(() => state.loginName === 'ALI BIN ABU');
     assert.ok(/ALI BIN ABU/.test(await g.page.textContent('#app')));
-    assert.deepStrictEqual([(await kepala(g.page)).nama, await g.page.locator('.kenal-card').count()], ['Outing dan Pulang Bermalam', 0]);
+    assert.deepStrictEqual([(await kepala(g.page)).nama, await g.page.locator('.kenal-card, #portalTerang').count()], ['Outing dan Pulang Bermalam', 0]);      // selepas dikenal pasti: borang (nota sendiri), tanpa penerangan tab
   });
   await uji('di akar domain (seperti wardenkusess.web.app): tiada butang rumah; ?buka=jadual berfungsi dan Tukar peranan kembali ke laman utama Wardenku', async () => {
     await buka(g.page, B.asas + '/');

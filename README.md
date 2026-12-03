@@ -232,6 +232,7 @@ Versi Kelasku: `KELASKU_CFG.versi` (`public/kelasku/config.js`) dan `VERSI` (`Ke
 
 - Jubin **Outing / PB** (id `eouting`, `wardenku/?buka=permohonan`; kepala laman "Outing dan Pulang Bermalam") membuka terus portal Murid /
   Ibu Bapa: Permohonan, Makluman, Rekod, Jadual Outing/PB, Peraturan.
+- Tab **Jadual Outing/PB**: kad jadual semasa dan seterusnya, senarai mengikut bulan, jadual lepas dilipat, tapisan Outing / Pulang Bermalam.
 - Tab **Rekod** (rekod outing dan pulang bermalam daripada tab Kehadiran Sheet e-Outing): guru melihat senarai tarikh (tekan untuk membuka
   rekod tarikh itu), carian nama murid dengan cadangan dan carian tarikh; murid (ID DELIMa dalam tab Users) melihat rekod sendiri.
   API: `apps-script/eouting/Eouting.gs` (skrip MyKUSESS, bukan skrip Wardenku).

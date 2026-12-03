@@ -23,6 +23,7 @@ const REKOD_URL = (/const REKOD_URL = '([^']+)'/.exec(SUMBER_LAMAN) || [])[1];
 /* ---- API Rekod tiruan (apps-script/eouting/Eouting.gs sebenar diuji dalam tests/eouting/uji-api.js) ---- */
 const GURU = 'cikgu@kusess.edu.my', AHMAD = 'm-1000001@moe-dl.edu.my', IBU = 'ibu.ahmad@gmail.com';
 const HARI_INI = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);          // tarikh hari ini, waktu Malaysia
+const tambahHari = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 const REKOD_SEMUA = [
   { nama: 'SITI BINTI ABU', kelas: '5 NILAM', sebab: 'Keluar ke bandar (KKB)', dK: HARI_INI, mK: '12:30', dM: '', mM: '' },          // keluar hari ini, belum masuk
   { nama: 'AHMAD BIN ALI', kelas: '4 BESTARI', sebab: 'Klinik', dK: '', mK: '', dM: '2026-11-29', mM: '09:15' },
@@ -110,8 +111,15 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     return { ctx, page, ralat, luar, rekod };
   }
   const DATA = {
-    schedules: { s1: { label: 'Outing Disember', type: 'outing', dateStart: HARI_INI, timeStart: '12:30', dateEnd: HARI_INI, timeEnd: '18:00' },
-      s2: { label: 'Pulang Bermalam Akhir Tahun', type: 'bermalam', dateStart: '2099-12-18', timeStart: '14:00', dateEnd: '2099-12-20', timeEnd: '18:00' } },
+    // jadual: dua yang lepas, satu sedang berlangsung (semalam hingga esok, pada bila-bila masa ujian dijalankan), tiga akan datang
+    schedules: {
+      l1: { label: 'Outing/Lawatan - Lama', dateStart: '2020-01-11', timeStart: '12:30', dateEnd: '2020-01-11', timeEnd: '18:00' },
+      l2: { label: 'Pulang Bermalam Lama', dateStart: '2020-02-01', timeStart: '00:00', dateEnd: '2020-02-03', timeEnd: '23:59' },
+      a1: { label: 'Pulang Bermalam Ujian', dateStart: tambahHari(HARI_INI, -1), timeStart: '12:00', dateEnd: tambahHari(HARI_INI, 1), timeEnd: '18:00' },
+      d1: { label: 'Outing/Lawatan - Depan', dateStart: tambahHari(HARI_INI, 3), timeStart: '12:30', dateEnd: tambahHari(HARI_INI, 3), timeEnd: '18:00' },
+      d2: { label: 'Cuti Khas', dateStart: tambahHari(HARI_INI, 10), timeStart: '00:00', dateEnd: tambahHari(HARI_INI, 10), timeEnd: '23:59' },
+      d3: { label: 'Pulang Bermalam Akhir Tahun', dateStart: '2099-12-18', timeStart: '14:00', dateEnd: '2099-12-20', timeEnd: '18:00' },
+    },
     students: { a1: { id: 'abc1234', name: 'ALI BIN ABU', klass: '4 Bestari', dorm: 'A1' } },
     staffRoles: { 'warden@kusess.edu.my': { roles: ['warden'], name: 'Cikgu Warden' } },
     requests: {}, settings: {},
@@ -195,9 +203,8 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     assert.ok(/^Makluman Kembali ke Asrama/.test(bersih(await g.page.textContent('#portalTerang'))));
     await g.page.click('.kenal-card .pemohon-pilih label:has-text("Murid")');
     await buka(g.page, A.asas + '/wardenku/?buka=jadual');
-    await g.page.waitForSelector('.gatelog-row');
+    await g.page.waitForSelector('.jd-row');
     assert.strictEqual(await tabAktif(g.page), 'Jadual Outing/PB');
-    assert.deepStrictEqual((await g.page.$$eval('.gatelog-row .ga-name', (x) => x.map((n) => n.textContent))).sort(), ['Outing Disember', 'Pulang Bermalam Akhir Tahun']);
     await buka(g.page, A.asas + '/wardenku/?buka=peraturan');
     await g.page.waitForSelector('details.acc');
     assert.ok(await tabAktif(g.page) === 'Peraturan' && /Peraturan Pulang Bermalam/.test(await g.page.textContent('#app')));
@@ -225,7 +232,7 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
   await uji('mod terus tidak menimpa menu staf yang diingat (wk_sesi); laman biasa selepas itu masih mengingatinya', async () => {
     const sesi = JSON.stringify({ role: 'warden', wardenTab: 'permohonan' });
     await buka(g.page, A.asas + '/wardenku/?buka=jadual', { wk_sesi: sesi });
-    await g.page.waitForSelector('.gatelog-row');
+    await g.page.waitForSelector('.jd-row');
     await g.page.click('#app nav button:has-text("Peraturan")');
     assert.strictEqual(await g.page.evaluate(() => localStorage.getItem('wk_sesi')), sesi);
   });
@@ -247,7 +254,7 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     await g.page.waitForSelector('.role-grid .role-card');
     assert.deepStrictEqual(await kepala(g.page), { nama: 'Wardenku', versi: VERSI, pengguna: '', rumah: 0, tukar: 0 });
     await buka(g.page, B.asas + '/?buka=jadual');
-    await g.page.waitForSelector('.gatelog-row');
+    await g.page.waitForSelector('.jd-row');
     assert.deepStrictEqual(await kepala(g.page), { nama: 'Outing dan Pulang Bermalam', versi: VERSI, pengguna: 'Murid & Ibu Bapa', rumah: 0, tukar: 1 });
     await g.page.click('#roleIndicator button[title="Tukar peranan"]');
     await g.page.waitForSelector('.role-grid .role-card');
@@ -262,6 +269,69 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
   });
   await uji('tiada ralat JavaScript', async () => assert.deepStrictEqual(g.ralat, []));
   await g.ctx.close();
+
+  /* ---------------- Tab Jadual Outing/PB ---------------- */
+  console.log('\n== Tab Jadual ==');
+  const j = await konteks({ viewport: { width: 420, height: 900 } });
+  const label = (page, sel) => page.$$eval(sel + ' .jd-row .jd-isi b', (x) => x.map((b) => b.textContent.trim()));
+  await uji('kad atas: jadual yang sedang berlangsung dengan masa wajib kembali, dan jadual seterusnya dengan kiraan hari', async () => {
+    await buka(j.page, A.asas + '/wardenku/?buka=jadual');
+    await j.page.waitForSelector('#jdAtas .jd-kad');
+    const kad = await j.page.$$eval('#jdAtas .jd-kad', (x) => x.map((k) => [k.className.replace('jd-kad ', ''), k.textContent.replace(/\s+/g, ' ').trim()]));
+    assert.deepStrictEqual(kad.map((k) => k[0]), ['pb aktif', 'outing akan']);
+    assert.ok(/^Sedang berlangsung Pulang Bermalam Ujian Kembali ke asrama sebelum \S+, \d+ \S+ \d{4} · 6:00 ptg Tamat esok$/.test(kad[0][1]), kad[0][1]);
+    assert.ok(/^Seterusnya · 3 hari lagi Outing\/Lawatan - Depan \S+, \d+ \S+ · 12:30 ptg – 6:00 ptg$/.test(kad[1][1]), kad[1][1]);       // kad: hari dan tarikh penuh
+  });
+  await uji('senarai bermula dengan jadual semasa dan akan datang, di bawah tajuk bulan; jadual lepas dilipat di bawah', async () => {
+    assert.deepStrictEqual(await label(j.page, '#jdDepan'), ['Pulang Bermalam Ujian', 'Outing/Lawatan - Depan', 'Cuti Khas', 'Pulang Bermalam Akhir Tahun']);
+    assert.deepStrictEqual(await j.page.$$eval('#jdDepan .jd-row', (x) => x.map((r) => r.className.replace('jd-row ', '') + '|' + ((r.querySelector('.jd-tag') || {}).textContent || ''))),
+      ['pb aktif|Sedang berlangsung', 'outing akan|3 hari lagi', 'lain akan|10 hari lagi', 'pb akan|']);
+    const bulan = await j.page.$$eval('#jdDepan .jd-bulan', (x) => x.map((b) => b.textContent));
+    assert.ok(bulan.length >= 2 && bulan[bulan.length - 1] === 'Disember 2099' && bulan.every((b) => /^\S+ \d{4}$/.test(b)), bulan.join());
+    // tempoh yang mudah dibaca: sehari dengan masa, sehari penuh, beberapa hari dengan bilangan hari
+    const tempoh = await j.page.$$eval('#jdDepan .jd-row .jd-isi span', (x) => x.map((s) => s.textContent));
+    assert.ok(/ → .* · 3 hari$/.test(tempoh[0]) && /^\S+ · 12:30 ptg – 6:00 ptg$/.test(tempoh[1]) && /^\S+ · sepanjang hari$/.test(tempoh[2]) && /18 Dis, 2:00 ptg → .*20 Dis, 6:00 ptg · 3 hari$/.test(tempoh[3]), tempoh.join(' | '));
+    assert.deepStrictEqual([await j.page.evaluate(() => document.getElementById('jdLepas').open), bersih(await j.page.textContent('#jdLepas summary')), await j.page.locator('#jdLepas .jd-row').first().isVisible()], [false, 'Jadual lepas 2', false]);
+    await j.page.click('#jdLepas summary');
+    assert.deepStrictEqual([await label(j.page, '#jdLepas'), await j.page.locator('#jdLepas .jd-row').first().isVisible(), (await j.page.$$eval('#jdLepas .jd-row .jd-isi span', (x) => x.map((s) => s.textContent)))[0].replace(/^.*· /, '')],
+      [['Pulang Bermalam Lama', 'Outing/Lawatan - Lama'], true, '3 hari']);                             // terbaharu dahulu; 00:00 → 23:59 tanpa masa
+    await tangkap(j.page, 'wardenku-11-jadual', true);
+  });
+  await uji('tapisan Outing / Pulang Bermalam: bilangan pada butang, senarai dan jadual lepas ditapis; kad atas tidak berubah; pilihan kekal apabila tab ditukar', async () => {
+    assert.deepStrictEqual(await j.page.$$eval('#jdTapis .jd-cip', (x) => x.map((b) => b.querySelector('b').textContent + ' ' + b.querySelector('span').textContent + (b.classList.contains('active') ? '*' : ''))), ['Semua 6*', 'Outing 2', 'Pulang Bermalam 3']);                 // "Pulang " disorok pada telefon sempit sahaja
+    await j.page.click('#jdTapis .jd-cip:has-text("Outing")');
+    assert.deepStrictEqual([await label(j.page, '#jdDepan'), await label(j.page, '#jdLepas'), bersih(await j.page.textContent('#jdLepas summary')), await j.page.locator('#jdAtas .jd-kad').count(), await j.page.evaluate(() => document.getElementById('jdLepas').open)],
+      [['Outing/Lawatan - Depan'], ['Outing/Lawatan - Lama'], 'Jadual lepas 1', 2, true]);
+    await j.page.click('#jdTapis .jd-cip:has-text("Pulang Bermalam")');
+    assert.deepStrictEqual(await label(j.page, '#jdDepan'), ['Pulang Bermalam Ujian', 'Pulang Bermalam Akhir Tahun']);
+    await j.page.click('#app nav button:has-text("Peraturan")');
+    await j.page.click('#app nav button:has-text("Jadual")');
+    assert.deepStrictEqual(await j.page.$$eval('#jdTapis .jd-cip.active', (x) => x.map((b) => b.querySelector('b').textContent + ' ' + b.querySelector('span').textContent)), ['Pulang Bermalam 3']);
+    await j.page.click('#jdTapis .jd-cip:has-text("Semua")');
+    assert.strictEqual((await label(j.page, '#jdDepan')).length, 4);
+  });
+  await uji('tiada jadual langsung, atau tiada yang akan datang: makluman yang sesuai, tanpa ralat', async () => {
+    await j.page.evaluate(() => { state.schedules = []; render(); });
+    assert.ok(/Tiada jadual berjadual ditetapkan/.test(await j.page.textContent('#app')) && (await j.page.locator('#jdAtas, #jdTapis').count()) === 0);
+    await j.page.evaluate(() => { state.schedules = [{ id: 'x', label: 'Outing/Lawatan - Lama', dateStart: '2020-01-11', timeStart: '12:30', dateEnd: '2020-01-11', timeEnd: '18:00' }]; render(); });
+    assert.ok(/Tiada outing atau pulang bermalam berjadual akan datang/.test(await j.page.textContent('#jdAtas')) && /Tiada jadual akan datang/.test(await j.page.textContent('#jdDepan')));
+    assert.strictEqual(bersih(await j.page.textContent('#jdLepas summary')), 'Jadual lepas 1');
+  });
+  await uji('telefon (360 px): kad, butang tapis dan baris jadual muat tanpa limpah; label panjang tidak terpotong', async () => {
+    await j.page.setViewportSize({ width: 360, height: 740 });
+    await buka(j.page, A.asas + '/wardenku/?buka=jadual');
+    await j.page.waitForSelector('.jd-row');
+    await j.page.evaluate(() => { state.schedules = state.schedules.concat([{ id: 'p', label: 'Pulang Bermalam 5 (Cuti Pertengahan Tahun & Hari Raya Aidiladha)', dateStart: '2099-05-22', timeStart: '00:00', dateEnd: '2099-06-07', timeEnd: '23:59' }]); render(); });
+    const ukur = await j.page.evaluate(() => {
+      const dalam = (e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth + 1; };
+      return { lebar: document.documentElement.scrollWidth <= window.innerWidth + 1, baris: [...document.querySelectorAll('.jd-row, .jd-kad, .jd-cip, .jd-tag')].every(dalam),
+        teks: [...document.querySelectorAll('.jd-isi b, .jd-isi span')].every((e) => e.scrollWidth <= e.clientWidth + 1), cip: [...document.querySelectorAll('.jd-cip')].every((b) => b.getBoundingClientRect().height >= 36) };
+    });
+    assert.deepStrictEqual(ukur, { lebar: true, baris: true, teks: true, cip: true });
+    await tangkap(j.page, 'wardenku-12-jadual-telefon', true);
+  });
+  await uji('tiada ralat JavaScript (tab Jadual)', async () => assert.deepStrictEqual(j.ralat, []));
+  await j.ctx.close();
 
   /* ---------------- Tab Rekod (rekod outing & pulang bermalam) ---------------- */
   console.log('\n== Tab Rekod ==');

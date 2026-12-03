@@ -52,7 +52,7 @@
    Keep in lockstep with public/kiosk.html's APP_VERSION; bump both together
    on every release, even if only one file actually changed.
    ========================================================================= */
-const APP_VERSION = 'v3.17.3';
+const APP_VERSION = 'v3.18.0';
 const APP_VERSION_DATE = '3 Dis 2026'; // tarikh versi — dipapar dlm footer PDF laporan warden (kemas kini bersama APP_VERSION)
 /* syncAt: masa PELAYAN Firestore pada setiap tulisan ke `requests` & `students`.
    Program desktop outingkusess.exe hanya membaca dokumen yang berubah (where syncAt > terakhir)
@@ -3669,16 +3669,102 @@ function renderPortalRekod(){
     <div id="rkPane">${rekodIsiHtml()}</div>`;
 }
 
+/* ================= JADUAL (tab Jadual Outing/PB portal) =================
+   Jadual rasmi (koleksi schedules: label, dateStart, timeStart, dateEnd, timeEnd). Paparan (v3.18.0):
+     - kad "Sedang berlangsung" (dengan masa wajib kembali) dan "Seterusnya" (dengan kiraan hari) di atas;
+     - senarai bermula dengan jadual semasa / akan datang, dikumpulkan mengikut bulan; jadual lepas dilipat di bawah;
+     - Outing dan Pulang Bermalam berbeza ikon dan warna, dengan tapisan. Dokumen jadual TIADA medan jenis: jenis dikenal
+       daripada label (jadualJenis); label lain (cth "Cuti Jerebu") = jenis umum.
+   Data, peraturan Firestore dan cara warden mengurus jadual tidak berubah. */
+const JADUAL_JENIS = {
+  outing: { nama: 'Outing', ikon: 'walk', warna: '#B7791F' },
+  pb:     { nama: 'Pulang Bermalam', ikon: 'moon', warna: '#0E5A8A' },
+  lain:   { nama: 'Lain-lain', ikon: 'calendar-event', warna: '#5E7080' }
+};
+function jadualJenis(sc){
+  const l = String(sc.label||'').toLowerCase();
+  if(/bermalam|\bpb\b/.test(l)) return 'pb';
+  if(/outing|lawatan/.test(l)) return 'outing';
+  return 'lain';
+}
+/* Masa "HH:mm" → "6:00 ptg"; tengah malam (00:00) dan hujung hari (23:59) = sepanjang hari, tidak dipaparkan. */
+function jadualMasa(hm){ return !hm || hm==='00:00' || hm==='23:59' ? '' : rekodMasa(hm); }
+function jadualHari(iso, o){ return new Date(iso + 'T00:00:00').toLocaleDateString('ms-MY', o); }
+/* Bilangan hari dari hari ini ke tarikh iso (0 = hari ini, 1 = esok, negatif = sudah lepas). */
+function jadualJarak(iso){ return Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(todayISO() + 'T00:00:00Z')) / 86400000); }
+function jadualLagi(n){ return n <= 0 ? 'Hari ini' : n === 1 ? 'Esok' : `${n} hari lagi`; }
+/* Teks tempoh: sehari → "Sabtu · 12:30 ptg – 6:00 ptg"; beberapa hari → "Jum, 30 Jan → Ahd, 1 Feb · 3 hari". */
+function jadualTempoh(sc, denganTarikh){
+  const mA = jadualMasa(sc.timeStart), mB = jadualMasa(sc.timeEnd);
+  if(sc.dateStart === sc.dateEnd){
+    const masa = mA && mB ? `${mA} – ${mB}` : mA ? `dari ${mA}` : mB ? `hingga ${mB}` : 'sepanjang hari';
+    // baris senarai sudah ada lencana tarikh di kiri; kad atas tidak, jadi tarikhnya ditulis penuh
+    return `${jadualHari(sc.dateStart, denganTarikh ? { weekday:'long', day:'numeric', month:'short' } : { weekday:'long' })} · ${masa}`;
+  }
+  const hari = Math.round((Date.parse(sc.dateEnd + 'T00:00:00Z') - Date.parse(sc.dateStart + 'T00:00:00Z')) / 86400000) + 1;
+  const f = { weekday:'short', day:'numeric', month:'short' };
+  return `${jadualHari(sc.dateStart, f)}${mA ? ', ' + mA : ''} → ${jadualHari(sc.dateEnd, f)}${mB ? ', ' + mB : ''} · ${hari} hari`;
+}
+function setJadualTapis(t){ state.jadualTapis = t; render(); }
+/* Kad atas: jadual yang sedang berlangsung (masa wajib kembali) atau yang seterusnya (kiraan hari). */
+function jadualKadHtml(sc, aktif){
+  const j = jadualJenis(sc), J = JADUAL_JENIS[j], akhir = jadualMasa(sc.timeEnd);
+  const hariAkhir = jadualHari(sc.dateEnd, { weekday:'long', day:'numeric', month:'short', year:'numeric' });
+  const baki = jadualJarak(sc.dateEnd), mula = jadualJarak(sc.dateStart);
+  const label = aktif ? 'Sedang berlangsung' : `Seterusnya · ${jadualLagi(mula)}`;
+  const butir = aktif
+    ? `${ j==='lain' ? 'Hingga' : 'Kembali ke asrama sebelum' } <b>${ sc.dateEnd===todayISO() ? `${akhir || 'hujung hari'} hari ini` : `${escapeHtml(hariAkhir)}${akhir ? ' · ' + akhir : ''}` }</b>`
+    : escapeHtml(jadualTempoh(sc, true));
+  return `<div class="jd-kad ${j} ${aktif ? 'aktif' : 'akan'}">
+    <div class="jd-kad-label">${label}</div>
+    <div class="jd-kad-tajuk">${ic(J.ikon, aktif ? '#ffffff' : J.warna)}<b>${escapeHtml(sc.label)}</b></div>
+    <div class="jd-kad-butir">${butir}</div>
+    ${ aktif && baki > 0 ? `<div class="jd-kad-baki">${baki === 1 ? 'Tamat esok' : `Berbaki ${baki} hari`}</div>` : '' }
+  </div>`;
+}
+/* Satu baris jadual. status: 'aktif' | 'akan' | 'lepas'. */
+function jadualBarisHtml(sc, status){
+  const j = jadualJenis(sc), J = JADUAL_JENIS[j], mula = jadualJarak(sc.dateStart);
+  const tag = status==='aktif' ? `<span class="jd-tag aktif">Sedang berlangsung</span>`
+    : status==='akan' && mula <= 14 ? `<span class="jd-tag">${jadualLagi(mula)}</span>` : '';
+  return `<div class="jd-row ${j} ${status}">
+    <div class="jd-tarikh"><b>${jadualHari(sc.dateStart, { day:'numeric' })}</b><span>${escapeHtml(jadualHari(sc.dateStart, { month:'short' }))}</span></div>
+    <div class="jd-isi"><b>${ic(J.ikon, J.warna)}${escapeHtml(sc.label)}</b><span>${escapeHtml(jadualTempoh(sc))}</span></div>
+    ${tag}</div>`;
+}
+/* Senarai dengan tajuk bulan ("Januari 2027"). */
+function jadualBulanHtml(senarai, status){
+  let bulan = '', html = '';
+  senarai.forEach(x=>{
+    const b = x.sc.dateStart.slice(0, 7);
+    if(b !== bulan){ bulan = b; html += `<div class="jd-bulan">${escapeHtml(jadualHari(b + '-01', { month:'long', year:'numeric' }))}</div>`; }
+    html += jadualBarisHtml(x.sc, status || x.status);
+  });
+  return html;
+}
 function renderPortalJadual(){
-  const now = new Date();
-  const sorted = [...state.schedules].sort((a,b)=> `${a.dateStart}${a.timeStart||''}`.localeCompare(`${b.dateStart}${b.timeStart||''}`));
+  const now = new Date(), tapis = ['outing','pb'].includes(state.jadualTapis) ? state.jadualTapis : 'semua';
+  const semua = [...state.schedules].filter(sc=> sc && sc.dateStart && sc.dateEnd)
+    .sort((a,b)=> `${a.dateStart}${a.timeStart||''}`.localeCompare(`${b.dateStart}${b.timeStart||''}`))
+    .map(sc=>{ const { start, end } = scheduleBounds(sc); return { sc, status: now > end ? 'lepas' : now >= start ? 'aktif' : 'akan' }; });
+  const bil = { semua: semua.length, outing: semua.filter(x=>jadualJenis(x.sc)==='outing').length, pb: semua.filter(x=>jadualJenis(x.sc)==='pb').length };
+  const aktif = semua.filter(x=>x.status==='aktif'), seterusnya = semua.find(x=>x.status==='akan');
+  const dipapar = semua.filter(x=> tapis==='semua' || jadualJenis(x.sc)===tapis);
+  const depan = dipapar.filter(x=>x.status!=='lepas'), lepas = dipapar.filter(x=>x.status==='lepas').reverse();
+  const cip = (k, label)=>`<button type="button" class="jd-cip ${tapis===k ? 'active' : ''}" onclick="setJadualTapis('${k}')"><b>${label}</b><span>${bil[k]}</span></button>`;
   return `
-    <div class="section-title"><span class="num">01</span><h3>Jadual Outing/Pulang Bermalam Berjadual</h3><div class="line"></div></div>
-    <p class="note-line">Jadual rasmi outing/lawatan dan pulang bermalam (PB) tahun ini. Pada tarikh &amp; masa ini, murid dibenarkan keluar/masuk pagar terus tanpa perlu hantar permohonan berasingan.</p>
-    ${ sorted.length ? sorted.map(sc=>`
-      <div class="gatelog-row">
-        <div><span class="ga-name">${escapeHtml(sc.label)}</span><span style="color:var(--ink-soft); font-size:12px;"> · ${fmtDate(sc.dateStart)} ${sc.timeStart||''} → ${fmtDate(sc.dateEnd)} ${sc.timeEnd||''}</span>${ scheduleIsActiveAt(sc, now) ? '<span class="gatelog-tag masuk" style="margin-left:8px;">AKTIF</span>' : '' }</div>
-      </div>`).join('') : `<div class="empty">Tiada jadual berjadual ditetapkan buat masa ini.</div>` }
+    <div class="section-title"><span class="num">01</span><h3>Jadual Outing &amp; Pulang Bermalam</h3><div class="line"></div></div>
+    ${ semua.length ? `
+    <div class="jd-atas" id="jdAtas">
+      ${ aktif.map(x=>jadualKadHtml(x.sc, true)).join('') }
+      ${ seterusnya ? jadualKadHtml(seterusnya.sc, false) : (aktif.length ? '' : `<div class="jd-kad kosong"><div class="jd-kad-label">Seterusnya</div><div class="jd-kad-butir">Tiada outing atau pulang bermalam berjadual akan datang buat masa ini.</div></div>`) }
+    </div>
+    <p class="note-line">Pada tarikh dan masa dalam jadual ini, murid boleh keluar dan masuk pagar <b>tanpa perlu menghantar permohonan</b>.</p>
+    <div class="jd-tapis" id="jdTapis">${cip('semua','Semua')}${cip('outing','Outing')}${cip('pb','<i>Pulang </i>Bermalam')}</div>
+    <div id="jdDepan">${ depan.length ? jadualBulanHtml(depan) : `<div class="empty">Tiada jadual akan datang${ tapis==='semua' ? '' : ' untuk pilihan ini' }.</div>` }</div>
+    ${ lepas.length ? `<details class="jd-lepas" id="jdLepas" ${state.jadualLepasBuka ? 'open' : ''} ontoggle="state.jadualLepasBuka = this.open">
+      <summary>Jadual lepas <span>${lepas.length}</span></summary>${jadualBulanHtml(lepas, 'lepas')}</details>` : '' }`
+    : `<div class="empty">Tiada jadual berjadual ditetapkan buat masa ini.</div>` }
   `;
 }
 function renderPortalPeraturan(){

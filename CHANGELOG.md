@@ -1,5 +1,14 @@
 # Log Perubahan MyKUSESS
 
+## 1.56.0 — 4 Dis 2026
+**Outing / PB: tab Jadual direka semula**
+- **Kad di atas**: "Sedang berlangsung" dengan masa wajib kembali ke asrama dan baki hari, serta "Seterusnya" dengan kiraan hari
+- **Jadual lepas dilipat**: senarai bermula dengan jadual semasa dan akan datang; "Jadual lepas" boleh dibuka di bawah
+- **Tajuk bulan** memisahkan senarai
+- **Outing dan Pulang Bermalam** berbeza warna dan ikon, dengan butang tapis Semua / Outing / Pulang Bermalam dan bilangannya
+- **Tarikh mudah dibaca**: lencana tarikh di kiri dan teks seperti "Sabtu · 12:30 ptg – 6:00 ptg" atau "Jum, 25 Sep → Ahd, 27 Sep · 3 hari"
+- Pratonton diluluskan admin. Data jadual dan cara warden mengurusnya tidak berubah (Wardenku v3.18.0)
+
 ## 1.55.5 — 3 Dis 2026
 **Outing / PB: pembetulan kelakuan tarikh dalam tab Rekod**
 - **Kotak Tarikh**: menaip tarikh dengan papan kekunci dahulu terus mencari sebaik sahaja digit pertama tahun ditaip dan kotak itu dilukis semula, jadi tarikh tidak dapat dihabiskan. Kini carian hanya dijalankan selepas tarikh lengkap dan berada dalam julat rekod; tarikh di luar julat memaparkan julat rekod yang ada

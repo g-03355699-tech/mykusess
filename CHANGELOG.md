@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.55.2 — 3 Dis 2026
+**Outing / PB: medan taip ID kad dibuang**
+- Medan "Masukkan ID kad MyKusess / ID APDM" dibuang daripada kad Kenal Pasti Murid pada tab Permohonan dan Makluman, dan daripada tetingkap Imbas Kad Murid, kerana ID kad hanya wujud sebagai kod QR dan murid tidak tahu teksnya (Wardenku v3.17.0)
+- Murid kini dikenal pasti dengan dua cara: **Imbas Kad Murid** (kamera, atau muat naik gambar kad) atau **Log masuk Google (DELIMA)**. Ibu bapa tidak berubah
+- Panduan Wardenku dan penerangan jubin Outing / PB dikemas kini (Admin → Jubin → Kemas kini semua penerangan)
+
 ## 1.55.1 — 3 Dis 2026
 **Outing / PB: penerangan ringkas pada tab Permohonan dan Makluman**
 - Di atas kad Kenal Pasti Murid kini ada penerangan ringkas kegunaan tab itu, supaya murid dan ibu bapa tahu yang mana satu perlu digunakan (Wardenku v3.16.1):

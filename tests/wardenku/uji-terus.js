@@ -165,7 +165,10 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     assert.strictEqual(await g.page.locator('.role-grid').count(), 0);
     assert.deepStrictEqual([await tab(g.page), await tabAktif(g.page)], [['Permohonan', 'Makluman', 'Rekod', 'Jadual Outing/PB', 'Peraturan'], 'Permohonan']);
     assert.deepStrictEqual(await kepala(g.page), { nama: 'Outing dan Pulang Bermalam', versi: VERSI, pengguna: 'Murid & Ibu Bapa', rumah: 1, tukar: 0 });
-    assert.ok(/Kenal Pasti Murid/.test(await g.page.textContent('#app')) && (await g.page.locator('#kpId, .qr-btn, .google-btn').count()) === 3);
+    // dua cara kenal pasti: imbas kad, log masuk DELIMA. Tiada medan taip ID kad (ID kad hanya wujud sebagai kod QR)
+    assert.ok(/Kenal Pasti Murid/.test(await g.page.textContent('#app')));
+    assert.deepStrictEqual([await g.page.locator('.kenal-card .qr-btn, .kenal-card .google-btn').count(), await g.page.locator('.kenal-card input[type=text], #kpId').count(),
+      await g.page.$$eval('.kenal-card .kl-no', (x) => x.map((n) => n.textContent)), /ID kad|ID APDM/.test(await g.page.textContent('.kenal-card'))], [2, 0, ['1', '2'], false]);
     // penerangan ringkas kegunaan tab, di atas kad Kenal Pasti
     const terang = bersih(await g.page.textContent('#portalTerang'));
     assert.ok(/^Permohonan Outing \/ Pulang Bermalam/.test(terang) && /keluar dari asrama pada tarikh yang tiada dalam jadual/.test(terang) && /diluluskan/.test(terang), terang);
@@ -221,12 +224,16 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     await g.page.click('#app nav button:has-text("Peraturan")');
     assert.strictEqual(await g.page.evaluate(() => localStorage.getItem('wk_sesi')), sesi);
   });
-  await uji('murid dikenal pasti dengan ID kad dalam mod terus: nama murid dipaparkan dan borang permohonan dibuka', async () => {
+  await uji('murid dikenal pasti dengan imbasan kad dalam mod terus (tanpa medan taip ID): nama murid dipaparkan dan borang permohonan dibuka', async () => {
     await buka(g.page, A.asas + '/wardenku/?buka=permohonan');
-    await g.page.waitForSelector('#kpId');
-    await g.page.fill('#kpId', 'abc1234');
-    await g.page.click('#kpIdBtn');
+    // tetingkap Imbas Kad Murid: kamera dan muat naik gambar sahaja, tanpa medan taip ID
+    await g.page.click('.kenal-card .qr-btn');
+    await g.page.waitForSelector('#scanModal');
+    assert.deepStrictEqual([await g.page.locator('#scanModal input[type=file]').count(), await g.page.locator('#scanModal input[type=text], #qrManualId').count(),
+      await g.page.$$eval('#scanModal .modal-actions button', (x) => x.map((b) => b.textContent.trim()))], [1, 0, ['Batal']]);
+    await g.page.evaluate(() => handleScanResult('pelajar', 'abc1234'));          // seperti kod QR kad yang berjaya dibaca oleh kamera
     await g.page.waitForFunction(() => state.loginName === 'ALI BIN ABU');
+    assert.strictEqual(await g.page.locator('#scanModal').count(), 0);
     assert.ok(/ALI BIN ABU/.test(await g.page.textContent('#app')));
     assert.deepStrictEqual([(await kepala(g.page)).nama, await g.page.locator('.kenal-card, #portalTerang').count()], ['Outing dan Pulang Bermalam', 0]);      // selepas dikenal pasti: borang (nota sendiri), tanpa penerangan tab
   });

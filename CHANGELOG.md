@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.49.5 — 3 Dis 2026
+**Guruku V1.53: Hantar MOEIS lebih mudah**
+- **Bulan**: butang **‹** dan **›** di sisi pilihan bulan untuk ke bulan sebelum atau selepas
+- **Tekan kotak kelas untuk menghantar**: dalam Status Penghantaran, menekan kotak kelas yang belum dihantar (merah) membuka popup bagi kelas dan bulan itu. Pilih fail PDF, semak destinasi dan tekan Hantar ke Google Drive; kotak itu bertukar hijau
+- **Kotak hijau (sudah dihantar) tidak boleh ditekan**
+- Borang di bahagian atas (Tingkatan, Kelas, Pilih Fail) kekal, untuk menghantar semula jika fail tersilap; fail baharu disimpan sebagai salinan seperti dahulu
+- Ujian baharu `tests/guruku/uji-moeis.js` (9 ujian)
+
 ## 1.49.4 — 3 Dis 2026
 **Guruku V1.52: Laporan Semakan 3K, dan fon Fredoka + Quicksand dalam semua PDF**
 - PDF 3K kini bertajuk **Laporan Semakan Item 3K Kelas** (dahulu "Borang Semakan")

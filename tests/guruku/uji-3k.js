@@ -12,6 +12,7 @@ const { chromium } = require('playwright-core');
 const { pasang } = require('./firebase-tiruan');
 
 const AKAR = path.resolve(path.join(__dirname, '..', '..'), process.argv[2] || path.join('public', 'guruku'));
+const VERSI = (/class="versi">([^<]+)</.exec(fs.readFileSync(path.join(AKAR, 'index.html'), 'utf8')) || [])[1];     // versi Guruku yang diuji
 const OUT = path.join(__dirname, '..', 'out');
 fs.mkdirSync(OUT, { recursive: true });
 const JENIS = { '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf' };
@@ -231,7 +232,7 @@ function data() {
     assert.ok(!/BORANG/.test(t) && f.saiz < 400 * 1024, 'saiz PDF: ' + f.saiz);
     ['LAPORAN SEMAKAN ITEM 3K KELAS 2026', 'IBRAHIM BIN KADRI', 'Kebersihan kelas secara keseluruhan', 'Rak toyogo kemas', 'Tiada buku di atas meja/kerusi', 'Cemerlang (40 - 50)', 'Tidak Memuaskan (0 - 9)',
       'Maklumat asas dan penting dipaparkan dan lengkap', 'Carta organisasi, jadual bertugas, jadual kelas', 'Cemerlang (30 - 40)', 'Inovasi/Nilai tambah', 'Sudut Hadis 40', 'Baik (8 - 10)', 'Tidak Memuaskan (0 - 3)',
-      'JUMLAH KESELURUHAN', '5 Bintang (90%)', '4 Bintang (70%)', '40 dan ke bawah', '2 Bintang dan 1 Bintang: tidak mencapai piawaian penilaian 3K Kelas.', 'V1.52'].forEach((x) => assert.ok(t.includes(x), 'tiada dalam PDF: ' + x + '\n' + t));
+      'JUMLAH KESELURUHAN', '5 Bintang (90%)', '4 Bintang (70%)', '40 dan ke bawah', '2 Bintang dan 1 Bintang: tidak mencapai piawaian penilaian 3K Kelas.', VERSI].forEach((x) => assert.ok(t.includes(x), 'tiada dalam PDF: ' + x + '\n' + t));
     assert.ok(/JUMLAH KESELURUHAN 100 90 70/.test(t), t);
   });
 
@@ -340,7 +341,7 @@ function data() {
     assert.deepStrictEqual(await baca(36), ['91/130 | 52/65 | 39/65', '-/100 | -/100']);
     assert.deepStrictEqual(await baca(37), ['160/200 | 90/100 | 70/100', '-/100 | -/100']);
     assert.deepStrictEqual(await baca(44), ['-/200 | -/100 | -/100', '-/100 | -/100']);
-    assert.strictEqual((await d.page.textContent('.versi')).trim(), 'V1.52');
+    assert.strictEqual((await d.page.textContent('.versi')).trim(), VERSI);
     // jubin halaman Guru dinamakan "Guru / GB" (V1.51); jubin Ketua GB dan Admin tersorok bagi peranan guru
     assert.deepStrictEqual(await d.page.$$eval('.role-tile', (x) => x.map((b) => [b.id, b.textContent.trim(), b.hidden])), [['btn-guru', 'Guru / GB', false], ['btn-ketua', 'Ketua GB', true], ['btn-admin', 'Admin', true]]);
     await tangkap(d.page, 'guruku-12-dashboard');

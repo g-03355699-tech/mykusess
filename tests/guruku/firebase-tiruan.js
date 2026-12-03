@@ -6,7 +6,7 @@
 const APP = `export function initializeApp(cfg) { return { cfg }; }`;
 
 const AUTH = `
-const baca = () => { try { return JSON.parse(localStorage.getItem('uji_guser') || 'null'); } catch (e) { return null; } };
+const baca = () => { try { const u = JSON.parse(localStorage.getItem('uji_guser') || 'null'); if (u) u.getIdToken = async () => 'token-uji-' + u.uid; return u; } catch (e) { return null; } };
 export class GoogleAuthProvider { setCustomParameters() {} }
 export function getAuth() { return { get currentUser() { return baca(); } }; }
 export function onAuthStateChanged(auth, cb) { const t = setTimeout(() => cb(baca()), 0); return () => clearTimeout(t); }

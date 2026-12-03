@@ -16,6 +16,9 @@ let sumber = null;
 let fail = null; // File
 let loaded = false;
 let statusMap = new Map(); // classId → rekod moeis
+let popKelas = null; // kelas yang popup hantarnya sedang dibuka (tekan kotak kelas dlm Status Penghantaran)
+let popFail = null; // File yang dipilih dlm popup
+let popSibuk = false; // sedang menghantar: popup tidak boleh ditutup
 
 function escapeHtml(str) {
   const div = document.createElement("div");
@@ -44,6 +47,7 @@ export function initMoeis(allClasses) {
     opts.push(`<option value="${v}" ${d.getTime() === lalai.getTime() ? "selected" : ""}>${BULAN[d.getMonth()]} ${d.getFullYear()}</option>`);
   }
   $("#moeis-bulan").innerHTML = opts.join("");
+  kemasNavBulan();
   const tahapList = [...new Set(classes.map((c) => tahapOf(c.name)))].sort((a, b) => a.localeCompare(b, "ms", { numeric: true }));
   $("#moeis-ting").innerHTML =
     '<option value="">Pilih tingkatan...</option>' + tahapList.map((t) => `<option value="${escapeHtml(t)}">Tingkatan ${escapeHtml(nomborTing(t) || t)}</option>`).join("");
@@ -80,20 +84,36 @@ function renderKelas() {
   renderPreview();
 }
 
-function namaFail() {
-  const c = classes.find((x) => x.id === $("#moeis-kelas").value);
+// Nama fail & folder destinasi bagi satu kelas pada bulan yang dipilih.
+function namaFailBagi(c) {
   const { tahun, bulan } = bulanDipilih();
   if (!c || !bulan) return null;
   const n = nomborTing(tahapOf(c.name));
   return { c, n, nama: `T${n} ${subOf(c.name).toUpperCase()} - ${BULAN[bulan - 1].toUpperCase()} ${tahun}.pdf` };
 }
 
+function namaFail() {
+  return namaFailBagi(classes.find((x) => x.id === $("#moeis-kelas").value));
+}
+
+const destinasiHtml = (f) =>
+  `Akan disimpan sebagai:<br><b>Drive › TINGKATAN ${escapeHtml(f.n)} › folder ${escapeHtml(f.n + subOf(f.c.name).toUpperCase())} › ${escapeHtml(f.nama)}</b>`;
+
+// Fail yang dipilih mesti PDF dan tidak melebihi had. Pulangkan mesej ralat, atau "" jika boleh dihantar.
+function ralatFail(f) {
+  if (f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) return "Sila pilih fail PDF.";
+  if (f.size > HAD_MB * 1024 * 1024) return `Fail melebihi ${HAD_MB} MB.`;
+  return "";
+}
+
+const saizFail = (f) => `${Math.max(1, Math.round(f.size / 1024))} KB · PDF`;
+
 function renderPreview() {
   const f = namaFail();
   const rec = f ? statusMap.get(f.c.id) : null;
   $("#moeis-dest").hidden = !f;
   if (f) {
-    $("#moeis-dest").innerHTML = `Akan disimpan sebagai:<br><b>Drive › TINGKATAN ${escapeHtml(f.n)} › folder ${escapeHtml(f.n + subOf(f.c.name).toUpperCase())} › ${escapeHtml(f.nama)}</b>`;
+    $("#moeis-dest").innerHTML = destinasiHtml(f);
   }
   $("#moeis-ada").hidden = !rec;
   if (rec) {
@@ -110,20 +130,40 @@ function tarikh(at) {
 $("#moeis-ting").addEventListener("change", renderKelas);
 $("#moeis-kelas").addEventListener("change", renderPreview);
 $("#moeis-bulan").addEventListener("change", () => {
+  kemasNavBulan();
+  $("#moeis-status-msg").textContent = "";
   renderPreview();
   loadStatus();
 });
+
+// Butang ‹ › di sisi pilihan bulan. Senarai bulan disusun terbaharu dahulu: ‹ = bulan sebelum (ke bawah senarai).
+function kemasNavBulan() {
+  const sel = $("#moeis-bulan");
+  $("#moeis-bulan-prev").disabled = sel.selectedIndex >= sel.options.length - 1;
+  $("#moeis-bulan-next").disabled = sel.selectedIndex <= 0;
+}
+
+function alihBulan(langkah) {
+  const sel = $("#moeis-bulan");
+  const i = sel.selectedIndex + langkah;
+  if (i < 0 || i >= sel.options.length) return;
+  sel.selectedIndex = i;
+  sel.dispatchEvent(new Event("change"));
+}
+
+$("#moeis-bulan-prev").addEventListener("click", () => alihBulan(1));
+$("#moeis-bulan-next").addEventListener("click", () => alihBulan(-1));
 
 $("#moeis-fail").addEventListener("change", (e) => {
   const f = e.target.files?.[0];
   e.target.value = "";
   if (!f) return;
-  if (f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) return alert("Sila pilih fail PDF.");
-  if (f.size > HAD_MB * 1024 * 1024) return alert(`Fail melebihi ${HAD_MB} MB.`);
+  const ralat = ralatFail(f);
+  if (ralat) return alert(ralat);
   fail = f;
   $("#moeis-fail-info").hidden = false;
   $("#moeis-fail-nama").textContent = f.name;
-  $("#moeis-fail-saiz").textContent = `${Math.max(1, Math.round(f.size / 1024))} KB · PDF`;
+  $("#moeis-fail-saiz").textContent = saizFail(f);
   $("#moeis-fail-label").textContent = "Tukar Fail PDF";
   renderPreview();
 });
@@ -137,6 +177,24 @@ function keBase64(file) {
   });
 }
 
+// Hantar PDF satu kelas bagi bulan yang dipilih ke Apps Script (yang menyimpannya ke Drive & menulis moeis/{...}).
+// Pulangkan jawapan {url, laluan, fileName}; lontar ralat jika gagal.
+async function hantarPdf(c, file) {
+  const { tahun, bulan } = bulanDipilih();
+  const [idToken, data] = await Promise.all([auth.currentUser.getIdToken(), keBase64(file)]);
+  // text/plain (permintaan "mudah") — tiada CORS preflight ke Apps Script.
+  const res = await fetch(sumber.webAppUrl, {
+    method: "POST",
+    body: JSON.stringify({ idToken, tingkatan: tahapOf(c.name), kelas: subOf(c.name), classId: c.id, tahun, bulan, data }),
+  });
+  const out = await res.json().catch(() => ({ ok: false, error: `Respons tidak sah (${res.status}).` }));
+  if (!out.ok) throw new Error(out.error || "Gagal menghantar.");
+  return out;
+}
+
+const berjayaHtml = (out) =>
+  `<span class="moeis-ok">✅ Berjaya dihantar: <a href="${escapeHtml(out.url)}" target="_blank" rel="noopener">${escapeHtml(out.laluan || out.fileName)}</a></span>`;
+
 $("#btn-moeis-hantar").addEventListener("click", async () => {
   const f = namaFail();
   if (!f || !fail || !sumber?.webAppUrl) return;
@@ -145,16 +203,8 @@ $("#btn-moeis-hantar").addEventListener("click", async () => {
   $("#btn-moeis-label").textContent = "Menghantar...";
   $("#moeis-msg").textContent = "";
   try {
-    const { tahun, bulan } = bulanDipilih();
-    const [idToken, data] = await Promise.all([auth.currentUser.getIdToken(), keBase64(fail)]);
-    // text/plain (permintaan "mudah") — tiada CORS preflight ke Apps Script.
-    const res = await fetch(sumber.webAppUrl, {
-      method: "POST",
-      body: JSON.stringify({ idToken, tingkatan: tahapOf(f.c.name), kelas: subOf(f.c.name), classId: f.c.id, tahun, bulan, data }),
-    });
-    const out = await res.json().catch(() => ({ ok: false, error: `Respons tidak sah (${res.status}).` }));
-    if (!out.ok) throw new Error(out.error || "Gagal menghantar.");
-    $("#moeis-msg").innerHTML = `<span class="moeis-ok">✅ Berjaya dihantar: <a href="${escapeHtml(out.url)}" target="_blank" rel="noopener">${escapeHtml(out.laluan || out.fileName)}</a></span>`;
+    const out = await hantarPdf(f.c, fail);
+    $("#moeis-msg").innerHTML = berjayaHtml(out);
     fail = null;
     $("#moeis-fail-info").hidden = true;
     $("#moeis-fail-label").textContent = "Pilih Fail PDF";
@@ -194,10 +244,97 @@ async function loadStatus() {
       <div class="moeis-grid">${list
         .map((c) => {
           const r = statusMap.get(c.id);
-          return `<div class="moeis-st ${r ? "ok" : ""}">${escapeHtml(c.name.replace(/^T/, ""))}<small>${r ? `✓ ${escapeHtml(tarikh(r.at))} · ${escapeHtml((r.olehNama || "").split(" ")[0])}` : "Belum"}</small></div>`;
+          const nama = escapeHtml(c.name.replace(/^T/, ""));
+          // Sudah dihantar (hijau): paparan sahaja. Belum: butang yang membuka popup hantar bagi kelas itu.
+          return r
+            ? `<div class="moeis-st ok">${nama}<small>✓ ${escapeHtml(tarikh(r.at))} · ${escapeHtml((r.olehNama || "").split(" ")[0])}</small></div>`
+            : `<button type="button" class="moeis-st" data-kelas="${escapeHtml(c.id)}" aria-label="Hantar laporan ${nama}">${nama}<small>Belum · tekan</small></button>`;
         })
         .join("")}</div>`
     )
     .join("");
   renderPreview();
 }
+
+// ---------- Popup hantar bagi satu kelas (tekan kotak kelas yang belum dihantar) ----------
+function lukisPopup() {
+  const f = namaFailBagi(popKelas);
+  if (!f) return;
+  const { tahun, bulan } = bulanDipilih();
+  $("#mo-tajuk").textContent = `Hantar Laporan · ${popKelas.name.replace(/^T/, "")}`;
+  $("#mo-bulan").textContent = `${BULAN[bulan - 1]} ${tahun}`;
+  $("#mo-dest").innerHTML = destinasiHtml(f);
+  $("#mo-fail-info").hidden = !popFail;
+  if (popFail) {
+    $("#mo-fail-nama").textContent = popFail.name;
+    $("#mo-fail-saiz").textContent = saizFail(popFail);
+  }
+  $("#mo-fail-label").textContent = popFail ? "Tukar Fail PDF" : "Pilih Fail PDF";
+  $("#btn-mo-label").textContent = popSibuk ? "Menghantar..." : "Hantar ke Google Drive";
+  $("#btn-mo-hantar").disabled = popSibuk || !popFail || !sumber?.webAppUrl;
+  $("#btn-mo-batal").disabled = popSibuk;
+}
+
+function bukaPopup(c) {
+  popKelas = c;
+  popFail = null;
+  popSibuk = false;
+  $("#mo-msg").innerHTML = sumber?.webAppUrl ? "" : '<span class="moeis-ralat">Penghantaran belum disediakan oleh Admin (Panel Admin → tab MOEIS).</span>';
+  lukisPopup();
+  $("#mo-pop").hidden = false;
+  document.body.classList.add("mo-buka");
+}
+
+function tutupPopup() {
+  if (popSibuk) return; // jangan tutup semasa fail sedang dihantar
+  popKelas = null;
+  popFail = null;
+  $("#mo-pop").hidden = true;
+  document.body.classList.remove("mo-buka");
+}
+
+$("#moeis-status").addEventListener("click", (e) => {
+  const kotak = e.target.closest("button.moeis-st[data-kelas]");
+  const c = kotak && classes.find((x) => x.id === kotak.dataset.kelas);
+  if (c && !statusMap.has(c.id)) bukaPopup(c);
+});
+
+$("#mo-fail").addEventListener("change", (e) => {
+  const f = e.target.files?.[0];
+  e.target.value = "";
+  if (!f || !popKelas) return;
+  const ralat = ralatFail(f);
+  if (ralat) {
+    $("#mo-msg").innerHTML = `<span class="moeis-ralat">${escapeHtml(ralat)}</span>`;
+    return;
+  }
+  popFail = f;
+  $("#mo-msg").textContent = "";
+  lukisPopup();
+});
+
+$("#btn-mo-hantar").addEventListener("click", async () => {
+  if (!popKelas || !popFail || popSibuk || !sumber?.webAppUrl) return;
+  const c = popKelas;
+  popSibuk = true;
+  $("#mo-msg").textContent = "";
+  lukisPopup();
+  try {
+    const out = await hantarPdf(c, popFail);
+    popSibuk = false;
+    tutupPopup();
+    $("#moeis-status-msg").innerHTML = berjayaHtml(out);
+    await loadStatus(); // kotak kelas itu bertukar hijau
+  } catch (e) {
+    popSibuk = false;
+    $("#mo-msg").innerHTML = `<span class="moeis-ralat">Gagal: ${escapeHtml(e.message)}</span>`;
+    lukisPopup();
+  }
+});
+
+$("#btn-mo-batal").addEventListener("click", tutupPopup);
+$("#mo-x").addEventListener("click", tutupPopup);
+$("#mo-latar").addEventListener("click", tutupPopup);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && popKelas) tutupPopup();
+});

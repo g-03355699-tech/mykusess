@@ -3836,3 +3836,137 @@ body.mk-buka {
   font-weight: 500;
   opacity: 0.85;
 }
+
+/* Kotak kelas yang belum dihantar ialah butang (membuka popup hantar); yang sudah dihantar (hijau) paparan sahaja */
+button.moeis-st {
+  display: block;
+  width: 100%;
+  border: 0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+button.moeis-st:hover,
+button.moeis-st:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-red);
+  outline: none;
+}
+
+button.moeis-st:active {
+  transform: scale(0.97);
+}
+
+.moeis-petunjuk {
+  margin: 0 0 8px;
+  font-size: 0.74rem;
+}
+
+#moeis-folder {
+  margin-top: 8px;
+}
+
+#btn-moeis-hantar {
+  margin-top: 10px;
+}
+
+/* Bulan dgn butang ‹ › */
+.moeis-bulan-nav {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.moeis-bulan-nav select {
+  flex: 1;
+  min-width: 0;
+}
+
+.moeis-bulan-nav button {
+  flex: 0 0 46px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.moeis-bulan-nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Popup hantar PDF bagi satu kelas */
+.mo-pop[hidden] {
+  display: none;
+}
+
+.mo-pop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.mo-latar {
+  position: absolute;
+  inset: 0;
+  background: rgba(30, 10, 16, 0.45);
+}
+
+.mo-kad {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 18px 16px 16px;
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+}
+
+.mo-kad h3 {
+  margin: 0 40px 2px 0;
+  font-size: 1rem;
+}
+
+.mo-bulan {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+}
+
+.mo-kad .btn-block {
+  margin-top: 10px;
+}
+
+.mo-kad .moeis-drop .btn-block {
+  margin-top: 0;
+}
+
+.mo-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-tile);
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+body.mo-buka {
+  overflow: hidden;
+}

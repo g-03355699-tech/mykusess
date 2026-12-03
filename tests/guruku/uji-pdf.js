@@ -12,6 +12,7 @@ const { chromium } = require('playwright-core');
 const { pasang } = require('./firebase-tiruan');
 
 const AKAR = path.resolve(path.join(__dirname, '..', '..'), process.argv[2] || path.join('public', 'guruku'));
+const VERSI = (/class="versi">([^<]+)</.exec(fs.readFileSync(path.join(AKAR, 'index.html'), 'utf8')) || [])[1];     // versi Guruku yang diuji
 const OUT = path.join(__dirname, '..', 'out');
 fs.mkdirSync(OUT, { recursive: true });
 const JENIS = { '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.ttf': 'font/ttf' };
@@ -149,7 +150,7 @@ const PENJANA = [
       assert.ok(f.fon.Fredoka.join(' ').includes(tajuk), 'tajuk bukan Fredoka: ' + JSON.stringify(f.fon.Fredoka));
       // hanya tajuk (dan kod minggu di sebelahnya) dalam Fredoka
       assert.ok(f.fon.Fredoka.every((t) => tajuk.includes(t) || /^M\d+\/\d{4}$/.test(t)), JSON.stringify(f.fon.Fredoka));
-      teksWajib.concat(['Dijana dari sistem Guruku V1.52']).forEach((t) => assert.ok(f.teks.includes(t), 'tiada dalam PDF: ' + t + '\n' + f.teks.slice(0, 900)));
+      teksWajib.concat(['Dijana dari sistem Guruku ' + VERSI]).forEach((t) => assert.ok(f.teks.includes(t), 'tiada dalam PDF: ' + t + '\n' + f.teks.slice(0, 900)));
       assert.deepStrictEqual(Object.keys(lama.fon), ['Helvetica']);
       assert.ok(lama.teks.includes(tajuk) && teksWajib.every((t) => lama.teks.includes(t)), 'PDF tanpa fon tidak lengkap');
       // teks jadual diskala supaya Quicksand tidak berbalut lebih daripada Helvetica: tidak pernah lebih halaman daripada dahulu

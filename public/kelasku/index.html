@@ -319,6 +319,8 @@
     .cip.ganda { background: var(--merah-lembut); color: var(--merah); margin-left: 6px; font-size: 10.5px; padding: 1px 7px; }     /* laporan admin: kelas direkod oleh lebih daripada seorang guru */
     #lpGanda { margin: 0 0 12px; }
     #lpGanda ul { margin: 6px 0; padding-left: 18px; }
+    .ruang-lepas { color: var(--aksen-teks); }
+    #kelasDilepas { margin-bottom: 12px; }
     .bhg-apdm { margin-top: 14px; border-top: 2px solid var(--lencana); padding-top: 4px; }
     /* Butang WhatsApp di sebelah nombor telefon bimbit penjaga (APDM) */
     .butiran dd.dgn-ws { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
@@ -1154,7 +1156,10 @@ function terima(d) {
   if (!BULAN_S) BULAN_S = hariIni().slice(0, 7);
   $('subTajuk').textContent = (D.ruang.kelas.join(', ') || 'Buku rekod guru kelas') + ' · ' + D.tetapan.tahun;
   const g = D.ruang.kongsiGagal || [];
-  $('amaranKongsi').innerHTML = g.length ? `<div class="banner lewat">${ik('amaran')}<div>Google Sheet dan folder anda belum dapat dikongsi kepada <b>${esc(g.join(', '))}</b>. Rekod tetap selamat dan boleh diurus di sini. Maklumkan admin MyKUSESS.</div></div>` : '';
+  // kelas yang dilepaskan oleh admin (pelayan: lepasKelas): dimaklumkan selama 14 hari, atau sehingga guru menukar kelasnya
+  const had = Date.now() - 14 * 86400000, lepas = (D.ruang.dilepas || []).filter(x => !(Date.parse(String(x.masa).slice(0, 10)) < had));
+  $('amaranKongsi').innerHTML = (g.length ? `<div class="banner lewat">${ik('amaran')}<div>Google Sheet dan folder anda belum dapat dikongsi kepada <b>${esc(g.join(', '))}</b>. Rekod tetap selamat dan boleh diurus di sini. Maklumkan admin MyKUSESS.</div></div>` : '') +
+    (lepas.length && !D.arkib ? `<div class="banner maklum" id="kelasDilepas">${ik('amaran')}<div>Admin MyKUSESS melepaskan kelas <b>${esc(lepas.map(x => x.kelas).join(', '))}</b> daripada rekod ini${lepas[lepas.length - 1].oleh ? ' (' + esc(lepas[lepas.length - 1].oleh) + ', ' + lpTarikh(String(lepas[lepas.length - 1].masa).slice(0, 10)) + ')' : ''}, supaya guru kelasnya boleh merekod. Murid dan rekod sedia ada tidak dipadam.${D.ruang.kelas.length ? '' : ' Rekod ini kini <b>tiada kelas</b>.'} Pilih kelas anda di <b>Tetapan → Tukar kelas</b>.</div></div>` : '');
   lukis();
   if (d.amaran) mesej(d.amaran, 'ralat');
 }
@@ -1219,7 +1224,7 @@ async function sediaRuang(btn) {
  * Laporan merentas semua guru (pelayan: laporanYuran) ialah agregat sahaja: bilangan murid mengikut status, jumlah kutipan dan
  * tertunggak, dan penggunaan. Tiada nama murid, No. KP, resit atau surat. Admin MyKUSESS melihat Laporan dan Tetapan; guru yang
  * dibenarkan admin (Tetapan → Akses laporan) melihat Laporan sahaja. Pelayan yang menguatkuasakan; butang di sini hanya disorok. */
-const FN_ADMIN = { laporanYuran: 1, tetapanAdmin: 1, simpanTetapanAdmin: 1, senaraiRuang: 1 };
+const FN_ADMIN = { laporanYuran: 1, tetapanAdmin: 1, simpanTetapanAdmin: 1, senaraiRuang: 1, lepasKelas: 1 };
 const LP = { data: null, memuat: false, baki: 0, ralat: '', jenis: 'kelas', susun: {}, dari: 'vApp', giliran: 0 };
 const AD = { bahagian: 'laporan', t: null, memuat: false, ralat: '' };
 let YL = [];             // salinan jenis yuran permulaan yang sedang diedit (Tetapan admin)
@@ -1241,6 +1246,7 @@ function tukarBahagian(b) {
   AD.bahagian = b === 'tetapan' && sayaSemasa().admin ? 'tetapan' : 'laporan';
   lukisAdmin();
   if (AD.bahagian === 'tetapan' && !AD.t) muatTetapanAdmin();
+  if (AD.bahagian === 'laporan' && !LP.data && !LP.memuat) muatLaporan(false);
 }
 function tukarLaporan(j) { LP.jenis = j; lukisLaporan(); }
 function susunLaporan(s) { LP.susun[LP.jenis] = s; lukisLaporan(); }
@@ -1358,7 +1364,7 @@ function kelasBerganda(d) {
 function lpGanda(A) {
   return A.ganda.length ? `<div class="banner lewat" id="lpGanda">${ik('amaran')}<div><b>${A.ganda.length} kelas direkod oleh lebih daripada seorang guru.</b> Jumlah keseluruhan di bawah mengira murid kelas ini lebih daripada sekali:
     <ul>${A.ganda.map(g => `<li><b>${esc(g.kelas)}</b>: ${esc(g.guru.join(', '))}</li>`).join('')}</ul>
-    Sahkan guru kelas sebenar. Guru yang satu lagi perlu menukar kelasnya (Tetapan → Tukar kelas); penolong guru kelas ditambah sebagai Rakan guru oleh guru kelas. Baris kelas itu kekal di sini selagi muridnya masih ada dalam tab Murid guru tersebut.</div></div>` : '';
+    Sahkan guru kelas sebenar. Guru yang satu lagi perlu menukar kelasnya (Tetapan → Tukar kelas); penolong guru kelas ditambah sebagai Rakan guru oleh guru kelas. Baris kelas itu kekal di sini selagi muridnya masih ada dalam tab Murid guru tersebut.${sayaSemasa().admin ? ' Admin boleh melepaskan kelas daripada rekod seorang guru di <b>Tetapan → Ruang guru</b>.' : ''}</div></div>` : '';
 }
 const lpLencanaGanda = b => b.ganda ? ' <span class="cip ganda">berganda</span>' : '';
 const lpTeksGanda = b => b.ganda ? ' (berganda)' : '';
@@ -1558,7 +1564,7 @@ function lukisTetapanAdmin() {
       ${t.yuranAsal ? '' : `<button class="btn padam" id="btnAdYuranAsal" onclick="pulihYuranLalai(this)">${ik('muatSemula')}Pulih senarai asal</button>`}
     </section>
     <section class="kad" id="adRuang"><h2>Ruang guru <small>sokongan</small></h2>
-      <p class="kecil">Senarai guru yang sudah menggunakan Kelasku, dengan pautan ke Google Sheet dan folder mereka dalam Drive akaun pelayan.</p>
+      <p class="kecil">Senarai guru yang sudah menggunakan Kelasku, dengan pautan ke Google Sheet dan folder mereka dalam Drive akaun pelayan. <b>Lepaskan</b> mengeluarkan satu kelas daripada rekod seorang guru supaya guru lain boleh memilihnya, contohnya guru yang tersalah pilih kelas; murid dan bayaran yang sudah direkod tidak dipadam.</p>
       <button class="btn sekunder" onclick="muatRuang(this)">${ik('kumpulan')}Papar senarai ruang guru</button><div id="tRuang"></div>
     </section>
     ${t.masa ? `<p class="kecil" id="adKemas" style="text-align:center">Tetapan admin dikemas kini ${lpMasa(t.masa)}${t.oleh ? ' oleh ' + esc(t.oleh) : ''}.</p>` : ''}`;
@@ -2387,7 +2393,7 @@ function lukisPanduan() {
       <li>Laporan dikemas kini setiap kali guru kelas membuka atau merekod dalam Kelasku. <b>Kira semula</b> membaca semua Google Sheet guru sekali lagi (baca sahaja) dan mungkin mengambil masa. <b>Cetak</b> menghasilkan jadual bagi laporan yang sedang dipaparkan.</li></ul>
       ${D.saya.admin ? `<p><b>Tetapan</b> (admin sahaja):</p><ul><li><b>Tahun persekolahan</b>: guru hanya boleh memulakan tahun baharu selepas anda membukanya di sini. Kemas kini tab APDM dengan murid dan kelas tahun baharu dahulu, kemudian tekan <b>Buka tahun</b>.</li><li><b>Akses laporan</b>: benarkan guru lain (cth. pengetua, penolong kanan) melihat laporan. Mereka tidak boleh mengubah tetapan.</li>
       <li><b>Kadar permulaan</b> dan <b>Jenis yuran permulaan</b>: nilai yang diberi kepada guru yang baru mula menggunakan Kelasku. Guru sedia ada tidak terjejas.</li>
-      <li><b>Ruang guru</b>: senarai guru dengan pautan ke Google Sheet dan folder mereka.</li></ul>` : ''}`)] : []).join('');
+      <li><b>Ruang guru</b>: senarai guru dengan pautan ke Google Sheet dan folder mereka. <b>Lepaskan</b> mengeluarkan satu kelas daripada rekod seorang guru (cth. tersalah pilih kelas) supaya guru kelas sebenar boleh memilihnya; rekod guru itu tidak dipadam.</li></ul>` : ''}`)] : []).join('');
 }
 
 /* ---------- Tab Tetapan ---------- */
@@ -2588,12 +2594,26 @@ async function simpanKelas(btn) {
   if (d) mesej('Kelas dikemas kini' + (d.segerak ? ': ' + d.segerak.tambah + ' murid baharu daripada APDM.' : '.'));
 }
 async function muatRuang(btn) {
-  await denganButang(btn, async () => {
-    const s = await run('senaraiRuang');
-    $('tRuang').innerHTML = s.length ? s.map(r => `<div class="bayar-kad"><div class="atas"><span>${esc(r.nama)}</span><span>${esc(r.kelas.join(', '))}</span></div>
+  await denganButang(btn, async () => { lukisRuang(await run('senaraiRuang')); }, 'Memuat…');
+}
+/** Senarai ruang guru (admin). Setiap kelas ada butang Lepaskan: kelas itu dikeluarkan daripada rekod guru tersebut supaya guru lain
+ *  boleh memilihnya (pelayan: lepasKelas; murid dan bayaran guru itu tidak dipadam). */
+function lukisRuang(s) {
+  $('tRuang').innerHTML = s.length ? s.map(r => `<div class="bayar-kad" data-ruang="${esc(r.id)}"><div class="atas"><span>${esc(r.nama)}</span><span>${esc(r.kelas.join(', ') || 'Tiada kelas')}${r.tahun ? ' · ' + esc(r.tahun) : ''}</span></div>
       <div class="kecil">${esc(r.emel.join(', '))} · sejak ${esc(String(r.dicipta).slice(0, 10))}${r.kongsiGagal.length ? ' · <b>gagal dikongsi: ' + esc(r.kongsiGagal.join(', ')) + '</b>' : ''}</div>
-      <div class="butang"><a class="btn kecil-b sekunder" target="_blank" rel="noopener" href="${esc(r.ssUrl)}">Sheet</a><a class="btn kecil-b sekunder" target="_blank" rel="noopener" href="${esc(r.folderUrl)}">Folder</a></div></div>`).join('') : '<div class="kosong">Belum ada guru yang menggunakan Kelasku.</div>';
-  }, 'Memuat…');
+      ${(r.dilepas || []).length ? `<div class="kecil ruang-lepas">Dilepaskan: ${r.dilepas.map(x => esc(x.kelas) + ' (' + lpTarikh(String(x.masa).slice(0, 10)) + ')').join(', ')}</div>` : ''}
+      <div class="butang"><a class="btn kecil-b sekunder" target="_blank" rel="noopener" href="${esc(r.ssUrl)}">Sheet</a><a class="btn kecil-b sekunder" target="_blank" rel="noopener" href="${esc(r.folderUrl)}">Folder</a>
+        ${r.kelas.map(k => `<button class="btn kecil-b padam" data-lepas="${esc(k)}" data-ruang="${esc(r.id)}" data-guru="${esc(r.nama)}" onclick="lepasKelas(this)">${ik('keluar')}Lepaskan ${esc(k)}</button>`).join('')}</div></div>`).join('') : '<div class="kosong">Belum ada guru yang menggunakan Kelasku.</div>';
+}
+async function lepasKelas(btn) {
+  const kelas = btn.dataset.lepas, guru = btn.dataset.guru;
+  if (!await sahkan({ tajuk: 'Lepaskan kelas ' + kelas + '?', ok: 'Lepaskan kelas', bahaya: true,
+    isi: `Kelas <b>${esc(kelas)}</b> dikeluarkan daripada rekod <b>${esc(guru)}</b>, dan guru lain boleh memilihnya.<br><br>Murid, bayaran dan surat yang sudah direkod oleh guru itu <b>tidak dipadam</b> dan kekal dalam Google Sheet beliau. Beliau akan melihat makluman dan boleh memilih kelas lain di Tetapan → Tukar kelas.` })) return;
+  await denganButang(btn, async () => {
+    lukisRuang(await run('lepasKelas', btn.dataset.ruang, kelas));
+    mesej('Kelas ' + kelas + ' dilepaskan daripada rekod ' + guru + '.');
+    LP.data = null;                                    // laporan dimuat semula apabila bahagian Laporan dibuka
+  }, 'Melepaskan…');
 }
 
 pasangIkon();

@@ -31,6 +31,9 @@ Kelasku MyKUSESS/                 folder akar (tidak dikongsi)
   ringkasan `KL_L_<id>`). Dalam Tukar kelas, kelas yang memang sudah ada dalam ruang guru itu boleh dikekalkan. `muatAwal` dan
   `senaraiKelas(tahun)` memulangkan `guru` (nama pemilik) pada kelas yang sudah diambil. Guru kedua bagi kelas yang sama
   ditambah sebagai Rakan guru.
+- **Lepaskan kelas (v3.13.0)**: `lepasKelas(idRuang, kelas)`, admin MyKUSESS sahaja, membuang satu kelas daripada daftar ruang
+  seorang guru (`KL_R_<id>.kelas`) supaya guru lain boleh memilihnya. Sheet guru itu tidak dibuka dan tiada rekod dipadam. Kelas
+  yang dilepaskan dicatat dalam `dilepas` (kelas, masa, oleh) dan dimaklumkan kepada guru itu sehingga dia menukar kelasnya.
 
 | Data | Lokasi |
 |---|---|

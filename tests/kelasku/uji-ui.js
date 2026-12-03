@@ -1083,6 +1083,48 @@ async function uji(nama, fn) {
     await a.page.click('#btnLpKembali');
     assert.deepStrictEqual([await nampak(a.page, '#vApp'), await nampak(a.page, '#vAdmin')], [true, false]);
   });
+  await uji('Tetapan admin → Ruang guru: Lepaskan kelas dengan pengesahan; guru itu dimaklumkan dan memilih kelas semula', async () => {
+    const rB = ruang(BADRUL), muridB = buku(BADRUL).sheets.Murid.d.length;
+    assert.deepStrictEqual(rB.kelas, ['4 BERLIAN']);
+    await a.page.click('#tabBtnAdmin');
+    await siap(a.page);
+    await a.page.click('#adBahagian button[data-b="tetapan"]');
+    await a.page.click('#adRuang button:has-text("Papar senarai ruang guru")');
+    const kad = a.page.locator('#tRuang .bayar-kad[data-ruang="' + rB.id + '"]');
+    await kad.waitFor();
+    assert.deepStrictEqual(await kad.locator('button[data-lepas]').evaluateAll((b) => b.map((x) => x.dataset.lepas)), ['4 BERLIAN']);
+    await kad.locator('button[data-lepas="4 BERLIAN"]').click();
+    await a.page.waitForSelector('#modalSah:not(.tersembunyi)');
+    const sah = await teks(a.page, '#modalSah');
+    assert.ok(/Lepaskan kelas 4 BERLIAN\?/.test(sah) && /BADRUL BIN HASSAN/.test(sah) && /tidak dipadam/.test(sah), sah);
+    await tangkap(a.page, 'kelasku-40-lepas-kelas-sah');
+    await a.page.click('#sahOk');
+    await a.page.waitForFunction(() => /Kelas 4 BERLIAN dilepaskan daripada rekod BADRUL BIN HASSAN/.test(document.getElementById('mesej').textContent));
+    const selepas = await kad.innerText();
+    assert.ok(/Tiada kelas/.test(selepas) && /Dilepaskan: 4 BERLIAN/.test(selepas) && await kad.locator('button[data-lepas]').count() === 0, selepas);
+    assert.deepStrictEqual([ruang(BADRUL).kelas, ruang(BADRUL).dilepas.map((x) => x.kelas), ruang(BADRUL).ss, buku(BADRUL).sheets.Murid.d.length], [[], ['4 BERLIAN'], rB.ss, muridB]);
+    await tiadaLimpahan(a.page, 'ruang guru');
+    await kad.scrollIntoViewIfNeeded();
+    await tangkap(a.page, 'kelasku-40b-lepas-kelas-selepas');
+    // laporan dimuat semula apabila dibuka
+    await a.page.click('#adBahagian button[data-b="laporan"]');
+    await siap(a.page);
+    await a.page.click('#btnLpKembali');
+    // Badrul: makluman dalam ruangnya sendiri; hilang selepas memilih kelas
+    await page.evaluate((id) => tukarRuang(id), rB.id);
+    await page.waitForSelector('#kelasDilepas');
+    const maklum = await teks(page, '#kelasDilepas');
+    assert.ok(/melepaskan kelas 4 BERLIAN/.test(maklum) && /tiada kelas/.test(maklum) && /Tukar kelas/.test(maklum), maklum);
+    assert.ok(/^Buku rekod guru kelas · /.test(await teks(page, '#subTajuk')));
+    await tangkap(page, 'kelasku-40c-guru-dimaklumkan');
+    await page.click('.tab-modul button[data-tab="Tetapan"]');
+    await page.click('#btnTukarKelas');
+    await page.waitForSelector('#tKelasPilih button');
+    await page.click('#tKelasPilih button[data-k="4 BERLIAN"]');
+    await page.click('#tabTetapan button:has-text("Simpan kelas")');
+    await page.waitForFunction(() => /Kelas dikemas kini/.test(document.getElementById('mesej').textContent) && !document.getElementById('kelasDilepas'));
+    assert.deepStrictEqual([ruang(BADRUL).kelas, ruang(BADRUL).dilepas === undefined], [['4 BERLIAN'], true]);
+  });
   await uji('log keluar mengosongkan laporan dan tetapan admin daripada ingatan dan skrin', async () => {
     await a.page.click('#tabBtnAdmin');
     await siap(a.page);

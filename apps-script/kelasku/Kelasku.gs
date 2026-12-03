@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.12.0';
+const VERSI = '3.13.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -97,7 +97,7 @@ const KL_BACA = { muatAwal: 1, lihatLampiran: 1, resitCetak: 1, resitPdf: 1, sur
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
 const KL_API = { statistik, muatAwal, sediaRuang, segerakMurid, tukarKelas, simpanBayaran, padamBayaran, pulihBayaran,
   simpanSurat, padamSurat, simpanMurid, padamMurid, simpanYuran, simpanTetapan, lihatLampiran,
-  semakLama, importLama, senaraiRuang, senaraiKelas, laporanYuran, tetapanAdmin, simpanTetapanAdmin,
+  semakLama, importLama, senaraiRuang, lepasKelas, senaraiKelas, laporanYuran, tetapanAdmin, simpanTetapanAdmin,
   tambahRakan, buangRakan, simpanAmbilan, tandaPeringatan, mulaTahunBaharu, bacaResit, penyataPdf, resitPdf, resitCetak,
   suratCetak, suratPdf, padamKekalBayaran, bacaLog, bacaSurat, tambahMuridPukal, importTelefon, tetapkanAmbilan,
   bacaFailMurid, importMuridFail, janaPenyata, batalPenyata };
@@ -810,7 +810,7 @@ function muat_(saya) {
   return {
     versi: VERSI, sedia: true, saya: sayaKlien_(saya), emelPelayan: emelPelayan_(), tahunDibuka: tahunDibuka_(),
     arkib: ARKIB_ ? String(ARKIB_.tahun) : '',     // tahun arkib yang sedang dilihat (baca sahaja)
-    ruang: { id: r.id, nama: r.nama, kelas: r.kelas, emel: r.emel, dicipta: r.dicipta, kongsiGagal: r.kongsiGagal || [],
+    ruang: { id: r.id, nama: r.nama, kelas: r.kelas, emel: r.emel, dicipta: r.dicipta, kongsiGagal: r.kongsiGagal || [], dilepas: r.dilepas || [],
       pemilik: saya.pemilik !== false, rakan: (r.rakan || []).map(k => ({ nama: k.nama, emel: k.emel })),
       arkib: (r.arkib || []).map(a => ({ tahun: a.tahun, ssUrl: pautanSs_(a.ss) })),
       ssUrl: pautanSs_(ARKIB_ ? ARKIB_.ss : r.ss), folderUrl: pautanFolder_(r.folder),
@@ -966,7 +966,7 @@ function tukarKelas(senarai) {
   try {
     const kelas = kelasSah_(senarai), asal = RUANG_.kelas.join(', ');
     wajibKelasBebas_(kelas, tetapan_().tahun, RUANG_.id, RUANG_.kelas);
-    RUANG_.kelas = kelas;
+    RUANG_.kelas = kelas; delete RUANG_.dilepas;
     tulisRuang_(RUANG_);
     let hasil = null, amaran = '';
     try { hasil = segerak_(); } catch (err) { amaran = 'Murid belum disegerak: ' + String((err && err.message) || err); }
@@ -995,16 +995,46 @@ function senaraiKelas(tahun) {
 function senaraiRuang() {
   const saya = wajibGuru_();
   if (!saya.admin) throw new Error('AKSES_DITOLAK: Hanya admin MyKUSESS.');
+  return senaraiRuang_();
+}
+function senaraiRuang_() {
   const semua = harta_().getProperties(), out = [];
   Object.keys(semua).forEach(k => {
     if (k.indexOf('KL_R_') !== 0) return;
     try {
       const r = JSON.parse(semua[k]);
-      out.push({ id: r.id, nama: r.nama, emel: r.emel, kelas: r.kelas, dicipta: r.dicipta, kongsiGagal: r.kongsiGagal || [],
-        ssUrl: pautanSs_(r.ss), folderUrl: pautanFolder_(r.folder) });
+      out.push({ id: r.id, nama: r.nama, emel: r.emel, kelas: r.kelas || [], dicipta: r.dicipta, kongsiGagal: r.kongsiGagal || [],
+        tahun: tahunRuang_(r, semua) || '', dilepas: r.dilepas || [], ssUrl: pautanSs_(r.ss), folderUrl: pautanFolder_(r.folder) });
     } catch (e) {}
   });
   return out.sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+}
+
+/**
+ * Admin MyKUSESS: lepaskan satu kelas daripada ruang seorang guru (v3.13.0), supaya guru lain boleh memilihnya (satu kelas, satu
+ * ruang). Untuk guru yang tersalah pilih kelas atau tidak dapat dihubungi. HANYA daftar ruang (`KL_R_<id>.kelas`) yang diubah:
+ * Google Sheet guru itu TIDAK dibuka dan tiada murid, bayaran atau surat yang dipadam, jadi baris kelas itu kekal dalam laporan
+ * selagi muridnya masih ada dalam tab Murid guru tersebut. Ruang boleh tinggal tanpa kelas; guru itu memilih kelas baharu di
+ * Tetapan → Tukar kelas. `dilepas` (6 terakhir: {kelas, masa, oleh}) dipaparkan kepada guru itu dan dikosongkan oleh tukarKelas /
+ * mulaTahunBaharu. Pulangkan senarai ruang terkini.
+ */
+function lepasKelas(idRuang, kelas) {
+  const saya = wajibGuru_();
+  if (!saya.admin) throw new Error('AKSES_DITOLAK: Hanya admin MyKUSESS.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const r = bacaRuang_(String(idRuang || '').replace(/[^-\w]/g, '').slice(0, 40));
+    if (!r || !r.id) throw new Error('Ruang guru tidak dijumpai. Muat semula senarai ruang guru.');
+    const mahu = normKelas_(kelas), asal = (r.kelas || []).find(k => normKelas_(k) === mahu);
+    if (!asal) throw new Error('Kelas ' + teks_(kelas) + ' tiada dalam rekod ' + r.nama + '. Muat semula senarai ruang guru.');
+    r.kelas = r.kelas.filter(k => normKelas_(k) !== mahu);
+    r.dilepas = (r.dilepas || []).concat([{ kelas: asal, masa: masaKini_(), oleh: saya.nama }]).slice(-6);
+    tulisRuang_(r);
+    return senaraiRuang_();
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /* ============================ Tab Admin: laporan semua kelas dan tetapan admin ============================
@@ -2072,7 +2102,7 @@ function mulaTahunBaharu(d) {
     try { lama.rename('Kelasku ' + t.tahun + ' — ' + r.nama + ' (arkib)'); } catch (e) {}
     log_(g, 'TAHUN_BAHARU', null, 'Sheet ini diarkibkan; tahun ' + tahun + ' bermula dalam Sheet baharu.');
     r.arkib = [{ tahun: t.tahun, ss: r.ss }].concat(r.arkib || []);
-    r.ss = baru.getId(); r.kelas = kelas;
+    r.ss = baru.getId(); r.kelas = kelas; delete r.dilepas;
     tulisRuang_(r);
     SS_ = baru;
     tulisTetapan_('TAHUN', tahun, 'Tahun persekolahan');

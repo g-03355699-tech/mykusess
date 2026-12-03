@@ -224,7 +224,8 @@ Versi Jadualku: `JADUALKU_CFG.versi` (`public/jadualku/config.js`) dan `VERSI` (
 
 Satu kelas hanya boleh direkod oleh seorang guru (v3.12.0): kelas yang sudah diambil ditanda dalam senarai kelas dan ditolak oleh
 pelayan; penolong guru kelas ditambah sebagai Rakan guru. Laporan admin memberi amaran jika satu kelas direkod oleh lebih
-daripada seorang guru.
+daripada seorang guru. Admin boleh melepaskan kelas daripada rekod seorang guru (v3.13.0: Admin → Tetapan → Ruang guru →
+Lepaskan); rekod guru itu tidak dipadam.
 
 Import rekod Kelasku lama (Apps Script) dibuang daripada antara muka dalam v3.9.1 (rekod yang sudah diimport kekal dalam Sheet
 guru). Struktur ruang, kiraan yuran, keselamatan dan cara pasang: `apps-script/kelasku/README.md`.

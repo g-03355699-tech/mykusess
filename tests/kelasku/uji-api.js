@@ -1132,6 +1132,46 @@ console.log('\n== Satu kelas, satu ruang (kelas yang sudah diambil guru lain) ==
     p.panggil(tAdmin, 'simpanTetapanAdmin', { tahun: '2027' });
     tolak(() => p.panggil(tB, 'sediaRuang', { kelas: ['3 BERLIAN'] }), POLA);
   });
+  uji('admin melepaskan kelas daripada ruang seorang guru: kelas boleh diambil guru lain; rekod guru itu tidak disentuh', () => {
+    const p = sedia();
+    p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', item: [{ kod: 'PIBG_SUMB', amaun: 170 }] });
+    const rA = ruang(p, AMINAH), muridSebelum = buku(p, AMINAH).sheets.Murid.d.length, bayarSebelum = buku(p, AMINAH).sheets.Bayaran.d.length;
+    // admin sahaja; ruang dan kelas mesti wujud
+    tolak(() => p.panggil(tB, 'lepasKelas', rA.id, '3 BERLIAN'), /^AKSES_DITOLAK: Hanya admin MyKUSESS/);
+    tolak(() => p.panggil(tA, 'lepasKelas', rA.id, '3 BERLIAN'), /^AKSES_DITOLAK/);
+    tolak(() => p.panggil(tAdmin, 'lepasKelas', 'tiada-ruang', '3 BERLIAN'), /Ruang guru tidak dijumpai/);
+    tolak(() => p.panggil(tAdmin, 'lepasKelas', rA.id, '3 INTAN'), /Kelas 3 INTAN tiada dalam rekod AMINAH BINTI ALI/);
+    tolak(() => p.panggil(tB, 'sediaRuang', { kelas: ['3 BERLIAN'] }), POLA);
+    p.jam = '2026-03-05 08:00:00';
+    const s = p.panggil(tAdmin, 'lepasKelas', rA.id, '3  berlian');
+    const baris = s.find((x) => x.id === rA.id);
+    sama([s.length, baris.kelas, baris.dilepas.map((x) => [x.kelas, x.masa.slice(0, 10), x.oleh]), baris.tahun], [1, [], [['3 BERLIAN', '2026-03-05', 'IBRAHIM BIN KADRI']], 2026]);
+    // Sheet Aminah tidak disentuh: murid dan bayaran kekal
+    sama([buku(p, AMINAH).sheets.Murid.d.length, buku(p, AMINAH).sheets.Bayaran.d.length, ruang(p, AMINAH).ss], [muridSebelum, bayarSebelum, rA.ss]);
+    // guru lain kini boleh mengambil kelas itu
+    sama(p.panggil(tB, 'muatAwal').kelasApdm.map((k) => k.guru || ''), ['', '', '']);
+    sama(p.panggil(tB, 'sediaRuang', { kelas: ['3 BERLIAN'] }).ruang.kelas, ['3 BERLIAN']);
+    // Aminah: rekod masih terbuka tanpa kelas, dengan makluman; tidak boleh mengambil semula kelas yang sudah diambil Badrul
+    const a = p.panggil(tA, 'muatAwal');
+    sama([a.sedia, a.ruang.kelas, a.ruang.dilepas.map((x) => x.kelas), a.murid.length, a.bayaran.length], [true, [], ['3 BERLIAN'], 3, 1]);
+    sama(p.panggil(tA, 'segerakMurid').segerak, { tambah: 0, kemas: 0, tiada: 3, jumlahApdm: 0 });
+    tolak(() => p.panggil(tA, 'tukarKelas', ['3 BERLIAN']), /^KELAS_DIAMBIL.*3 BERLIAN \(BADRUL BIN HASSAN\)/);
+    const a2 = p.panggil(tA, 'tukarKelas', ['3 INTAN']);
+    sama([a2.ruang.kelas, a2.ruang.dilepas, ruang(p, AMINAH).dilepas === undefined], [['3 INTAN'], [], true]);     // makluman hilang selepas guru memilih kelas
+  });
+  uji('lepasKelas: satu daripada dua kelas; tidak boleh dipanggil semasa melihat arkib; laporan admin masih berfungsi dengan ruang tanpa kelas', () => {
+    const p = sedia();
+    p.panggil(tA, 'tukarKelas', ['3 BERLIAN', '3 INTAN']);
+    const id = ruang(p, AMINAH).id;
+    const arkib = JSON.parse(p.doPostMentah(JSON.stringify({ fn: 'lepasKelas', args: [id, '3 INTAN'], idToken: tAdmin, tahun: '2025' })));
+    sama([arkib.ok, /^ARKIB/.test(arkib.error), ruang(p, AMINAH).kelas], [false, true, ['3 BERLIAN', '3 INTAN']]);
+    sama(p.panggil(tAdmin, 'lepasKelas', id, '3 INTAN')[0].kelas, ['3 BERLIAN']);
+    sama(p.panggil(tAdmin, 'lepasKelas', id, '3 BERLIAN')[0].kelas, []);
+    sama(ruang(p, AMINAH).dilepas.map((x) => x.kelas), ['3 INTAN', '3 BERLIAN']);
+    const L = p.panggil(tAdmin, 'laporanYuran', true);
+    sama([L.ruang.length, L.ruang[0].kelas, L.ruang[0].baris.map((b) => b.kelas).sort(), L.tiadaRuang.map((k) => k.kelas)], [1, [], ['3 BERLIAN', '3 INTAN'], ['3 BERLIAN', '3 INTAN', '4 BERLIAN']]);
+    assert.ok(JSON.stringify(L).indexOf('dilepas') < 0 && JSON.stringify(L).indexOf('docs.google.com') < 0, 'laporan kekal agregat sahaja');
+  });
   uji('rakan guru masih cara berkongsi satu kelas: rakan merekod dalam ruang guru kelas', () => {
     const p = sedia();
     p.panggil(tA, 'tambahRakan', BADRUL);

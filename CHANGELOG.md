@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.58.0 — 4 Dis 2026
+**Kelasku: admin boleh melepaskan kelas daripada rekod seorang guru**
+- **Butang Lepaskan**: dalam tab Admin → Tetapan → Ruang guru, setiap kelas seorang guru ada butang "Lepaskan". Selepas pengesahan, kelas itu dikeluarkan daripada rekod guru tersebut dan guru lain boleh memilihnya. Untuk guru yang tersalah pilih kelas atau tidak dapat dihubungi
+- **Tiada rekod dipadam**: murid, bayaran dan surat yang sudah direkod oleh guru itu kekal dalam Google Sheet beliau
+- **Guru dimaklumkan**: guru itu melihat makluman dalam Kelasku selama 14 hari, atau sehingga beliau memilih kelas lain di Tetapan → Tukar kelas
+- Senarai ruang guru kini menunjukkan tahun rekod setiap guru dan kelas yang pernah dilepaskan (Kelasku v3.13.0)
+
 ## 1.57.0 — 4 Dis 2026
 **Kelasku: satu kelas hanya boleh direkod oleh seorang guru**
 - **Kelas yang sudah diambil dikunci**: dalam senarai kelas (Sediakan Kelasku, Tukar kelas dan Mula tahun baharu), kelas yang sudah direkod oleh guru lain ditanda "Sudah diambil" bersama nama gurunya dan tidak boleh dipilih. Dahulu dua guru boleh memilih kelas yang sama dan mendapat dua rekod berasingan, jadi bayaran boleh direkod dua kali

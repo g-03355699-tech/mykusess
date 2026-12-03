@@ -38,8 +38,13 @@ Guruku; modul ini tidak menggantikannya.
   tidak berpecah kepada dua Sheet tanpa disedari.
 
 ## Waktu
-`PC_TETAPAN.waktu` = senarai `{m, t, j}` (mula, tamat, jenis `pdp` / `rehat` / `makan`). Nombor waktu = kedudukan dalam senarai, **termasuk**
-rehat dan makan tengah hari. Lalai: 16 waktu 30 minit dari 7:30 pagi, waktu 6 rehat dan waktu 12 makan tengah hari (nilai permulaan sahaja;
+`PC_TETAPAN.waktu` = senarai `{m, t, j, j2?}` (mula, tamat, jenis `pdp` / `rehat` / `makan`). Nombor waktu = kedudukan dalam senarai, **termasuk**
+rehat dan makan tengah hari.
+
+**Rehat dan makan berbeza mengikut tingkatan (v1.1.0)**: `j` ialah jenis waktu itu bagi Tingkatan 1–3 (dan peralihan); `j2`, disimpan hanya
+jika berbeza, ialah jenisnya bagi Tingkatan 4 ke atas (`aras_`, `jenis_`). Masa loceng sama bagi semua tingkatan. Seorang murid hanya
+berstatus pada waktu PdPc tingkatannya; dalam sesi yang merangkumi kelas dua tingkatan, waktu pertama dan terakhir mesti PdPc bagi
+kedua-duanya (`sahWaktu_`). Belum ada jadual berasingan mengikut hari (cth Jumaat). Lalai: 16 waktu 30 minit dari 7:30 pagi, waktu 6 rehat dan waktu 12 makan tengah hari (nilai permulaan sahaja;
 admin menetapkan masa sebenar dalam tab Admin). Rekod menyimpan nombor waktu, jadi **menukar bilangan waktu atau kedudukan rehat / makan
 selepas ada rekod mengubah cara rekod lama dipaparkan**; menukar masa sahaja selamat.
 

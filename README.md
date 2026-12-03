@@ -219,7 +219,7 @@ Versi Jadualku: `JADUALKU_CFG.versi` (`public/jadualku/config.js`) dan `VERSI` (
 | Laporan | Harian (satu kelas: murid × waktu, perlu perhatian) dan Mingguan (seluruh sekolah / tingkatan / kelas: murid paling kerap tidak masuk kelas, ikut kelas dan mata pelajaran); PDF |
 | Kumpulan | Kumpulan gabungan (cth. bahasa asing): murid dipilih daripada beberapa kelas |
 | Panduan | Cara guna |
-| Admin (admin MyKUSESS) | Waktu sehari (lalai 16 termasuk rehat dan makan tengah hari), mata pelajaran, senarai sebab, pautan Google Sheet rekod |
+| Admin (admin MyKUSESS) | Waktu sehari (lalai 16 termasuk rehat dan makan tengah hari; rehat dan makan ditetapkan berasingan bagi Tingkatan 1–3 dan 4–5), mata pelajaran, senarai sebab, pautan Google Sheet rekod |
 
 "Tidak masuk kelas" = murid berstatus Tiada pada hari dia direkod hadir sekurang-kurangnya sekali. PdPCku tidak menggantikan kehadiran harian
 ke sekolah (Guruku). Butiran: `apps-script/pdpcku/README.md`. Versi: `PDPCKU_CFG.versi` (`public/pdpcku/config.js`) dan `VERSI` (`Pdpcku.gs`).

@@ -312,6 +312,56 @@ console.log('\n== Tetapan admin ==');
   });
 }
 
+console.log('\n== Rehat dan makan berbeza mengikut tingkatan ==');
+{
+  const p = baharu();
+  p.ssGuru.sheets.APDM.d.push([20, 'QAISARA BINTI MALIK', '120401104441', 'PEREMPUAN', 'TINGKATAN DUA', 'BAIDURI', 'BERSEKOLAH'], [21, 'RAYYAN BIN SALIM', '120402104442', 'LELAKI', 'TINGKATAN DUA', 'BAIDURI', 'BERSEKOLAH']);
+  p.cache.clear();
+  const m = idMurid(p, ['2 BAIDURI', '4 NILAM', '4 DELIMA']);
+  const asal = p.panggil(tAdmin, 'muatAwal').tetapan.waktu;
+  uji('lalai: jenis waktu sama bagi semua tingkatan; mesej menamakan tingkatan yang terlibat', () => {
+    tolak(() => p.panggil(tA, 'bukaSesi', sesi({ kelas: ['2 BAIDURI'], w1: 6, w2: 6 })), /bukan rehat atau makan tengah hari \(Tingkatan 1–3\)/);
+    tolak(() => p.panggil(tA, 'bukaSesi', sesi({ w1: 6, w2: 6 })), /bukan rehat atau makan tengah hari \(Tingkatan 4–5\)/);
+    assert.ok(asal.every((w) => !('j2' in w)));
+  });
+  uji('admin menetapkan rehat tingkatan 4–5 pada waktu 7 (tingkatan 1–3 kekal waktu 6): setiap tingkatan disemak mengikut jadualnya', () => {
+    tolak(() => p.panggil(tAdmin, 'simpanTetapan', { waktu: asal.map((w, i) => (i === 2 ? Object.assign({}, w, { j2: 'tidur' }) : w)) }), /Jenis waktu 3 tidak sah/);
+    tolak(() => p.panggil(tAdmin, 'simpanTetapan', { waktu: asal.map((w) => Object.assign({}, w, { j2: 'rehat' })) }), /Sekurang-kurangnya satu waktu mesti waktu PdPc \(Tingkatan 4–5\)/);
+    const t = p.panggil(tAdmin, 'simpanTetapan', { waktu: asal.map((w, i) => (i === 5 ? Object.assign({}, w, { j2: 'pdp' }) : i === 6 ? Object.assign({}, w, { j2: 'rehat' }) : Object.assign({}, w, { j2: w.j }))) });
+    sama([t.waktu[5], t.waktu[6], t.waktu[0], t.waktu[11]], [{ m: '10:00', t: '10:30', j: 'rehat', j2: 'pdp' }, { m: '10:30', t: '11:00', j: 'pdp', j2: 'rehat' }, { m: '07:30', t: '08:00', j: 'pdp' }, { m: '13:00', t: '13:30', j: 'makan' }]);
+    tolak(() => p.panggil(tA, 'bukaSesi', sesi({ kelas: ['2 BAIDURI'], w1: 6, w2: 6 })), /\(Tingkatan 1–3\)/);
+    tolak(() => p.panggil(tA, 'bukaSesi', sesi({ w1: 7, w2: 7 })), /\(Tingkatan 4–5\)/);
+    const rendah = p.panggil(tA, 'bukaSesi', sesi({ kelas: ['2 BAIDURI'], w1: 7, w2: 7 })), atas = p.panggil(tA, 'bukaSesi', sesi({ w1: 6, w2: 6 }));
+    sama([rendah.murid[0].lain, atas.murid[0].lain], ['xxxxx-xxxxx-xxxx', 'xxxxxx-xxxx-xxxx']);
+  });
+  uji('sesi merentas rehat: waktu rehat tingkatan itu sahaja yang tidak berstatus; laporan harian menyenaraikan waktu PdPc tingkatan itu', () => {
+    p.panggil(tA, 'simpanSesi', sesi({ w1: 5, w2: 8, catat: [{ i: m['AIMAN HAKIM'], s: 't' }] }));
+    p.panggil(tA, 'simpanSesi', sesi({ kelas: ['2 BAIDURI'], w1: 5, w2: 8, catat: [{ i: m['RAYYAN BIN'], s: 't' }] }));
+    p.jam = HARI + ' 12:00:00';
+    p.panggil(tB, 'simpanSesi', sesi({ w1: 1, w2: 1, subjek: 'Fizik' })); p.panggil(tB, 'simpanSesi', sesi({ kelas: ['2 BAIDURI'], w1: 1, w2: 1, subjek: 'Sains' }));
+    const A = p.panggil(tA, 'laporanHarian', HARI, '4 NILAM'), R = p.panggil(tA, 'laporanHarian', HARI, '2 BAIDURI');
+    sama([A.waktu, R.waktu], [[1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 13, 14, 15, 16], [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13, 14, 15, 16]]);
+    // Aiman (T4): tiada pada waktu 5, 6 dan 8 (waktu 7 rehat T4–5). Rayyan (T2): tiada pada waktu 5, 7 dan 8 (waktu 6 rehat T1–3)
+    sama([A.murid[1].st, R.murid[1].st, A.ringkas.direkod, R.ringkas.direkod], ['hxxxtttxxxxxxx', 'hxxxtttxxxxxxx', 4, 4]);
+    sama([A.perhatian.map((x) => [x.jenis, x.waktu]), R.perhatian.map((x) => [x.jenis, x.waktu])], [[['ponteng', '5–8']], [['ponteng', '5–8']]]);
+  });
+  uji('sesi gabungan dua tingkatan: waktu pertama dan terakhir mesti PdPc bagi kedua-duanya; setiap murid berstatus pada waktu PdPc tingkatannya', () => {
+    const d = { kelas: ['2 BAIDURI', '4 DELIMA'], subjek: 'Pendidikan Jasmani dan Kesihatan' };
+    tolak(() => p.panggil(tS, 'bukaSesi', sesi(Object.assign({ w1: 6, w2: 6 }, d))), /\(Tingkatan 1–3\)/);
+    tolak(() => p.panggil(tS, 'bukaSesi', sesi(Object.assign({ w1: 5, w2: 7 }, d))), /\(Tingkatan 4–5\)/);
+    p.jam = HARI + ' 13:00:00';
+    p.panggil(tS, 'simpanSesi', sesi(Object.assign({ w1: 13, w2: 14, catat: [{ i: m['QAISARA BINTI'], s: 't' }, { i: m['ZARA SOFEA'], s: 't' }] }, d)));
+    p.panggil(tS, 'simpanSesi', sesi(Object.assign({ w1: 5, w2: 8, catat: [] }, d)));
+    const D = p.panggil(tA, 'laporanHarian', HARI, '4 DELIMA'), R = p.panggil(tA, 'laporanHarian', HARI, '2 BAIDURI');
+    sama([D.murid[3].st, R.murid[0].st, D.murid[0].st], ['xxxxhhhxxxttxx', 'hxxxhhhxxxttxx', 'xxxxhhhxxxhhxx']);
+    const L = p.panggil(tA, 'laporanMingguan', HARI, 'sekolah');
+    sama([L.murid.map((x) => [x.nama.split(' ')[0], x.jumlah, x.subjek]), L.kelas.map((k) => [k.nama, k.direkod, k.jangka])],
+      // Rayyan (2 BAIDURI) tidak lagi disenaraikan: sesi gabungan waktu 5–8 yang lebih baharu merekodnya hadir
+      [[['AIMAN', 3, [{ n: 'Matematik', bil: 3 }]], ['QAISARA', 2, [{ n: 'Pendidikan Jasmani dan Kesihatan', bil: 2 }]], ['ZARA', 2, [{ n: 'Pendidikan Jasmani dan Kesihatan', bil: 2 }]]],
+        [['2 BAIDURI', 6, 56], ['4 DELIMA', 5, 56], ['4 NILAM', 4, 56], ['5 ZAMRUD', 0, 56]]]);
+  });
+}
+
 console.log('\n== Guru bertanda TPS, APDM gagal, Sheet rekod hilang ==');
 {
   uji('guru bertanda TPS ditolak; rekodnya kekal dalam laporan', () => {

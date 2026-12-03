@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.60.0 — 4 Dis 2026
+**PdPCku: rehat dan makan tengah hari berbeza mengikut tingkatan**
+- **Dua jadual rehat**: dalam tab Admin → Waktu, setiap waktu kini ditetapkan berasingan bagi Tingkatan 1–3 dan Tingkatan 4–5 (PdPc, rehat atau makan tengah hari). Masa loceng kekal satu set
+- **Borang guru mengikut kelas**: waktu rehat dan makan yang tidak boleh dipilih kini bergantung pada tingkatan kelas yang dipilih. Oleh itu kelas dipilih dahulu, kemudian waktu
+- **Kelas bergabung dua tingkatan**: waktu pertama dan terakhir mesti waktu PdPc bagi kedua-dua tingkatan; setiap murid direkod pada waktu PdPc tingkatannya sendiri
+- **Laporan**: lajur waktu laporan harian dan kiraan waktu direkod mengikut jadual tingkatan kelas itu (PdPCku v1.1.0)
+
 ## 1.59.0 — 4 Dis 2026
 **Modul baharu: PdPCku (kehadiran murid setiap waktu PdPc)**
 - **Semak**: guru yang masuk ke kelas memilih waktu, mata pelajaran dan kelas, kemudian menanda murid yang Tiada atau Bersebab. Semua murid bermula sebagai Hadir. Kelas yang pernah direkod muncul sebagai pintasan

@@ -387,6 +387,57 @@ async function uji(nama, fn) {
     await page.waitForFunction(() => D && D.tetapan.subjek.some((s) => s.n === 'Tasmik Al-Quran') && !!document.getElementById('bSubjek'));
     assert.ok(await page.locator('#bSubjek option').allInnerTexts().then((o) => o.indexOf('Tasmik Al-Quran') >= 0));
   });
+  await uji('rehat berbeza mengikut tingkatan: admin menetapkan rehat Tingkatan 4–5 pada waktu 7; borang guru mengikut tingkatan kelas yang dipilih', async () => {
+    assert.deepStrictEqual([await a.page.locator('#adJenisSenarai .baris-jenis').count(), await a.page.locator('#adJenisSenarai .baris-jenis.khas').evaluateAll((b) => b.map((x) => x.dataset.w)),
+      (await a.page.locator('.baris-jenis.kepala').innerText()).replace(/\s+/g, ' ')], [16, ['5', '11'], 'Waktu Tingkatan 1–3 Tingkatan 4–5']);
+    await a.page.fill('#adWaktuSenarai .baris-waktu[data-w="0"] input[data-k="t"]', '08:00');          // pulihkan nilai tidak sah daripada ujian sebelumnya
+    await a.page.locator('#adWaktuSenarai .baris-waktu[data-w="0"] input[data-k="t"]').dispatchEvent('change');
+    await a.page.selectOption('#adJenisSenarai .baris-jenis[data-w="5"] select[data-k="j2"]', 'pdp');
+    await a.page.selectOption('#adJenisSenarai .baris-jenis[data-w="6"] select[data-k="j2"]', 'rehat');
+    await tiadaLimpahan(a.page, 'admin jenis waktu');
+    await a.page.locator('#adJenisSenarai').scrollIntoViewIfNeeded();
+    await tangkap(a.page, 'pdpcku-16-admin-rehat-tingkatan');
+    await a.page.click('#btnAdWaktu');
+    await mesejAda(a.page, /Waktu disimpan/);
+    const w = JSON.parse(p.props.get('PC_TETAPAN')).waktu;
+    assert.deepStrictEqual([w[5], w[6], 'j2' in w[4]], [{ m: '10:00', t: '10:30', j: 'rehat', j2: 'pdp' }, { m: '10:30', t: '11:00', j: 'pdp', j2: 'rehat' }, false]);
+    assert.deepStrictEqual(await a.page.locator('#adJenisSenarai .baris-jenis.khas').evaluateAll((b) => b.map((x) => x.dataset.w)), ['5', '6', '11']);
+    // kelas menengah rendah ditambah dalam APDM
+    p.ssGuru.sheets.APDM.d.push([20, 'QAISARA BINTI MALIK', '120401104441', 'PEREMPUAN', 'TINGKATAN DUA', 'BAIDURI', 'BERSEKOLAH'], [21, 'RAYYAN BIN SALIM', '120402104442', 'LELAKI', 'TINGKATAN DUA', 'BAIDURI', 'BERSEKOLAH']);
+    p.cache.clear();
+    p.jam = HARI + ' 10:10:00';                     // waktu 6: rehat bagi Tingkatan 1–3, PdPc bagi Tingkatan 4–5
+    await page.click('#btnSegar');
+    await page.waitForFunction(() => D && D.kelas.some((k) => k.nama === '2 BAIDURI') && !!document.getElementById('bTing'));
+    await page.evaluate(() => { B = borangBaharu(); lukisSemak(); });          // borang baharu (borang lama mengekalkan tingkatan dan kelas yang dipilih tadi)
+    const bukan = () => page.locator('#bWaktu button.bukan').evaluateAll((b) => b.map((x) => x.dataset.bukan));
+    const dipilih = () => page.locator('#bWaktu button.on').evaluateAll((b) => b.map((x) => x.dataset.w));
+    // Tingkatan 2 dipaparkan dahulu: rehat pada waktu 6, jadi waktu yang dicadangkan ialah waktu 7
+    assert.deepStrictEqual([await page.locator('#bTing button').allInnerTexts(), await bukan(), await dipilih(), /Tingkatan 1–3/.test(await teks(page, '#bWaktuAras'))], [['T2', 'T4', 'T5'], ['6', '12'], ['7'], true]);
+    await page.click('#bTing button:has-text("T4")');
+    assert.deepStrictEqual([await bukan(), await dipilih(), /Tingkatan 4–5/.test(await teks(page, '#bWaktuAras'))], [['7', '12'], ['6'], true]);
+    await page.click('#bWaktu button.bukan >> nth=0', { force: true });
+    await mesejAda(page, /Waktu 7 ialah waktu rehat bagi Tingkatan 4–5/);
+    await tangkap(page, 'pdpcku-17-rehat-tingkatan-4');
+    // kelas dua tingkatan dipilih bersama: waktu 6 dan 7 kedua-duanya tidak boleh dipilih
+    await page.click('#bKelas button[data-k="4 NILAM"]');
+    await page.click('#bTing button:has-text("T2")');
+    await page.click('#bKelas button[data-k="2 BAIDURI"]');
+    assert.deepStrictEqual([await bukan(), /Tingkatan 1–3 dan Tingkatan 4–5/.test(await teks(page, '#bWaktuAras')), (await dipilih()).length], [['6', '7', '12'], true, 1]);
+    // Tingkatan 4 sahaja pada waktu 6: senarai dibuka (pelayan menerima waktu 6 bagi Tingkatan 4)
+    await page.click('#bKelas button[data-k="2 BAIDURI"]');
+    await page.click('#bWaktu button[data-w="6"]');
+    await page.selectOption('#bSubjek', 'Kimia');
+    await page.click('#btnBuka');
+    await page.waitForSelector('#senaraiMurid .murid');
+    assert.ok(/Kimia · 4 NILAM/.test(await teks(page, '#kepalaSesi')) && /Waktu 6 /.test(await teks(page, '#kepalaSesi')));
+    await page.click('#btnTukarSesi');
+    const tolak2 = await page.evaluate((h) => run('bukaSesi', { tarikh: h, w1: 6, w2: 6, subjek: 'Kimia', kelas: ['2 BAIDURI'] }).then(() => 'DIBENARKAN', (e) => e.message), HARI);
+    assert.ok(/bukan rehat atau makan tengah hari \(Tingkatan 1–3\)/.test(tolak2), tolak2);
+    // laporan harian setiap kelas menyenaraikan waktu PdPc tingkatannya
+    const lajur = await page.evaluate(async (h) => [(await run('laporanHarian', h, '4 NILAM')).waktu.slice(4, 7), (await run('laporanHarian', h, '2 BAIDURI')).waktu.slice(4, 7)], HARI);
+    assert.deepStrictEqual(lajur, [[5, 6, 8], [5, 7, 8]]);
+    p.jam = HARI + ' 13:40:00';
+  });
   await uji('admin boleh membuka dan membetulkan sesi guru lain melalui laporan API; log keluar mengosongkan skrin', async () => {
     const id = barisSesi()[0][0];
     const r = await a.page.evaluate((x) => run('simpanSesi', { id: x, tarikh: '2026-11-12', w1: 1, w2: 2, subjek: 'Matematik', kelas: ['4 NILAM'], catat: [] }).then((d) => d.baharu, (e) => e.message), id);

@@ -16,7 +16,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.0.0';
+const VERSI = '1.1.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const PC_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -282,6 +282,7 @@ function julat_(w1, w2) { return w1 === w2 ? String(w1) : w1 + '–' + w2; }
 
 /* ============================ Tetapan (Script Property PC_TETAPAN) ============================
  * {waktu: [{m: 'HH:mm', t: 'HH:mm', j: 'pdp' | 'rehat' | 'makan'}], subjek: [{k: kod, n: nama}], sebab: [teks], masa, oleh}
+ * `j` = jenis bagi tingkatan 1 hingga 3; `j2` (pilihan) = jenis bagi tingkatan 4 ke atas jika berbeza (lihat aras_ / jenis_).
  * Nombor waktu = kedudukan dalam senarai (bermula 1), termasuk rehat dan makan tengah hari. Rekod menyimpan nombor waktu, jadi menukar
  * BILANGAN atau KEDUDUKAN waktu selepas ada rekod mengubah cara rekod lama dipaparkan (antara muka memberi amaran kepada admin). */
 
@@ -296,8 +297,14 @@ function tetapan_() {
   };
   return TETAPAN_;
 }
-/** Nombor waktu PdPc sahaja (tanpa rehat dan makan tengah hari). */
-function waktuPdp_(t) { const out = []; t.waktu.forEach((w, i) => { if (w.j === 'pdp') out.push(i + 1); }); return out; }
+/* Rehat dan makan tengah hari tidak sama bagi semua tingkatan (maklum balas pengguna, Dis 2026): setiap waktu ada jenis bagi dua ARAS.
+ * Aras 'a' = menengah rendah (tingkatan 1 hingga 3, peralihan): medan `j`. Aras 'b' = menengah atas (tingkatan 4 ke atas): medan `j2`,
+ * atau `j` jika `j2` tiada. Masa loceng (`m`, `t`) sama bagi kedua-dua aras. Aras seorang murid = aras kelasnya. */
+const PC_ARAS = { a: 'Tingkatan 1–3', b: 'Tingkatan 4–5' };
+function aras_(kelas) { return parseInt(String(kelas || '').split(' ')[0], 10) >= 4 ? 'b' : 'a'; }
+function jenis_(w, aras) { return !w ? '' : aras === 'b' ? (w.j2 || w.j) : w.j; }
+/** Nombor waktu PdPc sahaja (tanpa rehat dan makan tengah hari) bagi satu aras. */
+function waktuPdp_(t, aras) { const out = []; t.waktu.forEach((w, i) => { if (jenis_(w, aras) === 'pdp') out.push(i + 1); }); return out; }
 function kodSubjek_(t, nama) {
   const s = t.subjek.filter(x => x.n === nama)[0];
   return s ? s.k : teks_(nama).replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
@@ -316,15 +323,15 @@ function simpanTetapan(d) {
       if (!Array.isArray(d.waktu) || d.waktu.length < 4 || d.waktu.length > 24) throw new Error('Bilangan waktu mesti antara 4 dan 24.');
       let akhir = '';
       t.waktu = d.waktu.map((w, i) => {
-        const m = teks_(w && w.m), tm = teks_(w && w.t), j = teks_(w && w.j);
+        const m = teks_(w && w.m), tm = teks_(w && w.t), j = teks_(w && w.j), j2 = teks_(w && w.j2) || j;
         if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(m) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(tm)) throw new Error('Masa waktu ' + (i + 1) + ' tidak sah (guna format 24 jam, cth 07:30).');
         if (tm <= m) throw new Error('Waktu ' + (i + 1) + ': masa tamat mesti selepas masa mula.');
         if (m < akhir) throw new Error('Waktu ' + (i + 1) + ' bermula sebelum waktu ' + i + ' tamat.');
-        if (['pdp', 'rehat', 'makan'].indexOf(j) < 0) throw new Error('Jenis waktu ' + (i + 1) + ' tidak sah.');
+        if (['pdp', 'rehat', 'makan'].indexOf(j) < 0 || ['pdp', 'rehat', 'makan'].indexOf(j2) < 0) throw new Error('Jenis waktu ' + (i + 1) + ' tidak sah.');
         akhir = tm;
-        return { m, t: tm, j };
+        return j2 === j ? { m, t: tm, j } : { m, t: tm, j, j2 };          // j2 disimpan hanya jika berbeza
       });
-      if (!t.waktu.some(w => w.j === 'pdp')) throw new Error('Sekurang-kurangnya satu waktu mesti waktu PdPc.');
+      ['a', 'b'].forEach(ar => { if (!t.waktu.some(w => jenis_(w, ar) === 'pdp')) throw new Error('Sekurang-kurangnya satu waktu mesti waktu PdPc (' + PC_ARAS[ar] + ').'); });
     }
     if (d.subjek !== undefined) {
       if (!Array.isArray(d.subjek) || !d.subjek.length || d.subjek.length > 60) throw new Error('Senarai mata pelajaran mesti ada 1 hingga 60 butir.');
@@ -574,25 +581,32 @@ function padamKumpulan(id) {
 /**
  * Status setiap murid pada setiap waktu bagi satu tarikh, daripada semua sesi tarikh itu (dengan Ahli dan Catatan).
  * → {st: {id: ['h' | 't' | 'b', …ikut indeks waktu]}, dari: {id: [sesi, …]}}. Sesi yang dikemas kini lebih lewat mengatasi yang lebih awal.
- * `kecuali` = id sesi yang tidak dikira (sesi yang sedang disunting). Waktu rehat dan makan tengah hari tidak pernah berstatus.
+ * `kecuali` = id sesi yang tidak dikira (sesi yang sedang disunting). Waktu rehat dan makan tengah hari tidak pernah berstatus: ia
+ * ditentukan bagi setiap murid mengikut ARAS kelasnya (aras_), jadi dalam sesi yang merentas rehat, atau sesi gabungan dua aras, setiap
+ * murid hanya berstatus pada waktu PdPc arasnya sendiri. Murid yang sudah tiada dalam APDM memakai aras kelas pertama sesi itu.
  */
 function statusHari_(sesi, t, kecuali) {
-  const st = {}, dari = {};
-  sesi.slice().sort((a, b) => ((a.kemas || a.masa) < (b.kemas || b.masa) ? -1 : (a.kemas || a.masa) > (b.kemas || b.masa) ? 1 : 0)).forEach(s => {
+  const st = {}, dari = {}, a = apdm_(), arasId = {};
+  sesi.slice().sort((x, y) => ((x.kemas || x.masa) < (y.kemas || y.masa) ? -1 : (x.kemas || x.masa) > (y.kemas || y.masa) ? 1 : 0)).forEach(s => {
     if (s.id === kecuali || !s.ahli) return;
-    const c = {};
+    const c = {}, lalai = aras_(s.kelas[0]);
     (s.catat || []).forEach(x => { c[x.i] = x; });
     for (let w = s.w1; w <= s.w2; w++) {
-      if (!t.waktu[w - 1] || t.waktu[w - 1].j !== 'pdp') continue;
-      s.ahli.forEach(id => { (st[id] = st[id] || [])[w - 1] = c[id] ? c[id].s : 'h'; (dari[id] = dari[id] || [])[w - 1] = s; });
+      const pdp = { a: jenis_(t.waktu[w - 1], 'a') === 'pdp', b: jenis_(t.waktu[w - 1], 'b') === 'pdp' };
+      if (!pdp.a && !pdp.b) continue;
+      s.ahli.forEach(id => {
+        if (!arasId[id]) arasId[id] = a.ikutId[id] ? aras_(a.ikutId[id].kelas) : lalai;
+        if (!pdp[arasId[id]]) return;
+        (st[id] = st[id] || [])[w - 1] = c[id] ? c[id].s : 'h'; (dari[id] = dari[id] || [])[w - 1] = s;
+      });
     }
   });
   return { st, dari };
 }
-/** Status seorang murid sebagai rentetan sepanjang bilangan waktu: h hadir, t tiada, b bersebab, x belum direkod, - bukan waktu PdPc. */
-function rentetan_(arr, t) {
+/** Status seorang murid sebagai rentetan sepanjang bilangan waktu: h hadir, t tiada, b bersebab, x belum direkod, - bukan waktu PdPc arasnya. */
+function rentetan_(arr, t, aras) {
   let s = '';
-  for (let i = 0; i < t.waktu.length; i++) s += t.waktu[i].j !== 'pdp' ? '-' : (arr && arr[i]) || 'x';
+  for (let i = 0; i < t.waktu.length; i++) s += jenis_(t.waktu[i], aras) !== 'pdp' ? '-' : (arr && arr[i]) || 'x';
   return s;
 }
 /**
@@ -600,7 +614,7 @@ function rentetan_(arr, t) {
  * ponteng = ada waktu "tiada" PADA HARI murid itu direkod hadir sekurang-kurangnya sekali (ada di sekolah tetapi tidak masuk kelas).
  * sepanjang = tiada dalam semua waktu yang direkod, tanpa satu pun "hadir" (mungkin tidak hadir ke sekolah): tidak dikira ponteng.
  */
-function analisis_(arr, dariArr, t) {
+function analisis_(arr, dariArr, t, aras) {
   const out = { h: 0, t: 0, b: 0, ponteng: false, sepanjang: false, tiada: [], sebab: [] };
   if (!arr) return out;
   let semasa = null;
@@ -613,7 +627,7 @@ function analisis_(arr, dariArr, t) {
         semasa = { s, sesi, w1: i + 1, w2: i + 1, subjek: sesi ? sesi.subjek : '', guru: sesi ? sesi.guru : '' };
         (s === 't' ? out.tiada : out.sebab).push(semasa);
       }
-    } else if (t.waktu[i].j === 'pdp') semasa = null;
+    } else if (jenis_(t.waktu[i], aras) === 'pdp') semasa = null;          // rehat / makan di tengah julat tidak memutuskannya
   }
   out.ponteng = out.t > 0 && out.h > 0;
   out.sepanjang = out.t > 0 && out.h === 0;
@@ -664,10 +678,17 @@ function sahSesi_(d, saya) {
   if (!saya.admin && tarikh < tambahHari_(hari, -PC_HARI_BELAKANG)) throw new Error('Sesi lebih daripada ' + PC_HARI_BELAKANG + ' hari yang lalu tidak boleh direkod atau diubah. Hubungi admin MyKUSESS.');
   const w1 = Number(d.w1), w2 = Number(d.w2 || d.w1), n = t.waktu.length;
   if (!(w1 >= 1 && w2 <= n && w1 <= w2) || w1 !== Math.floor(w1) || w2 !== Math.floor(w2)) throw new Error('Waktu tidak sah.');
-  if (t.waktu[w1 - 1].j !== 'pdp' || t.waktu[w2 - 1].j !== 'pdp') throw new Error('Waktu pertama dan terakhir mesti waktu PdPc, bukan rehat atau makan tengah hari.');
   const subjek = teks_(d.subjek);
   if (!t.subjek.some(s => s.n === subjek)) throw new Error('Pilih mata pelajaran.');
   return { tarikh, w1, w2, subjek };
+}
+/** Waktu pertama dan terakhir mesti waktu PdPc bagi setiap aras kelas dalam sasaran (rehat dan makan berbeza mengikut aras). */
+function sahWaktu_(v, sasar) {
+  const t = tetapan_();
+  sasar.kelas.map(aras_).filter((x, i, s) => s.indexOf(x) === i).forEach(ar => {
+    if (jenis_(t.waktu[v.w1 - 1], ar) !== 'pdp' || jenis_(t.waktu[v.w2 - 1], ar) !== 'pdp')
+      throw new Error('Waktu pertama dan terakhir mesti waktu PdPc, bukan rehat atau makan tengah hari (' + PC_ARAS[ar] + ').');
+  });
 }
 /** Sasaran satu sesi: kumpulan gabungan (d.kumpulan = id) atau satu / beberapa kelas (d.kelas). → {jenis, kelas, kumpulan, namaKumpulan, murid}. */
 function sasaran_(d) {
@@ -702,6 +723,7 @@ function sesiSendiri_(senarai, saya, sasar, w1, w2) {
  */
 function bukaSesi(d) {
   const saya = wajibGuru_(), v = sahSesi_(d, saya), sasar = sasaran_(d), t = tetapan_();
+  sahWaktu_(v, sasar);
   const hari = sesiTarikh_(v.tarikh, true);
   const sedia = (d && d.id ? hari.filter(s => s.id === String(d.id) && (saya.admin || milik_(s, saya)))[0] : null) || sesiSendiri_(hari, saya, sasar, v.w1, v.w2);
   const H = statusHari_(hari, t, sedia ? sedia.id : ''), idSet = {};
@@ -710,7 +732,7 @@ function bukaSesi(d) {
     .map(s => ({ guru: s.guru, subjek: s.subjek, w1: s.w1, w2: s.w2, sasaran: s.namaKumpulan || s.kelas.join(', ') }));
   return { tarikh: v.tarikh, w1: sedia ? sedia.w1 : v.w1, w2: sedia ? sedia.w2 : v.w2, subjek: sedia ? sedia.subjek : v.subjek, jenis: sasar.jenis, kelas: sasar.kelas,
     kumpulan: sasar.kumpulan, namaKumpulan: sasar.namaKumpulan,
-    murid: sasar.murid.map(m => ({ id: m.id, nama: m.nama, kelas: m.kelas, lain: rentetan_(H.st[m.id], t) })),
+    murid: sasar.murid.map(m => ({ id: m.id, nama: m.nama, kelas: m.kelas, lain: rentetan_(H.st[m.id], t, aras_(m.kelas)) })),
     lainSubjek: subjekWaktu_(hari, t, sedia ? sedia.id : '', idSet),
     sedia: sedia ? { id: sedia.id, catat: (sedia.catat || []).map(x => ({ i: x.i, s: x.s, c: x.c || '' })), kemas: sedia.kemas || sedia.masa, guru: sedia.guru } : null,
     bertindih };
@@ -721,7 +743,7 @@ function subjekWaktu_(hari, t, kecuali, idSet) {
   const out = [];
   hari.forEach(s => {
     if (s.id === kecuali || !(s.ahli || []).some(id => idSet[id])) return;
-    for (let w = s.w1; w <= s.w2; w++) { if (t.waktu[w - 1] && t.waktu[w - 1].j === 'pdp') out[w - 1] = out[w - 1] && out[w - 1] !== s.subjek ? out[w - 1] + ' / ' + s.subjek : s.subjek; }
+    for (let w = s.w1; w <= s.w2; w++) { if (t.waktu[w - 1]) out[w - 1] = out[w - 1] && out[w - 1] !== s.subjek ? out[w - 1] + ' / ' + s.subjek : s.subjek; }
   });
   for (let i = 0; i < t.waktu.length; i++) out[i] = out[i] || '';
   return out;
@@ -739,6 +761,7 @@ function simpanSesi(d) {
   lock.waitLock(25000);
   try {
     const v = sahSesi_(d, saya), sasar = sasaran_(d), t = tetapan_(), bulan = v.tarikh.slice(0, 7);
+    sahWaktu_(v, sasar);
     const idSet = {};
     sasar.murid.forEach(m => { idSet[m.id] = m; });
     const catat = [], sudah = {};
@@ -765,7 +788,7 @@ function simpanSesi(d) {
     // murid yang ditanda tiada tetapi hadir pada waktu lain hari itu: mungkin tidak masuk kelas
     const H = statusHari_(sesiTarikh_(v.tarikh, true), t, ''), perhatian = [];
     catat.filter(x => x.s === 't').forEach(x => {
-      const a = analisis_(H.st[x.i], H.dari[x.i], t);
+      const a = analisis_(H.st[x.i], H.dari[x.i], t, aras_(x.k));
       if (a.ponteng) perhatian.push({ nama: x.n, kelas: x.k, nota: 'Hadir pada ' + a.h + ' waktu lain hari ini' });
     });
     return Object.assign({ id, baharu: !sedia, bil: sasar.murid.length, tiada: catat.filter(x => x.s === 't').length, sebab: catat.filter(x => x.s === 'b').length, perhatian }, ringkasSaya_(saya));
@@ -803,7 +826,7 @@ function padamSesi(id, tarikh) {
  */
 function hitungHarian_(tarikh, namaKelas) {
   if (!tarikhSah_(tarikh)) throw new Error('Tarikh tidak sah.');
-  const kelas = kelasSah_([namaKelas])[0], t = tetapan_(), a = apdm_(), pdp = waktuPdp_(t);
+  const kelas = kelasSah_([namaKelas])[0], t = tetapan_(), a = apdm_(), ar = aras_(kelas), pdp = waktuPdp_(t, ar);
   const murid = a.murid.filter(m => m.kelas === kelas), idSet = {};
   murid.forEach(m => { idSet[m.id] = 1; });
   const hari = sesiTarikh_(tarikh, true), H = statusHari_(hari, t, '');
@@ -813,7 +836,7 @@ function hitungHarian_(tarikh, namaKelas) {
   let h = 0, tt = 0, b = 0, tidakMasuk = 0, sepanjang = 0, bersebab = 0;
   const perhatian = [], direkod = {};
   const baris = murid.map(m => {
-    const arr = H.st[m.id], an = analisis_(arr, H.dari[m.id], t);
+    const arr = H.st[m.id], an = analisis_(arr, H.dari[m.id], t, ar);
     h += an.h; tt += an.t; b += an.b;
     pdp.forEach(w => { if (arr && arr[w - 1]) direkod[w] = 1; });
     if (an.ponteng) {
@@ -857,7 +880,7 @@ function laporanHarian(tarikh, kelas) {
  */
 function hitungMingguan_(tarikh, skop, nilai) {
   if (!tarikhSah_(tarikh)) throw new Error('Tarikh tidak sah.');
-  const t = tetapan_(), a = apdm_(), pdp = waktuPdp_(t);
+  const t = tetapan_(), a = apdm_(), pdp = { a: waktuPdp_(t, 'a'), b: waktuPdp_(t, 'b') };
   if (a.ralat) throw new Error('Senarai murid APDM tidak dapat dibaca: ' + a.ralat);
   skop = ['tingkatan', 'kelas'].indexOf(skop) >= 0 ? skop : 'sekolah';
   let murid = a.murid, label = 'Seluruh sekolah';
@@ -889,13 +912,13 @@ function hitungMingguan_(tarikh, skop, nilai) {
     Object.keys(H.st).forEach(id => {
       const m = idSet[id];
       if (!m) return;
-      const arr = H.st[id], an = analisis_(arr, H.dari[id], t);
+      const ar = aras_(m.kelas), arr = H.st[id], an = analisis_(arr, H.dari[id], t, ar);
       const sk = slotKelas[m.kelas] = slotKelas[m.kelas] || {};
-      pdp.forEach(w => { if (arr[w - 1]) sk[w] = 1; });
+      pdp[ar].forEach(w => { if (arr[w - 1]) sk[w] = 1; });
       if (an.ponteng) {
         const r = ikutMurid[id] = ikutMurid[id] || { nama: m.nama, kelas: m.kelas, jumlah: 0, ikutHari: {}, ikutSubjek: {} };
         r.jumlah += an.t; r.ikutHari[tk] = an.t; waktuTiada += an.t;
-        an.tiada.forEach(x => { const n = x.w2 - x.w1 + 1 - bukanPdp_(t, x.w1, x.w2); r.ikutSubjek[x.subjek] = (r.ikutSubjek[x.subjek] || 0) + n; subjekStat[x.subjek] = (subjekStat[x.subjek] || 0) + n; });
+        an.tiada.forEach(x => { const n = x.w2 - x.w1 + 1 - bukanPdp_(t, x.w1, x.w2, ar); r.ikutSubjek[x.subjek] = (r.ikutSubjek[x.subjek] || 0) + n; subjekStat[x.subjek] = (subjekStat[x.subjek] || 0) + n; });
         kelasStat[m.kelas].tiada += an.t;
       } else if (an.sepanjang) {
         const r = sepanjang[id] = sepanjang[id] || { nama: m.nama, kelas: m.kelas, hari: [] };
@@ -909,15 +932,16 @@ function hitungMingguan_(tarikh, skop, nilai) {
     return { nama: r.nama, kelas: r.kelas, jumlah: r.jumlah, hari: hari.map(h => r.ikutHari[h] || 0), subjek: ikutBil(r.ikutSubjek) }; })
     .sort((x, y) => y.jumlah - x.jumlah || (x.nama < y.nama ? -1 : 1));
   // liputan: hanya hari persekolahan yang sudah tiba dikira (minggu yang sedang berjalan tidak dihukum bagi hari yang belum berlaku)
-  const kini = hariIni_(), jangka = pdp.length * hari.filter(h => h <= kini).length, kelas = Object.keys(kelasStat).sort().map(k => Object.assign(kelasStat[k], { jangka }));
+  const kini = hariIni_(), bilHari = hari.filter(h => h <= kini).length;
+  const kelas = Object.keys(kelasStat).sort().map(k => Object.assign(kelasStat[k], { jangka: pdp[aras_(k)].length * bilHari }));
   return { mula, akhir, hari, skop, nilai, label, bilKelas: kelas.length, bilMurid: murid.length,
     ringkas: { murid: senarai.length, tiga: senarai.filter(x => x.jumlah >= 3).length, waktuTiada, sesi: bilSesi, guru: Object.keys(guru).length,
-      direkod: kelas.reduce((s, k) => s + k.direkod, 0), jangka: jangka * kelas.length },
+      direkod: kelas.reduce((s, k) => s + k.direkod, 0), jangka: kelas.reduce((s, k) => s + k.jangka, 0) },
     murid: senarai, kelas, subjek: ikutBil(subjekStat),
     sepanjang: Object.keys(sepanjang).map(id => sepanjang[id]).sort((x, y) => (x.kelas + x.nama < y.kelas + y.nama ? -1 : 1)) };
 }
 /** Bilangan waktu bukan PdPc (rehat / makan) dalam julat w1..w2. */
-function bukanPdp_(t, w1, w2) { let n = 0; for (let w = w1; w <= w2; w++) if (!t.waktu[w - 1] || t.waktu[w - 1].j !== 'pdp') n++; return n; }
+function bukanPdp_(t, w1, w2, aras) { let n = 0; for (let w = w1; w <= w2; w++) if (jenis_(t.waktu[w - 1], aras) !== 'pdp') n++; return n; }
 function laporanMingguan(tarikh, skop, nilai) {
   wajibGuru_();
   return hitungMingguan_(String(tarikh || ''), skop, nilai);
@@ -1034,7 +1058,7 @@ function pdpckuUji() {
   try { pdf_('<p>Ujian</p>', 'uji'); } catch (e) { pdf = String((e && e.message) || e); }
   const t = tetapan_();
   const out = { versi: VERSI, guru: g.nama.length, ralatGuru: g.ralat, murid: a.murid.length, kelasApdm: a.kelas.map(k => k.nama + ' (' + k.bil + ')').join(', '), ralatApdm: a.ralat,
-    bukuRekod: buku, ralatBuku, pdf, waktu: t.waktu.length + ' waktu (' + waktuPdp_(t).length + ' PdPc)', subjek: t.subjek.length };
+    bukuRekod: buku, ralatBuku, pdf, waktu: t.waktu.length + ' waktu (PdPc: ' + waktuPdp_(t, 'a').length + ' bagi ' + PC_ARAS.a + ', ' + waktuPdp_(t, 'b').length + ' bagi ' + PC_ARAS.b + ')', subjek: t.subjek.length };
   console.log(JSON.stringify(out, null, 2));
   return out;
 }

@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.55.4 — 3 Dis 2026
+**Outing / PB: paparan kamera Imbas Kad Murid dikecilkan**
+- Dalam tetingkap Imbas Kad Murid, paparan kamera kini kecil dan di tengah (paling lebar 240 px). Dahulu pada telefon ia memenuhi lebar tetingkap dan terlalu tinggi, sehingga mesej imbasan dan butang tertolak ke luar skrin (Wardenku v3.17.2)
+- Mesej imbasan (contohnya kad tidak dijumpai, atau kamera tidak dapat diakses) kini dipaparkan terus di bawah paparan kamera
+
 ## 1.55.3 — 3 Dis 2026
 **Outing / PB dan Wardenku: logo kepala laman seragam dengan modul lain**
 - Logo di kepala laman kini mengikut gaya modul MyKUSESS lain (garisan putih dengan lencana bulat, seperti Guruku, Kelasku dan Jadualku), menggantikan ikon dalam kotak (Wardenku v3.17.1)

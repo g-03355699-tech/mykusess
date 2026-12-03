@@ -472,6 +472,22 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     assert.deepStrictEqual(ukur, { lebar: true, baris: true, kawalan: true, tajuk: true, cadang: true });
     await tangkap(t.page, 'wardenku-06-rekod-guru-telefon');
   });
+  await uji('telefon: tetingkap Imbas Kad Murid — paparan kamera kecil (≤ 240 px lebar) supaya mesej imbasan dan butang Batal kekal dalam skrin', async () => {
+    await buka(t.page, A.asas + '/wardenku/?buka=permohonan');
+    await t.page.click('.kenal-card .qr-btn');
+    await t.page.waitForSelector('#scanModal #qrErrorBox .qr-scan-error');                  // tiada kamera dalam ujian: mesej dipaparkan
+    // tiru video potret 3:4 daripada kamera telefon (memenuhi lebar bekasnya, seperti html5-qrcode)
+    await t.page.evaluate(() => { document.getElementById('qrReaderBox').innerHTML = '<video style="width:100%; aspect-ratio:3/4; background:#234;"></video>'; });
+    await t.page.waitForTimeout(300);
+    const ukur = await t.page.evaluate(() => {
+      const r = (s) => document.querySelector(s).getBoundingClientRect(), kam = r('#qrReaderBox'), mesej = r('#qrErrorBox .qr-scan-error'), batal = r('#scanModal .modal-actions button');
+      return { lebar: Math.round(kam.width), tinggi: Math.round(kam.height), tengah: Math.abs((kam.left + kam.right) / 2 - window.innerWidth / 2) < 2,
+        mesejDiBawahKamera: mesej.top >= kam.bottom && mesej.top < r('#qrFileInput').top, mesejKelihatan: mesej.bottom <= window.innerHeight, batalKelihatan: batal.bottom <= window.innerHeight };
+    });
+    assert.deepStrictEqual(ukur, { lebar: 240, tinggi: 320, tengah: true, mesejDiBawahKamera: true, mesejKelihatan: true, batalKelihatan: true });
+    await tangkap(t.page, 'wardenku-10-imbas-kad-telefon');
+    await t.page.click('#scanModal .modal-actions button');
+  });
   await uji('tiada ralat JavaScript (telefon)', async () => assert.deepStrictEqual(t.ralat, []));
   await t.ctx.close();
 

@@ -197,7 +197,10 @@ button.qr-btn:hover{background:#D7E7F2;}
 @keyframes sheetUp{from{transform:translateY(40px); opacity:0;} to{transform:none; opacity:1;}}
 .modal-card h3{margin:0 0 4px; font-size:1rem;}
 .modal-card .hint{font-size:0.75rem; color:var(--muted); margin:0 0 12px;}
-#qrReaderBox{width:100%; border-radius:12px; overflow:hidden; background:#000; margin-bottom:10px;}
+/* paparan kamera imbasan kad: kecil dan di tengah, supaya mesej imbasan, muat naik gambar dan butang Batal kekal kelihatan di telefon */
+#qrReaderBox{width:100%; max-width:240px; margin:0 auto 10px; border-radius:12px; overflow:hidden; background:#000;}
+#qrReaderBox video{display:block;}
+#qrErrorBox .qr-scan-error{margin:0 0 10px;}
 /* Pondok Jaga: tetingkap kamera rendah supaya kotak maklumat murid di bawahnya kelihatan tanpa skrol.
    PENTING: JANGAN ubah saiz/nisbah <video> itu sendiri (cth. height:100% + object-fit:cover) —
    html5-qrcode menyalin video ke kanvas ikut videoWidth/clientWidth & videoHeight/clientHeight, jadi

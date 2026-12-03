@@ -52,7 +52,7 @@
    Keep in lockstep with public/kiosk.html's APP_VERSION; bump both together
    on every release, even if only one file actually changed.
    ========================================================================= */
-const APP_VERSION = 'v3.17.1';
+const APP_VERSION = 'v3.17.2';
 const APP_VERSION_DATE = '3 Dis 2026'; // tarikh versi — dipapar dlm footer PDF laporan warden (kemas kini bersama APP_VERSION)
 /* syncAt: masa PELAYAN Firestore pada setiap tulisan ke `requests` & `students`.
    Program desktop outingkusess.exe hanya membaca dokumen yang berubah (where syncAt > terakhir)
@@ -4942,8 +4942,8 @@ function openScanModal(context){
       <h3>Imbas Kad Murid</h3>
       <p class="hint">Halakan kod QR pada kad ke kamera. Jika kamera tidak tersedia, muat naik gambar kad di bawah.</p>
       <div id="qrReaderBox"></div>
-      <div class="field"><label>Atau muat naik gambar kad</label><input type="file" accept="image/*" id="qrFileInput"></div>
       <div id="qrErrorBox"></div>
+      <div class="field"><label>Atau muat naik gambar kad</label><input type="file" accept="image/*" id="qrFileInput"></div>
       <div class="modal-actions"><button class="ghost" onclick="closeScanModal()">Batal</button></div>
       <p class="hint" style="margin-top:8px;">Tiada kad? Tutup tetingkap ini dan log masuk dengan Google (DELIMA), atau hubungi warden.</p>
     </div>`;
@@ -4954,7 +4954,9 @@ function openScanModal(context){
 async function startCameraScan(context){
   try{
     currentHtml5QrCode = new Html5Qrcode('qrReaderBox');
-    await currentHtml5QrCode.start({ facingMode: 'environment' }, { fps: 10, qrbox: 200 }, (decodedText)=> handleScanResult(context, decodedText), ()=>{});
+    // Paparan kamera dihadkan kepada 240 px lebar (CSS #qrReaderBox): pada telefon video potret memenuhi lebar tetingkap dan
+    // menolak mesej imbasan serta butang ke luar skrin. Petak imbasan 180 px muat di dalamnya.
+    await currentHtml5QrCode.start({ facingMode: 'environment' }, { fps: 10, qrbox: 180 }, (decodedText)=> handleScanResult(context, decodedText), ()=>{});
   }catch(err){
     const box = document.getElementById('qrErrorBox');
     if(box) box.innerHTML = `<div class="qr-scan-error">Kamera tidak dapat diakses. Muat naik gambar kad di bawah, atau tutup dan log masuk dengan Google (DELIMA).</div>`;

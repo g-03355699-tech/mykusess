@@ -793,6 +793,8 @@ a.kongsi-btn b{font-size:.92rem;} a.kongsi-btn small{font-size:.7rem; opacity:.9
 .rk-hari[aria-expanded="true"]{background:var(--primary-soft); border-color:var(--primary);}
 .rk-hari[aria-expanded="true"] .icon{transform:rotate(90deg);}
 .rk-hari .rk-bil{font-weight:600; color:var(--muted); font-size:0.7rem; flex-shrink:0;}
+.rk-hari[aria-busy="true"]{cursor:progress;}
+.rk-hari svg.icon{color:var(--primary);}
 .rk-hari.tetap{min-height:0; margin:14px 2px 6px; padding:0; background:none; border:0; box-shadow:none; cursor:default; font-size:0.76rem;}
 .rk-hari.tetap .rk-bil{font-weight:500; font-size:0.66rem;}
 .rk-isi{margin:0 0 10px 10px; padding-left:10px; border-left:2px solid var(--primary-soft);}

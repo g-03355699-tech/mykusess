@@ -91,7 +91,7 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
     await ctx.route(/api\.iconify\.design/, (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#888" stroke-width="2"/></svg>' }));
     // tiada panggilan ujian boleh sampai ke Apps Script sebenar. API Rekod (REKOD_URL) dijawab oleh jawabRekod; `rekod.mod` meniru kegagalan.
-    const luar = [], rekod = { panggilan: [], mod: 'ok' };
+    const luar = [], rekod = { panggilan: [], mod: 'ok', lengah: 0 };          // lengah = kelewatan jawapan (ms), meniru Apps Script sebenar
     await ctx.route('https://script.google.com/**', (r) => {
       const url = r.request().url();
       luar.push(url);
@@ -100,7 +100,7 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
       rekod.panggilan.push(badan);
       if (rekod.mod === 'html') return r.fulfill({ status: 200, contentType: 'text/html', body: '<!DOCTYPE html><title>Authorization needed</title>' });      // skrip belum diberi kebenaran
       if (rekod.mod === 'putus') return r.abort();
-      return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(jawabRekod(badan)) });
+      return new Promise((ok) => setTimeout(ok, rekod.lengah)).then(() => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(jawabRekod(badan)) }));
     });
     const page = await ctx.newPage();
     page.setDefaultTimeout(9000);
@@ -387,6 +387,52 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     await k.page.fill('#rkTarikh', '');
     await k.page.waitForSelector('#rkSenarai button.rk-hari');
     assert.deepStrictEqual([bersih(await k.page.textContent('#rkBil')), await k.page.locator('#rkSenarai button.rk-hari').count()], ['131 rekod · 9 hari', 9]);
+  });
+  await uji('menekan satu tarikh hanya melukis semula tarikh itu: tarikh lain, kotak carian dan kotak tarikh kekal sebagai elemen yang sama', async () => {
+    await k.page.evaluate(() => {
+      document.querySelector('#rkSenarai .rk-kump[data-tarikh="2026-11-28"]').dataset.tanda = 'kekal';
+      document.getElementById('rkCari').dataset.tanda = 'kekal'; document.getElementById('rkTarikh').dataset.tanda = 'kekal';
+    });
+    await k.page.click(kump('2026-11-13') + ' button.rk-hari');
+    await k.page.waitForFunction((s) => document.querySelectorAll(s + ' .rk-row').length === 25, kump('2026-11-13'));
+    await k.page.click(kump('2026-11-13') + ' button.rk-hari');
+    assert.deepStrictEqual(await k.page.evaluate(() => [document.querySelector('#rkSenarai .rk-kump[data-tarikh="2026-11-28"]').dataset.tanda, document.getElementById('rkCari').dataset.tanda, document.getElementById('rkTarikh').dataset.tanda,
+      document.querySelectorAll('#rkSenarai button.rk-hari img').length, document.querySelectorAll('#rkSenarai button.rk-hari svg').length]), ['kekal', 'kekal', 'kekal', 0, 9]);
+  });
+  await uji('tarikh yang sedang dimuat tidak tertutup jika ditekan lagi (dwiketik / tidak sabar): rekodnya tetap muncul', async () => {
+    k.rekod.panggilan.length = 0; k.rekod.lengah = 900;
+    await k.page.click(kump('2026-11-11') + ' button.rk-hari');
+    await k.page.waitForSelector(kump('2026-11-11') + ' button.rk-hari[aria-busy="true"]');
+    assert.ok(/Memuatkan rekod/.test(await k.page.textContent(kump('2026-11-11'))));
+    await k.page.click(kump('2026-11-11') + ' button.rk-hari');                                  // tekanan kedua semasa memuat
+    await k.page.click(kump('2026-11-11') + ' button.rk-hari');
+    assert.strictEqual(await k.page.getAttribute(kump('2026-11-11') + ' button.rk-hari', 'aria-expanded'), 'true');
+    await k.page.waitForFunction((s) => document.querySelectorAll(s + ' .rk-row').length === 25, kump('2026-11-11'));
+    k.rekod.lengah = 0;
+    assert.deepStrictEqual([argumen(), await k.page.getAttribute(kump('2026-11-11') + ' button.rk-hari', 'aria-busy')], [[{ tarikh: '2026-11-11' }], null]);
+    await k.page.click(kump('2026-11-11') + ' button.rk-hari');                                  // selepas dimuat: tekan = tutup seperti biasa
+    assert.strictEqual(await k.page.locator(kump('2026-11-11') + ' .rk-row').count(), 0);
+  });
+  await uji('carian tarikh dengan papan kekunci: tiada carian sehingga tarikh lengkap dan dalam julat rekod; kotak tarikh tidak hilang fokus semasa menaip', async () => {
+    k.rekod.panggilan.length = 0;
+    await k.page.focus('#rkCariBtn');
+    await k.page.keyboard.press('Tab');                                                          // bahagian hari kotak tarikh
+    for (const digit of '2011202') { await k.page.keyboard.type(digit); await k.page.waitForTimeout(120); }
+    await k.page.waitForTimeout(700);                                                            // "20/11/0202": lengkap tetapi di luar julat
+    assert.deepStrictEqual([await k.page.inputValue('#rkTarikh'), await k.page.evaluate(() => [rk.mod, document.activeElement.id]), k.rekod.panggilan.length, await teksToast(k.page), await k.page.locator('#rkSenarai button.rk-hari').count()],
+      ['0202-11-20', ['hari', 'rkTarikh'], 0, '', 9]);
+    // taip semula keseluruhan tarikh tanpa berhenti (digit tahun berturut-turut hanya menghantar peristiwa `input`)
+    await k.page.focus('#rkCariBtn'); await k.page.keyboard.press('Tab');
+    for (const digit of '20112026') { await k.page.keyboard.type(digit); await k.page.waitForTimeout(120); }
+    await k.page.waitForSelector(kump('2026-11-20') + ' .rk-row');
+    assert.deepStrictEqual([await k.page.inputValue('#rkTarikh'), await k.page.evaluate(() => [rk.mod, rk.tarikh, document.activeElement.id]), argumen().length <= 1, bersih(await k.page.textContent('#rkBil'))],
+      ['2026-11-20', ['tarikh', '2026-11-20', 'rkTarikh'], true, '2 rekod pada Jumaat, 20 Nov 2026 Papar semua']);
+    // tarikh di luar julat rekod (dipilih dengan sengaja): makluman julat, paparan tidak berubah
+    await k.page.fill('#rkTarikh', '2026-01-15');
+    await k.page.waitForFunction(() => /Rekod hanya ada dari/.test(document.getElementById('toast').textContent) && document.getElementById('toast').classList.contains('show'));
+    assert.deepStrictEqual(await k.page.evaluate(() => [rk.mod, rk.tarikh]), ['tarikh', '2026-11-20']);
+    await k.page.click('#rkSemua');
+    assert.deepStrictEqual([await k.page.inputValue('#rkTarikh'), await k.page.locator('#rkSenarai button.rk-hari').count()], ['', 9]);
   });
   await uji('satu tarikh gagal dimuat (sambungan putus): ralat pada tarikh itu sahaja dengan Cuba lagi; senarai lain kekal', async () => {
     k.rekod.mod = 'putus';

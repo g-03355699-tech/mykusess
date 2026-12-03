@@ -52,7 +52,7 @@
    Keep in lockstep with public/kiosk.html's APP_VERSION; bump both together
    on every release, even if only one file actually changed.
    ========================================================================= */
-const APP_VERSION = 'v3.17.2';
+const APP_VERSION = 'v3.17.3';
 const APP_VERSION_DATE = '3 Dis 2026'; // tarikh versi — dipapar dlm footer PDF laporan warden (kemas kini bersama APP_VERSION)
 /* syncAt: masa PELAYAN Firestore pada setiap tulisan ke `requests` & `students`.
    Program desktop outingkusess.exe hanya membaca dokumen yang berubah (where syncAt > terakhir)
@@ -3423,26 +3423,31 @@ async function rekodMuat(){
       rk.rekodHari = {}; rk.memuatHari = {}; rk.ralatHari = {};
       if(d.tarikh){ rk.rekodHari[d.tarikh] = d.rekod||[]; if(!Object.keys(rk.buka).length) rk.buka[d.tarikh] = true; }   // tarikh terkini terbuka
       Object.keys(rk.buka).forEach(t=>{ if(rk.buka[t] && !rk.rekodHari[t]) rekodMuatHari(t); });                         // kumpulan lain yang terbuka dimuat semula
+      if(rk.mod==='tarikh' && rk.tarikh && !rk.rekodHari[rk.tarikh] && !rk.memuatHari[rk.tarikh]) rekodMuatHari(rk.tarikh);
       if(rk.mod==='cari' && rk.q) rekodCariMuat(false);
     }else if(d.peranan==='murid'){ rk.rekod = d.rekod||[]; }
   }catch(e){ console.error(e); rk.err = e.message || String(e); }
   finally{ rk.busy = false; rekodLukis(); }
 }
-/* Rekod satu tarikh (kumpulan dibuka, atau carian tarikh). */
+/* Rekod satu tarikh (kumpulan dibuka, atau carian tarikh). Hanya kumpulan tarikh itu dilukis semula, kecuali ringkasan tarikh berubah. */
 async function rekodMuatHari(t){
   if(rk.memuatHari[t]) return;
-  const emel = rekodEmel();
-  rk.memuatHari[t] = true; delete rk.ralatHari[t]; rekodLukis();
+  const emel = rekodEmel(), ringkasanLama = JSON.stringify(rk.hari);
+  rk.memuatHari[t] = true; delete rk.ralatHari[t]; rekodLukisHari(t);
   try{
     const d = await rekodCall({ tarikh: t });
     if(rekodEmel()!==emel) return;
     rekodRingkasan(d); rk.rekodHari[t] = d.rekod||[];
   }catch(e){ console.error(e); rk.ralatHari[t] = e.message || String(e); }
-  finally{ delete rk.memuatHari[t]; rekodLukis(); }
+  finally{
+    delete rk.memuatHari[t];
+    if(JSON.stringify(rk.hari) !== ringkasanLama) rekodLukis(); else rekodLukisHari(t);      // rekod baharu masuk ke Sheet: senarai tarikh dikemas kini
+  }
 }
 function rekodTogol(t){
+  if(rk.memuatHari[t]) return;                           // sedang dimuat: tekanan kedua (pengguna tidak sabar / dwiketik) tidak menutupnya semula
   rk.buka[t] = !rk.buka[t];
-  if(rk.buka[t] && !rk.rekodHari[t]) rekodMuatHari(t); else rekodLukis();
+  if(rk.buka[t] && !rk.rekodHari[t]) rekodMuatHari(t); else rekodLukisHari(t);
 }
 /* Carian nama murid. lagi = true: sambung halaman seterusnya. */
 async function rekodCariMuat(lagi){
@@ -3461,16 +3466,35 @@ function rekodCari(){
   const el = document.getElementById('rkCari'), q = (el ? el.value : rk.taip || '').replace(/\s+/g,' ').trim();
   if(!q){ rekodSemua(); return; }
   if(q.length < 3){ showToast('Taip sekurang-kurangnya 3 huruf nama murid.'); return; }
+  if(el) el.value = q;                                   // kotak carian tidak dilukis semula: kemaskan teksnya di sini
   rk.taip = q; rk.q = q; rk.hasil = []; rk.jumlah = 0; rk.mod = 'cari'; rk.tarikh = '';
   rekodCariMuat(false);
 }
-/* Carian tarikh: papar rekod tarikh itu sahaja (kosongkan tarikh untuk kembali ke semua tarikh). */
-function rekodTarikh(t){
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(t||'')){ rekodSemua(); return; }
-  rk.mod = 'tarikh'; rk.tarikh = t; rk.q = ''; rk.taip = ''; rk.hasil = []; rk.err = '';
-  if(!rk.rekodHari[t]) rekodMuatHari(t); else rekodLukis();
+/* Carian tarikh: papar rekod tarikh itu sahaja (kosongkan tarikh untuk kembali ke semua tarikh).
+   <input type=date> menghantar `change` sebaik sahaja nilainya lengkap, termasuk di TENGAH menaip: digit pertama tahun menghasilkan
+   "0002-11-05"; digit seterusnya pula hanya menghantar `input` (Chrome), jadi kedua-dua peristiwa didengar. Oleh itu (a) tindakan ditangguh 500 ms selepas perubahan terakhir, (b) tarikh di luar julat rekod diabaikan (tahun
+   yang belum habis ditaip) dan (c) kotak tarikh tidak pernah dilukis semula semasa digunakan (lihat rekodLukis). */
+let rkTarikhJam = 0;
+function rekodTarikhUbah(el){
+  clearTimeout(rkTarikhJam);
+  const v = el.value;
+  rkTarikhJam = setTimeout(()=> rekodTarikh(v), 500);
 }
-function rekodSemua(){ rk.mod = 'hari'; rk.q = ''; rk.taip = ''; rk.hasil = []; rk.jumlah = 0; rk.tarikh = ''; rk.err = ''; rekodLukis(); }
+function rekodJulat(){ const t = rk.hari.map(h=>h.t).sort(); return { awal: t[0] || '', akhir: t[t.length-1] || '' }; }      // tarikh terawal dan terkini yang ada rekod
+function rekodTarikh(t){
+  if(!t){ if(rk.mod==='tarikh') rekodSemua(); return; }  // dikosongkan: kembali ke semua tarikh
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(t)) return;
+  const { awal, akhir } = rekodJulat();
+  if(awal && (t < awal || t > akhir)){
+    if(t.slice(0, 4) >= '2000') showToast(`Rekod hanya ada dari ${fmtDate(awal)} hingga ${fmtDate(akhir)} ${akhir.slice(0, 4)}.`);
+    return;                                              // tahun belum habis ditaip (cth 0002) atau di luar julat: tiada tindakan
+  }
+  if(rk.mod==='tarikh' && rk.tarikh===t) return;
+  rk.mod = 'tarikh'; rk.tarikh = t; rk.q = ''; rk.taip = ''; rk.hasil = []; rk.err = '';
+  rekodLukis();
+  if(!rk.rekodHari[t]) rekodMuatHari(t);
+}
+function rekodSemua(){ clearTimeout(rkTarikhJam); rk.mod = 'hari'; rk.q = ''; rk.taip = ''; rk.hasil = []; rk.jumlah = 0; rk.tarikh = ''; rk.err = ''; rekodLukis(); }
 /* Cadangan nama semasa menaip (≥ 2 huruf): nama yang bermula dengan teks itu dahulu, kemudian yang mengandunginya; 8 teratas. */
 function rekodCadang(){
   const el = document.getElementById('rkCari'), kotak = document.getElementById('rkCadang');
@@ -3546,18 +3570,22 @@ function rekodKumpulanHtml(h, tetap){
     : rows.length ? rows.map(r=>rekodBarisHtml(r, h.t, true)).join('') : `<div class="empty">Tiada rekod pada tarikh ini.</div>`;
   if(tetap === true) return `<div class="rk-kump buka" data-tarikh="${h.t}"><div class="rk-hari tetap"><b>${escapeHtml(rekodHari(h.t))}</b><span class="rk-bil">${rekodBil(h.bil)} rekod</span></div>${isi}</div>`;
   return `<div class="rk-kump${buka ? ' buka' : ''}" data-tarikh="${h.t}">
-    <button type="button" class="rk-hari" aria-expanded="${buka}" onclick="rekodTogol('${h.t}')">${ic('chevron-right','#0E5A8A')}<b>${escapeHtml(rekodHari(h.t))}</b><span class="rk-bil">${rekodBil(h.bil)} rekod</span></button>
+    <button type="button" class="rk-hari" aria-expanded="${buka}" ${rk.memuatHari[h.t] ? 'aria-busy="true"' : ''} onclick="rekodTogol('${h.t}')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><b>${escapeHtml(rekodHari(h.t))}</b><span class="rk-bil">${rekodBil(h.bil)} rekod</span></button>
     ${ buka ? `<div class="rk-isi">${isi}</div>` : '' }</div>`;
 }
-function rekodGuruHtml(){
-  const tarikhAda = rk.hari.map(h=>h.t), awal = tarikhAda[tarikhAda.length-1] || '', akhir = tarikhAda[0] || '';
-  const borang = `<div class="rk-cari">
+/* Kawalan guru (carian nama + tarikh): dilukis SEKALI; rekodLukis selepas itu hanya mengemas kini bahagian bawah (rkBawah), supaya
+   kotak carian dan kotak tarikh tidak diganti semasa pengguna menaip atau memilih tarikh. */
+function rekodGuruKawalanHtml(){
+  const { awal, akhir } = rekodJulat();
+  return `<div class="rk-cari" id="rkKawalan">
       <div class="rk-cari-nama"><input type="search" id="rkCari" placeholder="Cari nama murid" value="${escapeHtml(rk.taip)}" autocomplete="off" aria-label="Cari nama murid"
         oninput="rekodCadang()" onfocus="rekodCadang()" onblur="setTimeout(rekodTutupCadang, 150)" onkeydown="if(event.key==='Enter'){ rekodTutupCadang(); rekodCari(); } else if(event.key==='Escape') rekodTutupCadang();">
         <div class="rk-cadang" id="rkCadang" hidden></div></div>
       <button class="primary" id="rkCariBtn" onclick="rekodCari()" ${rk.busy?'disabled':''}>${ic('search','#ffffff')} Cari</button>
-      <label class="rk-tarikh">${ic('calendar-search','#0E5A8A')}<span>Tarikh</span><input type="date" id="rkTarikh" value="${escapeHtml(rk.tarikh)}" min="${awal}" max="${akhir}" aria-label="Cari tarikh" onchange="rekodTarikh(this.value)"></label>
+      <label class="rk-tarikh">${ic('calendar-search','#0E5A8A')}<span>Tarikh</span><input type="date" id="rkTarikh" value="${escapeHtml(rk.tarikh)}" min="${awal}" max="${akhir}" aria-label="Cari tarikh" oninput="rekodTarikhUbah(this)" onchange="rekodTarikhUbah(this)"></label>
     </div>`;
+}
+function rekodGuruBawahHtml(){
   const semua = ` <button type="button" class="back-link" id="rkSemua" style="margin:0 0 0 4px;" onclick="rekodSemua()">Papar semua</button>`;
   let bil, senarai;
   if(rk.mod==='cari'){
@@ -3566,18 +3594,22 @@ function rekodGuruHtml(){
     senarai = (rk.hasil.length ? rekodSenaraiHtml(rk.hasil, true) : (rk.busy ? '' : `<div class="empty">Tiada rekod untuk carian ini.</div>`))
       + (baki > 0 ? `<button class="ghost" id="rkLagi" style="width:100%; margin-top:6px;" onclick="rekodCariMuat(true)" ${rk.busy?'disabled':''}>${rk.busy ? 'Memuatkan…' : `Papar lagi (${rekodBil(baki)} lagi)`}</button>` : '');
   }else if(rk.mod==='tarikh'){
-    const h = rk.hari.find(x=>x.t===rk.tarikh) || { t: rk.tarikh, bil: (rk.rekodHari[rk.tarikh]||[]).length };
-    bil = `<b>${rekodBil(h.bil)}</b> rekod pada ${escapeHtml(rekodHari(rk.tarikh))}${semua}`;
+    const h = rekodHariRingkas(rk.tarikh);
+    bil = `${ rk.memuatHari[rk.tarikh] && !rk.rekodHari[rk.tarikh] ? 'Memuatkan…' : `<b>${rekodBil(h.bil)}</b> rekod` } pada ${escapeHtml(rekodHari(rk.tarikh))}${semua}`;
     senarai = rekodKumpulanHtml(h, true);
   }else{
     bil = `<b>${rekodBil(rk.jumlahSemua)}</b> rekod · ${rk.hari.length} hari`;
     senarai = rk.hari.length ? rk.hari.map(h=>rekodKumpulanHtml(h)).join('') : `<div class="empty">Belum ada rekod keluar atau masuk.</div>`;
   }
-  return `${borang}<div class="rk-ringkas"><span id="rkBil">${bil}</span>
+  return `<div class="rk-ringkas"><span id="rkBil">${bil}</span>
       <button class="refresh-btn" onclick="rekodMuat()" ${rk.busy?'disabled':''}>${ic('refresh','#0E5A8A')} Muat semula</button></div>
     ${ rk.err ? `<div class="qr-scan-error" id="rkRalat">${escapeHtml(rk.err)}</div>` : '' }
     <div id="rkSenarai">${senarai}</div>`;
 }
+function rekodGuruHtml(){ return `${rekodGuruKawalanHtml()}<div id="rkBawah">${rekodGuruBawahHtml()}</div>`; }
+/* Ringkasan satu tarikh ({t, bil}); tarikh yang tiada dalam senarai (carian tarikh tanpa rekod) = bilangan rekod yang dimuat. */
+function rekodHariRingkas(t){ return rk.hari.find(x=>x.t===t) || { t, bil: (rk.rekodHari[t]||[]).length }; }
+
 function rekodIsiHtml(){
   const emel = rekodEmel(), d = rk.data;
   const akaun = (label)=>`<div class="form-card akaun-card">${ic('user-circle','#0E5A8A')}<span>${label}: <b>${escapeHtml(emel)}</b></span><button type="button" class="ghost sm" onclick="rekodKeluar()">${currentStaffUser ? 'Tukar akaun' : 'Log keluar'}</button></div>`;
@@ -3606,12 +3638,31 @@ function rekodIsiHtml(){
     ${ rk.err ? `<div class="qr-scan-error" id="rkRalat">${escapeHtml(rk.err)}</div>` : '' }
     <div id="rkSenarai">${ rk.rekod.length ? rekodSenaraiHtml(rk.rekod, false) : `<div class="empty">Belum ada rekod keluar atau masuk.</div>` }</div>`;
 }
-/* Lukis semula panel; teks yang sedang ditaip (rk.taip, dikemas kini oleh oninput) dan fokus kotak carian dikekalkan. */
+/* Lukis semula panel. Paparan guru yang sudah dilukis: hanya bahagian bawah (ringkasan + senarai) diganti; kotak carian dan kotak
+   tarikh kekal sebagai elemen yang sama (fokus, teks separuh ditaip dan pemilih tarikh yang terbuka tidak terganggu) dan nilainya
+   diselaraskan hanya jika pengguna tidak sedang berada di dalamnya. */
 function rekodLukis(){
   const el = document.getElementById('rkPane'); if(!el) return;
-  const cari = document.getElementById('rkCari'), fokus = cari && document.activeElement === cari;
+  const bawah = document.getElementById('rkBawah'), d = rk.data;
+  if(bawah && d && d.peranan==='guru' && rekodEmel()){
+    bawah.innerHTML = rekodGuruBawahHtml();
+    const cari = document.getElementById('rkCari'), tarikh = document.getElementById('rkTarikh'), btn = document.getElementById('rkCariBtn'), julat = rekodJulat();
+    if(cari && document.activeElement !== cari && cari.value !== rk.taip) cari.value = rk.taip;
+    if(tarikh){
+      if(document.activeElement !== tarikh && tarikh.value !== rk.tarikh) tarikh.value = rk.tarikh;
+      if(tarikh.min !== julat.awal) tarikh.min = julat.awal;
+      if(tarikh.max !== julat.akhir) tarikh.max = julat.akhir;
+    }
+    if(btn) btn.disabled = !!rk.busy;
+    return;
+  }
   el.innerHTML = rekodIsiHtml();
-  if(fokus){ const baharu = document.getElementById('rkCari'); if(baharu){ baharu.focus(); try{ baharu.setSelectionRange(baharu.value.length, baharu.value.length); }catch(e){} } }
+}
+/* Lukis semula SATU kumpulan tarikh (dibuka / ditutup / dimuat). Kumpulan lain tidak disentuh: senarai boleh mengandungi ribuan baris. */
+function rekodLukisHari(t){
+  const kump = rk.mod==='hari' ? document.querySelector(`#rkSenarai .rk-kump[data-tarikh="${t}"]`) : null;
+  if(!kump){ rekodLukis(); return; }
+  kump.outerHTML = rekodKumpulanHtml(rekodHariRingkas(t));
 }
 function renderPortalRekod(){
   return `<div class="section-title"><span class="num">01</span><h3>Rekod Outing &amp; Pulang Bermalam</h3><div class="line"></div></div>

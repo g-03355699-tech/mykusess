@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.55.5 — 3 Dis 2026
+**Outing / PB: pembetulan kelakuan tarikh dalam tab Rekod**
+- **Kotak Tarikh**: menaip tarikh dengan papan kekunci dahulu terus mencari sebaik sahaja digit pertama tahun ditaip dan kotak itu dilukis semula, jadi tarikh tidak dapat dihabiskan. Kini carian hanya dijalankan selepas tarikh lengkap dan berada dalam julat rekod; tarikh di luar julat memaparkan julat rekod yang ada
+- **Baris tarikh**: menekan satu tarikh sekali lagi semasa rekodnya masih dimuat dahulu menutupnya semula, jadi tiada rekod yang muncul. Kini tekanan semasa memuat diabaikan
+- Menekan satu tarikh kini hanya mengemas kini tarikh itu, bukan seluruh senarai, jadi paparan lebih lancar apabila beberapa tarikh besar terbuka (Wardenku v3.17.3)
+
 ## 1.55.4 — 3 Dis 2026
 **Outing / PB: paparan kamera Imbas Kad Murid dikecilkan**
 - Dalam tetingkap Imbas Kad Murid, paparan kamera kini kecil dan di tengah (paling lebar 240 px). Dahulu pada telefon ia memenuhi lebar tetingkap dan terlalu tinggi, sehingga mesej imbasan dan butang tertolak ke luar skrin (Wardenku v3.17.2)

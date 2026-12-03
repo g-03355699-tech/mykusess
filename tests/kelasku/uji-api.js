@@ -24,7 +24,7 @@ function baharu() { const p = isiInduk(muatPelayan()); p.jam = '2026-03-02 10:00
 function sedia() { const p = baharu(); p.panggil(tA, 'sediaRuang', { kelas: ['3 BERLIAN'] }); return p; }
 const ruang = (p, emel) => JSON.parse(p.props.get('KL_R_' + p.props.get('KL_E_' + emel)));
 const buku = (p, emel) => p.buku.get(ruang(p, emel).ss);
-const KP1 = '100101101111', KP2 = '100202102222';
+const KP1 = '100101101111', KP2 = '100202102222', KP4 = '100404104444';     // KP4 = murid 3 INTAN
 
 console.log('\n== Akses ==');
 {
@@ -88,8 +88,8 @@ console.log('\n== Sedia ruang ==');
     p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', item: [{ kod: 'PIBG_SUMB', amaun: 170 }] });
     const b = p.panggil(tB, 'muatAwal');
     assert.strictEqual(b.sedia, false);
-    const b2 = p.panggil(tB, 'sediaRuang', { kelas: ['3 BERLIAN'] });
-    sama([b2.ruang.id !== d.ruang.id, b2.bayaran.length, b2.murid.length, p.buku.size], [true, 0, 3, 2]);
+    const b2 = p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
+    sama([b2.ruang.id !== d.ruang.id, b2.bayaran.length, b2.murid.length, p.buku.size], [true, 0, 1, 2]);
     sama(p.drive.folder.get(ruang(p, BADRUL).folder).editor, [BADRUL]);
     tolak(() => p.panggil(tB, 'padamBayaran', p.panggil(tA, 'muatAwal').bayaran[0].id), /tidak dijumpai/);
   });
@@ -176,18 +176,18 @@ console.log('\n== Bayaran ==');
   uji('lampiran dibaca dalam app; guru lain dan ID tidak dirujuk ditolak', () => {
     const r = p.panggil(tA, 'lihatLampiran', resitId);
     sama([r.ok, r.url], [true, 'data:image/jpeg;base64,' + JPG_UJI]);
-    p.panggil(tB, 'sediaRuang', { kelas: ['3 BERLIAN'] });
+    p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
     sama(p.panggil(tB, 'lihatLampiran', resitId), { ok: false });
     sama(p.panggil(tA, 'lihatLampiran', 'tiada-id'), { ok: false });
   });
   uji('ID fail guru lain yang ditaip ke dalam Sheet sendiri tidak boleh dibaca atau dibuang', () => {
     const shB = buku(p, BADRUL).sheets.Bayaran;
-    p.panggil(tB, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 1 }] });
+    p.panggil(tB, 'simpanBayaran', { kp: KP4, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 1 }] });
     shB.d[1][shB.d[0].indexOf('Resit ID')] = resitId;      // Badrul menaip ID resit Aminah
     const r = p.panggil(tB, 'lihatLampiran', resitId);
     sama([r.ok, r.url === undefined], [false, true]);
     const idB = p.panggil(tB, 'muatAwal').bayaran[0].id;
-    p.panggil(tB, 'simpanBayaran', { id: idB, kp: KP1, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 1 }], buangResit: true });
+    p.panggil(tB, 'simpanBayaran', { id: idB, kp: KP4, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 1 }], buangResit: true });
     assert.strictEqual(p.drive.fail.get(resitId).dibuang, false);
   });
   uji('padam lembut ke Sampah dan pulih', () => {
@@ -1051,6 +1051,92 @@ console.log('\n== Import fail APDM, arkib tahun lama, pautan penyata ==');
       tolak(() => minta(tA, { tahun: '2026' }, fn, { kp: KP1 }), /ARKIB.*hanya boleh dilihat/));
     tolak(() => minta(tA, { tahun: '2019' }, 'muatAwal'), /tidak dijumpai dalam arkib/);
     sama([p.buku.get(ssLama).sheets.Bayaran.d.length, p.panggil(tB, 'muatAwal').sedia], [barisLama, false]);
+  });
+}
+
+console.log('\n== Satu kelas, satu ruang (kelas yang sudah diambil guru lain) ==');
+{
+  const POLA = /^KELAS_DIAMBIL: Kelas ini sudah direkod dalam Kelasku oleh guru lain: 3 BERLIAN \(AMINAH BINTI ALI\)\..*Rakan guru/;
+  uji('skrin pilih kelas: kelas yang sudah direkod guru lain ditanda dengan nama gurunya; kelas bebas tidak berubah', () => {
+    const p = sedia();
+    const d = p.panggil(tB, 'muatAwal');
+    sama([d.sedia, d.kelasApdm], [false, [{ nama: '3 BERLIAN', bil: 3, guru: 'AMINAH BINTI ALI' }, { nama: '3 INTAN', bil: 1 }, { nama: '4 BERLIAN', bil: 1 }]]);
+    sama(p.panggil(tB, 'senaraiKelas').kelas.map((k) => k.guru || ''), ['AMINAH BINTI ALI', '', '']);
+    // kelas guru itu sendiri tidak ditanda dalam senarainya (Tukar kelas)
+    sama(p.panggil(tA, 'senaraiKelas').kelas.map((k) => k.guru || ''), ['', '', '']);
+    assert.ok(JSON.stringify(d.kelasApdm).indexOf('@') < 0, 'nama guru sahaja, tiada emel guru lain');
+  });
+  uji('sediaRuang dengan kelas guru lain ditolak (huruf kecil dan campuran juga); tiada Sheet atau folder dicipta', () => {
+    const p = sedia(), folder = p.drive.folder.size;
+    tolak(() => p.panggil(tB, 'sediaRuang', { kelas: ['3 BERLIAN'] }), POLA);
+    tolak(() => p.panggil(tB, 'sediaRuang', { kelas: ['3  berlian'] }), POLA);
+    tolak(() => p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN', '3 BERLIAN'] }), POLA);
+    sama([p.buku.size, p.drive.folder.size, p.props.has('KL_E_' + BADRUL)], [1, folder, false]);
+    sama(p.panggil(tB, 'muatAwal').sedia, false);
+    const b = p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
+    sama([b.sedia, b.ruang.kelas, p.buku.size], [true, ['3 INTAN'], 2]);
+  });
+  uji('tukarKelas kepada kelas guru lain ditolak dan kelas asal kekal; kelas bebas dibenarkan', () => {
+    const p = sedia();
+    p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
+    tolak(() => p.panggil(tB, 'tukarKelas', ['3 INTAN', '3 BERLIAN']), POLA);
+    tolak(() => p.panggil(tA, 'tukarKelas', ['3 INTAN']), /^KELAS_DIAMBIL.*3 INTAN \(BADRUL BIN HASSAN\)/);
+    sama([ruang(p, BADRUL).kelas, ruang(p, AMINAH).kelas], [['3 INTAN'], ['3 BERLIAN']]);
+    sama(p.panggil(tB, 'tukarKelas', ['3 INTAN', '4 BERLIAN']).ruang.kelas, ['3 INTAN', '4 BERLIAN']);
+    // kelas yang dilepaskan boleh diambil oleh guru lain
+    p.panggil(tB, 'tukarKelas', ['4 BERLIAN']);
+    sama(p.panggil(tA, 'tukarKelas', ['3 BERLIAN', '3 INTAN']).ruang.kelas, ['3 BERLIAN', '3 INTAN']);
+  });
+  uji('pertindihan lama (sebelum kunci ini) tidak mengunci guru: kelas sedia ada boleh dikekalkan, kelas bertindih baharu tidak', () => {
+    const p = sedia();
+    p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] });
+    const rB = ruang(p, BADRUL);
+    rB.kelas = ['3 BERLIAN'];                                   // keadaan lama: dua guru sudah memegang 3 BERLIAN
+    p.props.set('KL_R_' + rB.id, JSON.stringify(rB));
+    sama(p.panggil(tB, 'tukarKelas', ['3 BERLIAN', '4 BERLIAN']).ruang.kelas, ['3 BERLIAN', '4 BERLIAN']);
+    sama(p.panggil(tA, 'senaraiKelas').kelas.map((k) => k.guru || ''), ['BADRUL BIN HASSAN', '', 'BADRUL BIN HASSAN']);
+    tolak(() => p.panggil(tA, 'tukarKelas', ['3 BERLIAN', '4 BERLIAN']), /^KELAS_DIAMBIL.*4 BERLIAN \(BADRUL BIN HASSAN\)/);
+    sama(p.panggil(tA, 'tukarKelas', ['3 BERLIAN', '3 INTAN']).ruang.kelas, ['3 BERLIAN', '3 INTAN']);
+  });
+  uji('ruang guru yang sudah bertanda TPS atau tiada dalam UsersGuru tidak menyekat guru pengganti', () => {
+    const namakan = (p, lama, baharu) => { const d = p.ssGuru.sheets.UsersGuru.d, b = d.find((r) => r[1] === lama); b[1] = baharu; p.cache.clear(); };
+    const p = sedia();
+    tolak(() => p.panggil(tB, 'sediaRuang', { kelas: ['3 BERLIAN'] }), POLA);
+    namakan(p, 'AMINAH BINTI ALI', 'TPS AMINAH BINTI ALI');
+    sama(p.panggil(tB, 'muatAwal').kelasApdm.map((k) => k.guru || ''), ['', '', '']);
+    sama(p.panggil(tB, 'sediaRuang', { kelas: ['3 BERLIAN'] }).ruang.kelas, ['3 BERLIAN']);
+    const q = sedia();
+    q.ssGuru.sheets.UsersGuru.d.splice(1, 1); q.cache.clear();   // baris Aminah dibuang daripada UsersGuru
+    sama(q.panggil(tB, 'sediaRuang', { kelas: ['3 BERLIAN'] }).ruang.kelas, ['3 BERLIAN']);
+  });
+  uji('tahun baharu: kelas yang dipegang guru bagi tahun LEPAS tidak menyekat; kelas yang sudah direkod bagi tahun baharu menyekat', () => {
+    const p = sedia();                                           // Aminah: 3 BERLIAN, rekod 2026
+    p.panggil(tAdmin, 'simpanTetapanAdmin', { tahun: '2027' });
+    // Badrul (baharu) menjadi guru 3 BERLIAN 2027 sebelum Aminah memulakan tahun baharu
+    sama(p.panggil(tB, 'muatAwal').kelasApdm.map((k) => k.guru || ''), ['', '', '']);
+    const b = p.panggil(tB, 'sediaRuang', { kelas: ['3 BERLIAN'] });
+    sama([b.tetapan.tahun, b.ruang.kelas], ['2027', ['3 BERLIAN']]);
+    // senarai kelas Aminah: bagi 2027 kelas itu sudah diambil Badrul; bagi 2026 (tahun rekodnya sekarang) tidak
+    sama(p.panggil(tA, 'senaraiKelas', '2027').kelas.map((k) => k.guru || ''), ['BADRUL BIN HASSAN', '', '']);
+    sama(p.panggil(tA, 'senaraiKelas', '2026').kelas.map((k) => k.guru || ''), ['', '', '']);
+    const bukuSebelum = p.buku.size;
+    tolak(() => p.panggil(tA, 'mulaTahunBaharu', { tahun: '2027', kelas: ['3 BERLIAN'] }), /^KELAS_DIAMBIL.*3 BERLIAN \(BADRUL BIN HASSAN\)/);
+    sama([p.buku.size, (ruang(p, AMINAH).arkib || []).length, p.panggil(tA, 'muatAwal').tetapan.tahun], [bukuSebelum, 0, '2026']);     // tiada arkib separuh jalan
+    const a = p.panggil(tA, 'mulaTahunBaharu', { tahun: '2027', kelas: ['4 BERLIAN'] });
+    sama([a.tetapan.tahun, a.ruang.kelas], ['2027', ['4 BERLIAN']]);
+    tolak(() => p.panggil(tB, 'tukarKelas', ['3 BERLIAN', '4 BERLIAN']), /^KELAS_DIAMBIL.*4 BERLIAN \(AMINAH BINTI ALI\)/);
+  });
+  uji('ruang yang tahunnya belum diketahui (tiada ringkasan laporan) tetap menyekat', () => {
+    const p = sedia();
+    p.props.delete('KL_L_' + ruang(p, AMINAH).id);
+    p.panggil(tAdmin, 'simpanTetapanAdmin', { tahun: '2027' });
+    tolak(() => p.panggil(tB, 'sediaRuang', { kelas: ['3 BERLIAN'] }), POLA);
+  });
+  uji('rakan guru masih cara berkongsi satu kelas: rakan merekod dalam ruang guru kelas', () => {
+    const p = sedia();
+    p.panggil(tA, 'tambahRakan', BADRUL);
+    const b = p.panggil(tB, 'muatAwal');
+    sama([b.sedia, b.ruang.id, b.ruang.kelas, b.ruang.pemilik, p.buku.size], [true, ruang(p, AMINAH).id, ['3 BERLIAN'], false, 1]);
   });
 }
 

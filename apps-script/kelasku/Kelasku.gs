@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.11.0';
+const VERSI = '3.12.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -703,6 +703,58 @@ function kelasSah_(senarai) {
   return mahu;
 }
 
+/* ---------- Satu kelas, satu ruang (v3.12.0) ----------
+ * Dua guru yang memilih kelas yang sama mendapat dua Sheet berasingan: bayaran direkod dua kali dan laporan admin mengira murid kelas
+ * itu dua kali. Jadi kelas yang sudah direkod oleh ruang guru LAIN bagi tahun persekolahan yang sama tidak boleh dipilih lagi; guru
+ * kedua (cth penolong guru kelas) ditambah sebagai Rakan guru oleh pemilik ruang itu. */
+
+/** Tahun persekolahan ruang `r` (nombor) daripada ringkasan laporannya `KL_L_<id>` (ditulis oleh muat_ setiap kali guru itu membuka
+ *  atau mengubah rekod); 0 = belum diketahui. `semua` = harta_().getProperties(). */
+function tahunRuang_(r, semua) {
+  let L = null;
+  try { L = JSON.parse(semua['KL_L_' + r.id] || 'null'); } catch (e) {}
+  return L && L.ss === r.ss && /^20\d\d$/.test(String(L.tahun)) ? Number(L.tahun) : 0;
+}
+
+/**
+ * Kelas yang sudah direkod oleh ruang guru lain bagi tahun `tahun`: {NAMA KELAS (normKelas_): nama guru pemilik ruang}.
+ * Tidak dikira: ruang `kecualiId` (ruang guru itu sendiri); ruang yang pemiliknya bukan lagi guru sekolah ini (bertanda TPS atau
+ * sudah tiada dalam UsersGuru), supaya guru pengganti tidak tersekat; dan ruang yang rekodnya bagi tahun LAIN (cth guru yang belum
+ * memulakan tahun baharu masih memegang kelas tahun lepasnya). Ruang yang tahunnya belum diketahui dikira (lebih selamat menyekat).
+ */
+function kelasDiambil_(tahun, kecualiId) {
+  const semua = harta_().getProperties(), g = guru_(), out = {}, mahu = Number(tahun) || 0;
+  Object.keys(semua).forEach(k => {
+    if (k.indexOf('KL_R_') !== 0) return;
+    let r = null;
+    try { r = JSON.parse(semua[k]); } catch (e) {}
+    if (!r || !r.id || r.id === kecualiId || !Array.isArray(r.kelas)) return;
+    if (!g.ralat && !(r.emel || []).some(e => guruIkutEmel_(g, e) || adminTetap_(e))) return;
+    const th = tahunRuang_(r, semua);
+    if (th && mahu && th !== mahu) return;
+    r.kelas.forEach(n => { const kk = normKelas_(n); if (kk && !out[kk]) out[kk] = r.nama; });
+  });
+  return out;
+}
+
+/** Senarai kelas APDM dengan `guru` (nama pemilik) pada kelas yang sudah direkod oleh ruang lain; kelas yang bebas tidak diubah. */
+function tandaDiambil_(senarai, tahun, kecualiId) {
+  const d = kelasDiambil_(tahun, kecualiId);
+  return senarai.map(k => d[normKelas_(k.nama)] ? { nama: k.nama, bil: k.bil, guru: d[normKelas_(k.nama)] } : k);
+}
+
+/** Tolak (KELAS_DIAMBIL) jika mana-mana kelas dalam `kelas` sudah direkod oleh ruang lain. `kekal` = kelas yang sudah ada dalam ruang
+ *  guru ini (Tukar kelas): ia boleh dikekalkan walaupun bertindih, supaya pertindihan lama tidak mengunci guru itu. */
+function wajibKelasBebas_(kelas, tahun, kecualiId, kekal) {
+  const d = kelasDiambil_(tahun, kecualiId), tetap = {};
+  (kekal || []).forEach(k => { tetap[normKelas_(k)] = 1; });
+  const tindih = kelas.filter(k => d[normKelas_(k)] && !tetap[normKelas_(k)]);
+  if (!tindih.length) return;
+  throw new Error('KELAS_DIAMBIL: Kelas ini sudah direkod dalam Kelasku oleh guru lain: ' + tindih.map(k => k + ' (' + d[normKelas_(k)] + ')').join(', ') +
+    '. Satu kelas hanya boleh ada satu rekod supaya bayaran tidak direkod dua kali. Jika anda penolong guru kelas itu, minta guru tersebut menambah anda' +
+    ' di Tetapan → Rakan guru. Jika ini silap, hubungi admin MyKUSESS.');
+}
+
 /**
  * Segerak murid kelas guru daripada APDM ke tab Murid. Murid baharu ditambah; murid sedia ada (ikut No KP) hanya
  * dilengkapkan medan yang KOSONG dan kelasnya dikemas kini. Tiada murid atau rekod yang dipadam.
@@ -843,7 +895,7 @@ function muatAwal() {
   saya.pemilik = !!r && r === p.sendiri; saya.ruangSemua = p.semua;
   if (!r) {
     const a = kelasApdm_();
-    return { versi: VERSI, sedia: false, saya: sayaKlien_(saya), emelPelayan: emelPelayan_(), kelasApdm: a.kelas, ralatApdm: a.ralat };
+    return { versi: VERSI, sedia: false, saya: sayaKlien_(saya), emelPelayan: emelPelayan_(), kelasApdm: tandaDiambil_(a.kelas, tahunDibuka_(), ''), ralatApdm: a.ralat };
   }
   RUANG_ = r;
   pilihArkib_(r);
@@ -862,6 +914,7 @@ function sediaRuang(d) {
     let r = ruangSaya_(saya), hasil = null, amaran = '';
     if (!r) {
       const kelas = kelasSah_(d && d.kelas);
+      wajibKelasBebas_(kelas, tahunDibuka_(), '', []);     // dalam kunci skrip: dua guru yang menekan serentak tidak boleh sama-sama lulus
       const folder = folderAkar_().createFolder(String(saya.nama).replace(/[\\/:*?"<>|]/g, ' ').slice(0, 80));
       const ss = SpreadsheetApp.create('Kelasku — ' + saya.nama);
       try { ss.setSpreadsheetTimeZone(KL_TZ); } catch (e) {}
@@ -912,6 +965,7 @@ function tukarKelas(senarai) {
   lock.waitLock(25000);
   try {
     const kelas = kelasSah_(senarai), asal = RUANG_.kelas.join(', ');
+    wajibKelasBebas_(kelas, tetapan_().tahun, RUANG_.id, RUANG_.kelas);
     RUANG_.kelas = kelas;
     tulisRuang_(RUANG_);
     let hasil = null, amaran = '';
@@ -927,10 +981,14 @@ function tukarKelas(senarai) {
   }
 }
 
-/** Senarai kelas APDM untuk skrin Tukar kelas: {kelas: [{nama, bil}], ralat}. */
-function senaraiKelas() {
-  wajibGuru_();
-  return kelasApdm_();
+/**
+ * Senarai kelas APDM untuk skrin Tukar kelas, Tahun baharu dan Sediakan ruang sendiri: {kelas: [{nama, bil, guru?}], ralat}.
+ * `guru` = nama guru yang sudah merekod kelas itu bagi tahun `tahun` (lalai: tahun yang dibuka); ruang guru ini sendiri tidak dikira.
+ */
+function senaraiKelas(tahun) {
+  const saya = wajibGuru_(), a = kelasApdm_(), sendiri = ruangSaya_(saya);
+  const th = /^20\d\d$/.test(String(tahun)) ? Number(tahun) : tahunDibuka_();
+  return { kelas: tandaDiambil_(a.kelas, th, sendiri ? sendiri.id : ''), ralat: a.ralat };
 }
 
 /** Admin MyKUSESS: senarai semua ruang guru (untuk sokongan). */
@@ -2001,6 +2059,7 @@ function mulaTahunBaharu(d) {
     if (Number(tahun) <= Number(t.tahun)) throw new Error('Tahun baharu mesti selepas ' + t.tahun + '.');
     if (Number(tahun) > tahunDibuka_()) throw new Error('TAHUN_DIKUNCI: Admin MyKUSESS belum membuka tahun ' + tahun + '. Senarai murid APDM perlu dikemas kini dahulu; cuba lagi selepas admin membukanya.');
     const kelas = kelasSah_(d && d.kelas);
+    wajibKelasBebas_(kelas, tahun, r.id, []);     // kelas tahun baharu yang sudah direkod oleh guru lain bagi tahun itu
     const baru = SpreadsheetApp.create('Kelasku ' + tahun + ' — ' + r.nama);
     try { baru.setSpreadsheetTimeZone(KL_TZ); } catch (e) {}
     DriveApp.getFileById(baru.getId()).moveTo(DriveApp.getFolderById(r.folder));

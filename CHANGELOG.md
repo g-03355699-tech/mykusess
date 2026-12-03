@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.57.0 — 4 Dis 2026
+**Kelasku: satu kelas hanya boleh direkod oleh seorang guru**
+- **Kelas yang sudah diambil dikunci**: dalam senarai kelas (Sediakan Kelasku, Tukar kelas dan Mula tahun baharu), kelas yang sudah direkod oleh guru lain ditanda "Sudah diambil" bersama nama gurunya dan tidak boleh dipilih. Dahulu dua guru boleh memilih kelas yang sama dan mendapat dua rekod berasingan, jadi bayaran boleh direkod dua kali
+- **Penolong guru kelas** tidak memilih kelas itu: guru kelas menambahnya di Tetapan → Rakan guru, dan kedua-duanya merekod dalam rekod yang sama
+- **Tidak menyekat tanpa sebab**: kelas yang dipegang guru bertanda TPS, atau dipegang untuk tahun persekolahan yang lain (guru yang belum memulakan tahun baharu), boleh diambil oleh guru baharu
+- **Laporan admin**: jika satu kelas direkod oleh lebih daripada seorang guru bagi tahun yang sama, amaran di atas setiap laporan menyenaraikan kelas dan guru terlibat, dan barisnya ditanda "berganda", kerana jumlah keseluruhan mengira murid kelas itu lebih daripada sekali (Kelasku v3.12.0)
+
 ## 1.56.0 — 4 Dis 2026
 **Outing / PB: tab Jadual direka semula**
 - **Kad di atas**: "Sedang berlangsung" dengan masa wajib kembali ke asrama dan baki hari, serta "Seterusnya" dengan kiraan hari

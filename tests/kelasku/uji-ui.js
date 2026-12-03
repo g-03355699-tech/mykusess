@@ -702,11 +702,32 @@ async function uji(nama, fn) {
     await page.click('#tabTetapan button:has-text("Sediakan Kelasku saya sendiri")');
     await page.waitForSelector('#vSedia:not(.tersembunyi)');
     assert.ok(/BADRUL BIN HASSAN/.test(await teks(page, '#sdSiapa')));
+    // satu kelas, satu ruang: kelas Aminah ditanda "Sudah diambil", tidak boleh dipilih, dan pelayan menolaknya juga
+    const diambil = await page.locator('#sdKelas button.diambil').evaluateAll((b) => b.map((x) => x.dataset.diambil));
+    assert.deepStrictEqual([diambil.slice().sort(), await page.locator('#sdKelas button[data-k]').evaluateAll((b) => b.map((x) => x.dataset.k))], [ruang(AMINAH).kelas.slice().sort(), ['4 BERLIAN']]);
+    assert.ok(/Sudah diambil: AMINAH BINTI ALI/.test(await teks(page, '#sdKelas')) && /Rakan guru/.test(await teks(page, '#sdDiambil')));
+    await page.click('#sdKelas button.diambil >> nth=0', { force: true });     // aria-disabled: Playwright menunggu kecuali dipaksa; pengguna sebenar boleh menekannya
+    await page.waitForFunction(() => /sudah direkod dalam Kelasku oleh AMINAH BINTI ALI/.test(document.getElementById('mesej').textContent));
+    assert.strictEqual(await page.locator('#sdKelas button.on').count(), 0);
+    await page.click('#btnSedia');
+    await page.waitForFunction(() => /Pilih kelas/.test(document.getElementById('mesej').textContent));
+    const tolakPelayan = await page.evaluate((k) => run('sediaRuang', { kelas: [k] }).then(() => 'DIBENARKAN', (e) => e.message), diambil[0]);
+    assert.ok(/^Kelas ini sudah direkod dalam Kelasku oleh guru lain: .*AMINAH BINTI ALI/.test(tolakPelayan) && !p.props.has('KL_E_' + BADRUL), tolakPelayan);
+    const lebarSd = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+    assert.ok(lebarSd[0] <= lebarSd[1], 'skrin Sediakan melimpah: ' + JSON.stringify(lebarSd));
+    await tangkap(page, 'kelasku-38-kelas-diambil', true);
     await page.click('#sdKelas button[data-k="4 BERLIAN"]');
     await page.click('#btnSedia');
     await page.waitForSelector('#vApp:not(.tersembunyi)');
     assert.strictEqual(await page.locator('#ySenarai .org').count(), 1);
     await page.click('.tab-modul button[data-tab="Tetapan"]');
+    // Tukar kelas dalam ruang sendiri: kelas sendiri terpilih, kelas guru lain ditanda
+    await page.click('#btnTukarKelas');
+    await page.waitForSelector('#tKelasPilih button');
+    assert.deepStrictEqual([await page.locator('#tKelasPilih button.on').evaluateAll((b) => b.map((x) => x.dataset.k)), (await page.locator('#tKelasPilih button.diambil').evaluateAll((b) => b.map((x) => x.dataset.diambil))).sort()],
+      [['4 BERLIAN'], ruang(AMINAH).kelas.slice().sort()]);
+    await page.locator('#tKelasPilih').scrollIntoViewIfNeeded();
+    await tangkap(page, 'kelasku-38b-tukar-kelas-diambil');
     assert.strictEqual(await page.locator('#tRuangPilih button').count(), 2);
     await page.click('#tRuangPilih button:not(.on)');
     await page.waitForFunction(() => document.querySelectorAll('#ySenarai .org').length >= 6);
@@ -874,6 +895,28 @@ async function uji(nama, fn) {
     await a.page.emulateMedia({ media: 'screen' });
     await a.page.evaluate(() => tukarLaporan('kelas'));
     assert.deepStrictEqual([await nampak(a.page, '#lpJadual'), await nampak(a.page, '#lpSenaraiKad')], [false, true]);
+  });
+  await uji('kelas yang direkod oleh dua guru bagi tahun yang sama: amaran di atas laporan dan cip "berganda"; tahun berlainan tidak ditanda', async () => {
+    // Aminah: 4 BERLIAN (2027); Badrul: 4 BERLIAN (rekod 2026) → bukan pertindihan
+    assert.deepStrictEqual([await a.page.locator('#lpGanda').count(), await a.page.locator('#lpSenarai .cip.ganda').count()], [0, 0]);
+    const tt = buku(BADRUL).sheets.Tetapan, iNilai = tt.d[0].indexOf('Nilai'), barisTahun = tt.d.find((r) => r[0] === 'TAHUN'), asalTahun = barisTahun[iNilai];
+    barisTahun[iNilai] = '2027';                                   // kedua-dua guru kini merekod 4 BERLIAN bagi 2027
+    await a.page.click('#btnLpSemula');
+    await a.page.waitForFunction(() => !LP.memuat && !!document.getElementById('lpGanda'));
+    const amaran = await teks(a.page, '#lpGanda');
+    assert.ok(/1 kelas direkod oleh lebih daripada seorang guru/.test(amaran) && /4 BERLIAN: /.test(amaran) && /AMINAH BINTI ALI/.test(amaran) && /BADRUL BIN HASSAN/.test(amaran) && /Tukar kelas/.test(amaran), amaran);
+    assert.deepStrictEqual(await a.page.locator('#lpSenarai details.lp-kelas:has(.cip.ganda)').evaluateAll((s) => s.map((x) => x.dataset.kelas)), ['4 BERLIAN', '4 BERLIAN']);
+    assert.strictEqual(await a.page.locator('#lpJadual tbody tr:has-text("(berganda)")').count(), 2);     // jadual cetakan
+    await tiadaLimpahan(a.page, 'amaran berganda');
+    await tangkap(a.page, 'kelasku-39-admin-berganda', true);
+    for (const [jenis, bil] of [['kutipan', 2], ['guna', 2], ['yuran', 0]]) {
+      await a.page.click('#lpJenis button[data-jenis="' + jenis + '"]');
+      assert.deepStrictEqual([jenis, await a.page.locator('#lpGanda').count(), await a.page.locator('#lpSenarai .cip.ganda').count()], [jenis, 1, bil]);
+    }
+    await a.page.click('#lpJenis button[data-jenis="kelas"]');
+    barisTahun[iNilai] = asalTahun;
+    await a.page.click('#btnLpSemula');
+    await a.page.waitForFunction(() => !LP.memuat && !document.getElementById('lpGanda'));
   });
   await uji('Kira semula: semua kelas dibaca semula daripada Sheet; panggilan disambung selagi ada yang tertunda; Kembali memulangkan ke skrin asal', async () => {
     // seorang guru mengubah kelas murid terus dalam Sheet: hanya Kira semula yang mengesannya

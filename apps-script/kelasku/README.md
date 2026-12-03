@@ -25,6 +25,12 @@ Kelasku MyKUSESS/                 folder akar (tidak dikongsi)
   dikongsi secara automatik pada panggilan seterusnya. Perkongsian yang gagal direkod dalam `kongsiGagal`.
 - Guru lain tidak boleh melihat ruang itu: tidak dikongsi, dan API hanya membuka Sheet guru yang log masuk (`ss_()`).
 - **Akaun deploy dan admin Drive itu boleh melihat semua ruang** (fail dimiliki akaun itu).
+- **Satu kelas, satu ruang (v3.12.0)**: `sediaRuang`, `tukarKelas` dan `mulaTahunBaharu` menolak (`KELAS_DIAMBIL`) kelas yang
+  sudah direkod oleh ruang guru lain bagi tahun persekolahan yang sama (`kelasDiambil_`, `wajibKelasBebas_`). Tidak dikira: ruang
+  guru bertanda TPS atau yang sudah tiada dalam `UsersGuru`, dan ruang yang rekodnya bagi tahun lain (tahun dibaca daripada
+  ringkasan `KL_L_<id>`). Dalam Tukar kelas, kelas yang memang sudah ada dalam ruang guru itu boleh dikekalkan. `muatAwal` dan
+  `senaraiKelas(tahun)` memulangkan `guru` (nama pemilik) pada kelas yang sudah diambil. Guru kedua bagi kelas yang sama
+  ditambah sebagai Rakan guru.
 
 | Data | Lokasi |
 |---|---|

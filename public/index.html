@@ -1614,7 +1614,7 @@ async function segarEnr(){
 }
 // Aplikasi yang dihoskan dalam MyKUSESS sendiri (sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, kelasku/, delima/, jadualku/).
 // Jubin lama dalam Firestore mungkin masih menghala ke web app Apps Script, atau (cth Kelasku) belum ada pautan langsung.
-const APP_FIREBASE = ['sidia', 'pbdku', 'erelief', 'ebooking', 'warga', 'takwimku', 'kelasku', 'delima', 'jadualku', 'eouting'];     // eouting = wardenku/?buka=permohonan (salinan Wardenku)
+const APP_FIREBASE = ['sidia', 'pbdku', 'erelief', 'ebooking', 'warga', 'takwimku', 'kelasku', 'delima', 'jadualku', 'eouting', 'pdpcku'];     // eouting = wardenku/?buka=permohonan (salinan Wardenku)
 const jubinLama = id => { const a = state.apps.find(x => x.id === id), lalai = APPS_LALAI.find(x => x.id === id), url = String((a && a.url) || '').trim();
   return state.sumberJubin === 'firestore' && !!a && !!lalai && !!lalai.url && (/script\.google\.com/i.test(url) || !url || url.indexOf(lalai.url.replace(/\/$/, '')) < 0); };
 async function tukarJubinFirebase(id){

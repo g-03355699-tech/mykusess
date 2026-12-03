@@ -1,5 +1,15 @@
 # Log Perubahan MyKUSESS
 
+## 1.59.0 — 4 Dis 2026
+**Modul baharu: PdPCku (kehadiran murid setiap waktu PdPc)**
+- **Semak**: guru yang masuk ke kelas memilih waktu, mata pelajaran dan kelas, kemudian menanda murid yang Tiada atau Bersebab. Semua murid bermula sebagai Hadir. Kelas yang pernah direkod muncul sebagai pintasan
+- **Petunjuk**: murid yang ditanda Tiada tetapi direkod hadir pada waktu lain hari itu ditunjukkan kepada guru, supaya murid yang tidak masuk kelas dapat dikesan
+- **Kelas bergabung**: pilih beberapa kelas, atau bina kumpulan gabungan (contohnya bahasa asing) dengan memilih muridnya sekali sahaja
+- **Laporan harian** bagi satu kelas (murid × waktu) dan **laporan mingguan** (seluruh sekolah, tingkatan atau kelas), kedua-duanya boleh dijana sebagai PDF
+- **16 waktu sehari** termasuk satu waktu rehat dan satu waktu makan tengah hari; admin menetapkan masa, mata pelajaran dan senarai sebab dalam tab Admin
+- Semua guru boleh merekod dan melihat laporan; murid tiada akses. Senarai murid daripada APDM; No. KP tidak dipaparkan atau disimpan dalam rekod (PdPCku v1.0.0)
+- Admin perlu menambah jubin: Admin → Jubin → Tambah jubin PdPCku
+
 ## 1.58.0 — 4 Dis 2026
 **Kelasku: admin boleh melepaskan kelas daripada rekod seorang guru**
 - **Butang Lepaskan**: dalam tab Admin → Tetapan → Ruang guru, setiap kelas seorang guru ada butang "Lepaskan". Selepas pengesahan, kelas itu dikeluarkan daripada rekod guru tersebut dan guru lain boleh memilihnya. Untuk guru yang tersalah pilih kelas atau tidak dapat dihubungi

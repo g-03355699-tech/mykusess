@@ -14,7 +14,7 @@ function muatPelayan(opts) {
   const buku = new Map();          // id → spreadsheet (ruang guru yang dicipta dan Sheet Kelasku lama)
   let alat = null, bil = 0;
   const p = asas.muatPelayan({
-    skrip: path.join(__dirname, '..', '..', 'apps-script', 'kelasku', 'Kelasku.gs'),
+    skrip: opts.skrip || path.join(__dirname, '..', '..', 'apps-script', 'kelasku', 'Kelasku.gs'),     // opts.skrip: API lain dengan Sheet KusessApp yang sama (PdPCku)
     satuSheet: true,
     tambah(sandbox, a) {
       alat = a;

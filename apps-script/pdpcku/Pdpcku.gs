@@ -1,0 +1,1101 @@
+/**
+ * MyKUSESS PdPCku — API JSON (Google Apps Script) untuk https://mykusess.web.app/pdpcku/
+ *
+ * PdPCku merekod KEBERADAAN MURID DALAM KELAS pada setiap waktu PdPc: guru yang masuk ke kelas menanda murid yang tiada, supaya murid
+ * yang ada di sekolah tetapi tidak masuk kelas bagi mata pelajaran tertentu dapat dikesan. (Kehadiran ke sekolah, sekali sehari,
+ * direkod dalam Guruku; modul ini tidak menggantikannya.)
+ *
+ * - Semua guru dalam tab UsersGuru boleh merekod dan melihat laporan. Murid dan akaun lain tiada akses.
+ * - Senarai murid dan kelas dibaca daripada tab APDM (Sheet KusessApp). No. KP TIDAK dihantar ke antara muka dan tidak disimpan dalam
+ *   rekod: setiap murid dikenali dengan id cincangan (idMurid_).
+ * - Rekod disimpan dalam satu Google Sheet yang dicipta oleh skrip ini dalam Drive akaun deploy (Script Property PC_SS): satu tab
+ *   "Sesi <yyyy-MM>" bagi setiap bulan (satu baris = satu sesi) dan tab "Kumpulan" (kumpulan gabungan, cth bahasa asing).
+ * - Kelas bergabung: satu sesi boleh meliputi beberapa kelas, atau satu "kumpulan" yang ahlinya dipilih daripada beberapa kelas.
+ *   Status setiap murid bagi setiap waktu diambil daripada sesi yang menyenaraikan murid itu (yang terkini mengatasi).
+ *
+ * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
+ */
+
+const VERSI = '1.0.0';
+const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
+
+const PC_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
+const PC_GURU_TAB = 'UsersGuru';
+const PC_GURU_TAB_GID = 92582127;
+const PC_APDM_TAB = 'APDM';
+const PC_ADMIN_EMEL = ['ibrahim.kadri@kusess.edu.my'];
+const PC_FIREBASE_PROJECT = 'mykusess';
+const PC_FIREBASE_API_KEY = 'AIzaSyD-blyJvW1bBWnxuHGyyE0kVIvEcD9G4Ew';
+const PC_TZ = 'Asia/Kuala_Lumpur';
+const PC_NAMA_BUKU = 'PdPCku MyKUSESS — rekod kehadiran murid dalam kelas';
+const PC_HARI_BELAKANG = 30;          // guru boleh merekod atau membetulkan sesi sehingga 30 hari ke belakang (admin: tiada had)
+const PC_MAKS_KELAS = 8;              // kelas dalam satu sesi (kelas bergabung)
+const PC_MAKS_AHLI = 120;             // murid dalam satu kumpulan / sesi
+const PC_MAKS_KUMPULAN = 300;
+
+/* ============================ Struktur Sheet rekod ============================ */
+
+// Satu baris = satu sesi (guru masuk ke satu kelas / kumpulan bagi satu julat waktu). Ahli = id semua murid dalam sesi itu (JSON);
+// Catatan = murid yang BUKAN hadir sahaja: [{i: id, n: nama, k: kelas, s: 't' (tiada) | 'b' (bersebab), c: sebab}].
+const PC_HDR_SESI = ['ID', 'Tarikh', 'Waktu Mula', 'Waktu Akhir', 'Mata Pelajaran', 'Jenis', 'Kelas', 'Kumpulan ID', 'Kumpulan', 'Guru', 'Emel Guru',
+  'Bil Murid', 'Bil Tiada', 'Bil Bersebab', 'Masa Rekod', 'Dikemas Kini', 'Dipadam', 'Ahli', 'Catatan'];
+const PC_LAJUR_RINGKAS = 17;          // lajur tanpa Ahli dan Catatan (bacaan ringan untuk senarai sesi)
+const PC_HDR_KUMP = ['ID', 'Nama', 'Mata Pelajaran', 'Kelas', 'Ahli', 'Pemilik', 'Emel Pemilik', 'Dikemas Kini', 'Dipadam'];
+const PC_TAB_KUMP = 'Kumpulan';
+
+/* ============================ Tetapan lalai (admin boleh mengubahnya dalam tab Admin) ============================ */
+
+// 16 waktu sehari termasuk satu waktu rehat dan satu waktu makan tengah hari (permintaan pengguna, Dis 2026). Masa di bawah hanyalah
+// nilai permulaan (30 minit setiap waktu dari 7:30 pagi); admin menetapkan masa sebenar. j: 'pdp' | 'rehat' | 'makan'.
+function waktuLalai_() {
+  const out = [];
+  for (let i = 0; i < 16; i++) {
+    const m = 450 + i * 30, jam = x => dua_(Math.floor(x / 60)) + ':' + dua_(x % 60);
+    out.push({ m: jam(m), t: jam(m + 30), j: i === 5 ? 'rehat' : i === 11 ? 'makan' : 'pdp' });
+  }
+  return out;
+}
+const PC_SUBJEK_LALAI = [['BM', 'Bahasa Melayu'], ['BI', 'Bahasa Inggeris'], ['MT', 'Matematik'], ['MTT', 'Matematik Tambahan'], ['SN', 'Sains'],
+  ['FZ', 'Fizik'], ['KM', 'Kimia'], ['BIO', 'Biologi'], ['SEJ', 'Sejarah'], ['PI', 'Pendidikan Islam'], ['PM', 'Pendidikan Moral'],
+  ['GEO', 'Geografi'], ['BA', 'Bahasa Arab'], ['BJ', 'Bahasa Jepun'], ['BP', 'Bahasa Perancis'], ['BC', 'Bahasa Cina'], ['BK', 'Bahasa Korea'],
+  ['RBT', 'Reka Bentuk dan Teknologi'], ['ASK', 'Asas Sains Komputer'], ['SK', 'Sains Komputer'], ['PSV', 'Pendidikan Seni Visual'],
+  ['PJPK', 'Pendidikan Jasmani dan Kesihatan'], ['LAIN', 'Lain-lain']];
+const PC_SEBAB_LALAI = ['Sakit / bilik rawatan', 'Urusan rasmi sekolah', 'Dipanggil guru / pentadbir', 'Outing / PB', 'Lain-lain'];
+
+/* ============================ Web app (API JSON) ============================ */
+
+let SESI_ = null;
+let SS_ = null;        // Sheet rekod PdPCku
+let INDUK_ = null;     // Sheet KusessApp
+let TETAPAN_ = null;
+let APDM_ = null;
+
+/** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
+const PC_API = { statistik, muatAwal, bukaSesi, simpanSesi, padamSesi, muridKelas, simpanKumpulan, padamKumpulan,
+  laporanHarian, laporanMingguan, pdfHarian, pdfMingguan, simpanTetapan };
+
+/** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
+function doPost(e) {
+  let out;
+  const t0 = Date.now();
+  try {
+    SS_ = null; INDUK_ = null; SESI_ = null; TETAPAN_ = null; APDM_ = null;     // tiada keadaan dibawa dari panggilan lain
+    const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const fn = String(req.fn || '');
+    if (!Object.prototype.hasOwnProperty.call(PC_API, fn)) throw new Error('Fungsi tidak dikenali: ' + fn);
+    SESI_ = sahToken_(req.idToken);
+    const hasil = PC_API[fn].apply(null, Array.isArray(req.args) ? req.args : []);
+    stPanggilan_(fn, hasil);                      // statistik penggunaan (tidak pernah menggagalkan panggilan)
+    out = { ok: true, data: hasil === undefined ? null : hasil };
+  } catch (err) {
+    out = { ok: false, error: String((err && err.message) || err) };
+  }
+  out.ms = Date.now() - t0;            // masa pemprosesan pelayan
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet() {
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, app: 'PdPCku MyKUSESS API', versi: VERSI }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/** Sheet KusessApp (UsersGuru, APDM). */
+function induk_() {
+  if (!INDUK_) INDUK_ = SpreadsheetApp.openById(PC_INDUK_ID);
+  return INDUK_;
+}
+
+/* ============================ Pengesahan token Firebase (salinan Kelasku) ============================ */
+
+function b64Json_(part) {
+  let s = String(part);
+  while (s.length % 4) s += '=';
+  return JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(s)).getDataAsString());
+}
+
+function hex_(bytes) { return bytes.map(b => ('0' + (b & 255).toString(16)).slice(-2)).join(''); }
+
+/**
+ * Sahkan token ID Firebase dan pulangkan sesi {email, nama, exp}. Token disahkan oleh Google sendiri
+ * (accounts:lookup); jika kunci API disekat, Firestore REST digunakan sebagai sandaran. Dicache ≤10 minit.
+ */
+function sahToken_(idToken) {
+  const t = String(idToken || ''), parts = t.split('.');
+  if (parts.length !== 3 || t.length > 8192) throw new Error('SESI_TAMAT: Sila log masuk dengan akaun Google anda.');
+  const cache = CacheService.getScriptCache();
+  const kunci = 'pc_tok_' + hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t));
+  const kini = Date.now();
+  const simpan = cache.get(kunci);
+  if (simpan) { try { const c = JSON.parse(simpan); if (c && c.exp * 1000 > kini) return c; } catch (e) {} }
+
+  let p;
+  try { p = b64Json_(parts[1]); } catch (e) { throw new Error('SESI_TAMAT: Token log masuk tidak sah. Log masuk semula.'); }
+  if (!p || p.aud !== PC_FIREBASE_PROJECT || p.iss !== 'https://securetoken.google.com/' + PC_FIREBASE_PROJECT || !p.sub)
+    throw new Error('AKSES_DITOLAK: Token bukan untuk MyKUSESS.');
+  if (!p.exp || p.exp * 1000 <= kini) throw new Error('SESI_TAMAT: Sesi log masuk tamat. Cuba lagi.');
+
+  let email = '', disahkan = false;
+  const res = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + PC_FIREBASE_API_KEY, {
+    method: 'post', contentType: 'application/json', payload: JSON.stringify({ idToken: t }), muteHttpExceptions: true
+  });
+  const kod = res.getResponseCode();
+  if (kod === 200) {
+    const u = (JSON.parse(res.getContentText()).users || [])[0];
+    if (!u || u.localId !== p.sub) throw new Error('SESI_TAMAT: Sesi log masuk tidak sah. Log masuk semula.');
+    if (u.disabled) throw new Error('AKSES_DITOLAK: Akaun ini telah dinyahaktifkan.');
+    email = u.email; disahkan = u.emailVerified === true;
+  } else if (kod === 400) {
+    throw new Error('SESI_TAMAT: Sesi log masuk tidak sah atau tamat. Log masuk semula.');
+  } else {
+    const kod2 = UrlFetchApp.fetch('https://firestore.googleapis.com/v1/projects/' + PC_FIREBASE_PROJECT + '/databases/(default)/documents/settings/umum', {
+      muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + t }
+    }).getResponseCode();
+    if (kod2 !== 200 && kod2 !== 404) throw new Error('SESI_TAMAT: Sesi log masuk tidak dapat disahkan (' + kod + '/' + kod2 + '). Cuba lagi.');
+    email = p.email; disahkan = p.email_verified === true;
+  }
+
+  email = kecil_(email);
+  if (!email || !disahkan) throw new Error('AKSES_DITOLAK: Emel akaun ini belum disahkan.');
+  if (!p.firebase || p.firebase.sign_in_provider !== 'google.com') throw new Error('AKSES_DITOLAK: Sila log masuk dengan akaun Google.');
+  const sesi = { email, nama: String(p.name || '').trim().slice(0, 80), exp: p.exp };
+  try { cache.put(kunci, JSON.stringify(sesi), Math.max(1, Math.min(600, Math.floor(p.exp - kini / 1000)))); } catch (e) {}
+  return sesi;
+}
+
+
+/* ============================ Guru (tab UsersGuru) & akses (salinan Kelasku) ============================ */
+
+function kecil_(x) { return String(x == null ? '' : x).trim().toLowerCase(); }
+function ruang_(x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); }
+function adminTetap_(emel) { return PC_ADMIN_EMEL.map(kecil_).indexOf(kecil_(emel)) >= 0; }
+
+/** Semua alamat emel dalam satu sel (sel boleh mengandungi lebih daripada satu emel, dipisah koma / ruang / baris). */
+function emelDalam_(teks) {
+  return (String(teks == null ? '' : teks).match(/[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g) || []).map(kecil_);
+}
+
+/**
+ * Baca tab UsersGuru: {baris: [[sel…]], nama: [...], emel: [[emel…]], petaEmel: {emel: indeks}, lajurNama, ralat}.
+ * Setiap baris guru mesti ada nama dan sekurang-kurangnya satu emel. SEMUA emel pada baris itu (mana-mana lajur, cth
+ * ID DELIMa @moe-dl.edu.my dan emel @kusess.edu.my) merujuk guru yang sama, jadi guru boleh log masuk dengan mana-mana
+ * satu. Emel yang muncul pada baris guru yang BERLAINAN (cth emel pejabat) tidak dikira akaun peribadi (petaEmel = -1).
+ * Dicache 10 minit (ralat 2 minit).
+ */
+function guru_() {
+  const cache = CacheService.getScriptCache(), kunci = 'pc_guru_v1';
+  const simpan = cache.get(kunci);
+  if (simpan) { try { return JSON.parse(simpan); } catch (e) {} }
+  const out = { baris: [], nama: [], emel: [], petaEmel: {}, lajurNama: -1, ralat: '' };
+  try {
+    const ss = induk_();
+    let sh = ss.getSheetByName(PC_GURU_TAB);
+    if (!sh) sh = ss.getSheets().find(x => x.getSheetId() === PC_GURU_TAB_GID) || null;
+    if (!sh) throw new Error('Tab "' + PC_GURU_TAB + '" tidak dijumpai dalam sheet guru.');
+    const v = sh.getDataRange().getDisplayValues();
+    let kepala = -1;
+    for (let i = 0; i < Math.min(10, v.length) && kepala < 0; i++) {
+      const j = v[i].findIndex(x => /^nama\b/.test(kecil_(x)));
+      if (j >= 0) { kepala = i; out.lajurNama = j; }
+    }
+    if (kepala < 0) throw new Error('Lajur "Nama" tidak dijumpai dalam tab ' + PC_GURU_TAB + '.');
+    for (let r = kepala + 1; r < v.length; r++) {
+      const nama = ruang_(v[r][out.lajurNama]);
+      const emelBaris = [];
+      v[r].forEach(sel => emelDalam_(sel).forEach(e => { if (emelBaris.indexOf(e) < 0) emelBaris.push(e); }));
+      if (!nama || !emelBaris.length) continue;
+      const i = out.baris.length;
+      out.baris.push(v[r].slice(0, 20).map(x => String(x).trim()));     // sel mentah: nilai kunci ditulis tepat seperti dalam Sheet
+      out.nama.push(nama);
+      out.emel.push(emelBaris);
+      emelBaris.forEach(e => {
+        const sedia = out.petaEmel[e];
+        if (sedia === undefined) out.petaEmel[e] = i;
+        else if (sedia >= 0 && kecil_(out.nama[sedia]) !== kecil_(nama)) out.petaEmel[e] = -1;     // dikongsi oleh guru berlainan
+      });
+    }
+  } catch (err) {
+    out.ralat = String((err && err.message) || err);
+  }
+  try { cache.put(kunci, JSON.stringify(out), out.ralat ? 120 : 600); } catch (e) {}
+  return out;
+}
+
+/** Bertanda TPS (telah pindah sekolah)? Perkataan penuh TPS pada nama guru (cth "TPS AHMAD BIN ALI") atau pada kelas / tingkatan murid.
+ *  Akaun bertanda TPS tidak lagi boleh log masuk ke MyKUSESS (permintaan pengguna, Dis 2026); barisnya kekal dalam Sheet sebagai rekod. */
+function tps_(teks) { return /(^|[^A-Za-z0-9])TPS(?![A-Za-z0-9])/i.test(String(teks == null ? '' : teks)); }
+/** Guru bagi emel ini: {nama, indeks} atau null. Guru bertanda TPS dikira bukan guru sekolah ini lagi (null). */
+function guruIkutEmel_(g, emel) {
+  const e = kecil_(emel), i = Object.prototype.hasOwnProperty.call(g.petaEmel, e) ? g.petaEmel[e] : -1;
+  return i < 0 || tps_(g.nama[i]) ? null : { nama: g.nama[i], indeks: i };
+}
+/** Emel ini milik guru yang bertanda TPS dalam UsersGuru? (untuk mesej penolakan yang tepat) */
+function guruPindah_(g, emel) {
+  const e = kecil_(emel), i = Object.prototype.hasOwnProperty.call(g.petaEmel, e) ? g.petaEmel[e] : -1;
+  return i >= 0 && tps_(g.nama[i]);
+}
+
+/** Pengguna semasa mesti guru dalam UsersGuru atau admin MyKUSESS. Pulangkan {emel, nama, admin, guru}. */
+function wajibGuru_() {
+  if (!SESI_ || !SESI_.email) throw new Error('SESI_TAMAT: Sila log masuk dengan akaun Google anda.');
+  const emel = SESI_.email, g = guru_(), saya = guruIkutEmel_(g, emel);
+  if (!saya && !adminTetap_(emel)) {
+    throw new Error(g.ralat
+      ? 'TIADA_AKSES: Senarai guru tidak dapat disemak buat masa ini. Cuba lagi sebentar atau hubungi admin MyKUSESS.'
+      : guruPindah_(g, emel) ? 'TIADA_AKSES: Akaun ' + emel + ' bertanda TPS (telah pindah sekolah) dalam senarai guru ' + NAMA_SEKOLAH + ', jadi akses ke PdPCku sudah ditamatkan. Jika ini silap, hubungi admin MyKUSESS.'
+      : 'TIADA_AKSES: Akaun ' + emel + ' tiada dalam senarai guru ' + NAMA_SEKOLAH + '. PdPCku hanya untuk guru sekolah ini.');
+  }
+  // Semua emel peribadi guru ini (emel yang dikongsi oleh guru berlainan, cth emel pejabat, tidak dikira)
+  const semuaEmel = saya ? g.emel[saya.indeks].filter(e => g.petaEmel[e] === saya.indeks) : [];
+  if (semuaEmel.indexOf(kecil_(emel)) < 0) semuaEmel.push(kecil_(emel));
+  // Admin MyKUSESS dikenali melalui mana-mana emel peribadinya (ID DELIMa atau @kusess.edu.my pada baris UsersGuru yang sama)
+  return { emel, nama: saya ? saya.nama : (SESI_.nama || emel), admin: semuaEmel.some(adminTetap_), guru: saya, semuaEmel };
+}
+
+/* ============================ Pembantu ============================ */
+
+function harta_() { return PropertiesService.getScriptProperties(); }
+function dua_(n) { return ('0' + n).slice(-2); }
+function masaKini_() { return Utilities.formatDate(new Date(), PC_TZ, 'yyyy-MM-dd HH:mm:ss'); }
+function hariIni_() { return masaKini_().slice(0, 10); }
+function teks_(x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); }
+function normKelas_(k) { return teks_(k).toUpperCase(); }
+function selamat_(v) { return typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v; }
+function eh_(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function json_(s, lalai) { try { const v = JSON.parse(s); return v == null ? lalai : v; } catch (e) { return lalai; } }
+
+/* Tarikh ialah teks "yyyy-MM-dd" (waktu Malaysia); kiraan hari dibuat dalam UTC supaya tidak terjejas oleh zon pelayan. */
+function tarikhSah_(t) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(t || ''));
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+}
+function keUtc_(t) { return new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10))); }
+function tambahHari_(t, n) { return new Date(keUtc_(t).getTime() + n * 86400000).toISOString().slice(0, 10); }
+function hariMinggu_(t) { return keUtc_(t).getUTCDay(); }     // 0 = Ahad
+const PC_HARI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+const PC_BULAN = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+function tarikhPenuh_(t) { const d = keUtc_(t); return PC_HARI[d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + PC_BULAN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
+function tarikhRingkas_(t) { const d = keUtc_(t); return d.getUTCDate() + ' ' + PC_BULAN[d.getUTCMonth()].slice(0, 3) + ' ' + d.getUTCFullYear(); }
+/** Julat waktu untuk dibaca manusia: 3 → "3", 3..4 → "3–4". */
+function julat_(w1, w2) { return w1 === w2 ? String(w1) : w1 + '–' + w2; }
+
+/* ============================ Tetapan (Script Property PC_TETAPAN) ============================
+ * {waktu: [{m: 'HH:mm', t: 'HH:mm', j: 'pdp' | 'rehat' | 'makan'}], subjek: [{k: kod, n: nama}], sebab: [teks], masa, oleh}
+ * Nombor waktu = kedudukan dalam senarai (bermula 1), termasuk rehat dan makan tengah hari. Rekod menyimpan nombor waktu, jadi menukar
+ * BILANGAN atau KEDUDUKAN waktu selepas ada rekod mengubah cara rekod lama dipaparkan (antara muka memberi amaran kepada admin). */
+
+function tetapan_() {
+  if (TETAPAN_) return TETAPAN_;
+  const t = json_(harta_().getProperty('PC_TETAPAN') || '{}', {});
+  TETAPAN_ = {
+    waktu: Array.isArray(t.waktu) && t.waktu.length ? t.waktu : waktuLalai_(),
+    subjek: Array.isArray(t.subjek) && t.subjek.length ? t.subjek : PC_SUBJEK_LALAI.map(x => ({ k: x[0], n: x[1] })),
+    sebab: Array.isArray(t.sebab) && t.sebab.length ? t.sebab : PC_SEBAB_LALAI.slice(),
+    masa: t.masa || '', oleh: t.oleh || ''
+  };
+  return TETAPAN_;
+}
+/** Nombor waktu PdPc sahaja (tanpa rehat dan makan tengah hari). */
+function waktuPdp_(t) { const out = []; t.waktu.forEach((w, i) => { if (w.j === 'pdp') out.push(i + 1); }); return out; }
+function kodSubjek_(t, nama) {
+  const s = t.subjek.filter(x => x.n === nama)[0];
+  return s ? s.k : teks_(nama).replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
+}
+
+/** ADMIN: simpan tetapan. d = {waktu?, subjek?, sebab?}; hanya medan yang dihantar diubah. Pulangkan tetapan terkini. */
+function simpanTetapan(d) {
+  const saya = wajibGuru_();
+  if (!saya.admin) throw new Error('AKSES_DITOLAK: Hanya admin MyKUSESS boleh mengubah tetapan PdPCku.');
+  d = d || {};
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const t = json_(harta_().getProperty('PC_TETAPAN') || '{}', {});
+    if (d.waktu !== undefined) {
+      if (!Array.isArray(d.waktu) || d.waktu.length < 4 || d.waktu.length > 24) throw new Error('Bilangan waktu mesti antara 4 dan 24.');
+      let akhir = '';
+      t.waktu = d.waktu.map((w, i) => {
+        const m = teks_(w && w.m), tm = teks_(w && w.t), j = teks_(w && w.j);
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(m) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(tm)) throw new Error('Masa waktu ' + (i + 1) + ' tidak sah (guna format 24 jam, cth 07:30).');
+        if (tm <= m) throw new Error('Waktu ' + (i + 1) + ': masa tamat mesti selepas masa mula.');
+        if (m < akhir) throw new Error('Waktu ' + (i + 1) + ' bermula sebelum waktu ' + i + ' tamat.');
+        if (['pdp', 'rehat', 'makan'].indexOf(j) < 0) throw new Error('Jenis waktu ' + (i + 1) + ' tidak sah.');
+        akhir = tm;
+        return { m, t: tm, j };
+      });
+      if (!t.waktu.some(w => w.j === 'pdp')) throw new Error('Sekurang-kurangnya satu waktu mesti waktu PdPc.');
+    }
+    if (d.subjek !== undefined) {
+      if (!Array.isArray(d.subjek) || !d.subjek.length || d.subjek.length > 60) throw new Error('Senarai mata pelajaran mesti ada 1 hingga 60 butir.');
+      const kodAda = {}, namaAda = {};
+      t.subjek = d.subjek.map(s => {
+        const k = teks_(s && s.k).toUpperCase(), n = teks_(s && s.n).slice(0, 50);
+        if (!/^[A-Z0-9]{1,6}$/.test(k)) throw new Error('Singkatan "' + k + '" tidak sah (1 hingga 6 huruf atau angka).');
+        if (n.length < 2) throw new Error('Nama mata pelajaran bagi ' + k + ' diperlukan.');
+        if (kodAda[k] || namaAda[n.toUpperCase()]) throw new Error('Mata pelajaran ' + k + ' / ' + n + ' berulang.');
+        kodAda[k] = 1; namaAda[n.toUpperCase()] = 1;
+        return { k, n };
+      });
+    }
+    if (d.sebab !== undefined) {
+      if (!Array.isArray(d.sebab) || !d.sebab.length || d.sebab.length > 10) throw new Error('Senarai sebab mesti ada 1 hingga 10 butir.');
+      t.sebab = d.sebab.map(x => teks_(x).slice(0, 40)).filter((x, i, a) => x && a.indexOf(x) === i);
+      if (!t.sebab.length) throw new Error('Senarai sebab kosong.');
+    }
+    t.masa = masaKini_(); t.oleh = saya.nama;
+    harta_().setProperty('PC_TETAPAN', JSON.stringify(t));
+    TETAPAN_ = null;
+    return tetapanKlien_(saya);
+  } finally {
+    lock.releaseLock();
+  }
+}
+function tetapanKlien_(saya) {
+  const t = tetapan_(), out = { waktu: t.waktu, subjek: t.subjek, sebab: t.sebab };
+  if (saya && saya.admin) { out.masa = t.masa; out.oleh = t.oleh; }
+  return out;
+}
+
+/* ============================ Murid (tab APDM) ============================ */
+
+const TINGKATAN_ = { SATU: '1', DUA: '2', TIGA: '3', EMPAT: '4', LIMA: '5', ENAM: '6', PERALIHAN: 'P' };
+const LJ_KP_ = ['NO. PENGENALAN', 'NO PENGENALAN', 'NO. KP', 'NO KP', 'NO. KP MURID', 'NO KP MURID', 'KP', 'MYKID', 'NO. MYKID', 'NO MYKID',
+  'NO. KAD PENGENALAN', 'NO KAD PENGENALAN', 'NO. IC', 'NO IC', 'IC'];
+
+/** Id murid untuk antara muka dan rekod: cincangan No. KP (No. KP sendiri tidak pernah keluar daripada skrip ini). */
+function idMurid_(kp) { return 'm' + hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'pdpcku|' + kp)).slice(0, 10); }
+
+/**
+ * Senarai murid bersekolah daripada tab APDM: {murid: [{id, nama, kelas}], kelas: [{nama, bil}], ralat}. Tajuk lajur seperti Kelasku
+ * (NAMA, NO. PENGENALAN, TAHUN / TINGKATAN, NAMA KELAS, STATUS PENGAJIAN); murid yang statusnya bukan BERSEKOLAH tidak dikira.
+ * Dicache 10 minit (ralat 1 minit).
+ */
+function apdm_() {
+  if (APDM_) return APDM_;
+  const cache = CacheService.getScriptCache(), kunci = 'pc_murid_v1';
+  const simpan = cache.get(kunci);
+  let out = null;
+  if (simpan) { const c = json_(simpan, null); if (c && Array.isArray(c.m)) out = { murid: c.m.map(x => ({ id: x[0], nama: x[1], kelas: x[2] })), ralat: c.r || '' }; }
+  if (!out) {
+    out = { murid: [], ralat: '' };
+    try {
+      const ss = induk_();
+      let sh = ss.getSheetByName(PC_APDM_TAB);
+      if (!sh) sh = ss.getSheets().find(x => normKelas_(x.getName()) === PC_APDM_TAB) || null;
+      if (!sh) throw new Error('Tab "' + PC_APDM_TAB + '" tidak dijumpai dalam Sheet KusessApp.');
+      out.murid = huraiMurid_(sh.getDataRange().getDisplayValues());
+    } catch (err) {
+      out.ralat = String((err && err.message) || err);
+    }
+    try { cache.put(kunci, JSON.stringify({ m: out.murid.map(m => [m.id, m.nama, m.kelas]), r: out.ralat }), out.ralat ? 60 : 600); } catch (e) {}
+  }
+  const bil = {};
+  out.murid.forEach(m => { bil[m.kelas] = (bil[m.kelas] || 0) + 1; });
+  out.kelas = Object.keys(bil).sort().map(k => ({ nama: k, bil: bil[k] }));
+  out.ikutId = {};
+  out.murid.forEach(m => { out.ikutId[m.id] = m; });
+  APDM_ = out;
+  return out;
+}
+function huraiMurid_(v) {
+  const hi = v.findIndex(r => { const h = r.map(normKelas_); return (h.indexOf('NAMA') >= 0 || h.indexOf('NAMA MURID') >= 0) &&
+    (h.indexOf('NAMA KELAS') >= 0 || h.indexOf('KELAS') >= 0) && LJ_KP_.some(x => h.indexOf(x) >= 0); });
+  if (hi < 0) throw new Error('Tajuk lajur APDM tidak dikenali (perlukan NAMA, NO. PENGENALAN dan NAMA KELAS). Hubungi admin MyKUSESS.');
+  const h = v[hi].map(normKelas_);
+  const lj = (...n) => { for (const x of n) { const i = h.indexOf(x); if (i >= 0) return i; } return -1; };
+  const c = { nama: lj('NAMA', 'NAMA MURID'), kp: lj(...LJ_KP_), ting: lj('TAHUN / TINGKATAN', 'TINGKATAN', 'TAHUN'), kelas: lj('NAMA KELAS', 'KELAS'), status: lj('STATUS PENGAJIAN') };
+  const murid = [], ada = {};
+  v.slice(hi + 1).forEach(r => {
+    const nm = normKelas_(r[c.nama]);
+    let kp = String(r[c.kp] == null ? '' : r[c.kp]).replace(/\D/g, '');
+    if (kp.length === 11) kp = '0' + kp;
+    if (!nm || !kp) return;
+    const st = c.status < 0 ? '' : normKelas_(r[c.status]);
+    if (st && st !== 'BERSEKOLAH') return;
+    const tg = c.ting < 0 ? '' : normKelas_(r[c.ting]).replace(/^(TINGKATAN|TAHUN)\s*/, '');
+    const kod = TINGKATAN_[tg] || (/^\d$/.test(tg) ? tg : '');
+    const kl = normKelas_(r[c.kelas]);
+    if (!kl) return;
+    const id = idMurid_(kp);
+    if (ada[id]) return;          // No. KP berulang dalam APDM
+    ada[id] = 1;
+    murid.push({ id, nama: nm, kelas: ((kod && kl.indexOf(kod + ' ') !== 0 ? kod + ' ' : '') + kl).trim() });
+  });
+  if (!murid.length) throw new Error('Tiada murid dijumpai dalam tab APDM.');
+  return murid.sort((a, b) => (a.kelas < b.kelas ? -1 : a.kelas > b.kelas ? 1 : (a.nama < b.nama ? -1 : a.nama > b.nama ? 1 : 0)));
+}
+
+/** Senarai murid bagi kelas yang dipilih (untuk membina kumpulan gabungan): [{id, nama, kelas}]. */
+function muridKelas(senarai) {
+  wajibGuru_();
+  const kelas = kelasSah_(senarai), mahu = {};
+  kelas.forEach(k => { mahu[k] = 1; });
+  return apdm_().murid.filter(m => mahu[m.kelas]);
+}
+/** Nama kelas yang dihantar klien → nama tepat dalam APDM. */
+function kelasSah_(senarai) {
+  const a = apdm_();
+  if (a.ralat) throw new Error('Senarai murid APDM tidak dapat dibaca: ' + a.ralat);
+  const ada = {}, out = [];
+  a.kelas.forEach(k => { ada[normKelas_(k.nama)] = k.nama; });
+  (Array.isArray(senarai) ? senarai : [senarai]).forEach(k => {
+    const n = normKelas_(k);
+    if (!n) return;
+    if (!ada[n]) throw new Error('Kelas "' + n.slice(0, 40) + '" tiada dalam APDM.');
+    if (out.indexOf(ada[n]) < 0) out.push(ada[n]);
+  });
+  if (!out.length) throw new Error('Pilih sekurang-kurangnya satu kelas.');
+  if (out.length > PC_MAKS_KELAS) throw new Error('Maksimum ' + PC_MAKS_KELAS + ' kelas dalam satu sesi.');
+  return out.sort();
+}
+
+/* ============================ Sheet rekod ============================ */
+
+/** Sheet rekod PdPCku. cipta = true: dicipta jika belum ada (dipanggil di dalam kunci skrip sahaja). Sheet yang sudah didaftarkan tetapi
+ *  tidak dapat dibuka TIDAK diganti dengan yang baharu (rekod tidak boleh berpecah kepada dua Sheet tanpa disedari). */
+function buku_(cipta) {
+  if (SS_) return SS_;
+  const id = harta_().getProperty('PC_SS');
+  if (id) {
+    try { SS_ = SpreadsheetApp.openById(id); }
+    catch (e) { throw new Error('Google Sheet rekod PdPCku tidak dapat dibuka. Hubungi admin MyKUSESS. (' + String((e && e.message) || e).slice(0, 120) + ')'); }
+    return SS_;
+  }
+  if (!cipta) return null;
+  SS_ = SpreadsheetApp.create(PC_NAMA_BUKU);
+  try { SS_.setSpreadsheetTimeZone(PC_TZ); } catch (e) {}
+  harta_().setProperty('PC_SS', SS_.getId());
+  return SS_;
+}
+/** Tab dengan tajuk `hdr`; semua lajur berformat teks supaya tarikh, nombor waktu dan JSON tidak ditukar oleh Sheets. */
+function tab_(nama, hdr, cipta) {
+  const ss = buku_(cipta);
+  if (!ss) return null;
+  let sh = ss.getSheetByName(nama);
+  if (!sh && cipta) {
+    sh = ss.insertSheet(nama);
+    sh.getRange(1, 1, sh.getMaxRows(), hdr.length).setNumberFormat('@');
+    sh.getRange(1, 1, 1, hdr.length).setValues([hdr]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    const kosong = ss.getSheetByName('Sheet1');
+    if (kosong && kosong.getLastRow() === 0) { try { ss.deleteSheet(kosong); } catch (e) {} }
+  }
+  return sh;
+}
+function idBaru_(awalan) {
+  return awalan + Utilities.formatDate(new Date(), PC_TZ, 'yyMMddHHmmss') + ('00' + Math.floor(Math.random() * 1000)).slice(-3);
+}
+
+function sesiDariBaris_(r, i) {
+  return { baris: i + 2, id: r[0], tarikh: r[1], w1: Number(r[2]) || 0, w2: Number(r[3]) || 0, subjek: r[4], jenis: r[5],
+    kelas: r[6] ? String(r[6]).split(' | ') : [], kumpulan: r[7], namaKumpulan: r[8], guru: r[9], emel: r[10],
+    bil: Number(r[11]) || 0, tiada: Number(r[12]) || 0, sebab: Number(r[13]) || 0, masa: r[14], kemas: r[15], dipadam: r[16],
+    ahli: r.length > PC_LAJUR_RINGKAS ? json_(r[17] || '[]', []) : null, catat: r.length > PC_LAJUR_RINGKAS ? json_(r[18] || '[]', []) : null };
+}
+/** Sesi aktif (belum dipadam) bagi bulan 'yyyy-MM'. penuh = false: tanpa lajur Ahli dan Catatan (ringan). */
+function bacaSesi_(bulan, penuh) {
+  const sh = tab_('Sesi ' + bulan, PC_HDR_SESI, false);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, penuh ? PC_HDR_SESI.length : PC_LAJUR_RINGKAS).getDisplayValues();
+  return v.map(sesiDariBaris_).filter(s => s.id && !s.dipadam);
+}
+function sesiTarikh_(tarikh, penuh) { return bacaSesi_(tarikh.slice(0, 7), penuh).filter(s => s.tarikh === tarikh); }
+function milik_(s, saya) { return saya.semuaEmel.indexOf(kecil_(s.emel)) >= 0; }
+/** Kunci sasaran satu sesi: kumpulan yang sama, atau set kelas yang sama. */
+function kunciSasaran_(s) { return s.kumpulan ? 'K|' + s.kumpulan : 'C|' + s.kelas.slice().sort().join('|'); }
+function sesiKlien_(s) {
+  return { id: s.id, tarikh: s.tarikh, w1: s.w1, w2: s.w2, subjek: s.subjek, jenis: s.jenis, kelas: s.kelas, kumpulan: s.kumpulan,
+    namaKumpulan: s.namaKumpulan, guru: s.guru, bil: s.bil, tiada: s.tiada, sebab: s.sebab, kemas: s.kemas || s.masa };
+}
+
+/* ============================ Kumpulan gabungan ============================ */
+
+function bacaKumpulan_() {
+  const sh = tab_(PC_TAB_KUMP, PC_HDR_KUMP, false);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, PC_HDR_KUMP.length).getDisplayValues().map((r, i) => ({ baris: i + 2, id: r[0], nama: r[1], subjek: r[2],
+    kelas: r[3] ? String(r[3]).split(' | ') : [], ahli: json_(r[4] || '[]', []), pemilik: r[5], emel: r[6], masa: r[7], dipadam: r[8] })).filter(k => k.id && !k.dipadam);
+}
+function kumpulanKlien_(k, saya) {
+  return { id: k.id, nama: k.nama, subjek: k.subjek, kelas: k.kelas, ahli: k.ahli, bil: k.ahli.length, pemilik: k.pemilik, milik: saya.semuaEmel.indexOf(kecil_(k.emel)) >= 0 };
+}
+
+/** Cipta atau kemas kini kumpulan gabungan. d = {id?, nama, subjek, ahli: [id murid]}. Hanya pemilik atau admin boleh mengubahnya. */
+function simpanKumpulan(d) {
+  const saya = wajibGuru_();
+  d = d || {};
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const t = tetapan_(), a = apdm_();
+    if (a.ralat) throw new Error('Senarai murid APDM tidak dapat dibaca: ' + a.ralat);
+    const nama = teks_(d.nama).slice(0, 60), subjek = teks_(d.subjek);
+    if (nama.length < 3) throw new Error('Nama kumpulan diperlukan (sekurang-kurangnya 3 aksara).');
+    if (subjek && !t.subjek.some(s => s.n === subjek)) throw new Error('Mata pelajaran tidak dikenali.');
+    const ahli = [];
+    (Array.isArray(d.ahli) ? d.ahli : []).forEach(id => { id = String(id); if (a.ikutId[id] && ahli.indexOf(id) < 0) ahli.push(id); });
+    if (ahli.length < 2) throw new Error('Pilih sekurang-kurangnya 2 murid.');
+    if (ahli.length > PC_MAKS_AHLI) throw new Error('Maksimum ' + PC_MAKS_AHLI + ' murid dalam satu kumpulan.');
+    const kelas = ahli.map(id => a.ikutId[id].kelas).filter((k, i, s) => s.indexOf(k) === i).sort();
+    const sh = tab_(PC_TAB_KUMP, PC_HDR_KUMP, true), semua = bacaKumpulan_();
+    let k = d.id ? semua.filter(x => x.id === String(d.id))[0] : null;
+    if (d.id && !k) throw new Error('Kumpulan tidak dijumpai. Muat semula halaman.');
+    if (k && !saya.admin && saya.semuaEmel.indexOf(kecil_(k.emel)) < 0) throw new Error('AKSES_DITOLAK: Hanya guru yang mencipta kumpulan ini atau admin boleh mengubahnya.');
+    if (semua.some(x => x.nama.toUpperCase() === nama.toUpperCase() && (!k || x.id !== k.id))) throw new Error('Kumpulan bernama "' + nama + '" sudah wujud.');
+    if (!k && semua.length >= PC_MAKS_KUMPULAN) throw new Error('Terlalu banyak kumpulan. Padam kumpulan yang tidak digunakan.');
+    const baris = [k ? k.id : idBaru_('K'), nama, subjek, kelas.join(' | '), JSON.stringify(ahli), k ? k.pemilik : saya.nama, k ? k.emel : kecil_(saya.emel), masaKini_(), ''].map(selamat_);
+    sh.getRange(k ? k.baris : sh.getLastRow() + 1, 1, 1, baris.length).setValues([baris]);
+    SpreadsheetApp.flush();
+    return { id: baris[0], kumpulan: bacaKumpulan_().map(x => kumpulanKlien_(x, saya)) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+/** Padam kumpulan (tanda Dipadam; rekod sesi yang lama tidak terjejas kerana sesi menyimpan ahlinya sendiri). */
+function padamKumpulan(id) {
+  const saya = wajibGuru_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const k = bacaKumpulan_().filter(x => x.id === String(id))[0];
+    if (!k) throw new Error('Kumpulan tidak dijumpai. Muat semula halaman.');
+    if (!saya.admin && saya.semuaEmel.indexOf(kecil_(k.emel)) < 0) throw new Error('AKSES_DITOLAK: Hanya guru yang mencipta kumpulan ini atau admin boleh memadamnya.');
+    tab_(PC_TAB_KUMP, PC_HDR_KUMP, false).getRange(k.baris, PC_HDR_KUMP.length).setValue(masaKini_());
+    SpreadsheetApp.flush();
+    return { kumpulan: bacaKumpulan_().map(x => kumpulanKlien_(x, saya)) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ============================ Status murid bagi satu hari ============================ */
+
+/**
+ * Status setiap murid pada setiap waktu bagi satu tarikh, daripada semua sesi tarikh itu (dengan Ahli dan Catatan).
+ * → {st: {id: ['h' | 't' | 'b', …ikut indeks waktu]}, dari: {id: [sesi, …]}}. Sesi yang dikemas kini lebih lewat mengatasi yang lebih awal.
+ * `kecuali` = id sesi yang tidak dikira (sesi yang sedang disunting). Waktu rehat dan makan tengah hari tidak pernah berstatus.
+ */
+function statusHari_(sesi, t, kecuali) {
+  const st = {}, dari = {};
+  sesi.slice().sort((a, b) => ((a.kemas || a.masa) < (b.kemas || b.masa) ? -1 : (a.kemas || a.masa) > (b.kemas || b.masa) ? 1 : 0)).forEach(s => {
+    if (s.id === kecuali || !s.ahli) return;
+    const c = {};
+    (s.catat || []).forEach(x => { c[x.i] = x; });
+    for (let w = s.w1; w <= s.w2; w++) {
+      if (!t.waktu[w - 1] || t.waktu[w - 1].j !== 'pdp') continue;
+      s.ahli.forEach(id => { (st[id] = st[id] || [])[w - 1] = c[id] ? c[id].s : 'h'; (dari[id] = dari[id] || [])[w - 1] = s; });
+    }
+  });
+  return { st, dari };
+}
+/** Status seorang murid sebagai rentetan sepanjang bilangan waktu: h hadir, t tiada, b bersebab, x belum direkod, - bukan waktu PdPc. */
+function rentetan_(arr, t) {
+  let s = '';
+  for (let i = 0; i < t.waktu.length; i++) s += t.waktu[i].j !== 'pdp' ? '-' : (arr && arr[i]) || 'x';
+  return s;
+}
+/**
+ * Analisis seorang murid bagi satu hari → {h, t, b, ponteng, sepanjang, tiada: [{w1, w2, subjek, guru, sesi}], sebab: [{w1, w2, subjek, guru, sesi}]}.
+ * ponteng = ada waktu "tiada" PADA HARI murid itu direkod hadir sekurang-kurangnya sekali (ada di sekolah tetapi tidak masuk kelas).
+ * sepanjang = tiada dalam semua waktu yang direkod, tanpa satu pun "hadir" (mungkin tidak hadir ke sekolah): tidak dikira ponteng.
+ */
+function analisis_(arr, dariArr, t) {
+  const out = { h: 0, t: 0, b: 0, ponteng: false, sepanjang: false, tiada: [], sebab: [] };
+  if (!arr) return out;
+  let semasa = null;
+  for (let i = 0; i < t.waktu.length; i++) {
+    const s = arr[i], sesi = dariArr && dariArr[i];
+    if (s === 'h') out.h++; else if (s === 't') out.t++; else if (s === 'b') out.b++;
+    if (s === 't' || s === 'b') {
+      if (semasa && semasa.s === s && semasa.sesi === sesi) semasa.w2 = i + 1;
+      else {
+        semasa = { s, sesi, w1: i + 1, w2: i + 1, subjek: sesi ? sesi.subjek : '', guru: sesi ? sesi.guru : '' };
+        (s === 't' ? out.tiada : out.sebab).push(semasa);
+      }
+    } else if (t.waktu[i].j === 'pdp') semasa = null;
+  }
+  out.ponteng = out.t > 0 && out.h > 0;
+  out.sepanjang = out.t > 0 && out.h === 0;
+  return out;
+}
+
+/* ============================ API: mula ============================ */
+
+/** Sesi guru ini hari ini, dan pintasan (gabungan kelas / kumpulan + mata pelajaran yang pernah direkodnya, terbaharu dahulu). */
+function ringkasSaya_(saya) {
+  const hari = hariIni_(), bulan = hari.slice(0, 7), lepas = tambahHari_(bulan + '-01', -1).slice(0, 7);
+  const semua = bacaSesi_(bulan, false).concat(bacaSesi_(lepas, false)).filter(s => milik_(s, saya))
+    .sort((a, b) => (a.tarikh + dua_(a.w1) > b.tarikh + dua_(b.w1) ? -1 : 1));
+  const hw = hariMinggu_(hari), peta = {}, pintasan = [];
+  semua.forEach(s => {
+    const k = kunciSasaran_(s) + '|' + s.subjek;
+    let p = peta[k];
+    if (!p) {
+      if (pintasan.length >= 10) return;
+      p = peta[k] = { subjek: s.subjek, jenis: s.jenis, kelas: s.kelas, kumpulan: s.kumpulan, namaKumpulan: s.namaKumpulan, bil: s.bil,
+        terakhir: { tarikh: s.tarikh, w1: s.w1, w2: s.w2 }, hariSama: null, hariIni: false };
+      pintasan.push(p);
+    }
+    if (s.tarikh === hari) p.hariIni = true;
+    else if (!p.hariSama && hariMinggu_(s.tarikh) === hw) p.hariSama = { w1: s.w1, w2: s.w2 };
+  });
+  return { sesiHariIni: semua.filter(s => s.tarikh === hari).sort((a, b) => a.w1 - b.w1).map(sesiKlien_), pintasan };
+}
+
+/** Panggilan pertama: tetapan, kelas APDM, kumpulan, sesi guru itu hari ini dan pintasannya. */
+function muatAwal() {
+  const saya = wajibGuru_(), a = apdm_();
+  const out = { versi: VERSI, peranan: 'GURU', saya: { emel: saya.emel, nama: saya.nama, admin: saya.admin }, hariIni: hariIni_(), jam: masaKini_().slice(11, 16),
+    hariBelakang: PC_HARI_BELAKANG, tetapan: tetapanKlien_(saya), kelas: a.kelas, ralatApdm: a.ralat,
+    kumpulan: bacaKumpulan_().map(k => kumpulanKlien_(k, saya)) };
+  Object.assign(out, ringkasSaya_(saya));
+  if (saya.admin) { const id = harta_().getProperty('PC_SS'); out.bukuUrl = id ? 'https://docs.google.com/spreadsheets/d/' + id + '/edit' : ''; }
+  return out;
+}
+
+/* ============================ API: sesi ============================ */
+
+/** Sahkan tarikh, waktu dan mata pelajaran satu sesi. Pulangkan {tarikh, w1, w2, subjek}. */
+function sahSesi_(d, saya) {
+  const t = tetapan_(), tarikh = String((d && d.tarikh) || ''), hari = hariIni_();
+  if (!tarikhSah_(tarikh)) throw new Error('Tarikh tidak sah.');
+  if (tarikh > hari) throw new Error('Tarikh sesi tidak boleh selepas hari ini.');
+  if (!saya.admin && tarikh < tambahHari_(hari, -PC_HARI_BELAKANG)) throw new Error('Sesi lebih daripada ' + PC_HARI_BELAKANG + ' hari yang lalu tidak boleh direkod atau diubah. Hubungi admin MyKUSESS.');
+  const w1 = Number(d.w1), w2 = Number(d.w2 || d.w1), n = t.waktu.length;
+  if (!(w1 >= 1 && w2 <= n && w1 <= w2) || w1 !== Math.floor(w1) || w2 !== Math.floor(w2)) throw new Error('Waktu tidak sah.');
+  if (t.waktu[w1 - 1].j !== 'pdp' || t.waktu[w2 - 1].j !== 'pdp') throw new Error('Waktu pertama dan terakhir mesti waktu PdPc, bukan rehat atau makan tengah hari.');
+  const subjek = teks_(d.subjek);
+  if (!t.subjek.some(s => s.n === subjek)) throw new Error('Pilih mata pelajaran.');
+  return { tarikh, w1, w2, subjek };
+}
+/** Sasaran satu sesi: kumpulan gabungan (d.kumpulan = id) atau satu / beberapa kelas (d.kelas). → {jenis, kelas, kumpulan, namaKumpulan, murid}. */
+function sasaran_(d) {
+  const a = apdm_();
+  if (a.ralat) throw new Error('Senarai murid APDM tidak dapat dibaca: ' + a.ralat);
+  if (d && d.kumpulan) {
+    const k = bacaKumpulan_().filter(x => x.id === String(d.kumpulan))[0];
+    if (!k) throw new Error('Kumpulan tidak dijumpai. Muat semula halaman.');
+    const murid = k.ahli.map(id => a.ikutId[id]).filter(Boolean);     // murid yang sudah tiada dalam APDM digugurkan
+    if (!murid.length) throw new Error('Tiada murid kumpulan ini dalam APDM. Kemas kini kumpulan itu.');
+    return { jenis: 'kumpulan', kelas: murid.map(m => m.kelas).filter((x, i, s) => s.indexOf(x) === i).sort(), kumpulan: k.id, namaKumpulan: k.nama, murid: susunMurid_(murid) };
+  }
+  const kelas = kelasSah_(d && d.kelas), mahu = {};
+  kelas.forEach(k => { mahu[k] = 1; });
+  const murid = a.murid.filter(m => mahu[m.kelas]);
+  if (murid.length > PC_MAKS_AHLI * 3) throw new Error('Terlalu ramai murid dalam satu sesi.');
+  return { jenis: 'kelas', kelas, kumpulan: '', namaKumpulan: '', murid };
+}
+function susunMurid_(murid) {
+  return murid.slice().sort((a, b) => (a.kelas < b.kelas ? -1 : a.kelas > b.kelas ? 1 : (a.nama < b.nama ? -1 : a.nama > b.nama ? 1 : 0)));
+}
+/** Sesi guru ini sendiri bagi sasaran dan tarikh yang sama yang waktunya bertindih (untuk disunting, bukan diduakan). */
+function sesiSendiri_(senarai, saya, sasar, w1, w2) {
+  const kunci = kunciSasaran_({ kumpulan: sasar.kumpulan, kelas: sasar.kelas });
+  return senarai.filter(s => milik_(s, saya) && kunciSasaran_(s) === kunci && s.w1 <= w2 && s.w2 >= w1)[0] || null;
+}
+
+/**
+ * Buka senarai murid bagi satu sesi. d = {tarikh, w1, w2, subjek, kelas: [...]} atau {…, kumpulan: id}.
+ * → {…sesi, murid: [{id, nama, kelas, lain}], sedia: {id, catat, …} | null, bertindih: [{guru, subjek, w1, w2}]}
+ * lain = status murid itu pada waktu LAIN hari tersebut (rentetan_), supaya guru nampak murid yang hadir sebelum ini tetapi tiada sekarang.
+ */
+function bukaSesi(d) {
+  const saya = wajibGuru_(), v = sahSesi_(d, saya), sasar = sasaran_(d), t = tetapan_();
+  const hari = sesiTarikh_(v.tarikh, true);
+  const sedia = (d && d.id ? hari.filter(s => s.id === String(d.id) && (saya.admin || milik_(s, saya)))[0] : null) || sesiSendiri_(hari, saya, sasar, v.w1, v.w2);
+  const H = statusHari_(hari, t, sedia ? sedia.id : ''), idSet = {};
+  sasar.murid.forEach(m => { idSet[m.id] = 1; });
+  const bertindih = hari.filter(s => (!sedia || s.id !== sedia.id) && s.w1 <= v.w2 && s.w2 >= v.w1 && (s.ahli || []).some(id => idSet[id]))
+    .map(s => ({ guru: s.guru, subjek: s.subjek, w1: s.w1, w2: s.w2, sasaran: s.namaKumpulan || s.kelas.join(', ') }));
+  return { tarikh: v.tarikh, w1: sedia ? sedia.w1 : v.w1, w2: sedia ? sedia.w2 : v.w2, subjek: sedia ? sedia.subjek : v.subjek, jenis: sasar.jenis, kelas: sasar.kelas,
+    kumpulan: sasar.kumpulan, namaKumpulan: sasar.namaKumpulan,
+    murid: sasar.murid.map(m => ({ id: m.id, nama: m.nama, kelas: m.kelas, lain: rentetan_(H.st[m.id], t) })),
+    lainSubjek: subjekWaktu_(hari, t, sedia ? sedia.id : '', idSet),
+    sedia: sedia ? { id: sedia.id, catat: (sedia.catat || []).map(x => ({ i: x.i, s: x.s, c: x.c || '' })), kemas: sedia.kemas || sedia.masa, guru: sedia.guru } : null,
+    bertindih };
+}
+/** Mata pelajaran yang direkod pada setiap waktu hari itu bagi murid-murid ini: {'<id murid>': ['', 'Matematik', …]} dipadatkan kepada
+ *  peta waktu → nama (jika semua murid yang direkod pada waktu itu berkongsi satu mata pelajaran) untuk petunjuk dalam senarai. */
+function subjekWaktu_(hari, t, kecuali, idSet) {
+  const out = [];
+  hari.forEach(s => {
+    if (s.id === kecuali || !(s.ahli || []).some(id => idSet[id])) return;
+    for (let w = s.w1; w <= s.w2; w++) { if (t.waktu[w - 1] && t.waktu[w - 1].j === 'pdp') out[w - 1] = out[w - 1] && out[w - 1] !== s.subjek ? out[w - 1] + ' / ' + s.subjek : s.subjek; }
+  });
+  for (let i = 0; i < t.waktu.length; i++) out[i] = out[i] || '';
+  return out;
+}
+
+/**
+ * Simpan kehadiran satu sesi. d = {id?, tarikh, w1, w2, subjek, kelas | kumpulan, catat: [{i: id murid, s: 't' | 'b', c: sebab}]}.
+ * Murid yang tiada dalam `catat` direkod HADIR. Sesi guru itu sendiri bagi sasaran dan waktu yang sama dikemas kini (tidak diduakan).
+ * → {id, baharu, perhatian: [{nama, kelas, nota}], sesiHariIni, pintasan}
+ */
+function simpanSesi(d) {
+  const saya = wajibGuru_();
+  d = d || {};
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const v = sahSesi_(d, saya), sasar = sasaran_(d), t = tetapan_(), bulan = v.tarikh.slice(0, 7);
+    const idSet = {};
+    sasar.murid.forEach(m => { idSet[m.id] = m; });
+    const catat = [], sudah = {};
+    (Array.isArray(d.catat) ? d.catat : []).forEach(x => {
+      const id = String((x && x.i) || ''), s = x && x.s;
+      if (!idSet[id] || sudah[id] || (s !== 't' && s !== 'b')) return;
+      sudah[id] = 1;
+      const c = s === 'b' ? (t.sebab.indexOf(teks_(x.c)) >= 0 ? teks_(x.c) : t.sebab[t.sebab.length - 1]) : '';
+      catat.push({ i: id, n: idSet[id].nama, k: idSet[id].kelas, s, c });
+    });
+    const sh = tab_('Sesi ' + bulan, PC_HDR_SESI, true), hari = sesiTarikh_(v.tarikh, true);
+    let sedia = null;
+    if (d.id) {
+      sedia = hari.filter(s => s.id === String(d.id))[0];
+      if (!sedia) throw new Error('Sesi ini tidak dijumpai (mungkin sudah dipadam). Buka semula senarai murid.');
+      if (!saya.admin && !milik_(sedia, saya)) throw new Error('AKSES_DITOLAK: Sesi ini direkod oleh ' + sedia.guru + '. Hanya guru itu atau admin boleh mengubahnya.');
+    } else sedia = sesiSendiri_(hari, saya, sasar, v.w1, v.w2);
+    const kini = masaKini_(), id = sedia ? sedia.id : idBaru_('S');
+    const baris = [id, v.tarikh, String(v.w1), String(v.w2), v.subjek, sasar.jenis, sasar.kelas.join(' | '), sasar.kumpulan, sasar.namaKumpulan,
+      sedia ? sedia.guru : saya.nama, sedia ? sedia.emel : kecil_(saya.emel), String(sasar.murid.length), String(catat.filter(x => x.s === 't').length),
+      String(catat.filter(x => x.s === 'b').length), sedia ? sedia.masa : kini, kini, '', JSON.stringify(sasar.murid.map(m => m.id)), JSON.stringify(catat)].map(selamat_);
+    sh.getRange(sedia ? sedia.baris : sh.getLastRow() + 1, 1, 1, baris.length).setValues([baris]);
+    SpreadsheetApp.flush();
+    // murid yang ditanda tiada tetapi hadir pada waktu lain hari itu: mungkin tidak masuk kelas
+    const H = statusHari_(sesiTarikh_(v.tarikh, true), t, ''), perhatian = [];
+    catat.filter(x => x.s === 't').forEach(x => {
+      const a = analisis_(H.st[x.i], H.dari[x.i], t);
+      if (a.ponteng) perhatian.push({ nama: x.n, kelas: x.k, nota: 'Hadir pada ' + a.h + ' waktu lain hari ini' });
+    });
+    return Object.assign({ id, baharu: !sedia, bil: sasar.murid.length, tiada: catat.filter(x => x.s === 't').length, sebab: catat.filter(x => x.s === 'b').length, perhatian }, ringkasSaya_(saya));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Padam satu sesi (tanda Dipadam; baris kekal dalam Sheet). Hanya guru yang merekodnya atau admin. */
+function padamSesi(id, tarikh) {
+  const saya = wajibGuru_();
+  if (!tarikhSah_(tarikh)) throw new Error('Tarikh tidak sah.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const s = sesiTarikh_(tarikh, false).filter(x => x.id === String(id))[0];
+    if (!s) throw new Error('Sesi ini tidak dijumpai (mungkin sudah dipadam).');
+    if (!saya.admin && !milik_(s, saya)) throw new Error('AKSES_DITOLAK: Sesi ini direkod oleh ' + s.guru + '. Hanya guru itu atau admin boleh memadamnya.');
+    if (!saya.admin && tarikh < tambahHari_(hariIni_(), -PC_HARI_BELAKANG)) throw new Error('Sesi lebih daripada ' + PC_HARI_BELAKANG + ' hari yang lalu tidak boleh dipadam.');
+    tab_('Sesi ' + tarikh.slice(0, 7), PC_HDR_SESI, false).getRange(s.baris, 17).setValue(masaKini_() + ' ' + saya.nama);
+    SpreadsheetApp.flush();
+    return ringkasSaya_(saya);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ============================ Laporan harian (satu kelas) ============================ */
+
+/**
+ * Laporan harian satu kelas → {tarikh, kelas, bil, waktu: [nombor waktu PdPc], kod: [singkatan mata pelajaran setiap waktu],
+ *   murid: [{nama, st}], sesi: [{w1, w2, subjek, guru, sasaran}], ringkas: {tidakMasuk, sepanjang, bersebab, direkod, slot, peratus},
+ *   perhatian: [{nama, jenis: 'ponteng' | 'sepanjang' | 'sebab', waktu, subjek, guru, nota}]}
+ * st = rentetan status bagi waktu PdPc sahaja (h / t / b / x), selari dengan `waktu`.
+ */
+function hitungHarian_(tarikh, namaKelas) {
+  if (!tarikhSah_(tarikh)) throw new Error('Tarikh tidak sah.');
+  const kelas = kelasSah_([namaKelas])[0], t = tetapan_(), a = apdm_(), pdp = waktuPdp_(t);
+  const murid = a.murid.filter(m => m.kelas === kelas), idSet = {};
+  murid.forEach(m => { idSet[m.id] = 1; });
+  const hari = sesiTarikh_(tarikh, true), H = statusHari_(hari, t, '');
+  const sesi = hari.filter(s => (s.ahli || []).some(id => idSet[id])).sort((x, y) => x.w1 - y.w1 || x.w2 - y.w2);
+  const kodWaktu = {};
+  sesi.forEach(s => { for (let w = s.w1; w <= s.w2; w++) { const k = kodSubjek_(t, s.subjek); kodWaktu[w] = kodWaktu[w] && kodWaktu[w] !== k ? '+' : k; } });
+  let h = 0, tt = 0, b = 0, tidakMasuk = 0, sepanjang = 0, bersebab = 0;
+  const perhatian = [], direkod = {};
+  const baris = murid.map(m => {
+    const arr = H.st[m.id], an = analisis_(arr, H.dari[m.id], t);
+    h += an.h; tt += an.t; b += an.b;
+    pdp.forEach(w => { if (arr && arr[w - 1]) direkod[w] = 1; });
+    if (an.ponteng) {
+      tidakMasuk++;
+      an.tiada.forEach(x => perhatian.push({ nama: m.nama, jenis: 'ponteng', waktu: julat_(x.w1, x.w2), subjek: x.subjek, guru: x.guru, nota: 'Hadir pada ' + an.h + ' waktu lain' }));
+    } else if (an.sepanjang) {
+      sepanjang++;
+      perhatian.push({ nama: m.nama, jenis: 'sepanjang', waktu: julat_(an.tiada[0].w1, an.tiada[an.tiada.length - 1].w2), subjek: '', guru: '',
+        nota: 'Tiada dalam semua ' + an.t + ' waktu yang direkod. Mungkin tidak hadir ke sekolah.' });
+    }
+    if (an.b) {
+      bersebab++;
+      an.sebab.forEach(x => {
+        const c = ((x.sesi && x.sesi.catat) || []).filter(y => y.i === m.id)[0];
+        perhatian.push({ nama: m.nama, jenis: 'sebab', waktu: julat_(x.w1, x.w2), subjek: x.subjek, guru: x.guru, nota: 'Bersebab: ' + ((c && c.c) || 'tidak dinyatakan') });
+      });
+    }
+    return { nama: m.nama, st: pdp.map(w => (arr && arr[w - 1]) || 'x').join('') };
+  });
+  const susun = { ponteng: 0, sepanjang: 1, sebab: 2 };
+  perhatian.sort((x, y) => susun[x.jenis] - susun[y.jenis] || (x.nama < y.nama ? -1 : x.nama > y.nama ? 1 : 0));
+  return { tarikh, kelas, bil: murid.length, waktu: pdp, kod: pdp.map(w => kodWaktu[w] || ''), murid: baris,
+    sesi: sesi.map(s => ({ w1: s.w1, w2: s.w2, subjek: s.subjek, guru: s.guru, sasaran: s.namaKumpulan || s.kelas.join(', ') })),
+    ringkas: { tidakMasuk, sepanjang, bersebab, direkod: Object.keys(direkod).length, slot: pdp.length, peratus: h + tt + b ? Math.round(h / (h + tt + b) * 100) : null },
+    perhatian };
+}
+function laporanHarian(tarikh, kelas) {
+  wajibGuru_();
+  return hitungHarian_(String(tarikh || ''), kelas);
+}
+
+/* ============================ Laporan mingguan ============================ */
+
+/**
+ * Laporan mingguan (Isnin hingga Ahad bagi minggu yang mengandungi `tarikh`). skop: 'sekolah' | 'tingkatan' (nilai = '4') | 'kelas' (nilai = nama).
+ * → {mula, akhir, hari: [tarikh hari persekolahan], skop, nilai, label, ringkas: {murid, tiga, waktuTiada, sesi, guru, direkod, jangka},
+ *    murid: [{nama, kelas, jumlah, hari: [bil setiap hari], subjek: [{n, bil}]}], kelas: [{nama, bil, direkod, jangka, tiada, murid}],
+ *    subjek: [{n, bil}], sepanjang: [{nama, kelas, hari: [tarikh]}]}
+ * "Tidak masuk kelas" = waktu berstatus Tiada pada hari murid itu direkod hadir sekurang-kurangnya sekali (analisis_.ponteng).
+ * Hari persekolahan = Isnin hingga Jumaat, serta Sabtu / Ahad yang ada sesi direkod.
+ */
+function hitungMingguan_(tarikh, skop, nilai) {
+  if (!tarikhSah_(tarikh)) throw new Error('Tarikh tidak sah.');
+  const t = tetapan_(), a = apdm_(), pdp = waktuPdp_(t);
+  if (a.ralat) throw new Error('Senarai murid APDM tidak dapat dibaca: ' + a.ralat);
+  skop = ['tingkatan', 'kelas'].indexOf(skop) >= 0 ? skop : 'sekolah';
+  let murid = a.murid, label = 'Seluruh sekolah';
+  if (skop === 'kelas') { const k = kelasSah_([nilai])[0]; murid = murid.filter(m => m.kelas === k); nilai = k; label = k; }
+  else if (skop === 'tingkatan') {
+    nilai = teks_(nilai).toUpperCase().slice(0, 2);
+    murid = murid.filter(m => m.kelas.split(' ')[0] === nilai);
+    if (!murid.length) throw new Error('Tiada kelas tingkatan ' + nilai + ' dalam APDM.');
+    label = 'Tingkatan ' + nilai;
+  } else nilai = '';
+  const mula = tambahHari_(tarikh, -((hariMinggu_(tarikh) + 6) % 7)), akhir = tambahHari_(mula, 6), idSet = {}, kelasBil = {};
+  murid.forEach(m => { idSet[m.id] = m; kelasBil[m.kelas] = (kelasBil[m.kelas] || 0) + 1; });
+  const bulanDibaca = {}, semua = [];
+  for (let i = 0; i < 7; i++) {
+    const b = tambahHari_(mula, i).slice(0, 7);
+    if (!bulanDibaca[b]) { bulanDibaca[b] = 1; bacaSesi_(b, true).forEach(s => { if (s.tarikh >= mula && s.tarikh <= akhir) semua.push(s); }); }
+  }
+  const hari = [], ikutMurid = {}, sepanjang = {}, kelasStat = {}, subjekStat = {}, guru = {};
+  let bilSesi = 0, waktuTiada = 0;
+  Object.keys(kelasBil).forEach(k => { kelasStat[k] = { nama: k, bil: kelasBil[k], direkod: 0, tiada: 0, murid: 0 }; });
+  for (let i = 0; i < 7; i++) {
+    const tk = tambahHari_(mula, i), sesiHari = semua.filter(s => s.tarikh === tk && (s.ahli || []).some(id => idSet[id]));
+    if (i >= 5 && !sesiHari.length) continue;          // Sabtu / Ahad tanpa rekod bukan hari persekolahan
+    hari.push(tk);
+    if (!sesiHari.length) continue;
+    bilSesi += sesiHari.length;
+    sesiHari.forEach(s => { guru[kecil_(s.emel) || s.guru] = 1; });
+    const H = statusHari_(sesiHari, t, ''), slotKelas = {};
+    Object.keys(H.st).forEach(id => {
+      const m = idSet[id];
+      if (!m) return;
+      const arr = H.st[id], an = analisis_(arr, H.dari[id], t);
+      const sk = slotKelas[m.kelas] = slotKelas[m.kelas] || {};
+      pdp.forEach(w => { if (arr[w - 1]) sk[w] = 1; });
+      if (an.ponteng) {
+        const r = ikutMurid[id] = ikutMurid[id] || { nama: m.nama, kelas: m.kelas, jumlah: 0, ikutHari: {}, ikutSubjek: {} };
+        r.jumlah += an.t; r.ikutHari[tk] = an.t; waktuTiada += an.t;
+        an.tiada.forEach(x => { const n = x.w2 - x.w1 + 1 - bukanPdp_(t, x.w1, x.w2); r.ikutSubjek[x.subjek] = (r.ikutSubjek[x.subjek] || 0) + n; subjekStat[x.subjek] = (subjekStat[x.subjek] || 0) + n; });
+        kelasStat[m.kelas].tiada += an.t;
+      } else if (an.sepanjang) {
+        const r = sepanjang[id] = sepanjang[id] || { nama: m.nama, kelas: m.kelas, hari: [] };
+        r.hari.push(tk);
+      }
+    });
+    Object.keys(slotKelas).forEach(k => { kelasStat[k].direkod += Object.keys(slotKelas[k]).length; });
+  }
+  const ikutBil = o => Object.keys(o).map(n => ({ n, bil: o[n] })).sort((x, y) => y.bil - x.bil || (x.n < y.n ? -1 : 1));
+  const senarai = Object.keys(ikutMurid).map(id => { const r = ikutMurid[id]; kelasStat[r.kelas].murid++;
+    return { nama: r.nama, kelas: r.kelas, jumlah: r.jumlah, hari: hari.map(h => r.ikutHari[h] || 0), subjek: ikutBil(r.ikutSubjek) }; })
+    .sort((x, y) => y.jumlah - x.jumlah || (x.nama < y.nama ? -1 : 1));
+  // liputan: hanya hari persekolahan yang sudah tiba dikira (minggu yang sedang berjalan tidak dihukum bagi hari yang belum berlaku)
+  const kini = hariIni_(), jangka = pdp.length * hari.filter(h => h <= kini).length, kelas = Object.keys(kelasStat).sort().map(k => Object.assign(kelasStat[k], { jangka }));
+  return { mula, akhir, hari, skop, nilai, label, bilKelas: kelas.length, bilMurid: murid.length,
+    ringkas: { murid: senarai.length, tiga: senarai.filter(x => x.jumlah >= 3).length, waktuTiada, sesi: bilSesi, guru: Object.keys(guru).length,
+      direkod: kelas.reduce((s, k) => s + k.direkod, 0), jangka: jangka * kelas.length },
+    murid: senarai, kelas, subjek: ikutBil(subjekStat),
+    sepanjang: Object.keys(sepanjang).map(id => sepanjang[id]).sort((x, y) => (x.kelas + x.nama < y.kelas + y.nama ? -1 : 1)) };
+}
+/** Bilangan waktu bukan PdPc (rehat / makan) dalam julat w1..w2. */
+function bukanPdp_(t, w1, w2) { let n = 0; for (let w = w1; w <= w2; w++) if (!t.waktu[w - 1] || t.waktu[w - 1].j !== 'pdp') n++; return n; }
+function laporanMingguan(tarikh, skop, nilai) {
+  wajibGuru_();
+  return hitungMingguan_(String(tarikh || ''), skop, nilai);
+}
+
+/* ============================ PDF laporan (HTML → PDF di pelayan, dipulangkan sebagai base64) ============================ */
+
+const PC_WARNA = '#5b21b6';
+const PC_CSS_PDF = 'body{font-family:Arial,Helvetica,sans-serif;color:#1b1f24;font-size:9.5pt}' +
+  'h1{font-size:13pt;margin:0}h2{font-size:11.5pt;text-align:center;margin:14px 0 8px}h3{font-size:10.5pt;margin:16px 0 5px;color:#4c1d95}' +
+  'table{border-collapse:collapse;width:100%}th{background:' + PC_WARNA + ';color:#fff;padding:4px 3px;font-size:8pt;border:1px solid ' + PC_WARNA + '}' +
+  'td{padding:3px 5px;border:1px solid #cfc8de;font-size:8.5pt}.c{text-align:center}.t{background:#fde8e6;color:#c62828;font-weight:bold;text-align:center}' +
+  '.b{background:#fff3d6;color:#8a5a00;font-weight:bold;text-align:center}.h{color:#1e7a3a;text-align:center}.x{color:#b9b4c7;text-align:center}' +
+  '.info td{border:0;padding:2px 14px 2px 0;font-size:9pt}.nota{color:#5f6670;font-size:8pt;margin-top:8px;line-height:1.5}.kepala{border-bottom:2px solid ' + PC_WARNA + ';padding-bottom:6px}' +
+  '.kecil{color:#5f6670;font-size:8.5pt}';
+function pdf_(badan, nama) {
+  const html = '<html><head><meta charset="utf-8"><style>' + PC_CSS_PDF + '</style></head><body>' + badan + '</body></html>';
+  const bait = Utilities.newBlob(html, 'text/html', nama + '.html').getAs('application/pdf').getBytes();
+  return { nama: nama.replace(/[\\/:*?"<>|]/g, '') + '.pdf', b64: Utilities.base64Encode(bait) };
+}
+function kepalaPdf_(tajuk) {
+  return '<div class="kepala"><h1>' + eh_(NAMA_SEKOLAH.toUpperCase()) + '</h1><span class="kecil">PdPCku · MyKUSESS · mykusess.web.app/pdpcku</span></div><h2>' + eh_(tajuk) + '</h2>';
+}
+function kakiPdf_(saya) {
+  return '<p class="nota">Dijana oleh PdPCku pada ' + eh_(tarikhRingkas_(hariIni_())) + ', ' + eh_(masaKini_().slice(11, 16)) + ' · ' + eh_(saya.nama) + '</p>';
+}
+const PC_SEL = { h: '&#10003;', t: 'T', b: 'S', x: '&ndash;' };
+
+function htmlHarian_(L, saya) {
+  const r = L.ringkas, tiada = L.perhatian.filter(p => p.jenis !== 'sebab'), sebab = L.perhatian.filter(p => p.jenis === 'sebab');
+  let h = kepalaPdf_('LAPORAN HARIAN KEHADIRAN MURID DALAM KELAS (PdPc)') +
+    '<table class="info"><tr><td>Tarikh</td><td><b>' + eh_(tarikhPenuh_(L.tarikh)) + '</b></td><td>Kelas</td><td><b>' + eh_(L.kelas) + ' (' + L.bil + ' murid)</b></td></tr>' +
+    '<tr><td>Waktu direkod</td><td><b>' + r.direkod + ' daripada ' + r.slot + '</b></td><td>Murid tidak masuk kelas</td><td><b>' + r.tidakMasuk + ' orang</b></td></tr></table><br>' +
+    '<table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama murid</th>' + L.waktu.map((w, i) => '<th style="width:24px">' + w + (L.kod[i] ? '<br><span style="font-weight:normal;font-size:6.5pt">' + eh_(L.kod[i]) + '</span>' : '') + '</th>').join('') + '<th style="width:30px">Tiada</th></tr>';
+  L.murid.forEach((m, i) => {
+    const bilT = m.st.split('t').length - 1, ada = /[tb]/.test(m.st);
+    h += '<tr><td class="c">' + (i + 1) + '</td><td' + (ada ? ' style="font-weight:bold"' : '') + '>' + eh_(m.nama) + '</td>' + m.st.split('').map(c => '<td class="' + c + '">' + PC_SEL[c] + '</td>').join('') +
+      '<td class="' + (bilT ? 't' : 'c') + '">' + (bilT || '') + '</td></tr>';
+  });
+  h += '</table><p class="nota"><b>Petunjuk:</b> &#10003; hadir · <b>T</b> tiada dalam kelas · <b>S</b> bersebab · &ndash; waktu belum direkod oleh guru. Nombor lajur ialah nombor waktu; waktu rehat dan makan tengah hari tidak disenaraikan.</p>';
+  const jadual = (tajuk, senarai) => !senarai.length ? '' : '<h3>' + tajuk + '</h3><table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama</th><th style="width:50px">Waktu</th><th style="text-align:left">Mata pelajaran / guru</th><th style="text-align:left">Catatan</th></tr>' +
+    senarai.map((p, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + eh_(p.nama) + '</td><td class="c">' + eh_(p.waktu) + '</td><td>' + eh_(p.subjek ? p.subjek + ' · ' + p.guru : 'Semua waktu yang direkod') + '</td><td>' + eh_(p.nota) + '</td></tr>').join('') + '</table>';
+  h += jadual('Murid yang tidak masuk kelas', tiada) + jadual('Murid bersebab', sebab);
+  if (!tiada.length && !sebab.length) h += '<p class="nota">Tiada murid yang direkod tiada atau bersebab pada hari ini.</p>';
+  return h + kakiPdf_(saya);
+}
+function pdfHarian(tarikh, kelas) {
+  const saya = wajibGuru_(), L = hitungHarian_(String(tarikh || ''), kelas);
+  return pdf_(htmlHarian_(L, saya), 'PdPCku Harian ' + L.kelas + ' ' + L.tarikh);
+}
+
+function htmlMingguan_(L, saya) {
+  const r = L.ringkas, namaHari = L.hari.map(h => PC_HARI[hariMinggu_(h)].slice(0, 3));
+  let h = kepalaPdf_('LAPORAN MINGGUAN KEHADIRAN MURID DALAM KELAS (PdPc)') +
+    '<table class="info"><tr><td>Minggu</td><td><b>' + eh_(tarikhRingkas_(L.mula)) + ' hingga ' + eh_(tarikhRingkas_(L.akhir)) + '</b></td><td>Skop</td><td><b>' + eh_(L.label) + ' · ' + L.bilKelas + ' kelas</b></td></tr>' +
+    '<tr><td>Sesi direkod</td><td><b>' + r.sesi + ' oleh ' + r.guru + ' guru</b></td><td>Waktu PdPc direkod</td><td><b>' + r.direkod + ' / ' + r.jangka + (r.jangka ? ' (' + Math.round(r.direkod / r.jangka * 100) + '%)' : '') + '</b></td></tr>' +
+    '<tr><td>Murid tidak masuk kelas</td><td><b>' + r.murid + ' orang</b> (' + r.tiga + ' orang 3 waktu atau lebih)</td><td>Jumlah waktu Tiada</td><td><b>' + r.waktuTiada + '</b></td></tr></table>';
+  h += '<h3>Murid yang tidak masuk kelas</h3>';
+  if (!L.murid.length) h += '<p class="nota">Tiada murid yang direkod tidak masuk kelas pada minggu ini.</p>';
+  else h += '<table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama murid</th><th style="width:70px">Kelas</th>' + namaHari.map(n => '<th style="width:28px">' + n + '</th>').join('') +
+    '<th style="width:38px">Jumlah</th><th style="text-align:left">Mata pelajaran</th></tr>' +
+    L.murid.map((m, i) => '<tr><td class="c">' + (i + 1) + '</td><td><b>' + eh_(m.nama) + '</b></td><td>' + eh_(m.kelas) + '</td>' + m.hari.map(n => '<td class="' + (n ? 't' : 'x') + '">' + (n || '&middot;') + '</td>').join('') +
+      '<td class="t">' + m.jumlah + '</td><td>' + eh_(m.subjek.map(s => s.n + ' ' + s.bil).join(' · ')) + '</td></tr>').join('') + '</table>';
+  h += '<h3>Ikut kelas</h3><table><tr><th style="text-align:left">Kelas</th><th>Murid</th><th>Waktu direkod</th><th>Tiada (waktu)</th><th>Murid tidak masuk kelas</th></tr>' +
+    L.kelas.map(k => '<tr><td>' + eh_(k.nama) + '</td><td class="c">' + k.bil + '</td><td class="c">' + k.direkod + ' / ' + k.jangka + '</td><td class="' + (k.tiada ? 't' : 'c') + '">' + k.tiada + '</td><td class="c">' + k.murid + '</td></tr>').join('') + '</table>';
+  if (L.subjek.length) h += '<h3>Ikut mata pelajaran</h3><table style="width:60%"><tr><th style="text-align:left">Mata pelajaran</th><th>Tiada (waktu)</th></tr>' +
+    L.subjek.map(s => '<tr><td>' + eh_(s.n) + '</td><td class="t">' + s.bil + '</td></tr>').join('') + '</table>';
+  if (L.sepanjang.length) h += '<h3>Tiada sepanjang hari yang direkod (mungkin tidak hadir ke sekolah)</h3><table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama murid</th><th style="width:70px">Kelas</th><th style="text-align:left">Hari</th></tr>' +
+    L.sepanjang.map((m, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + eh_(m.nama) + '</td><td>' + eh_(m.kelas) + '</td><td>' + eh_(m.hari.map(x => PC_HARI[hariMinggu_(x)]).join(', ')) + '</td></tr>').join('') + '</table>';
+  h += '<p class="nota">"Tidak masuk kelas" ialah waktu berstatus Tiada pada hari murid itu direkod hadir sekurang-kurangnya sekali. Murid yang tiada sepanjang hari dan murid bersebab tidak dikira. ' +
+    'Waktu yang tidak direkod oleh guru tidak dikira sebagai hadir atau tiada.</p>';
+  return h + kakiPdf_(saya);
+}
+function pdfMingguan(tarikh, skop, nilai) {
+  const saya = wajibGuru_(), L = hitungMingguan_(String(tarikh || ''), skop, nilai);
+  return pdf_(htmlMingguan_(L, saya), 'PdPCku Mingguan ' + L.label + ' ' + L.mula);
+}
+
+/* ============================ Uji (jalankan sekali dari editor) ============================ */
+
+/**
+ * Minta kebenaran yang belum diberi (salinan Jadualku). Sejak "granular OAuth consent", Run dalam editor tidak semestinya meminta semua
+ * skop: requireAllScopes menamatkan pelaksanaan dan memaparkan tetingkap kebenaran; pautan kebenaran juga dilog sebagai jalan kedua.
+ */
+function mintaKebenaran_() {
+  let info = null;
+  try { info = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL); } catch (e) { return; }
+  if (!info || info.getAuthorizationStatus() !== ScriptApp.AuthorizationStatus.REQUIRED) return;
+  let url = '';
+  try { url = info.getAuthorizationUrl() || ''; } catch (e) {}
+  Logger.log('KEBENARAN BELUM LENGKAP. Benarkan SEMUA akses dalam tetingkap yang muncul, kemudian Run pdpckuUji sekali lagi. ' +
+    'Jika tiada tetingkap muncul, buka pautan ini dalam tab baharu: %s', url || '(tiada pautan)');
+  if (typeof ScriptApp.requireAllScopes === 'function') ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
+}
+
+/**
+ * Jalankan fungsi ini SEKALI dari editor selepas clasp push supaya Google meminta kebenaran (Sheets dan permintaan luar). Ia mencipta
+ * Google Sheet rekod PdPCku (jika belum ada) dan menyemak tab UsersGuru dan APDM. Salin log yang dipaparkan kepada pembantu jika diminta.
+ */
+function pdpckuUji() {
+  mintaKebenaran_();
+  try { induk_().getName(); }
+  catch (e) {
+    // kebenaran belum diberi: jangan teruskan dengan senyap (pelaksanaan yang gagal membuat editor meminta kebenaran)
+    if (/permission|authoriz/i.test(String(e && e.message))) {
+      throw new Error('Kebenaran untuk membuka Google Sheet belum diberi. Run pdpckuUji sekali lagi dan benarkan SEMUA akses; jika tiada tetingkap kebenaran, ' +
+        'buang akses "MyKUSESS PdPCku API" di https://myaccount.google.com/permissions kemudian Run semula. (' + e.message + ')');
+    }
+  }
+  const g = guru_(), a = apdm_();
+  try { UrlFetchApp.fetch('https://www.googleapis.com/robots.txt', { muteHttpExceptions: true }); } catch (e) {}
+  let buku = '', ralatBuku = '', pdf = 'ok';
+  try { const ss = buku_(true); tab_(PC_TAB_KUMP, PC_HDR_KUMP, true); buku = 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/edit'; } catch (e) { ralatBuku = String((e && e.message) || e); }
+  try { pdf_('<p>Ujian</p>', 'uji'); } catch (e) { pdf = String((e && e.message) || e); }
+  const t = tetapan_();
+  const out = { versi: VERSI, guru: g.nama.length, ralatGuru: g.ralat, murid: a.murid.length, kelasApdm: a.kelas.map(k => k.nama + ' (' + k.bil + ')').join(', '), ralatApdm: a.ralat,
+    bukuRekod: buku, ralatBuku, pdf, waktu: t.waktu.length + ' waktu (' + waktuPdp_(t).length + ' PdPc)', subjek: t.subjek.length };
+  console.log(JSON.stringify(out, null, 2));
+  return out;
+}
+
+/* ============================ Statistik penggunaan (portal MyKUSESS: Admin → Statistik) ============================
+ * Bilangan kali app dibuka dan bilangan pengguna berlainan setiap hari, mengikut peranan. Disimpan dalam Script Properties
+ * `ST_<yyyy-MM-dd>` = {b: {PERANAN: bil buka}, u: {PERANAN: bil pengguna}, s: {PERANAN: 'cincang cincang …'}}. `s` ialah cincangan pendek
+ * (5 aksara) bagi tarikh + emel, hanya supaya pengguna yang sama tidak dikira dua kali pada hari itu; ia dibuang apabila hari bertukar.
+ * Tiada emel, nama atau rekod disimpan. Kegagalan mengira tidak pernah menggagalkan panggilan asal (cuba-tangkap, kunci 800 ms). */
+var ST_SIMPAN_HARI = 40;
+function stTarikh_() { return Utilities.formatDate(new Date(), 'Asia/Kuala_Lumpur', 'yyyy-MM-dd'); }
+/** Catat satu bukaan app oleh `emel` ('' = pelawat tanpa log masuk: dikira sebagai bukaan sahaja) dengan peranan itu. */
+function stCatat_(peranan, emel) {
+  try {
+    var kunciSkrip = LockService.getScriptLock();
+    if (!kunciSkrip.tryLock(800)) return;
+    try {
+      var p = PropertiesService.getScriptProperties(), hari = stTarikh_(), kunci = 'ST_' + hari;
+      var r = String(peranan || 'LAIN').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 12) || 'LAIN', d = null;
+      try { d = JSON.parse(p.getProperty(kunci) || 'null'); } catch (e) {}
+      if (!d || !d.b) { d = { b: {}, u: {}, s: {} }; stKemas_(p, hari); }
+      if (!d.u) d.u = {};
+      if (!d.s) d.s = {};
+      d.b[r] = (d.b[r] || 0) + 1;
+      var e = String(emel || '').trim().toLowerCase();
+      if (e) {
+        var bait = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, hari + '|' + e), c = '';
+        for (var i = 0; i < 3; i++) c += ('0' + (bait[i] & 255).toString(16)).slice(-2);
+        c = c.slice(0, 5);
+        var s = d.s[r] || '';
+        if ((' ' + s + ' ').indexOf(' ' + c + ' ') < 0 && s.length < 7000) { d.s[r] = s ? s + ' ' + c : c; d.u[r] = (d.u[r] || 0) + 1; }
+      }
+      p.setProperty(kunci, JSON.stringify(d));
+    } finally { kunciSkrip.releaseLock(); }
+  } catch (e) {}
+}
+/** Hari baharu: buang cincangan hari-hari lepas (kiraan kekal) dan padam hari yang lebih lama daripada ST_SIMPAN_HARI. */
+function stKemas_(p, hari) {
+  var semua = p.getProperties(), had = new Date(Date.parse(hari + 'T00:00:00Z') - ST_SIMPAN_HARI * 86400000).toISOString().slice(0, 10);
+  Object.keys(semua).forEach(function (k) {
+    if (!/^ST_\d{4}-\d{2}-\d{2}$/.test(k) || k === 'ST_' + hari) return;
+    if (k.slice(3) < had) { p.deleteProperty(k); return; }
+    try { var d = JSON.parse(semua[k]); if (d && d.s) { delete d.s; p.setProperty(k, JSON.stringify(d)); } } catch (e) {}
+  });
+}
+/** Kiraan yang disimpan → [{t: 'yyyy-MM-dd', buka: {PERANAN: n}, pengguna: {PERANAN: n}}], terbaharu dahulu. */
+function stBaca_() {
+  var semua = PropertiesService.getScriptProperties().getProperties(), out = [];
+  Object.keys(semua).forEach(function (k) {
+    if (!/^ST_\d{4}-\d{2}-\d{2}$/.test(k)) return;
+    try { var d = JSON.parse(semua[k]); if (d && d.b) out.push({ t: k.slice(3), buka: d.b, pengguna: d.u || {} }); } catch (e) {}
+  });
+  return out.sort(function (a, b) { return a.t < b.t ? 1 : -1; });
+}
+/** Dipanggil oleh doPost selepas setiap panggilan yang berjaya: hanya `muatAwal` (app dibuka) yang dikira. */
+function stPanggilan_(fn, hasil) {
+  if (fn !== 'muatAwal' || !hasil) return;
+  stCatat_('GURU', SESI_ ? SESI_.email : '');
+}
+/** ADMIN MyKUSESS: statistik penggunaan modul ini → {modul, versi, hariIni, hari: [{t, buka, pengguna}]}. */
+function statistik() {
+  if (!SESI_ || !SESI_.email || !(adminTetap_(SESI_.email))) throw new Error('TIADA_AKSES: Hanya admin MyKUSESS boleh melihat statistik penggunaan.');
+  return { modul: 'pdpcku', versi: VERSI, hariIni: stTarikh_(), hari: stBaca_() };
+}

@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.58.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.59.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "3 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -37,7 +37,7 @@ const STATISTIK_CFG = {
   konsol: "https://console.firebase.google.com/project/mykusess/usage?authuser=ibrahim.kadri%40kusess.edu.my",
   // modul yang mengira bukaan dan pengguna harian (fungsi `statistik` dalam API masing-masing; URL API dibaca daripada <id>/config.js)
   modul: [["kelasku", "Kelasku"], ["jadualku", "Jadualku"], ["erelief", "e-Relief"], ["ebooking", "e-Booking"], ["warga", "Wargaku"],
-    ["takwimku", "Takwimku"], ["delima", "ID DELIMa"], ["pbdku", "PBDku"], ["sidia", "SiDIA"]],
+    ["takwimku", "Takwimku"], ["delima", "ID DELIMa"], ["pbdku", "PBDku"], ["sidia", "SiDIA"], ["pdpcku", "PdPCku"]],
 };
 
 // ikon: nama ikon Tabler — cari di https://tabler.io/icons
@@ -164,6 +164,15 @@ const APPS_LALAI = [
     penerangan: "Outing dan pulang bermalam untuk murid asrama dan ibu bapa: mohon kebenaran, maklumkan warden jika lewat kembali, semak rekod keluar masuk, jadual dan peraturan.\n\nMurid: imbas kad MyKUSESS atau log masuk ID DELIMa. Ibu bapa: akaun Google. Rekod: ID DELIMa murid.",
     versiPenerangan: 4,
     pengguna: "Murid, Ibu Bapa", url: "wardenku/?buka=permohonan", nota: "", susunan: 15, aktif: true, baru: true,
+  },
+  {
+    // PdPCku: dihoskan dalam portal ini (public/pdpcku/); kehadiran murid dalam kelas pada setiap waktu PdPc. Guru sahaja (UsersGuru);
+    // murid daripada tab APDM; rekod dalam satu Google Sheet yang dicipta oleh apps-script/pdpcku/Pdpcku.gs.
+    id: "pdpcku", nama: "PdPCku", ikon: "clipboard-check", warna: "#5B21B6",
+    ringkas: "Kehadiran murid setiap waktu PdPc",
+    penerangan: "Semakan kehadiran murid dalam kelas pada setiap waktu PdPc, termasuk kelas bergabung seperti bahasa asing. Laporan harian dan mingguan boleh dijana sebagai PDF.\n\nUntuk guru sahaja. Log masuk dengan ID DELIMa atau emel @kusess.edu.my.",
+    versiPenerangan: 1,
+    pengguna: "Guru", url: "pdpcku/", nota: "", susunan: 16, aktif: true, baru: true,
   },
 ];
 

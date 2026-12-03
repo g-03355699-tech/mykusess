@@ -1,0 +1,419 @@
+/* Ujian hujung-ke-hujung PdPCku: pelayar sebenar (Edge/Chrome) + antara muka sebenar (public/pdpcku/index.html)
+ * + API sebenar (Pdpcku.gs) di atas Google Sheet & Firebase Auth tiruan.
+ * Guna: cd tests && npm install && node pdpcku/uji-ui.js */
+require('../pelindung');
+const assert = require('assert');
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const { chromium } = require('playwright-core');
+const { muatPelayan, isiInduk, tokenUji } = require('./mock-gas');
+const { FIREBASE_TIRUAN } = require('../sidia/pelayan');
+
+const AKAR = path.join(__dirname, '..', '..', 'public');
+const OUT = path.join(__dirname, '..', 'out');
+fs.mkdirSync(OUT, { recursive: true });
+const JENIS = { '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const AMINAH = 'g-11111111@moe-dl.edu.my', BADRUL = 'g-22222222@moe-dl.edu.my', LUAR = 'g-99999999@moe-dl.edu.my', ADMIN = 'ibrahim.kadri@kusess.edu.my';
+const HARI = '2026-11-12';          // Khamis. Mesti tarikh yang sudah lepas: token Firebase tiruan memakai jam sebenar pelayar, jadi jam pelayan tiruan tidak boleh di hadapannya
+
+let lulus = 0; const gagalList = [];
+async function uji(nama, fn) {
+  try { await fn(); lulus++; console.log('  ok  ' + nama); }
+  catch (e) { gagalList.push(nama); console.log('GAGAL ' + nama + '\n      ' + String((e && e.message) || e).split('\n').slice(0, 16).join('\n      ')); }
+}
+
+(async () => {
+  const p = isiInduk(muatPelayan());
+  p.jam = HARI + ' 08:10:00';                     // waktu 2 (8:00–8:30) sedang berlangsung
+  const buku = () => p.buku.get(p.props.get('PC_SS'));
+  const barisSesi = () => buku().sheets['Sesi 2026-11'].d.slice(1).filter((r) => r[0] && !r[16]);
+  const idMurid = {};
+  p.panggil(tokenUji(AMINAH), 'muridKelas', ['4 NILAM', '4 DELIMA', '5 ZAMRUD']).forEach((m) => { idMurid[m.nama.split(' ')[0]] = m.id; });
+
+  /* ---- pelayan: public/ + API tiruan ---- */
+  const panggilan = [];
+  const pelayan = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/__api' && req.method === 'POST') {
+      let badan = '';
+      req.on('data', (c) => { badan += c; });
+      req.on('end', () => {
+        try { panggilan.push(JSON.parse(badan).fn); } catch (e) {}
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(p.doPostMentah(badan));
+      });
+      return;
+    }
+    let fail = decodeURIComponent(url.pathname);
+    if (fail.endsWith('/')) fail += 'index.html';
+    const penuh = path.join(AKAR, fail);
+    if (!penuh.startsWith(AKAR) || !fs.existsSync(penuh)) { res.writeHead(404); res.end('404'); return; }
+    if (fs.statSync(penuh).isDirectory()) { res.writeHead(301, { Location: url.pathname + '/' }); res.end(); return; }
+    let isi = fs.readFileSync(penuh);
+    if (fail === '/pdpcku/config.js') isi = Buffer.from(isi.toString('utf8').replace(/apiUrl:\s*"[^"]*"/, 'apiUrl: "/__api"'));
+    if (fail === '/sw.js') isi = Buffer.from('/* tiada service worker semasa ujian */');
+    res.writeHead(200, { 'Content-Type': JENIS[path.extname(penuh)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.end(isi);
+  });
+  await new Promise((ok) => pelayan.listen(0, '127.0.0.1', ok));
+  const asas = 'http://127.0.0.1:' + pelayan.address().port;
+
+  let browser;
+  for (let cuba = 0; cuba < 3 && !browser; cuba++) {
+    try { browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--disable-gpu'] }); }
+    catch (e) { await new Promise((ok) => setTimeout(ok, 1500)); }
+  }
+  if (!browser) browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const fonSebenar = process.argv.indexOf('--fon') >= 0;          // tangkapan skrin dengan fon Poppins sebenar (perlu internet)
+  async function konteks(opts) {
+    const ctx = await browser.newContext(Object.assign({ locale: 'ms-MY', timezoneId: 'Asia/Kuala_Lumpur', acceptDownloads: true }, opts));
+    await ctx.route('https://www.gstatic.com/firebasejs/**', (r) => r.fulfill({
+      contentType: 'text/javascript', body: /firebase-app-compat/.test(r.request().url()) ? FIREBASE_TIRUAN : '/* tiruan */' }));
+    if (!fonSebenar) await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(9000);
+    const ralat = [];
+    page.on('pageerror', (e) => { ralat.push(String(e)); console.log('      [ralat halaman] ' + String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); });
+    return { ctx, page, ralat };
+  }
+  const nampak = (page, sel) => page.locator(sel).isVisible();
+  async function logGoogle(page, emel, sel) {
+    await page.evaluate((e) => localStorage.setItem('uji_emel', e), emel);
+    await page.click(sel || '#btnLogMasuk');
+  }
+  const tangkap = (page, nama, penuh) => page.screenshot({ path: path.join(OUT, nama + '.png'), fullPage: !!penuh });
+  const teks = (page, sel) => page.locator(sel).innerText();
+  const mesejAda = (page, pola) => page.waitForFunction((s) => new RegExp(s).test(document.getElementById('mesej').textContent), pola.source);
+  const tiadaLimpahan = async (page, nama) => {
+    const l = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth, ...[...document.querySelectorAll('.kad, .kepala-sesi')].filter((k) => k.offsetParent).map((k) => Math.round(k.getBoundingClientRect().right))]);
+    assert.ok(l[0] <= l[1] && l.slice(2).every((x) => x <= l[1]), nama + ' melimpah: ' + JSON.stringify(l));
+  };
+  const tandaMurid = (page, nama, jenis) => page.click('#senaraiMurid .murid:has-text("' + nama + '") .tiga button.' + jenis);
+
+  console.log('\n== Log masuk (telefon) ==');
+  const { page, ralat } = await konteks({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.goto(asas + '/pdpcku/');
+  await uji('tanpa log masuk: amaran, tiada rekod; akaun luar UsersGuru ditolak', async () => {
+    await page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    assert.ok(/hanya untuk guru/.test(await teks(page, '#vMasuk')) && !(await nampak(page, '#vApp')));
+    await logGoogle(page, LUAR);
+    await page.waitForSelector('#vTiada:not(.tersembunyi)');
+    assert.ok(/AMARAN.*tiada dalam senarai guru/.test(await teks(page, '#tiadaTeks')));
+    await tangkap(page, 'pdpcku-01-ditolak');
+  });
+  await uji('guru masuk: tab Semak dengan 16 waktu (rehat dan makan tidak boleh dipilih), tiada tab Admin', async () => {
+    await logGoogle(page, AMINAH, '#vTiada button:has-text("Tukar akaun Google")');
+    await page.waitForSelector('#kadBaharu');
+    assert.deepStrictEqual([await page.locator('#bWaktu button').count(), await page.locator('#bWaktu button.bukan').allInnerTexts().then((t) => t.map((x) => x.split('\n')[0])), await page.locator('#tabBtnAdmin').isVisible(),
+      await page.locator('#bWaktu button.on').evaluateAll((b) => b.map((x) => x.dataset.w)), await page.locator('#bTing button').allInnerTexts()],
+      [16, ['Rehat', 'Makan'], false, ['2'], ['T4', 'T5']]);     // waktu semasa (8:10 pagi = waktu 2) dipilih awal
+    assert.ok(/Belum ada sesi direkod/.test(await teks(page, '#kadHariIni')));
+    await page.click('#bWaktu button.bukan >> nth=0', { force: true });
+    await mesejAda(page, /Waktu 6 ialah waktu rehat/);
+    await tiadaLimpahan(page, 'semak');
+    await tangkap(page, 'pdpcku-02-semak', true);
+  });
+
+  console.log('\n== Semak murid ==');
+  await uji('pilih julat waktu, mata pelajaran dan kelas; senarai murid bermula Hadir', async () => {
+    await page.click('#btnBuka');
+    await mesejAda(page, /Pilih mata pelajaran/);
+    await page.click('#bWaktu button[data-w="1"]');
+    await page.click('#bWaktu button[data-w="2"]');
+    assert.deepStrictEqual([await page.locator('#bWaktu button.on').evaluateAll((b) => b.map((x) => x.dataset.w)), /Waktu 1–2 · 7:30–8:30/.test(await teks(page, '#bWaktuTeks'))], [['1', '2'], true]);
+    await page.selectOption('#bSubjek', 'Matematik');
+    await page.click('#btnBuka');
+    await mesejAda(page, /Pilih kelas/);
+    await page.click('#bKelas button[data-k="4 NILAM"]');
+    await page.click('#btnBuka');
+    await page.waitForSelector('#senaraiMurid .murid');
+    assert.deepStrictEqual([await page.locator('#senaraiMurid .murid').count(), await page.locator('#senaraiMurid .tiga .h.on').count(), (await teks(page, '#kiraSesi')).replace(/\s+/g, ' '),
+      /Matematik · 4 NILAM/.test(await teks(page, '#kepalaSesi')), /Waktu 1–2 \(7:30–8:30\)/.test(await teks(page, '#kepalaSesi'))], [5, 5, '5 Hadir 0 Tiada 0 Bersebab', true, true]);
+  });
+  await uji('tanda Tiada dan Bersebab (dengan sebab), simpan; sesi muncul sebagai Direkod', async () => {
+    await tandaMurid(page, 'NUR AISYAH', 't');
+    await tandaMurid(page, 'ALYA MAISARAH', 's');
+    await page.waitForSelector('.sebab-pilih');
+    await page.click('.sebab-pilih button:has-text("Outing / PB")');
+    assert.deepStrictEqual([(await teks(page, '#kiraSesi')).replace(/\s+/g, ' '), await page.locator('#senaraiMurid .murid.tiada').count(), /Bersebab: Outing \/ PB/.test(await teks(page, '#senaraiMurid'))], ['3 Hadir 1 Tiada 1 Bersebab', 1, true]);
+    await tiadaLimpahan(page, 'senarai');
+    const butang = await page.locator('#senaraiMurid .tiga button').first().boundingBox();
+    assert.ok(butang.width >= 44 && butang.height >= 44, 'sasaran sentuh: ' + JSON.stringify(butang));
+    await tangkap(page, 'pdpcku-03-senarai', true);
+    await page.click('#btnSimpanSesi');
+    await mesejAda(page, /Kehadiran disimpan: 3 hadir, 1 tiada, 1 bersebab/);
+    const b = barisSesi();
+    assert.deepStrictEqual([b.length, b[0].slice(1, 7), b[0].slice(11, 14), JSON.parse(b[0][18]).map((x) => [x.n.split(' ')[0], x.s, x.c])],
+      [1, [HARI, '1', '2', 'Matematik', 'kelas', '4 NILAM'], ['5', '1', '1'], [['ALYA', 'b', 'Outing / PB'], ['NUR', 't', '']]]);
+    assert.ok(/Direkod/.test(await teks(page, '#kadHariIni .pintas.siap')) && /3 hadir · 1 tiada/.test(await teks(page, '#kadHariIni')) && !(await page.locator('#semakPerhatian').count()));
+  });
+  await uji('petunjuk daripada sesi guru lain: "Tiada juga" dan "Hadir pada waktu lain"; selepas simpan kad Perlu perhatian', async () => {
+    p.jam = HARI + ' 09:10:00';
+    p.panggil(tokenUji(BADRUL), 'simpanSesi', { tarikh: HARI, w1: 3, w2: 4, subjek: 'Fizik', kelas: ['4 NILAM'], catat: [{ i: idMurid.NUR, s: 't' }] });
+    p.jam = HARI + ' 09:40:00';
+    await page.click('#bWaktu button[data-w="5"]');
+    await page.selectOption('#bSubjek', 'Sejarah');
+    await page.click('#bKelas button[data-k="4 NILAM"]');
+    await page.click('#btnBuka');
+    await page.waitForSelector('#senaraiMurid .murid');
+    assert.ok(/Tiada juga pada waktu 1–4/.test(await teks(page, '#senaraiMurid .murid:has-text("NUR AISYAH")')));
+    await tandaMurid(page, 'DANISH IRFAN', 't');
+    await tandaMurid(page, 'NUR AISYAH', 't');
+    const danish = page.locator('#senaraiMurid .murid:has-text("DANISH IRFAN")');
+    assert.ok(/Hadir pada waktu 1–4 \(Matematik, Fizik\)/.test(await danish.innerText()) && await danish.locator('small.awas').count() === 1);
+    await tangkap(page, 'pdpcku-04-petunjuk', true);
+    await page.click('#btnSimpanSesi');
+    await page.waitForSelector('#semakPerhatian');
+    const perlu = await teks(page, '#semakPerhatian');
+    assert.ok(/DANISH IRFAN BIN ZULKIFLI/.test(perlu) && /Hadir pada 4 waktu lain hari ini/.test(perlu) && !/NUR AISYAH/.test(perlu), perlu);
+    await tangkap(page, 'pdpcku-05-perlu-perhatian');
+  });
+  await uji('sesi yang sudah direkod dibuka semula untuk dibetulkan: baris yang sama dikemas kini', async () => {
+    await page.click('#kadHariIni .pintas.siap >> nth=0');
+    await page.waitForSelector('#sesiSedia');
+    assert.deepStrictEqual([await page.locator('#senaraiMurid .tiga .t.on').count(), await page.locator('#senaraiMurid .tiga .s.on').count(), await page.locator('#btnPadamSesi').count()], [1, 1, 1]);
+    await tandaMurid(page, 'ALYA MAISARAH', 'h');
+    await page.click('#btnSimpanSesi');
+    await mesejAda(page, /Kehadiran disimpan: 4 hadir, 1 tiada, 0 bersebab/);
+    assert.deepStrictEqual([barisSesi().length, barisSesi()[0][13]], [3, '0']);
+  });
+  await uji('waktu yang sudah direkod guru lain: amaran bertindih; Tukar kembali ke borang tanpa menyimpan', async () => {
+    await page.click('#bWaktu button[data-w="3"]');
+    await page.selectOption('#bSubjek', 'Kimia');
+    await page.click('#bKelas button[data-k="4 NILAM"]');
+    await page.click('#btnBuka');
+    await page.waitForSelector('#sesiTindih');
+    assert.ok(/BADRUL BIN HASSAN/.test(await teks(page, '#sesiTindih')) && /Fizik/.test(await teks(page, '#sesiTindih')));
+    await page.click('#btnTukarSesi');
+    await page.waitForSelector('#kadBaharu');
+    assert.strictEqual(barisSesi().length, 3);
+  });
+  await uji('padam sesi dengan pengesahan', async () => {
+    await page.click('#kadHariIni .pintas.siap >> nth=1');
+    await page.waitForSelector('#btnPadamSesi');
+    await page.click('#btnPadamSesi');
+    await page.waitForSelector('#modalSah:not(.tersembunyi)');
+    assert.ok(/Sejarah · 4 NILAM/.test(await teks(page, '#modalSah')));
+    await page.click('#sahOk');
+    await mesejAda(page, /Sesi dipadam/);
+    assert.deepStrictEqual([barisSesi().length, await page.locator('#kadHariIni .pintas.siap').count()], [2, 1]);
+    // rekod semula untuk laporan
+    p.panggil(tokenUji(AMINAH), 'simpanSesi', { tarikh: HARI, w1: 5, w2: 5, subjek: 'Sejarah', kelas: ['4 NILAM'], catat: [{ i: idMurid.DANISH, s: 't' }, { i: idMurid.NUR, s: 't' }] });
+  });
+
+  console.log('\n== Kumpulan gabungan ==');
+  await uji('bina kumpulan: murid daripada dua kelas; Pilih semua; simpan', async () => {
+    await page.click('.tab-modul button[data-tab="Kumpulan"]');
+    await page.click('#btnKumpBaharu');
+    await page.waitForSelector('#kumpSunting');
+    await page.fill('#kNama', 'Bahasa Arab Tingkatan 4');
+    await page.selectOption('#kSubjek', 'Bahasa Arab');
+    await page.click('#kKelas button[data-k="4 NILAM"]');
+    await page.waitForSelector('#kMurid .kotak-semak');
+    assert.strictEqual(await page.locator('#kMurid .kotak-semak').count(), 5);
+    await page.click('#kMurid .kotak-semak:has-text("ALYA MAISARAH")');
+    await page.click('#kMurid .kotak-semak:has-text("NUR AISYAH")');
+    await page.click('#kKelas button[data-k="4 DELIMA"]');
+    await page.waitForFunction(() => document.querySelectorAll('#kMurid .kotak-semak').length === 9);
+    await page.click('#kMurid .kump-tajuk:has-text("4 DELIMA") button');
+    assert.deepStrictEqual([await page.locator('#kMurid .kotak-semak.on').count(), await teks(page, '#kBil'), await page.inputValue('#kNama'), /2 dipilih/.test(await teks(page, '#kKelas button[data-k="4 NILAM"]'))], [6, '6', 'Bahasa Arab Tingkatan 4', true]);
+    await page.click('#kMurid .kotak-semak:has-text("ZARA SOFEA")');
+    await tiadaLimpahan(page, 'kumpulan');
+    await tangkap(page, 'pdpcku-06-kumpulan-sunting', true);
+    await page.click('#btnSimpanKump');
+    await mesejAda(page, /Kumpulan disimpan/);
+    const k = buku().sheets.Kumpulan.d[1];
+    assert.deepStrictEqual([k[1], k[2], k[3], JSON.parse(k[4]).length, k[5]], ['Bahasa Arab Tingkatan 4', 'Bahasa Arab', '4 DELIMA | 4 NILAM', 5, 'AMINAH BINTI ALI']);
+    assert.ok(/4 DELIMA, 4 NILAM · 5 murid/.test(await teks(page, '#kumpSenarai .kump-kad')));
+    await tangkap(page, 'pdpcku-07-kumpulan');
+  });
+  await uji('semak dengan kumpulan: senarai dikumpul mengikut kelas; hanya ahli direkod', async () => {
+    await page.click('#kumpSenarai .kump-kad button:has-text("Semak")');
+    await page.waitForSelector('#bKumpulan button.on');
+    assert.strictEqual(await page.inputValue('#bSubjek'), 'Bahasa Arab');
+    await page.click('#bWaktu button[data-w="7"]');
+    await page.click('#bWaktu button[data-w="8"]');
+    await page.click('#btnBuka');
+    await page.waitForSelector('#senaraiMurid .murid');
+    assert.deepStrictEqual([await page.locator('#senaraiMurid .murid').count(), await page.locator('#senaraiMurid .kump-tajuk').allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, ' '))), /Kumpulan gabungan/.test(await teks(page, '#kepalaSesi'))],
+      [5, ['4 DELIMA 3 murid', '4 NILAM 2 murid'], true]);
+    await tandaMurid(page, 'BATRISYIA', 't');
+    await tandaMurid(page, 'NUR AISYAH', 't');
+    await tangkap(page, 'pdpcku-08-senarai-kumpulan', true);
+    await page.click('#btnSimpanSesi');
+    await mesejAda(page, /Kehadiran disimpan: 3 hadir, 2 tiada/);
+    const b = barisSesi().filter((r) => r[5] === 'kumpulan')[0];
+    assert.deepStrictEqual([b.slice(2, 7), b[8], JSON.parse(b[17]).length], [['7', '8', 'Bahasa Arab', 'kumpulan', '4 DELIMA | 4 NILAM'], 'Bahasa Arab Tingkatan 4', 5]);
+  });
+
+  console.log('\n== Laporan ==');
+  await uji('laporan harian: ringkasan, Perlu perhatian, grid murid × waktu (14 waktu PdPc), sesi yang direkod', async () => {
+    await page.click('.tab-modul button[data-tab="Laporan"]');
+    await page.waitForSelector('#lpStat');
+    assert.strictEqual(await page.inputValue('#lpKelas'), '4 NILAM');
+    const stat = (await teks(page, '#lpStat')).replace(/\s+/g, ' ');
+    assert.ok(/^1 Murid tidak masuk kelas 7\/14 Waktu sudah direkod/.test(stat), stat);
+    assert.deepStrictEqual(await page.locator('#lpPerhatian .perhatian').evaluateAll((s) => s.map((x) => [x.dataset.jenis, x.querySelector('b').textContent.split(' ')[0]])), [['ponteng', 'DANISH'], ['sepanjang', 'NUR']]);
+    assert.deepStrictEqual([await page.locator('#lpGrid thead th').count(), await page.locator('#lpGrid tbody tr').count(), await page.locator('#lpGrid tbody tr >> nth=0 >> td.s.t').count(), await page.locator('#lpSesi tr').count()], [15, 2, 1, 4]);
+    await page.click('#btnLpSemua');
+    assert.strictEqual(await page.locator('#lpGrid tbody tr').count(), 5);
+    await tiadaLimpahan(page, 'laporan harian');
+    await tangkap(page, 'pdpcku-09-laporan-harian', true);
+    // tukar kelas dan tarikh
+    await page.selectOption('#lpKelas', '4 DELIMA');
+    await page.waitForFunction(() => !L.memuat && L.data && L.data.kelas === '4 DELIMA');
+    assert.ok(/2\/14/.test(await teks(page, '#lpStat')) && /Bahasa Arab Tingkatan 4/.test(await teks(page, '#lpSesi')));
+    await page.click('#lpKad .nav-tarikh button[aria-label="Hari sebelumnya"]');
+    await page.waitForFunction(() => !L.memuat && L.data && L.data.tarikh === '2026-11-11');
+    assert.ok(/Belum ada waktu yang direkod/.test(await teks(page, '#lpPerhatian')) && /Rabu, 11 Nov 2026/.test(await teks(page, '#lpTarikhTeks')));
+    await page.click('#lpKad .nav-tarikh button[aria-label="Hari berikutnya"]');
+    await page.waitForFunction(() => !L.memuat && L.data && L.data.tarikh === '2026-11-12');
+    assert.strictEqual(await page.locator('#lpKad .nav-tarikh button[aria-label="Hari berikutnya"]').isDisabled(), true);
+  });
+  await uji('PDF harian: dijana di pelayan, popup dengan pautan muat turun', async () => {
+    await page.selectOption('#lpKelas', '4 NILAM');
+    await page.waitForFunction(() => !L.memuat && L.data && L.data.kelas === '4 NILAM');
+    await page.click('#btnPdfHarian');
+    await page.waitForSelector('#modalPdf:not(.tersembunyi) #pautanPdf');
+    assert.deepStrictEqual([await page.getAttribute('#pautanPdf', 'download'), /^blob:/.test(await page.getAttribute('#pautanPdf', 'href')), await teks(page, '#pdfTajuk')],
+      ['PdPCku Harian 4 NILAM 2026-11-12.pdf', true, 'PdPCku Harian 4 NILAM 2026-11-12']);
+    const isi = await page.evaluate(async () => new TextDecoder().decode(await PDF.arrayBuffer()));
+    assert.ok(/^%PDF/.test(isi) && /DANISH IRFAN BIN ZULKIFLI/.test(isi) && /LAPORAN HARIAN/.test(isi));
+    await page.evaluate(() => tutupModal('modalPdf'));
+  });
+  await uji('laporan mingguan: seluruh sekolah, kemudian skop kelas; PDF mingguan', async () => {
+    await page.click('#lpMod button:has-text("Mingguan")');
+    await page.waitForFunction(() => !L.memuat && !!L.mdata);
+    const stat = (await teks(page, '#lpStat')).replace(/\s+/g, ' ');
+    assert.ok(/^1 Murid tidak masuk kelas 0 3 waktu atau lebih 4 Sesi direkod oleh 2 guru/.test(stat), stat);
+    assert.deepStrictEqual([await page.locator('#lpKedudukan .kedudukan .nm').evaluateAll((s) => s.map((x) => x.firstChild.textContent.split(' ')[0])), await page.locator('#lpIkutKelas tbody tr').count(),
+      /9 Nov 2026 – 15 Nov 2026/.test(await teks(page, '#lpMingguTeks')), /NUR AISYAH/.test(await teks(page, '#lpSepanjang')) && /BATRISYIA/.test(await teks(page, '#lpSepanjang'))], [['DANISH'], 3, true, true]);
+    await tiadaLimpahan(page, 'laporan mingguan');
+    await tangkap(page, 'pdpcku-10-laporan-mingguan', true);
+    await page.click('#lpSkop button[data-skop="kelas"]');
+    await page.waitForFunction(() => !L.memuat && L.mdata && L.mdata.skop === 'kelas');
+    assert.deepStrictEqual([await page.inputValue('#lpNilai'), await page.locator('#lpIkutKelas tbody tr').count(), await page.locator('#lpKedudukan .kedudukan').count()], ['4 NILAM', 1, 1]);
+    await page.click('#btnPdfMingguan');
+    await page.waitForSelector('#modalPdf:not(.tersembunyi) #pautanPdf');
+    assert.strictEqual(await page.getAttribute('#pautanPdf', 'download'), 'PdPCku Mingguan 4 NILAM 2026-11-09.pdf');
+    await page.evaluate(() => tutupModal('modalPdf'));
+    await page.click('#lpSkop button[data-skop="tingkatan"]');
+    await page.waitForFunction(() => !L.memuat && L.mdata && L.mdata.skop === 'tingkatan');
+    assert.deepStrictEqual([await page.inputValue('#lpNilai'), await page.locator('#lpIkutKelas tbody tr').count()], ['4', 2]);
+  });
+  await uji('panduan dipaparkan; guru biasa tidak ditawarkan bahagian Admin dan pelayan menolak tetapan', async () => {
+    await page.click('.tab-modul button[data-tab="Panduan"]');
+    assert.ok(await page.locator('#pIsi details').count() >= 6 && !/Tab Admin/.test(await page.locator('#pIsi').evaluate((x) => x.textContent)));
+    await tangkap(page, 'pdpcku-11-panduan');
+    const r = await page.evaluate(() => run('simpanTetapan', { sebab: ['X'] }).then(() => 'DIBENARKAN', (e) => e.message));
+    assert.ok(/Hanya admin MyKUSESS/.test(r), r);
+  });
+  await uji('hari berikutnya: pintasan daripada sesi yang pernah direkod membuka terus senarai murid', async () => {
+    p.jam = '2026-11-13 10:40:00';                  // Jumaat, waktu 7 (10:30–11:00)
+    await page.click('.tab-modul button[data-tab="Semak"]');
+    await page.click('#btnSegar');
+    await page.waitForFunction(() => D && D.hariIni === '2026-11-13' && !!document.querySelector('#kadHariIni .pintas'));
+    assert.deepStrictEqual([await page.locator('#kadHariIni .pintas.siap').count(), await page.locator('#kadHariIni .pintas:not(.siap)').count()], [0, 3]);
+    assert.ok(/Kumpulan gabungan · 5 murid/.test(await teks(page, '#kadHariIni')));
+    await tangkap(page, 'pdpcku-12-pintasan');
+    await page.click('#kadHariIni .pintas:has-text("Matematik · 4 NILAM")');
+    await page.waitForSelector('#senaraiMurid .murid');
+    assert.ok(/Matematik · 4 NILAM/.test(await teks(page, '#kepalaSesi')) && /Jumaat, 13 Nov 2026 · Waktu 7 /.test(await teks(page, '#kepalaSesi')));
+    await page.click('#btnTukarSesi');
+    p.jam = HARI + ' 13:40:00';
+    await page.click('#btnSegar');
+    await page.waitForFunction((h) => D && D.hariIni === h && !!document.querySelector('#kadHariIni .pintas.siap'), HARI);
+  });
+  await uji('telefon sempit (360 px): tiada limpahan pada Semak, senarai dan laporan', async () => {
+    await page.setViewportSize({ width: 360, height: 760 });
+    await tiadaLimpahan(page, 'semak 360');
+    await page.click('#kadHariIni .pintas.siap >> nth=0');
+    await page.waitForSelector('#senaraiMurid .murid');
+    await tiadaLimpahan(page, 'senarai 360');
+    await page.click('#btnTukarSesi');
+    await page.click('.tab-modul button[data-tab="Laporan"]');
+    await page.click('#lpMod button:has-text("Harian")');
+    await page.waitForFunction(() => !L.memuat && !!L.data);
+    await page.click('#btnLpSemua');
+    await tiadaLimpahan(page, 'laporan 360');
+    await page.setViewportSize({ width: 390, height: 844 });
+  });
+
+  console.log('\n== Admin ==');
+  const a = await konteks({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await uji('admin: tab Admin dengan waktu, mata pelajaran, sebab dan pautan Google Sheet rekod', async () => {
+    await a.page.goto(asas + '/pdpcku/');
+    await a.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    await logGoogle(a.page, ADMIN);
+    await a.page.waitForSelector('#kadBaharu');
+    assert.strictEqual(await a.page.locator('#tabBtnAdmin').isVisible(), true);
+    await a.page.click('#tabBtnAdmin');
+    await a.page.waitForSelector('#adWaktu');
+    assert.deepStrictEqual([await a.page.locator('#adWaktuSenarai .baris-waktu').count(), await a.page.locator('#adSubjekSenarai .baris-subjek').count() >= 20, /docs\.google\.com\/spreadsheets/.test(await a.page.getAttribute('#adBukuPautan', 'href')),
+      /nilai permulaan/.test(await teks(a.page, '#adKemas'))], [16, true, true, true]);
+    await tiadaLimpahan(a.page, 'admin');
+    await tangkap(a.page, 'pdpcku-13-admin', true);
+  });
+  await uji('admin mengubah masa dan jenis waktu, menambah mata pelajaran dan sebab; guru menerima tetapan baharu', async () => {
+    await a.page.fill('#adWaktuSenarai .baris-waktu[data-w="15"] input[data-k="t"]', '15:40');
+    await a.page.locator('#adWaktuSenarai .baris-waktu[data-w="15"] input[data-k="t"]').dispatchEvent('change');
+    await a.page.click('#btnAdTambahWaktu');
+    assert.strictEqual(await a.page.locator('#adWaktuSenarai .baris-waktu').count(), 17);
+    await a.page.click('#btnAdBuangWaktu');
+    await a.page.click('#btnAdWaktu');
+    await mesejAda(a.page, /Waktu disimpan/);
+    assert.deepStrictEqual([JSON.parse(p.props.get('PC_TETAPAN')).waktu[15], JSON.parse(p.props.get('PC_TETAPAN')).waktu.length], [{ m: '15:00', t: '15:40', j: 'pdp' }, 16]);
+    await a.page.click('#btnAdTambahSubjek');
+    const baru = a.page.locator('#adSubjekSenarai .baris-subjek').last();
+    await baru.locator('input >> nth=0').fill('tasmik'); await baru.locator('input >> nth=0').dispatchEvent('change');
+    await baru.locator('input >> nth=1').fill('Tasmik Al-Quran'); await baru.locator('input >> nth=1').dispatchEvent('change');
+    await a.page.click('#btnAdSubjek');
+    await mesejAda(a.page, /Mata pelajaran disimpan/);
+    await a.page.fill('#adSebabTeks', 'Sakit / bilik rawatan\nUrusan rasmi sekolah\nKaunseling\nLain-lain');
+    await a.page.click('#btnAdSebab');
+    await mesejAda(a.page, /Sebab disimpan/);
+    const t = JSON.parse(p.props.get('PC_TETAPAN'));
+    assert.deepStrictEqual([t.subjek[t.subjek.length - 1], t.sebab, t.oleh], [{ k: 'TASMIK', n: 'Tasmik Al-Quran' }, ['Sakit / bilik rawatan', 'Urusan rasmi sekolah', 'Kaunseling', 'Lain-lain'], 'IBRAHIM BIN KADRI']);
+    assert.ok(/Tetapan dikemas kini/.test(await teks(a.page, '#adKemas')));
+    // input tidak sah: mesej pelayan dipaparkan dan tiada yang disimpan
+    await a.page.fill('#adWaktuSenarai .baris-waktu[data-w="0"] input[data-k="t"]', '07:00');
+    await a.page.locator('#adWaktuSenarai .baris-waktu[data-w="0"] input[data-k="t"]').dispatchEvent('change');
+    await a.page.click('#btnAdWaktu');
+    await mesejAda(a.page, /Waktu 1: masa tamat mesti selepas masa mula/);
+    assert.strictEqual(JSON.parse(p.props.get('PC_TETAPAN')).waktu[0].t, '08:00');
+    await page.click('.tab-modul button[data-tab="Semak"]');
+    await page.click('#btnSegar');
+    await page.waitForFunction(() => D && D.tetapan.subjek.some((s) => s.n === 'Tasmik Al-Quran') && !!document.getElementById('bSubjek'));
+    assert.ok(await page.locator('#bSubjek option').allInnerTexts().then((o) => o.indexOf('Tasmik Al-Quran') >= 0));
+  });
+  await uji('admin boleh membuka dan membetulkan sesi guru lain melalui laporan API; log keluar mengosongkan skrin', async () => {
+    const id = barisSesi()[0][0];
+    const r = await a.page.evaluate((x) => run('simpanSesi', { id: x, tarikh: '2026-11-12', w1: 1, w2: 2, subjek: 'Matematik', kelas: ['4 NILAM'], catat: [] }).then((d) => d.baharu, (e) => e.message), id);
+    assert.deepStrictEqual([r, barisSesi()[0][9], barisSesi()[0][12]], [false, 'AMINAH BINTI ALI', '0']);
+    await a.page.click('#btnKeluar');
+    await a.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    assert.deepStrictEqual(await a.page.evaluate(() => [D, S, L.data, L.mdata, ...['tabSemak', 'tabLaporan', 'tabKumpulan', 'tabAdmin'].map((i) => document.getElementById(i).innerHTML)]), [null, null, null, null, '', '', '', '']);
+  });
+
+  console.log('\n== Desktop ==');
+  const d = await konteks({ viewport: { width: 1280, height: 900 } });
+  await uji('paparan desktop: Semak dan laporan harian', async () => {
+    await d.page.goto(asas + '/pdpcku/');
+    await d.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    await logGoogle(d.page, AMINAH);
+    await d.page.waitForSelector('#kadBaharu');
+    await tangkap(d.page, 'pdpcku-14-desktop');
+    await d.page.click('.tab-modul button[data-tab="Laporan"]');
+    await d.page.waitForSelector('#lpStat');
+    await d.page.click('#btnLpSemua');
+    await tiadaLimpahan(d.page, 'desktop laporan');
+    await tangkap(d.page, 'pdpcku-15-desktop-laporan', true);
+  });
+  await uji('tiada ralat JavaScript', async () => { assert.deepStrictEqual(ralat.concat(a.ralat, d.ralat), []); });
+
+  await browser.close();
+  pelayan.close();
+  console.log('\n' + lulus + ' lulus, ' + gagalList.length + ' gagal · tangkapan skrin: tests/out/');
+  if (gagalList.length) { console.log('Gagal: ' + gagalList.join(' | ')); process.exit(1); }
+})().catch((e) => { console.error(e); process.exit(1); });

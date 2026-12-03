@@ -1627,7 +1627,7 @@ async function tukarJubinFirebase(id){
 }
 // Aplikasi daripada projek Firebase lain yang antara mukanya turut dihoskan di sini (salinan, cth public/guruku/).
 // Jubin dalam Firestore mungkin masih menghala ke domain asalnya, yang dibuka di luar MyKUSESS (bar pelayar pada telefon).
-const APP_PINDAH = ['guruku'];
+const APP_PINDAH = ['guruku', 'wardenku'];
 const jubinLuar = id => { const a = state.apps.find(x => x.id === id), lalai = APPS_LALAI.find(x => x.id === id), url = String((a && a.url) || '').trim();
   return state.sumberJubin === 'firestore' && !!a && !!lalai && pautanDalaman(lalai.url) && /^https?:\/\//i.test(url) && !pautanDalaman(url) && !pautanList(a).length; };
 const hosJubin = id => { try { return new URL(state.apps.find(x => x.id === id).url).host; } catch (e) { return ''; } };

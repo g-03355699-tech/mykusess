@@ -175,7 +175,7 @@ async function uji(nama, fn) {
     assert.strictEqual(await g.page.locator('.pw-latar').count(), 0);
   });
   await uji('tekan baris: aplikasi dalam portal dibuka dalam tab yang sama; aplikasi luar dalam tab baharu; pautan # membuka halaman portal', async () => {
-    await buka(g.page, berkumpulan({ wardenku: { induk: 'guru' } }));        // Wardenku: aplikasi di domain lain
+    await buka(g.page, berkumpulan({ wardenku: { induk: 'guru', url: 'https://wardenkusess.web.app' } }));        // Wardenku pada alamat lama: aplikasi di domain lain
     await tekanJubin(g.page, 'Guru');
     await g.page.click('.pw-kad .sub-item[data-id="kelasku"] a.sub-masuk');
     await g.page.waitForURL('**/kelasku/');
@@ -950,10 +950,29 @@ async function uji(nama, fn) {
     await tungguToast(e.page, 'Jubin ditambah.');
     const a = await fsApps(e.page);
     assert.deepStrictEqual([a.eouting.nama, a.eouting.url, a.eouting.pengguna, a.eouting.aktif, a.eouting.induk || '', a.wardenku.url],
-      ['e-Outing', 'wardenku/?buka=permohonan', 'Murid, Ibu Bapa', true, '', 'https://wardenkusess.web.app']);
+      ['e-Outing', 'wardenku/?buka=permohonan', 'Murid, Ibu Bapa', true, '', 'wardenku/']);
     assert.strictEqual(await e.page.locator('#adminIsi .note-line', { hasText: 'Jubin e-Outing' }).count(), 0);
     await e.page.click('.tab-btn:has-text("Utama")');
     assert.ok((await namaJubin(e.page)).includes('e-Outing'));
+  });
+  await uji('jubin Wardenku masih menghala ke wardenkusess.web.app: Admin menawarkan butang; URL ditukar kepada wardenku/, alamat lama disimpan, dan jubin dibuka dalam tab yang sama', async () => {
+    await buka(e.page, berkumpulan({ wardenku: { url: 'https://wardenkusess.web.app' }, eouting: { nama: 'e-Outing', url: 'wardenku/?buka=permohonan', aktif: true, susunan: 19 } }), ADMIN);
+    await tekanJubin(e.page, 'Wardenku');
+    assert.deepStrictEqual([await e.page.getAttribute('.pw-kad a.btn-masuk', 'href'), await e.page.getAttribute('.pw-kad a.btn-masuk', 'target')], ['https://wardenkusess.web.app', '_blank']);
+    await e.page.keyboard.press('Escape');
+    await keAdmin(e.page);
+    const nota = e.page.locator('#adminIsi .note-line', { hasText: 'di luar MyKUSESS' });
+    assert.ok(/Jubin Wardenku masih membuka wardenkusess\.web\.app, di luar MyKUSESS/.test(await nota.textContent()));
+    await tangkap(e.page, 'portal-31-admin-wardenku-pindah');
+    await nota.locator('.chip-btn').click();                       // pengesahan diterima automatik
+    await tungguToast(e.page, 'Jubin Wardenku kini dibuka dalam MyKUSESS.');
+    const a = await fsApps(e.page);
+    assert.deepStrictEqual([a.wardenku.url, a.wardenku.urlLama, a.wardenku.nama, a.eouting.url], ['wardenku/', 'https://wardenkusess.web.app', 'Wardenku', 'wardenku/?buka=permohonan']);
+    assert.strictEqual(await nota.count(), 0);
+    await e.page.click('.tab-btn:has-text("Utama")');
+    await tekanJubin(e.page, 'Wardenku');
+    assert.deepStrictEqual([await e.page.getAttribute('.pw-kad a.btn-masuk', 'href'), await e.page.getAttribute('.pw-kad a.btn-masuk', 'target')], ['wardenku/', null]);
+    await Promise.all([e.page.waitForURL(asas + '/wardenku/'), e.page.click('.pw-kad a.btn-masuk')]);
   });
   await uji('tiada ralat JavaScript (jubin e-Outing)', async () => assert.deepStrictEqual(e.ralat, []));
   await e.ctx.close();

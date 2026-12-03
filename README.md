@@ -231,7 +231,8 @@ Versi Kelasku: `KELASKU_CFG.versi` (`public/kelasku/config.js`) dan `VERSI` (`Ke
 `e-outing-kusess`). Jangan sunting di sini: ubah dalam repo itu, kemudian `node tools/salin-modul.js wardenku`.
 
 - Jubin **e-Outing** (`wardenku/?buka=permohonan`) membuka terus portal Murid / Ibu Bapa: Permohonan, Makluman, Jadual Outing/PB, Peraturan.
-- Jubin **Wardenku** (warden, guru, pondok jaga) masih membuka `https://wardenkusess.web.app`, yang kekal hidup.
+- Jubin **Wardenku** (warden, guru, pentadbir) membuka `wardenku/` dalam tab yang sama (sejak v1.53.0; jubin lama ditukar dengan butang
+  **Buka Wardenku dalam MyKUSESS** dalam Admin → Jubin). `https://wardenkusess.web.app` kekal hidup untuk kiosk dan pondok jaga.
 - Data, peraturan Firestore, Apps Script dan program kiosk `outingkusess.exe` tidak berubah; kedua-dua alamat memakai pangkalan data yang sama.
 
 ## Permohonan Ganti Kad

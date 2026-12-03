@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.53.0 — 3 Dis 2026
+**Jubin Wardenku dibuka di dalam MyKUSESS (seperti Guruku)**
+- Jubin **Wardenku** kini boleh membuka `mykusess.web.app/wardenku/` dalam tab yang sama, bukan laman `wardenkusess.web.app` di tab lain. Kepala laman Wardenku di situ ada butang rumah untuk kembali ke MyKUSESS
+- **Admin perlu menekan sekali**: Admin → Jubin → **Buka Wardenku dalam MyKUSESS**. Alamat lama disimpan dalam jubin itu dan terus berfungsi
+- Data Wardenku tidak berpindah: ia kekal dalam projek Firebase `e-outing-kusess`. Warden, guru dan pentadbir perlu log masuk sekali lagi di alamat baharu
+- **Tidak berubah**: `wardenkusess.web.app`, program kiosk `outingkusess.exe` dan peranti pondok jaga (terus memakai alamat lama), jubin e-Outing
+
 ## 1.52.0 — 3 Dis 2026
 **Jubin e-Outing: permohonan outing & balik bermalam terus dari MyKUSESS**
 - Jubin baharu **e-Outing** untuk murid dan ibu bapa. Butang Masuk terus membuka borang Wardenku untuk murid dan ibu bapa (tab Permohonan, Makluman, Jadual Outing/PB dan Peraturan) di dalam MyKUSESS, tanpa melalui laman utama Wardenku dan tanpa bar pelayar pada telefon

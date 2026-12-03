@@ -1,5 +1,15 @@
 # Log Perubahan MyKUSESS
 
+## 1.55.0 — 3 Dis 2026
+**Outing / PB: tab Rekod mengikut tarikh, carian nama dengan cadangan, carian tarikh**
+- **Senarai mengikut tarikh** (guru): setiap tarikh ialah satu baris dengan bilangan rekodnya. Tekan tarikh untuk membuka semua rekod tarikh itu, tekan lagi untuk menutupnya. Tarikh terkini terbuka semasa mula
+- **Carian nama murid dengan cadangan**: semasa menaip, sehingga lapan nama yang sepadan dipaparkan; tekan satu nama untuk terus melihat rekod murid itu
+- **Carian tarikh**: pilih tarikh untuk melihat rekod tarikh itu sahaja; "Papar semua" kembali ke senarai tarikh
+- Tab **Rekod** kini berada antara Makluman dan Jadual Outing/PB
+- Kepala laman kini **"Outing dan Pulang Bermalam"** (dahulu "e-Outing")
+- Jubin lalai dinamakan **Outing / PB**, seperti nama yang admin sudah tetapkan; penerangannya dikemas kini (Admin → Jubin → Kemas kini semua penerangan)
+- Wardenku v3.16.0 dan API e-Outing v1.1.0 (ringkasan tarikh, rekod satu tarikh, senarai nama untuk cadangan). Paparan murid tidak berubah: rekod sendiri di bawah tajuk tarikh
+
 ## 1.54.1 — 3 Dis 2026
 **e-Outing: tab Rekod berfungsi; label "Tiada rekod masuk"**
 - Skrip e-Outing sudah diberi kebenaran oleh admin (3 Dis, 2:26 PTG) dan menjawab: 6,838 rekod dibaca daripada tab Kehadiran (1 Jul hingga 3 Dis 2026); 720 daripada 728 murid ada ID DELIMa untuk log masuk

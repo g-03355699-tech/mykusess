@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.54.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.55.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "3 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -62,7 +62,7 @@ const APPS_LALAI = [
     // Wardenku: projek Firebase berasingan (e-outing-kusess); antara mukanya disalin ke public/wardenku/ (tools/salin-modul.js wardenku)
     id: "wardenku", nama: "Wardenku", ikon: "home-shield", warna: "#0E5A8A",
     ringkas: "Pengurusan asrama: outing & warden bertugas",
-    penerangan: "Untuk warden, guru dan pentadbir: semak dan luluskan permohonan outing dan balik bermalam, rekod pondok jaga, laporan dan jadual warden bertugas.\n\nLog masuk dengan akaun Google sekolah. Murid dan ibu bapa: guna jubin e-Outing.",
+    penerangan: "Untuk warden, guru dan pentadbir: semak dan luluskan permohonan outing dan balik bermalam, rekod pondok jaga, laporan dan jadual warden bertugas.\n\nLog masuk dengan akaun Google sekolah. Murid dan ibu bapa: guna jubin Outing / PB.",
     versiPenerangan: 3,
     pengguna: "Guru, Warden, Pentadbir", url: "wardenku/", nota: "", susunan: 3, aktif: true,
   },
@@ -159,10 +159,10 @@ const APPS_LALAI = [
   {
     // e-Outing: portal Murid / Ibu Bapa Wardenku, dibuka terus (?buka=permohonan) tanpa laman utama peranan Wardenku.
     // public/wardenku/ ialah salinan repo Firebase-e-Outing-KUSESS (tools/salin-modul.js wardenku); data dalam projek e-outing-kusess.
-    id: "eouting", nama: "e-Outing", ikon: "door-exit", warna: "#0E5A8A",
-    ringkas: "Permohonan outing & balik bermalam",
-    penerangan: "Untuk murid asrama dan ibu bapa: mohon outing atau balik bermalam, maklumkan warden jika murid lewat kembali, semak jadual, peraturan dan rekod keluar masuk.\n\nMurid: ID kad MyKUSESS, imbas kad atau ID DELIMa. Ibu bapa: akaun Google. Rekod: log masuk ID DELIMa murid.",
-    versiPenerangan: 2,
+    id: "eouting", nama: "Outing / PB", namaLama: ["e-Outing"], ikon: "door-exit", warna: "#0E5A8A",      // dinamakan semula oleh pengguna (3 Dis 2026); header halaman: "Outing dan Pulang Bermalam"
+    ringkas: "Permohonan outing & pulang bermalam",
+    penerangan: "Outing dan pulang bermalam untuk murid asrama dan ibu bapa: mohon kebenaran, maklumkan warden jika lewat kembali, semak rekod keluar masuk, jadual dan peraturan.\n\nMurid: ID kad MyKUSESS, imbas kad atau ID DELIMa. Ibu bapa: akaun Google. Rekod: ID DELIMa murid.",
+    versiPenerangan: 3,
     pengguna: "Murid, Ibu Bapa", url: "wardenku/?buka=permohonan", nota: "", susunan: 15, aktif: true, baru: true,
   },
 ];

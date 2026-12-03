@@ -226,13 +226,15 @@ Import rekod Kelasku lama (Apps Script) dibuang daripada antara muka dalam v3.9.
 guru). Struktur ruang, kiraan yuran, keselamatan dan cara pasang: `apps-script/kelasku/README.md`.
 Versi Kelasku: `KELASKU_CFG.versi` (`public/kelasku/config.js`) dan `VERSI` (`Kelasku.gs`).
 
-## e-Outing dan Wardenku (asrama)
+## Outing / PB (e-Outing) dan Wardenku (asrama)
 `public/wardenku/` ialah **salinan** laman Wardenku (repo `g-03355699-tech/Firebase-e-Outing-KUSESS`, cabang `mykusess`; projek Firebase
 `e-outing-kusess`). Jangan sunting di sini: ubah dalam repo itu, kemudian `node tools/salin-modul.js wardenku`.
 
-- Jubin **e-Outing** (`wardenku/?buka=permohonan`) membuka terus portal Murid / Ibu Bapa: Permohonan, Makluman, Jadual Outing/PB, Rekod, Peraturan.
-- Tab **Rekod** (rekod outing dan balik bermalam daripada tab Kehadiran Sheet e-Outing): guru melihat semua rekod dengan carian nama murid;
-  murid (ID DELIMa dalam tab Users) melihat rekod sendiri. API: `apps-script/eouting/Eouting.gs` (skrip MyKUSESS, bukan skrip Wardenku).
+- Jubin **Outing / PB** (id `eouting`, `wardenku/?buka=permohonan`; kepala laman "Outing dan Pulang Bermalam") membuka terus portal Murid /
+  Ibu Bapa: Permohonan, Makluman, Rekod, Jadual Outing/PB, Peraturan.
+- Tab **Rekod** (rekod outing dan pulang bermalam daripada tab Kehadiran Sheet e-Outing): guru melihat senarai tarikh (tekan untuk membuka
+  rekod tarikh itu), carian nama murid dengan cadangan dan carian tarikh; murid (ID DELIMa dalam tab Users) melihat rekod sendiri.
+  API: `apps-script/eouting/Eouting.gs` (skrip MyKUSESS, bukan skrip Wardenku).
 - Jubin **Wardenku** (warden, guru, pentadbir) membuka `wardenku/` dalam tab yang sama (sejak v1.53.0; jubin lama ditukar dengan butang
   **Buka Wardenku dalam MyKUSESS** dalam Admin → Jubin). `https://wardenkusess.web.app` kekal hidup untuk kiosk dan pondok jaga.
 - Data, peraturan Firestore, Apps Script dan program kiosk `outingkusess.exe` tidak berubah; kedua-dua alamat memakai pangkalan data yang sama.

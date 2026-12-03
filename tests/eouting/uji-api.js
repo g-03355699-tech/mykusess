@@ -41,14 +41,14 @@ console.log('\n== Akses: log masuk wajib ==');
   uji('fungsi dalaman tidak boleh dipanggil', () => {
     ['siapa_', 'murid_', 'kehadiran_', 'perananStaf_', 'sahToken_', 'eoutingUji', 'doPost', 'constructor', ''].forEach((f) => tolak(() => p.panggil(tokenUji(CIKGU), f), /Fungsi tidak dikenali/));
   });
-  uji('GET /exec memulangkan versi sahaja', () => sama(JSON.parse(p.doGet().teks), { ok: true, app: 'e-Outing MyKUSESS API', versi: '1.0.0' }));
+  uji('GET /exec memulangkan versi sahaja', () => sama(JSON.parse(p.doGet().teks), { ok: true, app: 'e-Outing MyKUSESS API', versi: '1.1.0' }));
   uji('akaun yang bukan staf dan bukan murid (cth ibu bapa, ID DELIMa yang tiada dalam Users, peranti pondok jaga): peranan TIADA tanpa sebarang rekod', () => {
     [IBU, ASING, PONDOK, 'kosong@kusess.edu.my'].forEach((e) => {
-      sama(p.panggil(tokenUji(e), 'rekod', { q: 'AHMAD' }), { versi: '1.0.0', sekolah: 'SM Sains Kuala Selangor', peranan: 'TIADA', emel: e, sebab: 'BUKAN_WARGA' });
+      sama(p.panggil(tokenUji(e), 'rekod', { q: 'AHMAD' }), { versi: '1.1.0', sekolah: 'SM Sains Kuala Selangor', peranan: 'TIADA', emel: e, sebab: 'BUKAN_WARGA' });
     });
   });
   uji('murid bertanda TPS (telah pindah sekolah): peranan TIADA dengan sebab PINDAH', () => {
-    sama(p.panggil(tokenUji(ZAKI), 'rekod'), { versi: '1.0.0', sekolah: 'SM Sains Kuala Selangor', peranan: 'TIADA', emel: ZAKI, sebab: 'PINDAH' });
+    sama(p.panggil(tokenUji(ZAKI), 'rekod'), { versi: '1.1.0', sekolah: 'SM Sains Kuala Selangor', peranan: 'TIADA', emel: ZAKI, sebab: 'PINDAH' });
   });
 }
 
@@ -73,39 +73,56 @@ console.log('\n== Murid: rekod sendiri sahaja ==');
   });
   uji('murid tanpa rekod: senarai kosong, bukan ralat; carian dan halaman yang dihantar murid diabaikan', () => {
     sama([p.panggil(tokenUji(IMAN), 'rekod').jumlah, p.panggil(tokenUji(IMAN), 'rekod').rekod], [0, []]);
-    const d = p.panggil(tokenUji(AHMAD), 'rekod', { q: 'SITI', mula: 2 });
-    sama([d.peranan, d.jumlah, d.rekod.length, d.rekod.every((r) => /AHMAD/.test(r.nama))], ['murid', 4, 4, true]);
+    const d = p.panggil(tokenUji(AHMAD), 'rekod', { q: 'SITI', mula: 2, tarikh: '2026-11-20', nama: true });
+    sama([d.peranan, d.jumlah, d.rekod.length, d.rekod.every((r) => /AHMAD/.test(r.nama)), 'hari' in d, 'nama' in d], ['murid', 4, 4, true, false, false]);
   });
 }
 
 console.log('\n== Guru: semua rekod ==');
 {
   const p = baharu();
-  uji('guru (peranan guru / warden dalam staffRoles Wardenku) melihat semua rekod, terbaharu dahulu; baris tanpa nama atau tarikh dilangkau', () => {
+  uji('guru (peranan guru / warden dalam staffRoles Wardenku): ringkasan semua tarikh dengan bilangan rekod, terbaharu dahulu, dan rekod tarikh terkini; baris tanpa nama atau tarikh dilangkau', () => {
     const d = p.panggil(tokenUji(CIKGU), 'rekod');
-    sama([d.peranan, d.emel, d.jumlah, d.jumlahSemua, d.mula, d.had, d.q], ['guru', CIKGU, 7, 7, 0, 100, '']);
-    sama(d.rekod.map((r) => [r.nama, r.kelas, r.dK || r.dM].join('|')), [
-      'AHMAD BIN ALI|4 BESTARI|2026-11-29', 'AHMAD BIN ALI|4 BESTARI|2026-11-28', 'SITI BT ABU|5 NILAM|2026-11-28', 'AHMAD BIN ALI|3 ZAMRUD|2026-11-21',
-      'AHMAD BIN ALI|4 BESTARI|2026-11-20', 'SITI BINTI ABU|5 NILAM|2026-11-20', 'AHMAD BIN ALI|4 BESTARI|2026-11-14']);
-    assert.ok(!('murid' in d));
+    sama([d.peranan, d.emel, d.jumlahSemua, d.q, d.tarikh, d.jumlah], ['guru', CIKGU, 7, '', '2026-11-29', 1]);
+    sama(d.hari, [{ t: '2026-11-29', bil: 1 }, { t: '2026-11-28', bil: 2 }, { t: '2026-11-21', bil: 1 }, { t: '2026-11-20', bil: 2 }, { t: '2026-11-14', bil: 1 }]);
+    sama(ringkas(d), ['AHMAD BIN ALI|Klinik|||2026-11-29|09:15']);          // rekod masuk tanpa keluar dikumpulkan pada tarikh masuk
+    assert.ok(!('murid' in d) && !('nama' in d));
     sama(p.panggil(tokenUji(WARDEN), 'rekod').peranan, 'guru');           // ID DELIMa guru yang ada peranan staf: guru, bukan murid
+  });
+  uji('rekod satu tarikh: semua rekod tarikh itu, terbaharu dahulu; tarikh tanpa rekod = senarai kosong; tarikh yang tidak sah ditolak', () => {
+    const d = p.panggil(tokenUji(CIKGU), 'rekod', { tarikh: '2026-11-20' });
+    sama([d.tarikh, d.jumlah, d.jumlahSemua, d.hari.length], ['2026-11-20', 2, 7, 5]);
+    sama(d.rekod.map((r) => [r.nama, r.kelas, r.mK].join('|')), ['AHMAD BIN ALI|4 BESTARI|14:10', 'SITI BINTI ABU|5 NILAM|14:05']);
+    sama(p.panggil(tokenUji(CIKGU), 'rekod', { tarikh: '2026-11-28' }).rekod.map((r) => r.nama), ['AHMAD BIN ALI', 'SITI BT ABU']);
+    const kosong = p.panggil(tokenUji(CIKGU), 'rekod', { tarikh: '2026-01-01' });
+    sama([kosong.tarikh, kosong.jumlah, kosong.rekod], ['2026-01-01', 0, []]);
+    ['20-11-2026', '2026-11-2', 'semalam', 20261120].forEach((t) => tolak(() => p.panggil(tokenUji(CIKGU), 'rekod', { tarikh: t }), /^Tarikh tidak sah/));
+  });
+  uji('senarai nama murid untuk cadangan carian: hanya apabila diminta, unik dan tersusun; tidak pernah dihantar kepada murid', () => {
+    sama(p.panggil(tokenUji(CIKGU), 'rekod', { nama: true }).nama, ['AHMAD BIN ALI', 'SITI BINTI ABU', 'SITI BT ABU']);
+    assert.ok(!('nama' in p.panggil(tokenUji(CIKGU), 'rekod', { nama: 1 })) && !('nama' in p.panggil(tokenUji(AHMAD), 'rekod', { nama: true })));
   });
   uji('carian nama murid: tidak mengira huruf besar dan ruang; kurang daripada 3 huruf ditolak; tiada padanan = senarai kosong', () => {
     const d = p.panggil(tokenUji(CIKGU), 'rekod', { q: '  siti   b' });
-    sama([d.q, d.jumlah, d.jumlahSemua, d.rekod.map((r) => r.nama)], ['SITI B', 2, 7, ['SITI BT ABU', 'SITI BINTI ABU']]);
+    sama([d.q, d.jumlah, d.jumlahSemua, d.rekod.map((r) => r.nama), 'tarikh' in d], ['SITI B', 2, 7, ['SITI BT ABU', 'SITI BINTI ABU'], false]);
+    sama(p.panggil(tokenUji(CIKGU), 'rekod', { q: 'ahmad', tarikh: '2026-11-20' }).jumlah, 5);          // carian nama mendahului tarikh
     tolak(() => p.panggil(tokenUji(CIKGU), 'rekod', { q: 'si' }), /^Taip sekurang-kurangnya 3 huruf nama murid/);
     sama([p.panggil(tokenUji(CIKGU), 'rekod', { q: 'tiada orang' }).jumlah, p.panggil(tokenUji(CIKGU), 'rekod', { q: 'tiada orang' }).rekod], [0, []]);
   });
-  uji('halaman: 100 rekod setiap panggilan; `mula` di luar julat atau bukan nombor tidak menyebabkan ralat', () => {
+  uji('carian yang banyak hasilnya: 100 rekod setiap panggilan; `mula` di luar julat atau bukan nombor tidak menyebabkan ralat; satu tarikh memulangkan semua rekodnya', () => {
     const tambahan = Array.from({ length: 230 }, (_, i) => ['x' + i, '', 'APDM5' + i, 'MURID ' + String(i).padStart(3, '0'), '1', 'DELIMA', 'Outing',
       String(1 + (i % 28)).padStart(2, '0') + '-10-2026', '12:30:00 pm', '', '', '', '', '']);
     const q = baharu({ tambahan });
-    const d0 = q.panggil(tokenUji(CIKGU), 'rekod'), d1 = q.panggil(tokenUji(CIKGU), 'rekod', { mula: 100 }), d2 = q.panggil(tokenUji(CIKGU), 'rekod', { mula: 200 });
-    sama([d0.jumlah, d0.rekod.length, d1.mula, d1.rekod.length, d2.rekod.length], [237, 100, 100, 100, 37]);
+    const d0 = q.panggil(tokenUji(CIKGU), 'rekod', { q: 'murid' }), d1 = q.panggil(tokenUji(CIKGU), 'rekod', { q: 'murid', mula: 100 }), d2 = q.panggil(tokenUji(CIKGU), 'rekod', { q: 'murid', mula: 200 });
+    sama([d0.jumlah, d0.jumlahSemua, d0.had, d0.rekod.length, d1.mula, d1.rekod.length, d2.rekod.length], [230, 237, 100, 100, 100, 100, 30]);
     const semua = d0.rekod.concat(d1.rekod, d2.rekod), kunci = semua.map((r) => r.dK || r.dM);
     sama(kunci, kunci.slice().sort().reverse());                                         // tertib tarikh menurun merentas halaman
-    sama([semua.length, new Set(semua.map((r) => [r.nama, r.kelas, r.sebab, r.dK, r.mK, r.dM].join('|'))).size], [237, 237]);      // tiada rekod berulang atau tertinggal
-    sama([q.panggil(tokenUji(CIKGU), 'rekod', { mula: 9999 }).rekod, q.panggil(tokenUji(CIKGU), 'rekod', { mula: 'abc' }).mula, q.panggil(tokenUji(CIKGU), 'rekod', { mula: -5 }).mula], [[], 0, 0]);
+    sama([semua.length, new Set(semua.map((r) => [r.nama, r.kelas, r.sebab, r.dK, r.mK, r.dM].join('|'))).size], [230, 230]);      // tiada rekod berulang atau tertinggal
+    sama([q.panggil(tokenUji(CIKGU), 'rekod', { q: 'murid', mula: 9999 }).rekod, q.panggil(tokenUji(CIKGU), 'rekod', { q: 'murid', mula: 'abc' }).mula, q.panggil(tokenUji(CIKGU), 'rekod', { q: 'murid', mula: -5 }).mula], [[], 0, 0]);
+    const ringkasan = q.panggil(tokenUji(CIKGU), 'rekod', { nama: true });
+    sama([ringkasan.hari.reduce((a, h) => a + h.bil, 0), ringkasan.hari.map((h) => h.t).join() === ringkasan.hari.map((h) => h.t).sort().reverse().join(), ringkasan.nama.length], [237, true, 233]);
+    const sehari = q.panggil(tokenUji(CIKGU), 'rekod', { tarikh: '2026-10-05' });
+    sama([sehari.jumlah, sehari.rekod.length, sehari.rekod.every((r) => r.dK === '2026-10-05')], [ringkasan.hari.find((h) => h.t === '2026-10-05').bil, sehari.jumlah, true]);
   });
   uji('peranan staf dibaca dengan token pengguna sendiri dan dicache 5 minit; perubahan peranan berkuat kuasa selepas itu', () => {
     const q = baharu();

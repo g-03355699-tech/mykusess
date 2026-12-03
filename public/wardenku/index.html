@@ -43,7 +43,7 @@
    Keep in lockstep with public/kiosk.html's APP_VERSION; bump both together
    on every release, even if only one file actually changed.
    ========================================================================= */
-const APP_VERSION = 'v3.15.1';
+const APP_VERSION = 'v3.16.0';
 const APP_VERSION_DATE = '3 Dis 2026'; // tarikh versi — dipapar dlm footer PDF laporan warden (kemas kini bersama APP_VERSION)
 /* syncAt: masa PELAYAN Firestore pada setiap tulisan ke `requests` & `students`.
    Program desktop outingkusess.exe hanya membaca dokumen yang berubah (where syncAt > terakhir)
@@ -61,7 +61,7 @@ const BUKA_TERUS = (()=>{
   try{ const b = new URLSearchParams(location.search).get('buka') || ''; return ['permohonan','makluman','jadual','rekod','peraturan'].includes(b) ? b : ''; }
   catch(e){ return ''; }
 })();
-const NAMA_TERUS = 'e-Outing';
+const NAMA_TERUS = 'Outing dan Pulang Bermalam';      // nama dalam header bagi mod terus (jubin MyKUSESS)
 document.title = `Wardenku ${APP_VERSION} — Portal Pengurusan Asrama SM Sains Kuala Selangor`;
 document.getElementById('appVersion').textContent = APP_VERSION;
 
@@ -751,7 +751,8 @@ function renderRoleIndicator(){
   // Dalam MyKUSESS: butang rumah (ikon sahaja, seperti modul lain) kembali ke portal.
   const rumah = DALAM_PORTAL ? `<a class="btn-h" id="btnRumah" href="../" title="MyKUSESS" aria-label="Kembali ke MyKUSESS">${ic('home','#ffffff')}</a>` : '';
   document.getElementById('brandNama').textContent = modTerus() ? NAMA_TERUS : 'Wardenku';
-  document.title = modTerus() ? `${NAMA_TERUS} — Outing & Balik Bermalam SM Sains Kuala Selangor` : `Wardenku ${APP_VERSION} — Portal Pengurusan Asrama SM Sains Kuala Selangor`;
+  document.getElementById('brandNama').parentNode.classList.toggle('panjang', modTerus());      // nama panjang: tulisan lebih kecil di telefon
+  document.title = modTerus() ? `${NAMA_TERUS} — SM Sains Kuala Selangor` : `Wardenku ${APP_VERSION} — Portal Pengurusan Asrama SM Sains Kuala Selangor`;
   if(!state.role){
     $user.textContent = currentStaffUser ? currentStaffUser.email : '';
     $roleIndicator.innerHTML = dot + rumah + (currentStaffUser ? `<button class="btn-h" onclick="staffLogout()" title="Log keluar">${ic('logout','#ffffff')}<span class="btn-label">Log Keluar</span></button>` : '');
@@ -2598,7 +2599,7 @@ function tabBarHtml(tabs, active, fnName, colsM){
     ${tabs.map(([k,l,i])=>`<button class="tab-btn ${active===k?'active':''}" onclick="${fnName}('${k}')">${ic(i)}<span>${l}</span>${ tabLencana(k, fnName) }</button>`).join('')}
   </nav>`;
 }
-const PORTAL_TABS = [['permohonan','Permohonan','file-plus'],['makluman','Makluman','bell'],['jadual','Jadual Outing/PB','calendar-event'],['rekod','Rekod','history'],['peraturan','Peraturan','book-2']];
+const PORTAL_TABS = [['permohonan','Permohonan','file-plus'],['makluman','Makluman','bell'],['rekod','Rekod','history'],['jadual','Jadual Outing/PB','calendar-event'],['peraturan','Peraturan','book-2']];
 function setPortalTab(t){ state.portalTab = t; render(); }
 function renderPortalPermohonan(who){
   const mine = [...state.myRequests].sort((a,b)=>b.createdAt-a.createdAt);
@@ -3350,17 +3351,29 @@ window.addEventListener('resize', setTinggiAtas); setTimeout(setTinggiAtas, 0);
   kemasTanda();
 }));
 
-/* ================= REKOD (tab Rekod portal — rekod outing & balik bermalam) =================
+/* ================= REKOD (tab Rekod portal — rekod outing & pulang bermalam) =================
    Rekod keluar / masuk dibaca dari tab "Kehadiran" Google Sheet e-Outing oleh Apps Script BERASINGAN milik MyKUSESS
    (repo mykusess: apps-script/eouting/Eouting.gs, REKOD_URL) — bukan Apps Script Wardenku. Pengguna mesti log masuk Google:
-     - guru / warden / SU warden / pentadbir / admin (staffRoles) → semua rekod, terbaharu dahulu, dengan carian nama murid;
+     - guru / warden / SU warden / pentadbir / admin (staffRoles) → semua rekod: senarai TARIKH (terbaharu dahulu, bilangan rekod
+       setiap hari); tekan satu tarikh untuk membuka rekodnya (dimuat ketika itu). Carian nama murid (dengan cadangan nama)
+       dan carian tarikh;
      - murid (ID DELIMA dalam lajur Emel tab Users)              → rekod murid itu sahaja;
      - akaun lain (cth ibu bapa)                                   → tiada rekod.
    Akses dikuatkuasakan oleh skrip (token Firebase disahkan di sana); laman ini hanya memaparkan apa yang dipulangkan. */
 const REKOD_URL = 'https://script.google.com/macros/s/AKfycbwHrhtdLbph46YIEmfvIRBvvaOkOdPnyRU8vgertMvw-vPttNtmOEmcwZxYMarN6iHm/exec';
-let rk = { data:null, rekod:[], busy:false, err:'', q:'', emel:'', pilih:false };
+/* mod: 'hari' = semua tarikh (kumpulan boleh dibuka / ditutup) · 'cari' = hasil carian nama · 'tarikh' = satu tarikh sahaja.
+   rekodHari[t] = rekod tarikh t yang sudah dimuat; buka[t] = kumpulan terbuka; memuatHari[t] / ralatHari[t] = keadaan muatan. */
+function rekodKosong(){
+  return { data:null, busy:false, err:'', emel:'', pilih:false, mod:'hari',
+    taip:'', q:'', hasil:[], jumlah:0, tarikh:'',
+    hari:[], jumlahSemua:0, nama:[], buka:{}, rekodHari:{}, memuatHari:{}, ralatHari:{}, cadang:[],
+    rekod:[] };
+}
+let rk = rekodKosong();
 function rekodEmel(){ return auth && auth.currentUser ? (auth.currentUser.email||'').toLowerCase() : ''; }
-function rekodSet(){ rk = { data:null, rekod:[], busy:false, err:'', q:'', emel:'', pilih:false }; }
+function rekodSet(){ rk = rekodKosong(); }
+function rekodKunci(s){ return String(s||'').toUpperCase().replace(/\s+/g,' ').trim(); }
+function rekodBil(n){ return Number(n||0).toLocaleString('en-US'); }
 async function rekodCall(args){
   const u = auth && auth.currentUser;
   if(!u) throw new Error('Sila log masuk dengan Google.');
@@ -3372,19 +3385,100 @@ async function rekodCall(args){
   if(!j.ok) throw new Error(String(j.error || 'Ralat tidak diketahui.').replace(/^[A-Z_]+: /, ''));
   return j.data;
 }
-/* lagi = true: sambung halaman seterusnya (guru). */
-async function rekodMuat(lagi){
+/* Ringkasan tarikh (dan bilangan rekod) dikemas kini daripada setiap jawapan guru. */
+function rekodRingkasan(d){
+  if(!d || d.peranan!=='guru') return;
+  if(Array.isArray(d.hari)) rk.hari = d.hari;
+  if(d.jumlahSemua != null) rk.jumlahSemua = d.jumlahSemua;
+  if(Array.isArray(d.nama)) rk.nama = d.nama;
+}
+/* Muatan pertama / Muat semula: peranan, ringkasan tarikh, nama murid (cadangan carian) dan rekod tarikh terkini. */
+async function rekodMuat(){
   if(rk.busy) return;
   const emel = rekodEmel();
   if(!emel){ rekodLukis(); return; }
   rk.busy = true; rk.err = ''; rk.pilih = false; rk.emel = emel;
-  rekodLukis();                                          // senarai sedia ada kekal dipapar semasa carian / muat semula
+  rekodLukis();                                          // paparan sedia ada kekal semasa muat semula
   try{
-    const d = await rekodCall({ q: rk.q, mula: lagi ? rk.rekod.length : 0 });
+    const d = await rekodCall({ nama: true });
     if(rekodEmel()!==emel) return;                       // akaun bertukar semasa menunggu
-    rk.data = d; rk.rekod = lagi ? rk.rekod.concat(d.rekod||[]) : (d.rekod||[]);
-  }catch(e){ console.error(e); rk.err = e.message || String(e); if(rk.data) rk.q = String(rk.data.q || ''); }
+    rk.data = d;
+    if(d.peranan==='guru'){
+      rekodRingkasan(d);
+      rk.rekodHari = {}; rk.memuatHari = {}; rk.ralatHari = {};
+      if(d.tarikh){ rk.rekodHari[d.tarikh] = d.rekod||[]; if(!Object.keys(rk.buka).length) rk.buka[d.tarikh] = true; }   // tarikh terkini terbuka
+      Object.keys(rk.buka).forEach(t=>{ if(rk.buka[t] && !rk.rekodHari[t]) rekodMuatHari(t); });                         // kumpulan lain yang terbuka dimuat semula
+      if(rk.mod==='cari' && rk.q) rekodCariMuat(false);
+    }else if(d.peranan==='murid'){ rk.rekod = d.rekod||[]; }
+  }catch(e){ console.error(e); rk.err = e.message || String(e); }
   finally{ rk.busy = false; rekodLukis(); }
+}
+/* Rekod satu tarikh (kumpulan dibuka, atau carian tarikh). */
+async function rekodMuatHari(t){
+  if(rk.memuatHari[t]) return;
+  const emel = rekodEmel();
+  rk.memuatHari[t] = true; delete rk.ralatHari[t]; rekodLukis();
+  try{
+    const d = await rekodCall({ tarikh: t });
+    if(rekodEmel()!==emel) return;
+    rekodRingkasan(d); rk.rekodHari[t] = d.rekod||[];
+  }catch(e){ console.error(e); rk.ralatHari[t] = e.message || String(e); }
+  finally{ delete rk.memuatHari[t]; rekodLukis(); }
+}
+function rekodTogol(t){
+  rk.buka[t] = !rk.buka[t];
+  if(rk.buka[t] && !rk.rekodHari[t]) rekodMuatHari(t); else rekodLukis();
+}
+/* Carian nama murid. lagi = true: sambung halaman seterusnya. */
+async function rekodCariMuat(lagi){
+  if(rk.busy && lagi) return;
+  const emel = rekodEmel(), q = rk.q;
+  rk.busy = true; rk.err = ''; rekodLukis();
+  try{
+    const d = await rekodCall({ q, mula: lagi ? rk.hasil.length : 0 });
+    if(rekodEmel()!==emel || rk.q!==q) return;
+    rekodRingkasan(d);
+    rk.hasil = lagi ? rk.hasil.concat(d.rekod||[]) : (d.rekod||[]); rk.jumlah = d.jumlah||0; rk.mod = 'cari'; rk.tarikh = '';
+  }catch(e){ console.error(e); rk.err = e.message || String(e); }
+  finally{ rk.busy = false; rekodLukis(); }
+}
+function rekodCari(){
+  const el = document.getElementById('rkCari'), q = (el ? el.value : rk.taip || '').replace(/\s+/g,' ').trim();
+  if(!q){ rekodSemua(); return; }
+  if(q.length < 3){ showToast('Taip sekurang-kurangnya 3 huruf nama murid.'); return; }
+  rk.taip = q; rk.q = q; rk.hasil = []; rk.jumlah = 0; rk.mod = 'cari'; rk.tarikh = '';
+  rekodCariMuat(false);
+}
+/* Carian tarikh: papar rekod tarikh itu sahaja (kosongkan tarikh untuk kembali ke semua tarikh). */
+function rekodTarikh(t){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(t||'')){ rekodSemua(); return; }
+  rk.mod = 'tarikh'; rk.tarikh = t; rk.q = ''; rk.taip = ''; rk.hasil = []; rk.err = '';
+  if(!rk.rekodHari[t]) rekodMuatHari(t); else rekodLukis();
+}
+function rekodSemua(){ rk.mod = 'hari'; rk.q = ''; rk.taip = ''; rk.hasil = []; rk.jumlah = 0; rk.tarikh = ''; rk.err = ''; rekodLukis(); }
+/* Cadangan nama semasa menaip (≥ 2 huruf): nama yang bermula dengan teks itu dahulu, kemudian yang mengandunginya; 8 teratas. */
+function rekodCadang(){
+  const el = document.getElementById('rkCari'), kotak = document.getElementById('rkCadang');
+  if(!el || !kotak) return;
+  rk.taip = el.value;
+  const q = rekodKunci(el.value);
+  let padan = [];
+  if(q.length >= 2){
+    const awal = [], dalam = [];
+    for(const n of rk.nama){ const k = rekodKunci(n), i = k.indexOf(q); if(i === 0) awal.push(n); else if(i > 0) dalam.push(n); if(awal.length >= 8) break; }
+    padan = awal.concat(dalam).slice(0, 8);
+    if(padan.length === 1 && rekodKunci(padan[0]) === q) padan = [];        // nama penuh sudah ditaip
+  }
+  rk.cadang = padan;
+  kotak.hidden = !padan.length;
+  kotak.innerHTML = padan.map((n, i)=>`<button type="button" class="rk-cadang-item" onmousedown="event.preventDefault()" onclick="rekodPilihNama(${i})">${escapeHtml(n)}</button>`).join('');
+}
+function rekodTutupCadang(){ const k = document.getElementById('rkCadang'); if(k) k.hidden = true; }
+function rekodPilihNama(i){
+  const n = rk.cadang[i], el = document.getElementById('rkCari');
+  if(!n) return;
+  if(el) el.value = n;
+  rekodTutupCadang(); rekodCari();
 }
 /* Dipanggil setiap kali tab Rekod dilukis: muat sendiri jika pengguna sudah log masuk dalam sesi halaman ini (portal atau staf). */
 function rekodMount(){
@@ -3406,12 +3500,6 @@ async function rekodKeluar(){
   }
   rekodSet(); rk.pilih = true; render();
 }
-function rekodCari(){
-  const el = document.getElementById('rkCari'), q = (el && el.value || '').replace(/\s+/g,' ').trim();
-  if(q && q.length < 3){ showToast('Taip sekurang-kurangnya 3 huruf nama murid.'); return; }
-  rk.q = q; rekodMuat();
-}
-function rekodPadamCari(){ rk.q = ''; rekodMuat(); }
 function rekodMasa(hm){
   if(!hm) return '';
   const [h, m] = hm.split(':').map(Number);
@@ -3429,10 +3517,51 @@ function rekodBarisHtml(r, hari, tunjukNama){
     <div class="rk-siapa">${ tunjukNama ? `<b>${escapeHtml(r.nama)}</b><span>${escapeHtml([r.kelas, r.sebab].filter(Boolean).join(' · '))}</span>` : `<b>${escapeHtml(r.sebab || 'Tiada sebab direkod')}</b>` }</div>
     <div class="rk-masa">${keluar}${masuk}</div></div>`;
 }
+/* Senarai rata dengan tajuk tarikh (rekod murid sendiri, dan hasil carian nama). */
 function rekodSenaraiHtml(rows, tunjukNama){
   const kump = [];
   rows.forEach(r=>{ const h = r.dK || r.dM; const k = kump[kump.length-1]; if(k && k.h===h) k.r.push(r); else kump.push({ h, r:[r] }); });
-  return kump.map(k=>`<div class="rk-hari">${escapeHtml(rekodHari(k.h))}<span>${k.r.length} rekod</span></div>${k.r.map(r=>rekodBarisHtml(r, k.h, tunjukNama)).join('')}`).join('');
+  return kump.map(k=>`<div class="rk-hari tetap"><b>${escapeHtml(rekodHari(k.h))}</b><span class="rk-bil">${k.r.length} rekod</span></div>${k.r.map(r=>rekodBarisHtml(r, k.h, tunjukNama)).join('')}`).join('');
+}
+/* Satu kumpulan tarikh yang boleh dibuka / ditutup (guru). tetap = true: sentiasa terbuka dengan tajuk biasa (carian tarikh). */
+function rekodKumpulanHtml(h, tetap){
+  const buka = tetap === true || !!rk.buka[h.t], rows = rk.rekodHari[h.t];
+  const isi = !buka ? '' : rk.ralatHari[h.t] ? `<div class="qr-scan-error">${escapeHtml(rk.ralatHari[h.t])} <button type="button" class="back-link" style="margin:0 0 0 6px;" onclick="rekodMuatHari('${h.t}')">Cuba lagi</button></div>`
+    : !rows ? `<div class="empty">Memuatkan rekod…</div>`
+    : rows.length ? rows.map(r=>rekodBarisHtml(r, h.t, true)).join('') : `<div class="empty">Tiada rekod pada tarikh ini.</div>`;
+  if(tetap === true) return `<div class="rk-kump buka" data-tarikh="${h.t}"><div class="rk-hari tetap"><b>${escapeHtml(rekodHari(h.t))}</b><span class="rk-bil">${rekodBil(h.bil)} rekod</span></div>${isi}</div>`;
+  return `<div class="rk-kump${buka ? ' buka' : ''}" data-tarikh="${h.t}">
+    <button type="button" class="rk-hari" aria-expanded="${buka}" onclick="rekodTogol('${h.t}')">${ic('chevron-right','#0E5A8A')}<b>${escapeHtml(rekodHari(h.t))}</b><span class="rk-bil">${rekodBil(h.bil)} rekod</span></button>
+    ${ buka ? `<div class="rk-isi">${isi}</div>` : '' }</div>`;
+}
+function rekodGuruHtml(){
+  const tarikhAda = rk.hari.map(h=>h.t), awal = tarikhAda[tarikhAda.length-1] || '', akhir = tarikhAda[0] || '';
+  const borang = `<div class="rk-cari">
+      <div class="rk-cari-nama"><input type="search" id="rkCari" placeholder="Cari nama murid" value="${escapeHtml(rk.taip)}" autocomplete="off" aria-label="Cari nama murid"
+        oninput="rekodCadang()" onfocus="rekodCadang()" onblur="setTimeout(rekodTutupCadang, 150)" onkeydown="if(event.key==='Enter'){ rekodTutupCadang(); rekodCari(); } else if(event.key==='Escape') rekodTutupCadang();">
+        <div class="rk-cadang" id="rkCadang" hidden></div></div>
+      <button class="primary" id="rkCariBtn" onclick="rekodCari()" ${rk.busy?'disabled':''}>${ic('search','#ffffff')} Cari</button>
+      <label class="rk-tarikh">${ic('calendar-search','#0E5A8A')}<span>Tarikh</span><input type="date" id="rkTarikh" value="${escapeHtml(rk.tarikh)}" min="${awal}" max="${akhir}" aria-label="Cari tarikh" onchange="rekodTarikh(this.value)"></label>
+    </div>`;
+  const semua = ` <button type="button" class="back-link" id="rkSemua" style="margin:0 0 0 4px;" onclick="rekodSemua()">Papar semua</button>`;
+  let bil, senarai;
+  if(rk.mod==='cari'){
+    const baki = rk.jumlah - rk.hasil.length;
+    bil = rk.busy && !rk.hasil.length ? 'Mencari…' : `<b>${rekodBil(rk.jumlah)}</b> rekod untuk "${escapeHtml(rk.q)}"${semua}`;
+    senarai = (rk.hasil.length ? rekodSenaraiHtml(rk.hasil, true) : (rk.busy ? '' : `<div class="empty">Tiada rekod untuk carian ini.</div>`))
+      + (baki > 0 ? `<button class="ghost" id="rkLagi" style="width:100%; margin-top:6px;" onclick="rekodCariMuat(true)" ${rk.busy?'disabled':''}>${rk.busy ? 'Memuatkan…' : `Papar lagi (${rekodBil(baki)} lagi)`}</button>` : '');
+  }else if(rk.mod==='tarikh'){
+    const h = rk.hari.find(x=>x.t===rk.tarikh) || { t: rk.tarikh, bil: (rk.rekodHari[rk.tarikh]||[]).length };
+    bil = `<b>${rekodBil(h.bil)}</b> rekod pada ${escapeHtml(rekodHari(rk.tarikh))}${semua}`;
+    senarai = rekodKumpulanHtml(h, true);
+  }else{
+    bil = `<b>${rekodBil(rk.jumlahSemua)}</b> rekod · ${rk.hari.length} hari`;
+    senarai = rk.hari.length ? rk.hari.map(h=>rekodKumpulanHtml(h)).join('') : `<div class="empty">Belum ada rekod keluar atau masuk.</div>`;
+  }
+  return `${borang}<div class="rk-ringkas"><span id="rkBil">${bil}</span>
+      <button class="refresh-btn" onclick="rekodMuat()" ${rk.busy?'disabled':''}>${ic('refresh','#0E5A8A')} Muat semula</button></div>
+    ${ rk.err ? `<div class="qr-scan-error" id="rkRalat">${escapeHtml(rk.err)}</div>` : '' }
+    <div id="rkSenarai">${senarai}</div>`;
 }
 function rekodIsiHtml(){
   const emel = rekodEmel(), d = rk.data;
@@ -3440,7 +3569,7 @@ function rekodIsiHtml(){
   // Belum log masuk, atau belum memilih untuk meneruskan dengan akaun yang tersimpan
   if(!emel || (!d && !rk.busy && !rk.err)){
     return `<div class="form-card kenal-card" id="rkMasuk">
-      <p class="note-line">Rekod keluar dan masuk asrama (outing &amp; balik bermalam). <b>Murid</b>: log masuk dengan ID DELIMA sendiri untuk melihat rekod sendiri. <b>Guru</b>: log masuk dengan akaun sekolah untuk melihat semua rekod.</p>
+      <p class="note-line">Rekod keluar dan masuk asrama (outing &amp; pulang bermalam). <b>Murid</b>: log masuk dengan ID DELIMA sendiri untuk melihat rekod sendiri. <b>Guru</b>: log masuk dengan akaun sekolah untuk melihat semua rekod.</p>
       ${ emel ? `<button class="primary" style="width:100%;" onclick="rekodTeruskan()">${ic('user-check','#ffffff')} Teruskan sebagai ${escapeHtml(emel)}</button>
         <button class="ghost google-btn" style="width:100%; margin-top:8px;" onclick="rekodLogMasuk()">${ic('brand-google')} Guna akaun Google lain</button>`
       : `<button class="primary" style="width:100%;" onclick="rekodLogMasuk()">${ic('brand-google','#ffffff')} Log masuk dengan Google</button>` }
@@ -3455,22 +3584,22 @@ function rekodIsiHtml(){
       : 'Akaun ini tiada dalam senarai murid atau guru.<br>Murid: log masuk dengan ID DELIMA sendiri (…@moe-dl.edu.my). Ibu bapa boleh melihat rekod anak dengan log masuk ID DELIMA anak.' }</div>
       <button class="ghost google-btn" style="width:100%; margin-top:8px;" onclick="rekodLogMasuk()">${ic('brand-google')} Guna akaun Google lain</button>`;
   }
-  const guru = d.peranan==='guru', baki = (d.jumlah||0) - rk.rekod.length;
-  const kepala = guru
-    ? `${akaun('Guru')}<div class="rk-cari"><input type="search" id="rkCari" placeholder="Cari nama murid" value="${escapeHtml(rk.q)}" autocomplete="off" onkeydown="if(event.key==='Enter') rekodCari()">
-        <button class="primary" id="rkCariBtn" onclick="rekodCari()" ${rk.busy?'disabled':''}>${ic('search','#ffffff')} Cari</button></div>`
-    : `${akaun('Murid')}<p class="note-line" id="rkMurid"><b>${escapeHtml(d.murid.nama)}</b>${d.murid.kelas ? ' · ' + escapeHtml(d.murid.kelas) : ''}</p>`;
-  const carian = guru ? String(d.q || '') : '';             // carian yang menghasilkan senarai yang sedang dipapar
-  const ringkas = `<div class="rk-ringkas"><span id="rkBil">${ rk.busy ? 'Memuatkan…' : (carian ? `<b>${d.jumlah}</b> rekod untuk "${escapeHtml(rk.q)}"` : `<b>${d.jumlah}</b> rekod`) }${ carian && !rk.busy ? ` <button type="button" class="back-link" style="margin:0 0 0 6px;" onclick="rekodPadamCari()">Papar semua</button>` : '' }</span>
-    <button class="refresh-btn" onclick="rekodMuat()" ${rk.busy?'disabled':''}>${ic('refresh','#0E5A8A')} Muat semula</button></div>`;
-  return `${kepala}${ringkas}
+  if(d.peranan==='guru') return akaun('Guru') + rekodGuruHtml();
+  return `${akaun('Murid')}<p class="note-line" id="rkMurid"><b>${escapeHtml(d.murid.nama)}</b>${d.murid.kelas ? ' · ' + escapeHtml(d.murid.kelas) : ''}</p>
+    <div class="rk-ringkas"><span id="rkBil">${ rk.busy ? 'Memuatkan…' : `<b>${rekodBil(d.jumlah)}</b> rekod` }</span>
+      <button class="refresh-btn" onclick="rekodMuat()" ${rk.busy?'disabled':''}>${ic('refresh','#0E5A8A')} Muat semula</button></div>
     ${ rk.err ? `<div class="qr-scan-error" id="rkRalat">${escapeHtml(rk.err)}</div>` : '' }
-    <div id="rkSenarai">${ rk.rekod.length ? rekodSenaraiHtml(rk.rekod, guru) : `<div class="empty">${ carian ? 'Tiada rekod untuk carian ini.' : 'Belum ada rekod keluar atau masuk.' }</div>` }</div>
-    ${ guru && baki > 0 ? `<button class="ghost" id="rkLagi" style="width:100%; margin-top:6px;" onclick="rekodMuat(true)" ${rk.busy?'disabled':''}>${rk.busy ? 'Memuatkan…' : `Papar lagi (${baki} lagi)`}</button>` : '' }`;
+    <div id="rkSenarai">${ rk.rekod.length ? rekodSenaraiHtml(rk.rekod, false) : `<div class="empty">Belum ada rekod keluar atau masuk.</div>` }</div>`;
 }
-function rekodLukis(){ const el = document.getElementById('rkPane'); if(el) el.innerHTML = rekodIsiHtml(); }
+/* Lukis semula panel; teks yang sedang ditaip (rk.taip, dikemas kini oleh oninput) dan fokus kotak carian dikekalkan. */
+function rekodLukis(){
+  const el = document.getElementById('rkPane'); if(!el) return;
+  const cari = document.getElementById('rkCari'), fokus = cari && document.activeElement === cari;
+  el.innerHTML = rekodIsiHtml();
+  if(fokus){ const baharu = document.getElementById('rkCari'); if(baharu){ baharu.focus(); try{ baharu.setSelectionRange(baharu.value.length, baharu.value.length); }catch(e){} } }
+}
 function renderPortalRekod(){
-  return `<div class="section-title"><span class="num">01</span><h3>Rekod Outing &amp; Balik Bermalam</h3><div class="line"></div></div>
+  return `<div class="section-title"><span class="num">01</span><h3>Rekod Outing &amp; Pulang Bermalam</h3><div class="line"></div></div>
     <div id="rkPane">${rekodIsiHtml()}</div>`;
 }
 

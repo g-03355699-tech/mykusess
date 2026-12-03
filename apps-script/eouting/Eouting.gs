@@ -12,7 +12,8 @@
  * AKSES (dikuatkuasakan di sini, bukan di antara muka). Setiap panggilan mesti membawa token ID Firebase projek Wardenku
  * (e-outing-kusess; log masuk Google):
  *   - GURU  : emel yang ada peranan guru / warden / suwarden / pentadbir / admin dalam koleksi Firestore `staffRoles` Wardenku
- *             → SEMUA rekod, terbaharu dahulu, dengan carian nama murid dan halaman (EO_HAD rekod setiap halaman).
+ *             → SEMUA rekod: ringkasan mengikut tarikh (bilangan rekod setiap hari) dan senarai nama murid untuk cadangan carian;
+ *               rekod satu tarikh (`tarikh`), atau carian nama murid (`q`, EO_HAD rekod setiap halaman).
  *   - MURID : ID DELIMa murid (…@moe-dl.edu.my) yang ada pada lajur Emel tab Users → rekod murid ITU sahaja.
  *   - Akaun lain (termasuk ibu bapa, dan murid bertanda TPS): tiada rekod (`peranan: TIADA`).
  * Peranan staf dibaca daripada staffRoles/{emel} melalui Firestore REST dengan token pengguna itu sendiri (peraturan Firestore hanya
@@ -22,7 +23,7 @@
  * Akaun yang deploy mesti boleh MEMBUKA Google Sheet EO_SPREADSHEET_ID. Jalankan eoutingUji sekali dalam editor (kebenaran + semakan).
  */
 
-const VERSI = '1.0.0';
+const VERSI = '1.1.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const EO_SPREADSHEET_ID = '1-ZVnd5e8DumXuCVbUIANPt9f2iH_EmwbvPfmOYfHZ9U';     // Google Sheet e-Outing
@@ -256,10 +257,17 @@ function milikMurid_(x, m, kunciNamaMurid) {
 
 /* ============================ API ============================ */
 
+/** Tarikh kumpulan sesuatu rekod: tarikh keluar, atau tarikh masuk jika tiada rekod keluar. */
+function hari_(x) { return x.dK || x.dM; }
+
 /**
  * Rekod outing dan balik bermalam.
- *   guru  : pilihan {q: carian nama murid (≥ 3 aksara), mula: indeks rekod pertama} → {peranan:'guru', jumlah, jumlahSemua, mula, had, rekod}
- *   murid : → {peranan:'murid', murid: {nama, kelas}, jumlah, rekod} (rekod murid itu sahaja)
+ *   guru  : {peranan:'guru', jumlahSemua, hari: [{t, bil}] (setiap tarikh dan bilangan rekodnya, terbaharu dahulu), …} dan salah satu:
+ *             - {q}            carian nama murid (≥ 3 aksara), `mula` = indeks rekod pertama → {q, jumlah, mula, had, rekod}
+ *             - {tarikh}       semua rekod satu tarikh ("yyyy-MM-dd")                         → {tarikh, jumlah, rekod}
+ *             - tanpa kedua-duanya: rekod tarikh TERKINI                                      → {tarikh, jumlah, rekod}
+ *           {nama: true} menambah `nama`: senarai nama murid yang ada rekod (untuk cadangan carian), diminta sekali semasa mula.
+ *   murid : → {peranan:'murid', murid: {nama, kelas}, jumlah, rekod} (rekod murid itu sahaja; pilihan diabaikan)
  *   lain  : → {peranan:'TIADA', sebab: 'BUKAN_WARGA' | 'PINDAH'} tanpa sebarang rekod
  * Setiap rekod: {nama, kelas, sebab, dK, mK, dM, mM} (tarikh "yyyy-MM-dd", masa "HH:mm"; '' jika tiada).
  */
@@ -278,11 +286,30 @@ function rekod(pilihan) {
       jumlah: milik.length, rekod: milik.slice(0, EO_HAD_MURID).map(papar_) });
   }
 
+  // ringkasan mengikut tarikh (rekod sudah tersusun terbaharu dahulu, jadi tarikh juga)
+  const hari = [], indeksHari = {};
+  semua.forEach(x => { const t = hari_(x); if (indeksHari[t] === undefined) { indeksHari[t] = hari.length; hari.push({ t, bil: 0 }); } hari[indeksHari[t]].bil++; });
+  const out = Object.assign(asas, { jumlahSemua: semua.length, hari });
+  if (p.nama === true) {
+    const ada = {};
+    semua.forEach(x => { if (!ada[x.kunci]) ada[x.kunci] = x.nama; });
+    out.nama = Object.keys(ada).sort().map(k => ada[k]);
+  }
+
   const q = kunciNama_(String(p.q == null ? '' : p.q).slice(0, 80));
-  if (q && q.length < EO_CARI_MIN) throw new Error('Taip sekurang-kurangnya ' + EO_CARI_MIN + ' huruf nama murid.');
-  const tapis = q ? semua.filter(x => x.kunci.indexOf(q) >= 0) : semua;
-  const mula = Math.max(0, Math.min(tapis.length, Math.floor(Number(p.mula) || 0)));
-  return Object.assign(asas, { q, jumlah: tapis.length, jumlahSemua: semua.length, mula, had: EO_HAD, rekod: tapis.slice(mula, mula + EO_HAD).map(papar_) });
+  if (q) {
+    if (q.length < EO_CARI_MIN) throw new Error('Taip sekurang-kurangnya ' + EO_CARI_MIN + ' huruf nama murid.');
+    const tapis = semua.filter(x => x.kunci.indexOf(q) >= 0);
+    const mula = Math.max(0, Math.min(tapis.length, Math.floor(Number(p.mula) || 0)));
+    return Object.assign(out, { q, jumlah: tapis.length, mula, had: EO_HAD, rekod: tapis.slice(mula, mula + EO_HAD).map(papar_) });
+  }
+  let tarikh = '';
+  if (p.tarikh != null && p.tarikh !== '') {
+    tarikh = /^\d{4}-\d{2}-\d{2}$/.test(String(p.tarikh)) ? String(p.tarikh) : '';
+    if (!tarikh) throw new Error('Tarikh tidak sah.');
+  } else if (hari.length) tarikh = hari[0].t;                     // tiada pilihan: tarikh terkini
+  const milikHari = tarikh ? semua.filter(x => hari_(x) === tarikh) : [];
+  return Object.assign(out, { q: '', tarikh, jumlah: milikHari.length, rekod: milikHari.map(papar_) });
 }
 
 /* ============================ Semakan dalam editor ============================ */

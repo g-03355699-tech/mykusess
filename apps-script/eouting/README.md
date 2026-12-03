@@ -21,7 +21,7 @@ Setiap panggilan membawa token ID Firebase (log masuk Google dalam Wardenku). Sk
 
 | Peranan | Syarat | Apa yang dipulangkan |
 |---|---|---|
-| `guru` | Emel ada peranan `guru`, `warden`, `suwarden`, `pentadbir` atau `admin` dalam `staffRoles/{emel}` Firestore Wardenku (dibaca dengan token pengguna sendiri; dicache 5 minit) | Semua rekod, terbaharu dahulu; `q` = carian nama murid (≥ 3 aksara); `mula` = halaman (100 rekod setiap panggilan) |
+| `guru` | Emel ada peranan `guru`, `warden`, `suwarden`, `pentadbir` atau `admin` dalam `staffRoles/{emel}` Firestore Wardenku (dibaca dengan token pengguna sendiri; dicache 5 minit) | `hari` = setiap tarikh dan bilangan rekodnya (terbaharu dahulu) dan `jumlahSemua`, serta salah satu: `q` = carian nama murid (≥ 3 aksara; `mula` = halaman, 100 rekod setiap panggilan); `tarikh` = semua rekod satu tarikh; tanpa kedua-duanya = rekod tarikh terkini. `nama: true` menambah senarai nama murid yang ada rekod (cadangan carian) |
 | `murid` | ID DELIMa (`…@moe-dl.edu.my`) pada lajur `Emel` tab `Users` | Rekod murid itu sahaja (padanan `IDapdm` / `Data QR Murid` dengan `IDapdm` / `IDmykusess` / `QRmykusess`; nama hanya dipakai jika rekod itu tiada sebarang ID) |
 | `TIADA` | Akaun lain (ibu bapa, peranti pondok jaga), atau murid bertanda TPS (`sebab: 'PINDAH'`) | Tiada rekod |
 
@@ -30,6 +30,8 @@ Lajur dicari mengikut tajuk baris pertama: `Data QR Murid`, `IDapdm`, `Nama`, `T
 `Masa Keluar`, `Tarikh Masuk`, `Masa Masuk`. Tarikh dibaca sebagai `h-b-tttt` (cth `26-11-2026`, `3-12-2026`; juga `/`, `.` dan
 `tttt-bb-hh`), masa sebagai `12:37:53 pm` / `13:05` / `5:51 PTG`. Baris tanpa nama, atau tanpa sebarang tarikh yang dikenali,
 dilangkau. Rekod disusun mengikut tarikh dan masa keluar (atau masuk, jika tiada rekod keluar), terbaharu dahulu.
+
+Tarikh kumpulan sesuatu rekod = tarikh keluar, atau tarikh masuk jika tiada rekod keluar (`hari_`); antara muka memakai takrif yang sama.
 
 Jawapan `rekod()`: `{versi, sekolah, peranan, emel, jumlah, rekod: [{nama, kelas, sebab, dK, mK, dM, mM}], …}` (tarikh `yyyy-MM-dd`,
 masa `HH:mm`, kosong jika tiada). ID kad dan kod QR tidak pernah dihantar ke pelayar.
@@ -43,7 +45,7 @@ masa `HH:mm`, kosong jika tiada). ID kad dan kod QR tidak pernah dihantar ke pel
    sesiapa yang ada pautan; jika perkongsian itu ditutup, kongsi Sheet dengan akaun ini secara terus.
 
 ## Ujian
-`node tests/eouting/uji-api.js` (17 ujian, Google tiruan `tests/eouting/mock-gas.js`). Antara muka: `node tests/wardenku/uji-terus.js`
+`node tests/eouting/uji-api.js` (19 ujian, Google tiruan `tests/eouting/mock-gas.js`). Antara muka: `node tests/wardenku/uji-terus.js`
 (blok "Tab Rekod", API tiruan).
 
 ## Belum ada

@@ -930,33 +930,33 @@ async function uji(nama, fn) {
   /* ---------------- Jubin e-Outing (portal Murid / Ibu Bapa Wardenku, public/wardenku/) ---------------- */
   console.log('\n== Jubin e-Outing ==');
   const e = await konteks({ viewport: { width: 420, height: 900 } });
-  await uji('jubin lalai e-Outing: popup dengan butang Masuk ke wardenku/?buka=permohonan dalam tab yang sama', async () => {
+  await uji('jubin lalai Outing / PB (e-Outing): popup dengan butang Masuk ke wardenku/?buka=permohonan dalam tab yang sama', async () => {
     await buka(e.page, null);
-    await tekanJubin(e.page, 'e-Outing');
+    await tekanJubin(e.page, 'Outing / PB');
     assert.deepStrictEqual([await e.page.textContent('.pw-kad .pw-nama'), await e.page.getAttribute('.pw-kad a.btn-masuk', 'href'), await e.page.getAttribute('.pw-kad a.btn-masuk', 'target')],
-      ['e-Outing', 'wardenku/?buka=permohonan', null]);
-    assert.ok(/outing atau balik bermalam/.test(await e.page.textContent('.pw-kad .pw-penerangan')));
+      ['Outing / PB', 'wardenku/?buka=permohonan', null]);
+    assert.ok(/Outing dan pulang bermalam untuk murid asrama dan ibu bapa/.test(await e.page.textContent('.pw-kad .pw-penerangan')));
     await e.page.waitForTimeout(350);                                  // animasi masuk popup selesai
     await tangkap(e.page, 'portal-30-jubin-e-outing');
     await Promise.all([e.page.waitForURL(asas + '/wardenku/?buka=permohonan'), e.page.click('.pw-kad a.btn-masuk')]);
   });
-  await uji('Admin → Jubin: jika jubin e-Outing tiada dalam Firestore, butang "Tambah jubin e-Outing" menambahnya dengan pautan terus; jubin Wardenku tidak disentuh', async () => {
+  await uji('Admin → Jubin: jika jubin e-Outing tiada dalam Firestore, butang "Tambah jubin Outing / PB" menambahnya dengan pautan terus; jubin Wardenku tidak disentuh', async () => {
     await buka(e.page, berkumpulan(), ADMIN);
-    assert.ok(!(await namaJubin(e.page)).includes('e-Outing'));
+    assert.ok(!(await namaJubin(e.page)).includes('Outing / PB'));
     await keAdmin(e.page);
-    const nota = e.page.locator('#adminIsi .note-line', { hasText: 'Jubin e-Outing tiada' });
+    const nota = e.page.locator('#adminIsi .note-line', { hasText: 'Jubin Outing / PB tiada' });
     assert.strictEqual(await nota.count(), 1);
     await nota.locator('button').click();
     await tungguToast(e.page, 'Jubin ditambah.');
     const a = await fsApps(e.page);
     assert.deepStrictEqual([a.eouting.nama, a.eouting.url, a.eouting.pengguna, a.eouting.aktif, a.eouting.induk || '', a.wardenku.url],
-      ['e-Outing', 'wardenku/?buka=permohonan', 'Murid, Ibu Bapa', true, '', 'wardenku/']);
-    assert.strictEqual(await e.page.locator('#adminIsi .note-line', { hasText: 'Jubin e-Outing' }).count(), 0);
+      ['Outing / PB', 'wardenku/?buka=permohonan', 'Murid, Ibu Bapa', true, '', 'wardenku/']);
+    assert.strictEqual(await e.page.locator('#adminIsi .note-line', { hasText: 'Jubin Outing / PB' }).count(), 0);
     await e.page.click('.tab-btn:has-text("Utama")');
-    assert.ok((await namaJubin(e.page)).includes('e-Outing'));
+    assert.ok((await namaJubin(e.page)).includes('Outing / PB'));
   });
   await uji('jubin Wardenku masih menghala ke wardenkusess.web.app: Admin menawarkan butang; URL ditukar kepada wardenku/, alamat lama disimpan, dan jubin dibuka dalam tab yang sama', async () => {
-    await buka(e.page, berkumpulan({ wardenku: { url: 'https://wardenkusess.web.app' }, eouting: { nama: 'e-Outing', url: 'wardenku/?buka=permohonan', aktif: true, susunan: 19 } }), ADMIN);
+    await buka(e.page, berkumpulan({ wardenku: { url: 'https://wardenkusess.web.app' }, eouting: { nama: 'Outing / PB', url: 'wardenku/?buka=permohonan', aktif: true, susunan: 19 } }), ADMIN);
     await tekanJubin(e.page, 'Wardenku');
     assert.deepStrictEqual([await e.page.getAttribute('.pw-kad a.btn-masuk', 'href'), await e.page.getAttribute('.pw-kad a.btn-masuk', 'target')], ['https://wardenkusess.web.app', '_blank']);
     await e.page.keyboard.press('Escape');

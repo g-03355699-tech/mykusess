@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.49.4 — 3 Dis 2026
+**Guruku V1.52: Laporan Semakan 3K, dan fon Fredoka + Quicksand dalam semua PDF**
+- PDF 3K kini bertajuk **Laporan Semakan Item 3K Kelas** (dahulu "Borang Semakan")
+- **Semua PDF Guruku** memakai fon baharu: tajuk dalam **Fredoka**, teks lain (maklumat laporan, jadual dan kaki halaman) dalam **Quicksand**. Diliputi: Laporan Kehadiran Harian, Laporan 3K, Laporan Klinik, Jadual Guru Bertugas, Analisa kumpulan dan Analisa guru, Laporan Kerosakan dan Keberadaan Guru
+- Fon dibenamkan dalam PDF, jadi rupanya sama pada semua peranti dan semasa dicetak. Jika fon tidak dapat dimuat (cth tiada internet), PDF tetap dijana dengan fon lama
+- Huruf Quicksand lebih lebar daripada fon lama, jadi teks dalam jadual dikecilkan sedikit (8%) supaya laporan yang muat dalam satu halaman dahulu tetap muat. Laporan 3K kekal seperti pratonton yang diluluskan
+- Ujian baharu `tests/guruku/uji-pdf.js`: setiap satu daripada lapan penjana PDF diuji (fon yang dipakai, bilangan halaman berbanding fon lama, teks utama)
+
 ## 1.49.3 — 3 Dis 2026
 **Guruku V1.51: jubin Guru dinamakan semula Guru / GB**
 - Pada Dashboard Guruku, jubin **Guru** kini bertulis **Guru / GB** (GB = Guru Bertugas). Halaman yang dibukanya dan peranan guru tidak berubah

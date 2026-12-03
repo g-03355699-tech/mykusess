@@ -1,6 +1,6 @@
 import { db } from "./firebase-config.js";
 import { requireGuru } from "./auth.js";
-import { generateAttendancePdf, generateThreeKPdf, generateKlinikPdf, generateAnalisaGuruPdf, generateDutyRosterPdf, anugerahBintang } from "./report-pdf.js";
+import { generateAttendancePdf, generateThreeKPdf, generateKlinikPdf, generateAnalisaGuruPdf, generateDutyRosterPdf, anugerahBintang, sediaFonPdf } from "./report-pdf.js";
 import { RUBRIK_3K_SEMASA, ANUGERAH_3K, NOTA_ANUGERAH_3K, rubrikRekod3k, itemRubrik3k, markahPenuh3k, indeksTahap3k } from "./threek-rubrik.js";
 import { loadWeeks, defaultWeek, weekOptionsHtml, weekDateStr, weekCode, weekCodeForDate, addDays, weekForDate } from "./weeks.js";
 import { icon } from "./icons.js";
@@ -694,6 +694,7 @@ function renderThreeKTable(scores) {
     </div>`;
 
   threekClasses.forEach((c, colIdx) => updateThreeKJumlah(colIdx));
+  sediaFonPdf(); // fon Laporan 3K dimuat sekarang supaya butang PDF menjana serta-merta
 }
 
 // Rekod rubrik lama: guru boleh menilai semula minggu itu dgn rubrik baharu. Markah lama hanya diganti apabila Simpan ditekan.

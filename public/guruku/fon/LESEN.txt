@@ -1,0 +1,8 @@
+Fon untuk PDF Guruku (dibenamkan oleh js/report-pdf.js)
+
+Fredoka-SemiBold.ttf   Fredoka, berat 600. Hak cipta The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+Quicksand-Medium.ttf   Quicksand, berat 500. Hak cipta The Quicksand Project Authors (https://github.com/andrew-paglinawan/QuicksandFamily)
+Quicksand-Bold.ttf     Quicksand, berat 700.
+
+Kedua-duanya dilesenkan di bawah SIL Open Font License 1.1 (https://openfontlicense.org).
+Sumber fail: Google Fonts (https://fonts.google.com/specimen/Fredoka, https://fonts.google.com/specimen/Quicksand), fail TTF satu berat.

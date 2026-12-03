@@ -9,9 +9,9 @@ const { execFileSync } = require('child_process');
 const AKAR = path.join(__dirname, '..');
 const SUMBER = path.resolve(process.argv[2] || path.join(AKAR, '_migrasi', 'HadirKUSESS'));
 const SASARAN = path.join(AKAR, 'public', 'guruku');
-// Hanya fail yang dihidang kepada pelayar: halaman di akar + css/ + js/. Tidak disalin: apps-script/, README.md, CLAUDE.md,
+// Hanya fail yang dihidang kepada pelayar: halaman di akar + css/ + js/ + fon/. Tidak disalin: apps-script/, README.md, CLAUDE.md,
 // firebase.json, firestore.rules, firestore.indexes.json dan fail bertitik.
-const FOLDER = ['css', 'js'];
+const FOLDER = ['css', 'js', 'fon'];     // fon/ = TTF yang dibenamkan dalam PDF Laporan 3K (Guruku V1.51)
 
 if (!fs.existsSync(path.join(SUMBER, 'index.html')) || !fs.existsSync(path.join(SUMBER, 'js', 'firebase-config.js'))) {
   console.error('Bukan repo Guruku (index.html / js/firebase-config.js tiada): ' + SUMBER);

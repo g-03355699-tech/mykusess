@@ -44,6 +44,7 @@ export function generateAttendancePdf({ rows, classNameById, classesList, weekCo
     return;
   }
 
+  if (tungguFon(() => generateAttendancePdf({ rows, classNameById, classesList, weekCode, dutyTeachers }))) return;
   try {
     generatePdfInternal({ rows, classNameById, classesList: classesList || [], weekCode, dutyTeachers });
   } catch (e) {
@@ -65,11 +66,87 @@ export function generateThreeKPdf({ tingkatan, minggu, tahun, tarikhSemakan, gur
     return;
   }
 
+  if (tungguFon(() => generateThreeKPdf({ tingkatan, minggu, tahun, tarikhSemakan, guruBertugas, classes, items, scoresByClassId }))) return;
   try {
     generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, guruBertugas, classes, items, scoresByClassId });
   } catch (e) {
     alert(`Gagal jana PDF: ${e.message}`);
   }
+}
+
+// ---------- Fon semua PDF Guruku: Fredoka (tajuk) + Quicksand (teks lain) ----------
+// Fail TTF dlm folder fon/ dimuat sekali dan dibenamkan dalam setiap PDF. Jika gagal dimuat (cth. luar talian), PDF
+// tetap dijana dgn Helvetica. jsPDF memerlukan TTF satu berat (bukan fon boleh ubah / WOFF).
+// Fon tiada dlm Quicksand (cth. anak panah, emoji) dicetak kosong: elakkan aksara sebegitu dlm teks PDF.
+const FON_PDF = [
+  ["Fredoka-SemiBold.ttf", "Fredoka", "normal"],
+  ["Quicksand-Medium.ttf", "Quicksand", "normal"],
+  ["Quicksand-Bold.ttf", "Quicksand", "bold"],
+];
+let fonPdfData; // undefined = belum dimuat; null = gagal dimuat (guna Helvetica); array base64 = sedia
+let fonPdfPromise = null;
+
+function muatFonPdf() {
+  if (!fonPdfPromise) {
+    fonPdfPromise = Promise.all(
+      FON_PDF.map(async ([fail]) => {
+        const r = await fetch(new URL(`../fon/${fail}`, import.meta.url));
+        if (!r.ok) throw new Error(`${fail}: HTTP ${r.status}`);
+        const bait = new Uint8Array(await r.arrayBuffer());
+        let teks = "";
+        for (let i = 0; i < bait.length; i += 0x8000) teks += String.fromCharCode.apply(null, bait.subarray(i, i + 0x8000));
+        return btoa(teks);
+      })
+    )
+      .then((data) => (fonPdfData = data))
+      .catch((e) => {
+        console.warn("Fon PDF tidak dapat dimuat; Helvetica digunakan.", e);
+        fonPdfPromise = null; // cuba lagi pada PDF seterusnya
+        return (fonPdfData = null);
+      });
+  }
+  return fonPdfPromise;
+}
+
+// Muat fon lebih awal supaya butang PDF menjana serta-merta dlm klik yang sama.
+export function sediaFonPdf() {
+  muatFonPdf();
+}
+
+// Setiap penjana PDF memanggil ini dahulu: fon sudah dimuat → false (teruskan serta-merta); belum → muat fon,
+// kemudian panggil semula `ulang`, dan pulangkan true supaya panggilan semasa berhenti.
+function tungguFon(ulang) {
+  if (fonPdfData !== undefined) return false;
+  muatFonPdf().then(ulang);
+  return true;
+}
+
+// Halaman yang memuat modul ini (Guru, Ketua, Admin) memuat fon di latar selepas halaman siap; fail fon dicache lama
+// oleh pelayar (firebase.json), jadi ini berlaku sekali sahaja bagi setiap peranti.
+if (typeof window !== "undefined") {
+  if ("requestIdleCallback" in window) requestIdleCallback(() => muatFonPdf(), { timeout: 5000 });
+  else setTimeout(muatFonPdf, 2500);
+}
+
+// Daftar fon pada dokumen → nama fon utk tajuk & teks (Helvetica jika fon tidak dapat dimuat).
+// Jadual (autoTable) dokumen itu juga memakai fon teks secara lalai.
+// skalaJadual: huruf kecil Quicksand kira-kira 8% lebih lebar drpd Helvetica. Supaya teks jadual tidak berbalut lebih
+// banyak (dan laporan sehalaman tidak melimpah ke halaman kedua), saiz fon setiap sel jadual didarab dgn nilai ini.
+// Laporan 3K direka terus utk Quicksand (ruang mencukupi), jadi ia memakai skala 1.
+const SKALA_JADUAL_QUICKSAND = 0.92;
+function pasangFonPdf(doc, skalaJadual = SKALA_JADUAL_QUICKSAND) {
+  if (!fonPdfData) return { tajuk: "helvetica", gayaTajuk: "bold", teks: "helvetica" };
+  FON_PDF.forEach(([fail, nama, gaya], i) => {
+    doc.addFileToVFS(fail, fonPdfData[i]);
+    doc.addFont(fail, nama, gaya);
+  });
+  doc.autoTableSetDefaults({
+    styles: { font: "Quicksand" },
+    didParseCell: (data) => {
+      data.cell.styles.fontSize *= skalaJadual;
+    },
+  });
+  return { tajuk: "Fredoka", gayaTajuk: "normal", teks: "Quicksand" };
 }
 
 export function generateKlinikPdf({ date, rows, weekCode, guruBertugas }) {
@@ -86,6 +163,7 @@ export function generateKlinikPdf({ date, rows, weekCode, guruBertugas }) {
     return;
   }
 
+  if (tungguFon(() => generateKlinikPdf({ date, rows, weekCode, guruBertugas }))) return;
   try {
     generateKlinikPdfInternal({ date, rows, weekCode, guruBertugas });
   } catch (e) {
@@ -102,6 +180,7 @@ export function generateDutyRosterPdf(opts) {
     alert("Jadual minggu ini masih kosong.");
     return;
   }
+  if (tungguFon(() => generateDutyRosterPdf(opts))) return;
   try {
     generateDutyRosterPdfInternal(opts);
   } catch (e) {
@@ -131,16 +210,18 @@ const LO_FILL = [253, 226, 224]; // merah jambu — paling sedikit
 //        rows:[{nama, minggu, counts:[n], jumlah, ulangan, sejarah}], colStats:[{min,max}], totalStats:{min,max}}
 export function generateAnalisaKumpulanPdf(data) {
   if (!pdfReady()) return;
+  if (tungguFon(() => generateAnalisaKumpulanPdf(data))) return;
   try {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const fon = pasangFonPdf(doc); // tajuk: Fredoka; teks lain: Quicksand
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     const m = 12;
     const headColor = [27, 38, 53];
 
     let y = 15;
-    doc.setFont("helvetica", "bold");
+    doc.setFont(fon.tajuk, fon.gayaTajuk);
     doc.setFontSize(14);
     doc.text(`ANALISA AGIHAN TUGAS GURU BERTUGAS ${data.tahun}`, m, y);
     y += 7;
@@ -151,13 +232,13 @@ export function generateAnalisaKumpulanPdf(data) {
       ["TARIKH DIJANA", tarikhJanaan()],
     ];
     meta.forEach(([k, v]) => {
-      doc.setFont("helvetica", "bold");
+      doc.setFont(fon.teks, "bold");
       doc.text(k, m, y);
-      doc.setFont("helvetica", "normal");
+      doc.setFont(fon.teks, "normal");
       doc.text(`: ${v}`, m + 48, y);
       y += 5;
     });
-    doc.setFont("helvetica", "bold");
+    doc.setFont(fon.teks, "bold");
     doc.text(
       `${data.mingguBertugas} minggu bertugas  |  julat jumlah tugas seorang: ${data.julat}  |  ulangan tugas sama minggu ke minggu: ${data.ulanganJumlah}`,
       m,
@@ -189,11 +270,11 @@ export function generateAnalisaKumpulanPdf(data) {
       styles: { fontSize: 7.5, cellPadding: 1.6, valign: "middle", lineColor: [170, 170, 170], lineWidth: 0.2 },
       headStyles: { fillColor: headColor, textColor: 255, fontStyle: "bold", halign: "center", fontSize: 6.8 },
       columnStyles: { 0: { cellWidth: 62 } },
-      didDrawPage: () => drawFooter(doc, pageWidth, pageHeight),
+      didDrawPage: () => drawFooter(doc, pageWidth, pageHeight, fon.teks),
     });
 
     let ny = doc.lastAutoTable.finalY + 5;
-    doc.setFont("helvetica", "normal");
+    doc.setFont(fon.teks, "normal");
     doc.setFontSize(7.5);
     doc.setFillColor(...HI_FILL);
     doc.rect(m, ny - 2.6, 4, 3, "F");
@@ -211,7 +292,7 @@ export function generateAnalisaKumpulanPdf(data) {
       styles: { fontSize: 7, cellPadding: 1.6, valign: "top", lineColor: [170, 170, 170], lineWidth: 0.2 },
       headStyles: { fillColor: headColor, textColor: 255, fontStyle: "bold" },
       columnStyles: { 0: { cellWidth: 62, fontStyle: "bold" } },
-      didDrawPage: () => drawFooter(doc, pageWidth, pageHeight),
+      didDrawPage: () => drawFooter(doc, pageWidth, pageHeight, fon.teks),
     });
 
     doc.save(`Analisa_Guru_Bertugas_${data.tahun}_${(data.kumpulan || "Semua").replace(/[^A-Za-z0-9]+/g, "_")}.pdf`);
@@ -225,17 +306,19 @@ export function generateAnalisaKumpulanPdf(data) {
 //        tugas:[{label, saya, purata, status}], akanDatang:[{minggu, tarikh, butiran:[str]}], sejarah:[{minggu, tarikh, tugasan, ulang}]}
 export function generateAnalisaGuruPdf(data) {
   if (!pdfReady()) return;
+  if (tungguFon(() => generateAnalisaGuruPdf(data))) return;
   try {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const fon = pasangFonPdf(doc); // tajuk: Fredoka; teks lain: Quicksand
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     const m = 14;
     const headColor = [27, 38, 53];
-    const base = { theme: "grid", margin: { left: m, right: m }, styles: { fontSize: 8.5, cellPadding: 2, lineColor: [170, 170, 170], lineWidth: 0.2 }, headStyles: { fillColor: headColor, textColor: 255, fontStyle: "bold" }, didDrawPage: () => drawFooter(doc, pageWidth, pageHeight) };
+    const base = { theme: "grid", margin: { left: m, right: m }, styles: { fontSize: 8.5, cellPadding: 2, lineColor: [170, 170, 170], lineWidth: 0.2 }, headStyles: { fillColor: headColor, textColor: 255, fontStyle: "bold" }, didDrawPage: () => drawFooter(doc, pageWidth, pageHeight, fon.teks) };
 
     let y = 16;
-    doc.setFont("helvetica", "bold");
+    doc.setFont(fon.tajuk, fon.gayaTajuk);
     doc.setFontSize(14);
     doc.text(`ANALISA TUGASAN GURU BERTUGAS ${data.tahun}`, m, y);
     y += 8;
@@ -245,9 +328,9 @@ export function generateAnalisaGuruPdf(data) {
       ["KUMPULAN", data.kumpulan || "-"],
       ["TARIKH DIJANA", tarikhJanaan()],
     ].forEach(([k, v]) => {
-      doc.setFont("helvetica", "bold");
+      doc.setFont(fon.teks, "bold");
       doc.text(k, m, y);
-      doc.setFont("helvetica", "normal");
+      doc.setFont(fon.teks, "normal");
       doc.text(`: ${v}`, m + 32, y);
       y += 5.5;
     });
@@ -312,6 +395,7 @@ function fmtTarikhPendek(dateStr) {
 function generateDutyRosterPdfInternal({ tahun, minggu, weekCode, days, threeK, ucapanRasmi, ucapanSemasa, catatan, notaKaki }) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const fon = pasangFonPdf(doc); // tajuk: Fredoka; teks lain: Quicksand
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const marginLeft = 12;
@@ -319,19 +403,20 @@ function generateDutyRosterPdfInternal({ tahun, minggu, weekCode, days, threeK, 
   const headColor = [27, 38, 53];
 
   let y = 16;
-  doc.setFont("helvetica", "bold");
+  doc.setFont(fon.tajuk, fon.gayaTajuk);
   doc.setFontSize(14);
   doc.text("GURU BERTUGAS & TUGASAN MINGGUAN", marginLeft, y);
   if (weekCode) doc.text(weekCode, pageWidth - marginRight, y, { align: "right" });
 
   y += 8;
   doc.setFontSize(10);
+  doc.setFont(fon.teks, "bold");
   doc.text("TAHUN", marginLeft, y);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(fon.teks, "normal");
   doc.text(`: ${tahun}`, marginLeft + 22, y);
-  doc.setFont("helvetica", "bold");
+  doc.setFont(fon.teks, "bold");
   doc.text("MINGGU", marginLeft + 60, y);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(fon.teks, "normal");
   doc.text(`: ${minggu}`, marginLeft + 82, y);
   y += 5;
 
@@ -366,7 +451,7 @@ function generateDutyRosterPdfInternal({ tahun, minggu, weekCode, days, threeK, 
     columnStyles: catatan
       ? { 0: { cellWidth: 18 }, 1: { cellWidth: 22 }, 2: { cellWidth: 60 }, 3: { cellWidth: 30 } }
       : { 0: { cellWidth: 22 }, 1: { cellWidth: 26 } },
-    didDrawPage: () => drawFooter(doc, pageWidth, pageHeight),
+    didDrawPage: () => drawFooter(doc, pageWidth, pageHeight, fon.teks),
   });
 
   // Dua jadual kecil sebelah-menyebelah: 3K (kiri) & Ucapan Perhimpunan Rasmi (kanan).
@@ -380,7 +465,7 @@ function generateDutyRosterPdfInternal({ tahun, minggu, weekCode, days, threeK, 
     theme: "grid",
     styles: { fontSize: 7.5, cellPadding: 1.6, lineColor: [170, 170, 170], lineWidth: 0.2 },
     headStyles: { fillColor: headColor, textColor: 255, fontStyle: "bold" },
-    didDrawPage: () => drawFooter(doc, pageWidth, pageHeight),
+    didDrawPage: () => drawFooter(doc, pageWidth, pageHeight, fon.teks),
   };
 
   doc.autoTable({
@@ -416,12 +501,12 @@ function generateDutyRosterPdfInternal({ tahun, minggu, weekCode, days, threeK, 
 
   let noteY = Math.max(leftEnd, rightEnd) + 8;
   if (notaKaki) {
-    doc.setFont("helvetica", "bold");
+    doc.setFont(fon.teks, "bold");
     doc.setFontSize(8);
     notaKaki.split(/\r?\n/).forEach((line) => {
       if (noteY > pageHeight - 14) {
         doc.addPage();
-        drawFooter(doc, pageWidth, pageHeight);
+        drawFooter(doc, pageWidth, pageHeight, fon.teks);
         noteY = 16;
       }
       doc.text(line, marginLeft, noteY);
@@ -443,6 +528,7 @@ export function anugerahBintang(percent) {
 function generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, guruBertugas, classes, items, scoresByClassId }) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const fon = pasangFonPdf(doc, 1); // tajuk: Fredoka; teks lain: Quicksand (saiz jadual seperti pratonton yang diluluskan)
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const marginLeft = 12;
@@ -452,22 +538,22 @@ function generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, gu
   const markahPenuhKeseluruhan = items.reduce((s, i) => s + i.markahPenuh, 0);
 
   let y = 16;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  doc.text(`BORANG SEMAKAN ITEM 3K KELAS ${tahun}`, marginLeft, y);
+  doc.setFont(fon.tajuk, fon.gayaTajuk);
+  doc.setFontSize(15);
+  doc.text(`LAPORAN SEMAKAN ITEM 3K KELAS ${tahun}`, marginLeft, y);
 
   y += 8;
   doc.setFontSize(10);
   // Kedudukan nilai dikira ikut lebar label (tebal) supaya nama panjang tidak bertindih dgn label.
-  doc.setFont("helvetica", "bold");
+  doc.setFont(fon.teks, "bold");
   const kiriX = marginLeft;
   const kiriNilaiX = kiriX + Math.max(doc.getTextWidth("TINGKATAN"), doc.getTextWidth("TARIKH SEMAKAN")) + 2;
   const kananX = marginLeft + 110;
   const kananNilaiX = kananX + Math.max(doc.getTextWidth("MINGGU"), doc.getTextWidth("GURU BERTUGAS")) + 2;
   const baris = (label, nilai, x, nx) => {
-    doc.setFont("helvetica", "bold");
+    doc.setFont(fon.teks, "bold");
     doc.text(label, x, y);
-    doc.setFont("helvetica", "normal");
+    doc.setFont(fon.teks, "normal");
     doc.text(`: ${nilai}`, nx, y);
   };
 
@@ -528,7 +614,7 @@ function generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, gu
     margin: { left: marginLeft, right: marginRight },
     head: [["BIL", "ITEM SEMAKAN", "MARKAH\nPENUH", ...classes.map((c) => c.name)]],
     body: bodyRows,
-    styles: { fontSize: 8, cellPadding: 2, valign: "middle", lineColor: [200, 200, 200] },
+    styles: { font: fon.teks, fontSize: 8, cellPadding: 2, valign: "middle", lineColor: [200, 200, 200] },
     headStyles: { fillColor: [27, 38, 53], textColor: 255, fontStyle: "bold", halign: "center" },
     alternateRowStyles: { fillColor: [244, 244, 244] },
     columnStyles: {
@@ -549,7 +635,7 @@ function generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, gu
         data.cell.styles.fillColor = barisItem[data.row.index] % 2 ? [244, 244, 244] : [255, 255, 255];
       }
     },
-    didDrawPage: () => drawFooter(doc, pageWidth, pageHeight),
+    didDrawPage: () => drawFooter(doc, pageWidth, pageHeight, fon.teks),
   });
 
   const adaTahap = items.some((i) => i.tahap);
@@ -566,14 +652,14 @@ function generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, gu
       ["2 Bintang", "41 - 59"],
       ["1 Bintang", "40 dan ke bawah"],
     ],
-    styles: { fontSize: 8, cellPadding: adaTahap ? 1.4 : 2, lineColor: [200, 200, 200] },
+    styles: { font: fon.teks, fontSize: 8, cellPadding: adaTahap ? 1.4 : 2, lineColor: [200, 200, 200] },
     headStyles: { fillColor: [27, 38, 53], textColor: 255, fontStyle: "bold" },
-    didDrawPage: () => drawFooter(doc, pageWidth, pageHeight),
+    didDrawPage: () => drawFooter(doc, pageWidth, pageHeight, fon.teks),
   });
 
   // Borang rubrik V1.50: 2 Bintang dan 1 Bintang tidak mencapai piawaian (dicatat di sisi jadual anugerah).
   if (adaTahap) {
-    doc.setFont("helvetica", "normal");
+    doc.setFont(fon.teks, "normal");
     doc.setFontSize(8);
     doc.text("2 Bintang dan 1 Bintang: tidak mencapai piawaian penilaian 3K Kelas.", marginLeft + 86, doc.lastAutoTable.finalY - 3.5);
   }
@@ -581,12 +667,12 @@ function generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, gu
   doc.save(`3K_Tingkatan${tingkatan}_M${minggu}_${tahun}.pdf`);
 }
 
-const APP_VERSION = "V1.51";
+const APP_VERSION = "V1.52";
 // Alamat Guruku pada kaki PDF: hos + folder semasa (gurukusess.web.app, atau mykusess.web.app/guruku)
 const ALAMAT_APP = new URL("./", location.href).href.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
-function drawFooter(doc, pageWidth, pageHeight) {
-  doc.setFont("helvetica", "normal");
+function drawFooter(doc, pageWidth, pageHeight, fon = "helvetica") {
+  doc.setFont(fon, "normal");
   doc.setFontSize(7.5);
   doc.setTextColor(130, 130, 130);
   doc.text(`Dijana dari sistem Guruku ${APP_VERSION}   ${ALAMAT_APP}`, pageWidth / 2, pageHeight - 8, {
@@ -598,6 +684,7 @@ function drawFooter(doc, pageWidth, pageHeight) {
 function generateKlinikPdfInternal({ date, rows, weekCode, guruBertugas }) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const fon = pasangFonPdf(doc); // tajuk: Fredoka; teks lain: Quicksand
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const marginLeft = 12;
@@ -606,7 +693,7 @@ function generateKlinikPdfInternal({ date, rows, weekCode, guruBertugas }) {
   const { tarikh, hari } = formatTarikhMs(date);
 
   let y = 16;
-  doc.setFont("helvetica", "bold");
+  doc.setFont(fon.tajuk, fon.gayaTajuk);
   doc.setFontSize(14);
   doc.text("LAPORAN KLINIK HARIAN", marginLeft, y);
   if (weekCode) {
@@ -615,28 +702,28 @@ function generateKlinikPdfInternal({ date, rows, weekCode, guruBertugas }) {
 
   y += 8;
   doc.setFontSize(10);
-  doc.setFont("helvetica", "bold");
+  doc.setFont(fon.teks, "bold");
   doc.text("TARIKH", marginLeft, y);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(fon.teks, "normal");
   doc.text(`: ${tarikh}`, marginLeft + 32, y);
 
-  doc.setFont("helvetica", "bold");
+  doc.setFont(fon.teks, "bold");
   doc.text("HARI", marginLeft + 90, y);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(fon.teks, "normal");
   doc.text(`: ${hari}`, marginLeft + 112, y);
 
   y += 6;
-  doc.setFont("helvetica", "bold");
+  doc.setFont(fon.teks, "bold");
   doc.text("JUMLAH MURID", marginLeft, y);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(fon.teks, "normal");
   const nPagi = rows.filter((r) => r.sesi === "PAGI").length;
   const nPetang = rows.filter((r) => r.sesi === "PETANG").length;
   doc.text(`: ${rows.length}  (Pagi ${nPagi}, Petang ${nPetang})`, marginLeft + 32, y);
 
   y += 6;
-  doc.setFont("helvetica", "bold");
+  doc.setFont(fon.teks, "bold");
   doc.text("GURU BERTUGAS", marginLeft, y);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(fon.teks, "normal");
   doc.text(`: ${guruBertugas || "-"}`, marginLeft + 32, y);
 
   y += 8;
@@ -666,7 +753,7 @@ function generateKlinikPdfInternal({ date, rows, weekCode, guruBertugas }) {
       2: { halign: "center", cellWidth: 24 },
       3: { halign: "center", cellWidth: 20 },
     },
-    didDrawPage: () => drawFooter(doc, pageWidth, pageHeight),
+    didDrawPage: () => drawFooter(doc, pageWidth, pageHeight, fon.teks),
   });
 
   doc.save(`Klinik_${date}.pdf`);
@@ -675,6 +762,7 @@ function generateKlinikPdfInternal({ date, rows, weekCode, guruBertugas }) {
 function generatePdfInternal({ rows, classNameById, classesList, weekCode, dutyTeachers }) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const fon = pasangFonPdf(doc); // tajuk: Fredoka; teks lain: Quicksand
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const marginLeft = 12;
@@ -716,7 +804,7 @@ function generatePdfInternal({ rows, classNameById, classesList, weekCode, dutyT
     const { tarikh, hari } = formatTarikhMs(date);
 
     let y = 16;
-    doc.setFont("helvetica", "bold");
+    doc.setFont(fon.tajuk, fon.gayaTajuk);
     doc.setFontSize(14);
     doc.text("LAPORAN GURU BERTUGAS - LAPORAN KEHADIRAN HARIAN", marginLeft, y);
     if (weekCode) {
@@ -725,22 +813,22 @@ function generatePdfInternal({ rows, classNameById, classesList, weekCode, dutyT
 
     y += 8;
     doc.setFontSize(10);
-    doc.setFont("helvetica", "bold");
+    doc.setFont(fon.teks, "bold");
     doc.text("TARIKH", marginLeft, y);
-    doc.setFont("helvetica", "normal");
+    doc.setFont(fon.teks, "normal");
     doc.text(`: ${tarikh}`, marginLeft + 32, y);
 
     y += 6;
-    doc.setFont("helvetica", "bold");
+    doc.setFont(fon.teks, "bold");
     doc.text("HARI", marginLeft, y);
-    doc.setFont("helvetica", "normal");
+    doc.setFont(fon.teks, "normal");
     doc.text(`: ${hari}`, marginLeft + 32, y);
 
     if (teachers.length > 0) {
       y += 6;
-      doc.setFont("helvetica", "bold");
+      doc.setFont(fon.teks, "bold");
       doc.text("GURU BERTUGAS", marginLeft, y);
-      doc.setFont("helvetica", "normal");
+      doc.setFont(fon.teks, "normal");
       teachers.forEach((t, i) => {
         doc.text(`(${i + 1})  ${t.toUpperCase()}`, marginLeft + 32, y);
         y += 5;
@@ -790,7 +878,7 @@ function generatePdfInternal({ rows, classNameById, classesList, weekCode, dutyT
         4: { cellWidth: "auto" },
         5: { cellWidth: 42 },
       },
-      didDrawPage: () => drawFooter(doc, pageWidth, pageHeight),
+      didDrawPage: () => drawFooter(doc, pageWidth, pageHeight, fon.teks),
       didParseCell: (data) => {
         if (data.section === "body" && data.row.index === bodyRows.length - 1) {
           data.cell.styles.fontStyle = "bold";
@@ -821,6 +909,7 @@ function generatePdfInternal({ rows, classNameById, classesList, weekCode, dutyT
 // rows: [{tarikh, lokasi, kategori, keterangan, tahap, status, catatan, pelapor}] — A4 landskap.
 export function generateKerosakanPdf({ tajuk, rows }) {
   if (!pdfReady()) return;
+  if (tungguFon(() => generateKerosakanPdf({ tajuk, rows }))) return;
   if (!rows || rows.length === 0) {
     alert("Tiada laporan kerosakan untuk dicetak.");
     return;
@@ -828,14 +917,15 @@ export function generateKerosakanPdf({ tajuk, rows }) {
   try {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const fon = pasangFonPdf(doc); // tajuk: Fredoka; teks lain: Quicksand
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     const m = 12;
-    doc.setFont("helvetica", "bold");
+    doc.setFont(fon.tajuk, fon.gayaTajuk);
     doc.setFontSize(14);
     doc.text("LAPORAN KEROSAKAN SM SAINS KUALA SELANGOR", m, 15);
     doc.setFontSize(9.5);
-    doc.setFont("helvetica", "normal");
+    doc.setFont(fon.teks, "normal");
     doc.text(`${tajuk || "Semua laporan"}   |   ${rows.length} laporan   |   Dijana: ${tarikhJanaan()}`, m, 21);
     const warna = { BAHARU: [198, 40, 40], TINDAKAN: [178, 106, 0], SELESAI: [30, 122, 58] };
     doc.autoTable({
@@ -857,7 +947,7 @@ export function generateKerosakanPdf({ tajuk, rows }) {
       styles: { fontSize: 7.8, cellPadding: 1.6, valign: "top", lineColor: [170, 170, 170], lineWidth: 0.2 },
       headStyles: { fillColor: [27, 38, 53], textColor: 255, fontStyle: "bold", halign: "center", fontSize: 7.5 },
       columnStyles: { 0: { cellWidth: 9 }, 1: { cellWidth: 20 }, 2: { cellWidth: 42 }, 3: { cellWidth: 20 }, 5: { cellWidth: 17 }, 6: { cellWidth: 24 }, 7: { cellWidth: 48 }, 8: { cellWidth: 34 } },
-      didDrawPage: () => drawFooter(doc, pageWidth, pageHeight),
+      didDrawPage: () => drawFooter(doc, pageWidth, pageHeight, fon.teks),
     });
     doc.save(`Laporan_Kerosakan_${new Date().toISOString().slice(0, 10)}.pdf`);
   } catch (e) {
@@ -869,14 +959,16 @@ export function generateKerosakanPdf({ tajuk, rows }) {
 // opts: {tajuk, julatLabel, kodMinggu, kumpulan, ketua, days: [{label, rows: [{nama, jenis, penganjur, tempat, tarikh, relief}]}], fail}
 export function generateKeberadaanPdf(opts) {
   if (!pdfReady()) return;
+  if (tungguFon(() => generateKeberadaanPdf(opts))) return;
   try {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const fon = pasangFonPdf(doc); // tajuk: Fredoka; teks lain: Quicksand
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     const m = 12;
     let y = 15;
-    doc.setFont("helvetica", "bold");
+    doc.setFont(fon.tajuk, fon.gayaTajuk);
     doc.setFontSize(14);
     doc.text(opts.tajuk, m, y);
     y += 8;
@@ -890,15 +982,15 @@ export function generateKeberadaanPdf(opts) {
       ["TARIKH", opts.julatLabel || "-"],
       ["DIJANA", `${tarikhJanaan()}, ${d.toLocaleTimeString("ms-MY", { hour: "numeric", minute: "2-digit" })}`],
     ];
-    doc.setFont("helvetica", "bold");
+    doc.setFont(fon.teks, "bold");
     const kx = m + Math.max(...kiri.map(([k]) => doc.getTextWidth(k))) + 2;
     const rx0 = pageWidth / 2 + 10;
     const rx = rx0 + Math.max(...kanan.map(([k]) => doc.getTextWidth(k))) + 2;
     kiri.forEach(([k, v], i) => {
-      doc.setFont("helvetica", "bold");
+      doc.setFont(fon.teks, "bold");
       doc.text(k, m, y + i * 5.5);
       doc.text(kanan[i][0], rx0, y + i * 5.5);
-      doc.setFont("helvetica", "normal");
+      doc.setFont(fon.teks, "normal");
       doc.text(`: ${v}`, kx, y + i * 5.5);
       doc.text(`: ${kanan[i][1]}`, rx, y + i * 5.5);
     });
@@ -918,15 +1010,15 @@ export function generateKeberadaanPdf(opts) {
       styles: { fontSize: 8, cellPadding: 1.6, valign: "top", lineColor: [170, 170, 170], lineWidth: 0.2 },
       headStyles: { fillColor: [27, 38, 53], textColor: 255, fontStyle: "bold", halign: "center", fontSize: 7.8 },
       columnStyles: { 0: { cellWidth: 9 }, 1: { cellWidth: 58 }, 2: { cellWidth: 52 }, 3: { cellWidth: 28 }, 5: { cellWidth: 20 }, 6: { cellWidth: 14, halign: "center" }, 7: { cellWidth: 34 } },
-      didDrawPage: () => drawFooter(doc, pageWidth, pageHeight),
+      didDrawPage: () => drawFooter(doc, pageWidth, pageHeight, fon.teks),
     });
     let sy = doc.lastAutoTable.finalY + 10;
     if (sy > pageHeight - 30) {
       doc.addPage();
-      drawFooter(doc, pageWidth, pageHeight);
+      drawFooter(doc, pageWidth, pageHeight, fon.teks);
       sy = 20;
     }
-    doc.setFont("helvetica", "normal");
+    doc.setFont(fon.teks, "normal");
     doc.setFontSize(9);
     const w = 70;
     [["Disediakan oleh,", "Ketua Guru Bertugas", m], ["Disemak oleh,", "Pengetua / Penolong Kanan", pageWidth - m - w]].forEach(([a, b, x]) => {

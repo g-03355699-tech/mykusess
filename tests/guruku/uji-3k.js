@@ -14,7 +14,7 @@ const { pasang } = require('./firebase-tiruan');
 const AKAR = path.resolve(path.join(__dirname, '..', '..'), process.argv[2] || path.join('public', 'guruku'));
 const OUT = path.join(__dirname, '..', 'out');
 fs.mkdirSync(OUT, { recursive: true });
-const JENIS = { '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const JENIS = { '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf' };
 
 let lulus = 0; const gagalList = [];
 async function uji(nama, fn) {
@@ -125,26 +125,33 @@ function data() {
       kelas: [...document.querySelectorAll('#s3-detail .s3-cls span')].map((s) => s.textContent.replace(/\s+/g, ' ').trim()), butang: document.getElementById('btn-s3-nilai').textContent.trim() }));
   }
   /** Muat turun PDF 3K, simpan ke tests/out/, dan baca teks + gambar halaman pertamanya dengan PDF.js. */
-  async function pdf3k(k, nama) {
+  async function pdf3k(k, nama, skala) {
     const [muat] = await Promise.all([k.page.waitForEvent('download'), k.page.click('#btn-threek-pdf')]);
     const bait = fs.readFileSync(await muat.path());
+    const mentah = bait.toString('latin1');
     fs.writeFileSync(path.join(OUT, nama + '.pdf'), bait);
     const p = await k.ctx.newPage();
     await p.goto(asas + '/__kosong');
     await p.addScriptTag({ url: asas + '/__pdfjs/pdf.js' });
-    const hasil = await p.evaluate(async (b64) => {
+    const hasil = await p.evaluate(async ([b64, sk]) => {
       pdfjsLib.GlobalWorkerOptions.workerSrc = '/__pdfjs/pdf.worker.js';
       const pdf = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) }).promise;
-      const hal = await pdf.getPage(1), vp = hal.getViewport({ scale: 1.6 });
+      const hal = await pdf.getPage(1), vp = hal.getViewport({ scale: sk });
       const kanvas = document.createElement('canvas'); kanvas.width = vp.width; kanvas.height = vp.height;
       await hal.render({ canvasContext: kanvas.getContext('2d'), viewport: vp }).promise;
       const teks = [];
       for (let i = 1; i <= pdf.numPages; i++) teks.push((await (await pdf.getPage(i)).getTextContent()).items.map((x) => x.str).join(' ').replace(/\s+/g, ' '));
-      return { halaman: pdf.numPages, teks, png: kanvas.toDataURL('image/png').split(',')[1] };
-    }, bait.toString('base64'));
+      // fon yang benar-benar DIPAKAI oleh teks halaman pertama (jsPDF menyenaraikan Helvetica dalam setiap PDF walaupun tidak dipakai)
+      const fon = {};
+      (await hal.getTextContent()).items.forEach((x) => { if (!x.str.trim()) return; let n = '?'; try { n = hal.commonObjs.get(x.fontName).name; } catch (e) {} (fon[n] = fon[n] || []).push(x.str); });
+      return { halaman: pdf.numPages, teks, fon, png: kanvas.toDataURL('image/png').split(',')[1] };
+    }, [bait.toString('base64'), skala || 1.6]);
     fs.writeFileSync(path.join(OUT, nama + '.png'), Buffer.from(hasil.png, 'base64'));
     await p.close();
-    return { nama: muat.suggestedFilename(), halaman: hasil.halaman, teks: hasil.teks };
+    // fon: nama keluarga yang dipakai oleh teks → contoh teksnya; benam: fon yang dibenamkan dalam fail
+    const keluarga = {};
+    Object.keys(hasil.fon).forEach((n) => { const k = (/Fredoka|Quicksand|Helvetica/i.exec(n) || [n])[0]; keluarga[k] = (keluarga[k] || []).concat(hasil.fon[n]); });
+    return { nama: muat.suggestedFilename(), halaman: hasil.halaman, teks: hasil.teks, fon: Object.keys(keluarga).sort(), teksFon: keluarga, benam: ['Fredoka', 'Quicksand'].filter((f) => mentah.includes(f)), saiz: bait.length };
   }
 
   console.log('\n== Rubrik baharu (3 item, 100 markah) ==');
@@ -219,9 +226,12 @@ function data() {
     const f = await pdf3k(g, 'guruku-06-3k-pdf-rubrik-baharu');
     const t = f.teks.join(' ');
     assert.deepStrictEqual([f.nama, f.halaman], ['3K_TingkatanT1_M37_2026.pdf', 1]);
-    ['BORANG SEMAKAN ITEM 3K KELAS 2026', 'IBRAHIM BIN KADRI', 'Kebersihan kelas secara keseluruhan', 'Rak toyogo kemas', 'Tiada buku di atas meja/kerusi', 'Cemerlang (40 - 50)', 'Tidak Memuaskan (0 - 9)',
+    // tajuk "Laporan Semakan" dalam Fredoka, teks lain dalam Quicksand; Helvetica tidak lagi dipakai dalam PDF ini
+    assert.deepStrictEqual([f.fon, f.benam, f.teksFon.Fredoka], [['Fredoka', 'Quicksand'], ['Fredoka', 'Quicksand'], ['LAPORAN SEMAKAN ITEM 3K KELAS 2026']], JSON.stringify(f.teksFon).slice(0, 400));
+    assert.ok(!/BORANG/.test(t) && f.saiz < 400 * 1024, 'saiz PDF: ' + f.saiz);
+    ['LAPORAN SEMAKAN ITEM 3K KELAS 2026', 'IBRAHIM BIN KADRI', 'Kebersihan kelas secara keseluruhan', 'Rak toyogo kemas', 'Tiada buku di atas meja/kerusi', 'Cemerlang (40 - 50)', 'Tidak Memuaskan (0 - 9)',
       'Maklumat asas dan penting dipaparkan dan lengkap', 'Carta organisasi, jadual bertugas, jadual kelas', 'Cemerlang (30 - 40)', 'Inovasi/Nilai tambah', 'Sudut Hadis 40', 'Baik (8 - 10)', 'Tidak Memuaskan (0 - 3)',
-      'JUMLAH KESELURUHAN', '5 Bintang (90%)', '4 Bintang (70%)', '40 dan ke bawah', '2 Bintang dan 1 Bintang: tidak mencapai piawaian penilaian 3K Kelas.', 'V1.51'].forEach((x) => assert.ok(t.includes(x), 'tiada dalam PDF: ' + x + '\n' + t));
+      'JUMLAH KESELURUHAN', '5 Bintang (90%)', '4 Bintang (70%)', '40 dan ke bawah', '2 Bintang dan 1 Bintang: tidak mencapai piawaian penilaian 3K Kelas.', 'V1.52'].forEach((x) => assert.ok(t.includes(x), 'tiada dalam PDF: ' + x + '\n' + t));
     assert.ok(/JUMLAH KESELURUHAN 100 90 70/.test(t), t);
   });
 
@@ -255,7 +265,7 @@ function data() {
   await uji('PDF rekod lama: sembilan item dan jumlah 65 seperti dahulu', async () => {
     const f = await pdf3k(g, 'guruku-09-3k-pdf-rubrik-lama');
     const t = f.teks.join(' ');
-    ['Sudut Hadis 40 ada dan lengkap', 'Jam dinding ada dan berfungsi', 'ZAINAB BINTI OMAR'].forEach((x) => assert.ok(t.includes(x), 'tiada dalam PDF: ' + x));
+    ['LAPORAN SEMAKAN ITEM 3K KELAS 2026', 'Sudut Hadis 40 ada dan lengkap', 'Jam dinding ada dan berfungsi', 'ZAINAB BINTI OMAR'].forEach((x) => assert.ok(t.includes(x), 'tiada dalam PDF: ' + x));
     assert.ok(/JUMLAH KESELURUHAN 65 60 39/.test(t) && /5 Bintang \(92%\)/.test(t) && /3 Bintang \(60%\)/.test(t) && !/Cemerlang|tidak mencapai piawaian/.test(t), t);
   });
   await uji('Nilai semula dengan rubrik baharu: jadual bertukar kepada tiga item kosong; rekod lama hanya diganti apabila Simpan ditekan', async () => {
@@ -281,6 +291,40 @@ function data() {
   });
   await g.ctx.close();
 
+  console.log('\n== Laporan 3K: lima kelas dan fon ==');
+  const l = await konteks();
+  /** Tingkatan dengan lima kelas, markah seperti laporan contoh pengguna (minggu 43). */
+  const limaKelas = () => Object.assign(data(), {
+    'classes/c1': { name: 'T1 BERLIAN' }, 'classes/c2': { name: 'T1 DELIMA' }, 'classes/c4': { name: 'T1 INTAN' }, 'classes/c5': { name: 'T1 MUTIARA' }, 'classes/c6': { name: 'T1 NILAM' },
+    'weeks/w43': { week: 43, mondayDate: '2026-11-23' },
+    'threeK/2026_43_T1': { tingkatan: 'T1', minggu: 43, tahun: 2026, tarikhSemakan: '2026-11-27', guruBertugas: 'IBRAHIM BIN KADRI', rubrik: 2, savedBy: 'u-lain', savedAt: ts('2026-11-27T03:00:00Z'),
+      scores: { c1: { item1: 42, item2: 12, item3: 8, jumlah: 62 }, c2: { item1: 43, item2: 37, item3: 8, jumlah: 88 }, c4: { item1: 49, item2: 32, item3: 8, jumlah: 89 },
+        c5: { item1: 44, item2: 39, item3: 10, jumlah: 93 }, c6: { item1: 49, item2: 33, item3: 4, jumlah: 86 } } },
+  });
+  await uji('lima kelas: laporan muat dalam satu halaman dengan Fredoka dan Quicksand; jadual markah muat pada telefon tanpa tatal ke tepi', async () => {
+    await buka(l.page, 'guru.html?tab=3k', limaKelas());
+    await l.page.waitForFunction(() => document.querySelectorAll('#threek-tingkatan option').length > 1);
+    await keSemakan(l.page, 43, 'T1');
+    assert.deepStrictEqual(await jumlah(l.page), ['62', '88', '89', '93', '86']);
+    assert.ok(await l.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await l.page.waitForTimeout(400);                                                  // fon dimuat apabila jadual markah dibuka
+    const f = await pdf3k(l, 'guruku-10-3k-laporan-lima-kelas', 2.2);
+    const t = f.teks.join(' ');
+    assert.deepStrictEqual([f.halaman, f.fon], [1, ['Fredoka', 'Quicksand']]);
+    assert.ok(/LAPORAN SEMAKAN ITEM 3K KELAS 2026/.test(t) && /T1 BERLIAN T1 DELIMA T1 INTAN T1 MUTIARA T1 NILAM/.test(t) && /JUMLAH KESELURUHAN 100 62 88 89 93 86/.test(t)
+      && /3 Bintang \(62%\) 4 Bintang \(88%\) 4 Bintang \(89%\) 5 Bintang \(93%\) 4 Bintang \(86%\)/.test(t), t);
+    assert.deepStrictEqual(l.ralat, []);
+  });
+  await uji('fon tidak dapat dimuat (cth luar talian): laporan tetap dijana, dengan Helvetica', async () => {
+    await l.ctx.route('**/fon/*.ttf', (r) => r.abort('failed'));
+    await buka(l.page, 'guru.html?tab=3k', limaKelas());
+    await l.page.waitForFunction(() => document.querySelectorAll('#threek-tingkatan option').length > 1);
+    await keSemakan(l.page, 43, 'T1');
+    const f = await pdf3k(l, 'guruku-11-3k-laporan-tanpa-fon');
+    assert.deepStrictEqual([f.halaman, f.fon, f.benam, /LAPORAN SEMAKAN ITEM 3K KELAS 2026/.test(f.teks.join(' ')), /JUMLAH KESELURUHAN 100 62 88 89 93 86/.test(f.teks.join(' '))], [1, ['Helvetica'], [], true, true]);
+  });
+  await l.ctx.close();
+
   console.log('\n== Dashboard ==');
   const d = await konteks();
   await uji('Dashboard → Program 3K: markah penuh mengikut rubrik rekod (65 bagi rekod lama, 100 bagi rekod baharu dan minggu yang belum dinilai)', async () => {
@@ -296,7 +340,7 @@ function data() {
     assert.deepStrictEqual(await baca(36), ['91/130 | 52/65 | 39/65', '-/100 | -/100']);
     assert.deepStrictEqual(await baca(37), ['160/200 | 90/100 | 70/100', '-/100 | -/100']);
     assert.deepStrictEqual(await baca(44), ['-/200 | -/100 | -/100', '-/100 | -/100']);
-    assert.strictEqual((await d.page.textContent('.versi')).trim(), 'V1.51');
+    assert.strictEqual((await d.page.textContent('.versi')).trim(), 'V1.52');
     // jubin halaman Guru dinamakan "Guru / GB" (V1.51); jubin Ketua GB dan Admin tersorok bagi peranan guru
     assert.deepStrictEqual(await d.page.$$eval('.role-tile', (x) => x.map((b) => [b.id, b.textContent.trim(), b.hidden])), [['btn-guru', 'Guru / GB', false], ['btn-ketua', 'Ketua GB', true], ['btn-admin', 'Admin', true]]);
     await tangkap(d.page, 'guruku-12-dashboard');

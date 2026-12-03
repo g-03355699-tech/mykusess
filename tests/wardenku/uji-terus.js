@@ -146,6 +146,9 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     await tangkap(g.page, 'wardenku-03-laman-utama-dalam-mykusess');
     assert.deepStrictEqual(await kepala(g.page), { nama: 'Wardenku', versi: VERSI, pengguna: '', rumah: 1, tukar: 0 });
     assert.strictEqual(await g.page.getAttribute('#btnRumah', 'href'), '../');
+    // logo gaya modul (SVG sebaris 44 px dengan lencana bulat): Wardenku kelihatan, logo Outing tersorok; tiada ikon header daripada Iconify
+    const logo = () => g.page.evaluate(() => ['logoWardenku', 'logoOuting'].map((id) => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), e.querySelectorAll('circle').length]; }).concat([document.querySelectorAll('.top-bar .brand img').length]));
+    assert.deepStrictEqual(await logo(), [[44, 44, 1], [0, 0, 1], 0]);
     assert.ok(/^Wardenku /.test(await g.page.title()));
   });
   await uji('di akar domain (seperti wardenkusess.web.app) jubin Murid & Ibu Bapa kekal dan berfungsi: empat tab, Tukar peranan kembali ke laman utama', async () => {
@@ -174,6 +177,8 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     assert.ok(/^Permohonan Outing \/ Pulang Bermalam/.test(terang) && /keluar dari asrama pada tarikh yang tiada dalam jadual/.test(terang) && /diluluskan/.test(terang), terang);
     assert.strictEqual(bersih(await g.page.textContent('.kenal-card .pemohon-pilih > span')), 'Dimohon oleh');
     assert.ok(/^Outing dan Pulang Bermalam — SM Sains Kuala Selangor$/.test(await g.page.title()));
+    // mod terus: logo Outing (pintu + anak panah) menggantikan logo Wardenku
+    assert.deepStrictEqual(await g.page.evaluate(() => ['logoWardenku', 'logoOuting'].map((id) => Math.round(document.getElementById(id).getBoundingClientRect().width))), [0, 44]);
     await tangkap(g.page, 'wardenku-01-terus-permohonan');
   });
   await uji('?buka=makluman / jadual / peraturan membuka tab itu; Jadual memaparkan jadual daripada Firestore; tab boleh ditukar seperti biasa', async () => {

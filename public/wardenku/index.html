@@ -20,7 +20,16 @@
 
 <header class="top-bar">
   <button class="brand" onclick="keUtama()" title="Kembali ke paparan utama">
-    <span class="brand-logo"><img src="https://api.iconify.design/tabler/home-shield.svg?color=%23ffffff" alt=""></span>
+    <!-- Logo gaya modul MyKUSESS (garisan putih + lencana bulat warna aksen), sama seperti Guruku, Kelasku dan Jadualku.
+         logoWardenku = asrama + tanda semak; logoOuting = pintu + anak panah keluar (mod terus: Outing dan Pulang Bermalam). -->
+    <svg class="logo-modul" id="logoWardenku" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 29L29 9l24 20"/><path d="M11 24v26h22"/><path d="M47 24v8"/><path d="M22 50V35h11v5"/>
+      <circle cx="46" cy="46" r="12" fill="#E0A526" stroke="#0E5A8A" stroke-width="2.4"/><path d="M40.5 46.5l4 4 7-8" stroke="#fff" stroke-width="2.6"/>
+    </svg>
+    <svg class="logo-modul" id="logoOuting" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" hidden>
+      <path d="M38 27V13a3 3 0 0 0-3-3H14a3 3 0 0 0-3 3v39"/><path d="M5 52h28"/><path d="M29.5 31v2.5"/>
+      <circle cx="46" cy="46" r="12" fill="#E0A526" stroke="#0E5A8A" stroke-width="2.4"/><path d="M40 46h11.5M47 41.5l4.5 4.5-4.5 4.5" stroke="#fff" stroke-width="2.6"/>
+    </svg>
     <span class="brand-text">
       <h1><span id="brandNama">Wardenku</span> <span class="versi" id="appVersion"></span></h1>
       <span class="brand-user" id="brandUser"></span>
@@ -43,7 +52,7 @@
    Keep in lockstep with public/kiosk.html's APP_VERSION; bump both together
    on every release, even if only one file actually changed.
    ========================================================================= */
-const APP_VERSION = 'v3.17.0';
+const APP_VERSION = 'v3.17.1';
 const APP_VERSION_DATE = '3 Dis 2026'; // tarikh versi — dipapar dlm footer PDF laporan warden (kemas kini bersama APP_VERSION)
 /* syncAt: masa PELAYAN Firestore pada setiap tulisan ke `requests` & `students`.
    Program desktop outingkusess.exe hanya membaca dokumen yang berubah (where syncAt > terakhir)
@@ -752,6 +761,8 @@ function renderRoleIndicator(){
   const rumah = DALAM_PORTAL ? `<a class="btn-h" id="btnRumah" href="../" title="MyKUSESS" aria-label="Kembali ke MyKUSESS">${ic('home','#ffffff')}</a>` : '';
   document.getElementById('brandNama').textContent = modTerus() ? NAMA_TERUS : 'Wardenku';
   document.getElementById('brandNama').parentNode.classList.toggle('panjang', modTerus());      // nama panjang: tulisan lebih kecil di telefon
+  document.getElementById('logoWardenku').toggleAttribute('hidden', modTerus());                // logo mengikut mod: Wardenku | Outing dan Pulang Bermalam
+  document.getElementById('logoOuting').toggleAttribute('hidden', !modTerus());
   document.title = modTerus() ? `${NAMA_TERUS} — SM Sains Kuala Selangor` : `Wardenku ${APP_VERSION} — Portal Pengurusan Asrama SM Sains Kuala Selangor`;
   if(!state.role){
     $user.textContent = currentStaffUser ? currentStaffUser.email : '';

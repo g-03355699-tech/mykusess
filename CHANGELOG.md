@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.55.3 — 3 Dis 2026
+**Outing / PB dan Wardenku: logo kepala laman seragam dengan modul lain**
+- Logo di kepala laman kini mengikut gaya modul MyKUSESS lain (garisan putih dengan lencana bulat, seperti Guruku, Kelasku dan Jadualku), menggantikan ikon dalam kotak (Wardenku v3.17.1)
+- **Outing dan Pulang Bermalam**: pintu dengan anak panah keluar. **Wardenku**: asrama dengan tanda semak
+- Logo dilukis terus dalam halaman, jadi ia tidak lagi bergantung pada pelayan ikon
+
 ## 1.55.2 — 3 Dis 2026
 **Outing / PB: medan taip ID kad dibuang**
 - Medan "Masukkan ID kad MyKusess / ID APDM" dibuang daripada kad Kenal Pasti Murid pada tab Permohonan dan Makluman, dan daripada tetingkap Imbas Kad Murid, kerana ID kad hanya wujud sebagai kod QR dan murid tidak tahu teksnya (Wardenku v3.17.0)

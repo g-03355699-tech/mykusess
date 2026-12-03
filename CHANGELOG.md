@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.54.1 — 3 Dis 2026
+**e-Outing: tab Rekod berfungsi; label "Tiada rekod masuk"**
+- Skrip e-Outing sudah diberi kebenaran oleh admin (3 Dis, 2:26 PTG) dan menjawab: 6,838 rekod dibaca daripada tab Kehadiran (1 Jul hingga 3 Dis 2026); 720 daripada 728 murid ada ID DELIMa untuk log masuk
+- Wardenku v3.15.1: rekod tanpa imbasan masuk bertanda **"Belum masuk"** hanya jika murid keluar hari ini atau semalam. Rekod yang lebih lama bertanda **"Tiada rekod masuk"**, kerana kira-kira 1,095 rekod lama memang tiada imbasan masuk
+
 ## 1.54.0 — 3 Dis 2026
 **e-Outing: tab Rekod (rekod outing dan balik bermalam)**
 - Tab baharu **Rekod** dalam e-Outing (Wardenku v3.15.0), selepas Jadual Outing/PB: rekod keluar dan masuk asrama daripada tab Kehadiran Google Sheet e-Outing, dikumpulkan mengikut tarikh (terbaharu dahulu) dengan masa keluar dan masuk. Rekod yang belum masuk bertanda "Belum masuk"

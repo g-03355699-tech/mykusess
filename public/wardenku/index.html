@@ -43,7 +43,7 @@
    Keep in lockstep with public/kiosk.html's APP_VERSION; bump both together
    on every release, even if only one file actually changed.
    ========================================================================= */
-const APP_VERSION = 'v3.15.0';
+const APP_VERSION = 'v3.15.1';
 const APP_VERSION_DATE = '3 Dis 2026'; // tarikh versi — dipapar dlm footer PDF laporan warden (kemas kini bersama APP_VERSION)
 /* syncAt: masa PELAYAN Firestore pada setiap tulisan ke `requests` & `students`.
    Program desktop outingkusess.exe hanya membaca dokumen yang berubah (where syncAt > terakhir)
@@ -3421,7 +3421,10 @@ function rekodHari(iso){ return new Date(iso + 'T00:00:00').toLocaleDateString('
 /* Satu baris rekod. hari = tarikh kumpulan (tarikh keluar, atau tarikh masuk jika tiada rekod keluar). */
 function rekodBarisHtml(r, hari, tunjukNama){
   const keluar = r.dK ? `<span class="gatelog-tag keluar">Keluar${r.mK ? ' ' + rekodMasa(r.mK) : ''}</span>` : `<span class="gatelog-tag tolak">Tiada rekod keluar</span>`;
-  const masuk = r.dM ? `<span class="gatelog-tag masuk">Masuk ${r.dM!==hari ? fmtDate(r.dM) + ' ' : ''}${rekodMasa(r.mM)}</span>` : `<span class="gatelog-tag tolak">Belum masuk</span>`;
+  // Tiada imbasan masuk: "Belum masuk" hanya bagi keluar hari ini atau semalam; rekod lebih lama = imbasan masuk tidak direkod
+  // (±16% rekod tab Kehadiran tiada imbasan masuk), jadi tidak ditanda seolah-olah murid masih di luar.
+  const masuk = r.dM ? `<span class="gatelog-tag masuk">Masuk ${r.dM!==hari ? fmtDate(r.dM) + ' ' : ''}${rekodMasa(r.mM)}</span>`
+    : `<span class="gatelog-tag tolak">${r.dK >= isoAddDays(todayISO(), -1) ? 'Belum masuk' : 'Tiada rekod masuk'}</span>`;
   return `<div class="rk-row">
     <div class="rk-siapa">${ tunjukNama ? `<b>${escapeHtml(r.nama)}</b><span>${escapeHtml([r.kelas, r.sebab].filter(Boolean).join(' · '))}</span>` : `<b>${escapeHtml(r.sebab || 'Tiada sebab direkod')}</b>` }</div>
     <div class="rk-masa">${keluar}${masuk}</div></div>`;

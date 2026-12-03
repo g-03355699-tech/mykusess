@@ -22,7 +22,9 @@ const REKOD_URL = (/const REKOD_URL = '([^']+)'/.exec(SUMBER_LAMAN) || [])[1];
 
 /* ---- API Rekod tiruan (apps-script/eouting/Eouting.gs sebenar diuji dalam tests/eouting/uji-api.js) ---- */
 const GURU = 'cikgu@kusess.edu.my', AHMAD = 'm-1000001@moe-dl.edu.my', IBU = 'ibu.ahmad@gmail.com';
+const HARI_INI = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);          // tarikh hari ini, waktu Malaysia
 const REKOD_SEMUA = [
+  { nama: 'SITI BINTI ABU', kelas: '5 NILAM', sebab: 'Keluar ke bandar (KKB)', dK: HARI_INI, mK: '12:30', dM: '', mM: '' },          // keluar hari ini, belum masuk
   { nama: 'AHMAD BIN ALI', kelas: '4 BESTARI', sebab: 'Klinik', dK: '', mK: '', dM: '2026-11-29', mM: '09:15' },
   { nama: 'AHMAD BIN ALI', kelas: '4 BESTARI', sebab: 'Outing/Lawatan - November', dK: '2026-11-28', mK: '13:02', dM: '2026-11-28', mM: '17:55' },
   { nama: 'SITI BINTI ABU', kelas: '5 NILAM', sebab: 'Outing/Lawatan - November', dK: '2026-11-28', mK: '12:31', dM: '', mM: '' },
@@ -101,7 +103,6 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     page.on('dialog', (d) => d.accept());
     return { ctx, page, ralat, luar, rekod };
   }
-  const HARI_INI = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   const DATA = {
     schedules: { s1: { label: 'Outing Disember', type: 'outing', dateStart: HARI_INI, timeStart: '12:30', dateEnd: HARI_INI, timeEnd: '18:00' },
       s2: { label: 'Pulang Bermalam Akhir Tahun', type: 'bermalam', dateStart: '2099-12-18', timeStart: '14:00', dateEnd: '2099-12-20', timeEnd: '18:00' } },
@@ -273,15 +274,17 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     await k.page.click('#rkMasuk button.primary');
     await k.page.waitForSelector('#rkSenarai .rk-row');
     assert.deepStrictEqual([bersih(await k.page.textContent('#rkBil')), await k.page.locator('#rkSenarai .rk-row').count(), bersih(await k.page.textContent('#rkLagi')), await k.page.locator('#rkCari').count()],
-      ['130 rekod', 100, 'Papar lagi (30 lagi)', 1]);
-    assert.deepStrictEqual((await baris(k.page)).slice(0, 3), [
+      ['131 rekod', 100, 'Papar lagi (31 lagi)', 1]);
+    // tanpa imbasan masuk: "Belum masuk" bagi keluar hari ini, "Tiada rekod masuk" bagi rekod lama
+    assert.deepStrictEqual((await baris(k.page)).slice(0, 4), [
+      'SITI BINTI ABU | 5 NILAM · Keluar ke bandar (KKB) | Keluar 12:30 ptg | Belum masuk',
       'AHMAD BIN ALI | 4 BESTARI · Klinik | Tiada rekod keluar | Masuk 9:15 pg',
       'AHMAD BIN ALI | 4 BESTARI · Outing/Lawatan - November | Keluar 1:02 ptg | Masuk 5:55 ptg',
-      'SITI BINTI ABU | 5 NILAM · Outing/Lawatan - November | Keluar 12:31 ptg | Belum masuk']);
-    assert.deepStrictEqual((await hari(k.page)).slice(0, 3), ['Ahad, 29 Nov 2026 1 rekod', 'Sabtu, 28 Nov 2026 2 rekod', 'Jumaat, 20 Nov 2026 2 rekod']);
+      'SITI BINTI ABU | 5 NILAM · Outing/Lawatan - November | Keluar 12:31 ptg | Tiada rekod masuk']);
+    assert.deepStrictEqual((await hari(k.page)).slice(1, 4), ['Ahad, 29 Nov 2026 1 rekod', 'Sabtu, 28 Nov 2026 2 rekod', 'Jumaat, 20 Nov 2026 2 rekod']);
     await tangkap(k.page, 'wardenku-05-rekod-guru');
     await k.page.click('#rkLagi');
-    await k.page.waitForFunction(() => document.querySelectorAll('#rkSenarai .rk-row').length === 130);
+    await k.page.waitForFunction(() => document.querySelectorAll('#rkSenarai .rk-row').length === 131);
     assert.deepStrictEqual([await k.page.locator('#rkLagi').count(), k.rekod.panggilan.map((p) => p.args[0])], [0, [{ q: '', mula: 0 }, { q: '', mula: 100 }]]);
     assert.ok(/Guru: cikgu@kusess\.edu\.my/.test(bersih(await k.page.textContent('.akaun-card'))));
   });
@@ -292,9 +295,9 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
     assert.deepStrictEqual([await teksToast(k.page), k.rekod.panggilan.length], ['Taip sekurang-kurangnya 3 huruf nama murid.', 0]);
     await k.page.fill('#rkCari', '  siti  ');
     await k.page.press('#rkCari', 'Enter');
-    await k.page.waitForFunction(() => document.querySelectorAll('#rkSenarai .rk-row').length === 2);
+    await k.page.waitForFunction(() => document.querySelectorAll('#rkSenarai .rk-row').length === 3);
     assert.deepStrictEqual([bersih(await k.page.textContent('#rkBil')), await k.page.inputValue('#rkCari'), k.rekod.panggilan.map((p) => p.args[0])],
-      ['2 rekod untuk "siti" Papar semua', 'siti', [{ q: 'siti', mula: 0 }]]);
+      ['3 rekod untuk "siti" Papar semua', 'siti', [{ q: 'siti', mula: 0 }]]);
     await k.page.fill('#rkCari', 'tiada orang');
     await k.page.click('#rkCariBtn');
     await k.page.waitForFunction(() => /Tiada rekod untuk carian ini/.test((document.getElementById('rkSenarai') || {}).textContent || ''));

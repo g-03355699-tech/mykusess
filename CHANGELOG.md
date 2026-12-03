@@ -1,5 +1,15 @@
 # Log Perubahan MyKUSESS
 
+## 1.54.0 — 3 Dis 2026
+**e-Outing: tab Rekod (rekod outing dan balik bermalam)**
+- Tab baharu **Rekod** dalam e-Outing (Wardenku v3.15.0), selepas Jadual Outing/PB: rekod keluar dan masuk asrama daripada tab Kehadiran Google Sheet e-Outing, dikumpulkan mengikut tarikh (terbaharu dahulu) dengan masa keluar dan masuk. Rekod yang belum masuk bertanda "Belum masuk"
+- **Guru** (guru, warden, SU warden, pentadbir dan admin Wardenku): log masuk dengan akaun sekolah untuk melihat **semua rekod**, 100 setiap kali dengan butang "Papar lagi", dan **carian nama murid**
+- **Murid**: log masuk dengan ID DELIMa sendiri. Jika ID itu ada dalam senarai murid (tab Users), hanya **rekod murid itu** dipaparkan
+- Akaun lain (contohnya e-mel peribadi ibu bapa) dan murid bertanda TPS tidak melihat sebarang rekod. Ibu bapa boleh melihat rekod anak dengan log masuk ID DELIMa anak
+- Rekod dibaca oleh skrip baharu `apps-script/eouting/Eouting.gs` (v1.0.0), berasingan daripada Apps Script Wardenku yang tidak diubah. Google Sheet dibaca sahaja
+- **Admin perlu sekali sahaja**: buka editor skrip e-Outing, jalankan `eoutingUji` dan luluskan kebenaran (pautan dalam `apps-script/eouting/README.md`). Sebelum itu tab Rekod memaparkan "Rekod tidak dapat dihubungi"
+- Penerangan jubin e-Outing dikemas kini (Admin → Jubin → Kemas kini semua penerangan)
+
 ## 1.53.1 — 3 Dis 2026
 **Wardenku v3.14.1: tiada jubin Murid & Ibu Bapa dalam MyKUSESS**
 - Laman utama Wardenku di dalam MyKUSESS tidak lagi memaparkan jubin **Murid & Ibu Bapa**, kerana murid dan ibu bapa kini masuk melalui jubin **e-Outing**. Yang tinggal: Guru, Warden, SU Warden, Pentadbir, Admin Sistem, Peranti Pondok Jaga dan Kongsi

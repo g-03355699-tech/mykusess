@@ -40,7 +40,7 @@ firestore.rules       Baca: semua · Tulis: emel admin sahaja
 firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
 apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, delima/, jadualku/, kelasku/ = API setiap app; statistik/ = anggaran penggunaan Firestore untuk Admin → Statistik)
-tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku & Kelasku (API tiruan + pelayar), Statistik (API tiruan), portal (pelayar), Guruku (pelayar, Program 3K) dan Wardenku (pelayar, pautan terus e-Outing)
+tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku & Kelasku (API tiruan + pelayar), Statistik (API tiruan), portal (pelayar), Guruku (pelayar, Program 3K), Wardenku (pelayar, pautan terus e-Outing dan tab Rekod) dan e-Outing (API tiruan)
 tools/                Skrip pembantu (jana ikon; salin-modul.js <guruku|wardenku> = salin antara muka Guruku / Wardenku ke public/guruku/ dan public/wardenku/)
 CLAUDE.md             Panduan untuk pembantu AI (seni bina, perintah, konvensyen)
 CHANGELOG.md          Log perubahan setiap versi
@@ -230,7 +230,9 @@ Versi Kelasku: `KELASKU_CFG.versi` (`public/kelasku/config.js`) dan `VERSI` (`Ke
 `public/wardenku/` ialah **salinan** laman Wardenku (repo `g-03355699-tech/Firebase-e-Outing-KUSESS`, cabang `mykusess`; projek Firebase
 `e-outing-kusess`). Jangan sunting di sini: ubah dalam repo itu, kemudian `node tools/salin-modul.js wardenku`.
 
-- Jubin **e-Outing** (`wardenku/?buka=permohonan`) membuka terus portal Murid / Ibu Bapa: Permohonan, Makluman, Jadual Outing/PB, Peraturan.
+- Jubin **e-Outing** (`wardenku/?buka=permohonan`) membuka terus portal Murid / Ibu Bapa: Permohonan, Makluman, Jadual Outing/PB, Rekod, Peraturan.
+- Tab **Rekod** (rekod outing dan balik bermalam daripada tab Kehadiran Sheet e-Outing): guru melihat semua rekod dengan carian nama murid;
+  murid (ID DELIMa dalam tab Users) melihat rekod sendiri. API: `apps-script/eouting/Eouting.gs` (skrip MyKUSESS, bukan skrip Wardenku).
 - Jubin **Wardenku** (warden, guru, pentadbir) membuka `wardenku/` dalam tab yang sama (sejak v1.53.0; jubin lama ditukar dengan butang
   **Buka Wardenku dalam MyKUSESS** dalam Admin → Jubin). `https://wardenkusess.web.app` kekal hidup untuk kiosk dan pondok jaga.
 - Data, peraturan Firestore, Apps Script dan program kiosk `outingkusess.exe` tidak berubah; kedua-dua alamat memakai pangkalan data yang sama.

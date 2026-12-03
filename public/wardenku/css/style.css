@@ -752,3 +752,19 @@ a.kongsi-btn .icon{width:30px; height:30px; flex-shrink:0;}
 a.kongsi-btn span{display:flex; flex-direction:column; line-height:1.25;}
 a.kongsi-btn b{font-size:.92rem;} a.kongsi-btn small{font-size:.7rem; opacity:.9;}
 .link-btn{border:0; background:none; padding:0 0 0 6px; color:var(--primary); font:600 .7rem 'Poppins',sans-serif; text-decoration:underline; cursor:pointer;}
+
+/* ---------- REKOD (tab Rekod portal: rekod outing & balik bermalam, v3.15.0) ---------- */
+.rk-cari{display:flex; gap:8px; margin-bottom:10px;}
+.rk-cari input{flex:1; min-width:0;}
+.rk-cari button{flex-shrink:0;}
+.rk-ringkas{display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.74rem; color:var(--muted); margin:0 2px 4px;}
+.rk-ringkas b{color:var(--text);}
+.rk-ringkas .refresh-btn{background:var(--surface); border:1px solid var(--border); color:var(--primary); font-size:0.7rem; padding:5px 10px; border-radius:999px; cursor:pointer; font-family:inherit; font-weight:600; flex-shrink:0;}
+.rk-hari{display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin:14px 2px 6px; font-size:0.76rem; font-weight:700; color:var(--primary);}
+.rk-hari span{font-weight:500; color:var(--muted); font-size:0.66rem; flex-shrink:0;}
+.rk-row{display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--surface); border-radius:12px; padding:9px 12px; margin-bottom:6px; font-size:0.78rem; box-shadow:0 1px 3px rgba(14,50,80,0.06);}
+.rk-siapa{min-width:0;}
+.rk-siapa b{display:block; font-weight:600; overflow-wrap:anywhere; line-height:1.3;}
+.rk-siapa span{color:var(--muted); font-size:0.68rem; overflow-wrap:anywhere;}
+.rk-masa{display:flex; flex-direction:column; gap:3px; align-items:flex-end; flex-shrink:0;}
+.rk-masa .gatelog-tag{text-transform:none; letter-spacing:0; font-size:0.64rem; white-space:nowrap;}

@@ -43,7 +43,7 @@
    Keep in lockstep with public/kiosk.html's APP_VERSION; bump both together
    on every release, even if only one file actually changed.
    ========================================================================= */
-const APP_VERSION = 'v3.14.1';
+const APP_VERSION = 'v3.15.0';
 const APP_VERSION_DATE = '3 Dis 2026'; // tarikh versi — dipapar dlm footer PDF laporan warden (kemas kini bersama APP_VERSION)
 /* syncAt: masa PELAYAN Firestore pada setiap tulisan ke `requests` & `students`.
    Program desktop outingkusess.exe hanya membaca dokumen yang berubah (where syncAt > terakhir)
@@ -53,12 +53,12 @@ const APP_VERSION_DATE = '3 Dis 2026'; // tarikh versi — dipapar dlm footer PD
 const SYNC_TS = () => firebase.firestore.FieldValue.serverTimestamp();
 /* Wardenku dalam MyKUSESS (v3.14.0). Salinan laman ini dihoskan di mykusess.web.app/wardenku/ (data & projek Firebase sama).
    DALAM_PORTAL = laman berada dalam subfolder /wardenku/ → butang rumah ke portal MyKUSESS dipapar dalam header.
-   BUKA_TERUS   = ?buka=permohonan|makluman|jadual|peraturan → terus ke portal Murid / Ibu Bapa pada tab itu (jubin
+   BUKA_TERUS   = ?buka=permohonan|makluman|jadual|rekod|peraturan → terus ke portal Murid / Ibu Bapa pada tab itu (jubin
                   "e-Outing" MyKUSESS), tanpa laman utama peranan Wardenku. state.terus kekal benar selagi pengguna
                   berada dalam portal itu; memilih peranan lain (setRole) menamatkannya. */
 const DALAM_PORTAL = /\/wardenku\/[^/]*$/.test(location.pathname);
 const BUKA_TERUS = (()=>{
-  try{ const b = new URLSearchParams(location.search).get('buka') || ''; return ['permohonan','makluman','jadual','peraturan'].includes(b) ? b : ''; }
+  try{ const b = new URLSearchParams(location.search).get('buka') || ''; return ['permohonan','makluman','jadual','rekod','peraturan'].includes(b) ? b : ''; }
   catch(e){ return ''; }
 })();
 const NAMA_TERUS = 'e-Outing';
@@ -2566,13 +2566,15 @@ function renderRequestPortal(who){
     permohonan: ()=> renderPortalPermohonan(who),
     makluman: ()=> renderPortalMakluman(who),
     jadual: renderPortalJadual,
+    rekod: renderPortalRekod,
     peraturan: renderPortalPeraturan
   };
   const pane = panes[state.portalTab] || panes.permohonan;
   $app.innerHTML = `
-    ${tabBarHtml(PORTAL_TABS, state.portalTab, 'setPortalTab', 4)}
+    ${tabBarHtml(PORTAL_TABS, state.portalTab, 'setPortalTab', PORTAL_TABS.length)}
     ${pane()}
   `;
+  if(state.portalTab==='rekod') rekodMount();
   if(state.portalTab==='makluman' && (state.murid || portalIbuBapa()) && state.maklumSeg==='status') maklumMuatSenarai();
   if(state.portalTab==='permohonan' && portalIbuBapa() && state.mohonSeg==='status') mohonMuatStatusIbu();
   kemasTanda();
@@ -2596,7 +2598,7 @@ function tabBarHtml(tabs, active, fnName, colsM){
     ${tabs.map(([k,l,i])=>`<button class="tab-btn ${active===k?'active':''}" onclick="${fnName}('${k}')">${ic(i)}<span>${l}</span>${ tabLencana(k, fnName) }</button>`).join('')}
   </nav>`;
 }
-const PORTAL_TABS = [['permohonan','Permohonan','file-plus'],['makluman','Makluman','bell'],['jadual','Jadual Outing/PB','calendar-event'],['peraturan','Peraturan','book-2']];
+const PORTAL_TABS = [['permohonan','Permohonan','file-plus'],['makluman','Makluman','bell'],['jadual','Jadual Outing/PB','calendar-event'],['rekod','Rekod','history'],['peraturan','Peraturan','book-2']];
 function setPortalTab(t){ state.portalTab = t; render(); }
 function renderPortalPermohonan(who){
   const mine = [...state.myRequests].sort((a,b)=>b.createdAt-a.createdAt);
@@ -3347,6 +3349,127 @@ window.addEventListener('resize', setTinggiAtas); setTimeout(setTinggiAtas, 0);
   const f = t.closest('.field') || t.closest('.mohon-sah') || t.closest('.maklum-jenis'); if(f) f.classList.remove('medan-ralat');
   kemasTanda();
 }));
+
+/* ================= REKOD (tab Rekod portal — rekod outing & balik bermalam) =================
+   Rekod keluar / masuk dibaca dari tab "Kehadiran" Google Sheet e-Outing oleh Apps Script BERASINGAN milik MyKUSESS
+   (repo mykusess: apps-script/eouting/Eouting.gs, REKOD_URL) — bukan Apps Script Wardenku. Pengguna mesti log masuk Google:
+     - guru / warden / SU warden / pentadbir / admin (staffRoles) → semua rekod, terbaharu dahulu, dengan carian nama murid;
+     - murid (ID DELIMA dalam lajur Emel tab Users)              → rekod murid itu sahaja;
+     - akaun lain (cth ibu bapa)                                   → tiada rekod.
+   Akses dikuatkuasakan oleh skrip (token Firebase disahkan di sana); laman ini hanya memaparkan apa yang dipulangkan. */
+const REKOD_URL = 'https://script.google.com/macros/s/AKfycbwHrhtdLbph46YIEmfvIRBvvaOkOdPnyRU8vgertMvw-vPttNtmOEmcwZxYMarN6iHm/exec';
+let rk = { data:null, rekod:[], busy:false, err:'', q:'', emel:'', pilih:false };
+function rekodEmel(){ return auth && auth.currentUser ? (auth.currentUser.email||'').toLowerCase() : ''; }
+function rekodSet(){ rk = { data:null, rekod:[], busy:false, err:'', q:'', emel:'', pilih:false }; }
+async function rekodCall(args){
+  const u = auth && auth.currentUser;
+  if(!u) throw new Error('Sila log masuk dengan Google.');
+  const idToken = await u.getIdToken();
+  let res;
+  try{ res = await fetch(REKOD_URL, { method:'POST', body: JSON.stringify({ fn:'rekod', args:[args||{}], idToken }) }); }
+  catch(e){ throw new Error('Rekod tidak dapat dihubungi. Semak sambungan internet dan cuba lagi.'); }
+  let j; try{ j = await res.json(); }catch(e){ throw new Error('Rekod belum tersedia buat masa ini. Cuba lagi kemudian.'); }
+  if(!j.ok) throw new Error(String(j.error || 'Ralat tidak diketahui.').replace(/^[A-Z_]+: /, ''));
+  return j.data;
+}
+/* lagi = true: sambung halaman seterusnya (guru). */
+async function rekodMuat(lagi){
+  if(rk.busy) return;
+  const emel = rekodEmel();
+  if(!emel){ rekodLukis(); return; }
+  rk.busy = true; rk.err = ''; rk.pilih = false; rk.emel = emel;
+  rekodLukis();                                          // senarai sedia ada kekal dipapar semasa carian / muat semula
+  try{
+    const d = await rekodCall({ q: rk.q, mula: lagi ? rk.rekod.length : 0 });
+    if(rekodEmel()!==emel) return;                       // akaun bertukar semasa menunggu
+    rk.data = d; rk.rekod = lagi ? rk.rekod.concat(d.rekod||[]) : (d.rekod||[]);
+  }catch(e){ console.error(e); rk.err = e.message || String(e); if(rk.data) rk.q = String(rk.data.q || ''); }
+  finally{ rk.busy = false; rekodLukis(); }
+}
+/* Dipanggil setiap kali tab Rekod dilukis: muat sendiri jika pengguna sudah log masuk dalam sesi halaman ini (portal atau staf). */
+function rekodMount(){
+  const emel = rekodEmel();
+  if(rk.emel && rk.emel!==emel) rekodSet();              // akaun lain: buang rekod akaun terdahulu
+  if(emel && !rk.data && !rk.busy && !rk.err && !rk.pilih && (state.portalAuth || currentStaffUser)) rekodMuat();
+}
+async function rekodLogMasuk(){
+  try{ await logMasukGoogle(); rekodSet(); await rekodMuat(); }
+  catch(e){ if(e && /popup-closed|cancelled-popup/.test(e.code||'')) return; console.error(e); showToast('Log masuk gagal: ' + (e.message||e)); }
+}
+function rekodTeruskan(){ state.portalAuth = true; rekodSet(); rekodMuat(); }
+/* Staf yang sedang log masuk Wardenku tidak dilog keluar di sini (sesinya dipakai menu staf): kembali ke kad pilihan akaun sahaja. */
+async function rekodKeluar(){
+  if(auth && auth.currentUser && !currentStaffUser){
+    try{ await auth.signOut(); }catch(e){}
+    portalLogout();                       // identiti murid / ibu bapa dalam tab lain bergantung pada sesi yang sama: buang sekali
+    state.portalTab = 'rekod';
+  }
+  rekodSet(); rk.pilih = true; render();
+}
+function rekodCari(){
+  const el = document.getElementById('rkCari'), q = (el && el.value || '').replace(/\s+/g,' ').trim();
+  if(q && q.length < 3){ showToast('Taip sekurang-kurangnya 3 huruf nama murid.'); return; }
+  rk.q = q; rekodMuat();
+}
+function rekodPadamCari(){ rk.q = ''; rekodMuat(); }
+function rekodMasa(hm){
+  if(!hm) return '';
+  const [h, m] = hm.split(':').map(Number);
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2,'0')} ${h >= 12 ? 'ptg' : 'pg'}`;
+}
+function rekodHari(iso){ return new Date(iso + 'T00:00:00').toLocaleDateString('ms-MY', { weekday:'long', day:'numeric', month:'short', year:'numeric' }); }
+/* Satu baris rekod. hari = tarikh kumpulan (tarikh keluar, atau tarikh masuk jika tiada rekod keluar). */
+function rekodBarisHtml(r, hari, tunjukNama){
+  const keluar = r.dK ? `<span class="gatelog-tag keluar">Keluar${r.mK ? ' ' + rekodMasa(r.mK) : ''}</span>` : `<span class="gatelog-tag tolak">Tiada rekod keluar</span>`;
+  const masuk = r.dM ? `<span class="gatelog-tag masuk">Masuk ${r.dM!==hari ? fmtDate(r.dM) + ' ' : ''}${rekodMasa(r.mM)}</span>` : `<span class="gatelog-tag tolak">Belum masuk</span>`;
+  return `<div class="rk-row">
+    <div class="rk-siapa">${ tunjukNama ? `<b>${escapeHtml(r.nama)}</b><span>${escapeHtml([r.kelas, r.sebab].filter(Boolean).join(' · '))}</span>` : `<b>${escapeHtml(r.sebab || 'Tiada sebab direkod')}</b>` }</div>
+    <div class="rk-masa">${keluar}${masuk}</div></div>`;
+}
+function rekodSenaraiHtml(rows, tunjukNama){
+  const kump = [];
+  rows.forEach(r=>{ const h = r.dK || r.dM; const k = kump[kump.length-1]; if(k && k.h===h) k.r.push(r); else kump.push({ h, r:[r] }); });
+  return kump.map(k=>`<div class="rk-hari">${escapeHtml(rekodHari(k.h))}<span>${k.r.length} rekod</span></div>${k.r.map(r=>rekodBarisHtml(r, k.h, tunjukNama)).join('')}`).join('');
+}
+function rekodIsiHtml(){
+  const emel = rekodEmel(), d = rk.data;
+  const akaun = (label)=>`<div class="form-card akaun-card">${ic('user-circle','#0E5A8A')}<span>${label}: <b>${escapeHtml(emel)}</b></span><button type="button" class="ghost sm" onclick="rekodKeluar()">${currentStaffUser ? 'Tukar akaun' : 'Log keluar'}</button></div>`;
+  // Belum log masuk, atau belum memilih untuk meneruskan dengan akaun yang tersimpan
+  if(!emel || (!d && !rk.busy && !rk.err)){
+    return `<div class="form-card kenal-card" id="rkMasuk">
+      <p class="note-line">Rekod keluar dan masuk asrama (outing &amp; balik bermalam). <b>Murid</b>: log masuk dengan ID DELIMA sendiri untuk melihat rekod sendiri. <b>Guru</b>: log masuk dengan akaun sekolah untuk melihat semua rekod.</p>
+      ${ emel ? `<button class="primary" style="width:100%;" onclick="rekodTeruskan()">${ic('user-check','#ffffff')} Teruskan sebagai ${escapeHtml(emel)}</button>
+        <button class="ghost google-btn" style="width:100%; margin-top:8px;" onclick="rekodLogMasuk()">${ic('brand-google')} Guna akaun Google lain</button>`
+      : `<button class="primary" style="width:100%;" onclick="rekodLogMasuk()">${ic('brand-google','#ffffff')} Log masuk dengan Google</button>` }
+    </div>`;
+  }
+  if(rk.err && !d) return `${akaun('Akaun')}<div class="qr-scan-error" id="rkRalat">${escapeHtml(rk.err)}</div>
+    <button class="ghost" style="width:100%; margin-top:8px;" onclick="rekodMuat()">${ic('refresh')} Cuba lagi</button>`;
+  if(!d) return `${akaun('Akaun')}<div class="empty" id="rkMemuat">Memuatkan rekod…</div>`;
+  if(d.peranan==='TIADA'){
+    return `${akaun('Akaun')}<div class="empty" id="rkTiada">${ d.sebab==='PINDAH'
+      ? 'Akaun ini bertanda TPS (telah pindah sekolah), jadi rekod tidak lagi dipaparkan.'
+      : 'Akaun ini tiada dalam senarai murid atau guru.<br>Murid: log masuk dengan ID DELIMA sendiri (…@moe-dl.edu.my). Ibu bapa boleh melihat rekod anak dengan log masuk ID DELIMA anak.' }</div>
+      <button class="ghost google-btn" style="width:100%; margin-top:8px;" onclick="rekodLogMasuk()">${ic('brand-google')} Guna akaun Google lain</button>`;
+  }
+  const guru = d.peranan==='guru', baki = (d.jumlah||0) - rk.rekod.length;
+  const kepala = guru
+    ? `${akaun('Guru')}<div class="rk-cari"><input type="search" id="rkCari" placeholder="Cari nama murid" value="${escapeHtml(rk.q)}" autocomplete="off" onkeydown="if(event.key==='Enter') rekodCari()">
+        <button class="primary" id="rkCariBtn" onclick="rekodCari()" ${rk.busy?'disabled':''}>${ic('search','#ffffff')} Cari</button></div>`
+    : `${akaun('Murid')}<p class="note-line" id="rkMurid"><b>${escapeHtml(d.murid.nama)}</b>${d.murid.kelas ? ' · ' + escapeHtml(d.murid.kelas) : ''}</p>`;
+  const carian = guru ? String(d.q || '') : '';             // carian yang menghasilkan senarai yang sedang dipapar
+  const ringkas = `<div class="rk-ringkas"><span id="rkBil">${ rk.busy ? 'Memuatkan…' : (carian ? `<b>${d.jumlah}</b> rekod untuk "${escapeHtml(rk.q)}"` : `<b>${d.jumlah}</b> rekod`) }${ carian && !rk.busy ? ` <button type="button" class="back-link" style="margin:0 0 0 6px;" onclick="rekodPadamCari()">Papar semua</button>` : '' }</span>
+    <button class="refresh-btn" onclick="rekodMuat()" ${rk.busy?'disabled':''}>${ic('refresh','#0E5A8A')} Muat semula</button></div>`;
+  return `${kepala}${ringkas}
+    ${ rk.err ? `<div class="qr-scan-error" id="rkRalat">${escapeHtml(rk.err)}</div>` : '' }
+    <div id="rkSenarai">${ rk.rekod.length ? rekodSenaraiHtml(rk.rekod, guru) : `<div class="empty">${ carian ? 'Tiada rekod untuk carian ini.' : 'Belum ada rekod keluar atau masuk.' }</div>` }</div>
+    ${ guru && baki > 0 ? `<button class="ghost" id="rkLagi" style="width:100%; margin-top:6px;" onclick="rekodMuat(true)" ${rk.busy?'disabled':''}>${rk.busy ? 'Memuatkan…' : `Papar lagi (${baki} lagi)`}</button>` : '' }`;
+}
+function rekodLukis(){ const el = document.getElementById('rkPane'); if(el) el.innerHTML = rekodIsiHtml(); }
+function renderPortalRekod(){
+  return `<div class="section-title"><span class="num">01</span><h3>Rekod Outing &amp; Balik Bermalam</h3><div class="line"></div></div>
+    <div id="rkPane">${rekodIsiHtml()}</div>`;
+}
 
 function renderPortalJadual(){
   const now = new Date();
@@ -4781,7 +4904,7 @@ function renderSetupScreen(){
     // Tunggu Firebase Auth memulihkan sesi tersimpan, kemudian kembali ke menu staf terakhir.
     await new Promise(res=>{ let un = null; const t = setTimeout(res, 4000);
       un = auth.onAuthStateChanged(()=>{ clearTimeout(t); if(typeof un==='function') un(); res(); }); });
-    // Pautan terus (?buka=permohonan|makluman|jadual|peraturan): portal Murid / Ibu Bapa pada tab itu.
+    // Pautan terus (?buka=permohonan|makluman|jadual|rekod|peraturan): portal Murid / Ibu Bapa pada tab itu.
     if(BUKA_TERUS){ await setRole('pelajar', BUKA_TERUS); if(state.role==='pelajar') return; }
     let sesi = null; try{ sesi = JSON.parse(localStorage.getItem('wk_sesi')||'null'); }catch(e){}
     if(await restoreStaffUser() && sesi && sesi.role && rolesGrantAccess(currentStaffUser.roles, sesi.role)){

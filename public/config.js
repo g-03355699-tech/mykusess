@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.53.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.53.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "3 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -62,9 +62,9 @@ const APPS_LALAI = [
     // Wardenku: projek Firebase berasingan (e-outing-kusess); antara mukanya disalin ke public/wardenku/ (tools/salin-modul.js wardenku)
     id: "wardenku", nama: "Wardenku", ikon: "home-shield", warna: "#0E5A8A",
     ringkas: "Pengurusan asrama: outing & warden bertugas",
-    penerangan: "Pengurusan asrama: permohonan outing dan balik bermalam, rekod pondok jaga, laporan dan jadual warden bertugas.\n\nMurid dan ibu bapa tidak perlu log masuk (guna kad murid atau nombor kad pengenalan). Guru dan warden log masuk dengan akaun Google sekolah.",
-    versiPenerangan: 2,
-    pengguna: "Murid, Ibu Bapa, Guru, Warden", url: "wardenku/", nota: "", susunan: 3, aktif: true,
+    penerangan: "Untuk warden, guru dan pentadbir: semak dan luluskan permohonan outing dan balik bermalam, rekod pondok jaga, laporan dan jadual warden bertugas.\n\nLog masuk dengan akaun Google sekolah. Murid dan ibu bapa: guna jubin e-Outing.",
+    versiPenerangan: 3,
+    pengguna: "Guru, Warden, Pentadbir", url: "wardenku/", nota: "", susunan: 3, aktif: true,
   },
   {
     // PBDku edisi Firebase: dihoskan dalam portal ini (public/pbdku/), ibu bapa log masuk dengan akaun DELIMa anak

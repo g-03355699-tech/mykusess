@@ -43,7 +43,7 @@
    Keep in lockstep with public/kiosk.html's APP_VERSION; bump both together
    on every release, even if only one file actually changed.
    ========================================================================= */
-const APP_VERSION = 'v3.14.0';
+const APP_VERSION = 'v3.14.1';
 const APP_VERSION_DATE = '3 Dis 2026'; // tarikh versi — dipapar dlm footer PDF laporan warden (kemas kini bersama APP_VERSION)
 /* syncAt: masa PELAYAN Firestore pada setiap tulisan ke `requests` & `students`.
    Program desktop outingkusess.exe hanya membaca dokumen yang berubah (where syncAt > terakhir)
@@ -2535,7 +2535,9 @@ async function kongsiTetapanMount(){
 }
 
 function renderLanding(){
-  const order = ['pelajar','guru','warden','suwarden','pentadbir','admin','pondok'];
+  // Dalam MyKUSESS, portal Murid & Ibu Bapa dibuka melalui jubin e-Outing (?buka=…), jadi jubinnya tidak diulang di sini.
+  // Di alamat sendiri (wardenkusess.web.app) jubin itu kekal: di situ tiada jubin e-Outing.
+  const order = (DALAM_PORTAL ? [] : ['pelajar']).concat(['guru','warden','suwarden','pentadbir','admin','pondok']);
   $app.innerHTML = `
     ${rosterCardHtml('homeRoster', mondayOf(todayISO()))}
     <nav class="role-grid" aria-label="Peranan">

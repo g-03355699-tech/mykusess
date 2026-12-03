@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.53.1 — 3 Dis 2026
+**Wardenku v3.14.1: tiada jubin Murid & Ibu Bapa dalam MyKUSESS**
+- Laman utama Wardenku di dalam MyKUSESS tidak lagi memaparkan jubin **Murid & Ibu Bapa**, kerana murid dan ibu bapa kini masuk melalui jubin **e-Outing**. Yang tinggal: Guru, Warden, SU Warden, Pentadbir, Admin Sistem, Peranti Pondok Jaga dan Kongsi
+- Di `wardenkusess.web.app` jubin itu kekal, kerana di sana tiada jubin e-Outing
+- Penerangan jubin Wardenku dikemas kini: untuk warden, guru dan pentadbir; murid dan ibu bapa dirujuk ke e-Outing. Admin → Jubin → **Kemas kini semua penerangan** untuk memakainya
+
 ## 1.53.0 — 3 Dis 2026
 **Jubin Wardenku dibuka di dalam MyKUSESS (seperti Guruku)**
 - Jubin **Wardenku** kini boleh membuka `mykusess.web.app/wardenku/` dalam tab yang sama, bukan laman `wardenkusess.web.app` di tab lain. Kepala laman Wardenku di situ ada butang rumah untuk kembali ke MyKUSESS

@@ -98,20 +98,24 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
   console.log('\n== Wardenku ' + VERSI + ' · ' + path.relative(path.join(AKAR, '..'), WARDENKU) + ' ==');
   const g = await konteks({ viewport: { width: 420, height: 900 } });
 
-  await uji('tanpa ?buka=: laman utama peranan seperti biasa; dalam MyKUSESS header ada butang rumah ke portal', async () => {
+  await uji('tanpa ?buka=: laman utama peranan staf; dalam MyKUSESS tiada jubin Murid & Ibu Bapa (ada jubin e-Outing) dan header ada butang rumah ke portal', async () => {
     await buka(g.page, A.asas + '/wardenku/');
     await g.page.waitForSelector('.role-grid .role-card');
     const nama = await g.page.$$eval('.role-grid .role-name', (x) => x.map((n) => n.textContent.trim()));
-    assert.ok(nama.includes('Murid & Ibu Bapa') && nama.includes('Warden') && nama.includes('Kongsi'), nama.join());
+    assert.deepStrictEqual(nama, ['Guru', 'Warden', 'SU Warden', 'Pentadbir', 'Admin Sistem', 'Peranti Pondok Jaga', 'Kongsi'], nama.join());
+    await tangkap(g.page, 'wardenku-03-laman-utama-dalam-mykusess');
     assert.deepStrictEqual(await kepala(g.page), { nama: 'Wardenku', versi: VERSI, pengguna: '', rumah: 1, tukar: 0 });
     assert.strictEqual(await g.page.getAttribute('#btnRumah', 'href'), '../');
     assert.ok(/^Wardenku /.test(await g.page.title()));
   });
-  await uji('jubin Murid & Ibu Bapa dalam laman utama masih berfungsi: empat tab, butang Tukar peranan kembali ke laman utama', async () => {
+  await uji('di akar domain (seperti wardenkusess.web.app) jubin Murid & Ibu Bapa kekal dan berfungsi: empat tab, Tukar peranan kembali ke laman utama', async () => {
+    await buka(g.page, B.asas + '/');
+    await g.page.waitForSelector('.role-grid .role-card');
+    assert.strictEqual(await g.page.$eval('.role-grid .role-name', (n) => n.textContent.trim()), 'Murid & Ibu Bapa');
     await g.page.click('.role-grid .role-card:has-text("Murid & Ibu Bapa")');
     await g.page.waitForSelector('.kenal-card');
     assert.deepStrictEqual(await tab(g.page), ['Permohonan', 'Makluman', 'Jadual Outing/PB', 'Peraturan']);
-    assert.deepStrictEqual(await kepala(g.page), { nama: 'Wardenku', versi: VERSI, pengguna: 'Murid & Ibu Bapa', rumah: 1, tukar: 1 });
+    assert.deepStrictEqual(await kepala(g.page), { nama: 'Wardenku', versi: VERSI, pengguna: 'Murid & Ibu Bapa', rumah: 0, tukar: 1 });
     await g.page.click('#roleIndicator button[title="Tukar peranan"]');
     await g.page.waitForSelector('.role-grid .role-card');
   });

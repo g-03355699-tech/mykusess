@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.49.3 — 3 Dis 2026
+**Guruku V1.51: jubin Guru dinamakan semula Guru / GB**
+- Pada Dashboard Guruku, jubin **Guru** kini bertulis **Guru / GB** (GB = Guru Bertugas). Halaman yang dibukanya dan peranan guru tidak berubah
+- Panduan Guruku dikemas kini dengan nama jubin baharu
+- Dihidupkan pada `mykusess.web.app/guruku/` dan `gurukusess.web.app`
+
 ## 1.49.2 — 3 Dis 2026
 **Guruku V1.50: rubrik pemarkahan 3K baharu (3 item, 100 markah)**
 - Tab **3K → Semakan** kini memakai Borang Semakan Item 3K Kelas 2026: (1) Kebersihan kelas secara keseluruhan, 50 markah; (2) Maklumat asas dan penting dipaparkan dan lengkap, 40 markah; (3) Inovasi/Nilai tambah, 10 markah. Dahulu sembilan item berjumlah 65 markah

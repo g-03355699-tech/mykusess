@@ -581,7 +581,7 @@ function generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, gu
   doc.save(`3K_Tingkatan${tingkatan}_M${minggu}_${tahun}.pdf`);
 }
 
-const APP_VERSION = "V1.50";
+const APP_VERSION = "V1.51";
 // Alamat Guruku pada kaki PDF: hos + folder semasa (gurukusess.web.app, atau mykusess.web.app/guruku)
 const ALAMAT_APP = new URL("./", location.href).href.replace(/^https?:\/\//, "").replace(/\/$/, "");
 

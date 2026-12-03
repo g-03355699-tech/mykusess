@@ -221,7 +221,7 @@ function data() {
     assert.deepStrictEqual([f.nama, f.halaman], ['3K_TingkatanT1_M37_2026.pdf', 1]);
     ['BORANG SEMAKAN ITEM 3K KELAS 2026', 'IBRAHIM BIN KADRI', 'Kebersihan kelas secara keseluruhan', 'Rak toyogo kemas', 'Tiada buku di atas meja/kerusi', 'Cemerlang (40 - 50)', 'Tidak Memuaskan (0 - 9)',
       'Maklumat asas dan penting dipaparkan dan lengkap', 'Carta organisasi, jadual bertugas, jadual kelas', 'Cemerlang (30 - 40)', 'Inovasi/Nilai tambah', 'Sudut Hadis 40', 'Baik (8 - 10)', 'Tidak Memuaskan (0 - 3)',
-      'JUMLAH KESELURUHAN', '5 Bintang (90%)', '4 Bintang (70%)', '40 dan ke bawah', '2 Bintang dan 1 Bintang: tidak mencapai piawaian penilaian 3K Kelas.', 'V1.50'].forEach((x) => assert.ok(t.includes(x), 'tiada dalam PDF: ' + x + '\n' + t));
+      'JUMLAH KESELURUHAN', '5 Bintang (90%)', '4 Bintang (70%)', '40 dan ke bawah', '2 Bintang dan 1 Bintang: tidak mencapai piawaian penilaian 3K Kelas.', 'V1.51'].forEach((x) => assert.ok(t.includes(x), 'tiada dalam PDF: ' + x + '\n' + t));
     assert.ok(/JUMLAH KESELURUHAN 100 90 70/.test(t), t);
   });
 
@@ -296,7 +296,10 @@ function data() {
     assert.deepStrictEqual(await baca(36), ['91/130 | 52/65 | 39/65', '-/100 | -/100']);
     assert.deepStrictEqual(await baca(37), ['160/200 | 90/100 | 70/100', '-/100 | -/100']);
     assert.deepStrictEqual(await baca(44), ['-/200 | -/100 | -/100', '-/100 | -/100']);
-    assert.strictEqual((await d.page.textContent('.versi')).trim(), 'V1.50');
+    assert.strictEqual((await d.page.textContent('.versi')).trim(), 'V1.51');
+    // jubin halaman Guru dinamakan "Guru / GB" (V1.51); jubin Ketua GB dan Admin tersorok bagi peranan guru
+    assert.deepStrictEqual(await d.page.$$eval('.role-tile', (x) => x.map((b) => [b.id, b.textContent.trim(), b.hidden])), [['btn-guru', 'Guru / GB', false], ['btn-ketua', 'Ketua GB', true], ['btn-admin', 'Admin', true]]);
+    await tangkap(d.page, 'guruku-12-dashboard');
     assert.deepStrictEqual(d.ralat, []);
   });
   await d.ctx.close();

@@ -320,6 +320,17 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
 - **Aliran keluaran Guruku**: ubah dalam `_migrasi/HadirKUSESS` → uji → naikkan versi (`index.html` `.versi`, `APP_VERSION` dalam
   `js/report-pdf.js`, changelog dalam `README.md` Guruku, `CLAUDE.md` Guruku) → commit + `git push origin master` → `firebase deploy --only
   hosting:utama --project hadirkusess` (dari folder repo itu) → `node tools/salin-guruku.js` → uji `public/guruku/` → deploy hosting MyKUSESS.
+- **MENUNGGU KELULUSAN PENGGUNA (3 Dis 2026): rangka Guruku seragam dengan modul lain.** Pengguna meminta kepala laman, menu tab "dan
+  sebagainya" Guruku diselaraskan dengan modul lain dan **meminta pratonton**; pratonton `tests/out/pratonton-guruku-seragam.png` (sekarang
+  lawan cadangan) sudah ditunjukkan, belum dijawab. Kerja itu ada dalam cabang tempatan `selaras-ux` di `_migrasi/HadirKUSESS` (commit
+  `c245cef`, TIDAK di-push, tidak dihidupkan; repo itu dikembalikan ke `master` = V1.54). Isinya: kepala laman yang sama pada semua
+  halaman (logo modul, "Guruku" + versi, nama halaman, nama pengguna; butang ikon 40 px: ← Dashboard, rumah MyKUSESS, log keluar; tidak lagi
+  melekat; `.top-bar-dalam` 760 px), bar tab SEBARIS gaya `.tab-modul` (ikon atas label, boleh ditatal, hujung pudar `ada-kiri` / `ada-kanan`),
+  `js/rangka.js` (log keluar + tatal tab aktif) diimport oleh guru / ketua / admin, `.container` 760 px. Ketiga-tiga ujian Guruku lulus pada
+  cabang itu. Apabila diluluskan: `git merge selaras-ux` ke `master`, naikkan versi (kini tertulis dalam ENAM fail HTML: tambah ujian bahawa
+  semua halaman memaparkan versi yang sama), tambah ujian bar tab + log keluar, kemas kini Panduan, kemudian aliran keluaran biasa.
+  Jubin peranan pada Dashboard (Guru / GB, Ketua GB, Admin) TIDAK diubah dalam cadangan itu.
+  Alat pratonton: `node tests/guruku/tangkap-laman.js <folder> <awalan>` (fon sebenar; ikon Tabler dicache dalam `tests/out/ikon-cache/`).
 - **Fon PDF Guruku** (V1.52, diluluskan pengguna 3 Dis 2026 selepas pratonton): tajuk Fredoka, teks lain Quicksand dalam kesemua lapan
   PDF; PDF 3K bertajuk "Laporan Semakan Item 3K Kelas". Fail TTF dalam `fon/` repo Guruku, disalin ke `public/guruku/fon/` (`FOLDER` dalam
   `tools/salin-guruku.js`) dan dihidang dengan cache 30 hari (`firebase.json` kedua-dua repo: ganti fon dengan NAMA FAIL BAHARU). Butiran

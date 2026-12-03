@@ -3773,18 +3773,8 @@ body.mk-buka {
   line-height: 1.5;
 }
 
-.moeis-dest[hidden],
-.moeis-ada[hidden] {
+.moeis-dest[hidden] {
   display: none;
-}
-
-.moeis-ada {
-  margin: 0 0 10px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: #fff4e0;
-  color: #8a5300;
-  font-size: 0.72rem;
 }
 
 .moeis-msg {
@@ -3864,11 +3854,7 @@ button.moeis-st:active {
 }
 
 #moeis-folder {
-  margin-top: 8px;
-}
-
-#btn-moeis-hantar {
-  margin-top: 10px;
+  margin-top: 14px;
 }
 
 /* Bulan dgn butang ‹ › */

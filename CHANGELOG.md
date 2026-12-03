@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.49.6 — 3 Dis 2026
+**Guruku V1.54: Hantar MOEIS tanpa borang**
+- Borang di bahagian atas tab Hantar MOEIS (Tingkatan, Kelas, Pilih Fail, Hantar) **dibuang**. Penghantaran kini hanya melalui kotak kelas dalam Status Penghantaran: tekan kotak yang belum dihantar, pilih PDF dalam popup, Hantar
+- Butang **Buka Folder Drive** kini berada di bawah senarai Status Penghantaran
+- Kesannya, kelas yang sudah dihantar (hijau) tidak lagi boleh menghantar semula dari Guruku. Jika tersilap fail, betulkan terus dalam folder Google Drive
+
 ## 1.49.5 — 3 Dis 2026
 **Guruku V1.53: Hantar MOEIS lebih mudah**
 - **Bulan**: butang **‹** dan **›** di sisi pilihan bulan untuk ke bulan sebelum atau selepas

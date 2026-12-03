@@ -171,16 +171,35 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n
     await page.click('#btn-mo-hantar');                                               // cuba lagi berjaya
     await page.waitForFunction(() => document.getElementById('mo-pop').hidden && document.querySelectorAll('#moeis-status .moeis-st.ok').length === 3);
     assert.deepStrictEqual(hantar.map((h) => h.classId), ['c5', 'c1', 'c1']);
+    assert.deepStrictEqual(ralat, []);
   });
-  await uji('bulan lain: status bulan itu sendiri; borang di atas (Tingkatan, Kelas, Pilih Fail) masih berfungsi seperti dahulu', async () => {
+  await uji('bulan lain: status bulan itu sendiri, mesej berjaya dikosongkan', async () => {
     await page.click('#moeis-bulan-next'); await tungguStatus('Oktober 2026');
     assert.deepStrictEqual([(await kotak()).filter((k) => k[1] === 'hijau').length, await page.textContent('#moeis-status-msg')], [0, '']);
-    await page.selectOption('#moeis-ting', 'T1'); await page.selectOption('#moeis-kelas', 'c2');
-    await page.setInputFiles('#moeis-fail', { name: 'okt.pdf', mimeType: 'application/pdf', buffer: PDF });
-    assert.ok(/T1 DELIMA - OKTOBER 2026\.pdf/.test(await page.textContent('#moeis-dest')) && !(await page.isDisabled('#btn-moeis-hantar')));
-    await page.click('#btn-moeis-hantar');
-    await page.waitForFunction(() => /Berjaya dihantar/.test(document.getElementById('moeis-msg').textContent) && document.querySelectorAll('#moeis-status .moeis-st.ok').length === 1);
-    assert.deepStrictEqual([hantar[3].classId, hantar[3].bulan], ['c2', 10]);
+  });
+  await uji('borang lama dibuang: tiada pilihan Tingkatan / Kelas / fail di bahagian atas; Buka Folder Drive berada di bawah senarai status', async () => {
+    assert.deepStrictEqual(await page.evaluate(() => ['moeis-ting', 'moeis-kelas', 'moeis-fail', 'btn-moeis-hantar', 'moeis-dest', 'moeis-msg'].filter((id) => document.getElementById(id))), []);
+    assert.deepStrictEqual(await page.$$eval('#tab-moeis .card', (x) => x.map((k) => [...k.children].map((e) => e.id || e.className || e.tagName).join(' | '))),
+      ['H3 | muted moeis-intro | field', 'H3 | moeis-sum | muted moeis-petunjuk | moeis-status-msg | moeis-status | moeis-folder']);
+    const f = await page.evaluate(() => { const a = document.getElementById('moeis-folder'), s = document.getElementById('moeis-status');
+      return { href: a.href, teks: a.textContent.trim(), tersorok: a.hidden, bawahSenarai: a.getBoundingClientRect().top >= s.getBoundingClientRect().bottom, sasaran: a.target }; });
+    assert.deepStrictEqual(f, { href: 'https://drive.google.com/drive/folders/UJI', teks: 'Buka Folder Drive', tersorok: false, bawahSenarai: true, sasaran: '_blank' });
+    await tangkap('guruku-moeis-05-tanpa-borang', true);
+    assert.deepStrictEqual(ralat, []);
+  });
+  await uji('Admin belum menyediakan penghantaran: makluman dalam kad status dan dalam popup; Hantar dimatikan; butang folder tersorok', async () => {
+    const d = data(); d['meta/moeisSumber'] = {};
+    await page.goto(asas + '/__kosong');
+    await page.evaluate(([dd, u]) => { localStorage.clear(); localStorage.setItem('uji_gfs', JSON.stringify(dd)); localStorage.setItem('uji_guser', JSON.stringify(u)); }, [d, GURU]);
+    await page.goto(asas + '/guru.html?tab=moeis');
+    await tungguStatus('November 2026');
+    await page.waitForFunction(() => /belum disediakan oleh Admin/.test(document.getElementById('moeis-status-msg').textContent));
+    assert.strictEqual(await page.$eval('#moeis-folder', (a) => a.hidden), true);
+    await page.click('#moeis-status button.moeis-st[data-kelas="c1"]');
+    await page.setInputFiles('#mo-fail', { name: 'a.pdf', mimeType: 'application/pdf', buffer: PDF });
+    const p = await popup();
+    assert.ok(/belum disediakan oleh Admin/.test(p.msg) && p.fail === 'a.pdf' && p.hantar === false, JSON.stringify(p));   // sebab butang Hantar mati kekal dipaparkan
+    await page.click('#btn-mo-batal');
     assert.deepStrictEqual(ralat, []);
   });
 

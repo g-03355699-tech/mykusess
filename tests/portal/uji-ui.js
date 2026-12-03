@@ -527,6 +527,51 @@ async function uji(nama, fn) {
   await uji('tiada ralat JavaScript (telefon)', async () => assert.deepStrictEqual(t.ralat, []));
   await t.ctx.close();
 
+  /* ---------------- Telefon kecil: butang Masuk dalam popup jubin ---------------- */
+  console.log('\n== Telefon kecil (360 × 600): butang Masuk dalam popup jubin ==');
+  {
+    const LAIN = JSON.parse(JSON.stringify(vm.runInNewContext(fs.readFileSync(path.join(AKAR, 'config.js'), 'utf8') + '\n;PENERANGAN_LAIN')));
+    const m = await konteks({ viewport: { width: 360, height: 600 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    /** Buka popup satu jubin dan ukur: tepi bawah butang Masuk (atau pautan terakhir), sama ada penerangan / kad perlu digulung. */
+    const ukur = (id) => m.page.evaluate(async (jid) => {
+      bukaJubin(jid);
+      await new Promise((ok) => setTimeout(ok, 300));                                 // animasi masuk selesai
+      const kad = document.querySelector('.pw-kad'), p = kad.querySelector('.pw-penerangan'), butang = [...kad.querySelectorAll('a.btn-masuk, a.btn-pautan')].pop();
+      const r = butang.getBoundingClientRect();
+      return { atas: Math.round(r.top), bawah: Math.round(r.bottom), tinggiSkrin: innerHeight, gulungTeks: p ? p.scrollHeight - p.clientHeight : 0, gulungKad: kad.scrollHeight - kad.clientHeight,
+        tinggiTeks: p ? p.clientHeight : 0, atasKad: Math.round(kad.getBoundingClientRect().top) };
+    }, id);
+    await uji('penerangan jubin lalai diringkaskan: setiap satu tidak melebihi 270 aksara', async () => {
+      const panjang = Array.from(LALAI, (a) => [a.id, a.penerangan.length]).concat(Object.keys(LAIN).map((id) => [id, LAIN[id].penerangan.length]));
+      assert.deepStrictEqual(panjang.filter((x) => x[1] > 270).map((x) => x.join(':')), [], JSON.stringify(panjang));
+    });
+    await uji('setiap jubin lalai: butang Masuk kelihatan sepenuhnya tanpa menggulung, dan penerangan muat tanpa digulung', async () => {
+      const ciptaan = { infomurid: Object.assign({ nama: 'Infomurid', ikon: 'apps', warna: '#C8141C', pengguna: 'Guru, Ibubapa, Murid', url: 'https://www.infomurid.com/', aktif: true, susunan: 30 }, LAIN.infomurid),
+        kusessappv2: Object.assign({ nama: 'KusessAppV2', ikon: 'send', warna: '#C8141C', pengguna: 'Guru', url: 'https://www.appsheet.com/contoh', aktif: true, susunan: 31 }, LAIN.kusessappv2) };
+      await buka(m.page, jubin(ciptaan));
+      const gagal = [];
+      for (const id of LALAI.map((a) => a.id).concat(Object.keys(ciptaan))) {
+        const u = await ukur(id);
+        if (!(u.bawah <= u.tinggiSkrin && u.atasKad >= 0 && u.gulungTeks <= 1 && u.gulungKad <= 1)) gagal.push([id, u]);
+        if (id === 'jadualku') await tangkap(m.page, 'portal-08-telefon-popup-masuk');
+      }
+      assert.deepStrictEqual(gagal, [], JSON.stringify(gagal));
+    });
+    await uji('penerangan yang sangat panjang (ditaip admin), dengan nota dan cip: butang Masuk tetap kelihatan; hanya kotak penerangan yang bergulung', async () => {
+      const panjang = Array.from({ length: 40 }, (x, i) => (i + 1) + '. Baris penerangan yang panjang untuk menguji paparan pada telefon kecil.').join('\n');
+      await buka(m.page, jubin({ erelief: { penerangan: panjang, nota: 'Sedang diselenggara sehingga 5 Disember', pengguna: 'Guru, Pentadbir, Staf' } }));
+      const u = await ukur('erelief');
+      assert.ok(u.bawah <= u.tinggiSkrin && u.atasKad >= 0, 'butang Masuk di luar skrin: ' + JSON.stringify(u));
+      assert.ok(u.gulungTeks > 200 && u.tinggiTeks >= 80 && u.gulungKad <= 1, JSON.stringify(u));
+      // butang boleh ditekan (tidak dilindungi), dan teks boleh digulung hingga baris terakhir
+      assert.strictEqual(await m.page.evaluate(() => { const b = document.querySelector('.pw-kad a.btn-masuk').getBoundingClientRect(); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2).closest('a.btn-masuk') !== null; }), true);
+      assert.ok(await m.page.evaluate(() => { const p = document.querySelector('.pw-kad .pw-penerangan'); p.scrollTop = p.scrollHeight; return p.scrollTop > 200 && /40\. Baris/.test(p.textContent); }));
+      await tangkap(m.page, 'portal-09-telefon-popup-penerangan-panjang');
+      assert.deepStrictEqual(m.ralat, []);
+    });
+    await m.ctx.close();
+  }
+
   /* ---------------- Anggaran Firestore: portal melaporkan bacaannya ---------------- */
   console.log('\n== Anggaran Firestore: laporan portal (catat) ==');
   {

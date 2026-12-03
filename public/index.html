@@ -285,7 +285,7 @@ function bukaJubin(id, dari){
       : a.url
       ? `<a class="btn-masuk" style="--w:${esc(w)}" href="${esc(a.url)}" ${pautanDalaman(a.url) ? '' : 'target="_blank" rel="noopener"'}>Masuk ${esc(a.nama)} <img src="${icUrl('arrow-right', '#ffffff')}" alt=""></a>`
       : `<div class="empty">Pautan aplikasi ini belum ditetapkan.</div>`}
-  `);
+  `, 'jubin');     // kelas jubin: butang Masuk sentiasa kelihatan; penerangan yang terlalu panjang bergulung dalam kotaknya sendiri
   b.querySelector('.pw-kad').style.setProperty('--w', w);
   b.querySelectorAll('.btn-masuk[target],.btn-pautan').forEach(m => m.addEventListener('click', () => setTimeout(tutupPopup, 400)));
 }

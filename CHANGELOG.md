@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.49.1 — 3 Dis 2026
+**Popup jubin: butang Masuk sentiasa kelihatan pada telefon; penerangan diringkaskan**
+- **Butang Masuk tidak lagi tersorok**: dalam popup jubin, hanya kotak penerangan yang bergulung jika teksnya terlalu panjang. Ikon, nama, cip pengguna, nota dan butang **Masuk** kekal kelihatan. Bayang di tepi kotak menandakan ada lagi teks. Ini berkuat kuasa serta-merta, termasuk bagi penerangan yang ditaip sendiri oleh admin
+- Tinggi popup kini mengikut ruang skrin yang benar-benar kelihatan pada telefon (bar alamat pelayar tidak lagi menutup bahagian bawah)
+- **Penerangan 12 jubin diringkaskan** kepada dua perenggan pendek (190 hingga 250 aksara, dahulu 390 hingga 990): Guruku, Kelasku, Wardenku, PBDku, SiDIA, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Ganti Kad dan Jadualku. Setiap satu menyatakan fungsi utama dan cara log masuk; langkah terperinci kekal dalam Panduan setiap aplikasi
+- **Perlu satu tekan**: teks baharu ditulis ke jubin sebenar apabila admin menekan **Admin → Jubin → Kemas kini semua penerangan**
+- Enrolmen, Hubungi Kami dan jubin aplikasi luar tidak diubah (sudah pendek)
+
 ## 1.49.0 — 3 Dis 2026
 **Admin → Statistik: angka Firestore kini anggaran yang dikira oleh portal sendiri (Statistik v2.0.0)**
 - **Mengapa berubah**: angka rasmi Firestore disimpan oleh Google dalam Cloud Monitoring, dan Google hanya membenarkan API itu dipanggil oleh projek yang ada akaun pengebilan. Projek `mykusess` berada pada pelan percuma, jadi kad Firestore dalam 1.48 tidak pernah dapat memaparkan angka

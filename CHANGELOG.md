@@ -1,5 +1,15 @@
 # Log Perubahan MyKUSESS
 
+## 1.50.0 — 3 Dis 2026
+**Pop-up pengumuman (makluman sangat penting)**
+- Admin → Info: pilihan baharu **"Paparkan sebagai pop-up sebaik sahaja app dibuka"** pada borang makluman (baharu atau semasa mengubah). Makluman itu muncul sebagai pop-up di tengah skrin setiap kali MyKUSESS dibuka, dengan label "Pengumuman penting", tajuk, tarikh dan isi
+- **Tempoh pop-up dipaparkan**: 5, 10 (lalai), 15, 30 saat, 1 minit atau "Sehingga ditutup". Pop-up memaparkan kiraan undur pada butang Tutup dan tertutup sendiri apabila tempoh tamat; pengguna boleh menutupnya lebih awal
+- **Pop-up dinyahaktifkan pada**: tarikh dan masa pilihan admin (lalai tiga hari lagi). Selepas masa itu pop-up tidak lagi muncul; makluman kekal dalam tab Info seperti biasa. Masa yang sudah lalu ditolak semasa menyimpan
+- Beberapa pengumuman aktif dipaparkan bersama dalam satu pop-up, terbaharu dahulu. Pengumuman panjang ditatal di dalam pop-up supaya butang Tutup sentiasa kelihatan di telefon
+- Dalam Admin → Info, kad makluman bertanda "Pop-up hingga …" atau "Pop-up tamat …"; tanda itu tidak dipaparkan kepada pengguna
+- Pop-up hanya pada halaman utama MyKUSESS, bukan di dalam modul (Guruku, Kelasku dan lain-lain). Tiada bacaan Firestore tambahan
+- Kotak semak dengan label dua baris tidak lagi mengecil
+
 ## 1.49.7 — 3 Dis 2026
 **Guruku V1.55: rupa seragam dengan modul lain**
 - **Kepala laman** Guruku kini sama pada semua halamannya dan sama seperti Kelasku, e-Relief dan modul lain: logo Guruku, nama "Guruku" dengan versi, nama halaman dan nama pengguna; di kanan butang ikon **←** (Dashboard Guruku), **rumah** (MyKUSESS) dan **log keluar**. Halaman Guru, Ketua dan Admin dahulu tiada butang rumah dan log keluar

@@ -750,6 +750,181 @@ async function uji(nama, fn) {
   });
   await s.ctx.close();
 
+  /* ---------------- Pop-up pengumuman (makluman bertanda `flash`) ---------------- */
+  console.log('\n== Pop-up pengumuman ==');
+  const HARI = 86400000;
+  /** Isi koleksi apps + info tiruan dan buka portal; `info` = { id: dokumen }. */
+  async function bukaInfo(page, info, emel) {
+    await page.goto(asas + '/__kosong');
+    await page.evaluate(([a, i, e]) => {
+      localStorage.clear();
+      localStorage.setItem('uji_fs', JSON.stringify({ apps: a, info: i }));
+      if (e) { localStorage.setItem('uji_emel', e); localStorage.setItem('uji_fb', e); }
+    }, [berkumpulan(), info, emel || '']);
+    await page.goto(asas + '/');
+    await page.waitForSelector('.role-card');
+    await page.waitForFunction(() => state.sumberJubin === 'firestore' && state.infoDimuat);
+  }
+  const makluman = (tajuk, ubah) => Object.assign({ tajuk, isi: 'Isi ' + tajuk, penting: true, tarikh: Date.now() - HARI, oleh: ADMIN }, ubah);
+  const bersih = (s) => String(s).replace(/\s+/g, ' ').trim();
+  const f = await konteks({ viewport: { width: 420, height: 900 } });
+  await uji('makluman pop-up yang aktif muncul sendiri sebaik sahaja portal dibuka: label, tajuk, isi berpautan dan kiraan undur', async () => {
+    await bukaInfo(f.page, {
+      p1: makluman('Sekolah ditutup esok', { isi: 'Banjir di kawasan sekolah.\nRujuk https://mykusess.web.app/takwimku/', flash: true, flashSaat: 3, flashHingga: Date.now() + HARI }),
+      b1: makluman('Mesyuarat PIBG', { tarikh: Date.now() - 3 * HARI }),
+    });
+    await f.page.waitForSelector('.pw-kad.flash');
+    assert.deepStrictEqual([bersih(await f.page.textContent('.pw-kad.flash .fl-label')), await f.page.$$eval('.pw-kad.flash .fl-tajuk', (x) => x.map((e) => e.textContent))],
+      ['Pengumuman penting', ['Sekolah ditutup esok']]);
+    assert.ok(/Banjir di kawasan sekolah\./.test(await f.page.textContent('.pw-kad.flash .pw-penerangan')));
+    assert.strictEqual(await f.page.locator('.pw-kad.flash .pw-penerangan a[href="https://mykusess.web.app/takwimku/"][target="_blank"]').count(), 1);
+    assert.ok(/^Tutup \([123]\)$/.test(bersih(await f.page.textContent('#flTutup'))), await f.page.textContent('#flTutup'));
+    assert.strictEqual(await f.page.locator('.pw-kad.flash .fl-bar i').count(), 1);
+    await f.page.waitForTimeout(350);                                  // animasi masuk selesai
+    await tangkap(f.page, 'portal-26-popup-pengumuman');
+  });
+  await uji('pop-up tertutup sendiri selepas tempoh yang ditetapkan; makluman itu kekal dalam tab Info tanpa tag pop-up', async () => {
+    await f.page.waitForSelector('.pw-latar', { state: 'detached', timeout: 6000 });
+    await f.page.click('.tab-btn:has-text("Info")');
+    await f.page.waitForSelector('#app .info-card');
+    assert.deepStrictEqual(await tajukKad(f.page, '#app'), ['Sekolah ditutup esok', 'Mesyuarat PIBG']);
+    assert.strictEqual(await f.page.locator('#app .tag-flash').count(), 0);
+    assert.strictEqual(await f.page.locator('.pw-latar').count(), 0);                       // menukar tab tidak memunculkannya semula
+  });
+  await uji('tempoh "Sehingga ditutup": tiada kiraan undur, pop-up kekal; Esc menutupnya; muncul semula apabila portal dibuka lagi; butang Tutup', async () => {
+    const info = { p1: makluman('Peperiksaan ditangguh', { flash: true, flashSaat: 0, flashHingga: Date.now() + HARI }) };
+    await bukaInfo(f.page, info);
+    await f.page.waitForSelector('.pw-kad.flash');
+    assert.deepStrictEqual([bersih(await f.page.textContent('#flTutup')), await f.page.locator('#flBaki, .pw-kad.flash .fl-bar').count()], ['Tutup', 0]);
+    await f.page.waitForTimeout(2500);
+    assert.strictEqual(await f.page.locator('.pw-kad.flash').count(), 1);
+    await f.page.keyboard.press('Escape');
+    assert.strictEqual(await f.page.locator('.pw-latar').count(), 0);
+    await f.page.reload();
+    await f.page.waitForSelector('.pw-kad.flash');
+    await f.page.click('#flTutup');
+    assert.strictEqual(await f.page.locator('.pw-latar').count(), 0);
+  });
+  await uji('makluman yang masa nyahaktifnya sudah lalu, atau tanpa tanda pop-up, tidak memunculkan pop-up; kedua-duanya kekal dalam tab Info', async () => {
+    await bukaInfo(f.page, {
+      p1: makluman('Pop-up sudah tamat', { flash: true, flashSaat: 0, flashHingga: Date.now() - 60000 }),
+      b1: makluman('Makluman biasa', { tarikh: Date.now() - 2 * HARI }),
+      b2: makluman('Tanda dibuang', { tarikh: Date.now() - 3 * HARI, flash: false, flashSaat: 10, flashHingga: Date.now() + HARI }),
+    });
+    await f.page.waitForTimeout(700);
+    assert.strictEqual(await f.page.locator('.pw-latar').count(), 0);
+    await f.page.click('.tab-btn:has-text("Info")');
+    await f.page.waitForSelector('#app .info-card');
+    assert.deepStrictEqual(await tajukKad(f.page, '#app'), ['Pop-up sudah tamat', 'Makluman biasa', 'Tanda dibuang']);
+  });
+  await uji('dua pengumuman aktif dipaparkan dalam satu pop-up, terbaharu dahulu; tempoh = yang paling panjang; pop-up tidak menindih popup jubin yang sudah terbuka', async () => {
+    const info = {
+      a: makluman('Pengumuman lama', { tarikh: Date.now() - 2 * HARI, flash: true, flashSaat: 5, flashHingga: Date.now() + HARI }),
+      b: makluman('Pengumuman baharu', { tarikh: Date.now() - 3600000, flash: true, flashSaat: 30, flashHingga: Date.now() + HARI }),
+    };
+    await bukaInfo(f.page, info);
+    await f.page.waitForSelector('.pw-kad.flash');
+    assert.deepStrictEqual([await f.page.$$eval('.pw-kad.flash .fl-tajuk', (x) => x.map((e) => e.textContent)), await f.page.locator('.pw-kad.flash .fl-garis').count(), await f.page.locator('.pw-kad.flash .pw-penerangan').count()],
+      [['Pengumuman baharu', 'Pengumuman lama'], 1, 2]);
+    assert.ok(/^Tutup \((30|29)\)$/.test(bersih(await f.page.textContent('#flTutup'))));
+    await f.page.click('.pw-kad.flash .pw-x');
+    // popup jubin sedang terbuka semasa paparFlash dipanggil: pop-up pengumuman tidak menggantikannya
+    await tekanJubin(f.page, 'Takwimku');
+    await f.page.evaluate(() => paparFlash());
+    assert.deepStrictEqual([await f.page.locator('.pw-kad.flash').count(), await f.page.textContent('.pw-kad .pw-nama')], [0, 'Takwimku']);
+    await f.page.keyboard.press('Escape');
+  });
+  await uji('telefon (360 × 600): pengumuman panjang ditatal di dalam pop-up; butang Tutup kekal kelihatan tanpa limpah', async () => {
+    await f.page.setViewportSize({ width: 360, height: 600 });
+    await bukaInfo(f.page, { p1: makluman('Sekolah ditutup esok kerana banjir', {
+      isi: Array.from({ length: 14 }, (_, i) => (i + 1) + '. Semua murid asrama diminta berkumpul di dewan makan pada pukul 7.00 pagi untuk taklimat keselamatan.').join('\n'),
+      flash: true, flashSaat: 60, flashHingga: Date.now() + HARI }) });
+    await f.page.waitForSelector('.pw-kad.flash');
+    const ukur = await f.page.evaluate(() => {
+      const b = document.getElementById('flTutup').getBoundingClientRect(), k = document.querySelector('.pw-kad.flash').getBoundingClientRect(), p = document.querySelector('.pw-kad.flash .pw-penerangan');
+      return { butang: b.top >= 0 && b.bottom <= window.innerHeight && b.height >= 44, kad: k.top >= 0 && k.bottom <= window.innerHeight, tatal: p.scrollHeight > p.clientHeight + 4, lebar: document.documentElement.scrollWidth <= window.innerWidth + 1 };
+    });
+    assert.deepStrictEqual(ukur, { butang: true, kad: true, tatal: true, lebar: true });
+    await f.page.waitForTimeout(350);                                  // animasi masuk selesai
+    await tangkap(f.page, 'portal-27-popup-pengumuman-telefon');
+    await f.page.click('#flTutup');
+    await f.page.setViewportSize({ width: 420, height: 900 });
+  });
+  await uji('Admin → Info: tanda "Paparkan sebagai pop-up" membuka pilihan tempoh (lalai 10 saat) dan masa nyahaktif (lalai tiga hari lagi); disimpan bersama makluman', async () => {
+    await bukaInfo(f.page, { b1: makluman('Makluman biasa') }, ADMIN);
+    await keAdmin(f.page);
+    await f.page.click('.seg-tabs button:has-text("Info")');
+    await f.page.waitForSelector('#borangInfo');
+    assert.deepStrictEqual([await f.page.isChecked('#iFlash'), await nampak(f.page, '#iFlashPilihan')], [false, false]);
+    await f.page.check('#iFlash');
+    assert.strictEqual(await nampak(f.page, '#iFlashPilihan'), true);
+    assert.deepStrictEqual(await f.page.$$eval('#iFlashSaat option', (x) => x.map((o) => o.value + '=' + o.textContent)), ['5=5 saat', '10=10 saat', '15=15 saat', '30=30 saat', '60=1 minit', '0=Sehingga ditutup']);
+    const lalai = new Date(await f.page.inputValue('#iFlashHingga')).getTime() - Date.now();
+    assert.ok(await f.page.inputValue('#iFlashSaat') === '10' && lalai > 3 * HARI - 3700000 && lalai <= 3 * HARI, String(lalai));
+    await f.page.fill('#iTajuk', 'Sekolah ditutup esok');
+    await f.page.fill('#iIsi', 'Banjir di kawasan sekolah.');
+    await f.page.check('#iPenting');
+    await f.page.selectOption('#iFlashSaat', '30');
+    await f.page.fill('#iFlashHingga', '2031-01-05T08:00');
+    await tangkap(f.page, 'portal-28-admin-info-popup', true);
+    await f.page.click('#btnInfoSimpan');
+    await tungguToast(f.page, 'Makluman disiarkan.');
+    const d = Object.values(await fsInfo(f.page)).find((m) => m.tajuk === 'Sekolah ditutup esok');
+    assert.deepStrictEqual([d.flash, d.flashSaat, d.flashHingga, d.penting], [true, 30, new Date('2031-01-05T08:00:00+08:00').getTime(), true]);
+    assert.strictEqual(bersih(await f.page.textContent('#adminIsi .info-card:has-text("Sekolah ditutup esok") .tag-flash')), 'Pop-up hingga ' + bersih(await f.page.evaluate((ms) => fmtMasa(ms), d.flashHingga)));
+    assert.strictEqual(await f.page.locator('#adminIsi .info-card:has-text("Makluman biasa") .tag-flash').count(), 0);
+    assert.deepStrictEqual([await f.page.isChecked('#iFlash'), await nampak(f.page, '#iFlashPilihan'), await f.page.locator('.pw-latar').count()], [false, false, 0]);   // borang kosong semula; tiada pop-up kepada admin sejurus menyimpan
+  });
+  await uji('Ubah: tetapan pop-up dimuat semula; masa nyahaktif yang sudah lalu ditolak; buang tanda → flash: false dan tag hilang', async () => {
+    await f.page.click('#adminIsi .info-card:has-text("Sekolah ditutup esok") .mini[title="Ubah"]');
+    await f.page.waitForSelector('#iMod');
+    assert.deepStrictEqual([await f.page.isChecked('#iFlash'), await nampak(f.page, '#iFlashPilihan'), await f.page.inputValue('#iFlashSaat'), await f.page.inputValue('#iFlashHingga')], [true, true, '30', '2031-01-05T08:00']);
+    await f.page.fill('#iFlashHingga', '2020-01-01T08:00');
+    await f.page.click('#btnInfoSimpan');
+    await tungguToast(f.page, 'Tetapkan masa nyahaktif pop-up yang akan datang, atau buang tanda pop-up.');
+    const cari = async () => { const semua = await fsInfo(f.page); const id = Object.keys(semua).find((k) => semua[k].tajuk === 'Sekolah ditutup esok'); return semua[id]; };
+    assert.strictEqual((await cari()).flashHingga, new Date('2031-01-05T08:00:00+08:00').getTime());
+    await f.page.fill('#iFlashHingga', '');
+    await f.page.click('#btnInfoSimpan');
+    await tungguToast(f.page, 'Tetapkan masa nyahaktif pop-up yang akan datang, atau buang tanda pop-up.');
+    await f.page.waitForFunction(() => !document.getElementById('toast').classList.contains('show'));
+    await f.page.selectOption('#iFlashSaat', '0');
+    await f.page.fill('#iFlashHingga', '2031-02-01T17:30');
+    await f.page.click('#btnInfoSimpan');
+    await tungguToast(f.page, 'Makluman dikemas kini.');
+    let d = await cari();
+    assert.deepStrictEqual([d.flash, d.flashSaat, d.flashHingga], [true, 0, new Date('2031-02-01T17:30:00+08:00').getTime()]);
+    await f.page.waitForFunction(() => !document.getElementById('toast').classList.contains('show'));
+    await f.page.click('#adminIsi .info-card:has-text("Sekolah ditutup esok") .mini[title="Ubah"]');
+    await f.page.waitForSelector('#iMod');
+    await f.page.uncheck('#iFlash');
+    assert.strictEqual(await nampak(f.page, '#iFlashPilihan'), false);
+    await f.page.click('#btnInfoSimpan');
+    await tungguToast(f.page, 'Makluman dikemas kini.');
+    d = await cari();
+    assert.deepStrictEqual([d.flash, await f.page.locator('#adminIsi .tag-flash').count()], [false, 0]);
+  });
+  await uji('pop-up yang sudah tamat: kad dalam Admin → Info bertanda "Pop-up tamat"; pengumuman yang baru disimpan muncul apabila portal dibuka semula', async () => {
+    await f.page.evaluate((kini) => {
+      const d = JSON.parse(localStorage.getItem('uji_fs'));
+      d.info.tamat = { tajuk: 'Pengumuman lepas', isi: '', penting: false, tarikh: kini - 5 * 86400000, oleh: 'x', flash: true, flashSaat: 10, flashHingga: kini - 86400000 };
+      d.info.aktif = { tajuk: 'Pengumuman semasa', isi: '', penting: false, tarikh: kini - 1000, oleh: 'x', flash: true, flashSaat: 0, flashHingga: kini + 86400000 };
+      localStorage.setItem('uji_fs', JSON.stringify(d));
+    }, Date.now());
+    await f.page.reload();
+    await f.page.waitForSelector('.pw-kad.flash');
+    assert.deepStrictEqual(await f.page.$$eval('.pw-kad.flash .fl-tajuk', (x) => x.map((e) => e.textContent)), ['Pengumuman semasa']);
+    assert.strictEqual(await f.page.locator('.pw-kad.flash .pw-penerangan').count(), 0);        // tiada isi: tajuk sahaja
+    await f.page.click('#flTutup');
+    await keAdmin(f.page);
+    await f.page.click('.seg-tabs button:has-text("Info")');
+    await f.page.waitForSelector('#adminIsi .info-card');
+    assert.ok(/^Pop-up tamat /.test(bersih(await f.page.textContent('#adminIsi .info-card:has-text("Pengumuman lepas") .tag-flash.tamat'))));
+    assert.ok(/^Pop-up hingga /.test(bersih(await f.page.textContent('#adminIsi .info-card:has-text("Pengumuman semasa") .tag-flash:not(.tamat)'))));
+  });
+  await uji('tiada ralat JavaScript (pop-up pengumuman)', async () => assert.deepStrictEqual(f.ralat, []));
+  await f.ctx.close();
+
   await browser.close();
   pelayan.close();
   console.log('\n' + lulus + ' lulus, ' + gagalList.length + ' gagal · tangkapan skrin: tests/out/');

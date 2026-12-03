@@ -337,9 +337,40 @@ function renderInfo(){
     <div class="section-title"><h3>Papan Informasi & Makluman</h3><button class="chip-btn" onclick="state.infoDimuat=false;render()">Muat semula</button></div>
     ${state.info.length ? state.info.map(m => kadInfo(m)).join('') : '<div class="empty">Tiada makluman buat masa ini.</div>'}`;     // map(kadInfo) menghantar indeks sebagai `admin`: butang admin muncul pada kad kedua dan seterusnya
 }
+/* ---- Pop-up pengumuman (Admin → Info: "Paparkan sebagai pop-up") ----
+ * Makluman bertanda `flash` dipaparkan sebagai pop-up sebaik sahaja portal dibuka, setiap kali dibuka, sehingga `flashHingga` (ms).
+ * `flashSaat` = berapa lama pop-up kekal sebelum tertutup sendiri (0 = sehingga pengguna menutupnya). Pengguna boleh menutupnya lebih awal.
+ * Selepas `flashHingga`, makluman itu kekal dalam tab Info seperti biasa. Tiada bacaan Firestore tambahan: makluman sudah dimuat semasa mula. */
+const FLASH_SAAT = [[5, '5 saat'], [10, '10 saat'], [15, '15 saat'], [30, '30 saat'], [60, '1 minit'], [0, 'Sehingga ditutup']];
+const flashAktif = (m, kini = Date.now()) => !!(m && m.flash && Number(m.flashHingga) > kini);
+const fmtMasa = ms => new Date(ms).toLocaleString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+let flashPemasa = 0;
+function paparFlash(){
+  const senarai = state.info.filter(m => flashAktif(m));              // terbaharu dahulu (susunan state.info)
+  if (!senarai.length || document.querySelector('.pw-latar')) return;
+  // beberapa pengumuman aktif: satu pop-up, tempoh yang paling panjang (0 = sehingga ditutup)
+  const saat = senarai.some(m => !(Number(m.flashSaat) > 0)) ? 0 : Math.max(...senarai.map(m => Number(m.flashSaat)));
+  popup(`
+    <div class="pw-ikon fl-ikon"><img src="${icUrl('speakerphone', '#C8141C')}" alt=""></div>
+    <div class="fl-label">Pengumuman penting</div>
+    ${senarai.map((m, i) => `${i ? '<hr class="fl-garis">' : ''}
+      <div class="pw-nama fl-tajuk">${esc(m.tajuk)}</div>
+      <div class="pw-ringkas">${fmtTarikh(m.diubah || m.tarikh)}</div>
+      ${m.isi ? `<div class="pw-penerangan">${linkify(m.isi)}</div>` : '<div style="height:12px"></div>'}`).join('')}
+    <button type="button" class="primary fl-tutup" id="flTutup" onclick="tutupPopup()">Tutup${saat ? ` <span id="flBaki">(${saat})</span>` : ''}</button>
+    ${saat ? `<div class="fl-bar" aria-hidden="true"><i style="animation-duration:${saat}s"></i></div>` : ''}`, 'jubin flash');
+  clearInterval(flashPemasa);
+  if (!saat) return;
+  let baki = saat;
+  flashPemasa = setInterval(() => {
+    const e = document.getElementById('flBaki');
+    if (!e) { clearInterval(flashPemasa); return; }                   // pengguna sudah menutup pop-up (atau membuka popup lain)
+    if (--baki <= 0) { clearInterval(flashPemasa); tutupPopup(); } else e.textContent = `(${baki})`;
+  }, 1000);
+}
 function kadInfo(m, admin){
   return `<article class="info-card ${m.penting ? 'penting' : ''}">
-    ${m.penting ? '<span class="tag-penting">Penting</span>' : ''}
+    ${m.penting ? '<span class="tag-penting">Penting</span>' : ''}${admin && m.flash ? `<span class="tag-flash ${flashAktif(m) ? '' : 'tamat'}">${flashAktif(m) ? 'Pop-up hingga ' + esc(fmtMasa(m.flashHingga)) : 'Pop-up tamat ' + esc(fmtMasa(m.flashHingga))}</span>` : ''}
     <div class="info-head"><h4>${esc(m.tajuk)}</h4>${admin ? `<span class="info-aksi"><button class="mini" title="Ubah" aria-label="Ubah makluman" onclick="ubahInfo('${m.id}')"><img src="${icUrl('pencil', '#1B3A9E')}" alt=""></button><button class="mini" title="Padam" aria-label="Padam makluman" onclick="padamInfo('${m.id}')"><img src="${icUrl('trash', '#C8141C')}" alt=""></button></span>` : ''}</div>
     <div class="info-tarikh">${fmtTarikh(m.tarikh)}${m.diubah ? ' · dikemas kini ' + fmtTarikh(m.diubah) : ''}</div>
     ${m.isi ? `<div class="info-isi">${linkify(m.isi)}</div>` : ''}
@@ -599,12 +630,20 @@ function adminInfo(el){
       <div class="field"><label for="iTajuk">Tajuk</label><input type="text" id="iTajuk" maxlength="120" value="${m ? esc(m.tajuk) : ''}"></div>
       <div class="field"><label for="iIsi">Isi makluman</label><textarea id="iIsi" rows="4">${m ? esc(m.isi || '') : ''}</textarea></div>
       <label class="check"><input type="checkbox" id="iPenting"${m && m.penting ? ' checked' : ''}> Tandakan sebagai PENTING</label>
+      <label class="check"><input type="checkbox" id="iFlash"${m && m.flash ? ' checked' : ''} onchange="document.getElementById('iFlashPilihan').hidden = !this.checked"> Paparkan sebagai pop-up sebaik sahaja app dibuka (pengumuman sangat penting)</label>
+      <div class="fl-pilihan" id="iFlashPilihan"${m && m.flash ? '' : ' hidden'}>
+        <div class="field"><label for="iFlashSaat">Tempoh pop-up dipaparkan</label>
+          <select id="iFlashSaat">${FLASH_SAAT.map(([s, label]) => `<option value="${s}"${(m && m.flash ? Number(m.flashSaat) || 0 : 10) === s ? ' selected' : ''}>${label}</option>`).join('')}</select></div>
+        <div class="field"><label for="iFlashHingga">Pop-up dinyahaktifkan pada</label>
+          <input type="datetime-local" id="iFlashHingga" value="${masaTempatan(m && m.flash && m.flashHingga ? m.flashHingga : flashLalai())}"></div>
+        <span class="hint-kecil">Pop-up muncul setiap kali app dibuka sehingga masa ini, dan tertutup sendiri selepas tempoh di atas (pengguna boleh menutupnya lebih awal). Selepas itu makluman kekal dalam tab Info sahaja.</span>
+      </div>
       ${m ? `<label class="check"><input type="checkbox" id="iBaharu"> Naikkan ke atas sebagai makluman baharu (tarikh hari ini, titik kuning pada tab Info)</label>
       <div style="display:flex;gap:8px"><button class="ghost" style="flex:1;min-height:44px" id="btnInfoBatal" onclick="batalInfo()">Batal</button>
         <button class="primary" style="flex:2" id="btnInfoSimpan" onclick="simpanInfo()">${ic('check', '#fff')} Simpan perubahan</button></div>`
         : `<button class="primary" style="width:100%" id="btnInfoSimpan" onclick="simpanInfo()">${ic('send', '#fff')} Siarkan makluman</button>`}
     </div>
-    <p class="note-line">Tekan ikon pensel pada mana-mana makluman untuk mengubah tajuk, isi atau tanda PENTING. Tarikh siaran asal dikekalkan melainkan anda menaikkannya sebagai makluman baharu.</p>
+    <p class="note-line">Tekan ikon pensel pada mana-mana makluman untuk mengubah tajuk, isi, tanda PENTING atau tetapan pop-up. Tarikh siaran asal dikekalkan melainkan anda menaikkannya sebagai makluman baharu.</p>
     ${state.info.map(x => kadInfo(x, true)).join('')}`;
 }
 function adminKongsi(el){
@@ -735,19 +774,30 @@ async function padamJubin(id){
     await b.commit(); tutupPopup(); await muatApps(); render();
   }, 'Jubin dipadam.');
 }
+/** Nilai <input type="datetime-local"> (waktu peranti) bagi satu masa dalam ms, dan lalai masa nyahaktif pop-up: tiga hari dari sekarang, pada jam penuh. */
+const masaTempatan = ms => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+const flashLalai = () => { const d = new Date(Date.now() + 3 * 86400000); d.setMinutes(0, 0, 0); return d.getTime(); };
 async function simpanInfo(){
   const tajuk = document.getElementById('iTajuk').value.trim(), isi = document.getElementById('iIsi').value.trim();
   if (!tajuk) { showToast('Isi tajuk makluman.'); return; }
   const penting = document.getElementById('iPenting').checked, id = state.infoEdit || '';
+  // pop-up: tempoh paparan (saat; 0 = sehingga ditutup) dan masa nyahaktif, yang mesti akan datang
+  const flash = document.getElementById('iFlash').checked;
+  const pop = { flash };
+  if (flash) {
+    pop.flashSaat = Number(document.getElementById('iFlashSaat').value) || 0;
+    pop.flashHingga = new Date(document.getElementById('iFlashHingga').value).getTime();
+    if (!(pop.flashHingga > Date.now())) { showToast('Tetapkan masa nyahaktif pop-up yang akan datang, atau buang tanda pop-up.'); return; }
+  }
   await jalan(async () => {
     if (id) {
       // ubah makluman sedia ada: tarikh siaran asal kekal, melainkan admin menaikkannya sebagai makluman baharu
-      const d = { tajuk, isi, penting, diubah: Date.now(), diubahOleh: user.email };
+      const d = { tajuk, isi, penting, ...pop, diubah: Date.now(), diubahOleh: user.email };
       if (document.getElementById('iBaharu')?.checked) d.tarikh = d.diubah;
       await db.collection('info').doc(id).update(d);
       state.infoEdit = '';
     } else {
-      await db.collection('info').add({ tajuk, isi, penting, tarikh: Date.now(), oleh: user.email });
+      await db.collection('info').add({ tajuk, isi, penting, ...pop, tarikh: Date.now(), oleh: user.email });
     }
     await muatInfo(); state.infoBaru = false;
     try { localStorage.setItem('mk_info_dilihat', state.info[0]?.tarikh || 0); } catch (e) {}
@@ -1779,6 +1829,7 @@ function tunjukPasang(){
   notisSemak();                 // lencana jubin (admin): disemak selepas jubin sebenar dimuat
   await muatInfo(); renderTabs();
   if (state.tab !== 'utama') render();
+  paparFlash();                 // pengumuman bertanda pop-up yang masih aktif
 })();
 </script>
 </body>

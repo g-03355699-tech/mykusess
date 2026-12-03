@@ -387,6 +387,23 @@ Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-u
   `PermohonanWardenku.gs` / `MaklumanWardenku.gs`), paparan staf dan kiosk belum ada ujian. Saya tidak boleh membaca Firestore atau Sheet
   Wardenku, dan tidak boleh log masuk: log masuk Google di alamat baharu belum disahkan dengan akaun sebenar.
 
+## PRATONTON MENUNGGU KELULUSAN: tab Jadual Outing/PB baharu (Wardenku v3.18.0), ditunjukkan 4 Dis 2026
+- Pengguna meminta cadangan 1 hingga 5 dibina dan **pratonton ditunjukkan dahulu**: JANGAN deploy sebelum pengguna meluluskan.
+- **Keadaan**: perubahan ada dalam salinan kerja `_migrasi/Wardenku` (cabang `mykusess`), **belum di-commit**: `public/index.html`
+  (`JADUAL_JENIS`, `jadualJenis`, `jadualMasa`, `jadualTempoh`, `jadualKadHtml`, `jadualBarisHtml`, `jadualBulanHtml`, `setJadualTapis`,
+  `renderPortalJadual`; `APP_VERSION` v3.18.0), `public/kiosk.html` (versi), `public/css/style.css` (`.jd-*`). `tests/wardenku/uji-terus.js`
+  di sini juga sudah dikemas kini tetapi **belum di-commit** (blok "Tab Jadual", data `schedules` baharu): 37 lulus terhadap
+  `_migrasi/Wardenku`, tetapi GAGAL terhadap `public/wardenku/` (masih v3.17.3) sehingga disalin.
+- **Reka bentuk**: kad "Sedang berlangsung" (masa wajib kembali, "Berbaki N hari") dan "Seterusnya · N hari lagi" di atas; senarai
+  bermula dengan jadual semasa / akan datang di bawah tajuk bulan; "Jadual lepas (N)" dilipat (`<details>`, terbaharu dahulu); Outing
+  (kuning, ikon walk) dan Pulang Bermalam (biru, ikon moon) dengan butang tapis; lencana tarikh di kiri; tempoh mudah dibaca
+  ("Sabtu · 12:30 ptg – 6:00 ptg", "Jum, 30 Jan → Ahd, 1 Feb · 3 hari"; 00:00 dan 23:59 tidak dipaparkan). Dokumen `schedules` TIADA
+  medan jenis (disahkan: 36 jadual, medan label / dateStart / timeStart / dateEnd / timeEnd): jenis dikenal daripada label.
+- **Selepas diluluskan**: changelog `README.md` Wardenku (v3.18.0) → commit + `git push origin mykusess` → `node tools/salin-modul.js
+  wardenku` → uji → naikkan versi portal (1.56.0), CHANGELOG, CLAUDE.md (buang bahagian ini) → deploy → commit / push (termasuk ujian).
+- Alat pratonton: `node tests/wardenku/tangkap-laman.js _migrasi/Wardenku <awalan> jadual 390 1020` (fon dan ikon sebenar, ikon dicache;
+  jadual awam sebenar dalam `tests/out/jadual-sebenar.json`; `TARIKH=2026-08-30T10:00:00+08:00` untuk rupa pada tarikh lain).
+
 ## e-Outing: tab Rekod (portal v1.54, Wardenku v3.15.0, skrip e-Outing v1.0.0)
 - **Apa**: tab ketiga portal Murid & Ibu Bapa Wardenku (`PORTAL_TABS`: Permohonan, Makluman, **Rekod**, Jadual Outing/PB, Peraturan;
   `?buka=rekod`). Rekod keluar / masuk daripada tab **Kehadiran** Google Sheet e-Outing (`1-ZVnd5e8…`, ±6,800 baris sejak Jul 2026;

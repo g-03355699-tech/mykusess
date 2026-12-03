@@ -36,6 +36,7 @@ function berkumpulan(ubah) {
   };
   k.delima = null;            // ID DELIMa (jubin lalai sejak v1.36) tidak terlibat dalam ujian kumpulan: senarai di bawah kekal seperti asal
   k.jadualku = null;          // begitu juga Jadualku (jubin lalai sejak v1.37)
+  k.eouting = null;           // dan e-Outing (jubin lalai sejak v1.52)
   GURU.forEach((id) => { k[id] = { induk: 'guru' }; });
   MAKLUMAT.forEach((id) => { k[id] = { induk: 'maklumat' }; });
   Object.keys(ubah || {}).forEach((id) => { k[id] = ubah[id] === null ? null : Object.assign({}, k[id], ubah[id]); });
@@ -53,7 +54,7 @@ async function uji(nama, fn) {
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname === '/__kosong') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><title>kosong</title>'); return; }
     // aplikasi dalam portal (kelasku/, takwimku/ ...) tidak dimuat: hanya navigasinya yang diuji
-    if (/^\/(kelasku|sidia|erelief|ebooking|warga|takwimku|pbdku|guruku|delima|jadualku)\/$/.test(url.pathname)) {
+    if (/^\/(kelasku|sidia|erelief|ebooking|warga|takwimku|pbdku|guruku|delima|jadualku|wardenku)\/$/.test(url.pathname)) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><title>aplikasi ' + url.pathname + '</title>'); return;
     }
     let fail = decodeURIComponent(url.pathname);
@@ -925,6 +926,37 @@ async function uji(nama, fn) {
   });
   await uji('tiada ralat JavaScript (pop-up pengumuman)', async () => assert.deepStrictEqual(f.ralat, []));
   await f.ctx.close();
+
+  /* ---------------- Jubin e-Outing (portal Murid / Ibu Bapa Wardenku, public/wardenku/) ---------------- */
+  console.log('\n== Jubin e-Outing ==');
+  const e = await konteks({ viewport: { width: 420, height: 900 } });
+  await uji('jubin lalai e-Outing: popup dengan butang Masuk ke wardenku/?buka=permohonan dalam tab yang sama', async () => {
+    await buka(e.page, null);
+    await tekanJubin(e.page, 'e-Outing');
+    assert.deepStrictEqual([await e.page.textContent('.pw-kad .pw-nama'), await e.page.getAttribute('.pw-kad a.btn-masuk', 'href'), await e.page.getAttribute('.pw-kad a.btn-masuk', 'target')],
+      ['e-Outing', 'wardenku/?buka=permohonan', null]);
+    assert.ok(/outing atau balik bermalam/.test(await e.page.textContent('.pw-kad .pw-penerangan')));
+    await e.page.waitForTimeout(350);                                  // animasi masuk popup selesai
+    await tangkap(e.page, 'portal-30-jubin-e-outing');
+    await Promise.all([e.page.waitForURL(asas + '/wardenku/?buka=permohonan'), e.page.click('.pw-kad a.btn-masuk')]);
+  });
+  await uji('Admin → Jubin: jika jubin e-Outing tiada dalam Firestore, butang "Tambah jubin e-Outing" menambahnya dengan pautan terus; jubin Wardenku tidak disentuh', async () => {
+    await buka(e.page, berkumpulan(), ADMIN);
+    assert.ok(!(await namaJubin(e.page)).includes('e-Outing'));
+    await keAdmin(e.page);
+    const nota = e.page.locator('#adminIsi .note-line', { hasText: 'Jubin e-Outing tiada' });
+    assert.strictEqual(await nota.count(), 1);
+    await nota.locator('button').click();
+    await tungguToast(e.page, 'Jubin ditambah.');
+    const a = await fsApps(e.page);
+    assert.deepStrictEqual([a.eouting.nama, a.eouting.url, a.eouting.pengguna, a.eouting.aktif, a.eouting.induk || '', a.wardenku.url],
+      ['e-Outing', 'wardenku/?buka=permohonan', 'Murid, Ibu Bapa', true, '', 'https://wardenkusess.web.app']);
+    assert.strictEqual(await e.page.locator('#adminIsi .note-line', { hasText: 'Jubin e-Outing' }).count(), 0);
+    await e.page.click('.tab-btn:has-text("Utama")');
+    assert.ok((await namaJubin(e.page)).includes('e-Outing'));
+  });
+  await uji('tiada ralat JavaScript (jubin e-Outing)', async () => assert.deepStrictEqual(e.ralat, []));
+  await e.ctx.close();
 
   /* ---------------- Muat semula: butang kepala laman + automatik selepas lama di latar belakang ---------------- */
   console.log('\n== Muat semula ==');

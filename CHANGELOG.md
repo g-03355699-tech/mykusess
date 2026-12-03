@@ -1,5 +1,14 @@
 # Log Perubahan MyKUSESS
 
+## 1.52.0 — 3 Dis 2026
+**Jubin e-Outing: permohonan outing & balik bermalam terus dari MyKUSESS**
+- Jubin baharu **e-Outing** untuk murid dan ibu bapa. Butang Masuk terus membuka borang Wardenku untuk murid dan ibu bapa (tab Permohonan, Makluman, Jadual Outing/PB dan Peraturan) di dalam MyKUSESS, tanpa melalui laman utama Wardenku dan tanpa bar pelayar pada telefon
+- Wardenku (v3.14.0) kini turut dihoskan di `mykusess.web.app/wardenku/`. Ia salinan laman yang sama dan memakai pangkalan data yang sama (projek Firebase `e-outing-kusess`), jadi permohonan dari mana-mana alamat sampai kepada warden, pondok jaga dan kiosk seperti biasa
+- Dalam e-Outing, kepala laman bertajuk "e-Outing" dengan butang rumah untuk kembali ke MyKUSESS
+- **Tidak berubah**: `wardenkusess.web.app`, jubin Wardenku sedia ada (masih membuka alamat lama), program kiosk `outingkusess.exe`, peraturan Firestore dan Apps Script Wardenku
+- **Admin perlu menekan sekali**: Admin → Jubin → **Tambah jubin e-Outing** supaya jubin itu muncul pada halaman utama
+- Alat `tools/salin-modul.js` (Guruku dan Wardenku) menggantikan `tools/salin-guruku.js`, yang kekal sebagai pintasan. Ujian baharu `tests/wardenku/uji-terus.js` (13 ujian) dan tiga ujian portal
+
 ## 1.51.0 — 3 Dis 2026
 **Butang muat semula dan muat semula automatik**
 - Web app yang dipasang di Home Screen (terutama iPhone) tiada butang muat semula pelayar. Kepala laman MyKUSESS kini ada **butang muat semula** di sebelah kanan: tekan untuk mengambil makluman, pop-up pengumuman dan versi terkini. Tab semasa dikekalkan

@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kiosk Pondok Jaga · e-Outing MyKusess</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2064%2064'%3E%3Ccircle%20cx%3D'32'%20cy%3D'32'%20r%3D'30'%20fill%3D'%231C2B39'%20stroke%3D'%23D9534F'%20stroke-width%3D'3'%2F%3E%3Ctext%20x%3D'32'%20y%3D'39'%20font-family%3D'Georgia%2Cserif'%20font-weight%3D'700'%20font-size%3D'19'%20fill%3D'%23F6F3EC'%20text-anchor%3D'middle'%3Ee-OK%3C%2Ftext%3E%3C%2Fsvg%3E">
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<style>
+  /* Tema selaras dengan outingkusess.exe (versi desktop) — sudut petak, latar rata, fon sistem Windows. */
+  :root{
+    --ink:#1C2B39; --ink-soft:#3A4A5A; --paper:#F6F3EC;
+    --bg:#101B26; --bg-deep:#0B141C; --brass:#A9834F;
+    --stamp-green:#3B8F6D; --stamp-red:#D9534F; --stamp-amber:#B8862E;
+    --muted:#B9C3CC; --line:#D9D4C7; --clock-bg:#17242F;
+    --btn-off-bg:#EDEDED; --btn-off-fg:#8A8A8A;
+    --f-ui:'Segoe UI','DejaVu Sans',Tahoma,Arial,sans-serif;
+    --f-mono:Consolas,'DejaVu Sans Mono','Courier New',monospace;
+    --f-display:Georgia,'DejaVu Serif','Times New Roman',serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{margin:0; font-family:var(--f-ui); color:var(--paper); min-height:100vh; background:var(--bg);
+    display:flex; flex-direction:column; overflow:hidden;}
+  .mono{font-family:var(--f-mono);}
+  .display{font-family:var(--f-display);}
+
+  .wrap{padding:18px 24px 0; display:flex; flex-direction:column; flex:1; width:100%; min-height:0;}
+
+  /* --- Bar jam --- */
+  .clock-bar{background:var(--clock-bg); border:1px solid #26333F; padding:12px 26px; margin-bottom:18px;
+    display:flex; align-items:center; justify-content:center; gap:24px;}
+  .clock-bar .clock-main{text-align:center;}
+  .clock-bar.has-schedule{justify-content:space-between;}
+  .clock-bar .sch-status{display:none; text-align:right; max-width:55%;}
+  .clock-bar.has-schedule .sch-status{display:block;}
+  .clock-bar .sch-pill{display:inline-block; background:#1F3B33; color:#8FD3B4; font-size:13px; font-weight:700;
+    letter-spacing:0.02em; padding:4px 12px;}
+  .clock-bar .sch-label{font-size:22px; font-weight:700; color:#fff; margin-top:6px; line-height:1.25;}
+  .clock-bar .sch-until{font-size:14px; font-weight:700; color:var(--muted);}
+  .clock-bar .time{font-family:var(--f-mono); font-size:52px; font-weight:700; color:var(--stamp-amber); line-height:1.15;}
+  .clock-bar .date{font-size:15px; font-weight:700; color:var(--muted);}
+  @media (max-width:820px){.clock-bar.has-schedule{flex-direction:column;} .clock-bar .sch-status{text-align:center; max-width:100%;}}
+
+  /* --- Dua panel --- */
+  .kiosk-columns{display:grid; grid-template-columns:1fr 1fr; gap:22px; flex:1; min-height:0;}
+  @media (max-width:820px){.kiosk-columns{grid-template-columns:1fr;} body{overflow:auto;} .recent-list{flex:none; max-height:320px;}}
+  .panel{background:var(--paper); color:var(--ink); display:flex; flex-direction:column; min-height:0;}
+  /* Panel kiri tidak menatal; hanya senarai Imbasan Terkini yang menatal (mengecut dahulu bila skrin pendek). */
+  .panel-left{border:2px solid var(--stamp-amber); padding:20px 26px; overflow-y:auto;}
+  .panel-left > *{flex-shrink:0;}
+  .panel-right{border:2px solid var(--line); align-items:center; justify-content:center; text-align:center; padding:20px; overflow-y:auto;}
+
+  .k-logos{display:flex; align-items:center; justify-content:center; gap:16px;}
+  .k-crest{height:78px; width:auto; display:block;}
+  .k-badge{width:68px; height:68px; border-radius:50%; background:var(--ink); color:var(--paper); border:2px solid var(--brass);
+    display:flex; align-items:center; justify-content:center; font-family:var(--f-display); font-weight:700; font-size:19px; flex-shrink:0;}
+  .k-title{margin:8px 0 0; text-align:center; font-family:var(--f-display); font-size:23px; font-weight:700; color:var(--ink);}
+  .k-title .ver{font-family:var(--f-mono); font-size:12px; font-weight:400; color:var(--ink-soft); margin-left:4px;}
+  .k-sub{text-align:center; font-size:12px; font-weight:700; color:var(--ink-soft); margin:3px 0 16px;}
+
+  .mode-row{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;}
+  .mode-btn{border:none; padding:16px 10px; font-family:var(--f-ui); font-weight:700; font-size:20px; cursor:pointer;
+    background:var(--btn-off-bg); color:var(--btn-off-fg); border-radius:0;}
+  .mode-btn.keluar.active{background:var(--stamp-red); color:#fff;}
+  .mode-btn.masuk.active{background:var(--stamp-green); color:#fff;}
+
+  .field-label{font-size:12px; font-weight:700; color:var(--ink-soft); margin-bottom:6px;}
+  .scan-input{width:100%; padding:14px 12px; border:2px solid var(--brass); border-radius:0; font-family:var(--f-mono);
+    font-size:23px; text-align:center; background:#fff; color:var(--ink); outline:none;}
+
+  .status-line{margin-top:10px; font-size:13px; color:var(--ink-soft); display:flex; align-items:center; gap:6px;}
+  .status-dot{color:var(--stamp-green); font-size:13px; line-height:1;}
+
+  .recent-sep{height:1px; background:var(--line); margin:16px 0 8px;}
+  .recent-title{font-size:12px; font-weight:700; color:var(--ink-soft); display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .recent-clear{background:#FBE7E5; color:var(--stamp-red); border:none; font:inherit; font-size:12px; font-weight:700;
+    padding:4px 10px; cursor:pointer;}
+  .recent-clear:hover{background:#F6D3CF;}
+  .recent-list{margin-top:4px; flex:1 1 0; min-height:0; overflow-y:auto; padding-right:6px;
+    scrollbar-width:thin; scrollbar-color:var(--line) transparent;}
+  .panel-left > .recent-list{flex-shrink:1;}
+  .recent-list::-webkit-scrollbar{width:8px;}
+  .recent-list::-webkit-scrollbar-thumb{background:var(--line); border-radius:4px;}
+  .recent-row{display:flex; gap:6px; align-items:flex-start; font-size:12px; padding:1px 0; min-height:18px;}
+  .recent-row .r-time{font-family:var(--f-mono); color:var(--ink-soft); width:130px; flex-shrink:0;}
+  .recent-row .r-act{font-weight:700; width:58px; flex-shrink:0;}
+  .recent-row .r-name{flex:1; color:var(--ink); word-break:break-word;}
+  .recent-row .r-stat{font-weight:700; flex-shrink:0; text-align:right;}
+  .c-red{color:var(--stamp-red);} .c-green{color:var(--stamp-green);} .c-amber{color:var(--stamp-amber);}
+
+  /* --- Panel hasil --- */
+  .kr-idle img{max-width:330px; width:100%; height:auto;}
+  .kr-idle .kr-icon{font-size:60px; color:#B5B9B8;}
+  .kr-idle h3{font-family:var(--f-display); font-size:21px; margin:10px 0 6px; color:var(--ink);}
+  .kr-idle p{font-size:13px; color:var(--ink-soft); margin:0;}
+  .kr-idle .kr-nodata{font-size:13px; font-weight:700; color:var(--stamp-amber); margin-top:14px; max-width:420px;}
+  .kr-result{width:100%;}
+  .kr-result .kr-icon{font-size:60px; font-weight:700; line-height:1.1;}
+  .kr-result.tolak .kr-icon{font-family:var(--f-display); font-size:68px; color:var(--stamp-red);}
+  .kr-result.keluar .kr-icon{color:var(--stamp-red);}
+  .kr-result.masuk .kr-icon{color:var(--stamp-green);}
+  /* "SEBELUM INI": 3 imbasan sebelumnya (10 minit terakhir) — semakan pantas bila murid beratur */
+  .kr-prev{width:100%; max-width:560px; margin:18px auto 0; text-align:left;}
+  .kr-prev-title{font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--ink-soft); margin-bottom:5px;}
+  .kr-prev-row{display:flex; align-items:center; gap:10px; background:#fff; border:1px solid var(--line); border-left:5px solid var(--line);
+    padding:6px 10px; margin-bottom:4px; font-size:13px; color:var(--ink);}
+  .kr-prev-row.keluar{border-left-color:var(--stamp-red);} .kr-prev-row.masuk{border-left-color:var(--stamp-green);}
+  .kr-prev-row.tolak{border-left-color:var(--stamp-amber);}
+  .kr-prev-row .p-time{font-family:var(--f-mono); color:var(--ink-soft); flex-shrink:0;}
+  .kr-prev-row .p-act{font-weight:700; width:52px; flex-shrink:0;}
+  .kr-prev-row.keluar .p-act{color:var(--stamp-red);} .kr-prev-row.masuk .p-act{color:var(--stamp-green);} .kr-prev-row.tolak .p-act{color:var(--stamp-amber);}
+  .kr-prev-row .p-name{flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .kr-prev-row .p-warn{flex-shrink:0; font-size:11px; font-weight:700; color:var(--stamp-amber); background:#FBF3E4; padding:2px 7px;}
+  .kr-result .kr-illus{display:block; width:320px; max-width:100%; height:auto; margin:0 auto 2px;}
+  .kr-result .kr-name{font-family:var(--f-display); font-weight:700; font-size:29px; margin:8px auto 2px; max-width:480px; color:var(--ink);}
+  .kr-result .kr-class{font-size:15px; color:var(--ink-soft); margin-bottom:10px;}
+  .kr-result .kr-stamp{display:table; margin-left:auto; margin-right:auto; font-weight:700; font-size:16px; padding:6px 16px; margin-bottom:10px;}
+  .kr-result.keluar .kr-stamp{background:#FBE7E5; color:var(--stamp-red);}
+  .kr-result.masuk .kr-stamp{background:#E4F3EC; color:var(--stamp-green);}
+  .kr-result .kr-warn{display:table; margin-left:auto; margin-right:auto; background:#FBF3E4; color:var(--stamp-amber); font-weight:700; font-size:13px; padding:5px 12px; margin-bottom:8px;}
+  .kr-result .kr-msg{font-size:15px; color:var(--ink-soft); max-width:460px; margin:0 auto;}
+  .kr-result .kr-time{font-family:var(--f-mono); font-size:13px; color:var(--ink-soft); margin-top:8px;}
+
+  /* --- Footer: [ruang] [maklumat] [butang skrin penuh] --- */
+  footer{display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; padding:6px 24px 10px;}
+  footer .f-mid{grid-column:2; text-align:center; font-size:12px; color:#7C8891;}
+  footer .f-line{margin-top:3px; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:4px 12px;}
+  footer .net{font-weight:700;}
+  footer .f-link{background:none; border:none; padding:0; color:var(--brass); font-family:var(--f-ui); font-size:12px; font-weight:700; text-decoration:underline; cursor:pointer;}
+  footer .fs{grid-column:3; justify-self:end; display:flex; gap:8px;}
+  footer .fs-btn{white-space:nowrap; border:none; border-radius:0; padding:10px 16px; font-family:var(--f-ui); font-size:13px; font-weight:700; cursor:pointer; background:#24384A; color:var(--muted);}
+  footer .fs-btn.on{background:var(--stamp-amber); color:#fff;}
+  @media (max-width:820px){footer{grid-template-columns:1fr;} footer .f-mid,footer .fs{grid-column:1; justify-self:center;}}
+
+  /* --- Overlay log masuk --- */
+  #authOverlay{position:fixed; inset:0; background:var(--bg-deep); display:flex; align-items:center; justify-content:center; z-index:100; padding:20px; text-align:center;}
+  #authOverlay .auth-card{background:var(--paper); color:var(--ink); padding:30px 34px; max-width:470px;}
+  #authOverlay h2{font-family:var(--f-display); margin:0; font-size:27px;}
+  #authOverlay .auth-ver{font-family:var(--f-mono); font-size:12px; color:var(--ink-soft); margin:2px 0 12px;}
+  #authOverlay p{font-size:13px; color:var(--ink-soft); margin:0; line-height:1.5;}
+  #authOverlay button.google-btn{background:var(--ink); color:var(--paper); border:none; border-radius:0; padding:11px 22px; margin-top:18px; font-weight:700; font-size:16px; cursor:pointer; font-family:var(--f-ui);}
+  #authOverlay .auth-error{color:var(--stamp-red); font-size:13px; margin-top:12px;}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<div id="authOverlay">
+  <div class="auth-card">
+    <h2>Kiosk Pondok Jaga</h2>
+    <div class="auth-ver" id="authVersion">e-Outing MyKusess · web</div>
+    <p>Peranti ini memerlukan log masuk akaun Google Workspace staf (@kusess.edu.my) yang dibenarkan sebagai Pondok Jaga atau Admin sebelum boleh menerima imbasan kad murid.</p>
+    <button class="google-btn" onclick="signInStaff()">Log Masuk Google</button>
+    <div class="auth-error" id="authError"></div>
+  </div>
+</div>
+
+<div class="wrap hidden" id="kioskApp">
+  <div class="clock-bar" id="clockBar">
+    <div class="clock-main">
+      <div class="time" id="clockTime">--:--:--</div>
+      <div class="date" id="clockDate">—</div>
+    </div>
+    <div class="sch-status" id="clockSchedule"></div>
+  </div>
+
+  <div class="kiosk-columns">
+    <div class="panel panel-left">
+      <div class="k-logos">
+        <img class="k-crest" src="assets/smsks_logo.png" alt="SM Sains Kuala Selangor" onerror="this.remove()">
+        <div class="k-badge">e-OK</div>
+      </div>
+      <h1 class="k-title">e-Outing MyKusess<span class="ver" id="kioskVersion"></span></h1>
+      <div class="k-sub">SISTEM OUTING &amp; BALIK BERMALAM KUSESS</div>
+
+      <div class="mode-row">
+        <button class="mode-btn keluar active" id="btnKeluar" onclick="setDirection('keluar')">←&nbsp; KELUAR</button>
+        <button class="mode-btn masuk" id="btnMasuk" onclick="setDirection('masuk')">MASUK &nbsp;→</button>
+      </div>
+
+      <div class="field-label">▦&nbsp; IMBAS KAD MURID</div>
+      <input type="password" class="scan-input" id="scanInput" autocomplete="off">
+      <div class="status-line"><span class="status-dot" id="statusDot">●</span><span id="statusText">Mod KELUAR Aktif. Kursor sedia menerima isyarat kad.</span></div>
+
+      <div class="recent-sep"></div>
+      <div class="recent-title"><span>IMBASAN TERKINI (PERANTI INI)</span><button class="recent-clear" onclick="clearRecent()">✕ Kosongkan</button></div>
+      <div class="recent-list" id="recentList"></div>
+    </div>
+
+    <div class="panel panel-right" id="resultPanel"></div>
+  </div>
+</div>
+
+<footer class="hidden" id="kioskFooter">
+  <div class="f-mid">
+    <div>© <span id="yearNow"></span> e-Outing MyKusess — SM Sains Kuala Selangor</div>
+    <div class="f-line">
+      <span class="net" id="netLbl"></span>
+      <span id="infoLbl"></span>
+      <button class="f-link" onclick="syncNow()">Segerak (F5)</button>
+      <button class="f-link" onclick="exportCsv()">Eksport CSV</button>
+      <button class="f-link" onclick="signOutStaff()">Tukar Akaun</button>
+    </div>
+  </div>
+  <div class="fs">
+    <button class="fs-btn" id="btnFsOn" onclick="setFullscreen(true)">⛶&nbsp; SKRIN PENUH</button>
+    <button class="fs-btn" id="btnFsOff" onclick="setFullscreen(false)">▢&nbsp; TETINGKAP</button>
+  </div>
+</footer>
+
+<script>
+/* Same Firebase project as index.html — public client config, access controlled via Firestore Security Rules. */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCwFY1541914WtNPFonVGYALmtfKSNhIh8",
+  authDomain: "e-outing-kusess.firebaseapp.com",
+  projectId: "e-outing-kusess",
+  storageBucket: "e-outing-kusess.firebasestorage.app",
+  messagingSenderId: "646486811155",
+  appId: "1:646486811155:web:79ebed017bd578291895e6"
+};
+const STAFF_WORKSPACE_DOMAIN = 'kusess.edu.my';
+const APP_TIMEZONE = 'Asia/Kuala_Lumpur';
+// APP VERSION — keep in lockstep with public/index.html's APP_VERSION; bump both together on every release, even if only one file changed
+const APP_VERSION = 'v3.14.0';
+
+firebase.initializeApp(FIREBASE_CONFIG);
+const db = firebase.firestore();
+db.enablePersistence({ synchronizeTabs: true }).catch(err=>{
+  console.error('Firestore offline persistence tidak dapat diaktifkan:', err.code);
+});
+const auth = firebase.auth();
+
+let currentStaffUser = null;
+let kioskDirection = 'keluar';
+let liveDataStarted = false;
+let students = [];
+let requests = [];
+let schedules = [];
+let kioskResultSeconds = 5;
+let resultCloseTimer = null;
+let lastRequestsSync = null;   // masa (ms) snapshot permohonan terakhir diterima dari pelayan
+let serverConnected = null;    // true = snapshot dari pelayan, false = cache sahaja, null = belum tahu
+function idlePanelHtml(){
+  const noData = liveDataStarted && students.length===0
+    ? `<div class="kr-nodata">⚠&nbsp; Tiada data murid dalam cache — sambung internet untuk segerak kali pertama.</div>` : '';
+  return `<div class="kr-idle">
+        <img src="assets/scan_illustration.png" alt="" onerror="this.outerHTML='<div class=&quot;kr-icon&quot;>▦</div>'">
+        <h3>Sedia Menerima Imbasan Kad Murid</h3>
+        <p>Klik butang KELUAR/MASUK untuk tukar mod.</p>
+        <p>Sebab keluar/masuk direkod automatik daripada permohonan.</p>
+        ${noData}
+      </div>`;
+}
+/* Ilustrasi KELUAR/MASUK (latar lutsinar). Dimuat awal supaya imbasan pertama terus bergambar
+   dan masih dipaparkan dari cache pelayar bila luar talian; jika gagal, kembali kepada ikon ←/✔. */
+const ILLUS = { keluar:'assets/keluar_illustration.png', masuk:'assets/masuk_illustration.png' };
+const _illusOk = {};
+Object.entries(ILLUS).forEach(([k, src])=>{ const im = new Image(); im.onload = ()=>{ _illusOk[k] = true; }; im.src = src; });
+function illusHtml(kind, fallback){
+  return _illusOk[kind]
+    ? `<img class="kr-illus" src="${ILLUS[kind]}" alt="">`
+    : `<div class="kr-icon">${fallback}</div>`;
+}
+const PREV_ROWS = 3, PREV_WINDOW_MS = 10 * 60 * 1000;
+function prevScansHtml(){
+  const since = Date.now() - PREV_WINDOW_MS;
+  const rows = localScans.filter(r=> r.payload && r.payload.timestamp >= since).slice(-PREV_ROWS).reverse();
+  if(!rows.length) return '';
+  return `<div class="kr-prev"><div class="kr-prev-title">SEBELUM INI</div>${rows.map(r=>{
+    const p = r.payload, act = p.action==='keluar' ? 'keluar' : p.action==='masuk' ? 'masuk' : 'tolak';
+    let name = p.studentName || '';
+    if(p.studentClass) name += ` [${String(p.studentClass).trim().toUpperCase()}]`;
+    const warn = p.reason==='Tiada Permohonan' ? '<span class="p-warn">⚠ TIADA PERMOHONAN</span>' : '';
+    return `<div class="kr-prev-row ${act}"><span class="p-time">${fmtDateTime(p.timestamp).hm}</span><span class="p-act">${act.toUpperCase()}</span><span class="p-name">${escapeHtml(name)}</span>${warn}</div>`;
+  }).join('')}</div>`;
+}
+function showIdle(){ document.getElementById('resultPanel').innerHTML = idlePanelHtml(); }
+showIdle();
+
+document.getElementById('kioskVersion').textContent = ` ${APP_VERSION} web`;
+document.getElementById('authVersion').textContent = `e-Outing MyKusess · web ${APP_VERSION}`;
+document.getElementById('yearNow').textContent = new Date().getFullYear();
+
+/* ================= Clock ================= */
+function updateClock(){
+  const now = new Date();
+  document.getElementById('clockTime').textContent = now.toLocaleTimeString('en-GB', { hour12:false, timeZone: APP_TIMEZONE });
+  const parts = new Intl.DateTimeFormat('ms-MY', { timeZone: APP_TIMEZONE, weekday:'long', day:'numeric', month:'long', year:'numeric' }).formatToParts(now);
+  const get = type => (parts.find(p=>p.type===type)||{}).value || '';
+  const weekday = get('weekday').toUpperCase();
+  const day = get('day');
+  const month = get('month').toUpperCase();
+  const year = get('year');
+  document.getElementById('clockDate').textContent = `${weekday} , ${day} ${month} ${year}`;
+  updateClockSchedule(now);
+  if(liveDataStarted && todayISO()!==_requestsCutoff) subscribeRequestsLive();
+}
+/* Status Kalendar Berjadual aktif di sebelah kanan jam — dibaca daripada tatasusunan `schedules`
+   yang sudah disegerakkan secara langsung (onSnapshot), jadi tiada bacaan Firestore tambahan. */
+let _clockScheduleKey = null;
+function updateClockSchedule(now){
+  const sc = findActiveSchedule(now);
+  const key = sc ? `${sc.id}|${sc.label}|${sc.dateEnd}|${sc.timeEnd||''}` : '';
+  if(key===_clockScheduleKey) return;
+  _clockScheduleKey = key;
+  const bar = document.getElementById('clockBar');
+  const box = document.getElementById('clockSchedule');
+  if(!sc){ bar.classList.remove('has-schedule'); box.innerHTML = ''; return; }
+  const endDate = new Intl.DateTimeFormat('ms-MY', { weekday:'long', day:'numeric', month:'long', year:'numeric' }).format(new Date(`${sc.dateEnd}T12:00:00`));
+  box.innerHTML = `
+    <div class="sch-pill"><span class="dot"></span>Kalendar Berjadual Aktif</div>
+    <div class="sch-label">${escapeHtml(sc.label||'Outing/PB Berjadual')}</div>
+    <div class="sch-until">Hingga ${escapeHtml(endDate)}, ${escapeHtml(sc.timeEnd||'23:59')}</div>`;
+  bar.classList.add('has-schedule');
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ================= Auth ================= */
+function rolesGrantAccess(roles, targetRole){
+  if(roles.includes(targetRole)) return true;
+  if(targetRole==='pondok' && roles.includes('admin')) return true; // Kiosk: Pondok & Admin sahaja
+  return false;
+}
+async function checkStaffAndEnter(user){
+  const email = (user.email||'').toLowerCase();
+  const errBox = document.getElementById('authError');
+  if(!email.endsWith('@'+STAFF_WORKSPACE_DOMAIN)){
+    errBox.textContent = 'Sila log masuk menggunakan akaun Google Workspace @' + STAFF_WORKSPACE_DOMAIN + '.';
+    await auth.signOut();
+    return;
+  }
+  try{
+    const staffDoc = await db.collection('staffRoles').doc(email).get();
+    if(!staffDoc.exists || !rolesGrantAccess(staffDoc.data().roles||[], 'pondok')){
+      errBox.textContent = 'Akaun ' + email + ' tiada kebenaran akses kiosk. Hubungi Admin.';
+      await auth.signOut();
+      return;
+    }
+    currentStaffUser = { email, roles: staffDoc.data().roles||[] };
+    document.getElementById('authOverlay').classList.add('hidden');
+    document.getElementById('kioskApp').classList.remove('hidden');
+    document.getElementById('kioskFooter').classList.remove('hidden');
+    if(!liveDataStarted){
+      liveDataStarted = true;
+      await subscribeAllLive();
+      showIdle();
+      verifyPendingScans();
+      sendHeartbeat(false);
+    }
+    renderRecent();
+    updateNetStatus();
+    focusScanInput();
+  }catch(e){
+    console.error(e);
+    errBox.textContent = 'Gagal semak kebenaran akaun. Semak sambungan Firebase.';
+  }
+}
+async function signInStaff(){
+  document.getElementById('authError').textContent = '';
+  try{
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ hd: STAFF_WORKSPACE_DOMAIN });
+    const result = await auth.signInWithPopup(provider);
+    await checkStaffAndEnter(result.user);
+  }catch(e){
+    console.error(e);
+    if(e.code !== 'auth/popup-closed-by-user') document.getElementById('authError').textContent = 'Log masuk Google gagal. Sila cuba lagi.';
+  }
+}
+async function signOutStaff(){
+  if(!confirm('Log keluar akaun staf semasa dan log masuk semula?')) return;
+  await auth.signOut();
+  currentStaffUser = null;
+  document.getElementById('kioskApp').classList.add('hidden');
+  document.getElementById('kioskFooter').classList.add('hidden');
+  document.getElementById('authOverlay').classList.remove('hidden');
+}
+auth.onAuthStateChanged(user=>{
+  if(user) checkStaffAndEnter(user);
+});
+
+/* ================= Data ================= */
+function todayISO(){ return new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIMEZONE, year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()); }
+function nowHM(){ return new Intl.DateTimeFormat('en-GB', { timeZone: APP_TIMEZONE, hour:'2-digit', minute:'2-digit', hour12:false }).format(new Date()); }
+function isRequestActiveNow(r){
+  const nowKey = todayISO() + 'T' + nowHM();
+  const startKey = r.dateOut + 'T' + (r.timeOut || '00:00');
+  const endKey = r.dateBack + 'T' + (r.timeBack || '23:59');
+  return nowKey>=startKey && nowKey<=endKey;
+}
+function playTone(freq, duration){
+  try{
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if(!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.value = freq; gain.gain.value = 0.25;
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start();
+    setTimeout(()=>{ osc.stop(); ctx.close(); }, duration);
+  }catch(e){ console.error('beep error', e); }
+}
+function beepSuccess(){ playTone(1046, 140); }
+function beepWarn(){ playTone(660,120); setTimeout(()=>playTone(660,120), 180); }
+function beepDenied(){ playTone(280,220); }
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function findStudentById(id){ return resolveStudent(id).s; }
+/* Pembaikan imbasan — sama seperti outingkusess.exe (app/logic.py). Pengimbas USB kadang-kadang
+   "melantun" bila pelayar sibuk: aksara pertama ditaip berulang ("mmmykusses:…") atau ':' jadi ';'.
+   Awalan dibaiki; selebihnya diterima HANYA jika ID sebenar boleh didapati dengan membuang aksara
+   berulang daripada teks imbasan, dan tepat seorang murid sepadan. */
+let _stuIdxSrc = null, _stuIdx = null, _stuSq = null;
+function scanSqueeze(t){ return t.replace(/(.)\1+/g, '$1'); }
+function scanRuns(t){ return (t.match(/(.)\1*/g) || []).map(r=> [r[0], r.length]); }
+function isStutterOf(scanned, real){
+  const a = scanRuns(scanned), b = scanRuns(real);
+  return a.length===b.length && a.every((x,i)=> x[0]===b[i][0] && x[1]>=b[i][1]);
+}
+function normalizeScan(t){
+  return String(t||'').replace(/[\s\x00-\x1f\x7f]+/g, '').toLowerCase().replace(/^m+y+k+u+s+e+s+[:;]+/, 'mykusses:');
+}
+function resolveStudent(text){
+  if(_stuIdxSrc !== students){
+    _stuIdxSrc = students; _stuIdx = new Map(); _stuSq = new Map();
+    students.forEach(s=>{
+      const id = String(s.id||'').trim().toLowerCase();
+      if(!id) return;
+      _stuIdx.set(id, s);
+      const k = scanSqueeze(id); if(!_stuSq.has(k)) _stuSq.set(k, []); _stuSq.get(k).push(s);
+    });
+  }
+  const raw = String(text||'').trim().toLowerCase();
+  if(_stuIdx.has(raw)) return { s: _stuIdx.get(raw), how: 'exact' };
+  const norm = normalizeScan(text);
+  if(_stuIdx.has(norm)) return { s: _stuIdx.get(norm), how: 'repaired' };
+  if(norm && !norm.includes(':') && _stuIdx.has('mykusses:'+norm)) return { s: _stuIdx.get('mykusses:'+norm), how: 'repaired' };
+  const hits = (_stuSq.get(scanSqueeze(norm)) || []).filter(h=> isStutterOf(norm, String(h.id||'').trim().toLowerCase()));
+  if(norm && hits.length===1) return { s: hits[0], how: 'squeezed' };
+  return { s: null, how: null };
+}
+function scheduleBounds(sc){
+  return {
+    start: new Date(`${sc.dateStart}T${sc.timeStart||'00:00'}:00`),
+    end: new Date(`${sc.dateEnd}T${sc.timeEnd||'23:59'}:00`)
+  };
+}
+function findActiveSchedule(now){
+  return schedules.find(sc=>{ const {start,end} = scheduleBounds(sc); return now>=start && now<=end; });
+}
+function subscribeCollectionLive(collectionName, onData){
+  return new Promise(resolve=>{
+    let first = true;
+    db.collection(collectionName).onSnapshot(snap=>{
+      onData(snap.docs);
+      if(first){ first = false; resolve(); }
+    }, err=>{
+      console.error(collectionName + ' live sync error:', err);
+      if(first){ first = false; resolve(); }
+    });
+  });
+}
+/* requests: HANYA permohonan yang belum tamat (dateBack >= hari ini), bukan seluruh koleksi.
+   Koleksi requests membesar tanpa had (tiada arkib/padam) — melanggan keseluruhannya di sini
+   menyebabkan setiap muat semula kiosk (dan setiap sambung semula selepas >30 minit luar talian)
+   membaca SETIAP permohonan sejak pelancaran. Imbasan pagar hanya perlukan permohonan yang
+   masih aktif (lihat isRequestActiveNow()), jadi permohonan yang dateBack < hari ini tidak
+   diperlukan. Query julat satu medan — diindeks automatik, tiada indeks komposit diperlukan.
+   Dilanggan semula bila tarikh bertukar (semakan dalam updateClock()) supaya had bawah sentiasa terkini. */
+let _requestsUnsub = null, _requestsCutoff = null;
+function subscribeRequestsLive(){
+  if(_requestsUnsub){ _requestsUnsub(); _requestsUnsub = null; }
+  const cutoff = todayISO();
+  _requestsCutoff = cutoff;
+  return new Promise(resolve=>{
+    let first = true;
+    _requestsUnsub = db.collection('requests').where('dateBack','>=', cutoff).onSnapshot({ includeMetadataChanges:true }, snap=>{
+      requests = snap.docs.map(d=>({ id:d.id, ...d.data() }));
+      serverConnected = !snap.metadata.fromCache;
+      if(serverConnected) lastRequestsSync = Date.now();
+      updateNetStatus();
+      if(first){ first = false; resolve(); }
+    }, err=>{
+      console.error('requests live sync error:', err);
+      if(first){ first = false; resolve(); }
+    });
+  });
+}
+function subscribeAllLive(){
+  return Promise.all([
+    subscribeCollectionLive('students', docs=>{ students = docs.map(d=>({ _docId:d.id, ...d.data() })); updateNetStatus(); }),
+    subscribeRequestsLive(),
+    subscribeCollectionLive('schedules', docs=>{ schedules = docs.map(d=>({ id:d.id, ...d.data() })); }),
+    new Promise(resolve=>{
+      let first = true;
+      db.collection('settings').doc('kiosk').onSnapshot(doc=>{
+        if(doc.exists) kioskResultSeconds = doc.data().kioskResultSeconds ?? 5;
+        if(first){ first = false; resolve(); }
+      }, err=>{
+        console.error('settings live sync error:', err);
+        if(first){ first = false; resolve(); }
+      });
+    })
+  ]);
+}
+
+/* Foto murid hanya dipaparkan pada outingkusess.exe (desktop). Kiosk web tidak memuat turun foto
+   supaya pelayar kekal ringan; cache foto daripada v1.3.1–v1.3.2 dibuang daripada peranti ini. */
+function personHtml(s){ return `<div class="kr-name">${escapeHtml(s.name)}</div><div class="kr-class">${escapeHtml(s.klass||'—')}</div>`; }
+try{ if(window.indexedDB) indexedDB.deleteDatabase('eok-photos'); localStorage.removeItem('eok.photoSyncAt'); }catch(e){}
+
+/* ================= Mode toggle ================= */
+function setDirection(d){
+  kioskDirection = d;
+  document.getElementById('btnKeluar').classList.toggle('active', d==='keluar');
+  document.getElementById('btnMasuk').classList.toggle('active', d==='masuk');
+  updateNetStatus();
+  focusScanInput();
+}
+
+/* ================= Scan handling ================= */
+const $scanInput = document.getElementById('scanInput');
+function focusScanInput(){ $scanInput.focus(); }
+$scanInput.addEventListener('keydown', e=>{
+  if(e.key==='Enter'){
+    e.preventDefault();
+    const val = $scanInput.value.trim();
+    $scanInput.value = '';
+    if(val) processScan(val);
+  }
+});
+document.addEventListener('click', (e)=>{
+  if(e.target.closest('select')) return;
+  if(document.activeElement && document.activeElement.tagName==='SELECT') return;
+  setTimeout(focusScanInput, 50);
+});
+function scheduleResultClose(){
+  if(resultCloseTimer) clearTimeout(resultCloseTimer);
+  resultCloseTimer = setTimeout(showIdle, (kioskResultSeconds||5)*1000);
+}
+async function processScan(idText){
+  const panel = document.getElementById('resultPanel');
+  const { s, how } = resolveStudent(idText);
+  if(!s){
+    panel.innerHTML = `<div class="kr-result tolak"><div class="kr-icon">?</div><div class="kr-name">Kad Tidak Dikenali</div><div class="kr-msg">ID "${escapeHtml(idText)}" tiada dalam pendaftaran.</div></div>${prevScansHtml()}`;
+    beepDenied();
+    const unknownLog = { requestId:null, scheduleId:null, studentId: idText, studentName: `Kad Tidak Dikenali (${idText})`, studentClass: null, reason: 'Kad Tidak Dikenali', timestamp: Date.now(), action: 'tolak' };
+    scheduleResultClose();
+    await writeGateLog(unknownLog);
+    focusScanInput();
+    return;
+  }
+  const activeReq = [...requests]
+    .filter(r=> r.studentName.toLowerCase()===s.name.toLowerCase() && r.status==='approved' && isRequestActiveNow(r))
+    .sort((a,b)=>b.createdAt-a.createdAt)[0];
+  const activeSchedule = !activeReq ? findActiveSchedule(new Date()) : null;
+  const nowStr = nowHM();
+
+  let reason, noRequest = false;
+  if(activeReq){ reason = activeReq.reason || '—'; }
+  else if(activeSchedule){ reason = activeSchedule.label; }
+  else { reason = 'Tiada Permohonan'; noRequest = true; }
+
+  const base = { requestId: activeReq ? activeReq.id : null, scheduleId: activeReq ? null : (activeSchedule ? activeSchedule.id : null), studentId:s.id, studentName:s.name, studentClass:s.klass, reason, timestamp: Date.now(),
+    ...(how!=='exact' ? { scanText: String(idText) } : {}) };   // teks asal imbasan yang dibaiki (audit)
+  const warnHtml = noRequest ? `<div class="kr-warn">⚠&nbsp; TIADA PERMOHONAN</div>` : '';
+  let logPayload;
+  if(kioskDirection==='keluar'){
+    panel.innerHTML = `<div class="kr-result keluar">${illusHtml('keluar','←')}${personHtml(s)}<div class="kr-stamp">KELUAR</div>${warnHtml}${noRequest ? '' : `<div class="kr-msg">${escapeHtml(reason)}</div>`}<div class="kr-time">${nowStr}</div></div>${prevScansHtml()}`;
+    logPayload = { ...base, action:'keluar' };
+  } else {
+    panel.innerHTML = `<div class="kr-result masuk">${illusHtml('masuk','✔')}${personHtml(s)}<div class="kr-stamp">MASUK</div>${warnHtml}${noRequest ? '' : `<div class="kr-msg">${escapeHtml(reason)}</div>`}<div class="kr-time">${nowStr}</div></div>${prevScansHtml()}`;
+    logPayload = { ...base, action:'masuk' };
+  }
+  if(noRequest) beepWarn(); else beepSuccess();
+  scheduleResultClose();
+  focusScanInput();
+  await writeGateLog(logPayload);
+}
+
+/* ================= Imbasan Terkini (peranti ini) =================
+   Sama seperti versi desktop: setiap imbasan disimpan dalam localStorage pelayar ini
+   bersama status segerak — dihantar / tertunda / ditolak. ID dokumen gatelogs dijana
+   dahulu supaya rekod tertunda boleh disahkan semula selepas muat semula halaman. */
+const SCAN_STORE_KEY = 'eok.kioskScans';
+const SCAN_STORE_MAX = 2000;
+const RECENT_ROWS = 6;
+let localScans = loadScans();
+function loadScans(){
+  try{ const v = JSON.parse(localStorage.getItem(SCAN_STORE_KEY)||'[]'); return Array.isArray(v) ? v : []; }
+  catch(e){ return []; }
+}
+function saveScans(){
+  if(localScans.length>SCAN_STORE_MAX) localScans = localScans.slice(-SCAN_STORE_MAX);
+  try{ localStorage.setItem(SCAN_STORE_KEY, JSON.stringify(localScans)); }catch(e){ console.warn('localStorage tidak tersedia', e); }
+}
+function setScanStatus(id, status){
+  const rec = localScans.find(r=>r.id===id);
+  if(rec){ rec.status = status; saveScans(); renderRecent(); updateNetStatus(); }
+}
+async function writeGateLog(payload){
+  const ref = db.collection('gatelogs').doc();
+  localScans.push({ id: ref.id, payload, status:'pending', operator: currentStaffUser ? currentStaffUser.email : '' });
+  saveScans(); renderRecent(); updateNetStatus();
+  try{ await ref.set(payload); setScanStatus(ref.id, 'sent'); }
+  catch(e){ console.error(e); setScanStatus(ref.id, 'rejected'); }
+}
+async function verifyPendingScans(){
+  const pend = localScans.filter(r=>r.status==='pending');
+  for(const r of pend){
+    try{
+      const snap = await db.collection('gatelogs').doc(r.id).get({ source:'server' });
+      if(snap.exists) setScanStatus(r.id, 'sent');
+      else{ await db.collection('gatelogs').doc(r.id).set(r.payload); setScanStatus(r.id, 'sent'); }
+    }catch(e){
+      if(e && e.code==='permission-denied') setScanStatus(r.id, 'rejected');
+      /* lain-lain (luar talian) — kekal tertunda, cuba lagi kemudian */
+    }
+  }
+}
+function fmtDateTime(ms){
+  const d = new Date(ms);
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: APP_TIMEZONE, day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false }).formatToParts(d);
+  const g = t => (parts.find(p=>p.type===t)||{}).value || '';
+  return { date:`${g('day')}/${g('month')}/${g('year')}`, iso:`${g('year')}-${g('month')}-${g('day')}`, hm:`${g('hour')}:${g('minute')}`, hms:`${g('hour')}:${g('minute')}:${g('second')}` };
+}
+/* Kosongkan senarai: buang rekod yang sudah DIHANTAR daripada storan pelayar ini sahaja.
+   Rekod tertunda/ditolak dikekalkan (masih perlu dihantar / disemak). Firestore tidak terjejas. */
+function clearRecent(){
+  const keep = localScans.filter(r=> r.status!=='sent');
+  let msg = 'Kosongkan senarai Imbasan Terkini pada peranti ini?\n\n'
+    + '• Rekod rasmi dalam sistem e-Outing (Papan Pantau / Rekod) TIDAK terjejas.';
+  if(keep.length) msg += `\n• ${keep.length} rekod tertunda/ditolak akan KEKAL dipaparkan.`;
+  if(!confirm(msg)){ focusScanInput(); return; }
+  localScans = keep;
+  saveScans(); renderRecent(); showIdle(); focusScanInput();
+}
+function renderRecent(){
+  const box = document.getElementById('recentList');
+  const rows = localScans.slice(-RECENT_ROWS).reverse();
+  box.innerHTML = rows.map(r=>{
+    const p = r.payload || {};
+    const t = fmtDateTime(p.timestamp);
+    const act = p.action==='keluar' ? ['KELUAR','c-red'] : p.action==='masuk' ? ['MASUK','c-green'] : ['TOLAK','c-amber'];
+    let name = p.studentName || '';
+    if(p.studentClass) name += ` [${String(p.studentClass).trim().toUpperCase()}]`;
+    const st = r.status==='sent' ? ['✔ dihantar','c-green'] : r.status==='rejected' ? ['✖ ditolak','c-red'] : ['◷ tertunda','c-amber'];
+    return `<div class="recent-row"><span class="r-time">${t.date}&nbsp; ${t.hm}</span><span class="r-act ${act[1]}">${act[0]}</span><span class="r-name">${escapeHtml(name)}</span><span class="r-stat ${st[1]}">${st[0]}</span></div>`;
+  }).join('');
+}
+
+/* ================= Status talian (footer) ================= */
+function updateNetStatus(){
+  const net = document.getElementById('netLbl');
+  const online = navigator.onLine ? serverConnected : false;
+  if(online===true){ net.textContent = '● Dalam talian'; net.style.color = 'var(--stamp-green)'; }
+  else if(online===false){ net.textContent = '● Luar talian (mod cache)'; net.style.color = 'var(--stamp-amber)'; }
+  else { net.textContent = '● Menyambung…'; net.style.color = 'var(--muted)'; }
+  const pending = localScans.filter(r=>r.status==='pending').length;
+  const rejected = localScans.filter(r=>r.status==='rejected').length;
+  const parts = [];
+  if(pending) parts.push(`${pending} rekod tertunda`);
+  if(rejected) parts.push(`${rejected} ditolak`);
+  parts.push(`Murid: ${students.length}`);
+  parts.push('Permohonan disegerak ' + (lastRequestsSync ? fmtDateTime(lastRequestsSync).hm : '—'));
+  if(currentStaffUser) parts.push(currentStaffUser.email);
+  document.getElementById('infoLbl').textContent = parts.join('  ·  ');
+  document.getElementById('statusDot').style.color = online===true ? 'var(--stamp-green)' : 'var(--stamp-amber)';
+  document.getElementById('statusText').textContent = `Mod ${kioskDirection.toUpperCase()} Aktif. Kursor sedia menerima isyarat kad.`;
+}
+window.addEventListener('online', ()=>{ updateNetStatus(); verifyPendingScans(); });
+window.addEventListener('offline', updateNetStatus);
+setInterval(()=>{ if(liveDataStarted && navigator.onLine && localScans.some(r=>r.status==='pending')) verifyPendingScans(); }, 30000);
+
+/* ================= Status kiosk (dipantau Admin di Papan Pantau) =================
+   Setiap 5 minit peranti ini melaporkan versi, rekod tertunda dan imbasan terakhir ke
+   kioskStatus/{id}. Admin nampak kiosk yang terputus talian / tertutup. Medan `label`
+   (nama yang ditetapkan Admin) tidak disentuh kerana tulisan guna merge. */
+const HEARTBEAT_MS = 5*60*1000;
+const KIOSK_STARTED = Date.now();
+function kioskDeviceId(){
+  try{
+    let id = localStorage.getItem('eok.kioskDeviceId');
+    if(!id){ id = 'web-' + Math.random().toString(36).slice(2,14); localStorage.setItem('eok.kioskDeviceId', id); }
+    return id;
+  }catch(e){ return 'web-sesi-' + KIOSK_STARTED.toString(36); }
+}
+function browserLabel(){
+  const ua = navigator.userAgent;
+  const b = /Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'Pelayar';
+  const os = /Windows/.test(ua)?'Windows':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':/Mac OS/.test(ua)?'macOS':/Linux/.test(ua)?'Linux':'';
+  return os ? `${b} · ${os}` : b;
+}
+async function sendHeartbeat(closing){
+  if(!currentStaffUser) return;
+  const id = kioskDeviceId();
+  const last = localScans.length ? localScans[localScans.length-1] : null;
+  try{
+    await db.collection('kioskStatus').doc(id).set({
+      deviceId: id, kind: 'web', host: browserLabel(), version: APP_VERSION,
+      operator: currentStaffUser.email,
+      pending: localScans.filter(r=>r.status==='pending').length,
+      rejected: localScans.filter(r=>r.status==='rejected').length,
+      lastScanMs: last && last.payload ? (last.payload.timestamp||0) : 0,
+      lastSyncMs: lastRequestsSync || 0, students: students.length,
+      startedMs: KIOSK_STARTED, clientMs: Date.now(), lastError: '',
+      heartbeatSeconds: HEARTBEAT_MS/1000, closedMs: closing ? Date.now() : 0,
+      lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+  }catch(e){ console.warn('status kiosk tidak dihantar:', e && e.code); }
+}
+setInterval(()=>{ if(liveDataStarted) sendHeartbeat(false); }, HEARTBEAT_MS);
+window.addEventListener('pagehide', ()=>{ if(liveDataStarted) sendHeartbeat(true); });
+
+/* ================= Tindakan footer ================= */
+async function syncNow(){
+  const net = document.getElementById('netLbl');
+  net.textContent = '● Menyegerak…'; net.style.color = 'var(--muted)';
+  try{ await db.disableNetwork(); await db.enableNetwork(); }catch(e){ console.error(e); }
+  if(liveDataStarted) await subscribeRequestsLive();
+  await verifyPendingScans();
+  updateNetStatus();
+  focusScanInput();
+}
+function csvCell(v){ const s = v==null ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }
+function exportCsv(){
+  const todayOnly = confirm('Eksport rekod HARI INI sahaja?\n(Pilih "Cancel" untuk semua rekod peranti ini.)');
+  const today = todayISO();
+  const rows = localScans.filter(r=> !todayOnly || fmtDateTime(r.payload.timestamp).iso===today);
+  const lines = [['Tarikh','Masa','Tindakan','ID Kad','Nama','Kelas','Sebab','Status Segerak','Operator']];
+  rows.forEach(r=>{
+    const p = r.payload, t = fmtDateTime(p.timestamp);
+    lines.push([t.iso, t.hms, p.action, p.studentId, p.studentName, p.studentClass||'', p.reason,
+      r.status==='sent' ? 'Dihantar' : r.status==='rejected' ? 'Ditolak' : 'Tertunda', r.operator||'']);
+  });
+  const blob = new Blob(['\ufeff' + lines.map(l=>l.map(csvCell).join(',')).join('\r\n')], { type:'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `rekod-pagar-${today}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  alert(`${rows.length} rekod dieksport.`);
+  focusScanInput();
+}
+function isFullscreen(){ return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+async function setFullscreen(on){
+  try{
+    if(on && !isFullscreen()) await (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen).call(document.documentElement);
+    else if(!on && isFullscreen()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  }catch(e){ console.error('fullscreen', e); }
+  updateFsButtons(); focusScanInput();
+}
+function updateFsButtons(){
+  const on = isFullscreen();
+  document.getElementById('btnFsOn').classList.toggle('on', on);
+  document.getElementById('btnFsOff').classList.toggle('on', !on);
+}
+document.addEventListener('fullscreenchange', updateFsButtons);
+document.addEventListener('webkitfullscreenchange', updateFsButtons);
+document.addEventListener('keydown', e=>{
+  if(e.key==='F5' && liveDataStarted){ e.preventDefault(); syncNow(); }
+  else if(e.key==='F11'){ e.preventDefault(); setFullscreen(!isFullscreen()); }
+});
+updateFsButtons();
+renderRecent();
+</script>
+</body>
+</html>

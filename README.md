@@ -40,8 +40,8 @@ firestore.rules       Baca: semua · Tulis: emel admin sahaja
 firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
 apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, delima/, jadualku/, kelasku/ = API setiap app; statistik/ = anggaran penggunaan Firestore untuk Admin → Statistik)
-tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku & Kelasku (API tiruan + pelayar), Statistik (API tiruan), portal (pelayar) dan Guruku (pelayar, Program 3K)
-tools/                Skrip pembantu (jana ikon; salin-guruku.js = salin antara muka Guruku ke public/guruku/)
+tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku & Kelasku (API tiruan + pelayar), Statistik (API tiruan), portal (pelayar), Guruku (pelayar, Program 3K) dan Wardenku (pelayar, pautan terus e-Outing)
+tools/                Skrip pembantu (jana ikon; salin-modul.js <guruku|wardenku> = salin antara muka Guruku / Wardenku ke public/guruku/ dan public/wardenku/)
 CLAUDE.md             Panduan untuk pembantu AI (seni bina, perintah, konvensyen)
 CHANGELOG.md          Log perubahan setiap versi
 ```
@@ -225,6 +225,14 @@ Versi Jadualku: `JADUALKU_CFG.versi` (`public/jadualku/config.js`) dan `VERSI` (
 Import rekod Kelasku lama (Apps Script) dibuang daripada antara muka dalam v3.9.1 (rekod yang sudah diimport kekal dalam Sheet
 guru). Struktur ruang, kiraan yuran, keselamatan dan cara pasang: `apps-script/kelasku/README.md`.
 Versi Kelasku: `KELASKU_CFG.versi` (`public/kelasku/config.js`) dan `VERSI` (`Kelasku.gs`).
+
+## e-Outing dan Wardenku (asrama)
+`public/wardenku/` ialah **salinan** laman Wardenku (repo `g-03355699-tech/Firebase-e-Outing-KUSESS`, cabang `mykusess`; projek Firebase
+`e-outing-kusess`). Jangan sunting di sini: ubah dalam repo itu, kemudian `node tools/salin-modul.js wardenku`.
+
+- Jubin **e-Outing** (`wardenku/?buka=permohonan`) membuka terus portal Murid / Ibu Bapa: Permohonan, Makluman, Jadual Outing/PB, Peraturan.
+- Jubin **Wardenku** (warden, guru, pondok jaga) masih membuka `https://wardenkusess.web.app`, yang kekal hidup.
+- Data, peraturan Firestore, Apps Script dan program kiosk `outingkusess.exe` tidak berubah; kedua-dua alamat memakai pangkalan data yang sama.
 
 ## Permohonan Ganti Kad
 Backend Apps Script dalam folder `apps-script/` — lihat `apps-script/README.md` untuk cara pasang.

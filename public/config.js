@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.51.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.52.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "3 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -154,6 +154,15 @@ const APPS_LALAI = [
     penerangan: "Jadual waktu dalam bentuk PDF. Murid melihat jadual kelas; guru melihat jadual semua guru, kelas, bilik dan jadual induk.\n\nBoleh dizum, dimuat turun atau dikongsi. Log masuk dengan ID DELIMa (…@moe-dl.edu.my).",
     versiPenerangan: 3,
     pengguna: "Guru, Murid", url: "jadualku/", nota: "", susunan: 14, aktif: true, baru: true,
+  },
+  {
+    // e-Outing: portal Murid / Ibu Bapa Wardenku, dibuka terus (?buka=permohonan) tanpa laman utama peranan Wardenku.
+    // public/wardenku/ ialah salinan repo Firebase-e-Outing-KUSESS (tools/salin-modul.js wardenku); data dalam projek e-outing-kusess.
+    id: "eouting", nama: "e-Outing", ikon: "door-exit", warna: "#0E5A8A",
+    ringkas: "Permohonan outing & balik bermalam",
+    penerangan: "Untuk murid asrama dan ibu bapa: mohon outing atau balik bermalam, maklumkan warden jika murid lewat kembali ke asrama, semak jadual outing dan peraturan asrama.\n\nMurid: ID kad MyKUSESS, imbas kad atau ID DELIMa. Ibu bapa: akaun Google.",
+    versiPenerangan: 1,
+    pengguna: "Murid, Ibu Bapa", url: "wardenku/?buka=permohonan", nota: "", susunan: 15, aktif: true, baru: true,
   },
 ];
 

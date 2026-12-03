@@ -65,9 +65,6 @@ export async function applyMenuTab(page) {
       bar.appendChild(btn); // pindah ke hujung → ikut susunan
       btn.hidden = !m.papar;
     });
-    const n = bar.querySelectorAll(".tab-btn:not([hidden])").length || 1;
-    bar.style.setProperty("--tab-cols", String(n));
-    bar.style.setProperty("--tab-cols-m", String(n <= 4 ? n : Math.ceil(n / 2)));
   } finally {
     clearTimeout(safety);
     bar.style.visibility = "";

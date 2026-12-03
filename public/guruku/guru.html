@@ -13,16 +13,24 @@
 </head>
 <body>
   <header class="top-bar">
-    <a class="brand" href="index.html">
-      <span class="brand-logo"><img src="https://api.iconify.design/tabler/user-check.svg?color=%23ffffff" alt="" /></span>
-      <div class="brand-text">
-        <h1>Guru Bertugas</h1>
-        <span class="brand-sub">Kehadiran, 3K, Klinik, Keberadaan &amp; Kerosakan</span>
-        <span class="brand-user" id="user-name"></span>
+    <div class="top-bar-dalam">
+      <!-- Kepala laman seragam dgn modul MyKUSESS lain: logo modul, nama modul + versi, nama halaman; butang ikon di kanan -->
+      <a class="brand" href="index.html" title="Dashboard Guruku">
+        <svg class="logo-modul" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 24l25-12 25 12-25 12z"/><path d="M15 29v13c0 3.6 6.7 6.8 15 6.8"/><path d="M5 24v14"/>
+          <circle cx="46" cy="46" r="12" fill="#c9a24a" stroke="#7b1e3a" stroke-width="2.4"/><path d="M40.5 46.5l4 4 7-8" stroke="#fff" stroke-width="2.6"/>
+        </svg>
+        <div class="brand-text">
+          <h1>Guruku <span class="versi">V1.55</span></h1>
+          <span class="brand-sub">Guru / GB</span>
+          <span class="brand-user" id="user-name"></span>
+        </div>
+      </a>
+      <div class="user-badge">
+        <a class="btn-h" href="index.html" title="Dashboard" aria-label="Kembali ke Dashboard"><svg class="ik-h" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M5 12l6 6"/><path d="M5 12l6-6"/></svg></a>
+        <a class="btn-h" href="https://mykusess.web.app/" title="MyKUSESS" aria-label="Kembali ke MyKUSESS"><svg class="ik-h" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></a>
+        <button class="btn-h" id="btn-logout" type="button" title="Log Keluar" aria-label="Log Keluar"><svg class="ik-h" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2"/><path d="M9 12h12"/><path d="M18 9l3 3-3 3"/></svg></button>
       </div>
-    </a>
-    <div class="user-badge">
-      <a class="btn-h" href="index.html" title="Dashboard"><img class="icon" src="https://api.iconify.design/tabler/arrow-left.svg?color=%23ffffff" alt="" /><span class="btn-label">Dashboard</span></a>
     </div>
   </header>
 

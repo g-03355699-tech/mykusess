@@ -51,7 +51,7 @@ body {
 }
 
 .container {
-  max-width: 640px;
+  max-width: 760px;
   margin: 0 auto;
   padding: 12px 12px 24px;
 }
@@ -80,18 +80,21 @@ code {
 }
 
 /* ---------- HEADER ---------- */
+/* Seragam dgn modul MyKUSESS lain (Kelasku, e-Relief, ...): jalur warna modul yang bergulung bersama halaman,
+   isi berpusat selebar kandungan; logo modul, nama modul + versi, nama halaman; butang ikon 40 px di kanan. */
 header.top-bar {
   background: var(--color-header-bg);
   color: #fff;
-  position: sticky;
-  top: 0;
-  z-index: 100;
+  padding: 14px max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left));
+  padding-top: max(14px, env(safe-area-inset-top));
+}
+
+.top-bar-dalam {
+  max-width: 760px;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left));
-  padding-top: max(12px, env(safe-area-inset-top));
-  box-shadow: 0 2px 10px rgba(60, 16, 30, 0.25);
 }
 
 .brand {
@@ -139,7 +142,7 @@ a.brand:active {
 
 .brand-text h1 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 600;
   line-height: 1.25;
   display: flex;
@@ -161,8 +164,8 @@ a.brand:active {
 .brand-sub,
 .brand-user {
   display: block;
-  font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.88);
   margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
@@ -176,7 +179,7 @@ a.brand:active {
 .user-badge {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -185,11 +188,11 @@ a.brand:active {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 38px;
-  min-width: 38px;
-  padding: 0 10px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.14);
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.3);
   color: #fff;
   font-family: inherit;
@@ -676,69 +679,79 @@ details.tingkatan-group[open] > summary {
   display: none;
 }
 
-/* ---------- TABS — bar segmen ala Kelasku ---------- */
+/* ---------- TABS — bar tab gaya modul MyKUSESS lain ---------- */
+/* Ikon di atas label; tab aktif berwarna penuh. SEMUA tab kelihatan serentak (keputusan pengguna, V1.55): satu baris
+   jika muat; di telefon, lebih 6 tab dibahagi kepada DUA baris sama panjang (cth. 9 tab halaman Guru = 5 + 4).
+   Bilangan lajur (--tab-cols-m utk telefon, --tab-cols utk skrin lebar) dikira oleh js/rangka.js drpd tab yang dipapar.
+   Susunan & tab yang disorok ditetapkan Admin (tab Menu). */
 .tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(var(--tab-cols-m, 5), minmax(0, 1fr));
+  gap: 2px;
   margin-bottom: 12px;
-  padding: 6px;
+  padding: 5px;
   background: var(--color-surface);
   border-radius: 14px;
-  box-shadow: 0 1px 3px rgba(60, 16, 30, 0.08);
+  box-shadow: var(--shadow);
 }
 
 .tab-btn {
-  flex: 1 1 auto;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 42px;
-  padding: 8px 10px;
+  gap: 3px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 6px 2px;
   border: 0;
   border-radius: 10px;
   background: transparent;
   color: var(--color-muted);
   font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.66rem;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
   cursor: pointer;
-  white-space: nowrap;
+}
+
+/* 6 lajur atau lebih di telefon (cth. 12 tab Admin = 6 + 6): huruf kecil sedikit supaya label sepatah muat */
+.tabs.padat .tab-btn {
+  font-size: 0.6rem;
+  letter-spacing: -0.1px;
+}
+
+.tab-btn .icon {
+  width: 20px;
+  height: 20px;
+  vertical-align: 0;
+}
+
+/* Telefon sangat kecil (lebar 340 px ke bawah): label lebih kecil supaya tidak bertindih */
+@media (max-width: 340px) {
+  .tab-btn {
+    font-size: 0.58rem;
+    letter-spacing: -0.2px;
+  }
+
+  .tabs.padat .tab-btn {
+    font-size: 0.54rem;
+  }
 }
 
 .tab-btn.active {
   background: var(--color-primary);
   color: #fff;
+  font-weight: 600;
 }
 
 .tab-btn.active .icon {
   filter: brightness(0) invert(1);
 }
 
-/* guru.html (4 tab): ikon atas label supaya muat di telefon */
-.tabs-4 .tab-btn {
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 4px;
-  font-size: 0.74rem;
-}
-
-.tabs-4 .tab-btn .icon {
-  width: 20px;
-  height: 20px;
-}
-
 .tab-panel[hidden] {
   display: none;
-}
-
-/* ketua.html (3 tab): bahagi sama rata */
-.tabs-3 .tab-btn {
-  flex: 1 1 0;
-  padding: 8px 4px;
-  font-size: 0.8rem;
 }
 
 /* ---------- JADUAL GURU BERTUGAS (ketua.html) ---------- */
@@ -912,13 +925,6 @@ details.tingkatan-group[open] > summary {
 .agih-table td.agih-off {
   color: var(--color-red);
   font-weight: 600;
-}
-
-/* 5 tab (ketua.html): label boleh dua baris di telefon */
-.tabs-5 .tab-btn {
-  white-space: normal;
-  font-size: 0.68rem;
-  line-height: 1.15;
 }
 
 /* ↻ tugasan sama seperti minggu bertugas lepas guru itu */
@@ -1771,17 +1777,14 @@ td .btn {
     padding: 20px 16px 28px;
   }
 
-  header.top-bar {
-    padding-left: max(20px, calc((100% - 640px) / 2));
-    padding-right: max(20px, calc((100% - 640px) / 2));
+  /* Skrin lebar: semua tab dalam satu baris */
+  .tabs {
+    grid-template-columns: repeat(var(--tab-cols, 9), minmax(0, 1fr));
   }
 
-  .brand-text h1 {
-    font-size: 1.1rem;
-  }
-
-  .btn-h .btn-label {
-    display: inline;
+  .tabs.padat .tab-btn {
+    font-size: 0.66rem;
+    letter-spacing: 0;
   }
 
   .card {
@@ -1828,17 +1831,6 @@ td .btn {
   .duty-row {
     grid-template-columns: 1fr 1fr;
     align-items: center;
-  }
-
-  .tabs-4 .tab-btn {
-    flex-direction: row;
-    gap: 6px;
-    font-size: 0.85rem;
-  }
-
-  .tabs-4 .tab-btn .icon {
-    width: 1.1em;
-    height: 1.1em;
   }
 
   table {
@@ -2082,19 +2074,6 @@ input.date-compact {
 .card-compact .class-item {
   padding: 9px 12px;
   margin-bottom: 6px;
-}
-
-/* ---------- guru.html: grid tab (bil. lajur diset oleh js/menu-tab.js ikut tab yg dipapar) ---------- */
-.tabs-grid {
-  display: grid;
-  grid-template-columns: repeat(var(--tab-cols-m, 4), 1fr);
-}
-
-@media (min-width: 640px) {
-  /* Desktop: seberapa banyak tab yg muat sebaris (ikon + label), selebihnya ke baris kedua. */
-  .tabs-grid {
-    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
-  }
 }
 
 .tab-btn[hidden] {

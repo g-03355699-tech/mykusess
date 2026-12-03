@@ -1,6 +1,7 @@
 
 /* Tangkapan skrin halaman Guruku (Firebase tiruan) untuk perbandingan reka bentuk.
- * Guna: node tests/guruku/tangkap-laman.js <folder Guruku> <awalan nama fail> */
+ * Guna: node tests/guruku/tangkap-laman.js <folder Guruku> <awalan nama fail> [lebar skrin, lalai 390]
+ * Turut melaporkan label tab yang terpotong (dengan fon Poppins sebenar; ujian biasa memakai fon sandaran). */
 require('../pelindung');
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright-core');
@@ -32,7 +33,7 @@ const document_fonts = (page) => page.evaluate(() => document.fonts.ready.then((
   await new Promise((ok) => pelayan.listen(0, '127.0.0.1', ok));
   const asas = 'http://127.0.0.1:' + pelayan.address().port;
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
-  const ctx = await browser.newContext({ locale: 'ms-MY', timezoneId: 'Asia/Kuala_Lumpur', viewport: { width: 390, height: 800 } });
+  const ctx = await browser.newContext({ locale: 'ms-MY', timezoneId: 'Asia/Kuala_Lumpur', viewport: { width: Number(process.argv[4]) || 390, height: 800 } });
   await pasang(ctx);
   // fon dan ikon sebenar supaya rupa sama seperti di telefon (ujian biasa memakai tiruan).
   // Ikon Tabler dimuat turun sekali dan disimpan dalam tests/out/ikon-cache/ (API iconify menghadkan permintaan berturut-turut).
@@ -48,7 +49,7 @@ const document_fonts = (page) => page.evaluate(() => document.fonts.ready.then((
     return fs.existsSync(fail) ? r.fulfill({ status: 200, contentType: 'image/svg+xml', body: fs.readFileSync(fail) }) : r.abort();
   });
   const page = await ctx.newPage();
-  const ralat = [];
+  const ralat = [], terpotong = {};
   page.on('pageerror', (e) => ralat.push(String(e).slice(0, 200)));
   page.on('dialog', (d) => d.accept());
   await page.clock.setFixedTime(new Date('2026-12-03T10:00:00+08:00'));
@@ -61,7 +62,9 @@ const document_fonts = (page) => page.evaluate(() => document.fonts.ready.then((
     await page.waitForFunction(() => [...document.images].filter((i) => i.offsetParent).every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 15000 }).catch(() => {});
     await document_fonts(page);
     await page.screenshot({ path: path.join(OUT, AWALAN + '-' + nama + '.png'), fullPage: penuh });
+    const potong = await page.evaluate(() => [...document.querySelectorAll('.tabs .tab-btn:not([hidden])')].filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent.trim()));
+    if (potong.length) terpotong[nama] = potong;
   }
-  console.log(JSON.stringify({ ralat, ikonGagal: [...gagalIkon] }));
+  console.log(JSON.stringify({ ralat, ikonGagal: [...gagalIkon], tabTerpotong: terpotong }));
   await browser.close(); pelayan.close();
 })();

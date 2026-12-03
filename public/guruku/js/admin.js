@@ -1,6 +1,7 @@
 import { db, ALLOWED_EMAIL_DOMAINS, AUTO_GURU_EMAIL_DOMAINS } from "./firebase-config.js";
 import { loadStaff, normName, cleanEmail, higherRole, ROLE_LABELS, STAFF_ROLES, EXTRA_ROLES } from "./staff.js";
 import { requireAdmin } from "./auth.js";
+import "./rangka.js"; // kepala laman (log keluar) + bar tab sebaris
 import { generateAttendancePdf } from "./report-pdf.js";
 import { icon } from "./icons.js";
 import { weekRangeLabel } from "./weeks.js";

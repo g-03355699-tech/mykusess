@@ -1,5 +1,6 @@
 import { db } from "./firebase-config.js";
 import { requireGuru } from "./auth.js";
+import "./rangka.js"; // kepala laman (log keluar) + bar tab sebaris
 import { generateAttendancePdf, generateThreeKPdf, generateKlinikPdf, generateAnalisaGuruPdf, generateDutyRosterPdf, anugerahBintang, sediaFonPdf } from "./report-pdf.js";
 import { RUBRIK_3K_SEMASA, ANUGERAH_3K, NOTA_ANUGERAH_3K, rubrikRekod3k, itemRubrik3k, markahPenuh3k, indeksTahap3k } from "./threek-rubrik.js";
 import { loadWeeks, defaultWeek, weekOptionsHtml, weekDateStr, weekCode, weekCodeForDate, addDays, weekForDate } from "./weeks.js";

@@ -1,5 +1,6 @@
 import { db } from "./firebase-config.js";
 import { requireKetua } from "./auth.js";
+import "./rangka.js"; // kepala laman (log keluar) + bar tab sebaris
 import { applyMenuTab, activateFirstTab } from "./menu-tab.js";
 import { icon } from "./icons.js";
 import { loadWeeks, defaultWeek, weekOptionsHtml, weekCode, addDays } from "./weeks.js";

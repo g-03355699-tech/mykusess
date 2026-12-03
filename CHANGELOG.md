@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.49.7 — 3 Dis 2026
+**Guruku V1.55: rupa seragam dengan modul lain**
+- **Kepala laman** Guruku kini sama pada semua halamannya dan sama seperti Kelasku, e-Relief dan modul lain: logo Guruku, nama "Guruku" dengan versi, nama halaman dan nama pengguna; di kanan butang ikon **←** (Dashboard Guruku), **rumah** (MyKUSESS) dan **log keluar**. Halaman Guru, Ketua dan Admin dahulu tiada butang rumah dan log keluar
+- **Menu tab** gaya modul: ikon di atas label, tab aktif berwarna penuh. Semua tab kelihatan serentak: satu baris jika muat; di telefon, lebih 6 tab dibahagi kepada dua baris (halaman Guru 5 + 4, Admin 6 + 6). Di komputer semuanya dalam satu baris
+- Kepala laman tidak lagi melekat di atas semasa menatal, seperti modul lain
+- Warna burgundy, kad, borang dan semua fungsi Guruku tidak berubah
+- Ujian baharu `tests/guruku/uji-rangka.js` (6 ujian), termasuk semakan bahawa keenam-enam halaman memaparkan versi yang sama
+
 ## 1.49.6 — 3 Dis 2026
 **Guruku V1.54: Hantar MOEIS tanpa borang**
 - Borang di bahagian atas tab Hantar MOEIS (Tingkatan, Kelas, Pilih Fail, Hantar) **dibuang**. Penghantaran kini hanya melalui kotak kelas dalam Status Penghantaran: tekan kotak yang belum dihantar, pilih PDF dalam popup, Hantar

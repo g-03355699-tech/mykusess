@@ -19,6 +19,7 @@ const ADMIN = 'ibrahim.kadri@kusess.edu.my';
 
 /* ---- data: jubin lalai (public/config.js) + dua jubin utama ---- */
 const LALAI = vm.runInNewContext(fs.readFileSync(path.join(AKAR, 'config.js'), 'utf8') + '\n;APPS_LALAI');
+const PORTAL_VERSI = vm.runInNewContext(fs.readFileSync(path.join(AKAR, 'config.js'), 'utf8') + '\n;PORTAL.versi');
 /** Dokumen koleksi apps: jubin lalai, kemudian perubahan { id: {medan} } (null = buang jubin itu). */
 function jubin(ubah) {
   const d = {};
@@ -924,6 +925,93 @@ async function uji(nama, fn) {
   });
   await uji('tiada ralat JavaScript (pop-up pengumuman)', async () => assert.deepStrictEqual(f.ralat, []));
   await f.ctx.close();
+
+  /* ---------------- Muat semula: butang kepala laman + automatik selepas lama di latar belakang ---------------- */
+  console.log('\n== Muat semula ==');
+  const r = await konteks({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const dialog = [];
+  r.page.on('dialog', (d) => dialog.push(d.message()));
+  const tanda = (page) => page.evaluate(() => { window.__tanda = 1; });
+  const masihSama = async (page) => { await page.waitForTimeout(600); return page.evaluate(() => window.__tanda === 1); };
+  /** Jalankan `aksi` dan tunggu halaman dimuat semula sepenuhnya (jubin dan makluman sudah dibaca). */
+  async function tungguMuat(page, aksi) {
+    await Promise.all([page.waitForEvent('load'), aksi()]);
+    await page.waitForFunction(() => typeof state !== 'undefined' && state.sumberJubin === 'firestore' && state.infoDimuat && !window.__tanda);
+  }
+  /** Tiru portal yang kembali kelihatan selepas `minit` di latar belakang. */
+  const kembali = (page, minit) => page.evaluate((m) => { tersorokSejak = Date.now() - m * 60000; document.dispatchEvent(new Event('visibilitychange')); }, minit).catch(() => {});
+  await uji('kepala laman ada butang Muat semula yang cukup besar untuk ditekan; kepala laman muat pada telefon 360 px tanpa limpah', async () => {
+    await bukaInfo(r.page, { p1: makluman('Sekolah ditutup esok', { flash: true, flashSaat: 0, flashHingga: Date.now() + HARI }) });
+    await r.page.waitForSelector('.pw-kad.flash');
+    await r.page.click('#flTutup');
+    const ukur = await r.page.evaluate(() => {
+      const b = document.getElementById('btnSegar').getBoundingClientRect(), k = document.querySelector('.top-bar .brand-text').getBoundingClientRect();
+      return { label: document.getElementById('btnSegar').getAttribute('aria-label'), saiz: b.width >= 40 && b.height >= 40, dalam: b.right <= window.innerWidth - 10 && b.left >= k.right,
+        teks: k.width >= 150, lebar: document.documentElement.scrollWidth <= window.innerWidth + 1, versi: document.getElementById('appVersion').textContent };
+    });
+    assert.deepStrictEqual(ukur, { label: 'Muat semula', saiz: true, dalam: true, teks: true, lebar: true, versi: 'v' + PORTAL_VERSI });
+    await tangkap(r.page, 'portal-29-butang-muat-semula');
+  });
+  await uji('tekan butang Muat semula: halaman dimuat semula, makluman dibaca semula dan pop-up pengumuman muncul lagi; tab semasa dikekalkan', async () => {
+    await tanda(r.page);
+    await tungguMuat(r.page, () => r.page.click('#btnSegar'));
+    await r.page.waitForSelector('.pw-kad.flash');
+    await r.page.click('#flTutup');
+    await r.page.click('.tab-btn:has-text("Info")');
+    await r.page.waitForSelector('#app .info-card');
+    await tanda(r.page);
+    await tungguMuat(r.page, () => r.page.click('#btnSegar'));
+    await r.page.waitForSelector('#app .info-card');
+    assert.deepStrictEqual([bersih(await r.page.textContent('.tab-btn.active')), dialog], ['Info', []]);
+    await r.page.click('#flTutup');
+  });
+  await uji('luar talian: butang memaklumkan tiada sambungan dan halaman tidak dimuat semula; automatik juga tidak dijalankan', async () => {
+    await tanda(r.page);
+    await r.ctx.setOffline(true);
+    await r.page.click('#btnSegar');
+    await tungguToast(r.page, 'Tiada sambungan internet. Cuba lagi sebentar.');
+    await kembali(r.page, 45);
+    assert.strictEqual(await masihSama(r.page), true);
+    await r.ctx.setOffline(false);
+  });
+  await uji('automatik: kembali selepas 30 minit atau lebih di latar belakang → dimuat semula dan pop-up muncul; kurang daripada itu → tidak', async () => {
+    await r.page.click('.tab-btn:has-text("Utama")');
+    await tanda(r.page);
+    await kembali(r.page, 29);
+    assert.strictEqual(await masihSama(r.page), true);
+    await tungguMuat(r.page, () => kembali(r.page, 31));
+    await r.page.waitForSelector('.pw-kad.flash');
+    await r.page.click('#flTutup');
+    // masa disembunyikan direkod apabila portal ke latar belakang
+    const direkod = await r.page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      const t = tersorokSejak; delete document.visibilityState;
+      return Date.now() - t;
+    });
+    assert.ok(direkod >= 0 && direkod < 2000, String(direkod));
+    await r.page.evaluate(() => { tersorokSejak = 0; });
+  });
+  await uji('automatik tidak dijalankan pada tab Admin, atau jika ada isian yang belum disimpan; butang pula meminta pengesahan dahulu', async () => {
+    await bukaInfo(r.page, { b1: makluman('Makluman biasa') }, ADMIN);
+    await keAdmin(r.page);
+    await tanda(r.page);
+    await kembali(r.page, 120);
+    assert.strictEqual(await masihSama(r.page), true);
+    // isian belum disimpan di luar tab Admin: medan ujian ditambah ke halaman Utama
+    await r.page.click('.tab-btn:has-text("Utama")');
+    await r.page.evaluate(() => document.getElementById('app').insertAdjacentHTML('beforeend', '<input type="text" id="ujiMedan" value="">'));
+    await r.page.fill('#ujiMedan', 'draf');
+    assert.strictEqual(await r.page.evaluate(() => adaIsianBelumSimpan()), true);
+    await kembali(r.page, 120);
+    assert.strictEqual(await masihSama(r.page), true);
+    assert.deepStrictEqual(dialog, []);
+    await tungguMuat(r.page, () => r.page.click('#btnSegar'));                           // pengesahan diterima automatik oleh ujian
+    assert.deepStrictEqual(dialog, ['Ada isian yang belum disimpan. Muat semula juga?']);
+    assert.strictEqual(await r.page.evaluate(() => adaIsianBelumSimpan()), false);
+  });
+  await uji('tiada ralat JavaScript (muat semula)', async () => assert.deepStrictEqual(r.ralat, []));
+  await r.ctx.close();
 
   await browser.close();
   pelayan.close();

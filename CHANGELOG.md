@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.51.0 — 3 Dis 2026
+**Butang muat semula dan muat semula automatik**
+- Web app yang dipasang di Home Screen (terutama iPhone) tiada butang muat semula pelayar. Kepala laman MyKUSESS kini ada **butang muat semula** di sebelah kanan: tekan untuk mengambil makluman, pop-up pengumuman dan versi terkini. Tab semasa dikekalkan
+- **Muat semula automatik**: apabila MyKUSESS dibuka kembali selepas 30 minit atau lebih di latar belakang, halaman dimuat semula sendiri, jadi pengumuman baharu terus muncul tanpa perlu menutup app
+- Perlindungan isian: muat semula automatik tidak dijalankan pada tab Admin dan Ganti Kad, atau jika ada medan yang sudah diisi tetapi belum disimpan. Butang muat semula pula meminta pengesahan dahulu jika ada isian belum disimpan
+- Tanpa sambungan internet, butang memaklumkan "Tiada sambungan internet" dan halaman tidak dimuat semula
+- Hanya pada halaman utama MyKUSESS; modul (Guruku, Kelasku dan lain-lain) tidak berubah
+
 ## 1.50.0 — 3 Dis 2026
 **Pop-up pengumuman (makluman sangat penting)**
 - Admin → Info: pilihan baharu **"Paparkan sebagai pop-up sebaik sahaja app dibuka"** pada borang makluman (baharu atau semasa mengubah). Makluman itu muncul sebagai pop-up di tengah skrin setiap kali MyKUSESS dibuka, dengan label "Pengumuman penting", tajuk, tarikh dan isi

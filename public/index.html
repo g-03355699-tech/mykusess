@@ -33,6 +33,9 @@
       <span class="brand-sub brand-sub2" id="hdr2"></span>
     </span>
   </button>
+  <button type="button" class="hdr-btn" id="btnSegar" onclick="muatSemula()" aria-label="Muat semula" title="Muat semula">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
+  </button>
 </header>
 
 <div class="wrap">
@@ -1816,6 +1819,39 @@ function tunjukPasang(){
     document.getElementById('pasangTeks').textContent = 'iPhone: tekan butang Kongsi ⬆️ kemudian "Add to Home Screen".';
   }
 }
+
+/* ======================= MUAT SEMULA ======================= */
+/* Web app di Home Screen (terutama iOS) tiada butang muat semula pelayar. Dua cara:
+ * 1. Butang muat semula dalam kepala laman (`muatSemula()`).
+ * 2. Automatik (`semakSegar`): apabila portal kembali kelihatan selepas SEGAR_AUTO_MINIT atau lebih di latar belakang, halaman dimuat
+ *    semula supaya makluman, pop-up pengumuman dan versi terkini diambil. Tidak dilakukan jika luar talian, pada tab Admin atau Ganti Kad
+ *    (borang), atau jika ada isian yang belum disimpan. Fail portal `no-cache` + service worker rangkaian dahulu: reload = versi terkini. */
+const SEGAR_AUTO_MINIT = 30;
+let tersorokSejak = 0;
+/** Ada medan yang sudah diubah tetapi belum disimpan (nilai semasa berbeza daripada nilai asal semasa dilukis)? */
+function adaIsianBelumSimpan(){
+  return [...document.querySelectorAll('#app input, #app textarea, #app select, .pw-latar input, .pw-latar textarea, .pw-latar select')].some(e =>
+    e.type === 'checkbox' || e.type === 'radio' ? e.checked !== e.defaultChecked
+      : e.type === 'file' ? e.files.length > 0
+      : e.tagName === 'SELECT' ? ([...e.options].some(o => o.defaultSelected) ? [...e.options].some(o => o.selected !== o.defaultSelected) : e.selectedIndex > 0)
+      : e.value !== e.defaultValue);
+}
+function muatSemula(auto){
+  if (navigator.onLine === false) { if (!auto) showToast('Tiada sambungan internet. Cuba lagi sebentar.'); return; }
+  if (!auto && adaIsianBelumSimpan() && !confirm('Ada isian yang belum disimpan. Muat semula juga?')) return;
+  const b = document.getElementById('btnSegar');
+  if (b) { b.disabled = true; b.classList.add('pusing'); }
+  fsHantar();                                         // laporan Firestore yang belum dihantar
+  location.reload();
+}
+function semakSegar(){
+  const lama = tersorokSejak && Date.now() - tersorokSejak >= SEGAR_AUTO_MINIT * 60000;
+  tersorokSejak = 0;
+  if (lama && !['admin', 'kad'].includes(state.tab) && !adaIsianBelumSimpan()) muatSemula(true);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') tersorokSejak = Date.now(); else semakSegar(); });
+addEventListener('pagehide', () => { tersorokSejak = Date.now(); });
+addEventListener('pageshow', e => { if (e.persisted) semakSegar(); });       // kembali daripada modul melalui butang undur (bfcache)
 
 /* ======================= MULA ======================= */
 (async () => {

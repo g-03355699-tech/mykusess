@@ -15,6 +15,10 @@ Portal aplikasi **SM Sains Kuala Selangor** — satu pintu masuk untuk guru, war
   sendiri sejak v1.49.0, kerana angka rasmi Google memerlukan pengebilan), bilangan bukaan portal, dan bilangan bukaan serta
   pengguna setiap modul. Butiran: `apps-script/statistik/README.md`.
 
+**Muat semula**: butang di kanan kepala laman memuat semula portal (web app di Home Screen iPhone tiada butang muat semula pelayar).
+Portal juga dimuat semula sendiri apabila dibuka kembali selepas 30 minit atau lebih di latar belakang, kecuali pada tab Admin dan
+Ganti Kad, atau jika ada isian yang belum disimpan.
+
 ## Struktur
 ```
 public/

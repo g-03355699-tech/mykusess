@@ -36,7 +36,7 @@ firestore.rules       Baca: semua · Tulis: emel admin sahaja
 firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
 apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, delima/, jadualku/, kelasku/ = API setiap app; statistik/ = anggaran penggunaan Firestore untuk Admin → Statistik)
-tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku & Kelasku (API tiruan + pelayar), Statistik (API tiruan), dan portal (pelayar)
+tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku & Kelasku (API tiruan + pelayar), Statistik (API tiruan), portal (pelayar) dan Guruku (pelayar, Program 3K)
 tools/                Skrip pembantu (jana ikon; salin-guruku.js = salin antara muka Guruku ke public/guruku/)
 CLAUDE.md             Panduan untuk pembantu AI (seni bina, perintah, konvensyen)
 CHANGELOG.md          Log perubahan setiap versi

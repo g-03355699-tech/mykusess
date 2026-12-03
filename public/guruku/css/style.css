@@ -1568,6 +1568,76 @@ td .btn {
   margin-top: 2px;
 }
 
+/* Rubrik penuh (boleh dibuka) di atas jadual markah */
+.threek-panduan {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--color-primary-soft);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.threek-panduan summary {
+  font-weight: 700;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.threek-panduan ol {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.threek-panduan ol > li {
+  margin-bottom: 8px;
+}
+
+.threek-panduan ul {
+  margin: 2px 0 4px;
+  padding-left: 16px;
+  color: var(--color-muted);
+}
+
+.threek-penuh {
+  font-weight: 700;
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+
+.threek-tahap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.threek-tahap span {
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--color-surface);
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+.threek-anugerah {
+  margin-top: 4px;
+}
+
+/* Rekod yang dinilai dgn rubrik lama */
+.threek-lama {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--color-tile);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.threek-lama .btn {
+  display: block;
+  margin-top: 8px;
+}
+
 .threek-score {
   min-width: 38px;
   width: 100%;
@@ -3311,6 +3381,54 @@ body.mk-buka {
   font-size: 0.7rem;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.mk-butiran {
+  margin-top: 4px;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+
+/* Tahap markah (Cemerlang, Baik, ...): butang bagi item bermarkah besar, label sahaja bagi item kecil */
+.mk-tahap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.mk-tahap[hidden] {
+  display: none;
+}
+
+.mk-tahap button,
+.mk-tahap span {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--color-chip);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.mk-tahap button {
+  min-height: 36px;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.mk-tahap span {
+  padding: 4px 9px;
+  font-size: 0.66rem;
+}
+
+.mk-tahap button.sel {
+  background: var(--color-primary);
+  color: #fff;
 }
 
 .mk-grid {

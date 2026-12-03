@@ -1,5 +1,16 @@
 # Log Perubahan MyKUSESS
 
+## 1.49.2 — 3 Dis 2026
+**Guruku V1.50: rubrik pemarkahan 3K baharu (3 item, 100 markah)**
+- Tab **3K → Semakan** kini memakai Borang Semakan Item 3K Kelas 2026: (1) Kebersihan kelas secara keseluruhan, 50 markah; (2) Maklumat asas dan penting dipaparkan dan lengkap, 40 markah; (3) Inovasi/Nilai tambah, 10 markah. Dahulu sembilan item berjumlah 65 markah
+- **Papan markah**: perkara yang disemak bagi item itu dipaparkan (cth Lantai bersih, Bakul sampah terurus …). Bagi item 50 dan 40 markah, guru memilih **tahap** dahulu (Cemerlang, Baik, Sederhana, Memuaskan, Tidak Memuaskan), kemudian markah dalam tahap itu; item 10 markah memaparkan semua nombor
+- **Rubrik pemarkahan** boleh dibuka di atas jadual markah: butiran setiap item, julat markah setiap tahap dan anugerah bintang
+- **PDF 3K** mengikut borang baharu dalam satu halaman, termasuk catatan "2 Bintang dan 1 Bintang: tidak mencapai piawaian penilaian 3K Kelas"
+- Anugerah bintang tidak berubah: 5 Bintang 90–100, 4 Bintang 70–89, 3 Bintang 60–69, 2 Bintang 41–59, 1 Bintang 40 dan ke bawah
+- **Rekod lama tidak berubah**: semakan yang disimpan sebelum ini kekal dengan sembilan itemnya dan dikira daripada 65 markah dalam Status, Dashboard, Semakan dan PDF. Butang **Nilai semula dengan rubrik baharu** disediakan jika minggu itu perlu dinilai semula; markah lama hanya diganti apabila Simpan ditekan
+- Dihidupkan pada kedua-dua alamat: `mykusess.web.app/guruku/` dan `gurukusess.web.app`
+- Ujian pelayar pertama untuk Guruku: `tests/guruku/uji-3k.js` (Firebase tiruan), 12 ujian
+
 ## 1.49.1 — 3 Dis 2026
 **Popup jubin: butang Masuk sentiasa kelihatan pada telefon; penerangan diringkaskan**
 - **Butang Masuk tidak lagi tersorok**: dalam popup jubin, hanya kotak penerangan yang bergulung jika teksnya terlalu panjang. Ikon, nama, cip pengguna, nota dan butang **Masuk** kekal kelihatan. Bayang di tepi kotak menandakan ada lagi teks. Ini berkuat kuasa serta-merta, termasuk bagi penerangan yang ditaip sendiri oleh admin

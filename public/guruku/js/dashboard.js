@@ -5,6 +5,7 @@ import { cachedQuery, snapToArray } from "./cache.js";
 import { icon } from "./icons.js";
 import { loadWaTemplate, buildWaMessage, openWhatsApp } from "./whatsapp.js";
 import { loadWeeks, defaultWeek, weekDateStr, weekOptionsHtml } from "./weeks.js";
+import { rubrikRekod3k, markahPenuh3k } from "./threek-rubrik.js";
 import {
   collection,
   getDocs,
@@ -33,7 +34,6 @@ const threekListEl = $("#threek-list");
 const loginBtn = $("#btn-login");
 const logoutBtn = $("#btn-logout");
 
-const THREEK_MARKAH_PENUH = 65;
 
 function todayStr() {
   const d = new Date();
@@ -209,6 +209,8 @@ async function renderThreeKList() {
     .map((tahap, idx) => {
       const subs = groups.get(tahap);
       const scores = snaps[idx].exists() ? snaps[idx].data().scores || {} : {};
+      // Markah penuh mengikut rubrik rekod itu (rekod sebelum V1.50: 65; rubrik semasa: 100).
+      const markahPenuh = markahPenuh3k(rubrikRekod3k(snaps[idx].exists() ? snaps[idx].data() : null));
 
       const subsWithStatus = subs.map((s) => {
         const jumlah = scores[s.id]?.jumlah;
@@ -217,7 +219,7 @@ async function renderThreeKList() {
       });
 
       const allUpdated = subsWithStatus.every((s) => s.updated);
-      const totalPenuh = subs.length * THREEK_MARKAH_PENUH;
+      const totalPenuh = subs.length * markahPenuh;
       const totalJumlah = subsWithStatus.reduce((sum, s) => sum + s.jumlah, 0);
 
       const subsHtml = subsWithStatus
@@ -225,7 +227,7 @@ async function renderThreeKList() {
           (s) => `
           <li class="class-item clickable" data-tingkatan="${escapeHtml(tahap)}">
             <span class="class-name">${icon("school")} ${escapeHtml(s.subName)}</span>
-            <span class="class-count ${s.updated ? "count-green" : "count-red"}">${s.updated ? s.jumlah : "-"}/${THREEK_MARKAH_PENUH}</span>
+            <span class="class-count ${s.updated ? "count-green" : "count-red"}">${s.updated ? s.jumlah : "-"}/${markahPenuh}</span>
           </li>`
         )
         .join("");

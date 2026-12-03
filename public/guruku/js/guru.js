@@ -1,6 +1,7 @@
 import { db } from "./firebase-config.js";
 import { requireGuru } from "./auth.js";
 import { generateAttendancePdf, generateThreeKPdf, generateKlinikPdf, generateAnalisaGuruPdf, generateDutyRosterPdf, anugerahBintang } from "./report-pdf.js";
+import { RUBRIK_3K_SEMASA, ANUGERAH_3K, NOTA_ANUGERAH_3K, rubrikRekod3k, itemRubrik3k, markahPenuh3k, indeksTahap3k } from "./threek-rubrik.js";
 import { loadWeeks, defaultWeek, weekOptionsHtml, weekDateStr, weekCode, weekCodeForDate, addDays, weekForDate } from "./weeks.js";
 import { icon } from "./icons.js";
 import { loadDutyForDate, uniqueNames, rosterDocId, loadDutySettings, HARI_MINGGU } from "./duty.js";
@@ -49,17 +50,10 @@ import {
 const OTHER_REASON = "Lain-lain";
 let REASONS = [OTHER_REASON];
 
-const THREEK_ITEMS = [
-  { label: "Keseluruhan kelas tersusun, menarik, kemas dan bersih", markahPenuh: 20 },
-  { label: "Sudut Hadis 40 ada dan lengkap", markahPenuh: 5 },
-  { label: "Peraturan kelas dipamerkan", markahPenuh: 5 },
-  { label: "Pelan kedudukan pelajar dipamerkan", markahPenuh: 5 },
-  { label: "Moto dan cogan kata kelas dipamerkan", markahPenuh: 5 },
-  { label: "Senarai inventori dipamerkan di pintu kelas", markahPenuh: 5 },
-  { label: "Pelan kecemasan kebakaran dipamerkan", markahPenuh: 5 },
-  { label: "Jam dinding ada dan berfungsi", markahPenuh: 5 },
-  { label: "Inovasi/Nilai tambah (cth. sudut bacaan, hiasan)", markahPenuh: 10 },
-];
+// Rubrik 3K: lihat js/threek-rubrik.js. Rekod lama (tanpa medan `rubrik`) kekal dipaparkan dgn rubrik asalnya.
+// threekRubrik = rubrik jadual markah yang sedang dipaparkan dalam tab Semakan.
+let threekRubrik = RUBRIK_3K_SEMASA;
+const threekItems = () => itemRubrik3k(threekRubrik);
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -599,6 +593,8 @@ async function loadThreeK() {
   const threekRef = doc(db, "threeK", docId);
   const threekSnap = await getDoc(threekRef);
   const existingScores = threekSnap.exists() ? threekSnap.data().scores || {} : {};
+  // Rekod yang disimpan sebelum V1.50 memakai rubrik lama; rekod baharu memakai rubrik semasa.
+  threekRubrik = rubrikRekod3k(threekSnap.exists() ? threekSnap.data() : null);
 
   if (threekSnap.exists()) {
     const savedAt = threekSnap.data().savedAt?.toDate?.();
@@ -619,10 +615,48 @@ async function loadThreeK() {
     }
   }
 
-  const markahPenuhKeseluruhan = THREEK_ITEMS.reduce((s, i) => s + i.markahPenuh, 0);
-  const kodKelas = kodRingkasKelas(threekClasses);
+  renderThreeKTable(existingScores);
+}
 
-  threekResults.innerHTML = `
+// Rubrik penuh (butiran, tahap dan anugerah bintang) sebagai blok yang boleh dibuka di atas jadual markah.
+function rubrikPenuhHtml() {
+  const items = threekItems();
+  if (!items.some((i) => i.butiran)) return "";
+  return `
+    <details class="threek-panduan">
+      <summary>Rubrik pemarkahan (${markahPenuh3k(threekRubrik)} markah)</summary>
+      <ol>
+        ${items
+          .map(
+            (item) => `
+          <li>
+            <strong>${escapeHtml(item.label)}</strong> <span class="threek-penuh">${item.markahPenuh} markah</span>
+            <ul>${(item.butiran || []).map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>
+            <div class="threek-tahap">${(item.tahap || []).map(([nama, min, maks]) => `<span>${escapeHtml(nama)} <b>${min}-${maks}</b></span>`).join("")}</div>
+          </li>`
+          )
+          .join("")}
+      </ol>
+      <div class="threek-tahap threek-anugerah">${ANUGERAH_3K.map(([bintang, min, maks]) => `<span>${"★".repeat(bintang)} <b>${min}-${maks}</b></span>`).join("")}</div>
+      <p class="muted threek-rubrik">${escapeHtml(NOTA_ANUGERAH_3K)}</p>
+    </details>`;
+}
+
+// Lukis jadual markah bagi rubrik semasa (threekRubrik). scores = markah sedia ada {classId: {item1.., jumlah}}.
+function renderThreeKTable(scores) {
+  const items = threekItems();
+  const markahPenuhKeseluruhan = markahPenuh3k(threekRubrik);
+  const kodKelas = kodRingkasKelas(threekClasses);
+  const rubrikLama = threekRubrik !== RUBRIK_3K_SEMASA;
+
+  $("#threek-results").innerHTML = `
+    ${
+      rubrikLama
+        ? `<div class="threek-lama">Rekod ini dinilai dengan <strong>rubrik lama</strong> (${items.length} item, ${markahPenuhKeseluruhan} markah).
+            <button type="button" class="btn btn-secondary" id="btn-threek-rubrik-baharu">Nilai semula dengan rubrik baharu</button></div>`
+        : ""
+    }
+    ${rubrikPenuhHtml()}
     <div style="overflow-x:auto;">
     <table class="threek-table">
       <thead>
@@ -632,7 +666,7 @@ async function loadThreeK() {
         </tr>
       </thead>
       <tbody>
-        ${THREEK_ITEMS.map((item, idx) => {
+        ${items.map((item, idx) => {
           const itemNo = idx + 1;
           return `
           <tr>
@@ -642,7 +676,8 @@ async function loadThreeK() {
             </td>
             ${threekClasses
               .map((c, colIdx) => {
-                const value = existingScores[c.id]?.[`item${itemNo}`] ?? 0;
+                // Markah di luar julat (cth. rekod rosak) dihadkan kpd 0..markah penuh item.
+                const value = Math.min(item.markahPenuh, Math.max(0, Number(scores[c.id]?.[`item${itemNo}`]) || 0));
                 return `<td><button type="button" class="threek-score" data-col="${colIdx}" data-item="${itemNo}" value="${value}" aria-label="${escapeHtml(c.name)}, item ${itemNo}">${value}</button></td>`;
               })
               .join("")}
@@ -658,9 +693,18 @@ async function loadThreeK() {
     </table>
     </div>`;
 
-
   threekClasses.forEach((c, colIdx) => updateThreeKJumlah(colIdx));
 }
+
+// Rekod rubrik lama: guru boleh menilai semula minggu itu dgn rubrik baharu. Markah lama hanya diganti apabila Simpan ditekan.
+$("#threek-results").addEventListener("click", (e) => {
+  if (!e.target.closest("#btn-threek-rubrik-baharu")) return;
+  if (!confirm("Nilai semula minggu ini dengan rubrik baharu?\n\nJadual markah dikosongkan. Markah lama hanya diganti apabila anda menekan Simpan.")) return;
+  tutupPapan();
+  threekRubrik = RUBRIK_3K_SEMASA;
+  renderThreeKTable({});
+  $("#threek-status-line").textContent = "Rubrik baharu dipilih. Markah lama diganti apabila anda menekan Simpan.";
+});
 
 function updateThreeKJumlah(colIdx) {
   const selects = document.querySelectorAll(`.threek-score[data-col="${colIdx}"]`);
@@ -674,7 +718,7 @@ function collectThreeKScores() {
   threekClasses.forEach((c, colIdx) => {
     const itemScores = {};
     let jumlah = 0;
-    THREEK_ITEMS.forEach((item, idx) => {
+    threekItems().forEach((item, idx) => {
       const itemNo = idx + 1;
       const sel = document.querySelector(`.threek-score[data-col="${colIdx}"][data-item="${itemNo}"]`);
       const value = Number(sel?.value || 0);
@@ -708,6 +752,7 @@ $("#btn-threek-save").addEventListener("click", async () => {
       tahun,
       tarikhSemakan: tarikh,
       guruBertugas,
+      rubrik: threekRubrik, // nombor rubrik (js/threek-rubrik.js) yang dipakai utk markah ini
       scores,
       savedBy: currentUser.uid,
       savedAt: serverTimestamp(),
@@ -739,7 +784,7 @@ $("#btn-threek-pdf").addEventListener("click", () => {
     tarikhSemakan: tarikh,
     guruBertugas: $("#threek-guru").value.trim(),
     classes: threekClasses,
-    items: THREEK_ITEMS,
+    items: threekItems(),
     scoresByClassId: collectThreeKScores(),
   });
 });
@@ -1387,7 +1432,6 @@ $("#btn-tgkt-hantar").addEventListener("click", () => {
 let threekPane = "status";
 let s3Data = null; // {minggu, tahun, rows: [{tahap, classes, doc, status, guru3k, mine}]}
 let s3Pilih = "";
-const THREEK_PENUH = THREEK_ITEMS.reduce((s, i) => s + i.markahPenuh, 0);
 
 function showThreeKPane(name) {
   threekPane = name;
@@ -1465,8 +1509,12 @@ function renderStatus3k() {
   const r = rows.find((x) => x.tahap === s3Pilih) || rows[0];
   const label = /^T\d+$/i.test(r.tahap) ? `TINGKATAN ${r.tahap.slice(1)}` : r.tahap.toUpperCase();
   const stLabel = r.status === "ok" ? "✓ SUDAH DINILAI" : r.status === "part" ? `SEPARUH (${r.siap}/${r.classes.length} KELAS)` : "BELUM DINILAI";
+  // Bintang dikira drpd peratus markah penuh rubrik rekod itu (rekod sebelum V1.50: 65 markah).
+  const rubrikRekod = rubrikRekod3k(r.doc);
+  const penuh = markahPenuh3k(rubrikRekod);
+  const rubrikLama = !!r.doc && rubrikRekod !== RUBRIK_3K_SEMASA;
   const meta = r.doc
-    ? `${escapeHtml(tarikhPendek(r.doc.tarikhSemakan))} · ${escapeHtml(r.doc.guruBertugas || "-")}`
+    ? `${escapeHtml(tarikhPendek(r.doc.tarikhSemakan))} · ${escapeHtml(r.doc.guruBertugas || "-")}${rubrikLama ? ` · rubrik lama (${penuh} markah)` : ""}`
     : r.guru3k
       ? `Guru dijadualkan: ${escapeHtml(r.guru3k)}`
       : "Guru 3K belum dijadualkan oleh Ketua Guru Bertugas.";
@@ -1474,8 +1522,8 @@ function renderStatus3k() {
     .map((c) => {
       const sub = c.name.includes(" ") ? c.name.slice(c.name.indexOf(" ") + 1) : c.name;
       if (!c.jumlah) return `<span class="zero">${escapeHtml(sub)} belum</span>`;
-      const bintang = anugerahBintang(Math.round((c.jumlah / THREEK_PENUH) * 100));
-      return `<span>${escapeHtml(sub)} <b>${c.jumlah}</b> ${"★".repeat(bintang)}</span>`;
+      const bintang = anugerahBintang(Math.round((c.jumlah / penuh) * 100));
+      return `<span>${escapeHtml(sub)} <b>${c.jumlah}</b>${rubrikLama ? `/${penuh}` : ""} ${"★".repeat(bintang)}</span>`;
     })
     .join("");
   $("#s3-detail").innerHTML = `
@@ -1522,9 +1570,33 @@ function kodRingkasKelas(classes) {
 }
 
 // ---------- 3K: papan nombor markah (ganti dropdown) ----------
-// Tekan kotak markah → papan butang 0..markah penuh timbul dari bawah. Pilih nombor → markah diisi &
-// terus ke ITEM seterusnya bagi kelas yang sama (item 1→9), kemudian item 1 kelas berikutnya.
+// Tekan kotak markah → papan butang timbul dari bawah. Pilih nombor → markah diisi & terus ke ITEM seterusnya
+// bagi kelas yang sama, kemudian item 1 kelas berikutnya.
+// Item bermarkah besar (lebih 20, cth. 50) yang ada tahap: pilih TAHAP dahulu (Cemerlang, Baik, ...), kemudian
+// markah dalam tahap itu, supaya butang kekal besar pada telefon. Item lain: semua nombor 0..markah penuh.
 let mkCell = null;
+let mkTahap = 0; // indeks tahap yang sedang dipaparkan (item bertahap sahaja)
+
+const mkBertahap = (item) => !!item.tahap && item.markahPenuh > 20;
+
+function lukisPapanNombor() {
+  const item = threekItems()[Number(mkCell.dataset.item) - 1];
+  const nilai = Number(mkCell.value);
+  const bertahap = mkBertahap(item);
+  const [, min, maks] = bertahap ? item.tahap[mkTahap] : ["", 0, item.markahPenuh];
+  $("#mk-tahap").hidden = !item.tahap;
+  $("#mk-tahap").innerHTML = (item.tahap || [])
+    .map(([nama, a, b], i) =>
+      bertahap
+        ? `<button type="button" data-tahap="${i}" class="${i === mkTahap ? "sel" : ""}">${escapeHtml(nama)} <b>${a}-${b}</b></button>`
+        : `<span>${escapeHtml(nama)} <b>${a}-${b}</b></span>`
+    )
+    .join("");
+  $("#mk-grid").innerHTML = Array.from({ length: maks - min + 1 }, (_, i) => {
+    const n = min + i;
+    return `<button type="button" data-n="${n}" class="${n === nilai ? "sel" : n === item.markahPenuh ? "full" : ""}">${n}</button>`;
+  }).join("");
+}
 
 function mkCells() {
   // Urutan pengisian: ikut kelas (lajur), kemudian item.
@@ -1538,16 +1610,17 @@ function bukaPapan(cell) {
   mkCell = cell;
   if (!cell) return tutupPapan();
   cell.classList.add("on");
-  const item = THREEK_ITEMS[Number(cell.dataset.item) - 1];
+  const item = threekItems()[Number(cell.dataset.item) - 1];
   const kelas = threekClasses[Number(cell.dataset.col)];
   const nilai = Number(cell.value);
   $("#mk-kelas").textContent = kelas?.name || ""; // nama penuh di papan
   $("#mk-item").textContent = `${cell.dataset.item}. ${item.label}`;
+  $("#mk-butiran").textContent = (item.butiran || []).join(" · "); // perkara yang disemak bagi item ini
+  $("#mk-butiran").hidden = !item.butiran;
   $("#mk-penuh").textContent = `Penuh ${item.markahPenuh}`;
-  $("#mk-grid").innerHTML = Array.from(
-    { length: item.markahPenuh + 1 },
-    (_, n) => `<button type="button" data-n="${n}" class="${n === nilai ? "sel" : n === item.markahPenuh ? "full" : ""}">${n}</button>`
-  ).join("");
+  // Tahap yang dibuka dahulu: tahap markah sedia ada; belum dinilai (0) → tahap tertinggi.
+  mkTahap = nilai > 0 ? Math.max(0, indeksTahap3k(item, nilai)) : 0;
+  lukisPapanNombor();
   const cells = mkCells();
   $("#mk-prev").disabled = cells.indexOf(cell) <= 0;
   $("#mk-papan").hidden = false;
@@ -1579,6 +1652,14 @@ $("#mk-grid").addEventListener("click", (e) => {
   updateThreeKJumlah(mkCell.dataset.col);
   const cells = mkCells();
   bukaPapan(cells[cells.indexOf(mkCell) + 1] || null); // item seterusnya; tutup selepas kotak terakhir
+});
+
+// Tukar tahap: hanya senarai nombor berubah; markah belum diisi.
+$("#mk-tahap").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tahap]");
+  if (!b || !mkCell) return;
+  mkTahap = Number(b.dataset.tahap);
+  lukisPapanNombor();
 });
 
 $("#mk-prev").addEventListener("click", () => {

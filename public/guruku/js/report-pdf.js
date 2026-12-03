@@ -479,14 +479,32 @@ function generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, gu
 
   y += 8;
 
-  const bodyRows = items.map((item, idx) => {
+  // Item berbutiran (rubrik V1.50) mengambil DUA baris seperti borang asal: tajuk item + markah penuh, kemudian
+  // perkara yang disemak + tahap markah. BIL dan markah setiap kelas merentang kedua-dua baris.
+  // barisItem[i] = indeks item bagi baris i (utk jalur warna berselang setiap ITEM, bukan setiap baris).
+  const bodyRows = [];
+  const barisItem = [];
+  const rapatBawah = { top: 2, right: 2, bottom: 0.4, left: 2 };
+  const rapatAtas = { top: 0.4, right: 2, bottom: 2, left: 2 };
+  items.forEach((item, idx) => {
     const itemNo = idx + 1;
-    return [
-      String(itemNo),
-      item.label,
-      String(item.markahPenuh),
-      ...classes.map((c) => String(scoresByClassId[c.id]?.[`item${itemNo}`] ?? 0)),
-    ];
+    const markah = classes.map((c) => String(scoresByClassId[c.id]?.[`item${itemNo}`] ?? 0));
+    if (!item.butiran?.length) {
+      bodyRows.push([String(itemNo), item.label, String(item.markahPenuh), ...markah]);
+      barisItem.push(idx);
+      return;
+    }
+    bodyRows.push([
+      { content: String(itemNo), rowSpan: 2 },
+      { content: item.label, styles: { fontStyle: "bold", cellPadding: rapatBawah } },
+      { content: String(item.markahPenuh), styles: { fontStyle: "bold", fontSize: 10, cellPadding: rapatBawah } },
+      ...markah.map((m) => ({ content: m, rowSpan: 2, styles: { fontStyle: "bold", fontSize: 10 } })),
+    ]);
+    bodyRows.push([
+      { content: item.butiran.map((b) => `·  ${b}`).join("\n"), styles: { cellPadding: rapatAtas, valign: "top" } },
+      { content: (item.tahap || []).map(([nama, min, maks]) => `${nama} (${min} - ${maks})`).join("\n"), styles: { fontSize: 7, cellPadding: rapatAtas, valign: "top" } },
+    ]);
+    barisItem.push(idx, idx);
   });
   bodyRows.push([
     "",
@@ -516,7 +534,8 @@ function generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, gu
     columnStyles: {
       0: { halign: "center", cellWidth: 10 },
       1: { cellWidth: "auto" },
-      2: { halign: "center", cellWidth: 18 },
+      // Lajur markah penuh lebih lebar apabila tahap markah dicetak di bawahnya (satu tahap sebaris).
+      2: { halign: "center", cellWidth: items.some((i) => i.tahap) ? 40 : 18 },
     },
     didParseCell: (data) => {
       if (data.section === "body" && data.column.index >= 3) {
@@ -525,11 +544,16 @@ function generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, gu
       if (data.section === "body" && (data.row.index === bodyRows.length - 1 || data.row.index === bodyRows.length - 2)) {
         data.cell.styles.fontStyle = "bold";
       }
+      // Jalur warna berselang mengikut item (dua baris item yang sama berwarna sama).
+      if (data.section === "body" && data.row.index < barisItem.length) {
+        data.cell.styles.fillColor = barisItem[data.row.index] % 2 ? [244, 244, 244] : [255, 255, 255];
+      }
     },
     didDrawPage: () => drawFooter(doc, pageWidth, pageHeight),
   });
 
-  const legendY = doc.lastAutoTable.finalY + 8;
+  const adaTahap = items.some((i) => i.tahap);
+  const legendY = doc.lastAutoTable.finalY + (adaTahap ? 5 : 8);
   doc.autoTable({
     startY: legendY,
     margin: { left: marginLeft, right: marginRight },
@@ -542,15 +566,22 @@ function generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, gu
       ["2 Bintang", "41 - 59"],
       ["1 Bintang", "40 dan ke bawah"],
     ],
-    styles: { fontSize: 8, cellPadding: 2, lineColor: [200, 200, 200] },
+    styles: { fontSize: 8, cellPadding: adaTahap ? 1.4 : 2, lineColor: [200, 200, 200] },
     headStyles: { fillColor: [27, 38, 53], textColor: 255, fontStyle: "bold" },
     didDrawPage: () => drawFooter(doc, pageWidth, pageHeight),
   });
 
+  // Borang rubrik V1.50: 2 Bintang dan 1 Bintang tidak mencapai piawaian (dicatat di sisi jadual anugerah).
+  if (adaTahap) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.text("2 Bintang dan 1 Bintang: tidak mencapai piawaian penilaian 3K Kelas.", marginLeft + 86, doc.lastAutoTable.finalY - 3.5);
+  }
+
   doc.save(`3K_Tingkatan${tingkatan}_M${minggu}_${tahun}.pdf`);
 }
 
-const APP_VERSION = "V1.49";
+const APP_VERSION = "V1.50";
 // Alamat Guruku pada kaki PDF: hos + folder semasa (gurukusess.web.app, atau mykusess.web.app/guruku)
 const ALAMAT_APP = new URL("./", location.href).href.replace(/^https?:\/\//, "").replace(/\/$/, "");
 

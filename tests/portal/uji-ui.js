@@ -38,6 +38,7 @@ function berkumpulan(ubah) {
   k.jadualku = null;          // begitu juga Jadualku (jubin lalai sejak v1.37)
   k.eouting = null;           // dan e-Outing (jubin lalai sejak v1.52)
   k.pdpcku = null;            // dan PdPcku (jubin lalai sejak v1.59)
+  k.punchku = null;           // dan Punchku (jubin lalai sejak v1.63)
   GURU.forEach((id) => { k[id] = { induk: 'guru' }; });
   MAKLUMAT.forEach((id) => { k[id] = { induk: 'maklumat' }; });
   Object.keys(ubah || {}).forEach((id) => { k[id] = ubah[id] === null ? null : Object.assign({}, k[id], ubah[id]); });
@@ -55,7 +56,7 @@ async function uji(nama, fn) {
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname === '/__kosong') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><title>kosong</title>'); return; }
     // aplikasi dalam portal (kelasku/, takwimku/ ...) tidak dimuat: hanya navigasinya yang diuji
-    if (/^\/(kelasku|sidia|erelief|ebooking|warga|takwimku|pbdku|guruku|delima|jadualku|wardenku|pdpcku)\/$/.test(url.pathname)) {
+    if (/^\/(kelasku|sidia|erelief|ebooking|warga|takwimku|pbdku|guruku|delima|jadualku|wardenku|pdpcku|punchku)\/$/.test(url.pathname)) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><title>aplikasi ' + url.pathname + '</title>'); return;
     }
     let fail = decodeURIComponent(url.pathname);
@@ -701,7 +702,7 @@ async function uji(nama, fn) {
     assert.ok(/^https:\/\/console\.firebase\.google\.com\/project\/mykusess\/usage/.test(CFG.konsol), CFG.konsol);
     await tangkap(s.page, 'portal-22-admin-statistik', true);
   });
-  await uji('Penggunaan modul: sepuluh modul, bukaan dan pengguna hari ini, jumlah keseluruhan; modul yang gagal dibaca ditunjukkan tanpa menjejaskan yang lain', async () => {
+  await uji('Penggunaan modul: sebelas modul, bukaan dan pengguna hari ini, jumlah keseluruhan; modul yang gagal dibaca ditunjukkan tanpa menjejaskan yang lain', async () => {
     const baris = await s.page.$$eval('#stModul .st-modul', (x) => x.map((m) => [m.dataset.modul, m.querySelector('.st-kira').textContent.replace(/\s+/g, ' ').trim()]));
     assert.deepStrictEqual(baris.map((b) => b[0]), CFG.modul.map((m) => m[0]));
     const k = st.modul.kelasku.hari[0], j = st.modul.jadualku.hari[0], jum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
@@ -711,7 +712,7 @@ async function uji(nama, fn) {
     assert.ok(/tidak dapat dibaca: Hanya admin MyKUSESS/.test(baris[8][1]), baris[8][1]);
     const semua = CFG.modul.map((m) => st.modul[m[0]]).filter((m) => m.hari).map((m) => m.hari[0]);
     assert.deepStrictEqual(await s.page.$$eval('#stModulJumlah b', (x) => x.map((b) => b.textContent)),
-      [semua.reduce((a, h) => a + jum(h.buka), 0).toLocaleString('en-MY'), semua.reduce((a, h) => a + jum(h.pengguna), 0).toLocaleString('en-MY'), '9/10']);
+      [semua.reduce((a, h) => a + jum(h.buka), 0).toLocaleString('en-MY'), semua.reduce((a, h) => a + jum(h.pengguna), 0).toLocaleString('en-MY'), '10/11']);
     assert.strictEqual(await s.page.locator('#stModul .st-modul[data-modul="kelasku"] .st-spark i').count(), 14);
   });
   await uji('tekan modul: bukaan 7 dan 30 hari, purata pengguna sehari dan pecahan mengikut peranan', async () => {

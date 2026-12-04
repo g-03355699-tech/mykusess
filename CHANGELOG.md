@@ -1,5 +1,15 @@
 # Log Perubahan MyKUSESS
 
+## 1.63.0 — 4 Dis 2026
+**Modul baharu: Punchku (kehadiran guru dan staf)**
+- **Rekod masuk dan keluar dengan lokasi**: guru dan staf menekan Rekod MASUK apabila sampai dan Rekod KELUAR sebelum balik. Rekod hanya diterima di dalam kawasan sekolah; jarak dari titik sekolah dikira oleh pelayan daripada lokasi (GPS) telefon, dan masa direkod mengikut jam pelayan
+- **Guru dan staf**: waktu bekerja berasingan (lalai guru 7:30 pagi – 2:30 petang, staf 8:00 pagi – 5:00 petang). Admin menetapkan siapa staf dan siapa pentadbir daripada senarai sekolah
+- **Rekod Saya**: rekod bulanan sendiri (lewat, keluar awal, tiada rekod keluar), dengan PDF
+- **Laporan untuk pentadbir dan admin**: harian (sudah masuk, lewat, belum masuk) dan bulanan, guru dan staf berasingan, dengan PDF. Sebab tidak hadir diambil daripada e-Relief; hari cuti diambil daripada Takwimku
+- **Tab Admin**: titik sekolah dan jejari, had ketepatan GPS, waktu dan hari bekerja, tarikh mula, rekod manual bagi yang terlupa merekod
+- Lokasi hanya dibaca apabila tab Rekod dibuka atau butang ditekan; koordinat tidak disimpan. Lokasi telefon boleh dipalsukan oleh aplikasi tertentu, jadi Punchku ialah rekod dalaman
+- Jubin Punchku, bahagian Punchku dalam halaman Panduan dan Admin → Statistik (sebelas modul) ditambah (Punchku v1.0.0)
+
 ## 1.62.3 — 4 Dis 2026
 **PdPcku: pilihan L dan S dalam popup**
 - **Tekan L**: popup butang minit (5, 10, 15 …) terus dipaparkan; satu tekan menanda murid itu lewat dan menutup popup. Butang yang sepadan dengan masa sekarang bertanda "sekarang", dan butang dikumpulkan mengikut waktu yang akan ditanda lewat

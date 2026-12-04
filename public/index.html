@@ -523,7 +523,7 @@ const stNombor = n => (Number(n) || 0).toLocaleString('en-MY');
 const stJumlah = o => Object.values(o || {}).reduce((s, n) => s + (Number(n) || 0), 0);
 const stTarikh = t => { const d = new Date(t + 'T00:00:00+08:00'); return d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', timeZone: 'Asia/Kuala_Lumpur' }); };
 const stMasa = iso => new Date(iso).toLocaleString('ms-MY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kuala_Lumpur' });
-const ST_PERANAN = { GURU: 'Guru', MURID: 'Murid', ADMIN: 'Admin', IBUBAPA: 'Ibu bapa', AWAM: 'Tanpa log masuk / lain', PENTADBIR: 'Pentadbir', TIADA: 'Ditolak', MT: 'Majlis Tertinggi', LAIN: 'Lain-lain' };
+const ST_PERANAN = { GURU: 'Guru', STAF: 'Staf', MURID: 'Murid', ADMIN: 'Admin', IBUBAPA: 'Ibu bapa', AWAM: 'Tanpa log masuk / lain', PENTADBIR: 'Pentadbir', TIADA: 'Ditolak', MT: 'Majlis Tertinggi', LAIN: 'Lain-lain' };
 async function stPanggil(url, fn, args){
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ fn, args: args || [], idToken: await user.getIdToken() }) });
@@ -1614,7 +1614,7 @@ async function segarEnr(){
 }
 // Aplikasi yang dihoskan dalam MyKUSESS sendiri (sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, kelasku/, delima/, jadualku/).
 // Jubin lama dalam Firestore mungkin masih menghala ke web app Apps Script, atau (cth Kelasku) belum ada pautan langsung.
-const APP_FIREBASE = ['sidia', 'pbdku', 'erelief', 'ebooking', 'warga', 'takwimku', 'kelasku', 'delima', 'jadualku', 'eouting', 'pdpcku'];     // eouting = wardenku/?buka=permohonan (salinan Wardenku)
+const APP_FIREBASE = ['sidia', 'pbdku', 'erelief', 'ebooking', 'warga', 'takwimku', 'kelasku', 'delima', 'jadualku', 'eouting', 'pdpcku', 'punchku'];     // eouting = wardenku/?buka=permohonan (salinan Wardenku)
 const jubinLama = id => { const a = state.apps.find(x => x.id === id), lalai = APPS_LALAI.find(x => x.id === id), url = String((a && a.url) || '').trim();
   return state.sumberJubin === 'firestore' && !!a && !!lalai && !!lalai.url && (/script\.google\.com/i.test(url) || !url || url.indexOf(lalai.url.replace(/\/$/, '')) < 0); };
 async function tukarJubinFirebase(id){

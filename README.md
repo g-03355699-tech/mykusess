@@ -33,6 +33,7 @@ public/
   jadualku/           Jadualku (jadual waktu guru, kelas dan bilik; PDF dalam folder Drive), lihat di bawah
   kelasku/            Kelasku (buku rekod guru kelas), lihat di bawah
   pdpcku/             PdPcku (kehadiran murid dalam kelas setiap waktu PdPc), lihat di bawah
+  punchku/            Punchku (kehadiran guru dan staf dengan pagar geografi), lihat di bawah
   css/style.css       Gaya (tema logo SMSKS, selaras Wardenku)
   config.js           Versi, emel admin, jubin LALAI, teks Kongsi lalai
   firebase-config.js  firebaseConfig projek mykusess
@@ -40,8 +41,8 @@ public/
 firestore.rules       Baca: semua · Tulis: emel admin sahaja
 firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
-apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, delima/, jadualku/, kelasku/, pdpcku/ = API setiap app; statistik/ = anggaran penggunaan Firestore untuk Admin → Statistik)
-tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku, Kelasku & PdPcku (API tiruan + pelayar), Statistik (API tiruan), portal (pelayar), Guruku (pelayar, Program 3K), Wardenku (pelayar, pautan terus e-Outing dan tab Rekod) dan e-Outing (API tiruan)
+apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, delima/, jadualku/, kelasku/, pdpcku/, punchku/ = API setiap app; statistik/ = anggaran penggunaan Firestore untuk Admin → Statistik)
+tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku, Kelasku, PdPcku & Punchku (API tiruan + pelayar), Statistik (API tiruan), portal (pelayar), Guruku (pelayar, Program 3K), Wardenku (pelayar, pautan terus e-Outing dan tab Rekod) dan e-Outing (API tiruan)
 tools/                Skrip pembantu (jana ikon; salin-modul.js <guruku|wardenku> = salin antara muka Guruku / Wardenku ke public/guruku/ dan public/wardenku/)
 CLAUDE.md             Panduan untuk pembantu AI (seni bina, perintah, konvensyen)
 CHANGELOG.md          Log perubahan setiap versi
@@ -224,6 +225,27 @@ Versi Jadualku: `JADUALKU_CFG.versi` (`public/jadualku/config.js`) dan `VERSI` (
 "Tidak masuk kelas" = murid berstatus Tiada pada hari dia direkod hadir sekurang-kurangnya sekali. PdPcku tidak menggantikan kehadiran harian
 ke sekolah (Guruku). Butiran: `apps-script/pdpcku/README.md`. Versi: `PDPCKU_CFG.versi` (`public/pdpcku/config.js`) dan `VERSI` (`Pdpcku.gs`).
 
+## Punchku (kehadiran guru dan staf)
+- **Antara muka**: `public/punchku/` → https://mykusess.web.app/punchku/ (jubin **Punchku**), tema hijau zaitun `#4D7C0F`.
+- **Akses**: semua orang dalam tab `UsersGuru` (ID DELIMa atau @kusess.edu.my). Admin menetapkan siapa staf dan siapa pentadbir. Setiap orang
+  melihat rekod sendiri; laporan semua orang untuk pentadbir dan admin sahaja.
+- **Pagar geografi**: pelayar membaca lokasi GPS apabila butang ditekan; pelayan (`apps-script/punchku/Punchku.gs`) mengira jarak dari titik
+  sekolah dan menolak rekod di luar jejari. Koordinat tidak disimpan (hanya jarak dan ketepatan GPS). Lokasi boleh dipalsukan oleh aplikasi
+  "fake GPS": Punchku ialah rekod dalaman, bukan bukti kalis penipuan.
+- **Data**: rekod dalam satu Google Sheet yang dicipta oleh skrip (satu tab bagi setiap bulan). Hari cuti daripada Takwimku; sebab tidak
+  hadir daripada e-Relief.
+
+| Tab | Kegunaan |
+|---|---|
+| Rekod | Jam, status lokasi (dalam / luar kawasan, ketepatan GPS), butang Rekod MASUK dan Rekod KELUAR, rekod hari ini |
+| Rekod Saya | Rekod bulanan sendiri: masuk, keluar, lewat, keluar awal, tiada rekod keluar, makluman e-Relief; PDF |
+| Laporan (pentadbir, admin) | Harian (sudah masuk, lewat, belum masuk dengan sebab e-Relief) dan Bulanan (ringkasan setiap orang), guru dan staf berasingan; PDF |
+| Panduan | Cara guna dan penyelesaian masalah lokasi |
+| Admin (admin MyKUSESS) | Titik sekolah dan jejari, had ketepatan GPS, waktu bekerja guru dan staf, hari bekerja, tarikh mula, staf dan pentadbir, rekod manual, pautan Google Sheet rekod |
+
+Waktu lalai: guru 7:30 pagi – 2:30 petang, staf 8:00 pagi – 5:00 petang. Butiran: `apps-script/punchku/README.md`. Versi: `PUNCHKU_CFG.versi`
+(`public/punchku/config.js`) dan `VERSI` (`Punchku.gs`).
+
 ## Kelasku (buku rekod guru kelas)
 - **Antara muka**: `public/kelasku/` → https://mykusess.web.app/kelasku/ (jubin **Kelasku**), tema biru laut `#12386B`.
 - **Akses**: guru dalam tab `UsersGuru` sahaja (ID DELIMa atau @kusess.edu.my). Akaun lain mendapat amaran.
@@ -279,7 +301,7 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 ## Kemaskini versi
 1. Naikkan `versi` & `tarikhVersi` dalam `public/config.js`
 2. Tukar `VERSI` dalam `public/sw.js` kepada nombor yang sama
-3. Jika app (SiDIA / PBDku / e-Relief / e-Booking / Wargaku / Takwimku / ID DELIMa / Jadualku / Kelasku / PdPcku) berubah: naikkan versinya dalam `public/<app>/config.js` dan fail `.gs`
+3. Jika app (SiDIA / PBDku / e-Relief / e-Booking / Wargaku / Takwimku / ID DELIMa / Jadualku / Kelasku / PdPcku / Punchku) berubah: naikkan versinya dalam `public/<app>/config.js` dan fail `.gs`
 4. Jika ringkasan / penerangan jubin lalai diubah: naikkan `versiPenerangan` jubin itu dalam `public/config.js`;
    Admin → Jubin akan menawarkan **Kemas kini semua penerangan** dan cip bagi setiap jubin (jubin sebenar disimpan dalam Firestore).
    Jubin yang dicipta oleh admin: teksnya dalam `PENERANGAN_LAIN` (`public/config.js`), mengikut id jubin
@@ -289,7 +311,7 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 ```
 cd tests
 npm install            # sekali sahaja
-npm run api            # API SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku, Kelasku, PdPcku, Statistik (Google tiruan, tanpa internet)
+npm run api            # API SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku, Kelasku, PdPcku, Punchku, Statistik (Google tiruan, tanpa internet)
 npm run ui             # pelayar hujung-ke-hujung (Edge / Chrome), termasuk portal (tests/portal/); tangkapan skrin ke tests/out/
 ```
 

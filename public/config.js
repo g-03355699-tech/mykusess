@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.62.3",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.63.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "3 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -37,7 +37,7 @@ const STATISTIK_CFG = {
   konsol: "https://console.firebase.google.com/project/mykusess/usage?authuser=ibrahim.kadri%40kusess.edu.my",
   // modul yang mengira bukaan dan pengguna harian (fungsi `statistik` dalam API masing-masing; URL API dibaca daripada <id>/config.js)
   modul: [["kelasku", "Kelasku"], ["jadualku", "Jadualku"], ["erelief", "e-Relief"], ["ebooking", "e-Booking"], ["warga", "Wargaku"],
-    ["takwimku", "Takwimku"], ["delima", "ID DELIMa"], ["pbdku", "PBDku"], ["sidia", "SiDIA"], ["pdpcku", "PdPcku"]],
+    ["takwimku", "Takwimku"], ["delima", "ID DELIMa"], ["pbdku", "PBDku"], ["sidia", "SiDIA"], ["pdpcku", "PdPcku"], ["punchku", "Punchku"]],
 };
 
 // ikon: nama ikon Tabler — cari di https://tabler.io/icons
@@ -173,6 +173,15 @@ const APPS_LALAI = [
     penerangan: "Semakan kehadiran murid dalam kelas pada setiap waktu PdPc, termasuk kelas bergabung seperti bahasa asing dan murid yang lewat masuk kelas. Laporan harian dan mingguan boleh dijana sebagai PDF.\n\nUntuk guru sahaja. Log masuk dengan ID DELIMa atau emel @kusess.edu.my.",
     versiPenerangan: 3,
     pengguna: "Guru", url: "pdpcku/", nota: "", susunan: 16, aktif: true, baru: true,
+  },
+  {
+    // Punchku: dihoskan dalam portal ini (public/punchku/); kehadiran guru dan staf (masuk dan keluar) dengan pagar geografi (GPS telefon,
+    // disahkan oleh pelayan). Ahli = tab UsersGuru; rekod dalam satu Google Sheet yang dicipta oleh apps-script/punchku/Punchku.gs.
+    id: "punchku", nama: "Punchku", ikon: "map-pin-check", warna: "#4D7C0F",
+    ringkas: "Kehadiran guru dan staf",
+    penerangan: "Rekod kehadiran guru dan staf: tekan Rekod MASUK apabila sampai dan Rekod KELUAR sebelum balik. Rekod hanya diterima di dalam kawasan sekolah, disahkan dengan lokasi (GPS) telefon.\n\nUntuk guru dan staf. Log masuk dengan ID DELIMa atau emel @kusess.edu.my.",
+    versiPenerangan: 1,
+    pengguna: "Guru, Staf", url: "punchku/", nota: "", susunan: 17, aktif: true, baru: true,
   },
 ];
 

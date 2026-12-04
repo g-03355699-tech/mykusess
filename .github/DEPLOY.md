@@ -1,5 +1,9 @@
 # Deploy melalui GitHub Actions
 
+> **Status (5 Dis 2026)**: aliran kerja ini ditulis pada 1 Dis 2026 dalam sesi awan dan disimpan ke `main` atas permintaan pengguna.
+> Ia **belum pernah dijalankan**, dan rahsia di bawah mungkin belum dipasang. Senarai `apps` mendahului modul yang ditambah selepas itu:
+> ID DELIMa, Jadualku, PdPcku dan Punchku **belum** termasuk. Deploy sebenar setakat ini dibuat dari PC (`clasp` + `firebase deploy`).
+
 Aliran kerja `.github/workflows/deploy.yml` ("Deploy MyKUSESS") men-deploy API Apps Script (clasp) dan Firebase Hosting tanpa PC.
 Ia **dijalankan secara manual sahaja**, daripada cabang `main`:
 

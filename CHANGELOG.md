@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.64.1 — 4 Dis 2026
+**Punchku: tiada rekod masuk diasingkan dalam laporan**
+- **Laporan harian**: sesiapa yang hanya merekod keluar (terlupa merekod masuk) kini disenaraikan dalam kad **Tiada rekod masuk**, bukan di bawah "Hadir tepat masa". Mereka tetap dikira hadir, tetapi lewat tidak dapat ditentukan tanpa masa masuk
+- **Laporan bulanan dan Rekod Saya**: bilangan hari tiada rekod masuk dikira dan dipaparkan (di bawah nama dalam laporan bulanan)
+- **PDF**: jadual "Tiada rekod masuk" dalam PDF harian, lajur "Tiada masuk" dalam PDF bulanan, dan kiraan dalam PDF Rekod Saya
+- Apabila admin menambah masa masuk melalui rekod manual, orang itu kembali ke senarai Lewat atau Hadir tepat masa (Punchku v1.3.1)
+
 ## 1.64.0 — 4 Dis 2026
 **Punchku: time slip (keluar sebentar dan masuk semula)**
 - **Keluar sebentar (time slip)**: selepas merekod masuk, guru atau staf yang perlu keluar sebentar atas urusan tugas atau urusan lain menekan **Keluar sebentar (time slip)** dan menyatakan sebabnya. Apabila kembali, mereka menekan **Rekod MASUK SEMULA**; sebelum balik, Rekod KELUAR seperti biasa

@@ -60,6 +60,8 @@ Punchku ialah rekod dalaman, bukan bukti kalis penipuan. Tiada rekod automatik: 
   - Acara lain dalam kalendar Umum Takwimku yang tajuknya bermula "Cuti" (cuti persekolahan KPM, cuti peristiwa) = cuti bagi **guru** sahaja.
   - Had: cuti umum automatik yang **disunting** oleh pentadbir Takwimku kehilangan tanda `auto`; ia hanya dikenali jika tajuknya bermula "Cuti".
 - **Tarikh mula** (`mula`): diisi sendiri apabila kawasan pertama kali disimpan; admin boleh mengubahnya. Hari sebelum itu tidak dikira.
+- **Tiada rekod masuk** (`tiadaMasuk`): hari yang hanya ada rekod keluar. Ia dikira hadir, tetapi dilaporkan berasingan (status harian
+  `tiadaMasuk`, kiraan bulanan) kerana lewat tidak dapat ditentukan tanpa masa masuk. Admin menambah masa masuk melalui `rekodManual`.
 - **Kiraan** (`kira_`, dikongsi oleh Rekod saya, laporan dan PDF): hadir = hari bekerja yang ada rekod masuk atau keluar; tidak hadir = hari
   bekerja yang sudah lepas tanpa rekod dan tanpa makluman e-Relief; hari yang dimaklumkan dalam e-Relief tidak dikira dalam peratus; hari ini
   tanpa rekod belum dikira.
@@ -71,8 +73,8 @@ Punchku ialah rekod dalaman, bukan bukti kalis penipuan. Tiada rekod automatik: 
 | `muatAwal()` | Pemanggil (nama, kumpulan, pentadbir, admin), kawasan, waktu bekerjanya hari ini (`waktu`) dan penuh (`waktuSemua`), jenis hari ini, rekod hari ini. Admin: tetapan penuh + senarai ahli |
 | `rekod({jenis, lat, lng, ketepatan, sebab?})` | `jenis`: `masuk`, `keluar`, `slipKeluar` (keluar sebentar, `sebab` wajib) atau `slipMasuk` (masuk semula). Pagar geografi disahkan di sini |
 | `rekodSaya(bulan, nama?)` | Rekod bulanan sendiri; `nama` = orang lain (pentadbir / admin) |
-| `laporanHarian(tarikh)` | Status semua ahli pada satu tarikh (hadir, lewat, e-Relief, belum), guru dan staf berasingan |
-| `laporanBulanan(bulan)` | Hadir, lewat, minit, tiada keluar, tidak hadir dan e-Relief setiap ahli |
+| `laporanHarian(tarikh)` | Status semua ahli pada satu tarikh (hadir, lewat, tiadaMasuk, e-Relief, belum), time slip, guru dan staf berasingan |
+| `laporanBulanan(bulan)` | Hadir, lewat, minit, tiada masuk, tiada keluar, tidak hadir, e-Relief dan time slip setiap ahli |
 | `pdfSaya`, `pdfHarian(tarikh, kump)`, `pdfBulanan(bulan, kump)` | PDF (HTML → PDF di pelayan, base64; tiada fail disimpan dalam Drive) |
 | `simpanTetapan(d)` | Admin: `kawasan`, `waktu` (`{guru: {m, b, bj}, staf: {m, b, bj}}`; `bj` pilihan), `hariKerja`, `mula`, `orang` (hanya bahagian yang dihantar diubah) |
 | `rekodManual(d)` | Admin: tambah / betulkan masa masuk atau keluar bagi pihak seseorang, dengan sebab (ditanda dalam lajur Manual Oleh) |

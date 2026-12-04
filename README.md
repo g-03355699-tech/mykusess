@@ -239,7 +239,7 @@ ke sekolah (Guruku). Butiran: `apps-script/pdpcku/README.md`. Versi: `PDPCKU_CFG
 |---|---|
 | Rekod | Jam, status lokasi (dalam / luar kawasan, ketepatan GPS), butang Rekod MASUK dan Rekod KELUAR, **Keluar sebentar (time slip)** dan Rekod MASUK SEMULA, rekod hari ini |
 | Rekod Saya | Rekod bulanan sendiri: masuk, keluar, lewat, keluar awal, tiada rekod keluar, time slip, makluman e-Relief; PDF |
-| Laporan (pentadbir, admin) | Harian (sudah masuk, lewat, belum masuk dengan sebab e-Relief, time slip dan siapa yang sedang keluar sebentar) dan Bulanan (ringkasan setiap orang), guru dan staf berasingan; PDF |
+| Laporan (pentadbir, admin) | Harian (sudah masuk, lewat, tiada rekod masuk, belum masuk dengan sebab e-Relief, time slip dan siapa yang sedang keluar sebentar) dan Bulanan (ringkasan setiap orang), guru dan staf berasingan; PDF |
 | Panduan | Cara guna dan penyelesaian masalah lokasi |
 | Admin (admin MyKUSESS) | Titik sekolah dan jejari pada peta OpenStreetMap (pin boleh diseret, bulatan jejari, carian tempat), had ketepatan GPS, waktu bekerja guru dan staf, hari bekerja, tarikh mula, staf dan pentadbir, rekod manual, pautan Google Sheet rekod |
 

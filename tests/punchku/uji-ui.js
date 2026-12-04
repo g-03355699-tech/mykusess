@@ -402,7 +402,11 @@ async function uji(nama, fn) {
     await tiadaLimpahan(s.page, 'laporan harian');
     await tangkap(s.page, 'punchku-09-laporan-harian', true);
     await s.page.click('#lpKump button:has-text("Staf")');
-    assert.ok(/1\/1/.test(await teks(s.page, '#lpStat')) && /JAMILAH BINTI KASSIM/.test(await teks(s.page, '#lpHadir')) && /keluar awal 10 min/.test(await teks(s.page, '#lpHadir')));
+    // staf yang hanya merekod keluar: dikira sudah masuk, tetapi dalam kad Tiada rekod masuk, bukan di bawah Hadir tepat masa
+    assert.deepStrictEqual([/1\/1/.test(await teks(s.page, '#lpStat')), (await teks(s.page, '#lpTiadaMasukNota')).trim(), (await teks(s.page, '#lpTiadaMasuk')).replace(/\s+/g, ' '),
+      await s.page.locator('#lpHadir .org').count(), /Belum ada rekod/.test(await teks(s.page, '#lpHadir'))],
+      [true, '1 daripada yang sudah masuk tiada rekod masuk (rekod keluar sahaja).', 'Tiada rekod masuk 1 orang JAMILAH BINTI KASSIM Rekod keluar sahaja · keluar awal 10 min – keluar 4:50 petang', 0, true]);
+    await tangkap(s.page, 'punchku-09b-laporan-tiada-masuk', true);
     await s.page.click('#lpKump button:has-text("Guru")');
     await s.page.click('#btnPdfHarian');
     await s.page.waitForSelector('#modalPdf:not(.tersembunyi) #pautanPdf');
@@ -429,6 +433,19 @@ async function uji(nama, fn) {
     await s.page.waitForSelector('#modalPdf:not(.tersembunyi) #pautanPdf');
     assert.strictEqual(await teks(s.page, '#pdfTajuk'), 'Punchku Bulanan Guru 2026-11');
     await s.page.evaluate(() => tutupModal('modalPdf'));
+    // bulanan staf: hari yang hanya ada rekod keluar dikira di bawah nama dan dalam ringkasan
+    await s.page.click('#lpKump button:has-text("Staf")');
+    assert.deepStrictEqual([(await teks(s.page, '#lpTiadaMasukBulan')).trim(), /JAMILAH BINTI KASSIM\s*1 hari tiada rekod masuk/.test(await teks(s.page, '#lpJadual tbody tr:has-text("JAMILAH")'))],
+      ['1 kali tiada rekod masuk (rekod keluar sahaja).', true]);
+    await tiadaLimpahan(s.page, 'laporan bulanan staf');
+    await tangkap(s.page, 'punchku-10b-bulanan-tiada-masuk', true);
+    await s.page.click('#lpJadual .nm-btn[data-nama="JAMILAH BINTI KASSIM"]');
+    await s.page.waitForFunction(() => RS.data && RS.data.nama === 'JAMILAH BINTI KASSIM' && !RS.memuat);
+    assert.ok(/1 hari tiada rekod masuk/.test(await teks(s.page, '#rsTiadaMasuk')), await teks(s.page, '#rsKad'));
+    await s.page.click('#rsOrangLain button');
+    await s.page.waitForFunction((n) => RS.data && RS.data.nama === n && !RS.memuat, 'CHE SITI BINTI YUSOF');
+    await tab(s.page, 'Laporan');
+    await s.page.click('#lpKump button:has-text("Guru")');
     // guru biasa: pelayan menolak laporan walaupun dipanggil terus
     const r = await g.page.evaluate(() => run('laporanHarian', D.hariIni).then(() => 'DIBENARKAN', (e) => e.message));
     assert.ok(/hanya untuk pentadbir dan admin/.test(r), r);

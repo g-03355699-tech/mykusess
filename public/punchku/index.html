@@ -461,6 +461,7 @@
     .rk-nota.slip-n .cip { font-size: 10.5px; padding: 1px 8px; }
     .org .nm small .cip { font-size: 10.5px; padding: 1px 8px; }
     table.ringkas small.ts { display: block; color: var(--biru); font-size: 11px; font-weight: 500; }
+    table.ringkas small.tm { display: block; color: var(--kuning); font-size: 11px; font-weight: 500; }
     .pilih-sebab { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .pilih-sebab button { border: 1.5px solid var(--garis); background: #fff; color: var(--teks); border-radius: 999px; min-height: 40px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; }
     .pilih-sebab button:hover { border-color: var(--utama); }
@@ -1075,6 +1076,7 @@ function lukisSaya() {
         <div class="${a.lewat ? 'merah' : ''}"><b>${a.lewat}</b><span>Kali lewat${a.minit ? ' (' + a.minit + ' min)' : ''}</span></div>
         <div class="${a.tiadaKeluar ? 'kuning' : ''}"><b>${a.tiadaKeluar}</b><span>Tiada rekod keluar</span></div></div>
       ${a.tidakHadir || a.relief ? `<p class="kecil" id="rsLain" style="margin:8px 2px 0">${a.tidakHadir ? '<b>' + a.tidakHadir + '</b> hari bekerja tanpa rekod' : ''}${a.tidakHadir && a.relief ? ' · ' : ''}${a.relief ? '<b>' + a.relief + '</b> hari dimaklumkan dalam e-Relief' : ''}.</p>` : ''}
+      ${a.tiadaMasuk ? `<p class="kecil" id="rsTiadaMasuk" style="margin:8px 2px 0"><b>${a.tiadaMasuk}</b> hari tiada rekod masuk (rekod keluar sahaja).</p>` : ''}
       ${a.slip ? `<p class="kecil" id="rsSlip" style="margin:8px 2px 0"><b>${a.slip}</b> time slip${a.slipMinit ? ' · <b>' + a.slipMinit + '</b> min di luar' : ''}.</p>` : ''}
       ${d.hari.length ? `<div class="rk kepala"><span>Tarikh</span><span>Masuk</span><span>Keluar</span></div><div id="rsSenarai">${d.hari.map(x => barisHari(x, d.hariIni)).join('')}</div>`
         : '<div class="kosong" id="rsKosong">Tiada hari bekerja atau rekod dalam bulan ini setakat ini.</div>'}
@@ -1124,6 +1126,9 @@ function lukisHarian(kepala, status, d, kump, ralatSumber) {
     const a = d.ringkas[L.kump], jh = d.jenisHari[L.kump], org = d.orang.filter(o => o.kump === L.kump);
     const belum = org.filter(o => o.status === 'belum' || o.status === 'relief').sort((x, y) => (x.status === y.status ? 0 : x.status === 'belum' ? -1 : 1));
     const lewat = org.filter(o => o.status === 'lewat').sort((x, y) => y.lewat - x.lewat), hadir = org.filter(o => o.status === 'hadir');
+    // rekod keluar tanpa rekod masuk: hadir, tetapi lewat tidak dapat ditentukan, jadi tidak disenaraikan sebagai "tepat masa"
+    const tiadaMasuk = org.filter(o => o.status === 'tiadaMasuk');
+    const barisTiadaMasuk = o => `<div class="org" data-status="tiadaMasuk">${namaBtn(o.nama, (o.manual ? 'Rekod manual: ' + esc(o.catatan) : 'Rekod keluar sahaja') + (o.awal > 0 ? ' · keluar awal ' + o.awal + ' min' : ''))}<span class="ms">–<small>keluar ${o.keluar ? esc(jam12(o.keluar)) : '–'}</small></span></div>`;
     const jarak = o => (o.luar ? '<span class="cip slip">Keluar sebentar</span> ' : '') + (o.manual ? 'Rekod manual: ' + esc(o.catatan) : o.jarak === null ? '' : 'Masuk ' + jarakTeks(o.jarak) + ' dari titik sekolah') + (o.awal > 0 ? ' · keluar awal ' + o.awal + ' min' : '');
     // time slip pada tarikh itu: yang belum masuk semula dahulu, kemudian mengikut masa keluar
     const slipSemua = [].concat(...org.map(o => (o.slip || []).map(s => ({ nama: o.nama, s, luar: o.luar && !s.m })))).sort((x, y) => (x.luar === y.luar ? (x.s.k < y.s.k ? -1 : 1) : x.luar ? -1 : 1));
@@ -1137,12 +1142,14 @@ function lukisHarian(kepala, status, d, kump, ralatSumber) {
         ${jh.bekerja ? '' : `<div class="banner maklum" id="lpBukanKerja">${ik('kalendar')}<div><b>${esc(jh.sebab)}</b>. Bukan hari bekerja bagi ${KUMP[L.kump].toLowerCase()}; ketiadaan rekod bukan ketidakhadiran.</div></div>`}
         <div class="stat3" id="lpStat"><div class="hijau"><b>${a.masuk}<small>/${a.bil}</small></b><span>Sudah masuk</span></div><div class="${a.lewat ? 'merah' : ''}"><b>${a.lewat}</b><span>Lewat</span></div>
           <div class="${a.belum ? 'kuning' : ''}"><b>${a.belum + a.relief}</b><span>Belum masuk${a.relief ? ' (' + a.relief + ' e-Relief)' : ''}</span></div></div>
+        ${a.tiadaMasuk ? `<p class="kecil" id="lpTiadaMasukNota" style="margin:8px 2px 0"><b>${a.tiadaMasuk}</b> daripada yang sudah masuk tiada rekod masuk (rekod keluar sahaja).</p>` : ''}
         ${a.luar ? `<p class="kecil" id="lpLuar" style="margin:8px 2px 0"><b>${a.luar}</b> orang sedang keluar sebentar (time slip).</p>` : ''}
         ${ralatSumber(d)}
         <div class="dua-btn tanpa-cetak" style="margin-top:10px"><button class="btn" id="btnPdfHarian" onclick="janaPdf(this, 'pdfHarian', L.tarikh, L.kump)">${ik('pdf')}PDF</button><button class="btn garis" onclick="window.print()">${ik('cetak')}Cetak</button></div></div>
       ${kad('lpBelum', 'amaran', 'Belum masuk', belum, barisTiada, 8, 'Semua ' + KUMP[L.kump].toLowerCase() + ' sudah merekod masuk.')}
       ${slipSemua.length ? kad('lpSlip', 'pintu', 'Time slip', slipSemua, barisSlip, 8, '', 'kali') : ''}
       ${kad('lpLewat', 'jam', 'Lewat', lewat, barisAda, 8, 'Tiada yang lewat.')}
+      ${tiadaMasuk.length ? kad('lpTiadaMasuk', 'amaran', 'Tiada rekod masuk', tiadaMasuk, barisTiadaMasuk, 8, '') : ''}
       ${kad('lpHadir', 'semak', 'Hadir tepat masa', hadir, barisAda, 5, 'Belum ada rekod.')}`;
   }
   return `<div class="kad" id="lpKad">${kepala}
@@ -1160,14 +1167,15 @@ function lukisBulanan(kepala, status, d, kump, ralatSumber) {
     isi = `${kump({ guru: d.ringkas.guru.bil, staf: d.ringkas.staf.bil })}
         <div class="stat3" id="lpStat"><div class="hijau"><b>${a.peratus === null ? '–' : a.peratus + '%'}</b><span>Purata kehadiran</span></div>
           <div class="${a.pernahLewat ? 'merah' : ''}"><b>${a.pernahLewat}</b><span>${KUMP[L.kump]} pernah lewat</span></div><div class="${a.tiadaKeluar ? 'kuning' : ''}"><b>${a.tiadaKeluar}</b><span>Tiada rekod keluar</span></div></div>
+        ${a.tiadaMasuk ? `<p class="kecil" id="lpTiadaMasukBulan" style="margin:8px 2px 0"><b>${a.tiadaMasuk}</b> kali tiada rekod masuk (rekod keluar sahaja).</p>` : ''}
         ${ralatSumber(d)}
         <div class="dua-btn tanpa-cetak" style="margin-top:10px"><button class="btn" id="btnPdfBulanan" onclick="janaPdf(this, 'pdfBulanan', L.bulan, L.kump)">${ik('pdf')}PDF</button><button class="btn garis" onclick="window.print()">${ik('cetak')}Cetak</button></div></div>
       <div class="kad" id="lpRingkas"><h2>${ik('senarai')}Ringkasan setiap ${KUMP[L.kump].toLowerCase()}<small>${org.length} orang</small></h2>
         ${org.length ? `<table class="ringkas" id="lpJadual"><thead><tr><th>Nama</th><th class="n">Hadir</th><th class="n">Lewat</th><th class="n">Minit</th><th class="n">Tiada keluar</th><th class="n">Tidak hadir</th></tr></thead>
-          <tbody>${org.map(o => `<tr><td><button class="nm-btn" data-nama="${esc(o.nama)}" onclick="bukaOrang(this.dataset.nama)">${esc(o.nama)}</button>${o.slip ? `<small class="ts">${o.slip} time slip${o.slipMinit ? ' · ' + o.slipMinit + ' min' : ''}</small>` : ''}</td><td class="n">${o.hadir}/${o.hariBekerja}</td>
+          <tbody>${org.map(o => `<tr><td><button class="nm-btn" data-nama="${esc(o.nama)}" onclick="bukaOrang(this.dataset.nama)">${esc(o.nama)}</button>${o.tiadaMasuk ? `<small class="tm">${o.tiadaMasuk} hari tiada rekod masuk</small>` : ''}${o.slip ? `<small class="ts">${o.slip} time slip${o.slipMinit ? ' · ' + o.slipMinit + ' min' : ''}</small>` : ''}</td><td class="n">${o.hadir}/${o.hariBekerja}</td>
             <td class="n ${o.lewat ? 'm' : ''}">${o.lewat}</td><td class="n">${o.minit}</td><td class="n">${o.tiadaKeluar}</td><td class="n ${o.tidakHadir ? 'm' : ''}">${o.tidakHadir}${o.relief ? '<small class="er"> +' + o.relief + '</small>' : ''}</td></tr>`).join('')}</tbody></table>`
           : `<div class="kosong" style="padding:10px 8px">Tiada ${KUMP[L.kump].toLowerCase()} dalam senarai. Admin menetapkan staf dalam tab Admin.</div>`}
-        <p class="kecil">Tekan nama untuk melihat rekod harian orang itu. Tidak hadir = hari bekerja yang sudah lepas tanpa rekod; angka kecil (+) ialah hari yang dimaklumkan dalam e-Relief dan tidak dikira dalam peratus. Time slip (keluar sebentar) dipaparkan di bawah nama dan tidak mengubah kiraan hadir.</p></div>`;
+        <p class="kecil">Tekan nama untuk melihat rekod harian orang itu. Tidak hadir = hari bekerja yang sudah lepas tanpa rekod; angka kecil (+) ialah hari yang dimaklumkan dalam e-Relief dan tidak dikira dalam peratus. Hari tiada rekod masuk (rekod keluar sahaja) dipaparkan di bawah nama: hari itu dikira hadir, tetapi lewat tidak dapat ditentukan. Time slip (keluar sebentar) juga dipaparkan di bawah nama dan tidak mengubah kiraan hadir.</p></div>`;
   }
   return `<div class="kad" id="lpKad">${kepala}
       <div class="nav-tarikh"><button class="ikon-btn" aria-label="Bulan sebelumnya" onclick="ubahBulanan(tambahBulan(L.bulan, -1))">${ik('kiri')}</button>
@@ -1247,6 +1255,7 @@ function lukisPanduan() {
       <ul><li><b>Tepat masa</b> atau <b>Lewat N min</b>: berbanding waktu masuk anda.</li>
       <li><b>Keluar awal N min</b>: keluar sebelum waktu balik (pada hari Jumaat, waktu balik hari Jumaat).</li>
       <li><b>Tiada rekod keluar</b>: anda merekod masuk tetapi terlupa merekod keluar pada hari itu.</li>
+      <li><b>Tiada rekod masuk</b>: anda hanya merekod keluar pada hari itu. Hari itu dikira hadir, tetapi dipaparkan berasingan kepada pentadbir kerana masa masuk tidak diketahui. Maklumkan admin supaya masa masuk ditambah.</li>
       <li><b>Time slip</b>: masa anda keluar sebentar dan masuk semula pada hari itu, tempohnya dan sebabnya.</li>
       <li><b>e-Relief</b>: hari tanpa rekod yang sudah anda maklumkan dalam e-Relief (cuti, kursus, urusan rasmi). Hari itu tidak dikira sebagai tidak hadir.</li>
       <li><b>Tiada rekod</b>: hari bekerja tanpa rekod dan tanpa makluman dalam e-Relief.</li>
@@ -1267,6 +1276,7 @@ function lukisPanduan() {
     bhg('carta', 'Tab Laporan', `<p>Tab <b>Laporan</b> hanya dipaparkan kepada pentadbir dan admin. Guru dan staf dipaparkan berasingan.</p>
       <ul><li><b>Harian</b>: bilangan yang sudah masuk, lewat dan belum masuk pada tarikh itu. <b>Belum masuk</b> menyenaraikan mereka yang tiada rekod: yang ada makluman dalam e-Relief ditanda bersama sebabnya, yang lain ditanda "Tiada rekod".</li>
       <li><b>Bulanan</b>: bagi setiap orang, hari hadir, kali lewat, jumlah minit lewat, tiada rekod keluar dan hari tidak hadir.</li>
+      <li><b>Tiada rekod masuk</b>: mereka yang hanya merekod keluar disenaraikan dalam kad tersendiri (bukan di bawah Hadir tepat masa), kerana lewat tidak dapat ditentukan tanpa masa masuk. Laporan bulanan memaparkan bilangan harinya di bawah nama. Admin boleh menambah masa masuk melalui rekod manual.</li>
       <li><b>Time slip</b>: laporan harian menyenaraikan sesiapa yang keluar sebentar pada tarikh itu (masa keluar, masa masuk semula, tempoh dan sebab); yang belum masuk semula ditanda <b>Keluar sebentar</b>. Laporan bulanan memaparkan bilangan time slip dan jumlah minit di luar di bawah nama.</li>
       <li>Tekan nama sesiapa untuk melihat rekod harian orang itu.</li>
       <li><b>PDF</b> menghasilkan laporan bagi kumpulan yang sedang dipaparkan (guru atau staf).</li>

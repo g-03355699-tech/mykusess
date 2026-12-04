@@ -275,10 +275,10 @@ console.log('\n== Rekod saya, laporan dan e-Relief ==');
     const d = p.panggil(tA, 'rekodSaya', '2026-12');
     sama([d.nama, d.kump, d.waktu, d.hari.map((x) => [x.t, x.masuk, x.keluar, x.lewat, x.relief]), d.ringkas, d.ralatRelief],
       ['AMINAH BINTI ALI', 'guru', { m: '07:30', b: '14:30', bj: '12:00' }, [[HARI, '07:18:00', '', 0, ''], ['2026-12-02', '07:42:00', '14:36:00', 12, ''], ['2026-12-01', '07:10:00', '', 0, '']],
-        { hariBekerja: 3, dikira: 3, hadir: 3, lewat: 1, minit: 12, tiadaKeluar: 1, tidakHadir: 0, relief: 0, slip: 0, slipMinit: 0, peratus: 100 }, '']);
+        { hariBekerja: 3, dikira: 3, hadir: 3, lewat: 1, minit: 12, tiadaMasuk: 0, tiadaKeluar: 1, tidakHadir: 0, relief: 0, slip: 0, slipMinit: 0, peratus: 100 }, '']);
     const b = p.panggil(tB, 'rekodSaya', '2026-12');
     sama([b.hari.map((x) => [x.t, x.masuk, x.relief]), b.ringkas], [[[HARI, '', 'Cuti Rehat Khas'], ['2026-12-02', '', 'Cuti Rehat Khas'], ['2026-12-01', '', '']],
-      { hariBekerja: 3, dikira: 1, hadir: 0, lewat: 0, minit: 0, tiadaKeluar: 0, tidakHadir: 1, relief: 1, slip: 0, slipMinit: 0, peratus: 0 }]);
+      { hariBekerja: 3, dikira: 1, hadir: 0, lewat: 0, minit: 0, tiadaMasuk: 0, tiadaKeluar: 0, tidakHadir: 1, relief: 1, slip: 0, slipMinit: 0, peratus: 0 }]);
     sama(p.panggil(tB, 'rekodSaya', '2026-11').hari.map((x) => [x.t, x.masuk, x.keluar]).slice(0, 2), [['2026-11-30', '07:25:00', '14:35:00'], ['2026-11-27', '', '']]);
     tolak(() => p.panggil(tA, 'rekodSaya', '2026-13'), /Bulan tidak sah/);
     sama(p.panggil(tA, 'rekodSaya', '2027-01').hari, []);
@@ -294,7 +294,7 @@ console.log('\n== Rekod saya, laporan dan e-Relief ==');
     const L = p.panggil(tS, 'laporanHarian', HARI);
     sama([L.tarikh, L.hariIni, L.jam, L.jenisHari, L.ringkas, L.ralatRelief, L.ralatTakwim],
       [HARI, HARI, '08:05', { guru: { bekerja: true, sebab: '' }, staf: { bekerja: true, sebab: '' } },
-        { guru: { bil: 4, masuk: 2, lewat: 1, belum: 1, relief: 1, slip: 0, luar: 0 }, staf: { bil: 1, masuk: 1, lewat: 0, belum: 0, relief: 0, slip: 0, luar: 0 } }, '', '']);
+        { guru: { bil: 4, masuk: 2, lewat: 1, tiadaMasuk: 0, belum: 1, relief: 1, slip: 0, luar: 0 }, staf: { bil: 1, masuk: 1, lewat: 0, tiadaMasuk: 0, belum: 0, relief: 0, slip: 0, luar: 0 } }, '', '']);
     sama(L.orang.map((o) => [o.nama.split(' ')[0], o.kump, o.status, o.masuk, o.lewat, o.jarak, o.relief]),
       [['AMINAH', 'guru', 'hadir', '07:18:00', 0, 62, ''], ['BADRUL', 'guru', 'relief', '', 0, null, 'Cuti Rehat Khas'], ['CHE', 'guru', 'lewat', '07:52:00', 22, 110, ''],
         ['IBRAHIM', 'guru', 'belum', '', 0, null, ''], ['JAMILAH', 'staf', 'hadir', '07:55:00', 0, 30, '']]);
@@ -308,7 +308,7 @@ console.log('\n== Rekod saya, laporan dan e-Relief ==');
     sama([L.bulan, L.hariBekerja, L.orang.map((o) => [o.nama.split(' ')[0], o.hariBekerja, o.hadir, o.lewat, o.minit, o.tiadaKeluar, o.tidakHadir, o.relief, o.peratus])],
       ['2026-12', { guru: 3, staf: 3 }, [['AMINAH', 3, 3, 1, 12, 1, 0, 0, 100], ['BADRUL', 3, 0, 0, 0, 0, 1, 1, 0], ['CHE', 3, 1, 1, 22, 0, 2, 0, 33], ['IBRAHIM', 3, 0, 0, 0, 0, 2, 0, 0], ['JAMILAH', 3, 1, 0, 0, 0, 2, 0, 33]]]);
     // guru: hadir 3 + 0 + 1 + 0 = 4 daripada hari yang dikira 3 + 1 + 3 + 2 = 9 → 44%
-    sama(L.ringkas, { guru: { bil: 4, pernahLewat: 2, peratus: 44, tiadaKeluar: 1, tidakHadir: 5, lewat: 2, slip: 0, slipMinit: 0 }, staf: { bil: 1, pernahLewat: 0, peratus: 33, tiadaKeluar: 0, tidakHadir: 2, lewat: 0, slip: 0, slipMinit: 0 } });
+    sama(L.ringkas, { guru: { bil: 4, pernahLewat: 2, peratus: 44, tiadaMasuk: 0, tiadaKeluar: 1, tidakHadir: 5, lewat: 2, slip: 0, slipMinit: 0 }, staf: { bil: 1, pernahLewat: 0, peratus: 33, tiadaMasuk: 0, tiadaKeluar: 0, tidakHadir: 2, lewat: 0, slip: 0, slipMinit: 0 } });
     tolak(() => p.panggil(tAdmin, 'laporanBulanan', '2027-01'), /belum tiba/);
     tolak(() => p.panggil(tAdmin, 'laporanBulanan', '2026-1'), /Bulan tidak sah/);
   });
@@ -427,6 +427,44 @@ console.log('\n== Time slip (keluar sebentar dan masuk semula) ==');
     q.jam = HARI + ' 10:00:00';
     q.panggil(tA, 'rekod', Object.assign({ jenis: 'slipKeluar', sebab: 'Taklimat' }, di(30)));
     sama([sh.d[0].slice(17), sh.d[1].slice(17, 20).map((x, i) => (i === 0 ? typeof x : x))], [['Dikemas Kini', 'Time Slip', 'Time Slip (minit)'], ['string', '[{"k":"10:00:00","jk":30,"m":"","jm":null,"s":"Taklimat"}]', '0']]);
+  });
+}
+
+console.log('\n== Tiada rekod masuk (rekod keluar sahaja) ==');
+{
+  const p = sedia('07:20:00');
+  const keluar = (tok, tarikh, jam) => { p.jam = tarikh + ' ' + jam; return p.panggil(tok, 'rekod', Object.assign({ jenis: 'keluar' }, di(30))); };
+  // Badrul terlupa merekod masuk pada 2 dan 3 Dis (rekod keluar sahaja); Aminah merekod kedua-duanya pada 3 Dis
+  keluar(tB, '2026-12-02', '14:35:00');
+  p.jam = HARI + ' 07:20:00';
+  p.panggil(tA, 'rekod', Object.assign({ jenis: 'masuk' }, di(30)));
+  keluar(tA, HARI, '14:32:00'); keluar(tB, HARI, '14:40:00');
+  p.jam = HARI + ' 15:00:00';
+  const org = (L, awal) => L.orang.filter((o) => o.nama.indexOf(awal) === 0)[0];
+  uji('laporan harian: rekod keluar tanpa rekod masuk berstatus tiadaMasuk (bukan hadir tepat masa) dan dikira berasingan; orang itu tetap dikira hadir', () => {
+    const L = p.panggil(tS, 'laporanHarian', HARI);
+    sama([org(L, 'BADRUL').status, org(L, 'BADRUL').masuk, org(L, 'BADRUL').keluar, org(L, 'BADRUL').lewat, org(L, 'AMINAH').status, L.ringkas.guru],
+      ['tiadaMasuk', '', '14:40:00', 0, 'hadir', { bil: 4, masuk: 2, lewat: 0, tiadaMasuk: 1, belum: 2, relief: 0, slip: 0, luar: 0 }]);
+  });
+  uji('laporan bulanan dan rekod saya mengira hari tiada rekod masuk; hadir dan peratus tidak berubah', () => {
+    const B = p.panggil(tAdmin, 'laporanBulanan', '2026-12');
+    sama([B.orang.map((o) => [o.nama.split(' ')[0], o.hadir, o.lewat, o.tiadaMasuk, o.tiadaKeluar]), B.ringkas.guru.tiadaMasuk, B.ringkas.staf.tiadaMasuk],
+      [[['AMINAH', 1, 0, 0, 0], ['BADRUL', 2, 0, 2, 0], ['CHE', 0, 0, 0, 0], ['IBRAHIM', 0, 0, 0, 0], ['JAMILAH', 0, 0, 0, 0]], 2, 0]);
+    const d = p.panggil(tB, 'rekodSaya', '2026-12');
+    sama([d.ringkas.tiadaMasuk, d.ringkas.hadir, d.ringkas.lewat, d.ringkas.tiadaKeluar, d.hari.map((x) => [x.t, x.masuk, x.keluar])],
+      [2, 2, 0, 0, [[HARI, '', '14:40:00'], ['2026-12-02', '', '14:35:00'], ['2026-12-01', '', '']]]);
+  });
+  uji('PDF harian, bulanan dan rekod saya memaparkan tiada rekod masuk', () => {
+    const harian = html(p.panggil(tS, 'pdfHarian', HARI, 'guru')), bulanan = html(p.panggil(tAdmin, 'pdfBulanan', '2026-12', 'guru')), saya = html(p.panggil(tB, 'pdfSaya', '2026-12'));
+    assert.ok(/<h3>Tiada rekod masuk \(rekod keluar sahaja\) \(1\)<\/h3>/.test(harian) && /0 lewat, 1 tiada rekod masuk/.test(harian) && /<h3>Hadir tepat masa \(1\)<\/h3>/.test(harian), 'PDF harian');
+    assert.ok(/Tiada masuk<\/th>/.test(bulanan) && /Tiada rekod masuk<\/td><td><b>2 kali/.test(bulanan) && /BADRUL BIN HASSAN<\/td><td class="c">2 \/ 3<\/td><td class="c">0<\/td><td class="c">0<\/td><td class="m">2<\/td>/.test(bulanan), 'PDF bulanan');
+    assert.ok(/Tiada rekod masuk<\/td><td><b>2 hari/.test(saya) && (saya.match(/<td>Tiada rekod masuk<\/td><\/tr>/g) || []).length === 2, 'PDF saya');
+  });
+  uji('admin menambah masa masuk melalui rekod manual: status menjadi lewat atau hadir dan kiraan tiada rekod masuk berkurang', () => {
+    p.panggil(tAdmin, 'rekodManual', { nama: 'BADRUL BIN HASSAN', tarikh: HARI, masuk: '07:45', sebab: 'Terlupa rekod masuk, disahkan PK' });
+    const L = p.panggil(tS, 'laporanHarian', HARI);
+    sama([org(L, 'BADRUL').status, org(L, 'BADRUL').lewat, org(L, 'BADRUL').keluar, L.ringkas.guru.tiadaMasuk, L.ringkas.guru.lewat, p.panggil(tB, 'rekodSaya', '2026-12').ringkas.tiadaMasuk],
+      ['lewat', 15, '14:40:00', 0, 1, 1]);
   });
 }
 

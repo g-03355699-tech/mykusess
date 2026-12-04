@@ -215,8 +215,8 @@ Versi Jadualku: `JADUALKU_CFG.versi` (`public/jadualku/config.js`) dan `VERSI` (
 
 | Tab | Kegunaan |
 |---|---|
-| Semak | Pilih kelas (atau kumpulan gabungan), waktu dan mata pelajaran; tandakan murid yang Tiada atau Bersebab; tanda guru ganti (relief) dan catatan pilihan; pintasan kepada kelas yang pernah direkod; **Sesi saya** (30 hari lepas: sunting / padam; admin: sesi semua guru) |
-| Laporan | Harian (satu kelas: murid × waktu, perlu perhatian) dan Mingguan (seluruh sekolah / tingkatan / kelas: murid paling kerap tidak masuk kelas, ikut kelas dan mata pelajaran); PDF |
+| Semak | Pilih kelas (atau kumpulan gabungan), waktu dan mata pelajaran; tandakan murid yang Tiada, Bersebab atau Lewat (tempoh lewat setiap 5 minit; dikira hadir); tanda guru ganti (relief) dan catatan pilihan; pintasan kepada kelas yang pernah direkod; **Sesi saya** (30 hari lepas: sunting / padam; admin: sesi semua guru) |
+| Laporan | Harian (satu kelas: murid × waktu, perlu perhatian, murid lewat) dan Mingguan (seluruh sekolah / tingkatan / kelas: murid paling kerap tidak masuk kelas, murid lewat masuk kelas, ikut kelas dan mata pelajaran); PDF |
 | Kumpulan | Kumpulan gabungan (cth. bahasa asing): murid dipilih daripada beberapa kelas |
 | Panduan | Cara guna |
 | Admin (admin MyKUSESS) | Waktu sehari (lalai 16 termasuk rehat dan makan tengah hari; rehat dan makan ditetapkan berasingan bagi Tingkatan 1–3 dan 4–5), mata pelajaran, senarai sebab, pautan Google Sheet rekod |

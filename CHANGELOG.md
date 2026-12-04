@@ -1,5 +1,14 @@
 # Log Perubahan MyKUSESS
 
+## 1.62.0 — 4 Dis 2026
+**PdPCku: murid lewat masuk kelas**
+- **Status keempat, L Lewat**: setiap murid kini ada butang L di sebelah Hadir, Tiada dan Bersebab. Guru memilih tempoh lewat setiap 5 minit. Jika sesi sedang berlangsung, tempoh diisi mengikut masa sekarang
+- **Murid yang sudah ditanda Tiada kemudian masuk**: buka semula sesi itu (bertanda Direkod, atau Sesi saya → Sunting), tekan L, pilih tempoh dan simpan
+- **Lewat dikira hadir**, bukan tidak masuk kelas. Bagi sesi lebih daripada satu waktu, waktu pertama ditanda lewat; waktu berikutnya ditanda lewat hanya jika murid tiba selepas waktu itu bermula (cth. dua waktu 30 minit: lewat 20 minit = waktu pertama sahaja; lewat 40 minit = kedua-dua waktu)
+- **Laporan harian dan PDF**: tanda L pada waktu berkenaan dan senarai "Lewat masuk kelas" dengan tempoh, waktu, mata pelajaran dan guru
+- **Laporan mingguan dan PDF**: kad "Lewat masuk kelas" (bilangan kali dan jumlah minit setiap murid) dan lajur Lewat dalam jadual Ikut kelas
+- Rekod sedia ada tidak berubah: lajur baharu Bil Lewat ditambah di hujung tab Sesi. Panduan dalam modul dan halaman Panduan portal dikemas kini (PdPCku v1.3.0)
+
 ## 1.61.1 — 4 Dis 2026
 **PdPCku: panduan lengkap**
 - **Tab Panduan PdPCku ditulis semula** mengikut bahagian: Pengenalan (apa itu PdPCku, langkah pantas), Merekod kehadiran (memilih waktu, menanda murid, petunjuk dan amaran, Kelas saya dan pintasan, kelas bergabung dan kumpulan gabungan, guru ganti, catatan guru), Membetulkan rekod (Sesi saya: sunting dan padam), Laporan (harian, mingguan, maksud istilah, PDF dan cetak), Lain-lain (data dan privasi, soalan lazim)

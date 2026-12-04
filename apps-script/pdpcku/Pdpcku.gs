@@ -16,7 +16,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.2.1';
+const VERSI = '1.3.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const PC_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -36,14 +36,17 @@ const PC_MAKS_KUMPULAN = 300;
 /* ============================ Struktur Sheet rekod ============================ */
 
 // Satu baris = satu sesi (guru masuk ke satu kelas / kumpulan bagi satu julat waktu). Ahli = id semua murid dalam sesi itu (JSON);
-// Catatan = murid yang BUKAN hadir sahaja: [{i: id, n: nama, k: kelas, s: 't' (tiada) | 'b' (bersebab), c: sebab}].
+// Catatan = murid yang BUKAN hadir tepat pada masanya sahaja: [{i: id, n: nama, k: kelas, s: 't' (tiada) | 'b' (bersebab) | 'l' (lewat), c: sebab, m?: minit lewat}].
+// Lewat (v1.3.0) = murid masuk kelas m minit selepas sesi bermula (gandaan 5). Ia DIKIRA HADIR. Waktu pertama sesi ditanda lewat; waktu
+// berikutnya ditanda lewat hanya jika murid tiba selepas waktu itu bermula (lewatPada_), selainnya hadir. Bil Lewat = bilangan murid lewat.
 // Guru Diganti (v1.2.0) = '' (guru mata pelajaran itu sendiri), nama guru yang diganti, atau 'Ya' (guru ganti / relief, guru asal tidak dinyatakan).
 // Nota Guru (v1.2.0) = catatan pilihan guru tentang sesi itu (cth kelas kotor, murid lambat masuk); dipaparkan dalam laporan harian.
 // Dua lajur itu ditambah DI HUJUNG supaya tab bulan yang sudah ada rekod kekal sah (tab_ melengkapkan tajuknya pada tulisan pertama).
 const PC_HDR_SESI = ['ID', 'Tarikh', 'Waktu Mula', 'Waktu Akhir', 'Mata Pelajaran', 'Jenis', 'Kelas', 'Kumpulan ID', 'Kumpulan', 'Guru', 'Emel Guru',
-  'Bil Murid', 'Bil Tiada', 'Bil Bersebab', 'Masa Rekod', 'Dikemas Kini', 'Dipadam', 'Ahli', 'Catatan', 'Guru Diganti', 'Nota Guru'];
+  'Bil Murid', 'Bil Tiada', 'Bil Bersebab', 'Masa Rekod', 'Dikemas Kini', 'Dipadam', 'Ahli', 'Catatan', 'Guru Diganti', 'Nota Guru', 'Bil Lewat'];
 const PC_LAJUR_RINGKAS = 17;          // lajur tanpa Ahli dan Catatan (bacaan ringan untuk senarai sesi)
-const PC_LAJUR_GANTI = 20;            // lajur Guru Diganti (Nota Guru selepasnya): dibaca berasingan dalam bacaan ringan
+const PC_LAJUR_GANTI = 20;            // lajur Guru Diganti (Nota Guru dan Bil Lewat selepasnya): dibaca berasingan dalam bacaan ringan
+const PC_LANGKAH_LEWAT = 5;           // tempoh lewat direkod dalam gandaan 5 minit (permintaan pengguna, Dis 2026)
 const PC_HDR_KUMP = ['ID', 'Nama', 'Mata Pelajaran', 'Kelas', 'Ahli', 'Pemilik', 'Emel Pemilik', 'Dikemas Kini', 'Dipadam'];
 const PC_TAB_KUMP = 'Kumpulan';
 
@@ -309,6 +312,26 @@ function aras_(kelas) { return parseInt(String(kelas || '').split(' ')[0], 10) >
 function jenis_(w, aras) { return !w ? '' : aras === 'b' ? (w.j2 || w.j) : w.j; }
 /** Nombor waktu PdPc sahaja (tanpa rehat dan makan tengah hari) bagi satu aras. */
 function waktuPdp_(t, aras) { const out = []; t.waktu.forEach((w, i) => { if (jenis_(w, aras) === 'pdp') out.push(i + 1); }); return out; }
+/** Minit sejak tengah malam bagi 'HH:mm'; NaN jika bukan masa yang sah. */
+function minitJam_(s) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; }
+/** Minit dari mula waktu w1 hingga mula waktu w (rehat di tengahnya dikira kerana jam terus berjalan). Tanpa masa yang sah: 30 minit setiap waktu. */
+function minitKe_(t, w1, w) {
+  const a = minitJam_((t.waktu[w1 - 1] || {}).m), b = minitJam_((t.waktu[w - 1] || {}).m);
+  return isFinite(a) && isFinite(b) && b >= a ? b - a : (w - w1) * 30;
+}
+/** Tempoh lewat paling lama bagi sesi w1..w2: 5 minit sebelum sesi tamat (murid yang tiba selepas itu direkod Tiada), sekurang-kurangnya 5. */
+function hadLewat_(t, w1, w2) {
+  const a = minitJam_((t.waktu[w1 - 1] || {}).m), b = minitJam_((t.waktu[w2 - 1] || {}).t), tempoh = isFinite(a) && isFinite(b) && b > a ? b - a : (w2 - w1 + 1) * 30;
+  return Math.max(PC_LANGKAH_LEWAT, Math.floor((tempoh - PC_LANGKAH_LEWAT) / PC_LANGKAH_LEWAT) * PC_LANGKAH_LEWAT);
+}
+/** Murid lewat m minit dalam sesi yang bermula pada waktu w1: adakah waktu w ditanda lewat? Waktu pertama sentiasa lewat; waktu berikutnya
+ *  lewat hanya jika murid tiba SELEPAS waktu itu bermula (cth dua waktu 30 minit, lewat 40 minit: kedua-duanya lewat; lewat 20 minit: waktu pertama sahaja). */
+function lewatPada_(t, w1, w, m) { return w === w1 || minitKe_(t, w1, w) < m; }
+/** Minit lewat murid `id` dalam sesi `s` (0 jika tidak lewat). */
+function minitLewat_(s, id) {
+  const c = ((s && s.catat) || []).filter(x => x.i === id && x.s === 'l')[0];
+  return c ? Number(c.m) || PC_LANGKAH_LEWAT : 0;
+}
 function kodSubjek_(t, nama) {
   const s = t.subjek.filter(x => x.n === nama)[0];
   return s ? s.k : teks_(nama).replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
@@ -503,14 +526,15 @@ function idBaru_(awalan) {
   return awalan + Utilities.formatDate(new Date(), PC_TZ, 'yyMMddHHmmss') + ('00' + Math.floor(Math.random() * 1000)).slice(-3);
 }
 
-/** r = baris tab Sesi; ekor = [Guru Diganti, Nota Guru] apabila r hanya mengandungi lajur ringkas. */
+/** r = baris tab Sesi; ekor = [Guru Diganti, Nota Guru, Bil Lewat] apabila r hanya mengandungi lajur ringkas. */
 function sesiDariBaris_(r, i, ekor) {
   const penuh = r.length > PC_LAJUR_RINGKAS;
   return { baris: i + 2, id: r[0], tarikh: r[1], w1: Number(r[2]) || 0, w2: Number(r[3]) || 0, subjek: r[4], jenis: r[5],
     kelas: r[6] ? String(r[6]).split(' | ') : [], kumpulan: r[7], namaKumpulan: r[8], guru: r[9], emel: r[10],
     bil: Number(r[11]) || 0, tiada: Number(r[12]) || 0, sebab: Number(r[13]) || 0, masa: r[14], kemas: r[15], dipadam: r[16],
     ahli: penuh ? json_(r[17] || '[]', []) : null, catat: penuh ? json_(r[18] || '[]', []) : null,
-    ganti: String((penuh ? r[PC_LAJUR_GANTI - 1] : ekor && ekor[0]) || ''), nota: String((penuh ? r[PC_LAJUR_GANTI] : ekor && ekor[1]) || '') };
+    ganti: String((penuh ? r[PC_LAJUR_GANTI - 1] : ekor && ekor[0]) || ''), nota: String((penuh ? r[PC_LAJUR_GANTI] : ekor && ekor[1]) || ''),
+    lewat: Number(penuh ? r[PC_LAJUR_GANTI + 1] : ekor && ekor[2]) || 0 };
 }
 /** Sesi aktif (belum dipadam) bagi bulan 'yyyy-MM'. penuh = false: tanpa lajur Ahli dan Catatan (ringan; Guru Diganti dan Nota Guru dibaca berasingan). */
 function bacaSesi_(bulan, penuh) {
@@ -518,7 +542,7 @@ function bacaSesi_(bulan, penuh) {
   if (!sh || sh.getLastRow() < 2) return [];
   const n = sh.getLastRow() - 1, v = sh.getRange(2, 1, n, penuh ? PC_HDR_SESI.length : PC_LAJUR_RINGKAS).getDisplayValues();
   let ekor = null;
-  if (!penuh) { try { ekor = sh.getRange(2, PC_LAJUR_GANTI, n, 2).getDisplayValues(); } catch (e) {} }
+  if (!penuh) { try { ekor = sh.getRange(2, PC_LAJUR_GANTI, n, 3).getDisplayValues(); } catch (e) {} }
   return v.map((r, i) => sesiDariBaris_(r, i, ekor ? ekor[i] : null)).filter(s => s.id && !s.dipadam);
 }
 function sesiTarikh_(tarikh, penuh) { return bacaSesi_(tarikh.slice(0, 7), penuh).filter(s => s.tarikh === tarikh); }
@@ -527,7 +551,7 @@ function milik_(s, saya) { return saya.semuaEmel.indexOf(kecil_(s.emel)) >= 0; }
 function kunciSasaran_(s) { return s.kumpulan ? 'K|' + s.kumpulan : 'C|' + s.kelas.slice().sort().join('|'); }
 function sesiKlien_(s) {
   return { id: s.id, tarikh: s.tarikh, w1: s.w1, w2: s.w2, subjek: s.subjek, jenis: s.jenis, kelas: s.kelas, kumpulan: s.kumpulan,
-    namaKumpulan: s.namaKumpulan, guru: s.guru, bil: s.bil, tiada: s.tiada, sebab: s.sebab, kemas: s.kemas || s.masa, ganti: s.ganti || '', nota: s.nota || '' };
+    namaKumpulan: s.namaKumpulan, guru: s.guru, bil: s.bil, tiada: s.tiada, sebab: s.sebab, lewat: s.lewat || 0, kemas: s.kemas || s.masa, ganti: s.ganti || '', nota: s.nota || '' };
 }
 
 /* ============================ Kumpulan gabungan ============================ */
@@ -594,7 +618,8 @@ function padamKumpulan(id) {
 
 /**
  * Status setiap murid pada setiap waktu bagi satu tarikh, daripada semua sesi tarikh itu (dengan Ahli dan Catatan).
- * → {st: {id: ['h' | 't' | 'b', …ikut indeks waktu]}, dari: {id: [sesi, …]}}. Sesi yang dikemas kini lebih lewat mengatasi yang lebih awal.
+ * → {st: {id: ['h' | 'l' | 't' | 'b', …ikut indeks waktu]}, dari: {id: [sesi, …]}}. Sesi yang dikemas kini lebih lewat mengatasi yang lebih awal.
+ * 'l' = lewat masuk kelas (dikira hadir): hanya pada waktu yang murid itu tiba selepas ia bermula (lewatPada_); waktu sesi selebihnya 'h'.
  * `kecuali` = id sesi yang tidak dikira (sesi yang sedang disunting). Waktu rehat dan makan tengah hari tidak pernah berstatus: ia
  * ditentukan bagi setiap murid mengikut ARAS kelasnya (aras_), jadi dalam sesi yang merentas rehat, atau sesi gabungan dua aras, setiap
  * murid hanya berstatus pada waktu PdPc arasnya sendiri. Murid yang sudah tiada dalam APDM memakai aras kelas pertama sesi itu.
@@ -611,35 +636,38 @@ function statusHari_(sesi, t, kecuali) {
       s.ahli.forEach(id => {
         if (!arasId[id]) arasId[id] = a.ikutId[id] ? aras_(a.ikutId[id].kelas) : lalai;
         if (!pdp[arasId[id]]) return;
-        (st[id] = st[id] || [])[w - 1] = c[id] ? c[id].s : 'h'; (dari[id] = dari[id] || [])[w - 1] = s;
+        const x = c[id];
+        (st[id] = st[id] || [])[w - 1] = !x ? 'h' : x.s !== 'l' ? x.s : lewatPada_(t, s.w1, w, Number(x.m) || PC_LANGKAH_LEWAT) ? 'l' : 'h';
+        (dari[id] = dari[id] || [])[w - 1] = s;
       });
     }
   });
   return { st, dari };
 }
-/** Status seorang murid sebagai rentetan sepanjang bilangan waktu: h hadir, t tiada, b bersebab, x belum direkod, - bukan waktu PdPc arasnya. */
+/** Status seorang murid sebagai rentetan sepanjang bilangan waktu: h hadir, l lewat (hadir), t tiada, b bersebab, x belum direkod, - bukan waktu PdPc arasnya. */
 function rentetan_(arr, t, aras) {
   let s = '';
   for (let i = 0; i < t.waktu.length; i++) s += jenis_(t.waktu[i], aras) !== 'pdp' ? '-' : (arr && arr[i]) || 'x';
   return s;
 }
 /**
- * Analisis seorang murid bagi satu hari → {h, t, b, ponteng, sepanjang, tiada: [{w1, w2, subjek, guru, sesi}], sebab: [{w1, w2, subjek, guru, sesi}]}.
+ * Analisis seorang murid bagi satu hari → {h, l, t, b, ponteng, sepanjang, tiada: [{w1, w2, subjek, guru, sesi}], sebab: [sama], lewat: [sama]}.
+ * h = waktu hadir TERMASUK waktu lewat (lewat ialah hadir); l = waktu lewat sahaja; lewat = satu butir bagi setiap sesi murid itu lewat.
  * ponteng = ada waktu "tiada" PADA HARI murid itu direkod hadir sekurang-kurangnya sekali (ada di sekolah tetapi tidak masuk kelas).
  * sepanjang = tiada dalam semua waktu yang direkod, tanpa satu pun "hadir" (mungkin tidak hadir ke sekolah): tidak dikira ponteng.
  */
 function analisis_(arr, dariArr, t, aras) {
-  const out = { h: 0, t: 0, b: 0, ponteng: false, sepanjang: false, tiada: [], sebab: [] };
+  const out = { h: 0, l: 0, t: 0, b: 0, ponteng: false, sepanjang: false, tiada: [], sebab: [], lewat: [] };
   if (!arr) return out;
   let semasa = null;
   for (let i = 0; i < t.waktu.length; i++) {
     const s = arr[i], sesi = dariArr && dariArr[i];
-    if (s === 'h') out.h++; else if (s === 't') out.t++; else if (s === 'b') out.b++;
-    if (s === 't' || s === 'b') {
+    if (s === 'h') out.h++; else if (s === 'l') { out.h++; out.l++; } else if (s === 't') out.t++; else if (s === 'b') out.b++;
+    if (s === 't' || s === 'b' || s === 'l') {
       if (semasa && semasa.s === s && semasa.sesi === sesi) semasa.w2 = i + 1;
       else {
         semasa = { s, sesi, w1: i + 1, w2: i + 1, subjek: sesi ? sesi.subjek : '', guru: sesi ? sesi.guru : '' };
-        (s === 't' ? out.tiada : out.sebab).push(semasa);
+        (s === 't' ? out.tiada : s === 'b' ? out.sebab : out.lewat).push(semasa);
       }
     } else if (jenis_(t.waktu[i], aras) === 'pdp') semasa = null;          // rehat / makan di tengah julat tidak memutuskannya
   }
@@ -734,7 +762,7 @@ function sesiSendiri_(senarai, saya, sasar, w1, w2) {
 
 /**
  * Buka senarai murid bagi satu sesi. d = {tarikh, w1, w2, subjek, kelas: [...]} atau {…, kumpulan: id}.
- * → {…sesi, murid: [{id, nama, kelas, lain}], sedia: {id, catat, …} | null, bertindih: [{guru, subjek, w1, w2}]}
+ * → {…sesi, murid: [{id, nama, kelas, lain}], sedia: {id, catat, …} | null, hadLewat: minit lewat paling lama, jam: 'HH:mm' sekarang, bertindih: [{guru, subjek, w1, w2}]}
  * lain = status murid itu pada waktu LAIN hari tersebut (rentetan_), supaya guru nampak murid yang hadir sebelum ini tetapi tiada sekarang.
  */
 function bukaSesi(d) {
@@ -750,9 +778,9 @@ function bukaSesi(d) {
     kumpulan: sasar.kumpulan, namaKumpulan: sasar.namaKumpulan,
     murid: sasar.murid.map(m => ({ id: m.id, nama: m.nama, kelas: m.kelas, lain: rentetan_(H.st[m.id], t, aras_(m.kelas)) })),
     lainSubjek: subjekWaktu_(hari, t, sedia ? sedia.id : '', idSet),
-    sedia: sedia ? { id: sedia.id, catat: (sedia.catat || []).map(x => ({ i: x.i, s: x.s, c: x.c || '' })), kemas: sedia.kemas || sedia.masa, guru: sedia.guru,
+    sedia: sedia ? { id: sedia.id, catat: (sedia.catat || []).map(x => ({ i: x.i, s: x.s, c: x.c || '', m: Number(x.m) || 0 })), kemas: sedia.kemas || sedia.masa, guru: sedia.guru,
       ganti: sedia.ganti || '', nota: sedia.nota || '' } : null,
-    bertindih };
+    hadLewat: hadLewat_(t, sedia ? sedia.w1 : v.w1, sedia ? sedia.w2 : v.w2), jam: masaKini_().slice(11, 16), bertindih };
 }
 /** Mata pelajaran yang direkod pada setiap waktu hari itu bagi murid-murid ini: {'<id murid>': ['', 'Matematik', …]} dipadatkan kepada
  *  peta waktu → nama (jika semua murid yang direkod pada waktu itu berkongsi satu mata pelajaran) untuk petunjuk dalam senarai. */
@@ -767,10 +795,11 @@ function subjekWaktu_(hari, t, kecuali, idSet) {
 }
 
 /**
- * Simpan kehadiran satu sesi. d = {id?, tarikh, w1, w2, subjek, kelas | kumpulan, catat: [{i: id murid, s: 't' | 'b', c: sebab}], ganti?, nota?}.
+ * Simpan kehadiran satu sesi. d = {id?, tarikh, w1, w2, subjek, kelas | kumpulan, catat: [{i: id murid, s: 't' | 'b' | 'l', c: sebab, m: minit lewat}], ganti?, nota?}.
+ * s = 'l' (lewat masuk kelas): m dibundarkan kepada gandaan 5 dan dihadkan kepada hadLewat_ sesi itu; murid itu dikira hadir.
  * ganti = true / 'Ya' / nama guru yang diganti apabila perekod ialah guru ganti (relief); nota = catatan pilihan guru tentang sesi itu.
  * Murid yang tiada dalam `catat` direkod HADIR. Sesi guru itu sendiri bagi sasaran dan waktu yang sama dikemas kini (tidak diduakan).
- * → {id, baharu, perhatian: [{nama, kelas, nota}], sesiHariIni, pintasan}
+ * → {id, baharu, bil, tiada, sebab, lewat, perhatian: [{nama, kelas, nota}], sesiHariIni, pintasan}
  */
 function simpanSesi(d) {
   const saya = wajibGuru_();
@@ -780,15 +809,17 @@ function simpanSesi(d) {
   try {
     const v = sahSesi_(d, saya), sasar = sasaran_(d), t = tetapan_(), bulan = v.tarikh.slice(0, 7);
     sahWaktu_(v, sasar);
-    const idSet = {};
+    const idSet = {}, hadLewat = hadLewat_(t, v.w1, v.w2);
     sasar.murid.forEach(m => { idSet[m.id] = m; });
     const catat = [], sudah = {};
     (Array.isArray(d.catat) ? d.catat : []).forEach(x => {
       const id = String((x && x.i) || ''), s = x && x.s;
-      if (!idSet[id] || sudah[id] || (s !== 't' && s !== 'b')) return;
+      if (!idSet[id] || sudah[id] || (s !== 't' && s !== 'b' && s !== 'l')) return;
       sudah[id] = 1;
       const c = s === 'b' ? (t.sebab.indexOf(teks_(x.c)) >= 0 ? teks_(x.c) : t.sebab[t.sebab.length - 1]) : '';
-      catat.push({ i: id, n: idSet[id].nama, k: idSet[id].kelas, s, c });
+      const rekod = { i: id, n: idSet[id].nama, k: idSet[id].kelas, s, c };
+      if (s === 'l') rekod.m = Math.min(hadLewat, Math.max(PC_LANGKAH_LEWAT, Math.round((Number(x.m) || 0) / PC_LANGKAH_LEWAT) * PC_LANGKAH_LEWAT));
+      catat.push(rekod);
     });
     const sh = tab_('Sesi ' + bulan, PC_HDR_SESI, true), hari = sesiTarikh_(v.tarikh, true);
     let sedia = null;
@@ -805,7 +836,8 @@ function simpanSesi(d) {
     const nota = d.nota === undefined ? (sedia ? sedia.nota : '') : teks_(d.nota).slice(0, 300);
     const baris = [id, v.tarikh, String(v.w1), String(v.w2), v.subjek, sasar.jenis, sasar.kelas.join(' | '), sasar.kumpulan, sasar.namaKumpulan,
       perekod, sedia ? sedia.emel : kecil_(saya.emel), String(sasar.murid.length), String(catat.filter(x => x.s === 't').length),
-      String(catat.filter(x => x.s === 'b').length), sedia ? sedia.masa : kini, kini, '', JSON.stringify(sasar.murid.map(m => m.id)), JSON.stringify(catat), ganti, nota].map(selamat_);
+      String(catat.filter(x => x.s === 'b').length), sedia ? sedia.masa : kini, kini, '', JSON.stringify(sasar.murid.map(m => m.id)), JSON.stringify(catat), ganti, nota,
+      String(catat.filter(x => x.s === 'l').length)].map(selamat_);
     sh.getRange(sedia ? sedia.baris : sh.getLastRow() + 1, 1, 1, baris.length).setValues([baris]);
     SpreadsheetApp.flush();
     // murid yang ditanda tiada tetapi hadir pada waktu lain hari itu: mungkin tidak masuk kelas
@@ -814,7 +846,8 @@ function simpanSesi(d) {
       const a = analisis_(H.st[x.i], H.dari[x.i], t, aras_(x.k));
       if (a.ponteng) perhatian.push({ nama: x.n, kelas: x.k, nota: 'Hadir pada ' + a.h + ' waktu lain hari ini' });
     });
-    return Object.assign({ id, baharu: !sedia, bil: sasar.murid.length, tiada: catat.filter(x => x.s === 't').length, sebab: catat.filter(x => x.s === 'b').length, perhatian }, ringkasSaya_(saya));
+    return Object.assign({ id, baharu: !sedia, bil: sasar.murid.length, tiada: catat.filter(x => x.s === 't').length, sebab: catat.filter(x => x.s === 'b').length,
+      lewat: catat.filter(x => x.s === 'l').length, perhatian }, ringkasSaya_(saya));
   } finally {
     lock.releaseLock();
   }
@@ -865,9 +898,9 @@ function senaraiSesi(d) {
 
 /**
  * Laporan harian satu kelas → {tarikh, kelas, bil, waktu: [nombor waktu PdPc], kod: [singkatan mata pelajaran setiap waktu],
- *   murid: [{nama, st, sub?}], sesi: [{w1, w2, subjek, kod, guru, sasaran, ganti, nota}], ringkas: {tidakMasuk, sepanjang, bersebab, direkod, slot, peratus},
- *   perhatian: [{nama, jenis: 'ponteng' | 'sepanjang' | 'sebab', waktu, subjek, guru, nota}]}
- * st = rentetan status bagi waktu PdPc sahaja (h / t / b / x), selari dengan `waktu`. kod[i] = '+' apabila waktu itu ada lebih daripada satu
+ *   murid: [{nama, st, sub?}], sesi: [{w1, w2, subjek, kod, guru, sasaran, ganti, nota}], ringkas: {tidakMasuk, sepanjang, bersebab, lewat, direkod, slot, peratus},
+ *   perhatian: [{nama, jenis: 'ponteng' | 'sepanjang' | 'lewat' | 'sebab', waktu, subjek, guru, nota, minit?}]}
+ * st = rentetan status bagi waktu PdPc sahaja (h / l / t / b / x), selari dengan `waktu`. Lewat dikira hadir dalam `peratus`. kod[i] = '+' apabila waktu itu ada lebih daripada satu
  * mata pelajaran (kelas bergabung); `sub` (hanya jika ada) = singkatan mata pelajaran murid itu sendiri pada waktu-waktu bertanda '+'.
  */
 function hitungHarian_(tarikh, namaKelas) {
@@ -879,7 +912,7 @@ function hitungHarian_(tarikh, namaKelas) {
   const sesi = hari.filter(s => (s.ahli || []).some(id => idSet[id])).sort((x, y) => x.w1 - y.w1 || x.w2 - y.w2);
   const kodWaktu = {};
   sesi.forEach(s => { for (let w = s.w1; w <= s.w2; w++) { const k = kodSubjek_(t, s.subjek); kodWaktu[w] = kodWaktu[w] && kodWaktu[w] !== k ? '+' : k; } });
-  let h = 0, tt = 0, b = 0, tidakMasuk = 0, sepanjang = 0, bersebab = 0;
+  let h = 0, tt = 0, b = 0, tidakMasuk = 0, sepanjang = 0, bersebab = 0, lewat = 0;
   const perhatian = [], direkod = {};
   const baris = murid.map(m => {
     const arr = H.st[m.id], an = analisis_(arr, H.dari[m.id], t, ar);
@@ -900,17 +933,24 @@ function hitungHarian_(tarikh, namaKelas) {
         perhatian.push({ nama: m.nama, jenis: 'sebab', waktu: julat_(x.w1, x.w2), subjek: x.subjek, guru: x.guru, nota: 'Bersebab: ' + ((c && c.c) || 'tidak dinyatakan') });
       });
     }
+    if (an.l) {
+      lewat++;
+      an.lewat.forEach(x => {
+        const minit = minitLewat_(x.sesi, m.id);
+        perhatian.push({ nama: m.nama, jenis: 'lewat', waktu: julat_(x.w1, x.w2), subjek: x.subjek, guru: x.guru, minit, nota: 'Lewat ' + minit + ' minit' });
+      });
+    }
     // waktu yang ada lebih daripada satu mata pelajaran (kelas bergabung / kumpulan): singkatan mata pelajaran murid itu sendiri
     const dari = H.dari[m.id] || [], sub = pdp.map(w => (kodWaktu[w] === '+' && dari[w - 1] ? kodSubjek_(t, dari[w - 1].subjek) : ''));
     const brs = { nama: m.nama, st: pdp.map(w => (arr && arr[w - 1]) || 'x').join('') };
     if (sub.some(Boolean)) brs.sub = sub;
     return brs;
   });
-  const susun = { ponteng: 0, sepanjang: 1, sebab: 2 };
+  const susun = { ponteng: 0, sepanjang: 1, lewat: 2, sebab: 3 };
   perhatian.sort((x, y) => susun[x.jenis] - susun[y.jenis] || (x.nama < y.nama ? -1 : x.nama > y.nama ? 1 : 0));
   return { tarikh, kelas, bil: murid.length, waktu: pdp, kod: pdp.map(w => kodWaktu[w] || ''), murid: baris,
     sesi: sesi.map(s => ({ w1: s.w1, w2: s.w2, subjek: s.subjek, kod: kodSubjek_(t, s.subjek), guru: s.guru, sasaran: s.namaKumpulan || s.kelas.join(', '), ganti: s.ganti || '', nota: s.nota || '' })),
-    ringkas: { tidakMasuk, sepanjang, bersebab, direkod: Object.keys(direkod).length, slot: pdp.length, peratus: h + tt + b ? Math.round(h / (h + tt + b) * 100) : null },
+    ringkas: { tidakMasuk, sepanjang, bersebab, lewat, direkod: Object.keys(direkod).length, slot: pdp.length, peratus: h + tt + b ? Math.round(h / (h + tt + b) * 100) : null },
     perhatian };
 }
 function laporanHarian(tarikh, kelas) {
@@ -922,9 +962,11 @@ function laporanHarian(tarikh, kelas) {
 
 /**
  * Laporan mingguan (Isnin hingga Ahad bagi minggu yang mengandungi `tarikh`). skop: 'sekolah' | 'tingkatan' (nilai = '4') | 'kelas' (nilai = nama).
- * → {mula, akhir, hari: [tarikh hari persekolahan], skop, nilai, label, ringkas: {murid, tiga, waktuTiada, sesi, guru, direkod, jangka},
- *    murid: [{nama, kelas, jumlah, hari: [bil setiap hari], subjek: [{n, bil}]}], kelas: [{nama, bil, direkod, jangka, tiada, murid}],
- *    subjek: [{n, bil}], sepanjang: [{nama, kelas, hari: [tarikh]}]}
+ * → {mula, akhir, hari: [tarikh hari persekolahan], skop, nilai, label, ringkas: {murid, tiga, waktuTiada, sesi, guru, direkod, jangka, lewat, kaliLewat},
+ *    murid: [{nama, kelas, jumlah, hari: [bil setiap hari], subjek: [{n, bil}]}], kelas: [{nama, bil, direkod, jangka, tiada, murid, lewat}],
+ *    subjek: [{n, bil}], sepanjang: [{nama, kelas, hari: [tarikh]}],
+ *    lewat: [{nama, kelas, kali, minit, hari: [kali setiap hari], subjek: [{n, bil}]}]}
+ * Lewat (v1.3.0): kali = bilangan sesi murid itu lewat masuk kelas; minit = jumlah minit lewat. Lewat dikira hadir, bukan tidak masuk kelas.
  * "Tidak masuk kelas" = waktu berstatus Tiada pada hari murid itu direkod hadir sekurang-kurangnya sekali (analisis_.ponteng).
  * Hari persekolahan = Isnin hingga Jumaat, serta Sabtu / Ahad yang ada sesi direkod.
  */
@@ -948,9 +990,9 @@ function hitungMingguan_(tarikh, skop, nilai) {
     const b = tambahHari_(mula, i).slice(0, 7);
     if (!bulanDibaca[b]) { bulanDibaca[b] = 1; bacaSesi_(b, true).forEach(s => { if (s.tarikh >= mula && s.tarikh <= akhir) semua.push(s); }); }
   }
-  const hari = [], ikutMurid = {}, sepanjang = {}, kelasStat = {}, subjekStat = {}, guru = {};
-  let bilSesi = 0, waktuTiada = 0;
-  Object.keys(kelasBil).forEach(k => { kelasStat[k] = { nama: k, bil: kelasBil[k], direkod: 0, tiada: 0, murid: 0 }; });
+  const hari = [], ikutMurid = {}, ikutLewat = {}, sepanjang = {}, kelasStat = {}, subjekStat = {}, guru = {};
+  let bilSesi = 0, waktuTiada = 0, kaliLewat = 0;
+  Object.keys(kelasBil).forEach(k => { kelasStat[k] = { nama: k, bil: kelasBil[k], direkod: 0, tiada: 0, murid: 0, lewat: 0 }; });
   for (let i = 0; i < 7; i++) {
     const tk = tambahHari_(mula, i), sesiHari = semua.filter(s => s.tarikh === tk && (s.ahli || []).some(id => idSet[id]));
     if (i >= 5 && !sesiHari.length) continue;          // Sabtu / Ahad tanpa rekod bukan hari persekolahan
@@ -974,6 +1016,11 @@ function hitungMingguan_(tarikh, skop, nilai) {
         const r = sepanjang[id] = sepanjang[id] || { nama: m.nama, kelas: m.kelas, hari: [] };
         r.hari.push(tk);
       }
+      if (an.l) {
+        const r = ikutLewat[id] = ikutLewat[id] || { nama: m.nama, kelas: m.kelas, kali: 0, minit: 0, ikutHari: {}, ikutSubjek: {} };
+        an.lewat.forEach(x => { r.kali++; r.minit += minitLewat_(x.sesi, id); r.ikutHari[tk] = (r.ikutHari[tk] || 0) + 1; r.ikutSubjek[x.subjek] = (r.ikutSubjek[x.subjek] || 0) + 1; });
+        kelasStat[m.kelas].lewat += an.lewat.length; kaliLewat += an.lewat.length;
+      }
     });
     Object.keys(slotKelas).forEach(k => { kelasStat[k].direkod += Object.keys(slotKelas[k]).length; });
   }
@@ -981,13 +1028,16 @@ function hitungMingguan_(tarikh, skop, nilai) {
   const senarai = Object.keys(ikutMurid).map(id => { const r = ikutMurid[id]; kelasStat[r.kelas].murid++;
     return { nama: r.nama, kelas: r.kelas, jumlah: r.jumlah, hari: hari.map(h => r.ikutHari[h] || 0), subjek: ikutBil(r.ikutSubjek) }; })
     .sort((x, y) => y.jumlah - x.jumlah || (x.nama < y.nama ? -1 : 1));
+  const senaraiLewat = Object.keys(ikutLewat).map(id => { const r = ikutLewat[id];
+    return { nama: r.nama, kelas: r.kelas, kali: r.kali, minit: r.minit, hari: hari.map(h => r.ikutHari[h] || 0), subjek: ikutBil(r.ikutSubjek) }; })
+    .sort((x, y) => y.kali - x.kali || y.minit - x.minit || (x.nama < y.nama ? -1 : 1));
   // liputan: hanya hari persekolahan yang sudah tiba dikira (minggu yang sedang berjalan tidak dihukum bagi hari yang belum berlaku)
   const kini = hariIni_(), bilHari = hari.filter(h => h <= kini).length;
   const kelas = Object.keys(kelasStat).sort().map(k => Object.assign(kelasStat[k], { jangka: pdp[aras_(k)].length * bilHari }));
   return { mula, akhir, hari, skop, nilai, label, bilKelas: kelas.length, bilMurid: murid.length,
     ringkas: { murid: senarai.length, tiga: senarai.filter(x => x.jumlah >= 3).length, waktuTiada, sesi: bilSesi, guru: Object.keys(guru).length,
-      direkod: kelas.reduce((s, k) => s + k.direkod, 0), jangka: kelas.reduce((s, k) => s + k.jangka, 0) },
-    murid: senarai, kelas, subjek: ikutBil(subjekStat),
+      direkod: kelas.reduce((s, k) => s + k.direkod, 0), jangka: kelas.reduce((s, k) => s + k.jangka, 0), lewat: senaraiLewat.length, kaliLewat },
+    murid: senarai, kelas, subjek: ikutBil(subjekStat), lewat: senaraiLewat,
     sepanjang: Object.keys(sepanjang).map(id => sepanjang[id]).sort((x, y) => (x.kelas + x.nama < y.kelas + y.nama ? -1 : 1)) };
 }
 /** Bilangan waktu bukan PdPc (rehat / makan) dalam julat w1..w2. */
@@ -1005,6 +1055,7 @@ const PC_CSS_PDF = 'body{font-family:Arial,Helvetica,sans-serif;color:#1b1f24;fo
   'table{border-collapse:collapse;width:100%}th{background:' + PC_WARNA + ';color:#fff;padding:4px 3px;font-size:8pt;border:1px solid ' + PC_WARNA + '}' +
   'td{padding:3px 5px;border:1px solid #cfc8de;font-size:8.5pt}.c{text-align:center}.t{background:#fde8e6;color:#c62828;font-weight:bold;text-align:center}' +
   '.b{background:#fff3d6;color:#8a5a00;font-weight:bold;text-align:center}.h{color:#1e7a3a;text-align:center}.x{color:#b9b4c7;text-align:center}' +
+  '.l{background:#e1edfc;color:#1553a8;font-weight:bold;text-align:center}' +
   '.info td{border:0;padding:2px 14px 2px 0;font-size:9pt}.nota{color:#5f6670;font-size:8pt;margin-top:8px;line-height:1.5}.kepala{border-bottom:2px solid ' + PC_WARNA + ';padding-bottom:6px}' +
   '.kecil{color:#5f6670;font-size:8.5pt}';
 function pdf_(badan, nama) {
@@ -1018,27 +1069,29 @@ function kepalaPdf_(tajuk) {
 function kakiPdf_(saya) {
   return '<p class="nota">Dijana oleh PdPCku pada ' + eh_(tarikhRingkas_(hariIni_())) + ', ' + eh_(masaKini_().slice(11, 16)) + ' · ' + eh_(saya.nama) + '</p>';
 }
-const PC_SEL = { h: '&#10003;', t: 'T', b: 'S', x: '&ndash;' };
+const PC_SEL = { h: '&#10003;', l: 'L', t: 'T', b: 'S', x: '&ndash;' };
 
 function htmlHarian_(L, saya) {
-  const r = L.ringkas, tiada = L.perhatian.filter(p => p.jenis !== 'sebab'), sebab = L.perhatian.filter(p => p.jenis === 'sebab');
+  const r = L.ringkas, tiada = L.perhatian.filter(p => p.jenis === 'ponteng' || p.jenis === 'sepanjang'), sebab = L.perhatian.filter(p => p.jenis === 'sebab'),
+    lewat = L.perhatian.filter(p => p.jenis === 'lewat');
   let h = kepalaPdf_('LAPORAN HARIAN KEHADIRAN MURID DALAM KELAS (PdPc)') +
     '<table class="info"><tr><td>Tarikh</td><td><b>' + eh_(tarikhPenuh_(L.tarikh)) + '</b></td><td>Kelas</td><td><b>' + eh_(L.kelas) + ' (' + L.bil + ' murid)</b></td></tr>' +
-    '<tr><td>Waktu direkod</td><td><b>' + r.direkod + ' daripada ' + r.slot + '</b></td><td>Murid tidak masuk kelas</td><td><b>' + r.tidakMasuk + ' orang</b></td></tr></table><br>' +
+    '<tr><td>Waktu direkod</td><td><b>' + r.direkod + ' daripada ' + r.slot + '</b></td><td>Murid tidak masuk kelas</td><td><b>' + r.tidakMasuk + ' orang</b></td></tr>' +
+    '<tr><td>Murid lewat masuk kelas</td><td><b>' + (r.lewat || 0) + ' orang</b></td><td></td><td></td></tr></table><br>' +
     '<table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama murid</th>' + L.waktu.map((w, i) => '<th style="width:24px">' + w + (L.kod[i] ? '<br><span style="font-weight:normal;font-size:6.5pt">' + eh_(L.kod[i]) + '</span>' : '') + '</th>').join('') + '<th style="width:30px">Tiada</th></tr>';
   L.murid.forEach((m, i) => {
-    const bilT = m.st.split('t').length - 1, ada = /[tb]/.test(m.st);
+    const bilT = m.st.split('t').length - 1, ada = /[tbl]/.test(m.st);
     h += '<tr><td class="c">' + (i + 1) + '</td><td' + (ada ? ' style="font-weight:bold"' : '') + '>' + eh_(m.nama) + '</td>' + m.st.split('').map((c, j) => '<td class="' + c + '">' + PC_SEL[c] +
         (m.sub && m.sub[j] ? '<br><span style="font-weight:normal;font-size:6pt;color:#5f6670">' + eh_(m.sub[j]) + '</span>' : '') + '</td>').join('') +
       '<td class="' + (bilT ? 't' : 'c') + '">' + (bilT || '') + '</td></tr>';
   });
   const gabung = L.kod.indexOf('+') >= 0;
-  h += '</table><p class="nota"><b>Petunjuk:</b> &#10003; hadir · <b>T</b> tiada dalam kelas · <b>S</b> bersebab · &ndash; waktu belum direkod oleh guru. Nombor lajur ialah nombor waktu; waktu rehat dan makan tengah hari tidak disenaraikan.' +
+  h += '</table><p class="nota"><b>Petunjuk:</b> &#10003; hadir · <b>L</b> lewat masuk kelas (dikira hadir) · <b>T</b> tiada dalam kelas · <b>S</b> bersebab · &ndash; waktu belum direkod oleh guru. Nombor lajur ialah nombor waktu; waktu rehat dan makan tengah hari tidak disenaraikan.' +
     (gabung ? ' <b>+</b> = murid kelas ini berada dalam lebih daripada satu mata pelajaran pada waktu itu (kelas bergabung); singkatan mata pelajaran setiap murid ditulis di bawah tandanya.' : '') + '</p>';
   const jadual = (tajuk, senarai) => !senarai.length ? '' : '<h3>' + tajuk + '</h3><table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama</th><th style="width:50px">Waktu</th><th style="text-align:left">Mata pelajaran / guru</th><th style="text-align:left">Catatan</th></tr>' +
     senarai.map((p, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + eh_(p.nama) + '</td><td class="c">' + eh_(p.waktu) + '</td><td>' + eh_(p.subjek ? p.subjek + ' · ' + p.guru : 'Semua waktu yang direkod') + '</td><td>' + eh_(p.nota) + '</td></tr>').join('') + '</table>';
-  h += jadual('Murid yang tidak masuk kelas', tiada) + jadual('Murid bersebab', sebab);
-  if (!tiada.length && !sebab.length) h += '<p class="nota">Tiada murid yang direkod tiada atau bersebab pada hari ini.</p>';
+  h += jadual('Murid yang tidak masuk kelas', tiada) + jadual('Murid lewat masuk kelas', lewat) + jadual('Murid bersebab', sebab);
+  if (!tiada.length && !sebab.length && !lewat.length) h += '<p class="nota">Tiada murid yang direkod tiada, lewat atau bersebab pada hari ini.</p>';
   const gantiTeks = s => (s.ganti ? ' (guru ganti' + (s.ganti !== 'Ya' ? ' bagi ' + s.ganti : '') + ')' : ''), catatan = L.sesi.filter(s => s.nota);
   if (catatan.length) h += '<h3>Catatan guru</h3><table><tr><th style="width:50px">Waktu</th><th style="text-align:left;width:34%">Mata pelajaran / guru</th><th style="text-align:left">Catatan</th></tr>' +
     catatan.map(s => '<tr><td class="c">' + julat_(s.w1, s.w2) + '</td><td>' + eh_(s.subjek + ' · ' + s.guru + gantiTeks(s)) + '</td><td>' + eh_(s.nota) + '</td></tr>').join('') + '</table>';
@@ -1056,20 +1109,28 @@ function htmlMingguan_(L, saya) {
   let h = kepalaPdf_('LAPORAN MINGGUAN KEHADIRAN MURID DALAM KELAS (PdPc)') +
     '<table class="info"><tr><td>Minggu</td><td><b>' + eh_(tarikhRingkas_(L.mula)) + ' hingga ' + eh_(tarikhRingkas_(L.akhir)) + '</b></td><td>Skop</td><td><b>' + eh_(L.label) + ' · ' + L.bilKelas + ' kelas</b></td></tr>' +
     '<tr><td>Sesi direkod</td><td><b>' + r.sesi + ' oleh ' + r.guru + ' guru</b></td><td>Waktu PdPc direkod</td><td><b>' + r.direkod + ' / ' + r.jangka + (r.jangka ? ' (' + Math.round(r.direkod / r.jangka * 100) + '%)' : '') + '</b></td></tr>' +
-    '<tr><td>Murid tidak masuk kelas</td><td><b>' + r.murid + ' orang</b> (' + r.tiga + ' orang 3 waktu atau lebih)</td><td>Jumlah waktu Tiada</td><td><b>' + r.waktuTiada + '</b></td></tr></table>';
+    '<tr><td>Murid tidak masuk kelas</td><td><b>' + r.murid + ' orang</b> (' + r.tiga + ' orang 3 waktu atau lebih)</td><td>Jumlah waktu Tiada</td><td><b>' + r.waktuTiada + '</b></td></tr>' +
+    '<tr><td>Murid lewat masuk kelas</td><td><b>' + (r.lewat || 0) + ' orang</b> (' + (r.kaliLewat || 0) + ' kali)</td><td></td><td></td></tr></table>';
   h += '<h3>Murid yang tidak masuk kelas</h3>';
   if (!L.murid.length) h += '<p class="nota">Tiada murid yang direkod tidak masuk kelas pada minggu ini.</p>';
   else h += '<table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama murid</th><th style="width:70px">Kelas</th>' + namaHari.map(n => '<th style="width:28px">' + n + '</th>').join('') +
     '<th style="width:38px">Jumlah</th><th style="text-align:left">Mata pelajaran</th></tr>' +
     L.murid.map((m, i) => '<tr><td class="c">' + (i + 1) + '</td><td><b>' + eh_(m.nama) + '</b></td><td>' + eh_(m.kelas) + '</td>' + m.hari.map(n => '<td class="' + (n ? 't' : 'x') + '">' + (n || '&middot;') + '</td>').join('') +
       '<td class="t">' + m.jumlah + '</td><td>' + eh_(m.subjek.map(s => s.n + ' ' + s.bil).join(' · ')) + '</td></tr>').join('') + '</table>';
-  h += '<h3>Ikut kelas</h3><table><tr><th style="text-align:left">Kelas</th><th>Murid</th><th>Waktu direkod</th><th>Tiada (waktu)</th><th>Murid tidak masuk kelas</th></tr>' +
-    L.kelas.map(k => '<tr><td>' + eh_(k.nama) + '</td><td class="c">' + k.bil + '</td><td class="c">' + k.direkod + ' / ' + k.jangka + '</td><td class="' + (k.tiada ? 't' : 'c') + '">' + k.tiada + '</td><td class="c">' + k.murid + '</td></tr>').join('') + '</table>';
+  const lw = L.lewat || [];
+  if (lw.length) h += '<h3>Murid yang lewat masuk kelas</h3><table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama murid</th><th style="width:70px">Kelas</th>' + namaHari.map(n => '<th style="width:28px">' + n + '</th>').join('') +
+    '<th style="width:34px">Kali</th><th style="width:44px">Minit</th><th style="text-align:left">Mata pelajaran</th></tr>' +
+    lw.map((m, i) => '<tr><td class="c">' + (i + 1) + '</td><td><b>' + eh_(m.nama) + '</b></td><td>' + eh_(m.kelas) + '</td>' + m.hari.map(n => '<td class="' + (n ? 'l' : 'x') + '">' + (n || '&middot;') + '</td>').join('') +
+      '<td class="l">' + m.kali + '</td><td class="c">' + m.minit + '</td><td>' + eh_(m.subjek.map(s => s.n + ' ' + s.bil).join(' · ')) + '</td></tr>').join('') + '</table>';
+  h += '<h3>Ikut kelas</h3><table><tr><th style="text-align:left">Kelas</th><th>Murid</th><th>Waktu direkod</th><th>Tiada (waktu)</th><th>Murid tidak masuk kelas</th><th>Lewat (kali)</th></tr>' +
+    L.kelas.map(k => '<tr><td>' + eh_(k.nama) + '</td><td class="c">' + k.bil + '</td><td class="c">' + k.direkod + ' / ' + k.jangka + '</td><td class="' + (k.tiada ? 't' : 'c') + '">' + k.tiada + '</td><td class="c">' + k.murid +
+      '</td><td class="' + (k.lewat ? 'l' : 'c') + '">' + (k.lewat || 0) + '</td></tr>').join('') + '</table>';
   if (L.subjek.length) h += '<h3>Ikut mata pelajaran</h3><table style="width:60%"><tr><th style="text-align:left">Mata pelajaran</th><th>Tiada (waktu)</th></tr>' +
     L.subjek.map(s => '<tr><td>' + eh_(s.n) + '</td><td class="t">' + s.bil + '</td></tr>').join('') + '</table>';
   if (L.sepanjang.length) h += '<h3>Tiada sepanjang hari yang direkod (mungkin tidak hadir ke sekolah)</h3><table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama murid</th><th style="width:70px">Kelas</th><th style="text-align:left">Hari</th></tr>' +
     L.sepanjang.map((m, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + eh_(m.nama) + '</td><td>' + eh_(m.kelas) + '</td><td>' + eh_(m.hari.map(x => PC_HARI[hariMinggu_(x)]).join(', ')) + '</td></tr>').join('') + '</table>';
   h += '<p class="nota">"Tidak masuk kelas" ialah waktu berstatus Tiada pada hari murid itu direkod hadir sekurang-kurangnya sekali. Murid yang tiada sepanjang hari dan murid bersebab tidak dikira. ' +
+    'Murid lewat masuk kelas dikira hadir: "Kali" ialah bilangan sesi murid itu lewat dan "Minit" ialah jumlah minit lewatnya. ' +
     'Waktu yang tidak direkod oleh guru tidak dikira sebagai hadir atau tiada.</p>';
   return h + kakiPdf_(saya);
 }

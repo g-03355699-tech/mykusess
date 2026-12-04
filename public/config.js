@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.61.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.62.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "3 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -170,8 +170,8 @@ const APPS_LALAI = [
     // murid daripada tab APDM; rekod dalam satu Google Sheet yang dicipta oleh apps-script/pdpcku/Pdpcku.gs.
     id: "pdpcku", nama: "PdPCku", ikon: "clipboard-check", warna: "#5B21B6",
     ringkas: "Kehadiran murid setiap waktu PdPc",
-    penerangan: "Semakan kehadiran murid dalam kelas pada setiap waktu PdPc, termasuk kelas bergabung seperti bahasa asing. Laporan harian dan mingguan boleh dijana sebagai PDF.\n\nUntuk guru sahaja. Log masuk dengan ID DELIMa atau emel @kusess.edu.my.",
-    versiPenerangan: 1,
+    penerangan: "Semakan kehadiran murid dalam kelas pada setiap waktu PdPc, termasuk kelas bergabung seperti bahasa asing dan murid yang lewat masuk kelas. Laporan harian dan mingguan boleh dijana sebagai PDF.\n\nUntuk guru sahaja. Log masuk dengan ID DELIMa atau emel @kusess.edu.my.",
+    versiPenerangan: 2,
     pengguna: "Guru", url: "pdpcku/", nota: "", susunan: 16, aktif: true, baru: true,
   },
 ];

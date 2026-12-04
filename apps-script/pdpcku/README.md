@@ -30,10 +30,13 @@ Guruku; modul ini tidak menggantikannya.
 ### Sheet rekod
 - Tab **`Sesi <yyyy-MM>`** (satu bagi setiap bulan; satu baris = satu sesi), lajur `PC_HDR_SESI`: ID, Tarikh, Waktu Mula, Waktu Akhir, Mata
   Pelajaran, Jenis (`kelas` / `kumpulan`), Kelas (dipisah ` | `), Kumpulan ID, Kumpulan, Guru, Emel Guru, Bil Murid, Bil Tiada, Bil Bersebab,
-  Masa Rekod, Dikemas Kini, Dipadam, **Ahli** (JSON id semua murid dalam sesi itu), **Catatan** (JSON murid yang BUKAN hadir:
-  `{i, n, k, s: 't' | 'b', c: sebab}`), **Guru Diganti** (v1.2.0: kosong, nama guru yang diganti, atau `Ya` bagi guru ganti / relief) dan
-  **Nota Guru** (v1.2.0: catatan pilihan guru tentang sesi itu). Dua lajur terakhir ditambah di hujung; tab yang dicipta sebelum v1.2.0
-  dilengkapkan tajuknya pada simpanan pertama dan rekod lamanya kekal sah.
+  Masa Rekod, Dikemas Kini, Dipadam, **Ahli** (JSON id semua murid dalam sesi itu), **Catatan** (JSON murid yang BUKAN hadir tepat pada masanya:
+  `{i, n, k, s: 't' | 'b' | 'l', c: sebab, m: minit lewat}`), **Guru Diganti** (v1.2.0: kosong, nama guru yang diganti, atau `Ya` bagi guru
+  ganti / relief), **Nota Guru** (v1.2.0: catatan pilihan guru tentang sesi itu) dan **Bil Lewat** (v1.3.0: bilangan murid lewat). Lajur
+  baharu ditambah di hujung; tab yang dicipta oleh versi terdahulu dilengkapkan tajuknya pada simpanan pertama dan rekod lamanya kekal sah.
+- **Lewat masuk kelas** (v1.3.0, `s: 'l'`): `m` = minit lewat dalam gandaan 5, paling lama 5 minit sebelum sesi tamat. Murid lewat dikira
+  **hadir**. Dalam sesi lebih daripada satu waktu, waktu pertama ditanda lewat; waktu berikutnya ditanda lewat hanya jika murid tiba selepas
+  waktu itu bermula (`lewatPada_`, mengikut masa waktu dalam tetapan), selainnya hadir.
 - Tab **`Kumpulan`** (`PC_HDR_KUMP`): ID, Nama, Mata Pelajaran, Kelas, Ahli (JSON id), Pemilik, Emel Pemilik, Dikemas Kini, Dipadam.
 - Semua lajur berformat teks. **Jangan ubah susunan lajur.** Tiada baris dipadam: sesi dan kumpulan yang dipadam ditanda dalam lajur Dipadam.
 - Sheet yang sudah didaftarkan (`PC_SS`) tetapi tidak dapat dibuka **tidak** diganti dengan Sheet baharu (ralat dipaparkan), supaya rekod

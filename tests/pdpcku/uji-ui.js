@@ -129,14 +129,14 @@ async function uji(nama, fn) {
     await page.click('#btnBuka');
     await page.waitForSelector('#senaraiMurid .murid');
     assert.deepStrictEqual([await page.locator('#senaraiMurid .murid').count(), await page.locator('#senaraiMurid .tiga .h.on').count(), (await teks(page, '#kiraSesi')).replace(/\s+/g, ' '),
-      /Matematik · 4 NILAM/.test(await teks(page, '#kepalaSesi')), /Waktu 1–2 \(7:30–8:30\)/.test(await teks(page, '#kepalaSesi'))], [5, 5, '5 Hadir 0 Tiada 0 Bersebab', true, true]);
+      /Matematik · 4 NILAM/.test(await teks(page, '#kepalaSesi')), /Waktu 1–2 \(7:30–8:30\)/.test(await teks(page, '#kepalaSesi'))], [5, 5, '5 Hadir 0 Tiada 0 Bersebab 0 Lewat', true, true]);
   });
   await uji('tanda Tiada dan Bersebab (dengan sebab), simpan; sesi muncul sebagai Direkod', async () => {
     await tandaMurid(page, 'NUR AISYAH', 't');
     await tandaMurid(page, 'ALYA MAISARAH', 's');
     await page.waitForSelector('.sebab-pilih');
     await page.click('.sebab-pilih button:has-text("Outing / PB")');
-    assert.deepStrictEqual([(await teks(page, '#kiraSesi')).replace(/\s+/g, ' '), await page.locator('#senaraiMurid .murid.tiada').count(), /Bersebab: Outing \/ PB/.test(await teks(page, '#senaraiMurid'))], ['3 Hadir 1 Tiada 1 Bersebab', 1, true]);
+    assert.deepStrictEqual([(await teks(page, '#kiraSesi')).replace(/\s+/g, ' '), await page.locator('#senaraiMurid .murid.tiada').count(), /Bersebab: Outing \/ PB/.test(await teks(page, '#senaraiMurid'))], ['3 Hadir 1 Tiada 1 Bersebab 0 Lewat', 1, true]);
     await tiadaLimpahan(page, 'senarai');
     const butang = await page.locator('#senaraiMurid .tiga button').first().boundingBox();
     assert.ok(butang.width >= 44 && butang.height >= 44, 'sasaran sentuh: ' + JSON.stringify(butang));
@@ -225,7 +225,7 @@ async function uji(nama, fn) {
     await page.click('#btnSimpanSesi');
     await mesejAda(page, /Kehadiran disimpan: 3 hadir/);
     const b = barisSesi().filter((r) => r[6] === '5 ZAMRUD')[0];
-    assert.deepStrictEqual([b[9], b.slice(19)], ['AMINAH BINTI ALI', ['BADRUL BIN HASSAN', 'Kelas kotor, 2 murid lambat masuk']]);
+    assert.deepStrictEqual([b[9], b.slice(19, 21)], ['AMINAH BINTI ALI', ['BADRUL BIN HASSAN', 'Kelas kotor, 2 murid lambat masuk']]);
     assert.ok(/guru ganti · ada catatan/.test(await teks(page, '#kadHariIni .pintas.siap:has-text("5 ZAMRUD")')));
     assert.deepStrictEqual(await page.evaluate(() => D.pintasan.filter((x) => x.kelas.indexOf('5 ZAMRUD') >= 0).length), 0);
   });
@@ -380,8 +380,8 @@ async function uji(nama, fn) {
   await uji('panduan dipaparkan; guru biasa tidak ditawarkan bahagian Admin dan pelayan menolak tetapan', async () => {
     await page.click('.tab-modul button[data-tab="Panduan"]');
     const pTeks = await page.locator('#pIsi').evaluate((x) => x.textContent);
-    assert.ok(await page.locator('#pIsi details').count() >= 16 && !/Tab Admin|Untuk admin/.test(pTeks), 'bahagian panduan guru');
-    for (const perlu of ['Langkah pantas', 'Memilih waktu', 'Kelas saya dan pintasan', 'kumpulan gabungan', 'Guru ganti \\(relief\\)', 'Catatan guru', 'Sesi saya', 'Laporan harian', 'Laporan mingguan', 'PDF, cetak', 'Soalan lazim']) assert.ok(new RegExp(perlu).test(pTeks), 'panduan tiada: ' + perlu);
+    assert.ok(await page.locator('#pIsi details').count() >= 17 && !/Tab Admin|Untuk admin/.test(pTeks), 'bahagian panduan guru');
+    for (const perlu of ['Langkah pantas', 'Memilih waktu', 'Murid lewat masuk kelas', 'Kelas saya dan pintasan', 'kumpulan gabungan', 'Guru ganti \\(relief\\)', 'Catatan guru', 'Sesi saya', 'Laporan harian', 'Laporan mingguan', 'PDF, cetak', 'Soalan lazim']) assert.ok(new RegExp(perlu).test(pTeks), 'panduan tiada: ' + perlu);
     await tangkap(page, 'pdpcku-11-panduan');
     // Semua bahagian dibuka pada telefon sempit: tiada limpahan dan tiada pemegang templat yang tertinggal.
     await page.setViewportSize({ width: 360, height: 760 });
@@ -422,6 +422,84 @@ async function uji(nama, fn) {
     await page.click('#btnLpSemua');
     await tiadaLimpahan(page, 'laporan 360');
     await page.setViewportSize({ width: 390, height: 844 });
+  });
+
+  await uji('murid lewat masuk kelas: sesi yang sudah direkod dibuka semula, L dengan minit lewat (gandaan 5); laporan harian dan mingguan menandanya', async () => {
+    // Jumaat 13 Nov, waktu 7–8 (10:30–11:30). Guru menanda Nur Aisyah Tiada pada awal kelas; dia masuk 20 minit kemudian.
+    p.jam = '2026-11-13 10:32:00';
+    await page.click('.tab-modul button[data-tab="Semak"]');
+    await page.click('#btnSegar');
+    await page.waitForFunction(() => D && D.hariIni === '2026-11-13' && !!document.querySelector('#kadBaharu'));
+    await page.evaluate(() => { B = borangBaharu(); lukisSemak(); });
+    await page.click('#bKelas button[data-k="4 NILAM"]');
+    await page.click('#bWaktu button[data-w="7"]');
+    await page.click('#bWaktu button[data-w="8"]');
+    await page.selectOption('#bSubjek', 'Matematik');
+    assert.ok(/Waktu 7–8 · 10:30–11:30/.test(await teks(page, '#bWaktuTeks')), await teks(page, '#bWaktuTeks'));
+    await page.click('#btnBuka');
+    await page.waitForSelector('#senaraiMurid .murid', { timeout: 5000 }).catch(async () => { await tangkap(page, 'pdpcku-nyahpepijat', true); throw new Error('senarai tidak dibuka: ' + await teks(page, '#mesej') + ' | ' + await teks(page, '#bWaktuTeks') + ' | ' + await page.evaluate(() => JSON.stringify(B))); });
+    assert.strictEqual(await page.locator('#senaraiMurid .tiga button').count(), 20);          // empat butang setiap murid
+    await tandaMurid(page, 'NUR AISYAH', 't');
+    await page.click('#btnSimpanSesi');
+    await mesejAda(page, /Kehadiran disimpan: 4 hadir, 1 tiada, 0 bersebab\./);
+    p.jam = '2026-11-13 10:50:00';
+    await page.click('#kadHariIni .pintas.siap:has-text("Waktu 7–8")');
+    await page.waitForSelector('#sesiSedia');
+    await tandaMurid(page, 'NUR AISYAH', 'l');
+    await page.waitForSelector('.lewat-pilih select');
+    // minit permulaan = masa sekarang tolak masa sesi bermula (10:50 − 10:30)
+    assert.deepStrictEqual([await page.inputValue('.lewat-pilih select'), await page.locator('.lewat-pilih select option').count(), (await teks(page, '#kiraSesi')).replace(/\s+/g, ' '),
+      await page.locator('#senaraiMurid .murid.tiada').count()], ['20', 11, '4 Hadir 0 Tiada 0 Bersebab 1 Lewat', 0]);
+    assert.ok(/Waktu 7 ditanda lewat; waktu 8 hadir\./.test(await teks(page, '.lewat-pilih')), await teks(page, '.lewat-pilih'));
+    await page.selectOption('.lewat-pilih select', '40');
+    await page.waitForFunction(() => /Semua waktu sesi ini \(7–8\) ditanda lewat\./.test(document.querySelector('.lewat-pilih').textContent));
+    await tiadaLimpahan(page, 'senarai lewat');
+    await tangkap(page, 'pdpcku-22-lewat', true);
+    await page.setViewportSize({ width: 360, height: 760 });
+    await tiadaLimpahan(page, 'senarai lewat 360');
+    const butang = await page.locator('#senaraiMurid .tiga button').first().boundingBox();
+    assert.ok(butang.width >= 40 && butang.height >= 44, 'sasaran sentuh 360: ' + JSON.stringify(butang));
+    await tangkap(page, 'pdpcku-22b-lewat-360');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#btnSimpanSesi');
+    await mesejAda(page, /Kehadiran disimpan: 4 hadir, 0 tiada, 0 bersebab, 1 lewat\./);
+    const b = buku().sheets['Sesi 2026-11'].d.slice(1).filter((r) => r[1] === '2026-11-13' && !r[16]);
+    assert.deepStrictEqual([b.length, b[0].slice(11, 14), b[0][21], JSON.parse(b[0][18]).map((x) => [x.n.split(' ')[0], x.s, x.m])], [1, ['5', '0', '0'], '1', [['NUR', 'l', 40]]]);
+    assert.ok(/4 hadir · 0 tiada\s*1 lewat/.test(await teks(page, '#kadHariIni .pintas.siap')), await teks(page, '#kadHariIni .pintas.siap'));
+    // dibuka semula: minit yang disimpan dikekalkan
+    await page.click('#kadHariIni .pintas.siap:has-text("Waktu 7–8")');
+    await page.waitForSelector('.lewat-pilih select');
+    assert.deepStrictEqual([await page.inputValue('.lewat-pilih select'), await page.locator('#senaraiMurid .tiga .l.on').count()], ['40', 1]);
+    await page.click('#btnTukarSesi');
+    // laporan harian
+    await page.click('.tab-modul button[data-tab="Laporan"]');
+    await page.click('#lpMod button:has-text("Harian")');
+    await page.waitForFunction(() => !L.memuat && !!L.data);
+    if ((await page.inputValue('#lpKelas')) !== '4 NILAM' || (await page.inputValue('#lpTarikh')) !== '2026-11-13') {
+      await page.evaluate(() => ubahHarian('2026-11-13', '4 NILAM'));
+      await page.waitForFunction(() => !L.memuat && !!L.data && L.data.tarikh === '2026-11-13' && L.data.kelas === '4 NILAM');
+    }
+    const lw = await teks(page, '#lpPerhatian .perhatian[data-jenis="lewat"]');
+    assert.ok(/NUR AISYAH BINTI KAMAL/.test(lw) && /Lewat 40 minit/.test(lw) && /W7–8 · Matematik · AMINAH BINTI ALI/.test(lw), lw);
+    assert.deepStrictEqual([await page.locator('#lpGrid td.s.l').count(), await page.locator('#lpGrid td.s.l').first().innerText(), await page.locator('#lpGrid tbody tr').count(), /Lewat/.test(await teks(page, '#lpGridKad .petunjuk')),
+      /Tiada murid yang direkod tidak masuk kelas/.test(await teks(page, '#lpPerhatian'))], [2, 'L', 1, true, true]);
+    await tiadaLimpahan(page, 'laporan harian lewat');
+    await tangkap(page, 'pdpcku-23-laporan-lewat', true);
+    await page.click('#btnPdfHarian');
+    await page.waitForSelector('#modalPdf:not(.tersembunyi) #pautanPdf');
+    await page.evaluate(() => tutupModal('modalPdf'));
+    // laporan mingguan
+    await page.click('#lpMod button:has-text("Mingguan")');
+    await page.waitForFunction(() => !L.memuat && !!L.mdata);
+    const lm = await teks(page, '#lpLewat');
+    assert.ok(/1 murid · 1 kali/.test(lm) && /NUR AISYAH BINTI KAMAL/.test(lm) && /Matematik 1 · jumlah 40 minit/.test(lm), lm);
+    assert.deepStrictEqual([await page.locator('#lpLewat .titik i.l').count(), await page.locator('#lpIkutKelas thead th').allInnerTexts().then((t) => t[t.length - 1]), await page.locator('#lpIkutKelas td.lw').count()], [1, 'Lewat', 1]);
+    await tiadaLimpahan(page, 'laporan mingguan lewat');
+    await tangkap(page, 'pdpcku-24-mingguan-lewat', true);
+    p.jam = HARI + ' 13:40:00';
+    await page.click('.tab-modul button[data-tab="Semak"]');
+    await page.click('#btnSegar');
+    await page.waitForFunction((h) => D && D.hariIni === h && !!document.querySelector('#kadHariIni .pintas.siap'), HARI);
   });
 
   console.log('\n== Admin ==');
@@ -485,7 +563,7 @@ async function uji(nama, fn) {
     await a.page.click('#ssMod button:has-text("Semua guru")');
     await a.page.waitForFunction(() => SS && SS.mod === 'semua' && SS.data && !SS.memuat);
     const semua = await a.page.locator('#ssSenarai .kump-kad').count();
-    assert.deepStrictEqual([semua, /AMINAH BINTI ALI/.test(await teks(a.page, '#ssSenarai')), /BADRUL BIN HASSAN/.test(await teks(a.page, '#ssSenarai')), await a.page.locator('#ssSenarai button[data-sunting]').count()], [barisSesi().length, true, true, barisSesi().length]);
+    assert.deepStrictEqual([semua, /AMINAH BINTI ALI/.test(await teks(a.page, '#ssSenarai')), /BADRUL BIN HASSAN/.test(await teks(a.page, '#ssSenarai')), await a.page.locator('#ssSenarai button[data-sunting]').count()], [barisSesi().filter((r) => r[1] === HARI).length, true, true, barisSesi().filter((r) => r[1] === HARI).length]);
     await tiadaLimpahan(a.page, 'sesi semua guru');
     await tangkap(a.page, 'pdpcku-21-sesi-semua-guru', true);
     await a.page.fill('#ssCari', 'fizik');

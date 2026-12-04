@@ -21,7 +21,7 @@
       --utama: #5b21b6; --utama-gelap: #4c1d95; --aksen: #b45309; --aksen-lembut: #fdf0dc; --aksen-teks: #8a3f06;
       --latar: #f4f2f9; --kad: #fff; --teks: #1b1f24; --kelabu: #5f6670; --garis: #d8d0ea; --jubin: #f6f3fc; --lencana: #e9e3f7;
       --merah: #c62828; --merah-lembut: #fde8e6; --merah-garis: #f3b2ab; --hijau: #1e7a3a; --hijau-lembut: #e6f4ea;
-      --kuning: #8a5a00; --kuning-lembut: #fff3d6;
+      --kuning: #8a5a00; --kuning-lembut: #fff3d6; --biru: #1553a8; --biru-lembut: #e1edfc;
     }
         * { box-sizing: border-box; }
     body {
@@ -265,6 +265,7 @@
     .cip.hadir { background: var(--hijau-lembut); color: var(--hijau); }
     .cip.tiada { background: var(--merah-lembut); color: var(--merah); }
     .cip.sebab { background: var(--kuning-lembut); color: var(--kuning); }
+    .cip.lwt { background: var(--biru-lembut); color: var(--biru); }
     .cip.biasa { background: var(--lencana); color: var(--utama-gelap); }
     .kad h2 small { margin-left: auto; font-size: 11.5px; font-weight: 500; color: var(--kelabu); }
     .dua-btn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -294,8 +295,9 @@
     .kepala-sesi .tindakan { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
     .kepala-sesi .tindakan button { border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.14); color: #fff; border-radius: 10px; min-height: 40px; padding: 4px 12px; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .kepala-sesi .tindakan .ik { width: 16px; height: 16px; }
-    .kira { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-    .kira div { border-radius: 12px; padding: 8px 10px; text-align: center; font-size: 11.5px; }
+    .kira { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .kira div { border-radius: 12px; padding: 8px 4px; text-align: center; font-size: 11.5px; }
+    .kira .l { background: var(--biru-lembut); color: var(--biru); }
     .kira b { display: block; font-size: 20px; line-height: 1.15; }
     .kira .h { background: var(--hijau-lembut); color: var(--hijau); } .kira .t { background: var(--merah-lembut); color: var(--merah); } .kira .s { background: var(--kuning-lembut); color: var(--kuning); }
     .murid { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #edeaf5; }
@@ -310,6 +312,12 @@
     .tiga .h.on { background: var(--hijau); border-color: var(--hijau); color: #fff; }
     .tiga .t.on { background: var(--merah); border-color: var(--merah); color: #fff; }
     .tiga .s.on { background: #c98a00; border-color: #c98a00; color: #fff; }
+    .tiga .l.on { background: var(--biru); border-color: var(--biru); color: #fff; }
+    /* Empat butang status pada telefon sempit: butang dan jarak dikecilkan sedikit supaya nama murid masih muat */
+    @media (max-width: 379px) { .tiga { gap: 3px; } .tiga button { width: 40px; } .murid { gap: 6px; } .murid .no { width: 20px; } }
+    .lewat-pilih { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0 6px 32px; font-size: 12.5px; font-weight: 500; color: var(--biru); }
+    .lewat-pilih select { width: auto; min-height: 40px; padding: 4px 34px 4px 12px; font-size: 15px; font-weight: 600; color: var(--biru); border-color: #9dbdea; background-color: var(--biru-lembut); background-position: right 9px center; }
+    .lewat-pilih small { flex-basis: 100%; font-size: 11.5px; font-weight: 400; color: var(--kelabu); line-height: 1.4; }
     .sebab-pilih { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 4px 32px; }
     .sebab-pilih button { border: 1.5px solid var(--garis); border-radius: 999px; font-size: 12px; padding: 4px 11px; background: #fff; min-height: 36px; cursor: pointer; color: var(--teks); }
     .sebab-pilih button.on { background: var(--kuning-lembut); border-color: #e5c56a; color: var(--kuning); font-weight: 600; }
@@ -324,6 +332,7 @@
     .perhatian span { font-size: 12px; color: var(--kelabu); display: block; line-height: 1.5; }
     .perhatian span.cip { display: inline-block; margin-right: 4px; }
     .perhatian.kuning { border-color: #ecd9a0; background: #fffbf0; }
+    .perhatian.biru { border-color: #b9d2f3; background: #f5f9ff; }
     .grid { width: 100%; border-collapse: separate; border-spacing: 1.5px; table-layout: fixed; }
     .grid th { font-weight: 600; color: var(--kelabu); font-size: 9.5px; padding: 2px 0; line-height: 1.15; }
     .grid th small { display: block; font-weight: 500; font-size: 7.5px; overflow: hidden; }
@@ -331,6 +340,7 @@
     .grid td.nm { text-align: left; font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 3px; }
     .grid td.s { height: 22px; border-radius: 5px; text-align: center; font-weight: 700; font-size: 9.5px; padding: 0; }
     .grid .s.h { background: var(--hijau-lembut); color: var(--hijau); } .grid .s.t { background: var(--merah); color: #fff; } .grid .s.b { background: var(--kuning-lembut); color: var(--kuning); } .grid .s.x { background: #f0eef5; }
+    .grid .s.l { background: var(--biru-lembut); color: var(--biru); }
     .petunjuk { display: flex; flex-wrap: wrap; gap: 5px 10px; font-size: 11px; color: var(--kelabu); margin-top: 8px; }
     .petunjuk i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; }
     .kedudukan { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #edeaf5; }
@@ -339,14 +349,17 @@
     .kedudukan .nm small { display: block; font-weight: 400; font-size: 11.5px; color: var(--kelabu); }
     .kedudukan .bil { flex: none; text-align: right; font-size: 11px; color: var(--kelabu); }
     .kedudukan .bil b { display: block; font-size: 16px; color: var(--merah); line-height: 1.1; }
+    .kedudukan .bil.biru b { color: var(--biru); }
     .titik { display: flex; gap: 3px; margin-top: 4px; }
     .titik i { width: 18px; height: 16px; border-radius: 5px; font-style: normal; font-size: 9px; font-weight: 700; display: grid; place-items: center; background: #f0eef5; color: #b9b4c7; }
     .titik i.t { background: var(--merah); color: #fff; }
+    .titik i.l { background: var(--biru); color: #fff; }
     table.ringkas { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 4px; }
     table.ringkas th { text-align: left; font-weight: 600; color: var(--kelabu); font-size: 11px; padding: 6px 4px; border-bottom: 1.5px solid var(--garis); }
     table.ringkas td { padding: 7px 4px; border-bottom: 1px solid #edeaf5; overflow-wrap: anywhere; }
     table.ringkas td.n, table.ringkas th.n { text-align: right; white-space: nowrap; }
     table.ringkas td.m { color: var(--merah); font-weight: 600; }
+    table.ringkas td.lw { color: var(--biru); font-weight: 600; }
     /* kumpulan */
     .kotak-semak { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 8px 0; border-bottom: 1px solid #edeaf5; text-align: left; font-size: 13.5px; font-weight: 500; color: var(--teks); cursor: pointer; min-height: 44px; }
     .kotak-semak i { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 1.5px solid var(--garis); display: grid; place-items: center; color: #fff; }
@@ -668,15 +681,15 @@ function mulaAuth() {
 let D = null;             // jawapan muatAwal: tetapan, kelas, kumpulan, sesi hari ini, pintasan
 let tabSemasa = 'Semak';
 let B = null;             // borang sesi baharu: {tarikh, w1, w2, subjek, mod: 'kelas' | 'kumpulan', ting, kelas: [...], kumpulan}
-let S = null;             // sesi yang sedang dibuka (jawapan bukaSesi) + st: {id murid: {s: 'h' | 't' | 'b', c: sebab}}
+let S = null;             // sesi yang sedang dibuka (jawapan bukaSesi) + st: {id murid: {s: 'h' | 'l' (lewat) | 't' | 'b', c: sebab, m: minit lewat}}
 let PERHATIAN = null;     // murid yang ditanda tiada tetapi hadir pada waktu lain (selepas simpan)
 let SS = null;            // paparan "Sesi saya" (dalam tab Semak): {mod: 'saya' | 'semua', tarikh, data, memuat, ralat, cari, tok}
-const L = { mod: 'harian', tarikh: '', kelas: '', data: null, semua: false, mTarikh: '', skop: 'sekolah', nilai: '', mdata: null, mSemua: false, memuat: false, ralat: '', giliran: 0 };
+const L = { mod: 'harian', tarikh: '', kelas: '', data: null, semua: false, mTarikh: '', skop: 'sekolah', nilai: '', mdata: null, mSemua: false, lSemua: false, memuat: false, ralat: '', giliran: 0 };
 let KE = null;            // kumpulan yang sedang disunting: {id, nama, subjek, ting, kelas: [...], murid: [...], ahli: {id: 1}}
 let AD = null;            // salinan tetapan yang sedang disunting admin: {waktu, subjek, sebab}
 function kosongkan() {
   D = null; B = null; S = null; SS = null; PERHATIAN = null; KE = null; AD = null; tabSemasa = 'Semak';
-  Object.assign(L, { mod: 'harian', tarikh: '', kelas: '', pilihSendiri: false, data: null, semua: false, mTarikh: '', skop: 'sekolah', nilai: '', mdata: null, mSemua: false, memuat: false, ralat: '' });
+  Object.assign(L, { mod: 'harian', tarikh: '', kelas: '', pilihSendiri: false, data: null, semua: false, mTarikh: '', skop: 'sekolah', nilai: '', mdata: null, mSemua: false, lSemua: false, memuat: false, ralat: '' });
   L.giliran++;
   try { sessionStorage.removeItem('pdpcku_kelas'); } catch (e) {}
   ['tabSemak', 'tabLaporan', 'tabKumpulan', 'tabPanduan', 'tabAdmin', 'pdfIsi'].forEach(id => { $(id).innerHTML = ''; });
@@ -699,6 +712,22 @@ function ringkasWaktu(senarai, aras) {
   return out.join(', ');
 }
 const masaJulat = (a, b) => jam12(waktu(a).m) + '–' + jam12(waktu(b).t);
+/* Lewat masuk kelas (peraturan yang sama dengan pelayan: minitKe_, lewatPada_). Tempoh lewat dalam gandaan 5 minit. */
+const minitJam = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; };
+const minitKe = (w1, w) => { const a = minitJam((waktu(w1) || {}).m), b = minitJam((waktu(w) || {}).m); return isFinite(a) && isFinite(b) && b >= a ? b - a : (w - w1) * 30; };
+/** Waktu sesi S yang ditanda lewat bagi murid kelas `kelas` yang lewat `m` minit: waktu pertama, dan waktu berikutnya yang bermula sebelum murid itu tiba. */
+function waktuLewat(m, kelas) {
+  const aras = arasKelas(kelas), lewat = [], hadir = [];
+  for (let w = S.w1; w <= S.w2; w++) if (jenis(waktu(w), aras) === 'pdp') (w === S.w1 || minitKe(S.w1, w) < m ? lewat : hadir).push(w);
+  return { lewat, hadir, aras };
+}
+/** Minit lewat permulaan: jika sesi hari ini sedang berlangsung, masa sekarang tolak masa sesi bermula (gandaan 5); selainnya 5 minit. */
+function lewatLalai() {
+  const had = S.hadLewat || 5, mula = minitJam((waktu(S.w1) || {}).m), kini = minitJam(S.jam) + (Date.now() - S.dibuka) / 60000;
+  if (S.tarikh !== D.hariIni || !isFinite(mula) || !isFinite(kini)) return 5;
+  const n = Math.round((kini - mula) / 5) * 5;
+  return n >= 5 && n <= had ? n : 5;
+}
 const kodSubjek = nama => { const s = D.tetapan.subjek.find(x => x.n === nama); return s ? s.k : String(nama || '').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase(); };
 const namaSasaran = s => s.namaKumpulan || (s.kelas || []).join(', ');
 const tingkatan = () => [...new Set(D.kelas.map(k => k.nama.split(' ')[0]))].sort();
@@ -797,7 +826,7 @@ function lukisSemak() {
       <div class="dua-btn"><button class="btn garis" onclick="bukaLaporanKelas('${esc(PERHATIAN.kelas)}', '${esc(PERHATIAN.tarikh)}')">${ik('carta')}Laporan</button><button class="btn sekunder" onclick="PERHATIAN = null; lukisSemak()">${ik('semak')}Faham</button></div></div>` : '') +
     `<div class="kad" id="kadHariIni"><h2>${ik('jam')}Kelas saya<small>${esc(tarikhPenuh(D.hariIni))}</small></h2>
       ${hari.map(s => `<button class="pintas siap" data-sesi="${esc(s.id)}" onclick="bukaSedia(this)"><span class="bulat">${ik('semak')}</span><span class="nm">${esc(s.subjek)} · ${esc(namaSasaran(s))}<small>Waktu ${julat(s.w1, s.w2)} · ${masaJulat(s.w1, s.w2)}${s.ganti ? ' · guru ganti' : ''}${s.nota ? ' · ada catatan' : ''}</small></span>
-        <span class="kanan"><span class="cip hadir">Direkod</span><br>${s.bil - s.tiada - s.sebab} hadir · ${s.tiada} tiada</span></button>`).join('')}
+        <span class="kanan"><span class="cip hadir">Direkod</span><br>${s.bil - s.tiada - s.sebab - (s.lewat || 0)} hadir · ${s.tiada} tiada${s.lewat ? '<br>' + s.lewat + ' lewat' : ''}</span></button>`).join('')}
       ${pintas.map((p, i) => `<button class="pintas" data-pintas="${i}" onclick="bukaPintas(this)"><span class="bulat">${esc(kodSubjek(p.subjek))}</span><span class="nm">${esc(p.subjek)} · ${esc(namaSasaran(p))}
         <small>${p.jenis === 'kumpulan' ? 'Kumpulan gabungan · ' : ''}${p.bil} murid${p.hariSama ? ' · biasanya waktu ' + julat(p.hariSama.w1, p.hariSama.w2) + ' pada hari ' + HARI[keUtc(D.hariIni).getUTCDay()] : ''}</small></span><span class="kanan">${ik('kanan')}</span></button>`).join('')}
       ${!hari.length && !pintas.length ? '<div class="kosong" style="padding:10px 8px">Belum ada sesi direkod. Mulakan dengan <b>Sesi baharu</b> di bawah; kelas yang pernah anda rekod akan muncul di sini sebagai pintasan.</div>'
@@ -854,8 +883,9 @@ function terimaSesi(s, dari) {
   S = s; S.st = {}; S.dari = dari || '';
   S.ganti = S.sedia ? S.sedia.ganti || '' : '';          // '' | 'Ya' | nama guru yang diganti
   S.nota = S.sedia ? S.sedia.nota || '' : '';            // catatan pilihan guru tentang sesi ini
-  S.murid.forEach(m => { S.st[m.id] = { s: 'h', c: '' }; });
-  if (S.sedia) S.sedia.catat.forEach(x => { if (S.st[x.i]) S.st[x.i] = { s: x.s, c: x.c || '' }; });
+  S.dibuka = Date.now();                                 // bersama S.jam (jam pelayan): masa sekarang bagi minit lewat permulaan
+  S.murid.forEach(m => { S.st[m.id] = { s: 'h', c: '', m: 0 }; });
+  if (S.sedia) S.sedia.catat.forEach(x => { if (S.st[x.i]) S.st[x.i] = { s: x.s, c: x.c || '', m: x.m || 0 }; });
   PERHATIAN = null;
   lukisSemak(); window.scrollTo(0, 0);
 }
@@ -886,7 +916,7 @@ function petunjukMurid(m, st) {
   for (let w = 1; w <= m.lain.length; w++) {
     if (w >= S.w1 && w <= S.w2) continue;
     const c = m.lain[w - 1];
-    if (c === 'h') hadir.push(w); else if (c === 't') tiada.push(w);
+    if (c === 'h' || c === 'l') hadir.push(w); else if (c === 't') tiada.push(w);
   }
   const subjek = senarai => { const s = [...new Set(senarai.map(w => S.lainSubjek[w - 1]).filter(Boolean))]; return s.length && s.length <= 2 ? ' (' + s.join(', ') + ')' : ''; };
   const aras = arasKelas(m.kelas);
@@ -895,8 +925,16 @@ function petunjukMurid(m, st) {
   return '';
 }
 function lukisSenarai() {
-  const k = $('tabSemak'), kira = { h: 0, t: 0, b: 0 };
+  const k = $('tabSemak'), kira = { h: 0, l: 0, t: 0, b: 0 };
   S.murid.forEach(m => { kira[S.st[m.id].s]++; });
+  const had = S.hadLewat || 5, pilihanLewat = [];
+  for (let n = 5; n <= had; n += 5) pilihanLewat.push(n);
+  // penjelasan di bawah pilihan minit (sesi lebih daripada satu waktu sahaja): waktu mana yang ditanda lewat
+  const teksLewat = (m, st) => {
+    if (S.w1 === S.w2) return '';
+    const wl = waktuLewat(st.m, m.kelas);
+    return `<small>${wl.hadir.length ? 'Waktu ' + ringkasWaktu(wl.lewat, wl.aras) + ' ditanda lewat; waktu ' + ringkasWaktu(wl.hadir, wl.aras) + ' hadir.' : 'Semua waktu sesi ini (' + ringkasWaktu(wl.lewat, wl.aras) + ') ditanda lewat.'}</small>`;
+  };
   let kelasTadi = '', no = 0;
   const berbilang = S.kelas.length > 1;
   k.innerHTML = `<div class="kepala-sesi" id="kepalaSesi"><b>${esc(S.subjek)} · ${esc(namaSasaran(S))}</b>
@@ -906,15 +944,16 @@ function lukisSenarai() {
         ${S.sedia ? `<button id="btnPadamSesi" onclick="padamSesi(this)">${ik('padam')}Padam sesi</button>` : ''}</div></div>
     ${S.sedia ? `<div class="banner maklum" id="sesiSedia" style="margin:0 0 10px">${ik('jam')}<div>Sesi ini sudah direkod${S.sedia.guru && S.sedia.guru !== D.saya.nama ? ' oleh ' + esc(S.sedia.guru) : ''} pada ${esc(masaPapar(S.sedia.kemas) || S.sedia.kemas)}. Perubahan anda menggantikan rekod itu.</div></div>` : ''}
     ${S.bertindih.length ? `<div class="banner maklum" id="sesiTindih" style="margin:0 0 10px">${ik('amaran')}<div>Waktu ini juga direkod oleh ${S.bertindih.map(b => '<b>' + esc(b.guru) + '</b> (' + esc(b.subjek) + ', ' + esc(b.sasaran) + ', waktu ' + julat(b.w1, b.w2) + ')').join('; ')}. Bagi murid yang sama, rekod yang paling baharu dipakai.</div></div>` : ''}
-    <div class="kira" id="kiraSesi"><div class="h"><b>${kira.h}</b>Hadir</div><div class="t"><b>${kira.t}</b>Tiada</div><div class="s"><b>${kira.b}</b>Bersebab</div></div>
+    <div class="kira" id="kiraSesi"><div class="h"><b>${kira.h}</b>Hadir</div><div class="t"><b>${kira.t}</b>Tiada</div><div class="s"><b>${kira.b}</b>Bersebab</div><div class="l"><b>${kira.l}</b>Lewat</div></div>
     <div class="kad" style="padding-top:10px">
-      <p class="kecil" style="margin:0 0 4px">Semua murid bermula sebagai <b>Hadir</b>. Tandakan yang tiada sahaja: <b>✕</b> tiada, <b>S</b> bersebab.</p>
+      <p class="kecil" style="margin:0 0 4px">Semua murid bermula sebagai <b>Hadir</b>. Tandakan yang lain sahaja: <b>✕</b> tiada, <b>S</b> bersebab, <b>L</b> lewat masuk kelas.</p>
       <div id="senaraiMurid">${S.murid.map(m => {
         const st = S.st[m.id];
         let tajuk = '';
         if (berbilang && m.kelas !== kelasTadi) { kelasTadi = m.kelas; tajuk = `<div class="kump-tajuk">${esc(m.kelas)} <span class="bil">${S.murid.filter(x => x.kelas === m.kelas).length} murid</span></div>`; }
         return tajuk + `<div class="murid${st.s === 't' ? ' tiada' : ''}" data-murid="${esc(m.id)}"><span class="no">${++no}</span><span class="nm">${esc(m.nama)}${petunjukMurid(m, st)}${st.s === 'b' && st.c ? '<small>Bersebab: ' + esc(st.c) + '</small>' : ''}</span>
-          <span class="tiga"><button class="h${st.s === 'h' ? ' on' : ''}" aria-label="Hadir" aria-pressed="${st.s === 'h'}" onclick="tanda('${esc(m.id)}', 'h')">${ik('semak')}</button><button class="t${st.s === 't' ? ' on' : ''}" aria-label="Tiada" aria-pressed="${st.s === 't'}" onclick="tanda('${esc(m.id)}', 't')">${ik('pangkah')}</button><button class="s${st.s === 'b' ? ' on' : ''}" aria-label="Bersebab" aria-pressed="${st.s === 'b'}" onclick="tanda('${esc(m.id)}', 'b')">S</button></span></div>` +
+          <span class="tiga"><button class="h${st.s === 'h' ? ' on' : ''}" aria-label="Hadir" aria-pressed="${st.s === 'h'}" onclick="tanda('${esc(m.id)}', 'h')">${ik('semak')}</button><button class="t${st.s === 't' ? ' on' : ''}" aria-label="Tiada" aria-pressed="${st.s === 't'}" onclick="tanda('${esc(m.id)}', 't')">${ik('pangkah')}</button><button class="s${st.s === 'b' ? ' on' : ''}" aria-label="Bersebab" aria-pressed="${st.s === 'b'}" onclick="tanda('${esc(m.id)}', 'b')">S</button><button class="l${st.s === 'l' ? ' on' : ''}" aria-label="Lewat" aria-pressed="${st.s === 'l'}" onclick="tanda('${esc(m.id)}', 'l')">L</button></span></div>` +
+          (st.s === 'l' ? `<div class="lewat-pilih" data-lewat="${esc(m.id)}"><label for="lw${no}">Lewat masuk</label><select id="lw${no}" aria-label="Minit lewat" onchange="pilihLewat('${esc(m.id)}', this.value)">${pilihanLewat.concat(pilihanLewat.indexOf(st.m) < 0 ? [st.m] : []).sort((a, b) => a - b).map(n => `<option value="${n}"${n === st.m ? ' selected' : ''}>${n} minit</option>`).join('')}</select>${teksLewat(m, st)}</div>` : '') +
           (st.s === 'b' ? `<div class="sebab-pilih" data-sebab="${esc(m.id)}">${D.tetapan.sebab.map((c, i) => `<button class="${st.c === c ? 'on' : ''}" onclick="pilihSebab('${esc(m.id)}', ${i})">${esc(c)}</button>`).join('')}</div>` : '');
       }).join('')}</div>
       <div id="butiranSesi">
@@ -931,14 +970,15 @@ function lukisSenarai() {
 function togolGanti() { const y = window.scrollY; S.ganti = S.ganti ? '' : 'Ya'; lukisSenarai(); window.scrollTo(0, y); }
 function tanda(id, s) {
   const y = window.scrollY;
-  S.st[id] = { s, c: s === 'b' ? (S.st[id].c || D.tetapan.sebab[0]) : '' };
+  S.st[id] = { s, c: s === 'b' ? (S.st[id].c || D.tetapan.sebab[0]) : '', m: s === 'l' ? (S.st[id].s === 'l' && S.st[id].m) || lewatLalai() : 0 };
   lukisSenarai(); window.scrollTo(0, y);
 }
+function pilihLewat(id, minit) { const y = window.scrollY; S.st[id].m = Number(minit) || 5; lukisSenarai(); window.scrollTo(0, y); }
 function pilihSebab(id, i) { const y = window.scrollY; S.st[id].c = D.tetapan.sebab[i]; lukisSenarai(); window.scrollTo(0, y); }
-function semuaHadir() { S.murid.forEach(m => { S.st[m.id] = { s: 'h', c: '' }; }); lukisSenarai(); }
+function semuaHadir() { S.murid.forEach(m => { S.st[m.id] = { s: 'h', c: '', m: 0 }; }); lukisSenarai(); }
 function tutupSesi() { S = null; waktuMula = 0; lukisSemak(); window.scrollTo(0, 0); }
 async function simpanSesi(btn) {
-  const catat = S.murid.filter(m => S.st[m.id].s !== 'h').map(m => ({ i: m.id, s: S.st[m.id].s, c: S.st[m.id].c }));
+  const catat = S.murid.filter(m => S.st[m.id].s !== 'h').map(m => ({ i: m.id, s: S.st[m.id].s, c: S.st[m.id].c, m: S.st[m.id].m || 0 }));
   const d = Object.assign({ tarikh: S.tarikh, w1: S.w1, w2: S.w2, subjek: S.subjek, catat, ganti: S.ganti, nota: ruang(S.nota) }, S.sedia ? { id: S.sedia.id } : {}, S.kumpulan ? { kumpulan: S.kumpulan } : { kelas: S.kelas });
   await denganButang(btn, async () => {
     const r = await run('simpanSesi', d), sesi = S;
@@ -947,7 +987,7 @@ async function simpanSesi(btn) {
     S = null; B = borangBaharu(); L.data = null; L.mdata = null;
     if (SS) { SS.data = null; muatSesiSaya(); }          // dibuka daripada senarai Sesi saya: kembali ke senarai itu
     lukisSemak(); window.scrollTo(0, 0);
-    mesej('Kehadiran disimpan: ' + (r.bil - r.tiada - r.sebab) + ' hadir, ' + r.tiada + ' tiada, ' + r.sebab + ' bersebab.');
+    mesej('Kehadiran disimpan: ' + (r.bil - r.tiada - r.sebab - (r.lewat || 0)) + ' hadir, ' + r.tiada + ' tiada, ' + r.sebab + ' bersebab' + (r.lewat ? ', ' + r.lewat + ' lewat' : '') + '.');
   }, 'Menyimpan…');
 }
 async function padamSesi(btn) {
@@ -983,7 +1023,7 @@ function tarikhSesiSemua(t) { if (!t) return; SS.tarikh = t > D.hariIni ? D.hari
 function kadSesi(s, semua) {
   const boleh = s.milik || D.saya.admin;
   return `<div class="kump-kad" data-sesi="${esc(s.id)}"><b>${esc(s.subjek)} · ${esc(namaSasaran(s))}${s.ganti ? ' <span class="cip biasa">Guru ganti' + (s.ganti !== 'Ya' ? ' bagi ' + esc(s.ganti) : '') + '</span>' : ''}</b>
-    <small>Waktu ${julat(s.w1, s.w2)}${waktu(s.w1) && waktu(s.w2) ? ' · ' + masaJulat(s.w1, s.w2) : ''} · ${s.bil - s.tiada - s.sebab} hadir · ${s.tiada} tiada · ${s.sebab} bersebab${semua ? '<br>' + esc(s.guru) : ''}</small>
+    <small>Waktu ${julat(s.w1, s.w2)}${waktu(s.w1) && waktu(s.w2) ? ' · ' + masaJulat(s.w1, s.w2) : ''} · ${s.bil - s.tiada - s.sebab - (s.lewat || 0)} hadir · ${s.tiada} tiada · ${s.sebab} bersebab${s.lewat ? ' · ' + s.lewat + ' lewat' : ''}${semua ? '<br>' + esc(s.guru) : ''}</small>
     ${s.nota ? `<small class="nota-sesi">Catatan: ${esc(s.nota)}</small>` : ''}
     ${boleh ? `<div class="butang"><button class="btn kecil-b sekunder" data-sunting="${esc(s.id)}" onclick="suntingSesi(this)">${ik('borang')}Sunting</button><button class="btn kecil-b padam" data-padam="${esc(s.id)}" onclick="padamSesiSenarai(this)">${ik('padam')}Padam</button></div>` : ''}</div>`;
 }
@@ -1060,7 +1100,7 @@ function ubahMingguan(o) {
   if (L.skop === 'tingkatan' && tingkatan().indexOf(L.nilai) < 0) L.nilai = tingkatan()[0] || '';
   if (L.skop === 'kelas' && !D.kelas.some(k => k.nama === L.nilai)) L.nilai = L.kelas || (D.kelas[0] ? D.kelas[0].nama : '');
   if (L.skop === 'sekolah') L.nilai = '';
-  L.mdata = null; L.mSemua = false; muatLaporan();
+  L.mdata = null; L.mSemua = false; L.lSemua = false; muatLaporan();
 }
 function lukisLaporan() {
   const k = $('tabLaporan');
@@ -1070,13 +1110,14 @@ function lukisLaporan() {
   if (!D.kelas.length) { k.innerHTML = ralatApdm() || '<div class="kad"><div class="kosong">Tiada kelas dalam APDM.</div></div>'; return; }
   k.innerHTML = L.mod === 'harian' ? lukisHarian(kepala, status) : lukisMingguan(kepala, status);
 }
-const selStatus = { h: '✓', t: 'T', b: 'S', x: '' };
+const selStatus = { h: '✓', l: 'L', t: 'T', b: 'S', x: '' };
 function lukisHarian(kepala, status) {
   const d = L.data, hariIniKah = L.tarikh === D.hariIni;
   let isi = '';
   if (d) {
-    const r = d.ringkas, perlu = d.perhatian.filter(p => p.jenis !== 'sebab'), sebab = d.perhatian.filter(p => p.jenis === 'sebab');
-    const baris = L.semua ? d.murid : d.murid.filter(m => /[tb]/.test(m.st));
+    const r = d.ringkas, perlu = d.perhatian.filter(p => p.jenis === 'ponteng' || p.jenis === 'sepanjang'), sebab = d.perhatian.filter(p => p.jenis === 'sebab'),
+      lewat = d.perhatian.filter(p => p.jenis === 'lewat');
+    const baris = L.semua ? d.murid : d.murid.filter(m => /[tbl]/.test(m.st));
     isi = `<div class="stat3" id="lpStat"><div class="${r.tidakMasuk ? 'merah' : ''}"><b>${r.tidakMasuk}</b><span>Murid tidak masuk kelas</span></div><div><b>${r.direkod}/${r.slot}</b><span>Waktu sudah direkod</span></div>
         <div class="hijau"><b>${r.peratus === null ? '–' : r.peratus + '%'}</b><span>Kehadiran dalam kelas</span></div></div>
       <div class="dua-btn tanpa-cetak"><button class="btn" id="btnPdfHarian" onclick="janaPdf(this, 'pdfHarian', L.tarikh, L.kelas)">${ik('pdf')}PDF</button><button class="btn garis" onclick="window.print()">${ik('cetak')}Cetak</button></div></div>
@@ -1085,13 +1126,14 @@ function lukisHarian(kepala, status) {
           ? `<div class="perhatian" data-jenis="ponteng"><b>${esc(p.nama)}</b><span><span class="cip tiada">Tiada W${esc(p.waktu)}</span>${esc(p.subjek)} · ${esc(p.guru)}. ${esc(p.nota)}.</span></div>`
           : `<div class="perhatian kuning" data-jenis="sepanjang"><b>${esc(p.nama)}</b><span><span class="cip sebab">Tiada sepanjang hari</span>${esc(p.nota)}</span></div>`).join('')
           : `<div class="kosong" style="padding:10px 8px">${r.direkod ? 'Tiada murid yang direkod tidak masuk kelas.' : 'Belum ada waktu yang direkod bagi kelas ini pada tarikh ini.'}</div>`}
+        ${lewat.length ? `<div class="kump-tajuk" id="lpLewatTajuk">Lewat masuk kelas <span class="bil">${lewat.length}</span></div>` + lewat.map(p => `<div class="perhatian biru" data-jenis="lewat"><b>${esc(p.nama)}</b><span><span class="cip lwt">Lewat ${p.minit} minit</span>W${esc(p.waktu)} · ${esc(p.subjek)} · ${esc(p.guru)}</span></div>`).join('') : ''}
         ${sebab.length ? `<div class="kump-tajuk">Bersebab <span class="bil">${sebab.length}</span></div>` + sebab.map(p => `<div class="perhatian kuning" data-jenis="sebab"><b>${esc(p.nama)}</b><span><span class="cip sebab">W${esc(p.waktu)}</span>${esc(p.subjek)} · ${esc(p.nota)}</span></div>`).join('') : ''}
       </div>
       <div class="kad" id="lpGridKad"><h2>${ik('senarai')}Murid × waktu<small>${L.semua ? d.bil + ' murid' : 'murid yang ada catatan'}</small></h2>
         ${baris.length ? `<table class="grid" id="lpGrid"><colgroup><col class="c-nm">${d.waktu.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${d.waktu.map((w, i) => `<th title="${esc(masaJulat(w, w))}">${w}<small>${esc(d.kod[i])}</small></th>`).join('')}</tr></thead>
           <tbody>${baris.map(m => `<tr><td class="nm" title="${esc(m.nama)}">${esc(m.nama)}</td>${m.st.split('').map(c => `<td class="s ${c}">${selStatus[c]}</td>`).join('')}</tr>`).join('')}</tbody></table>
-          <div class="petunjuk"><span><i style="background:var(--hijau-lembut)"></i>Hadir</span><span><i style="background:var(--merah)"></i>Tiada</span><span><i style="background:var(--kuning-lembut)"></i>Bersebab</span><span><i style="background:#f0eef5"></i>Belum direkod</span></div>`
-          : '<div class="kosong" style="padding:10px 8px">Tiada murid yang direkod tiada atau bersebab.</div>'}
+          <div class="petunjuk"><span><i style="background:var(--hijau-lembut)"></i>Hadir</span><span><i style="background:var(--biru-lembut)"></i>Lewat</span><span><i style="background:var(--merah)"></i>Tiada</span><span><i style="background:var(--kuning-lembut)"></i>Bersebab</span><span><i style="background:#f0eef5"></i>Belum direkod</span></div>`
+          : '<div class="kosong" style="padding:10px 8px">Tiada murid yang direkod tiada, lewat atau bersebab.</div>'}
         <button class="btn sekunder tanpa-cetak" id="btnLpSemua" onclick="L.semua = !L.semua; lukisLaporan()">${ik('mata')}${L.semua ? 'Tunjuk murid yang ada catatan sahaja' : 'Tunjuk semua ' + d.bil + ' murid'}</button>
         ${d.sesi.length ? `<div class="kump-tajuk">Sesi yang direkod <span class="bil">${d.sesi.length}</span></div><table class="ringkas" id="lpSesi"><tbody>${d.sesi.map(s => `<tr><td class="n" style="text-align:left;width:54px">W${julat(s.w1, s.w2)}</td><td>${esc(s.subjek)}${s.sasaran !== d.kelas ? ' <span class="cip biasa">' + esc(s.sasaran) + '</span>' : ''}</td><td>${esc(s.guru)}${s.ganti ? '<br><span class="cip biasa">Guru ganti' + (s.ganti !== 'Ya' ? ' bagi ' + esc(s.ganti) : '') + '</span>' : ''}</td></tr>`).join('')}</tbody></table>` : ''}
         ${d.sesi.some(s => s.nota) ? `<div class="kump-tajuk" id="lpCatatanTajuk">Catatan guru <span class="bil">${d.sesi.filter(s => s.nota).length}</span></div><div id="lpCatatan">${d.sesi.filter(s => s.nota).map(s => `<div class="nota-guru"><b>W${julat(s.w1, s.w2)} · ${esc(s.subjek)} · ${esc(s.guru)}${s.ganti ? ' (guru ganti)' : ''}</b><span>${esc(s.nota)}</span></div>`).join('')}</div>` : ''}</div>`;
@@ -1109,7 +1151,7 @@ function lukisMingguan(kepala, status) {
   let isi = '';
   if (d) {
     const r = d.ringkas, HR = ['A', 'I', 'S', 'R', 'K', 'J', 'S'], murid = L.mSemua ? d.murid : d.murid.slice(0, 10);
-    const kelas = d.kelas.slice().sort((a, b) => b.tiada - a.tiada || a.nama.localeCompare(b.nama, 'ms', { numeric: true }));
+    const kelas = d.kelas.slice().sort((a, b) => b.tiada - a.tiada || a.nama.localeCompare(b.nama, 'ms', { numeric: true })), lewatM = d.lewat || [];
     isi = `<div class="stat3" id="lpStat"><div class="${r.murid ? 'merah' : ''}"><b>${r.murid}</b><span>Murid tidak masuk kelas</span></div><div class="${r.tiga ? 'kuning' : ''}"><b>${r.tiga}</b><span>3 waktu atau lebih</span></div>
         <div><b>${r.sesi}</b><span>Sesi direkod oleh ${r.guru} guru</span></div></div>
       <p class="kecil" id="lpLiputan" style="margin:8px 2px 0">Waktu PdPc yang direkod: <b>${r.direkod}/${r.jangka}</b>${r.jangka ? ' (' + Math.round(r.direkod / r.jangka * 100) + '%)' : ''} · ${d.bilKelas} kelas · ${d.bilMurid} murid.</p>
@@ -1120,10 +1162,15 @@ function lukisMingguan(kepala, status) {
           : '<div class="kosong" style="padding:10px 8px">Tiada murid yang direkod tidak masuk kelas pada minggu ini.</div>'}
         ${d.murid.length > 10 ? `<button class="btn sekunder tanpa-cetak" id="btnLpSemuaMurid" onclick="L.mSemua = !L.mSemua; lukisLaporan()">${ik('mata')}${L.mSemua ? 'Tunjuk 10 teratas sahaja' : 'Tunjuk semua ' + d.murid.length + ' murid'}</button>` : ''}
         <p class="kecil">Dikira: waktu berstatus <b>Tiada</b> pada hari murid itu direkod hadir sekurang-kurangnya sekali. Bersebab dan tiada sepanjang hari tidak dikira.</p></div>
+      ${lewatM.length ? `<div class="kad" id="lpLewat"><h2>${ik('jam')}Lewat masuk kelas<small>${lewatM.length} murid · ${r.kaliLewat} kali</small></h2>
+        ${(L.lSemua ? lewatM : lewatM.slice(0, 10)).map((m, i) => `<div class="kedudukan"><span class="no">${i + 1}</span><span class="nm">${esc(m.nama)}<small>${esc(m.kelas)} · ${esc(m.subjek.map(s => s.n + ' ' + s.bil).join(' · '))} · jumlah ${m.minit} minit</small>
+            <span class="titik">${m.hari.map((n, j) => `<i class="${n ? 'l' : ''}" title="${esc(tarikhPenuh(d.hari[j]))}: ${n} kali">${HR[keUtc(d.hari[j]).getUTCDay()]}</i>`).join('')}</span></span><span class="bil biru"><b>${m.kali}</b>kali</span></div>`).join('')}
+        ${lewatM.length > 10 ? `<button class="btn sekunder tanpa-cetak" id="btnLpSemuaLewat" onclick="L.lSemua = !L.lSemua; lukisLaporan()">${ik('mata')}${L.lSemua ? 'Tunjuk 10 teratas sahaja' : 'Tunjuk semua ' + lewatM.length + ' murid'}</button>` : ''}
+        <p class="kecil">Kali = bilangan sesi murid itu lewat masuk kelas. Lewat dikira hadir, bukan tidak masuk kelas.</p></div>` : ''}
       <div class="kad" id="lpIkutKelas"><h2>${ik('kumpulan')}Ikut kelas</h2>
-        <table class="ringkas"><thead><tr><th>Kelas</th><th class="n">Waktu direkod</th><th class="n">Tiada</th><th class="n">Murid</th></tr></thead>
-          <tbody>${kelas.map(x => `<tr><td>${esc(x.nama)}</td><td class="n">${x.direkod}/${x.jangka}</td><td class="n ${x.tiada ? 'm' : ''}">${x.tiada}</td><td class="n">${x.murid}</td></tr>`).join('')}</tbody></table>
-        <p class="kecil">Tiada = jumlah waktu murid tidak masuk kelas. Murid = bilangan murid terlibat.</p></div>
+        <table class="ringkas"><thead><tr><th>Kelas</th><th class="n">Waktu direkod</th><th class="n">Tiada</th><th class="n">Murid</th><th class="n">Lewat</th></tr></thead>
+          <tbody>${kelas.map(x => `<tr><td>${esc(x.nama)}</td><td class="n">${x.direkod}/${x.jangka}</td><td class="n ${x.tiada ? 'm' : ''}">${x.tiada}</td><td class="n">${x.murid}</td><td class="n ${x.lewat ? 'lw' : ''}">${x.lewat || 0}</td></tr>`).join('')}</tbody></table>
+        <p class="kecil">Tiada = jumlah waktu murid tidak masuk kelas. Murid = bilangan murid terlibat. Lewat = bilangan kali murid lewat masuk kelas.</p></div>
       ${d.subjek.length ? `<div class="kad" id="lpIkutSubjek"><h2>${ik('buku')}Ikut mata pelajaran</h2><table class="ringkas"><thead><tr><th>Mata pelajaran</th><th class="n">Tiada (waktu)</th></tr></thead>
           <tbody>${d.subjek.map(s => `<tr><td>${esc(s.n)}</td><td class="n m">${s.bil}</td></tr>`).join('')}</tbody></table></div>` : ''}
       ${d.sepanjang.length ? `<div class="kad" id="lpSepanjang"><h2>${ik('kalendar')}Tiada sepanjang hari<small>${d.sepanjang.length} murid</small></h2>
@@ -1283,12 +1330,22 @@ function lukisPanduan() {
       <li><b>Rehat dan makan tengah hari</b> tidak boleh dipilih. Kedudukannya mengikut tingkatan kelas yang dipilih, kerana rehat Tingkatan 1–3 dan Tingkatan 4–5 boleh berbeza. Sebab itu kelas dipilih dahulu, kemudian waktu.</li>
       <li>Sesi boleh merentas waktu rehat (cth. waktu 5 hingga 7): waktu rehat di tengahnya tidak direkod.</li>
       <li><b>Tarikh lain</b>: tukar Tarikh untuk merekod hari sebelumnya, sehingga ${hb} hari ke belakang. Tarikh akan datang tidak dibenarkan.</li></ul>`),
-    bhg('semak', 'Menanda murid: Hadir, Tiada, Bersebab', `<p>Setiap murid ada tiga butang:</p>
+    bhg('semak', 'Menanda murid: Hadir, Tiada, Bersebab, Lewat', `<p>Setiap murid ada empat butang:</p>
       <ul><li><b>✓ Hadir</b> (hijau): murid ada dalam kelas. Ini nilai permulaan semua murid.</li>
       <li><b>✕ Tiada</b> (merah): murid tidak ada dalam kelas dan anda tidak tahu sebabnya.</li>
-      <li><b>S Bersebab</b> (kuning): murid tiada dengan sebab yang diketahui. Pilih sebabnya di bawah nama murid, contohnya sakit / bilik rawatan, urusan rasmi sekolah atau outing / PB.</li></ul>
-      <p>Kiraan Hadir, Tiada dan Bersebab di bahagian atas berubah semasa anda menanda. <b>Semua hadir</b> menetapkan semula semua murid kepada Hadir. <b>Tukar</b> kembali ke borang tanpa menyimpan.</p>
-      <div class="contoh">Guna <b>Bersebab</b> jika anda tahu murid itu di mana. Hanya <b>Tiada</b> yang dikira sebagai tidak masuk kelas dalam laporan.</div>`),
+      <li><b>S Bersebab</b> (kuning): murid tiada dengan sebab yang diketahui. Pilih sebabnya di bawah nama murid, contohnya sakit / bilik rawatan, urusan rasmi sekolah atau outing / PB.</li>
+      <li><b>L Lewat</b> (biru): murid masuk kelas selepas sesi bermula. Pilih tempoh lewatnya di bawah nama murid. Lihat bahagian <b>Murid lewat masuk kelas</b>.</li></ul>
+      <p>Kiraan Hadir, Tiada, Bersebab dan Lewat di bahagian atas berubah semasa anda menanda. <b>Semua hadir</b> menetapkan semula semua murid kepada Hadir. <b>Tukar</b> kembali ke borang tanpa menyimpan.</p>
+      <div class="contoh">Guna <b>Bersebab</b> jika anda tahu murid itu di mana. Hanya <b>Tiada</b> yang dikira sebagai tidak masuk kelas dalam laporan. <b>Lewat</b> dikira hadir.</div>`),
+    bhg('jam', 'Murid lewat masuk kelas', `<p>Contoh: anda sudah menyimpan kehadiran dan seorang murid ditanda Tiada. Dua puluh minit kemudian dia masuk ke kelas.</p>
+      <ol><li>Buka semula sesi itu: tab Semak → sesi bertanda <b>Direkod</b> dalam "Kelas saya" (atau <b>Sesi saya</b> → <b>Sunting</b>).</li>
+      <li>Tekan <b>L</b> pada murid itu.</li>
+      <li>Di bawah namanya, pilih tempoh lewat dalam <b>Lewat masuk</b> (setiap 5 minit). Jika sesi itu sedang berlangsung, tempoh sudah diisi mengikut masa sekarang; betulkan jika perlu.</li>
+      <li>Tekan <b>Simpan kehadiran</b>.</li></ol>
+      <ul><li>Murid yang lewat <b>dikira hadir</b>, bukan tidak masuk kelas.</li>
+      <li><b>Sesi lebih daripada satu waktu</b>: waktu pertama ditanda lewat. Waktu berikutnya ditanda lewat hanya jika murid tiba selepas waktu itu bermula; selainnya hadir. Contoh bagi dua waktu 30 minit: lewat 20 minit = waktu pertama sahaja; lewat 40 minit = kedua-dua waktu. Aplikasi memaparkan waktu yang ditanda lewat di bawah pilihan itu.</li>
+      <li>Tempoh paling lama ialah 5 minit sebelum sesi tamat. Murid yang tidak masuk langsung ditanda <b>Tiada</b>.</li>
+      <li>Laporan harian menyenaraikan murid lewat dengan tempohnya dan menanda <b>L</b> pada waktu berkenaan. Laporan mingguan mengira berapa kali setiap murid lewat dan jumlah minitnya.</li></ul>`),
     bhg('amaran', 'Petunjuk dan amaran pada senarai murid', `<ul><li><b>Hadir pada waktu …</b> (merah, di bawah nama): murid yang anda tanda Tiada itu direkod hadir oleh guru lain pada waktu lain hari ini. Dia ada di sekolah, jadi mungkin tidak masuk kelas anda.</li>
       <li><b>Tiada juga pada waktu …</b> (kelabu): murid itu juga direkod tiada oleh guru lain hari ini. Mungkin dia tidak hadir ke sekolah.</li>
       <li><b>Sesi ini sudah direkod</b>: anda membuka semula sesi anda sendiri. Perubahan anda menggantikan rekod lama.</li>
@@ -1321,7 +1378,7 @@ function lukisPanduan() {
 
     kumpulan('Membetulkan rekod'),
     bhg('senarai', 'Sesi saya: sunting dan padam', `<p>Tab Semak → <b>Sesi saya</b> menyenaraikan semua sesi yang anda rekod dalam ${hb} hari lepas, mengikut tarikh.</p>
-      <ul><li><b>Sunting</b>: membuka sesi itu supaya anda boleh membetulkan tanda murid, guru ganti atau catatan. Simpan untuk menggantikan rekod lama. <b>Kembali</b> keluar tanpa menyimpan.</li>
+      <ul><li><b>Sunting</b>: membuka sesi itu supaya anda boleh membetulkan tanda murid (termasuk menanda murid yang masuk lewat), guru ganti atau catatan. Simpan untuk menggantikan rekod lama. <b>Kembali</b> keluar tanpa menyimpan.</li>
       <li><b>Padam</b>: membuang sesi itu daripada laporan, selepas pengesahan. Ia tidak boleh dibatalkan dalam aplikasi.</li>
       <li><b>Tersilap kelas, waktu atau mata pelajaran?</b> Tiga perkara ini tidak boleh ditukar pada sesi yang sudah disimpan. Padam sesi itu dan rekod semula.</li>
       <li>Sesi hari ini juga boleh dibuka terus daripada "Kelas saya" (bertanda Direkod).</li>
@@ -1332,26 +1389,29 @@ function lukisPanduan() {
     bhg('carta', 'Laporan harian (satu kelas)', `<p>Tab <b>Laporan</b> → <b>Harian</b>. Pilih tarikh dan kelas.</p>
       <ul><li><b>Murid tidak masuk kelas</b>: bilangan murid yang tiada pada sesuatu waktu sedangkan direkod hadir pada waktu lain hari itu.</li>
       <li><b>Waktu sudah direkod</b>: berapa waktu PdPc kelas itu yang sudah direkod oleh mana-mana guru.</li>
-      <li><b>Kehadiran dalam kelas</b>: peratus status Hadir daripada semua status yang direkod.</li>
+      <li><b>Kehadiran dalam kelas</b>: peratus status Hadir (termasuk Lewat) daripada semua status yang direkod.</li>
       <li><b>Perlu perhatian</b>: murid yang tidak masuk kelas (waktu, mata pelajaran, guru), murid yang tiada sepanjang hari, dan murid bersebab.</li>
-      <li><b>Murid × waktu</b>: ✓ hadir, <b>T</b> tiada, <b>S</b> bersebab, petak kosong belum direkod. Lajur ialah waktu PdPc kelas itu; singkatan di bawah nombor ialah mata pelajaran. <b>Tunjuk semua murid</b> memaparkan seluruh kelas.</li>
+      <li><b>Lewat masuk kelas</b>: murid yang lewat, dengan tempoh lewat, waktu, mata pelajaran dan guru.</li>
+      <li><b>Murid × waktu</b>: ✓ hadir, <b>L</b> lewat, <b>T</b> tiada, <b>S</b> bersebab, petak kosong belum direkod. Lajur ialah waktu PdPc kelas itu; singkatan di bawah nombor ialah mata pelajaran. <b>Tunjuk semua murid</b> memaparkan seluruh kelas.</li>
       <li><b>Sesi yang direkod</b>: waktu, mata pelajaran dan guru bagi setiap sesi, termasuk tanda guru ganti dan nama kumpulan gabungan.</li>
       <li><b>Catatan guru</b>: catatan yang ditulis guru bagi sesi hari itu.</li></ul>`),
     bhg('naik', 'Laporan mingguan', `<p>Tab <b>Laporan</b> → <b>Mingguan</b>. Minggu dikira dari Isnin hingga Ahad. Pilih skop: <b>Seluruh sekolah</b>, <b>Tingkatan</b> atau <b>Kelas</b>.</p>
       <ul><li><b>Murid tidak masuk kelas</b> dan <b>3 waktu atau lebih</b>: bilangan murid terlibat pada minggu itu.</li>
       <li><b>Paling kerap tidak masuk kelas</b>: murid mengikut jumlah waktu, dengan mata pelajaran terlibat. Petak huruf (I S R K J) menunjukkan hari; petak merah ialah hari murid itu tidak masuk kelas.</li>
-      <li><b>Ikut kelas</b>: waktu yang direkod berbanding waktu PdPc setakat hari ini, jumlah waktu Tiada dan bilangan murid terlibat.</li>
+      <li><b>Lewat masuk kelas</b>: murid mengikut bilangan kali lewat (satu kali = satu sesi), dengan mata pelajaran dan jumlah minit lewat. Petak biru ialah hari murid itu lewat.</li>
+      <li><b>Ikut kelas</b>: waktu yang direkod berbanding waktu PdPc setakat hari ini, jumlah waktu Tiada, bilangan murid terlibat dan bilangan kali lewat.</li>
       <li><b>Ikut mata pelajaran</b>: jumlah waktu Tiada bagi setiap mata pelajaran.</li>
       <li><b>Tiada sepanjang hari</b>: murid yang tiada dalam semua waktu yang direkod pada sesuatu hari. Semak dengan kehadiran harian dalam Guruku.</li></ul>`),
     bhg('soalan', 'Maksud istilah dalam laporan', `<ul><li><b>Tidak masuk kelas</b>: murid berstatus Tiada pada hari dia direkod Hadir sekurang-kurangnya sekali. Ini bermaksud dia ada di sekolah tetapi tidak berada dalam kelas itu.</li>
       <li><b>Tiada sepanjang hari</b>: murid Tiada dalam semua waktu yang direkod, tanpa satu pun Hadir. Mungkin dia tidak hadir ke sekolah, jadi dia tidak dikira sebagai tidak masuk kelas.</li>
       <li><b>Bersebab</b>: tiada dengan sebab yang diketahui. Tidak dikira sebagai tidak masuk kelas.</li>
+      <li><b>Lewat</b>: murid masuk kelas selepas sesi bermula. Dikira hadir; tempoh lewat direkod dalam minit.</li>
       <li><b>Belum direkod</b>: tiada guru merekod waktu itu. Ia tidak dikira sebagai hadir atau tiada.</li>
       <li><b>Tanda "+"</b> pada lajur waktu: murid kelas itu berada dalam lebih daripada satu mata pelajaran pada waktu tersebut (kelas bergabung).</li></ul>
       <div class="contoh">PdPCku tidak mengetahui jadual waktu, jadi ia tidak dapat memberitahu guru mana yang belum merekod. "Waktu direkod" hanya menunjukkan berapa waktu yang sudah ada rekod.</div>`),
     bhg('pdf', 'PDF, cetak dan kongsi', `<ul><li>Tekan <b>PDF</b> pada laporan harian atau mingguan. PDF dijana, kemudian pilih <b>Kongsi</b> (WhatsApp, emel; pada telefon) atau <b>Muat turun PDF</b>.</li>
-      <li><b>PDF harian</b> mengandungi semua murid kelas itu × waktu, senarai murid tidak masuk kelas dan bersebab, catatan guru dan senarai sesi. Pada waktu bertanda "+", singkatan mata pelajaran setiap murid ditulis di bawah tandanya.</li>
-      <li><b>PDF mingguan</b> mengandungi ringkasan, murid tidak masuk kelas, ikut kelas, ikut mata pelajaran dan tiada sepanjang hari.</li>
+      <li><b>PDF harian</b> mengandungi semua murid kelas itu × waktu, senarai murid tidak masuk kelas, lewat dan bersebab, catatan guru dan senarai sesi. Pada waktu bertanda "+", singkatan mata pelajaran setiap murid ditulis di bawah tandanya.</li>
+      <li><b>PDF mingguan</b> mengandungi ringkasan, murid tidak masuk kelas, murid lewat masuk kelas, ikut kelas, ikut mata pelajaran dan tiada sepanjang hari.</li>
       <li><b>Cetak</b> mencetak laporan seperti yang dipaparkan di skrin.</li></ul>`),
 
     kumpulan('Lain-lain'),
@@ -1362,6 +1422,7 @@ function lukisPanduan() {
     bhg('muatSemula', 'Soalan lazim dan penyelesaian masalah', `<ul><li><b>Kelas saya tiada dalam senarai / ada murid yang tiada</b>: senarai datang daripada APDM. Maklumkan admin MyKUSESS supaya APDM dikemas kini.</li>
       <li><b>Waktu yang saya mahu berwarna kelabu (Rehat / Makan)</b>: waktu itu rehat atau makan tengah hari bagi tingkatan kelas yang dipilih. Semak kelas yang dipilih; jika jadual sekolah berubah, maklumkan admin.</li>
       <li><b>Saya dan guru lain merekod kelas yang sama pada waktu yang sama</b>: kedua-dua sesi disimpan. Bagi setiap murid, rekod yang lebih baharu dipakai dalam laporan.</li>
+      <li><b>Murid yang saya tanda Tiada masuk lewat</b>: buka semula sesi itu, tekan <b>L</b> pada murid itu, pilih tempoh lewat dan simpan.</li>
       <li><b>Saya tersimpan dengan kelas atau waktu yang salah</b>: Semak → Sesi saya → Padam, kemudian rekod semula.</li>
       <li><b>Pintasan kelas lama tidak berfungsi</b>: kelas itu sudah tiada dalam APDM (cth. tahun baharu). Rekod kelas baharu melalui Sesi baharu; pintasan baharu akan terbentuk.</li>
       <li><b>Mata pelajaran saya tiada dalam senarai</b>: maklumkan admin untuk menambahnya, atau pilih Lain-lain.</li>

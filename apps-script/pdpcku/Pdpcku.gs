@@ -1,7 +1,7 @@
 /**
- * MyKUSESS PdPCku — API JSON (Google Apps Script) untuk https://mykusess.web.app/pdpcku/
+ * MyKUSESS PdPcku — API JSON (Google Apps Script) untuk https://mykusess.web.app/pdpcku/
  *
- * PdPCku merekod KEBERADAAN MURID DALAM KELAS pada setiap waktu PdPc: guru yang masuk ke kelas menanda murid yang tiada, supaya murid
+ * PdPcku merekod KEBERADAAN MURID DALAM KELAS pada setiap waktu PdPc: guru yang masuk ke kelas menanda murid yang tiada, supaya murid
  * yang ada di sekolah tetapi tidak masuk kelas bagi mata pelajaran tertentu dapat dikesan. (Kehadiran ke sekolah, sekali sehari,
  * direkod dalam Guruku; modul ini tidak menggantikannya.)
  *
@@ -16,7 +16,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.3.1';
+const VERSI = '1.3.2';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const PC_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -27,7 +27,9 @@ const PC_ADMIN_EMEL = ['ibrahim.kadri@kusess.edu.my'];
 const PC_FIREBASE_PROJECT = 'mykusess';
 const PC_FIREBASE_API_KEY = 'AIzaSyD-blyJvW1bBWnxuHGyyE0kVIvEcD9G4Ew';
 const PC_TZ = 'Asia/Kuala_Lumpur';
-const PC_NAMA_BUKU = 'PdPCku MyKUSESS — rekod kehadiran murid dalam kelas';
+const PC_NAMA_BUKU = 'PdPcku MyKUSESS — rekod kehadiran murid dalam kelas';
+// Ejaan jenama sebelum v1.3.2 (huruf C besar). Sheet rekod yang masih memakai nama lalai lama ini dinamakan semula apabila admin membuka app.
+const PC_NAMA_BUKU_LAMA = 'PdPCku MyKUSESS — rekod kehadiran murid dalam kelas';
 const PC_HARI_BELAKANG = 30;          // guru boleh merekod atau membetulkan sesi sehingga 30 hari ke belakang (admin: tiada had)
 const PC_MAKS_KELAS = 8;              // kelas dalam satu sesi (kelas bergabung)
 const PC_MAKS_AHLI = 120;             // murid dalam satu kumpulan / sesi
@@ -72,7 +74,7 @@ const PC_SEBAB_LALAI = ['Sakit / bilik rawatan', 'Urusan rasmi sekolah', 'Dipang
 /* ============================ Web app (API JSON) ============================ */
 
 let SESI_ = null;
-let SS_ = null;        // Sheet rekod PdPCku
+let SS_ = null;        // Sheet rekod PdPcku
 let INDUK_ = null;     // Sheet KusessApp
 let TETAPAN_ = null;
 let APDM_ = null;
@@ -102,7 +104,7 @@ function doPost(e) {
 }
 
 function doGet() {
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, app: 'PdPCku MyKUSESS API', versi: VERSI }))
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, app: 'PdPcku MyKUSESS API', versi: VERSI }))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -248,8 +250,8 @@ function wajibGuru_() {
   if (!saya && !adminTetap_(emel)) {
     throw new Error(g.ralat
       ? 'TIADA_AKSES: Senarai guru tidak dapat disemak buat masa ini. Cuba lagi sebentar atau hubungi admin MyKUSESS.'
-      : guruPindah_(g, emel) ? 'TIADA_AKSES: Akaun ' + emel + ' bertanda TPS (telah pindah sekolah) dalam senarai guru ' + NAMA_SEKOLAH + ', jadi akses ke PdPCku sudah ditamatkan. Jika ini silap, hubungi admin MyKUSESS.'
-      : 'TIADA_AKSES: Akaun ' + emel + ' tiada dalam senarai guru ' + NAMA_SEKOLAH + '. PdPCku hanya untuk guru sekolah ini.');
+      : guruPindah_(g, emel) ? 'TIADA_AKSES: Akaun ' + emel + ' bertanda TPS (telah pindah sekolah) dalam senarai guru ' + NAMA_SEKOLAH + ', jadi akses ke PdPcku sudah ditamatkan. Jika ini silap, hubungi admin MyKUSESS.'
+      : 'TIADA_AKSES: Akaun ' + emel + ' tiada dalam senarai guru ' + NAMA_SEKOLAH + '. PdPcku hanya untuk guru sekolah ini.');
   }
   // Semua emel peribadi guru ini (emel yang dikongsi oleh guru berlainan, cth emel pejabat, tidak dikira)
   const semuaEmel = saya ? g.emel[saya.indeks].filter(e => g.petaEmel[e] === saya.indeks) : [];
@@ -340,7 +342,7 @@ function kodSubjek_(t, nama) {
 /** ADMIN: simpan tetapan. d = {waktu?, subjek?, sebab?}; hanya medan yang dihantar diubah. Pulangkan tetapan terkini. */
 function simpanTetapan(d) {
   const saya = wajibGuru_();
-  if (!saya.admin) throw new Error('AKSES_DITOLAK: Hanya admin MyKUSESS boleh mengubah tetapan PdPCku.');
+  if (!saya.admin) throw new Error('AKSES_DITOLAK: Hanya admin MyKUSESS boleh mengubah tetapan PdPcku.');
   d = d || {};
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
@@ -486,14 +488,14 @@ function kelasSah_(senarai) {
 
 /* ============================ Sheet rekod ============================ */
 
-/** Sheet rekod PdPCku. cipta = true: dicipta jika belum ada (dipanggil di dalam kunci skrip sahaja). Sheet yang sudah didaftarkan tetapi
+/** Sheet rekod PdPcku. cipta = true: dicipta jika belum ada (dipanggil di dalam kunci skrip sahaja). Sheet yang sudah didaftarkan tetapi
  *  tidak dapat dibuka TIDAK diganti dengan yang baharu (rekod tidak boleh berpecah kepada dua Sheet tanpa disedari). */
 function buku_(cipta) {
   if (SS_) return SS_;
   const id = harta_().getProperty('PC_SS');
   if (id) {
     try { SS_ = SpreadsheetApp.openById(id); }
-    catch (e) { throw new Error('Google Sheet rekod PdPCku tidak dapat dibuka. Hubungi admin MyKUSESS. (' + String((e && e.message) || e).slice(0, 120) + ')'); }
+    catch (e) { throw new Error('Google Sheet rekod PdPcku tidak dapat dibuka. Hubungi admin MyKUSESS. (' + String((e && e.message) || e).slice(0, 120) + ')'); }
     return SS_;
   }
   if (!cipta) return null;
@@ -708,7 +710,12 @@ function muatAwal() {
     kumpulan: bacaKumpulan_().map(k => kumpulanKlien_(k, saya)),
     guru: guru_().nama.filter((n, i, s) => !tps_(n) && s.indexOf(n) === i).sort() };          // nama guru (untuk "menggantikan"); tiada emel
   Object.assign(out, ringkasSaya_(saya));
-  if (saya.admin) { const id = harta_().getProperty('PC_SS'); out.bukuUrl = id ? 'https://docs.google.com/spreadsheets/d/' + id + '/edit' : ''; }
+  if (saya.admin) {
+    const id = harta_().getProperty('PC_SS');
+    out.bukuUrl = id ? 'https://docs.google.com/spreadsheets/d/' + id + '/edit' : '';
+    // nama fail Sheet rekod mengikut ejaan jenama semasa; nama yang ditukar sendiri oleh admin tidak disentuh, dan kegagalan tidak menjejaskan app
+    if (id) { try { const ss = buku_(false); if (ss && ss.getName() === PC_NAMA_BUKU_LAMA) ss.rename(PC_NAMA_BUKU); } catch (e) {} }
+  }
   return out;
 }
 
@@ -1064,10 +1071,10 @@ function pdf_(badan, nama) {
   return { nama: nama.replace(/[\\/:*?"<>|]/g, '') + '.pdf', b64: Utilities.base64Encode(bait) };
 }
 function kepalaPdf_(tajuk) {
-  return '<div class="kepala"><h1>' + eh_(NAMA_SEKOLAH.toUpperCase()) + '</h1><span class="kecil">PdPCku · MyKUSESS · mykusess.web.app/pdpcku</span></div><h2>' + eh_(tajuk) + '</h2>';
+  return '<div class="kepala"><h1>' + eh_(NAMA_SEKOLAH.toUpperCase()) + '</h1><span class="kecil">PdPcku · MyKUSESS · mykusess.web.app/pdpcku</span></div><h2>' + eh_(tajuk) + '</h2>';
 }
 function kakiPdf_(saya) {
-  return '<p class="nota">Dijana oleh PdPCku pada ' + eh_(tarikhRingkas_(hariIni_())) + ', ' + eh_(masaKini_().slice(11, 16)) + ' · ' + eh_(saya.nama) + '</p>';
+  return '<p class="nota">Dijana oleh PdPcku pada ' + eh_(tarikhRingkas_(hariIni_())) + ', ' + eh_(masaKini_().slice(11, 16)) + ' · ' + eh_(saya.nama) + '</p>';
 }
 const PC_SEL = { h: '&#10003;', l: 'L', t: 'T', b: 'S', x: '&ndash;' };
 
@@ -1101,7 +1108,7 @@ function htmlHarian_(L, saya) {
 }
 function pdfHarian(tarikh, kelas) {
   const saya = wajibGuru_(), L = hitungHarian_(String(tarikh || ''), kelas);
-  return pdf_(htmlHarian_(L, saya), 'PdPCku Harian ' + L.kelas + ' ' + L.tarikh);
+  return pdf_(htmlHarian_(L, saya), 'PdPcku Harian ' + L.kelas + ' ' + L.tarikh);
 }
 
 function htmlMingguan_(L, saya) {
@@ -1136,7 +1143,7 @@ function htmlMingguan_(L, saya) {
 }
 function pdfMingguan(tarikh, skop, nilai) {
   const saya = wajibGuru_(), L = hitungMingguan_(String(tarikh || ''), skop, nilai);
-  return pdf_(htmlMingguan_(L, saya), 'PdPCku Mingguan ' + L.label + ' ' + L.mula);
+  return pdf_(htmlMingguan_(L, saya), 'PdPcku Mingguan ' + L.label + ' ' + L.mula);
 }
 
 /* ============================ Uji (jalankan sekali dari editor) ============================ */
@@ -1158,7 +1165,7 @@ function mintaKebenaran_() {
 
 /**
  * Jalankan fungsi ini SEKALI dari editor selepas clasp push supaya Google meminta kebenaran (Sheets dan permintaan luar). Ia mencipta
- * Google Sheet rekod PdPCku (jika belum ada) dan menyemak tab UsersGuru dan APDM. Salin log yang dipaparkan kepada pembantu jika diminta.
+ * Google Sheet rekod PdPcku (jika belum ada) dan menyemak tab UsersGuru dan APDM. Salin log yang dipaparkan kepada pembantu jika diminta.
  */
 function pdpckuUji() {
   mintaKebenaran_();
@@ -1167,7 +1174,7 @@ function pdpckuUji() {
     // kebenaran belum diberi: jangan teruskan dengan senyap (pelaksanaan yang gagal membuat editor meminta kebenaran)
     if (/permission|authoriz/i.test(String(e && e.message))) {
       throw new Error('Kebenaran untuk membuka Google Sheet belum diberi. Run pdpckuUji sekali lagi dan benarkan SEMUA akses; jika tiada tetingkap kebenaran, ' +
-        'buang akses "MyKUSESS PdPCku API" di https://myaccount.google.com/permissions kemudian Run semula. (' + e.message + ')');
+        'buang akses "MyKUSESS PdPcku API" di https://myaccount.google.com/permissions kemudian Run semula. (' + e.message + ')');
     }
   }
   const g = guru_(), a = apdm_();

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>PdPCku — SM Sains Kuala Selangor</title>
-  <meta name="description" content="PdPCku — semakan kehadiran murid dalam kelas pada setiap waktu PdPc, SM Sains Kuala Selangor">
+  <title>PdPcku — SM Sains Kuala Selangor</title>
+  <meta name="description" content="PdPcku — semakan kehadiran murid dalam kelas pada setiap waktu PdPc, SM Sains Kuala Selangor">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#5b21b6">
   <link rel="manifest" href="/pdpcku/manifest.json">
@@ -12,11 +12,11 @@
   <link rel="icon" href="/pdpcku/ikon/ikon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/pdpcku/ikon/ikon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="PdPCku">
+  <meta name="apple-mobile-web-app-title" content="PdPcku">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    /* Tema PdPCku: ungu nila + aksen ambar. Bahagian asas (kad, butang, borang, modal) ialah salinan Kelasku dengan warna tema ditukar. */
+    /* Tema PdPcku: ungu nila + aksen ambar. Bahagian asas (kad, butang, borang, modal) ialah salinan Kelasku dengan warna tema ditukar. */
     :root {
       --utama: #5b21b6; --utama-gelap: #4c1d95; --aksen: #b45309; --aksen-lembut: #fdf0dc; --aksen-teks: #8a3f06;
       --latar: #f4f2f9; --kad: #fff; --teks: #1b1f24; --kelabu: #5f6670; --garis: #d8d0ea; --jubin: #f6f3fc; --lencana: #e9e3f7;
@@ -261,7 +261,7 @@
     .pratonton-imej { max-width: 100%; border-radius: 12px; margin-top: 12px; display: block; }
     footer { text-align: center; font-size: 12px; color: var(--kelabu); padding: 0 12px 26px; }
     footer a { color: var(--utama); }
-    /* ================= PdPCku ================= */
+    /* ================= PdPcku ================= */
     .cip.hadir { background: var(--hijau-lembut); color: var(--hijau); }
     .cip.tiada { background: var(--merah-lembut); color: var(--merah); }
     .cip.sebab { background: var(--kuning-lembut); color: var(--kuning); }
@@ -406,7 +406,7 @@
         <circle cx="47" cy="45" r="12" fill="#b45309" stroke="#5b21b6" stroke-width="2.4"/><path d="M41.5 45.5l4 4 7-8" stroke="#fff" stroke-width="2.6"/>
       </svg>
       <div style="min-width:0">
-        <h1>PdPCku <span class="versi" id="versi"></span></h1>
+        <h1>PdPcku <span class="versi" id="versi"></span></h1>
         <div class="sub" id="subTajuk">Kehadiran murid setiap waktu PdPc</div>
       </div>
       <div class="kanan-h">
@@ -426,7 +426,7 @@
     <section id="vMasuk" class="kad hero tersembunyi">
       <div class="ikon-hero amaran"><span data-ik="kunci"></span></div>
       <h2>Untuk guru</h2>
-      <div class="amaran-kotak" role="alert">PdPCku mengandungi rekod kehadiran murid dalam kelas. Ia hanya untuk guru SM Sains Kuala Selangor. Tiada maklumat dipaparkan tanpa log masuk.</div>
+      <div class="amaran-kotak" role="alert">PdPcku mengandungi rekod kehadiran murid dalam kelas. Ia hanya untuk guru SM Sains Kuala Selangor. Tiada maklumat dipaparkan tanpa log masuk.</div>
       <p style="margin-top:12px">Log masuk dengan akaun Google yang didaftarkan dalam senarai guru sekolah (ID DELIMa atau @kusess.edu.my).</p>
       <button class="btn" id="btnLogMasuk" onclick="logMasukGoogle()"><span data-ik="pengguna"></span>Log masuk dengan Google</button>
     </section>
@@ -458,7 +458,7 @@
     </div>
   </main>
 
-  <footer>PdPCku · <a href="/">MyKUSESS</a> · SM Sains Kuala Selangor</footer>
+  <footer>PdPcku · <a href="/">MyKUSESS</a> · SM Sains Kuala Selangor</footer>
 
   <!-- Pengesahan -->
   <div class="modal tersembunyi" id="modalSah">
@@ -620,7 +620,7 @@ const tanpaKod = t => String(t || '').replace(/^Error:\s*/, '').replace(/^[A-Z_]
 async function run(fn, ...arg) {
   const u = FB.auth && FB.auth.currentUser;
   if (!u) throw new Error('Sila log masuk dahulu.');
-  if (!PDPCKU_CFG.apiUrl) throw new Error('Pelayan PdPCku belum disambung (apiUrl kosong dalam pdpcku/config.js).');
+  if (!PDPCKU_CFG.apiUrl) throw new Error('Pelayan PdPcku belum disambung (apiUrl kosong dalam pdpcku/config.js).');
   const panggil = async paksa => {
     let tok;
     try { tok = await u.getIdToken(!!paksa); }
@@ -630,11 +630,11 @@ async function run(fn, ...arg) {
       r = await fetch(PDPCKU_CFG.apiUrl, { method: 'POST', redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // elak preflight CORS (Apps Script)
         body: JSON.stringify({ fn, args: arg, idToken: tok }) });
-    } catch (e) { throw new Error('Tiada sambungan ke pelayan PdPCku. Semak internet anda dan cuba lagi.'); }
-    if (r.status === 401 || r.status === 403) throw new Error('Pelayan PdPCku belum dibenarkan (HTTP ' + r.status + '). Admin MyKUSESS perlu menjalankan fungsi pdpckuUji sekali dalam editor skrip untuk memberi kebenaran.');
-    if (!r.ok) throw new Error('Pelayan PdPCku sibuk (HTTP ' + r.status + '). Cuba lagi.');
+    } catch (e) { throw new Error('Tiada sambungan ke pelayan PdPcku. Semak internet anda dan cuba lagi.'); }
+    if (r.status === 401 || r.status === 403) throw new Error('Pelayan PdPcku belum dibenarkan (HTTP ' + r.status + '). Admin MyKUSESS perlu menjalankan fungsi pdpckuUji sekali dalam editor skrip untuk memberi kebenaran.');
+    if (!r.ok) throw new Error('Pelayan PdPcku sibuk (HTTP ' + r.status + '). Cuba lagi.');
     let j;
-    try { j = JSON.parse(await r.text()); } catch (e) { throw new Error('Jawapan pelayan PdPCku tidak sah. Cuba lagi sebentar.'); }
+    try { j = JSON.parse(await r.text()); } catch (e) { throw new Error('Jawapan pelayan PdPcku tidak sah. Cuba lagi sebentar.'); }
     if (!j || !j.ok) throw new Error((j && j.error) || 'Ralat pelayan.');
     return j.data;
   };
@@ -769,15 +769,15 @@ function betulkanWaktu() {
 /* ---------- Mula ---------- */
 async function mula() {
   const u = FB.auth && FB.auth.currentUser;
-  if (!FB.auth) { $('tiadaTajuk').textContent = 'PdPCku tidak dapat dimulakan'; $('tiadaEmel').textContent = ''; $('tiadaTeks').textContent = FB.ralat || 'Firebase tidak dapat dimuatkan.'; return paparan('vTiada'); }
+  if (!FB.auth) { $('tiadaTajuk').textContent = 'PdPcku tidak dapat dimulakan'; $('tiadaEmel').textContent = ''; $('tiadaTeks').textContent = FB.ralat || 'Firebase tidak dapat dimuatkan.'; return paparan('vTiada'); }
   if (!u) return paparan('vMasuk');
-  $('muatTeks').textContent = 'Memuatkan PdPCku…';
+  $('muatTeks').textContent = 'Memuatkan PdPcku…';
   paparan('vMuat');
   try {
     terima(await run('muatAwal'));
     paparan('vApp');
   } catch (e) {
-    $('tiadaTajuk').textContent = e.tiadaAkses ? 'Akses ditolak' : 'PdPCku tidak dapat dibuka';
+    $('tiadaTajuk').textContent = e.tiadaAkses ? 'Akses ditolak' : 'PdPcku tidak dapat dibuka';
     $('tiadaEmel').textContent = u.email || '';
     $('tiadaTeks').textContent = e.tiadaAkses ? 'AMARAN: ' + e.message : e.message;
     paparan('vTiada');
@@ -1310,13 +1310,13 @@ function lukisPanduan() {
   const bhg = (ikon, tajuk, isi) => `<details><summary><span class="lg">${ik(ikon)}</span>${tajuk}</summary><div class="isi">${isi}</div></details>`;
   const kumpulan = t => `<div class="kump-tajuk" style="padding-top:14px">${t}</div>`;
   const admin = D.saya.admin, n = D.tetapan.waktu.length, hb = D.hariBelakang;
-  $('tabPanduan').innerHTML = `<div class="kad panduan" id="pIsi"><h2>${ik('buku')}Panduan PdPCku</h2>` + [
+  $('tabPanduan').innerHTML = `<div class="kad panduan" id="pIsi"><h2>${ik('buku')}Panduan PdPcku</h2>` + [
     kumpulan('Pengenalan'),
-    bhg('soalan', 'Apa itu PdPCku?', `<p>PdPCku merekod <b>keberadaan murid dalam kelas pada setiap waktu PdPc</b>. Guru yang masuk ke kelas menanda murid yang tiada, supaya murid yang ada di sekolah tetapi tidak masuk kelas bagi mata pelajaran tertentu dapat dikesan.</p>
+    bhg('soalan', 'Apa itu PdPcku?', `<p>PdPcku merekod <b>keberadaan murid dalam kelas pada setiap waktu PdPc</b>. Guru yang masuk ke kelas menanda murid yang tiada, supaya murid yang ada di sekolah tetapi tidak masuk kelas bagi mata pelajaran tertentu dapat dikesan.</p>
       <ul><li><b>Siapa yang menggunakannya</b>: semua guru sekolah ini, termasuk guru ganti (relief). Semua guru boleh merekod dan melihat laporan semua kelas. Murid dan ibu bapa tiada akses.</li>
-      <li><b>Beza dengan Guruku</b>: Guruku → Kehadiran merekod kehadiran murid <b>ke sekolah</b> sekali sehari. PdPCku merekod sama ada murid <b>berada dalam kelas</b> pada setiap waktu. Kedua-duanya berasingan.</li>
+      <li><b>Beza dengan Guruku</b>: Guruku → Kehadiran merekod kehadiran murid <b>ke sekolah</b> sekali sehari. PdPcku merekod sama ada murid <b>berada dalam kelas</b> pada setiap waktu. Kedua-duanya berasingan.</li>
       <li><b>${admin ? 'Lima' : 'Empat'} tab</b>: Semak (merekod), Laporan, Kumpulan (kelas bergabung)${admin ? ', Panduan dan Admin' : ' dan Panduan'}.</li></ul>`),
-    bhg('perisai', 'Kepentingan menggunakan PdPCku', `<p>PdPCku bukan sekadar senarai semak. Rekod yang dibuat pada setiap waktu PdPc memberi manfaat kepada guru, murid dan pihak sekolah.</p>
+    bhg('perisai', 'Kepentingan menggunakan PdPcku', `<p>PdPcku bukan sekadar senarai semak. Rekod yang dibuat pada setiap waktu PdPc memberi manfaat kepada guru, murid dan pihak sekolah.</p>
       <p><b>Kepada guru</b></p>
       <ul><li><b>Eviden kehadiran guru di dalam kelas</b>: setiap sesi direkodkan bersama nama guru, tarikh, waktu PdPc serta tarikh dan masa rekod itu disimpan. Rekod ini menjadi bukti bahawa guru telah masuk ke kelas pada waktu tersebut.</li>
       <li><b>Bukti pelaksanaan tanggungjawab</b>: rekod menunjukkan bahawa guru telah memastikan keberadaan setiap murid sebelum sesi PdPc dimulakan, selaras dengan tanggungjawab guru terhadap murid di bawah jagaannya.</li>
@@ -1427,7 +1427,7 @@ function lukisPanduan() {
       <li><b>Lewat</b>: murid masuk kelas selepas sesi bermula. Dikira hadir; tempoh lewat direkod dalam minit.</li>
       <li><b>Belum direkod</b>: tiada guru merekod waktu itu. Ia tidak dikira sebagai hadir atau tiada.</li>
       <li><b>Tanda "+"</b> pada lajur waktu: murid kelas itu berada dalam lebih daripada satu mata pelajaran pada waktu tersebut (kelas bergabung).</li></ul>
-      <div class="contoh">PdPCku tidak mengetahui jadual waktu, jadi ia tidak dapat memberitahu guru mana yang belum merekod. "Waktu direkod" hanya menunjukkan berapa waktu yang sudah ada rekod.</div>`),
+      <div class="contoh">PdPcku tidak mengetahui jadual waktu, jadi ia tidak dapat memberitahu guru mana yang belum merekod. "Waktu direkod" hanya menunjukkan berapa waktu yang sudah ada rekod.</div>`),
     bhg('pdf', 'PDF, cetak dan kongsi', `<ul><li>Tekan <b>PDF</b> pada laporan harian atau mingguan. PDF dijana, kemudian pilih <b>Kongsi</b> (WhatsApp, emel; pada telefon) atau <b>Muat turun PDF</b>.</li>
       <li><b>PDF harian</b> mengandungi semua murid kelas itu × waktu, senarai murid tidak masuk kelas, lewat dan bersebab, catatan guru dan senarai sesi. Pada waktu bertanda "+", singkatan mata pelajaran setiap murid ditulis di bawah tandanya.</li>
       <li><b>PDF mingguan</b> mengandungi ringkasan, murid tidak masuk kelas, murid lewat masuk kelas, ikut kelas, ikut mata pelajaran dan tiada sepanjang hari.</li>
@@ -1446,7 +1446,7 @@ function lukisPanduan() {
       <li><b>Pintasan kelas lama tidak berfungsi</b>: kelas itu sudah tiada dalam APDM (cth. tahun baharu). Rekod kelas baharu melalui Sesi baharu; pintasan baharu akan terbentuk.</li>
       <li><b>Mata pelajaran saya tiada dalam senarai</b>: maklumkan admin untuk menambahnya, atau pilih Lain-lain.</li>
       <li><b>Paparan tidak terkini</b>: tekan butang muat semula (anak panah bulat) di bahagian atas.</li>
-      <li><b>Akses ditolak</b>: PdPCku hanya untuk guru dalam senarai guru sekolah. Log masuk dengan ID DELIMa atau emel @kusess.edu.my anda.</li></ul>`)
+      <li><b>Akses ditolak</b>: PdPcku hanya untuk guru dalam senarai guru sekolah. Log masuk dengan ID DELIMa atau emel @kusess.edu.my anda.</li></ul>`)
   ].concat(admin ? [
     kumpulan('Untuk admin'),
     bhg('tetapan', 'Tab Admin: waktu, mata pelajaran dan sebab', `<ul><li><b>Masa setiap waktu</b>: masa mula dan tamat. Guna Tambah waktu atau Buang waktu terakhir untuk menukar bilangan waktu sehari.</li>

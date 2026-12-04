@@ -37,7 +37,7 @@ function berkumpulan(ubah) {
   k.delima = null;            // ID DELIMa (jubin lalai sejak v1.36) tidak terlibat dalam ujian kumpulan: senarai di bawah kekal seperti asal
   k.jadualku = null;          // begitu juga Jadualku (jubin lalai sejak v1.37)
   k.eouting = null;           // dan e-Outing (jubin lalai sejak v1.52)
-  k.pdpcku = null;            // dan PdPCku (jubin lalai sejak v1.59)
+  k.pdpcku = null;            // dan PdPcku (jubin lalai sejak v1.59)
   GURU.forEach((id) => { k[id] = { induk: 'guru' }; });
   MAKLUMAT.forEach((id) => { k[id] = { induk: 'maklumat' }; });
   Object.keys(ubah || {}).forEach((id) => { k[id] = ubah[id] === null ? null : Object.assign({}, k[id], ubah[id]); });

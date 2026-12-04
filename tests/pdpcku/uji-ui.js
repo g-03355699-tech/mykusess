@@ -1,4 +1,4 @@
-/* Ujian hujung-ke-hujung PdPCku: pelayar sebenar (Edge/Chrome) + antara muka sebenar (public/pdpcku/index.html)
+/* Ujian hujung-ke-hujung PdPcku: pelayar sebenar (Edge/Chrome) + antara muka sebenar (public/pdpcku/index.html)
  * + API sebenar (Pdpcku.gs) di atas Google Sheet & Firebase Auth tiruan.
  * Guna: cd tests && npm install && node pdpcku/uji-ui.js */
 require('../pelindung');
@@ -337,7 +337,7 @@ async function uji(nama, fn) {
     await page.click('#btnPdfHarian');
     await page.waitForSelector('#modalPdf:not(.tersembunyi) #pautanPdf');
     assert.deepStrictEqual([await page.getAttribute('#pautanPdf', 'download'), /^blob:/.test(await page.getAttribute('#pautanPdf', 'href')), await teks(page, '#pdfTajuk')],
-      ['PdPCku Harian 4 NILAM 2026-11-12.pdf', true, 'PdPCku Harian 4 NILAM 2026-11-12']);
+      ['PdPcku Harian 4 NILAM 2026-11-12.pdf', true, 'PdPcku Harian 4 NILAM 2026-11-12']);
     const isi = await page.evaluate(async () => new TextDecoder().decode(await PDF.arrayBuffer()));
     assert.ok(/^%PDF/.test(isi) && /DANISH IRFAN BIN ZULKIFLI/.test(isi) && /LAPORAN HARIAN/.test(isi));
     await page.evaluate(() => tutupModal('modalPdf'));
@@ -371,7 +371,7 @@ async function uji(nama, fn) {
     assert.deepStrictEqual([await page.inputValue('#lpNilai'), await page.locator('#lpIkutKelas tbody tr').count(), await page.locator('#lpKedudukan .kedudukan').count()], ['4 NILAM', 1, 1]);
     await page.click('#btnPdfMingguan');
     await page.waitForSelector('#modalPdf:not(.tersembunyi) #pautanPdf');
-    assert.strictEqual(await page.getAttribute('#pautanPdf', 'download'), 'PdPCku Mingguan 4 NILAM 2026-11-09.pdf');
+    assert.strictEqual(await page.getAttribute('#pautanPdf', 'download'), 'PdPcku Mingguan 4 NILAM 2026-11-09.pdf');
     await page.evaluate(() => tutupModal('modalPdf'));
     await page.click('#lpSkop button[data-skop="tingkatan"]');
     await page.waitForFunction(() => !L.memuat && L.mdata && L.mdata.skop === 'tingkatan');
@@ -381,7 +381,7 @@ async function uji(nama, fn) {
     await page.click('.tab-modul button[data-tab="Panduan"]');
     const pTeks = await page.locator('#pIsi').evaluate((x) => x.textContent);
     assert.ok(await page.locator('#pIsi details').count() >= 18 && !/Tab Admin|Untuk admin/.test(pTeks), 'bahagian panduan guru');
-    for (const perlu of ['Kepentingan menggunakan PdPCku', 'Eviden kehadiran guru', 'Perlindungan kepada guru', 'Langkah pantas', 'Memilih waktu', 'Murid lewat masuk kelas', 'Kelas saya dan pintasan', 'kumpulan gabungan', 'Guru ganti \\(relief\\)', 'Catatan guru', 'Sesi saya', 'Laporan harian', 'Laporan mingguan', 'PDF, cetak', 'Soalan lazim']) assert.ok(new RegExp(perlu).test(pTeks), 'panduan tiada: ' + perlu);
+    for (const perlu of ['Kepentingan menggunakan PdPcku', 'Eviden kehadiran guru', 'Perlindungan kepada guru', 'Langkah pantas', 'Memilih waktu', 'Murid lewat masuk kelas', 'Kelas saya dan pintasan', 'kumpulan gabungan', 'Guru ganti \\(relief\\)', 'Catatan guru', 'Sesi saya', 'Laporan harian', 'Laporan mingguan', 'PDF, cetak', 'Soalan lazim']) assert.ok(new RegExp(perlu).test(pTeks), 'panduan tiada: ' + perlu);
     await tangkap(page, 'pdpcku-11-panduan');
     // Semua bahagian dibuka pada telefon sempit: tiada limpahan dan tiada pemegang templat yang tertinggal.
     await page.setViewportSize({ width: 360, height: 760 });

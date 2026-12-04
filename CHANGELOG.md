@@ -1,53 +1,59 @@
 # Log Perubahan MyKUSESS
 
+## 1.62.2 — 4 Dis 2026
+**Ejaan jenama: PdPcku (huruf c kecil)**
+- Nama modul dieja **PdPcku**, selaras dengan singkatan PdPc. Semua teks dalam modul, panduan, laporan, PDF (tajuk dan nama fail), halaman Panduan portal, statistik admin dan nama aplikasi yang dipasang ditukar
+- **Jubin di halaman Utama**: tekan Admin → Jubin → Kemas kini penerangan sekali untuk menukar nama jubin yang tersimpan
+- Nama fail Google Sheet rekod ditukar sendiri apabila admin membuka modul (jika masih memakai nama asal). Alamat `/pdpcku/` dan semua rekod tidak berubah (PdPcku v1.3.2)
+
 ## 1.62.1 — 4 Dis 2026
-**PdPCku: kepentingan menggunakan PdPCku dalam panduan**
-- Bahagian baharu **Kepentingan menggunakan PdPCku** dalam tab Panduan (kumpulan Pengenalan): manfaat kepada guru (eviden kehadiran guru di dalam kelas, bukti pelaksanaan tanggungjawab, perlindungan kepada guru, eviden guru ganti, catatan rasmi), kepada murid (keselamatan, membendung ponteng kelas, ketepatan masa, tindakan susulan yang adil) dan kepada pihak sekolah (pemantauan PdPc, perkongsian maklumat, laporan, rekod berpusat)
-- Panduan admin menerangkan cap masa setiap sesi: lajur Masa Rekod dan Dikemas Kini dalam Google Sheet rekod (PdPCku v1.3.1)
+**PdPcku: kepentingan menggunakan PdPcku dalam panduan**
+- Bahagian baharu **Kepentingan menggunakan PdPcku** dalam tab Panduan (kumpulan Pengenalan): manfaat kepada guru (eviden kehadiran guru di dalam kelas, bukti pelaksanaan tanggungjawab, perlindungan kepada guru, eviden guru ganti, catatan rasmi), kepada murid (keselamatan, membendung ponteng kelas, ketepatan masa, tindakan susulan yang adil) dan kepada pihak sekolah (pemantauan PdPc, perkongsian maklumat, laporan, rekod berpusat)
+- Panduan admin menerangkan cap masa setiap sesi: lajur Masa Rekod dan Dikemas Kini dalam Google Sheet rekod (PdPcku v1.3.1)
 
 ## 1.62.0 — 4 Dis 2026
-**PdPCku: murid lewat masuk kelas**
+**PdPcku: murid lewat masuk kelas**
 - **Status keempat, L Lewat**: setiap murid kini ada butang L di sebelah Hadir, Tiada dan Bersebab. Guru memilih tempoh lewat setiap 5 minit. Jika sesi sedang berlangsung, tempoh diisi mengikut masa sekarang
 - **Murid yang sudah ditanda Tiada kemudian masuk**: buka semula sesi itu (bertanda Direkod, atau Sesi saya → Sunting), tekan L, pilih tempoh dan simpan
 - **Lewat dikira hadir**, bukan tidak masuk kelas. Bagi sesi lebih daripada satu waktu, waktu pertama ditanda lewat; waktu berikutnya ditanda lewat hanya jika murid tiba selepas waktu itu bermula (cth. dua waktu 30 minit: lewat 20 minit = waktu pertama sahaja; lewat 40 minit = kedua-dua waktu)
 - **Laporan harian dan PDF**: tanda L pada waktu berkenaan dan senarai "Lewat masuk kelas" dengan tempoh, waktu, mata pelajaran dan guru
 - **Laporan mingguan dan PDF**: kad "Lewat masuk kelas" (bilangan kali dan jumlah minit setiap murid) dan lajur Lewat dalam jadual Ikut kelas
-- Rekod sedia ada tidak berubah: lajur baharu Bil Lewat ditambah di hujung tab Sesi. Panduan dalam modul dan halaman Panduan portal dikemas kini (PdPCku v1.3.0)
+- Rekod sedia ada tidak berubah: lajur baharu Bil Lewat ditambah di hujung tab Sesi. Panduan dalam modul dan halaman Panduan portal dikemas kini (PdPcku v1.3.0)
 
 ## 1.61.1 — 4 Dis 2026
-**PdPCku: panduan lengkap**
-- **Tab Panduan PdPCku ditulis semula** mengikut bahagian: Pengenalan (apa itu PdPCku, langkah pantas), Merekod kehadiran (memilih waktu, menanda murid, petunjuk dan amaran, Kelas saya dan pintasan, kelas bergabung dan kumpulan gabungan, guru ganti, catatan guru), Membetulkan rekod (Sesi saya: sunting dan padam), Laporan (harian, mingguan, maksud istilah, PDF dan cetak), Lain-lain (data dan privasi, soalan lazim)
+**PdPcku: panduan lengkap**
+- **Tab Panduan PdPcku ditulis semula** mengikut bahagian: Pengenalan (apa itu PdPcku, langkah pantas), Merekod kehadiran (memilih waktu, menanda murid, petunjuk dan amaran, Kelas saya dan pintasan, kelas bergabung dan kumpulan gabungan, guru ganti, catatan guru), Membetulkan rekod (Sesi saya: sunting dan padam), Laporan (harian, mingguan, maksud istilah, PDF dan cetak), Lain-lain (data dan privasi, soalan lazim)
 - **Untuk admin** (dipaparkan kepada admin sahaja): tab Admin (waktu, rehat dan makan mengikut tingkatan, mata pelajaran, sebab), sesi semua guru dan Google Sheet rekod
-- **Panduan portal** (halaman Panduan → Guru): bahagian baharu PdPCku dengan langkah ringkas setiap tab (PdPCku v1.2.1)
+- **Panduan portal** (halaman Panduan → Guru): bahagian baharu PdPcku dengan langkah ringkas setiap tab (PdPcku v1.2.1)
 
 ## 1.61.0 — 4 Dis 2026
-**PdPCku: Sesi saya, guru ganti dan catatan guru**
+**PdPcku: Sesi saya, guru ganti dan catatan guru**
 - **Sesi saya**: tab Semak → Sesi saya menyenaraikan semua sesi yang direkod guru itu dalam 30 hari lepas, dengan butang Sunting dan Padam. Admin juga boleh memilih **Semua guru** untuk melihat, menyunting atau memadam sesi mana-mana guru bagi satu tarikh, dengan carian
 - **Guru ganti (relief)**: guru yang menggantikan guru yang tidak hadir menanda "Saya guru ganti" pada sesi itu, dan boleh memilih nama guru yang diganti. Laporan menunjukkan sesi itu direkod oleh guru ganti, dan kelas itu tidak dijadikan pintasan guru ganti tersebut
 - **Catatan guru** (pilihan): contohnya kelas kotor atau murid lambat masuk. Catatan dipaparkan dalam laporan harian kelas itu dan PDFnya
-- Rekod sedia ada tidak berubah: dua lajur baharu (Guru Diganti, Nota Guru) ditambah di hujung tab Sesi (PdPCku v1.2.0)
+- Rekod sedia ada tidak berubah: dua lajur baharu (Guru Diganti, Nota Guru) ditambah di hujung tab Sesi (PdPcku v1.2.0)
 
 ## 1.60.1 — 4 Dis 2026
-**PdPCku: PDF harian menunjukkan mata pelajaran setiap murid bagi kelas bergabung**
+**PdPcku: PDF harian menunjukkan mata pelajaran setiap murid bagi kelas bergabung**
 - Pada waktu yang murid kelas itu berada dalam lebih daripada satu mata pelajaran (lajur bertanda "+"), singkatan mata pelajaran setiap murid kini ditulis di bawah tanda hadir, T atau S
-- Jadual **Sesi yang direkod** ditambah di hujung PDF (waktu, singkatan, mata pelajaran, guru, kelas atau kumpulan) sebagai rujukan singkatan (PdPCku v1.1.1)
+- Jadual **Sesi yang direkod** ditambah di hujung PDF (waktu, singkatan, mata pelajaran, guru, kelas atau kumpulan) sebagai rujukan singkatan (PdPcku v1.1.1)
 
 ## 1.60.0 — 4 Dis 2026
-**PdPCku: rehat dan makan tengah hari berbeza mengikut tingkatan**
+**PdPcku: rehat dan makan tengah hari berbeza mengikut tingkatan**
 - **Dua jadual rehat**: dalam tab Admin → Waktu, setiap waktu kini ditetapkan berasingan bagi Tingkatan 1–3 dan Tingkatan 4–5 (PdPc, rehat atau makan tengah hari). Masa loceng kekal satu set
 - **Borang guru mengikut kelas**: waktu rehat dan makan yang tidak boleh dipilih kini bergantung pada tingkatan kelas yang dipilih. Oleh itu kelas dipilih dahulu, kemudian waktu
 - **Kelas bergabung dua tingkatan**: waktu pertama dan terakhir mesti waktu PdPc bagi kedua-dua tingkatan; setiap murid direkod pada waktu PdPc tingkatannya sendiri
-- **Laporan**: lajur waktu laporan harian dan kiraan waktu direkod mengikut jadual tingkatan kelas itu (PdPCku v1.1.0)
+- **Laporan**: lajur waktu laporan harian dan kiraan waktu direkod mengikut jadual tingkatan kelas itu (PdPcku v1.1.0)
 
 ## 1.59.0 — 4 Dis 2026
-**Modul baharu: PdPCku (kehadiran murid setiap waktu PdPc)**
+**Modul baharu: PdPcku (kehadiran murid setiap waktu PdPc)**
 - **Semak**: guru yang masuk ke kelas memilih waktu, mata pelajaran dan kelas, kemudian menanda murid yang Tiada atau Bersebab. Semua murid bermula sebagai Hadir. Kelas yang pernah direkod muncul sebagai pintasan
 - **Petunjuk**: murid yang ditanda Tiada tetapi direkod hadir pada waktu lain hari itu ditunjukkan kepada guru, supaya murid yang tidak masuk kelas dapat dikesan
 - **Kelas bergabung**: pilih beberapa kelas, atau bina kumpulan gabungan (contohnya bahasa asing) dengan memilih muridnya sekali sahaja
 - **Laporan harian** bagi satu kelas (murid × waktu) dan **laporan mingguan** (seluruh sekolah, tingkatan atau kelas), kedua-duanya boleh dijana sebagai PDF
 - **16 waktu sehari** termasuk satu waktu rehat dan satu waktu makan tengah hari; admin menetapkan masa, mata pelajaran dan senarai sebab dalam tab Admin
-- Semua guru boleh merekod dan melihat laporan; murid tiada akses. Senarai murid daripada APDM; No. KP tidak dipaparkan atau disimpan dalam rekod (PdPCku v1.0.0)
-- Admin perlu menambah jubin: Admin → Jubin → Tambah jubin PdPCku
+- Semua guru boleh merekod dan melihat laporan; murid tiada akses. Senarai murid daripada APDM; No. KP tidak dipaparkan atau disimpan dalam rekod (PdPcku v1.0.0)
+- Admin perlu menambah jubin: Admin → Jubin → Tambah jubin PdPcku
 
 ## 1.58.0 — 4 Dis 2026
 **Kelasku: admin boleh melepaskan kelas daripada rekod seorang guru**

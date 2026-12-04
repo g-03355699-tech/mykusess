@@ -1,4 +1,4 @@
-/* Persekitaran Apps Script tiruan untuk PdPCku: Sheet KusessApp (UsersGuru + APDM) dan Sheet rekod yang dicipta oleh skrip.
+/* Persekitaran Apps Script tiruan untuk PdPcku: Sheet KusessApp (UsersGuru + APDM) dan Sheet rekod yang dicipta oleh skrip.
  * Dibina di atas Google tiruan Kelasku (SpreadsheetApp.create, Script Properties, HTML → PDF tiruan). */
 const path = require('path');
 const kelasku = require('../kelasku/mock-gas');

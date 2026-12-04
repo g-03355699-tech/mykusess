@@ -1,4 +1,4 @@
-/* Ujian API PdPCku (apps-script/pdpcku/Pdpcku.gs) dalam Node dengan Google tiruan.
+/* Ujian API PdPcku (apps-script/pdpcku/Pdpcku.gs) dalam Node dengan Google tiruan.
  * Guna: node tests/pdpcku/uji-api.js */
 const assert = require('assert');
 const { muatPelayan, isiInduk, tokenUji } = require('./mock-gas');
@@ -266,7 +266,7 @@ console.log('\n== PDF ==');
   const html = (r) => Buffer.from(r.b64, 'base64').toString('utf8');
   uji('PDF harian: nama fail, kepala, jadual murid × waktu, senarai tidak masuk kelas dan bersebab; tiada No. KP', () => {
     const r = p.panggil(tS, 'pdfHarian', HARI, '4 NILAM'), h = html(r);
-    sama([r.nama, h.indexOf('%PDF') === 0], ['PdPCku Harian 4 NILAM 2026-12-03.pdf', true]);
+    sama([r.nama, h.indexOf('%PDF') === 0], ['PdPcku Harian 4 NILAM 2026-12-03.pdf', true]);
     ['SM SAINS KUALA SELANGOR', 'LAPORAN HARIAN KEHADIRAN MURID DALAM KELAS', 'Khamis, 3 Disember 2026', '4 NILAM (5 murid)', '4 daripada 14', 'AIMAN HAKIM BIN ROSLI', 'Fizik · BADRUL BIN HASSAN',
       'Murid yang tidak masuk kelas', 'Murid bersebab', 'Bersebab: Sakit / bilik rawatan', 'Tiada dalam semua 4 waktu yang direkod', 'CHE SITI BINTI YUSOF'].forEach((x) => assert.ok(h.indexOf(x) >= 0, 'PDF tiada: ' + x));
     assert.ok(!/\d{12}/.test(h) && h.indexOf('@') < 0, 'PDF mengandungi No. KP atau emel');
@@ -293,7 +293,7 @@ console.log('\n== PDF ==');
   uji('PDF mingguan: skop, ringkasan, murid, ikut kelas dan mata pelajaran; nama murid yang mengandungi HTML dilepaskan', () => {
     p.ssGuru.sheets.APDM.d[3][1] = 'AIMAN <b>HAKIM</b> BIN ROSLI'; p.cache.clear();
     const r = p.panggil(tA, 'pdfMingguan', HARI, 'kelas', '4 NILAM'), h = html(r);
-    sama(r.nama, 'PdPCku Mingguan 4 NILAM 2026-11-30.pdf');
+    sama(r.nama, 'PdPcku Mingguan 4 NILAM 2026-11-30.pdf');
     ['LAPORAN MINGGUAN KEHADIRAN MURID DALAM KELAS', '30 Nov 2026 hingga 6 Dis 2026', '4 NILAM · 1 kelas', '2 oleh 2 guru', 'AIMAN &lt;B&gt;HAKIM&lt;/B&gt; BIN ROSLI', 'Fizik 2', 'Ikut kelas', 'Ikut mata pelajaran', 'Tiada sepanjang hari yang direkod'].forEach((x) =>
       assert.ok(h.indexOf(x) >= 0, 'PDF tiada: ' + x));
     assert.ok(!/<b>HAKIM<\/b>/i.test(h));
@@ -458,6 +458,25 @@ console.log('\n== Guru ganti (relief), catatan guru dan senarai sesi ==');
   });
 }
 
+console.log('\n== Ejaan jenama: Sheet rekod bernama lalai lama dinamakan semula ==');
+{
+  const p = baharu();
+  uji('admin membuka app: Sheet rekod yang masih memakai nama lalai lama (huruf C besar) dinamakan semula; nama pilihan admin dan bukaan guru tidak menyentuhnya', () => {
+    p.panggil(tA, 'simpanSesi', sesi());
+    const ss = buku(p), LAMA = 'PdPCku MyKUSESS — rekod kehadiran murid dalam kelas';
+    ss.getName = () => LAMA;
+    p.panggil(tA, 'muatAwal');
+    sama(ss.namaBaharu, '');
+    p.panggil(tAdmin, 'muatAwal');
+    sama(ss.namaBaharu, 'PdPcku MyKUSESS — rekod kehadiran murid dalam kelas');
+    ss.namaBaharu = ''; ss.getName = () => 'Rekod PdPc 2026';
+    p.panggil(tAdmin, 'muatAwal');
+    sama(ss.namaBaharu, '');
+    ss.getName = () => { throw new Error('tiada akses'); };
+    sama(p.panggil(tAdmin, 'muatAwal').saya.admin, true);          // kegagalan menamakan semula tidak menjejaskan app
+  });
+}
+
 console.log('\n== Lewat masuk kelas ==');
 {
   const p = baharu();
@@ -556,7 +575,7 @@ console.log('\n== Guru bertanda TPS, APDM gagal, Sheet rekod hilang ==');
     const p = baharu();
     p.panggil(tB, 'simpanSesi', sesi());
     p.ssGuru.sheets.UsersGuru.d[2][1] = 'TPS BADRUL BIN HASSAN'; p.cache.clear();
-    tolak(() => p.panggil(tB, 'muatAwal'), /TIADA_AKSES.*bertanda TPS.*PdPCku sudah ditamatkan/);
+    tolak(() => p.panggil(tB, 'muatAwal'), /TIADA_AKSES.*bertanda TPS.*PdPcku sudah ditamatkan/);
     tolak(() => p.panggil(tB, 'simpanSesi', sesi()), /bertanda TPS/);
     sama(p.panggil(tA, 'laporanHarian', HARI, '4 NILAM').sesi.map((s) => s.guru), ['BADRUL BIN HASSAN']);
   });
@@ -571,7 +590,7 @@ console.log('\n== Guru bertanda TPS, APDM gagal, Sheet rekod hilang ==');
     const p = baharu();
     p.panggil(tA, 'simpanSesi', sesi());
     buku(p).tiadaAkses = true;
-    tolak(() => p.panggil(tA, 'simpanSesi', sesi({ w1: 3, w2: 3 })), /Google Sheet rekod PdPCku tidak dapat dibuka/);
+    tolak(() => p.panggil(tA, 'simpanSesi', sesi({ w1: 3, w2: 3 })), /Google Sheet rekod PdPcku tidak dapat dibuka/);
     tolak(() => p.panggil(tA, 'muatAwal'), /tidak dapat dibuka/);
     assert.strictEqual(p.buku.size, 1);
   });

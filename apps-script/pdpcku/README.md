@@ -1,8 +1,8 @@
-# API PdPCku (Apps Script)
+# API PdPcku (Apps Script)
 
 `Pdpcku.gs` ialah API JSON untuk https://mykusess.web.app/pdpcku/ (antara muka: `public/pdpcku/index.html`).
 
-PdPCku merekod **keberadaan murid dalam kelas pada setiap waktu PdPc**: guru yang masuk ke kelas menanda murid yang tiada, supaya murid
+PdPcku merekod **keberadaan murid dalam kelas pada setiap waktu PdPc**: guru yang masuk ke kelas menanda murid yang tiada, supaya murid
 yang ada di sekolah tetapi tidak masuk kelas bagi mata pelajaran tertentu dapat dikesan. Kehadiran ke sekolah (sekali sehari) kekal dalam
 Guruku; modul ini tidak menggantikannya.
 
@@ -88,7 +88,7 @@ selepas ada rekod mengubah cara rekod lama dipaparkan**; menukar masa sahaja sel
 ```
 cd apps-script/pdpcku
 clasp push -f
-clasp deploy -i AKfycbwS-iBxCd7Sp4_11Qpd1xVn-bPkTvVVAVrt8tiZFeMA_vgFeQOugTJxzbr90IxfoYxO -d "PdPCku API vX.Y.Z"
+clasp deploy -i AKfycbwS-iBxCd7Sp4_11Qpd1xVn-bPkTvVVAVrt8tiZFeMA_vgFeQOugTJxzbr90IxfoYxO -d "PdPcku API vX.Y.Z"
 ```
 Selepas `clasp push` pertama (atau apabila skop berubah), buka editor skrip dan jalankan **`pdpckuUji`** sekali untuk memberi kebenaran.
 Ia mencipta Google Sheet rekod (jika belum ada) dan melog bilangan guru, murid, kelas APDM, pautan Sheet rekod dan hasil ujian PDF.

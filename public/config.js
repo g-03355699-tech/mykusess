@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.62.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.62.2",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "3 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -37,7 +37,7 @@ const STATISTIK_CFG = {
   konsol: "https://console.firebase.google.com/project/mykusess/usage?authuser=ibrahim.kadri%40kusess.edu.my",
   // modul yang mengira bukaan dan pengguna harian (fungsi `statistik` dalam API masing-masing; URL API dibaca daripada <id>/config.js)
   modul: [["kelasku", "Kelasku"], ["jadualku", "Jadualku"], ["erelief", "e-Relief"], ["ebooking", "e-Booking"], ["warga", "Wargaku"],
-    ["takwimku", "Takwimku"], ["delima", "ID DELIMa"], ["pbdku", "PBDku"], ["sidia", "SiDIA"], ["pdpcku", "PdPCku"]],
+    ["takwimku", "Takwimku"], ["delima", "ID DELIMa"], ["pbdku", "PBDku"], ["sidia", "SiDIA"], ["pdpcku", "PdPcku"]],
 };
 
 // ikon: nama ikon Tabler — cari di https://tabler.io/icons
@@ -166,12 +166,12 @@ const APPS_LALAI = [
     pengguna: "Murid, Ibu Bapa", url: "wardenku/?buka=permohonan", nota: "", susunan: 15, aktif: true, baru: true,
   },
   {
-    // PdPCku: dihoskan dalam portal ini (public/pdpcku/); kehadiran murid dalam kelas pada setiap waktu PdPc. Guru sahaja (UsersGuru);
+    // PdPcku: dihoskan dalam portal ini (public/pdpcku/); kehadiran murid dalam kelas pada setiap waktu PdPc. Guru sahaja (UsersGuru);
     // murid daripada tab APDM; rekod dalam satu Google Sheet yang dicipta oleh apps-script/pdpcku/Pdpcku.gs.
-    id: "pdpcku", nama: "PdPCku", ikon: "clipboard-check", warna: "#5B21B6",
+    id: "pdpcku", nama: "PdPcku", namaLama: ["PdPCku"], ikon: "clipboard-check", warna: "#5B21B6",      // ejaan dibetulkan oleh pengguna (4 Dis 2026): huruf c kecil, seperti "PdPc"
     ringkas: "Kehadiran murid setiap waktu PdPc",
     penerangan: "Semakan kehadiran murid dalam kelas pada setiap waktu PdPc, termasuk kelas bergabung seperti bahasa asing dan murid yang lewat masuk kelas. Laporan harian dan mingguan boleh dijana sebagai PDF.\n\nUntuk guru sahaja. Log masuk dengan ID DELIMa atau emel @kusess.edu.my.",
-    versiPenerangan: 2,
+    versiPenerangan: 3,
     pengguna: "Guru", url: "pdpcku/", nota: "", susunan: 16, aktif: true, baru: true,
   },
 ];

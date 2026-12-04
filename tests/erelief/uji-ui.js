@@ -1756,12 +1756,18 @@ async function uji(nama, fn) {
   const m = await konteks({ viewport: { width: 420, height: 900 } });
   await uji('jubin e-Relief → popup penerangan → Masuk membuka /erelief/ dalam tab yang sama', async () => {
     await m.page.goto(asas + '/');
+    // jubin ini tidak dipaparkan kepada pelawat tanpa log masuk (portal v1.66): portal dibuka sebagai guru yang sudah log masuk, dengan
+    // kumpulannya sudah diketahui (mk_peranan), supaya tiada panggilan pelayan dibuat untuk menyemaknya
+    await m.page.evaluate(() => { const e = 'guru.ujian@moe-dl.edu.my'; localStorage.setItem('uji_fb', e);
+      localStorage.setItem('mk_peranan', JSON.stringify({ uid: 'uid-' + e, kump: 'guru', nama: 'GURU UJIAN', masa: Date.now() })); });
+    await m.page.reload();
     await m.page.waitForSelector('.role-card');
     await m.page.locator('.role-card', { hasText: 'e-Relief' }).click();
-    assert.ok(/Isi borang jika anda tidak hadir ke sekolah/.test(await m.page.textContent('.pw-kad .pw-penerangan')));
+    assert.ok(/Isi borang jika anda tidak hadir atau tidak dapat masuk kelas/.test(await m.page.textContent('.pw-kad .pw-penerangan')));          // teks diringkaskan dalam v1.49.1
     const masuk = m.page.locator('.pw-kad a.btn-masuk');
     assert.strictEqual(await masuk.getAttribute('href'), 'erelief/'); assert.strictEqual(await masuk.getAttribute('target'), null);
     await tangkap(m.page, 'erelief-09-portal-jubin');
+    await m.page.evaluate(() => localStorage.removeItem('uji_fb'));          // modul dibuka tanpa log masuk (paparan log masuknya yang diuji)
     await masuk.click();
     await m.page.waitForURL('**/erelief/');
     await m.page.waitForSelector('#vMasuk:not(.tersembunyi)');

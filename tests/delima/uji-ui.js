@@ -73,6 +73,8 @@ async function uji(nama, fn) {
     await ctx.route('https://www.gstatic.com/firebasejs/**', (r) => r.fulfill({
       contentType: 'text/javascript', body: /firebase-app-compat/.test(r.request().url()) ? FIREBASE_TIRUAN + FIRESTORE_TIRUAN : '/* tiruan */' }));
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+    // portal v1.66 menyemak kumpulan pengguna yang log masuk melalui API Jadualku: tiada panggilan ujian boleh sampai ke pelayan sebenar
+    await ctx.route('https://script.google.com/macros/s/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: false, error: 'tiada pelayan dalam ujian' }) }));
     await ctx.route(/api\.iconify\.design/, (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#888" stroke-width="2"/></svg>' }));
     const page = await ctx.newPage();
     page.setDefaultTimeout(9000);
@@ -277,7 +279,7 @@ async function uji(nama, fn) {
     await bukaPortal(m.page, '');
     assert.strictEqual(await jubinDelima(m.page).locator('.role-notis').count(), 0);
     await jubinDelima(m.page).click();
-    assert.ok(/lupa kata laluan ID DELIMa/.test(await m.page.textContent('.pw-kad .pw-penerangan')));
+    assert.ok(/lupa kata laluan ID DELIMa/i.test(await m.page.textContent('.pw-kad .pw-penerangan')));          // teks diringkaskan dalam v1.49.1 (huruf besar L)
     const masukBtn = m.page.locator('.pw-kad a.btn-masuk');
     assert.strictEqual(await masukBtn.getAttribute('href'), 'delima/');
     await m.page.waitForTimeout(450);

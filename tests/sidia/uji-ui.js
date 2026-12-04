@@ -371,6 +371,11 @@ async function uji(nama, fn) {
   const m = await konteks({ viewport: { width: 420, height: 900 } });
   await uji('jubin SiDIA dipapar; popup → butang Masuk menghala ke /sidia/ dalam tab yang sama', async () => {
     await m.page.goto(s.url + '/');
+    // jubin ini tidak dipaparkan kepada pelawat tanpa log masuk (portal v1.66): portal dibuka sebagai guru yang sudah log masuk, dengan
+    // kumpulannya sudah diketahui (mk_peranan), supaya tiada panggilan pelayan dibuat untuk menyemaknya
+    await m.page.evaluate(() => { const e = 'guru.ujian@moe-dl.edu.my'; localStorage.setItem('uji_fb', e);
+      localStorage.setItem('mk_peranan', JSON.stringify({ uid: 'uid-' + e, kump: 'guru', nama: 'GURU UJIAN', masa: Date.now() })); });
+    await m.page.reload();
     await m.page.waitForSelector('.role-card');
     const jubin = m.page.locator('.role-card', { hasText: 'SiDIA' });
     assert.strictEqual(await jubin.count(), 1);
@@ -380,6 +385,7 @@ async function uji(nama, fn) {
     assert.strictEqual(await masuk.getAttribute('href'), 'sidia/');
     assert.strictEqual(await masuk.getAttribute('target'), null);
     await tangkap(m.page, '11-portal-jubin-sidia');
+    await m.page.evaluate(() => localStorage.removeItem('uji_fb'));          // modul dibuka tanpa log masuk (paparan log masuknya yang diuji)
     await masuk.click();
     await m.page.waitForURL('**/sidia/');
     await m.page.waitForSelector('#vAuth:not(.hidden)');

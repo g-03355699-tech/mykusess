@@ -626,12 +626,18 @@ async function uji(nama, fn) {
   const m = await konteks({ viewport: { width: 420, height: 900 } });
   await uji('jubin e-Booking → popup penerangan → Masuk membuka /ebooking/ dalam tab yang sama', async () => {
     await m.page.goto(asas + '/');
+    // jubin ini tidak dipaparkan kepada pelawat tanpa log masuk (portal v1.66): portal dibuka sebagai guru yang sudah log masuk, dengan
+    // kumpulannya sudah diketahui (mk_peranan), supaya tiada panggilan pelayan dibuat untuk menyemaknya
+    await m.page.evaluate(() => { const e = 'guru.ujian@moe-dl.edu.my'; localStorage.setItem('uji_fb', e);
+      localStorage.setItem('mk_peranan', JSON.stringify({ uid: 'uid-' + e, kump: 'guru', nama: 'GURU UJIAN', masa: Date.now() })); });
+    await m.page.reload();
     await m.page.waitForSelector('.role-card');
     await m.page.locator('.role-card', { hasText: 'e-Booking' }).click();
     assert.ok(/Tempah bilik khas/.test(await m.page.textContent('.pw-kad .pw-penerangan')));
     const masuk = m.page.locator('.pw-kad a.btn-masuk');
     assert.strictEqual(await masuk.getAttribute('href'), 'ebooking/'); assert.strictEqual(await masuk.getAttribute('target'), null);
     await tangkap(m.page, 'ebooking-19-portal-jubin');
+    await m.page.evaluate(() => localStorage.removeItem('uji_fb'));          // modul dibuka tanpa log masuk (paparan log masuknya yang diuji)
     await masuk.click();
     await m.page.waitForURL('**/ebooking/');
     await m.page.waitForSelector('#vMasuk:not(.tersembunyi)');

@@ -120,7 +120,7 @@ async function uji(nama, fn) {
   await uji('tanpa log masuk: penerangan dan butang Log masuk dengan ID DELIMa; pelayan tidak dipanggil', async () => {
     await g.page.goto(asas + '/jadualku/');
     await g.page.waitForSelector('#btnLogMasuk');
-    assert.strictEqual(await g.page.textContent('#versi'), 'v1.4.0');
+    assert.strictEqual(await g.page.textContent('#versi'), 'v1.4.1');
     const teks = await g.page.textContent('#vMasuk');
     assert.ok(/ID DELIMa murid untuk melihat jadual waktu kelas/.test(teks) && /ID DELIMa guru untuk melihat semua jadual/.test(teks));
     for (const sel of ['#vApp', '#btnKeluar', '#btnSegar']) assert.ok(!(await nampak(g.page, sel)), sel);
@@ -670,14 +670,20 @@ async function uji(nama, fn) {
     await po.page.goto(asas + '/__kosong');
     await po.page.evaluate(() => localStorage.clear());
     await po.page.goto(asas + '/');
+    // jubin ini tidak dipaparkan kepada pelawat tanpa log masuk (portal v1.66): portal dibuka sebagai guru yang sudah log masuk, dengan
+    // kumpulannya sudah diketahui (mk_peranan), supaya tiada panggilan pelayan dibuat untuk menyemaknya
+    await po.page.evaluate(() => { const e = 'guru.ujian@moe-dl.edu.my'; localStorage.setItem('uji_fb', e);
+      localStorage.setItem('mk_peranan', JSON.stringify({ uid: 'uid-' + e, kump: 'guru', nama: 'GURU UJIAN', masa: Date.now() })); });
+    await po.page.reload();
     await po.page.waitForSelector('.role-card');
     await jubinJadualku(po.page).click();
     const teks = await po.page.textContent('.pw-kad .pw-penerangan');
-    assert.ok(/Log masuk dengan ID DELIMa/.test(teks) && /Murid tidak dapat melihat jadual guru, bilik atau jadual induk/.test(teks), teks);
+    assert.ok(/Log masuk dengan ID DELIMa/.test(teks) && /Murid melihat jadual kelas; guru melihat jadual semua guru, kelas, bilik dan jadual induk/.test(teks), teks);          // teks diringkaskan dalam v1.49.1
     const masukBtn = po.page.locator('.pw-kad a.btn-masuk');
     assert.strictEqual(await masukBtn.getAttribute('href'), 'jadualku/');
     await po.page.waitForTimeout(450);
     await tangkap(po.page, 'jadualku-21-portal-jubin');
+    await po.page.evaluate(() => localStorage.removeItem('uji_fb'));          // modul dibuka tanpa log masuk (paparan log masuknya yang diuji)
     await masukBtn.click();
     await po.page.waitForURL('**/jadualku/');
     await po.page.waitForSelector('#btnLogMasuk');

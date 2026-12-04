@@ -111,6 +111,11 @@ dipulangkan) jika pengguna tidak dibenarkan. `fail` tanpa `versi` hanya menghida
 versinya. `muatAwal` memulangkan `versiJadual`, `versiSemasa`, `versiAda` (yang boleh dipilih pengguna itu) dan `versiLama`.
 `semakan` (admin) sentiasa bagi versi semasa.
 
+`peranan()` (v1.4.1) dipanggil oleh **portal MyKUSESS**, bukan oleh antara muka Jadualku: ia memulangkan
+`{peranan: 'GURU' | 'MURID' | 'LAIN', nama, sebab}` bagi akaun yang log masuk (`siapa_()`; `LAIN` = tiada dalam UsersGuru atau Users,
+bertanda TPS, atau senarai tidak dapat disemak). Portal memakainya untuk memilih jubin yang dipaparkan di halaman Utama. Ia tidak
+membaca jadual, tidak memulangkan emel dan tidak dikira dalam statistik.
+
 ## Projek semasa
 - Editor: https://script.google.com/d/1qfFECvC23JL6Lpfpm62Xuad9o_1O5EqOOjjkDR4IjJtCu5ujhT8jQjx_/edit (`.clasp.json`)
 - Web app: deployment `AKfycbyKTx4dzcv3aquqxtm7FgQ6F-s_On1GwhX5E2KuLtW8fXsU1A9kMG2uCdwpmiA4MgvF3A` (sudah dalam `public/jadualku/config.js`)

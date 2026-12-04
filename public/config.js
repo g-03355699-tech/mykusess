@@ -6,8 +6,8 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.65.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
-  tarikhVersi: "3 Dis 2026",
+  versi: "1.66.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  tarikhVersi: "5 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
   headerBaris1: "Dashboard • Portal • Aplikasi",
@@ -39,6 +39,24 @@ const STATISTIK_CFG = {
   modul: [["kelasku", "Kelasku"], ["jadualku", "Jadualku"], ["erelief", "e-Relief"], ["ebooking", "e-Booking"], ["warga", "Wargaku"],
     ["takwimku", "Takwimku"], ["delima", "ID DELIMa"], ["pbdku", "PBDku"], ["sidia", "SiDIA"], ["pdpcku", "PdPcku"], ["punchku", "Punchku"]],
 };
+
+// ---- Paparan jubin mengikut kumpulan pengguna (v1.66; Admin → Jubin → "Dipaparkan kepada") ----
+// awam = tanpa log masuk; lain = log masuk Google tetapi tiada dalam senarai sekolah; murid = tab Users; guru = tab UsersGuru (guru dan staf).
+// Kumpulan disahkan oleh API Jadualku (fungsi `peranan`, dengan token log masuk), bukan daripada bentuk emel: ID DELIMa baharu tidak lagi
+// bermula dengan g- atau m-. INI KAWALAN PAPARAN SAHAJA: jubin yang disorok masih boleh dibuka melalui pautannya, dan setiap modul
+// menyemak aksesnya sendiri.
+const KUMPULAN_LIHAT = [["awam", "Tanpa log masuk"], ["lain", "Akaun Google lain"], ["murid", "Murid"], ["guru", "Guru / staf"]];
+const LIHAT_SEMUA = KUMPULAN_LIHAT.map(k => k[0]);
+// Lalai bagi jubin yang belum ada medan `lihat` dalam Firestore (keputusan pengguna, 4 Dis 2026):
+//   tanpa log masuk dan akaun Google lain: Takwimku, PBDku, Outing / PB, Ganti Kad, ID DELIMa, Hubungi Kami, Aplikasi luar;
+//   murid: semua di atas + Jadualku, SiDIA, Enrolmen; guru / staf: semua jubin.
+// Jubin lalai lain (APPS_LALAI) = guru sahaja. Jubin yang dicipta admin dan tiada di sini (termasuk sub-jubin Aplikasi luar) = semua kumpulan.
+const LIHAT_LALAI = {
+  takwimku: LIHAT_SEMUA, pbdku: LIHAT_SEMUA, eouting: LIHAT_SEMUA, gantikad: LIHAT_SEMUA, delima: LIHAT_SEMUA, hubungi: LIHAT_SEMUA, extapp: LIHAT_SEMUA,
+  jadualku: ["murid", "guru"], sidia: ["murid", "guru"], enrolmen: ["murid", "guru"],
+};
+// Jawapan `peranan` disimpan pada peranti: disemak semula selepas `segarJam`, dan tidak dipakai lagi selepas `luputHari` tanpa semakan.
+const PERANAN_CFG = { modul: "jadualku", segarJam: 12, luputHari: 30 };
 
 // ikon: nama ikon Tabler — cari di https://tabler.io/icons
 const APPS_LALAI = [

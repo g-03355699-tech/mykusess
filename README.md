@@ -8,6 +8,10 @@ Portal aplikasi **SM Sains Kuala Selangor** — satu pintu masuk untuk guru, war
 - **Utama** — jubin aplikasi. Tekan jubin → popup penerangan + butang **Masuk**. **Jubin utama** (kumpulan) membuka
   senarai sub-jubin: tekan baris untuk terus masuk, atau **(i)** untuk penerangan. Admin → Jubin: tanda **Jubin utama**
   dan pilih sub-jubinnya (medan Firestore `kumpulan: true` pada jubin utama, `induk: <id>` pada sub-jubin).
+  **Jubin mengikut kumpulan pengguna** (v1.66): setiap jubin dipaparkan kepada kumpulan dalam medan `lihat` (tanpa log masuk, akaun Google
+  lain, murid, guru / staf); Admin → Jubin → Edit → **Dipaparkan kepada**, dan **Pratonton halaman utama sebagai**. Guru, staf dan murid
+  menekan **Log masuk** di halaman Utama; kumpulan disahkan dengan senarai sekolah oleh API Jadualku (`peranan`). Lalai: `LIHAT_LALAI`
+  dalam `public/config.js`. Ini kawalan paparan sahaja, bukan kawalan akses.
 - **Info** — papan informasi & makluman (dari Firestore). Makluman yang ditanda admin sebagai pop-up muncul sebaik sahaja portal dibuka, sehingga masa nyahaktif yang ditetapkan.
 - **Kongsi** — popup kongsi pautan MyKUSESS melalui WhatsApp (Ibu Bapa / Guru).
 - **Admin** — log masuk Google (emel admin sahaja): urus jubin, siar dan ubah makluman (termasuk pop-up pengumuman: tempoh paparan dan masa nyahaktif), edit teks Kongsi.

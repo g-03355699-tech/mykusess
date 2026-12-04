@@ -128,7 +128,7 @@ if (fbSedia) {
   try {
     firebase.initializeApp(FIREBASE_CONFIG);
     db = fsKiraDb(firebase.firestore()); auth = firebase.auth();
-    auth.onAuthStateChanged(u => { user = u; if (state.tab === 'admin') render(); if (isAdmin()) kadSemakBaharu(); notisSemak(); });
+    auth.onAuthStateChanged(u => { user = u; if (state.tab === 'admin') render(); if (isAdmin()) kadSemakBaharu(); notisSemak(); semakPeranan(); });
     auth.getRedirectResult().catch(e => console.warn(e));
   } catch (e) { console.error(e); db = null; }
 }
@@ -140,7 +140,8 @@ const sortApps = a => a.slice().sort((x, y) => (x.susunan ?? 99) - (y.susunan ??
 // Jubin utama (kumpulan: true) membuka senarai sub-jubin, bukan aplikasi. Sub-jubin: induk = id jubin utama.
 // Dua aras sahaja: induk yang tiada atau bukan jubin utama diabaikan, jadi jubin itu kembali ke halaman utama.
 const indukJubin = a => (a && a.induk && !a.kumpulan && state.apps.find(x => x.id === a.induk && x.kumpulan)) || null;
-const subJubin = id => sortApps(state.apps.filter(a => a.aktif !== false && (indukJubin(a) || {}).id === id));
+// (hanya sub-jubin yang dipaparkan kepada kumpulan pengguna semasa: bolehLihat, di bahagian KUMPULAN PENGGUNA)
+const subJubin = id => sortApps(state.apps.filter(a => a.aktif !== false && (indukJubin(a) || {}).id === id && bolehLihat(a)));
 // Susunan penuh (Admin): jubin halaman utama mengikut susunan, setiap jubin utama diikuti sub-jubinnya (termasuk yang tersembunyi)
 const susunJubin = () => sortApps(state.apps.filter(a => !indukJubin(a)))
   .flatMap(a => a.kumpulan ? [a, ...sortApps(state.apps.filter(s => indukJubin(s) === a))] : [a]);
@@ -181,6 +182,97 @@ async function muatKongsi(){
   try { const d = await db.collection('settings').doc('kongsi').get(); state.kongsi = d.exists ? d.data() : {}; } catch (e) {}
 }
 
+/* ======================= KUMPULAN PENGGUNA (paparan jubin) =======================
+ * Setiap jubin ada medan `lihat` = kumpulan yang melihatnya di halaman utama (KUMPULAN_LIHAT dalam config.js): awam (tanpa log masuk),
+ * lain (akaun Google yang tiada dalam senarai sekolah), murid (tab Users), guru (tab UsersGuru: guru dan staf). Tanpa medan itu: LIHAT_LALAI.
+ * Kumpulan disahkan oleh API Jadualku (`peranan`, dengan token log masuk) dan disimpan pada peranti (mk_peranan) supaya bukaan seterusnya
+ * tidak menunggu. KAWALAN PAPARAN SAHAJA: jubin yang disorok masih boleh dibuka melalui pautannya; setiap modul menyemak aksesnya sendiri. */
+const KUMP_NAMA = Object.fromEntries(KUMPULAN_LIHAT);
+// status: 'tiada' (tanpa log masuk) | 'semak' (sedang disemak, tiada salinan) | 'sah' | 'gagal'. sebagai = pratonton admin ('' = paparan sebenar)
+const P = { kump: 'awam', nama: '', status: 'tiada', sebab: '', sebagai: '' };
+const lihatJubin = a => Array.isArray(a.lihat) ? a.lihat : LIHAT_LALAI[a.id] || (APPS_LALAI.some(x => x.id === a.id) ? ['guru'] : LIHAT_SEMUA);
+const kumpSemasa = () => (isAdmin() && P.sebagai) || P.kump;
+const bolehLihat = a => lihatJubin(a).includes(kumpSemasa());
+function perananSimpanan(uid){
+  try { const c = JSON.parse(localStorage.getItem('mk_peranan') || 'null');
+    return c && (!uid || c.uid === uid) && LIHAT_SEMUA.includes(c.kump) && Date.now() - c.masa < PERANAN_CFG.luputHari * 86400000 ? c : null; } catch (e) { return null; }
+}
+// Sebelum Firebase Auth menjawab: salinan terakhir dipakai supaya jubin guru / murid tidak "muncul kemudian" pada setiap bukaan
+{ const c = perananSimpanan(); if (c) Object.assign(P, { kump: c.kump, nama: c.nama || '', status: 'sah', sebab: c.sebab || '' }); }
+let perananCfg = null, perananGiliran = 0, sekatLepas = null;
+/** Halaman dalam portal (#kad, #enrolmen, #hubungi) mengikut jubinnya: disekat jika jubin itu tidak dipaparkan kepada kumpulan ini. */
+function halamanDisekat(){
+  if (!['kad', 'enrolmen', 'hubungi'].includes(state.tab)) return null;
+  const a = state.apps.find(x => x.url === '#' + state.tab && x.aktif !== false);
+  return a && !bolehLihat(a) ? a : null;
+}
+/** Kumpulan berubah: halaman utama dilukis semula; halaman lain hanya jika sekatannya berubah (borang yang sedang diisi tidak dikosongkan). */
+function lukisKump(){
+  if (state.tab === 'utama') render();
+  else if (!!halamanDisekat() !== sekatLepas) render();
+}
+async function semakPeranan(paksa){
+  const g = ++perananGiliran, u = user;
+  if (!u) { Object.assign(P, { kump: 'awam', nama: '', status: 'tiada', sebab: '', sebagai: '' }); try { localStorage.removeItem('mk_peranan'); } catch (e) {} return lukisKump(); }
+  if (isAdmin()) { Object.assign(P, { kump: 'guru', nama: u.displayName || '', status: 'sah', sebab: '' }); return lukisKump(); }
+  const c = perananSimpanan(u.uid);
+  if (c) Object.assign(P, { kump: c.kump, nama: c.nama || '', status: 'sah', sebab: c.sebab || '' });
+  else Object.assign(P, { kump: 'awam', nama: '', status: 'semak', sebab: '' });          // belum diketahui: jubin awam dahulu
+  lukisKump();
+  if (c && !paksa && Date.now() - c.masa < PERANAN_CFG.segarJam * 3600000) return;
+  try {
+    if (!perananCfg) { await muatSkrip(PERANAN_CFG.modul + '/config.js'); perananCfg = window.JADUALKU_CFG || {}; }
+    if (!perananCfg.apiUrl) throw new Error('apiUrl kosong');
+    const r = await fetch(perananCfg.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: 'peranan', args: [], idToken: await u.getIdToken() }) });
+    const j = await r.json();
+    if (g !== perananGiliran) return;
+    if (!j.ok || !j.data || !j.data.peranan) throw new Error(j.error || 'jawapan tidak sah');
+    if (j.data.sebab === 'SEMAK_GAGAL') throw new Error('senarai sekolah tidak dapat disemak');          // jangan simpan: disemak lagi pada bukaan seterusnya
+    const kump = { GURU: 'guru', MURID: 'murid' }[j.data.peranan] || 'lain';
+    Object.assign(P, { kump, nama: j.data.nama || '', status: 'sah', sebab: j.data.sebab || '' });
+    try { localStorage.setItem('mk_peranan', JSON.stringify({ uid: u.uid, kump, nama: P.nama, sebab: P.sebab, masa: Date.now() })); } catch (e) {}
+  } catch (e) {
+    if (g !== perananGiliran) return;
+    console.warn('Kumpulan pengguna tidak dapat disemak', e);
+    if (!c) Object.assign(P, { kump: 'awam', nama: '', status: 'gagal', sebab: '' });          // salinan lama (jika ada) kekal dipakai
+  }
+  lukisKump();
+}
+/** Admin: pratonton halaman utama sebagai satu kumpulan ('' = tamat). */
+function lihatSebagai(k){ P.sebagai = LIHAT_SEMUA.includes(k) ? k : ''; if (P.sebagai) setTab('utama'); else render(); }
+/** Bar akaun di halaman utama: log masuk (jika ada jubin yang disorok daripada pelawat), siapa yang log masuk, atau pratonton admin. */
+function kadAkaun(){
+  if (!auth) return '';
+  const bar = (kelas, ikon, warna, tajuk, kecil, butang) => `<div class="akaun-bar ${kelas}" id="akaunBar" data-kump="${esc(kumpSemasa())}" data-status="${esc(P.status)}">
+      <img src="${icUrl(ikon, warna)}" width="24" height="24" alt=""><span><b>${tajuk}</b>${kecil ? `<small>${kecil}</small>` : ''}</span>${butang}</div>`;
+  const keluar = '<button class="ghost" id="btnLogKeluarUtama" onclick="auth.signOut()">Log keluar</button>';
+  if (isAdmin() && P.sebagai) return bar('pratonton', 'eye', '#8a5a00', 'Pratonton: ' + esc(KUMP_NAMA[P.sebagai]), 'Beginilah halaman utama bagi kumpulan ini. Hanya anda yang melihat pratonton ini.',
+    `<button class="ghost" id="btnTamatPratonton" onclick="lihatSebagai('')">Tamat</button>`);
+  if (!user) return state.apps.some(a => a.aktif !== false && !lihatJubin(a).includes('awam'))
+    ? bar('', 'lock', '#1B3A9E', 'Guru, staf dan murid', 'Log masuk dengan ID DELIMa atau emel @kusess.edu.my untuk melihat semua aplikasi anda.',
+      `<button class="primary" id="btnLogMasukUtama" onclick="logMasuk()">Log masuk</button>`) : '';
+  const emel = esc(user.email || '');
+  if (P.status === 'semak') return bar('', 'loader-2', '#6F6262', 'Menyemak akaun…', emel, keluar);
+  if (P.status === 'gagal') return bar('', 'alert-triangle', '#B7791F', 'Akaun tidak dapat disemak', 'Senarai sekolah tidak dapat dicapai buat masa ini, jadi hanya aplikasi umum dipaparkan.',
+    `<button class="ghost" id="btnSemakLagi" onclick="semakPeranan(true)">Cuba lagi</button>`);
+  if (P.kump === 'lain') return bar('', 'user-question', '#B7791F', emel, P.sebab === 'PINDAH' ? 'Akaun ini bertanda TPS (telah pindah sekolah) dalam senarai sekolah.'
+    : 'Akaun ini tiada dalam senarai murid atau guru ' + esc(PORTAL.sekolah) + '. Guna ID DELIMa atau emel @kusess.edu.my anda.', keluar);
+  return bar('', P.kump === 'guru' ? 'user-check' : 'school', '#166534', esc(P.nama || user.displayName || user.email), esc(KUMP_NAMA[P.kump]) + ' · ' + emel, keluar);
+}
+/** Halaman yang jubinnya tidak dipaparkan kepada kumpulan ini. */
+function renderSekat(a){
+  const untuk = lihatJubin(a).filter(k => k !== 'awam').map(k => KUMP_NAMA[k].toLowerCase()).join(', ');
+  $app.innerHTML = `<div class="section-title"><h3>${esc(a.nama)}</h3></div>
+    <div class="form-card" id="kadSekat" style="text-align:center">
+      <p style="font-size:.84rem;margin:0 0 6px"><b>Halaman ini memerlukan log masuk</b></p>
+      <p style="font-size:.78rem;color:var(--muted);margin:0 0 12px">${untuk ? 'Ia dipaparkan kepada: ' + esc(untuk) + '.' : 'Ia tidak dipaparkan buat masa ini.'}${user && P.status === 'semak' ? ' Akaun anda sedang disemak…' : ''}</p>
+      ${user ? (P.status === 'semak' ? '' : `<p style="font-size:.76rem;color:var(--muted);margin:0 0 12px">Akaun <b>${esc(user.email)}</b> bukan dalam kumpulan itu.</p><button class="ghost" onclick="auth.signOut()">Log keluar</button>`)
+        : `<button class="primary" onclick="logMasuk()">${ic('brand-google', '#fff')} Log masuk dengan Google</button>`}
+      <p style="margin:12px 0 0"><button class="chip-btn" onclick="setTab('utama')">Kembali ke halaman utama</button></p>
+    </div>`;
+}
+
 /* ======================= TAB ======================= */
 const TABS = [
   ['utama', 'Utama', 'layout-grid'],
@@ -205,6 +297,8 @@ function setTab(t){
 }
 function render(){
   renderTabs();
+  const sekat = halamanDisekat(); sekatLepas = !!sekat;
+  if (sekat) return renderSekat(sekat);
   ({ utama: renderUtama, info: renderInfo, admin: renderAdmin, kad: renderKad, enrolmen: renderEnrolmen, hubungi: renderHubungi }[state.tab] || renderUtama)();
 }
 
@@ -212,9 +306,11 @@ function render(){
 function salam(){ const j = new Date().getHours(); return j < 12 ? 'Selamat pagi' : j < 14 ? 'Selamat tengah hari' : j < 19 ? 'Selamat petang' : 'Selamat malam'; }
 function renderUtama(){
   // Sub-jubin tidak dipaparkan di sini (ia disenaraikan dalam popup jubin utamanya); jubin utama tanpa sub-jubin aktif disembunyikan
-  const apps = sortApps(state.apps.filter(a => a.aktif !== false && !indukJubin(a) && (!a.kumpulan || subJubin(a.id).length)));
+  // dan hanya jubin yang dipaparkan kepada kumpulan pengguna ini (tanpa log masuk / akaun lain / murid / guru)
+  const apps = sortApps(state.apps.filter(a => a.aktif !== false && !indukJubin(a) && bolehLihat(a) && (!a.kumpulan || subJubin(a.id).length)));
   $app.innerHTML = `
     ${kadSambut()}
+    ${kadAkaun()}
     <nav class="role-grid" aria-label="Aplikasi">
       ${apps.map(a => { const sub = a.kumpulan ? subJubin(a.id) : []; return `
         <button class="role-card" style="--w:${esc(a.warna || '#C8141C')}" onclick="bukaJubin('${esc(a.id)}')" title="${esc(a.ringkas)}">
@@ -267,7 +363,7 @@ function kadSambut(v){
 }
 // dari: id jubin utama apabila dibuka daripada senarai sub-jubin (butang kembali ke senarai itu)
 function bukaJubin(id, dari){
-  const a = state.apps.find(x => x.id === id); if (!a) return;
+  const a = state.apps.find(x => x.id === id); if (!a || !bolehLihat(a)) return;
   if (a.kumpulan) { bukaKumpulan(a); return; }
   const induk = dari ? state.apps.find(x => x.id === dari && x.kumpulan) : null;
   const w = a.warna || '#C8141C';
@@ -487,10 +583,18 @@ async function simpanUmum(){
   const d = { headerBaris1: document.getElementById('uH1').value.trim(), headerBaris2: document.getElementById('uH2').value.trim(), updatedAt: Date.now() };
   await jalan(async () => { await db.collection('settings').doc('umum').set(d, { merge: true }); state.umum = { ...state.umum, ...d }; isiHeader(); }, 'Teks header disimpan.');
 }
+/** Kumpulan yang melihat jubin ini, sebagai teks ringkas untuk senarai Admin. */
+function teksLihat(a){
+  const l = lihatJubin(a), pendek = { awam: 'tanpa log masuk', lain: 'akaun lain', murid: 'murid', guru: 'guru / staf' };
+  return l.length === LIHAT_SEMUA.length ? 'Dilihat oleh: semua' : l.length ? 'Dilihat oleh: ' + LIHAT_SEMUA.filter(k => l.includes(k)).map(k => pendek[k]).join(', ') : 'Tidak dipaparkan kepada sesiapa';
+}
 function adminJubin(el){
   const apps = susunJubin();   // jubin halaman utama mengikut susunan; setiap jubin utama diikuti sub-jubinnya
   el.innerHTML = `
     <div class="section-title"><h3>Jubin Aplikasi</h3><button class="chip-btn" onclick="borangJubin()">+ Tambah</button></div>
+    <div class="form-card lihat-pra" id="lihatPra"><b>Pratonton halaman utama sebagai</b>
+      <div>${KUMPULAN_LIHAT.map(([k, l]) => `<button class="chip-btn" data-kump="${k}" onclick="lihatSebagai('${k}')">${l}</button>`).join('')}</div>
+      <small>Setiap jubin dipaparkan kepada kumpulan yang ditanda dalam borang Edit (<b>Dipaparkan kepada</b>). Guru, staf dan murid dikenali daripada senarai sekolah selepas log masuk.</small></div>
     ${state.sumberJubin === 'config' ? `<p class="note-line">Jubin masih dibaca daripada <b>config.js</b>. <button class="chip-btn" onclick="importLalai()">Salin ke Firestore</button> supaya boleh diedit di sini.</p>` : ''}
     ${jubinPeneranganLama().length ? `<p class="note-line" id="notaPenerangan">Penerangan <b>${jubinPeneranganLama().length} jubin</b> ada versi baharu. <button class="chip-btn" onclick="kemasSemuaPenerangan()">Kemas kini semua penerangan</button><br>
       Atau satu demi satu (teks baharu dipaparkan dahulu): ${jubinPeneranganLama().map(a => `<button class="chip-btn" onclick="kemasPeneranganJubin('${esc(a.id)}')">${namaJubinLama(a.id) ? esc(a.nama) + ' → ' + esc(peneranganTerkini(a.id).nama) : esc(a.nama)}</button>`).join(' ')}</p>` : ''}
@@ -505,7 +609,7 @@ function adminJubin(el){
       return `
       <div class="adm-row ${a.aktif === false ? 'off' : ''} ${indukJubin(a) ? 'sub' : ''}" data-id="${esc(a.id)}">
         <span class="role-icon" style="--w:${esc(a.warna)}"><img src="${icUrl(a.ikon || 'apps', a.warna)}" alt=""></span>
-        <div class="nm">${esc(a.nama)}${a.aktif === false ? ' (tersembunyi)' : ''}<small>${ket}</small></div>
+        <div class="nm">${esc(a.nama)}${a.aktif === false ? ' (tersembunyi)' : ''}<small>${ket}</small><small class="lihat-ket" data-lihat="${esc(lihatJubin(a).join(' '))}">${esc(teksLihat(a))}</small></div>
         <button class="mini" title="Naik" ${i === 0 ? 'disabled' : ''} onclick="alihJubin('${a.id}',-1)"><img src="${icUrl('chevron-up')}" alt=""></button>
         <button class="mini" title="Turun" ${i === adik.length - 1 ? 'disabled' : ''} onclick="alihJubin('${a.id}',1)"><img src="${icUrl('chevron-down')}" alt=""></button>
         <button class="mini" title="Edit" onclick="borangJubin('${a.id}')"><img src="${icUrl('pencil', '#1B3A9E')}" alt=""></button>
@@ -735,6 +839,9 @@ function borangJubin(id){
       <div class="field"><label>Warna</label><input type="text" id="jWarna" value="${esc(a.warna)}" style="border-left:14px solid ${esc(a.warna)}"></div>
     </div>
     <div style="text-align:center;margin-bottom:8px"><img id="jPrev" src="${icUrl(a.ikon || 'apps', a.warna)}" width="36" alt=""></div>
+    <div class="field"><label>Dipaparkan kepada</label>
+      <div class="lihat-pilih" id="jLihat">${KUMPULAN_LIHAT.map(([k, l]) => `<label class="check"><input type="checkbox" class="jLihat" value="${k}" ${(id ? lihatJubin(a) : LIHAT_SEMUA).includes(k) ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+      <small class="hint-kecil">Tanpa log masuk = pelawat biasa. Akaun Google lain = log masuk tetapi tiada dalam senarai murid atau guru sekolah. Ini kawalan paparan sahaja: jubin yang disorok masih boleh dibuka melalui pautannya.</small></div>
     <label class="check"><input type="checkbox" id="jAktif" ${a.aktif !== false ? 'checked' : ''}> Papar jubin ini</label>
     <label class="check"><input type="checkbox" id="jBaru" ${a.baru ? 'checked' : ''}> Lencana "BARU"</label>
     <div class="btn-row" style="margin-top:6px">
@@ -755,7 +862,9 @@ async function simpanJubin(id){
   if (!v('jNama') || !docId) { showToast('Isi Nama dan ID.'); return; }
   if (!id && state.apps.some(a => a.id === docId)) { showToast('ID sudah wujud.'); return; }
   const kumpulan = document.getElementById('jKumpulan').checked;
-  const d = { nama: v('jNama'), url: v('jUrl'), ringkas: v('jRingkas'), penerangan: v('jPenerangan'), pengguna: v('jPengguna'),
+  const lihat = LIHAT_SEMUA.filter(k => document.querySelector('.jLihat[value="' + k + '"]')?.checked);
+  if (!lihat.length && document.getElementById('jAktif').checked) { showToast('Pilih sekurang-kurangnya satu kumpulan pengguna, atau buang tanda "Papar jubin ini".'); return; }
+  const d = { lihat, nama: v('jNama'), url: v('jUrl'), ringkas: v('jRingkas'), penerangan: v('jPenerangan'), pengguna: v('jPengguna'),
     nota: v('jNota'), pautan: teksKePautan(document.getElementById('jPautan').value), ikon: v('jIkon') || 'apps', warna: v('jWarna') || '#C8141C',
     aktif: document.getElementById('jAktif').checked, baru: document.getElementById('jBaru').checked, kumpulan, induk: kumpulan ? '' : v('jInduk') };
   if (!id) d.susunan = state.apps.length + 1;

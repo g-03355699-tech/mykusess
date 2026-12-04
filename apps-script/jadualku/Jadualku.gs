@@ -26,7 +26,7 @@
  * Akaun yang deploy mesti boleh membuka Google Sheet JW_SPREADSHEET_ID dan folder jadual. Jalankan jadualkuUji sekali dalam editor.
  */
 
-const VERSI = '1.4.0';
+const VERSI = '1.4.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 /** Google Sheet sekolah ("DataKehadiran"): tab UsersGuru (guru) dan Users (murid). Dibaca sahaja. */
@@ -95,7 +95,7 @@ let GURU_ = null;          // senarai guru: dibaca (cache / Sheet) sekali sahaja
 let TETAPAN_ = null;
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. Semuanya memerlukan token. */
-const JW_API = { statistik, muatAwal, fail, simpanTetapan };
+const JW_API = { statistik, muatAwal, fail, simpanTetapan, peranan };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -454,6 +454,17 @@ function siapa_() {
   // PINDAH: guru atau murid bertanda TPS (telah pindah sekolah) dalam senarai: tiada akses, dengan mesej yang menyatakannya
   const pindah = guruPindah_(g, emel) || !!(murid && murid.pindah);
   return { peranan: 'TIADA', emel, nama: '', admin: false, guru: null, murid: null, sebab: pindah ? 'PINDAH' : g.ralat || ralatMurid ? 'SEMAK_GAGAL' : 'BUKAN_WARGA' };
+}
+/**
+ * PORTAL MyKUSESS (v1.4.1): kumpulan pengguna ini bagi paparan jubin → {peranan: 'GURU' | 'MURID' | 'LAIN', nama, sebab}.
+ * GURU = ada dalam UsersGuru (guru dan staf) atau admin; MURID = ada dalam tab Users; LAIN = akaun Google yang tiada dalam kedua-duanya,
+ * bertanda TPS, atau senarai tidak dapat disemak (sebab: BUKAN_WARGA | PINDAH | SEMAK_GAGAL). Tidak melontar bagi akaun di luar senarai,
+ * tidak membaca jadual, dan tidak dikira dalam statistik Jadualku (hanya muatAwal dikira). Ia kawalan PAPARAN portal sahaja: setiap
+ * modul tetap menyemak aksesnya sendiri.
+ */
+function peranan() {
+  const s = siapa_();
+  return { peranan: s.peranan === 'TIADA' ? 'LAIN' : s.peranan, nama: s.peranan === 'TIADA' ? '' : s.nama, sebab: s.sebab || '' };
 }
 /** Pengguna semasa mesti guru atau murid sekolah ini. */
 function wajibWarga_() {

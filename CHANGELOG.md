@@ -1,5 +1,14 @@
 # Log Perubahan MyKUSESS
 
+## 1.66.0 — 5 Dis 2026
+**Jubin dipaparkan mengikut kumpulan pengguna**
+- **Empat kumpulan**: tanpa log masuk, akaun Google lain (tiada dalam senarai sekolah), murid (tab Users) dan guru / staf (tab UsersGuru). Setiap jubin hanya dipaparkan kepada kumpulan yang ditetapkan admin
+- **Log masuk di halaman Utama**: guru, staf dan murid menekan Log masuk (ID DELIMa atau emel @kusess.edu.my) untuk melihat semua aplikasi mereka. Kumpulan disahkan dengan senarai sekolah, bukan bentuk emel, dan diingat pada peranti
+- **Lalai**: tanpa log masuk dan akaun lain melihat Takwimku, PBDku, Outing / PB, Ganti Kad, ID DELIMa, Hubungi Kami dan Aplikasi luar; murid melihat itu semua serta Jadualku, SiDIA dan Enrolmen; guru / staf melihat semua jubin
+- **Admin → Jubin**: kotak "Dipaparkan kepada" dalam borang Edit, kumpulan setiap jubin dalam senarai, dan "Pratonton halaman utama sebagai" untuk melihat paparan setiap kumpulan
+- **Halaman Enrolmen** mengikut jubinnya: pelawat tanpa log masuk diminta log masuk
+- Ini kawalan paparan sahaja: jubin yang disorok masih boleh dibuka melalui pautannya, dan setiap modul tetap menyemak aksesnya sendiri (Jadualku v1.4.1)
+
 ## 1.65.0 — 4 Dis 2026
 **Punchku: amaran admin apabila tiada rekod masuk kerap berlaku**
 - **Amaran admin**: apabila seseorang tiada rekod masuk (rekod keluar sahaja) 3 kali atau lebih dalam bulan semasa, admin melihat kad **Amaran admin** pada tab Rekod sebaik Punchku dibuka, bersama nama dan bilangannya, dengan butang ke laporan bulanan

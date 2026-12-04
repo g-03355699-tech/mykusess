@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.62.1 — 4 Dis 2026
+**PdPCku: kepentingan menggunakan PdPCku dalam panduan**
+- Bahagian baharu **Kepentingan menggunakan PdPCku** dalam tab Panduan (kumpulan Pengenalan): manfaat kepada guru (eviden kehadiran guru di dalam kelas, bukti pelaksanaan tanggungjawab, perlindungan kepada guru, eviden guru ganti, catatan rasmi), kepada murid (keselamatan, membendung ponteng kelas, ketepatan masa, tindakan susulan yang adil) dan kepada pihak sekolah (pemantauan PdPc, perkongsian maklumat, laporan, rekod berpusat)
+- Panduan admin menerangkan cap masa setiap sesi: lajur Masa Rekod dan Dikemas Kini dalam Google Sheet rekod (PdPCku v1.3.1)
+
 ## 1.62.0 — 4 Dis 2026
 **PdPCku: murid lewat masuk kelas**
 - **Status keempat, L Lewat**: setiap murid kini ada butang L di sebelah Hadir, Tiada dan Bersebab. Guru memilih tempoh lewat setiap 5 minit. Jika sesi sedang berlangsung, tempoh diisi mengikut masa sekarang

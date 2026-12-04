@@ -486,6 +486,7 @@
 /* ---------- Ikon ---------- */
 const IKON = {
   semakSenarai: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 11l2 2 4-4.5M9 17h6"/>',
+  perisai: '<path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
   pangkah: '<path d="M6 6l12 12M18 6L6 18"/>',
   cari: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   tetapan: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -1315,6 +1316,24 @@ function lukisPanduan() {
       <ul><li><b>Siapa yang menggunakannya</b>: semua guru sekolah ini, termasuk guru ganti (relief). Semua guru boleh merekod dan melihat laporan semua kelas. Murid dan ibu bapa tiada akses.</li>
       <li><b>Beza dengan Guruku</b>: Guruku → Kehadiran merekod kehadiran murid <b>ke sekolah</b> sekali sehari. PdPCku merekod sama ada murid <b>berada dalam kelas</b> pada setiap waktu. Kedua-duanya berasingan.</li>
       <li><b>${admin ? 'Lima' : 'Empat'} tab</b>: Semak (merekod), Laporan, Kumpulan (kelas bergabung)${admin ? ', Panduan dan Admin' : ' dan Panduan'}.</li></ul>`),
+    bhg('perisai', 'Kepentingan menggunakan PdPCku', `<p>PdPCku bukan sekadar senarai semak. Rekod yang dibuat pada setiap waktu PdPc memberi manfaat kepada guru, murid dan pihak sekolah.</p>
+      <p><b>Kepada guru</b></p>
+      <ul><li><b>Eviden kehadiran guru di dalam kelas</b>: setiap sesi direkodkan bersama nama guru, tarikh, waktu PdPc serta tarikh dan masa rekod itu disimpan. Rekod ini menjadi bukti bahawa guru telah masuk ke kelas pada waktu tersebut.</li>
+      <li><b>Bukti pelaksanaan tanggungjawab</b>: rekod menunjukkan bahawa guru telah memastikan keberadaan setiap murid sebelum sesi PdPc dimulakan, selaras dengan tanggungjawab guru terhadap murid di bawah jagaannya.</li>
+      <li><b>Perlindungan kepada guru</b>: sekiranya berlaku sebarang insiden yang melibatkan murid pada waktu PdPc guru berkenaan, rekod ini boleh dirujuk untuk menunjukkan bahawa semakan telah dibuat dan murid yang tiada telah dilaporkan.</li>
+      <li><b>Eviden bagi guru ganti</b>: guru ganti (relief) mempunyai rekod bahawa kelas yang diganti telah dimasuki dan diselia.</li>
+      <li><b>Catatan rasmi tentang kelas</b>: perkara seperti kelas kotor atau murid lewat masuk direkodkan pada hari yang sama dan dapat dirujuk oleh guru kelas serta pentadbir.</li></ul>
+      <p><b>Kepada murid</b></p>
+      <ul><li><b>Keselamatan murid</b>: keberadaan setiap murid diketahui pada setiap waktu PdPc. Murid yang tiada tanpa sebab dapat dikesan dan dicari dengan segera, khususnya di sekolah berasrama.</li>
+      <li><b>Membendung ponteng kelas</b>: murid yang hadir ke sekolah tetapi tidak masuk ke kelas bagi mata pelajaran tertentu dikenal pasti pada hari yang sama, bukan selepas beberapa minggu.</li>
+      <li><b>Memupuk ketepatan masa</b>: murid yang lewat masuk kelas direkodkan bersama tempoh lewatnya, dan kekerapannya dapat dipantau.</li>
+      <li><b>Tindakan susulan yang adil</b>: bimbingan, kaunseling dan perbincangan dengan ibu bapa dibuat berdasarkan rekod yang tepat, bukan ingatan atau andaian.</li></ul>
+      <p><b>Kepada pihak sekolah</b></p>
+      <ul><li><b>Pemantauan pelaksanaan PdPc</b>: pentadbir dapat melihat waktu yang telah direkodkan bagi setiap kelas, serta kelas dan mata pelajaran yang paling kerap terlibat dengan ketidakhadiran murid.</li>
+      <li><b>Perkongsian maklumat antara guru</b>: guru pada waktu berikutnya dapat melihat status murid pada waktu sebelumnya, maka murid yang tiada berulang kali pada hari yang sama cepat disedari.</li>
+      <li><b>Laporan yang sedia dirujuk</b>: laporan harian dan mingguan boleh dijana sebagai PDF untuk mesyuarat, unit Hal Ehwal Murid dan lembaga disiplin tanpa kerja perkeranian tambahan.</li>
+      <li><b>Rekod berpusat dan kekal</b>: semua rekod disimpan di satu tempat dan tidak bergantung pada buku atau kertas yang mudah hilang.</li></ul>
+      <div class="contoh">Rekod hanya bernilai sebagai eviden jika dibuat pada waktunya. Rekodkan kehadiran <b>semasa anda berada di dalam kelas</b>, kerana setiap sesi menyimpan tarikh dan masa ia direkodkan.</div>`),
     bhg('semakSenarai', 'Langkah pantas: menyemak satu kelas', `<ol><li>Buka tab <b>Semak</b>. Tarikh hari ini sudah diisi.</li>
       <li>Di bawah <b>Murid</b>, pilih tingkatan, kemudian tekan kelas anda.</li>
       <li>Di bawah <b>Waktu</b>, tekan waktu anda. Jika lebih daripada satu waktu, tekan waktu pertama, kemudian waktu terakhir.</li>
@@ -1438,6 +1457,7 @@ function lukisPanduan() {
       <div class="contoh"><b>Amaran</b>: rekod menyimpan nombor waktu. Menukar bilangan waktu, atau kedudukan rehat dan makan, selepas guru mula merekod akan mengubah cara rekod lama dipaparkan. Tetapkan dengan betul sebelum digunakan; menukar masa sahaja selamat.</div>`),
     bhg('senarai', 'Sesi semua guru dan Google Sheet rekod', `<ul><li><b>Sesi semua guru</b>: Semak → Sesi saya dan semua guru → <b>Semua guru</b>. Pilih tarikh; cari mengikut guru, kelas atau mata pelajaran. Anda boleh menyunting atau memadam sesi mana-mana guru, tanpa had ${hb} hari.</li>
       <li><b>Google Sheet rekod</b>: pautannya di bahagian bawah tab Admin. Satu tab bagi setiap bulan (satu baris satu sesi) dan tab Kumpulan.</li>
+      <li><b>Cap masa</b>: lajur <b>Masa Rekod</b> ialah tarikh dan masa sesi itu mula-mula disimpan; <b>Dikemas Kini</b> ialah masa simpanan terakhir (berubah apabila sesi disunting). Kedua-duanya mengikut jam pelayan, waktu Malaysia.</li>
       <li>Sesi yang dipadam kekal dalam Sheet dengan tanda pada lajur <b>Dipadam</b>; mengosongkan sel itu memulihkannya.</li>
       <li>Jangan ubah susunan lajur, atau isi lajur Ahli dan Catatan.</li>
       <li>Guru yang ditanda TPS dalam senarai guru tidak lagi boleh masuk; rekodnya kekal dalam laporan.</li></ul>`)

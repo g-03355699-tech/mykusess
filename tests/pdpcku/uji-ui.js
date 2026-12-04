@@ -380,8 +380,8 @@ async function uji(nama, fn) {
   await uji('panduan dipaparkan; guru biasa tidak ditawarkan bahagian Admin dan pelayan menolak tetapan', async () => {
     await page.click('.tab-modul button[data-tab="Panduan"]');
     const pTeks = await page.locator('#pIsi').evaluate((x) => x.textContent);
-    assert.ok(await page.locator('#pIsi details').count() >= 17 && !/Tab Admin|Untuk admin/.test(pTeks), 'bahagian panduan guru');
-    for (const perlu of ['Langkah pantas', 'Memilih waktu', 'Murid lewat masuk kelas', 'Kelas saya dan pintasan', 'kumpulan gabungan', 'Guru ganti \\(relief\\)', 'Catatan guru', 'Sesi saya', 'Laporan harian', 'Laporan mingguan', 'PDF, cetak', 'Soalan lazim']) assert.ok(new RegExp(perlu).test(pTeks), 'panduan tiada: ' + perlu);
+    assert.ok(await page.locator('#pIsi details').count() >= 18 && !/Tab Admin|Untuk admin/.test(pTeks), 'bahagian panduan guru');
+    for (const perlu of ['Kepentingan menggunakan PdPCku', 'Eviden kehadiran guru', 'Perlindungan kepada guru', 'Langkah pantas', 'Memilih waktu', 'Murid lewat masuk kelas', 'Kelas saya dan pintasan', 'kumpulan gabungan', 'Guru ganti \\(relief\\)', 'Catatan guru', 'Sesi saya', 'Laporan harian', 'Laporan mingguan', 'PDF, cetak', 'Soalan lazim']) assert.ok(new RegExp(perlu).test(pTeks), 'panduan tiada: ' + perlu);
     await tangkap(page, 'pdpcku-11-panduan');
     // Semua bahagian dibuka pada telefon sempit: tiada limpahan dan tiada pemegang templat yang tertinggal.
     await page.setViewportSize({ width: 360, height: 760 });
@@ -516,7 +516,7 @@ async function uji(nama, fn) {
       /nilai permulaan/.test(await teks(a.page, '#adKemas'))], [16, true, true, true]);
     await tiadaLimpahan(a.page, 'admin');
     await a.page.click('.tab-modul button[data-tab="Panduan"]');
-    assert.ok(/Untuk admin/.test(await teks(a.page, '#pIsi')) && /Tab Admin: waktu/.test(await teks(a.page, '#pIsi')) && /Sesi semua guru dan Google Sheet/.test(await teks(a.page, '#pIsi')), 'panduan admin');
+    assert.ok(/Untuk admin/.test(await teks(a.page, '#pIsi')) && /Tab Admin: waktu/.test(await teks(a.page, '#pIsi')) && /Sesi semua guru dan Google Sheet/.test(await teks(a.page, '#pIsi')) && /Cap masa/.test(await a.page.locator('#pIsi').evaluate((x) => x.textContent)), 'panduan admin');
     await a.page.click('#tabBtnAdmin');
     await a.page.waitForSelector('#adWaktu');
     await tangkap(a.page, 'pdpcku-13-admin', true);

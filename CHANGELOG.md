@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.67.0 — 5 Dis 2026
+**Tab Panduan di halaman utama**
+- **Tab baharu "Panduan"** di antara Info dan Kongsi, dengan empat bahagian: mengapa MyKUSESS diwujudkan, panduan penggunaan portal, pembangun, dan soalan lazim
+- **Mengapa MyKUSESS diwujudkan**: arahan pentadbir, meringankan tugas guru, capaian setempat (one stop centre), dibina khusus untuk KUSESS, dan enam sebab lain
+- **Panduan penggunaan portal**: log masuk, membuka aplikasi melalui jubin, tab Info dan Kongsi, memasang di telefon, memuat semula; pautan ke panduan setiap aplikasi
+- **Pembangun** dan **sepuluh soalan lazim** (jubin tidak kelihatan, akaun yang perlu digunakan, kata laluan, bayaran, paparan lama dan lain-lain)
+- Pautan "Panduan" di kaki laman kini bernama "Panduan aplikasi"; halaman Pengenalan dikemas kini tentang log masuk
+
 ## 1.66.2 — 5 Dis 2026
 **Popup penerangan: "Jangan paparkan penerangan ini lagi"**
 - **Pilihan baharu di bawah butang Masuk**: tandakan "Jangan paparkan penerangan ini lagi" dan, lain kali, menekan jubin itu terus membuka aplikasinya tanpa popup. Pilihan ini bagi setiap jubin dan disimpan pada peranti itu sahaja

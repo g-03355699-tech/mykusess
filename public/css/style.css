@@ -57,7 +57,7 @@ body{margin:0; font-family:'Poppins',system-ui,-apple-system,'Segoe UI',Roboto,s
 .wrap{max-width:920px; width:100%; margin:0 auto; padding:12px 12px 16px; flex:1 0 auto;}
 
 /* ---------- TAB (grid berikon) ---------- */
-.tabs{display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; padding:5px; margin-bottom:12px; background:var(--surface); border-radius:14px; box-shadow:0 1px 3px rgba(80,20,20,0.08);}
+.tabs{display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; padding:5px; margin-bottom:12px; background:var(--surface); border-radius:14px; box-shadow:0 1px 3px rgba(80,20,20,0.08);}
 .tab-btn{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:50px; padding:6px 2px; border:0; border-radius:10px; background:transparent;
   color:var(--muted); font-family:inherit; font-size:0.68rem; font-weight:600; cursor:pointer; line-height:1.15; position:relative;}
 .tab-btn .icon{width:20px; height:20px;}
@@ -520,3 +520,23 @@ details.acc .acc-isi p{margin:0 0 6px;}
 .lihat-pra > div{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0;}
 .lihat-pra .chip-btn{min-height:34px; padding:6px 12px; font-size:0.74rem;}
 .lihat-pra small{display:block; color:var(--muted); font-size:0.7rem; line-height:1.45;}
+
+/* ---------- TAB PANDUAN (halaman utama) ---------- */
+.pd-lompat{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 4px;}
+.pd-lompat .chip-btn{min-height:34px; padding:6px 12px; font-size:0.74rem;}
+.pd-sebab{list-style:none; padding-left:0 !important;}
+.pd-sebab li{position:relative; padding-left:18px; margin-bottom:8px;}
+.pd-sebab li::before{content:""; position:absolute; left:2px; top:.62em; width:7px; height:7px; border-radius:50%; background:var(--accent);}
+.pd-pautan{display:flex; align-items:center; gap:10px; background:var(--surface); border-radius:14px; box-shadow:var(--shadow); padding:12px 14px; margin:2px 0 8px; text-decoration:none; color:var(--text);}
+.pd-pautan > img{width:22px; height:22px; flex-shrink:0;}
+.pd-pautan .arah{width:18px; height:18px;}
+.pd-pautan span{flex:1; min-width:0; font-size:0.85rem; line-height:1.35;}
+.pd-pautan small{display:block; color:var(--muted); font-size:0.72rem; font-weight:400; line-height:1.45;}
+.pd-orang{display:flex; align-items:center; gap:12px; margin-bottom:10px;}
+.pd-avatar{width:46px; height:46px; border-radius:14px; background:var(--primary-soft, #FBE9EA); display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+.pd-avatar img{width:26px; height:26px;}
+.pd-orang b{display:block; font-size:0.95rem; line-height:1.3;}
+.pd-orang small{display:block; color:var(--muted); font-size:0.74rem; line-height:1.4;}
+.pd-kaki{text-align:center; font-size:0.74rem; margin:12px 0 0; color:var(--muted);}
+.pd-kaki a{color:var(--primary); font-weight:600; text-decoration:none;}
+#pdKenapa, #pdGuna, #pdPembangun, #pdFaq{scroll-margin-top:84px;}

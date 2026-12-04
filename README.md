@@ -13,6 +13,7 @@ Portal aplikasi **SM Sains Kuala Selangor** — satu pintu masuk untuk guru, war
   menekan **Log masuk** di halaman Utama; kumpulan disahkan dengan senarai sekolah oleh API Jadualku (`peranan`). Lalai: `LIHAT_LALAI`
   dalam `public/config.js`. Ini kawalan paparan sahaja, bukan kawalan akses.
 - **Info** — papan informasi & makluman (dari Firestore). Makluman yang ditanda admin sebagai pop-up muncul sebaik sahaja portal dibuka, sehingga masa nyahaktif yang ditetapkan.
+- **Panduan** (v1.67) — mengapa MyKUSESS diwujudkan, panduan penggunaan portal, pembangun dan soalan lazim (`renderPanduan`; panduan setiap aplikasi kekal dalam `public/panduan.html`).
 - **Kongsi** — popup kongsi pautan MyKUSESS melalui WhatsApp (Ibu Bapa / Guru).
 - **Admin** — log masuk Google (emel admin sahaja): urus jubin, siar dan ubah makluman (termasuk pop-up pengumuman: tempoh paparan dan masa nyahaktif), edit teks Kongsi.
   **Admin → Statistik**: anggaran bacaan, tulisan dan pemadaman Firestore setiap hari berbanding had percuma (dikira oleh portal

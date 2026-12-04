@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.66.2",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.67.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "5 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -18,6 +18,8 @@ const PORTAL = {
   sambutIkon: "hand-click",
   url: "https://mykusess.web.app",
   hubungi: "https://wa.me/60193002591",
+  // Tab Panduan → "Pembangun" (keputusan pengguna, 5 Dis 2026: dibangunkan secara solo, mengambil masa yang lama)
+  pembangun: { nama: "Cikgu Ibrahim bin Kadri", jawatan: "Penyelaras ICT, SM Sains Kuala Selangor" },
   // Emel yang boleh masuk tab Admin (mesti sama dengan firestore.rules)
   adminEmails: ["ibrahim.kadri@kusess.edu.my"],
   // URL Web App Apps Script Permohonan Kad (boleh juga ditetapkan dalam Admin → Permohonan Kad → Tetapan)

@@ -660,7 +660,7 @@ async function uji(nama, fn) {
       await hantarSekarang();
       assert.strictEqual(await tungguCatat(4), 4);
       assert.deepStrictEqual(k.catat[3].args, [{ b: 1, t: 0, p: 0, m: 0 }]);
-      assert.strictEqual(await k.page.locator('.tab-btn').count(), 4);
+      assert.strictEqual(await k.page.locator('.tab-btn').count(), 5);
       assert.deepStrictEqual(k.ralat, []);
     });
     await k.ctx.close();
@@ -1390,6 +1390,56 @@ async function uji(nama, fn) {
       assert.deepStrictEqual(d.ralat, []);
     });
     await d.ctx.close();
+  }
+
+  /* ---------------- Tab Panduan ---------------- */
+  console.log('\n== Tab Panduan (halaman utama) ==');
+  {
+    const n = await konteks({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const teksApp = (page) => page.locator('#app').evaluate((x) => x.textContent.replace(/\s+/g, ' '));
+    await uji('lima tab (Utama, Info, Panduan, Kongsi, Admin); tab Panduan memaparkan empat bahagian: tujuan, cara guna, pembangun dan soalan lazim', async () => {
+      await buka(n.page, jubin());
+      assert.deepStrictEqual(await n.page.$$eval('.tab-btn', (x) => x.map((b) => b.textContent.trim())), ['Utama', 'Info', 'Panduan', 'Kongsi', 'Admin']);
+      await n.page.click('.tab-btn:has-text("Panduan")');
+      await n.page.waitForSelector('#pdHero');
+      assert.deepStrictEqual([await n.page.evaluate(() => [state.tab, location.hash]), await n.page.$$eval('#app .section-title h3', (x) => x.map((h) => h.textContent))],
+        [['panduan', '#panduan'], ['Mengapa MyKUSESS diwujudkan', 'Panduan penggunaan portal', 'Pembangun', 'Soalan lazim']]);
+      const t = await teksApp(n.page);
+      for (const pola of [/atas arahan pentadbir sekolah/, /Meringankan tugas guru/, /Capaian setempat \(one stop centre\)/, /direka 100% mengikut keperluan, proses kerja dan budaya SM Sains Kuala Selangor/,
+        /Cikgu Ibrahim bin Kadri/, /Penyelaras ICT, SM Sains Kuala Selangor/, /secara solo/, /mengambil masa yang panjang/]) assert.ok(pola.test(t), String(pola));
+      assert.ok(await n.page.locator('.pd-sebab li').count() >= 8, 'sebab portal diwujudkan');
+      await tangkap(n.page, 'portal-33-tab-panduan', true);
+    });
+    await uji('panduan penggunaan dan soalan lazim ialah akordion: langkah log masuk terbuka dahulu; soalan dibuka apabila ditekan; pautan ke panduan setiap aplikasi, privasi dan WhatsApp pembangun', async () => {
+      const akordion = await n.page.$$eval('#app details.acc', (x) => x.map((d) => [d.querySelector('summary').textContent.trim(), d.open]));
+      assert.ok(akordion.length >= 14, String(akordion.length));
+      assert.deepStrictEqual([akordion[0], akordion.filter((a) => a[1]).length], [['Langkah 1: Log masuk (guru, staf dan murid)', true], 1]);
+      const soalan = n.page.locator('#app details.acc', { hasText: 'Mengapa saya hanya melihat beberapa jubin sahaja?' });
+      await soalan.locator('summary').click();
+      assert.ok(/perlu menekan Log masuk di halaman Utama/.test(await soalan.locator('.acc-isi').innerText()));
+      assert.deepStrictEqual([await n.page.getAttribute('#pdAplikasi', 'href'), await n.page.locator('#app a[href="privasi.html"]').count() >= 1,
+        await n.page.locator('.pd-pembangun a[href^="https://wa.me/"]').count()], ['panduan.html', true, 1]);
+      // butang kandungan melompat ke bahagian itu
+      await n.page.click('.pd-lompat button:has-text("Soalan lazim")');
+      await n.page.waitForFunction(() => { const r = document.getElementById('pdFaq').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight / 2; });
+    });
+    await uji('alamat #panduan membuka tab itu terus; telefon 360 px: lima tab dan kandungan muat tanpa limpah; tiada ralat JavaScript', async () => {
+      await n.page.setViewportSize({ width: 360, height: 740 });
+      await n.page.goto(asas + '/#panduan');
+      await n.page.waitForSelector('#pdHero');
+      const u = await n.page.evaluate(() => ({ lebar: document.documentElement.scrollWidth <= innerWidth + 1,
+        tab: [...document.querySelectorAll('.tab-btn')].every((b) => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().height >= 44),
+        aktif: document.querySelector('.tab-btn.active').textContent.trim() }));
+      assert.deepStrictEqual(u, { lebar: true, tab: true, aktif: 'Panduan' });
+      await n.page.evaluate(() => document.querySelectorAll('#app details.acc').forEach((d) => { d.open = true; }));
+      assert.ok(await n.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'limpah dengan semua akordion dibuka');
+      await n.page.evaluate(() => window.scrollTo(0, 0));
+      await tangkap(n.page, 'portal-34-tab-panduan-360');
+      await n.page.click('.tab-btn:has-text("Utama")');
+      await n.page.waitForSelector('.role-card');
+      assert.deepStrictEqual(n.ralat, []);
+    });
+    await n.ctx.close();
   }
 
   await browser.close();

@@ -44,7 +44,7 @@
 </div>
 
 <footer class="app-footer">
-  <p class="footer-links"><a href="pengenalan.html">Pengenalan</a> · <a href="panduan.html">Panduan</a> · <a href="privasi.html">Privasi & Terma</a></p>
+  <p class="footer-links"><a href="pengenalan.html">Pengenalan</a> · <a href="panduan.html">Panduan aplikasi</a> · <a href="privasi.html">Privasi & Terma</a></p>
   <p>© <span id="tahun"></span> SM Sains Kuala Selangor · Cikgu Ibrahim bin Kadri</p>
   <p id="versiFooter"></p>
   <p>Ada masalah? <a id="hubungi" href="#" target="_blank" rel="noopener">Hubungi kami</a></p>
@@ -282,6 +282,7 @@ function renderSekat(a){
 const TABS = [
   ['utama', 'Utama', 'layout-grid'],
   ['info', 'Info', 'speakerphone'],
+  ['panduan', 'Panduan', 'book-2'],
   ['kongsi', 'Kongsi', 'share'],
   ['admin', 'Admin', 'settings'],
 ];
@@ -304,7 +305,96 @@ function render(){
   renderTabs();
   const sekat = halamanDisekat(); sekatLepas = !!sekat;
   if (sekat) return renderSekat(sekat);
-  ({ utama: renderUtama, info: renderInfo, admin: renderAdmin, kad: renderKad, enrolmen: renderEnrolmen, hubungi: renderHubungi }[state.tab] || renderUtama)();
+  ({ utama: renderUtama, info: renderInfo, panduan: renderPanduan, admin: renderAdmin, kad: renderKad, enrolmen: renderEnrolmen, hubungi: renderHubungi }[state.tab] || renderUtama)();
+}
+
+/* ======================= PANDUAN =======================
+ * Tab Panduan (v1.67.0, permintaan pengguna): mengapa portal ini diwujudkan, panduan penggunaan portal, pembangun dan soalan lazim.
+ * Teks statik dalam bahasa formal. Panduan setiap aplikasi kekal dalam panduan.html (dipautkan dari sini). Fakta tentang pembangun datang
+ * daripada pengguna (PORTAL.pembangun; solo; masa yang lama): jangan tambah dakwaan baharu tentang dirinya tanpa bertanya. */
+function renderPanduan(){
+  const acc = (ikon, warna, tajuk, isi, buka) => `<details class="acc"${buka ? ' open' : ''}><summary><span class="acc-icon" style="--w:${warna}"><img src="${icUrl(ikon, warna)}" alt=""></span>${tajuk}</summary><div class="acc-isi">${isi}</div></details>`;
+  const s = esc(PORTAL.sekolah), pb = PORTAL.pembangun || {};
+  $app.innerHTML = `
+    <section class="hal-hero" id="pdHero">
+      <h2>Panduan MyKUSESS</h2>
+      <p>Satu portal, semua urusan digital ${s}. Halaman ini menerangkan tujuan portal ini diwujudkan, cara menggunakannya, siapa di sebaliknya, dan jawapan kepada soalan yang kerap ditanya.</p>
+    </section>
+    <nav class="pd-lompat" aria-label="Kandungan panduan">
+      ${[['pdKenapa', 'Tujuan'], ['pdGuna', 'Cara guna'], ['pdPembangun', 'Pembangun'], ['pdFaq', 'Soalan lazim']].map(([id, l]) => `<button class="chip-btn" onclick="document.getElementById('${id}').scrollIntoView({ behavior: 'smooth', block: 'start' })">${l}</button>`).join('')}
+    </nav>
+
+    <div class="section-title" id="pdKenapa"><h3>Mengapa MyKUSESS diwujudkan</h3></div>
+    <div class="prosa">
+      <p>Sebelum MyKUSESS, setiap sistem sekolah mempunyai pautan, kaedah log masuk dan rupa yang tersendiri. Guru perlu menyimpan pelbagai pautan, manakala ibu bapa dan murid perlu mencari di mana sesuatu urusan boleh dibuat. MyKUSESS dibangunkan untuk menamatkan kerumitan itu.</p>
+      <ul class="pd-sebab">
+        <li><b>Melaksanakan hasrat pentadbiran sekolah.</b> Portal ini diwujudkan atas arahan pentadbir sekolah, selaras dengan usaha mendigitalkan pengurusan dan penyampaian maklumat sekolah.</li>
+        <li><b>Meringankan tugas guru.</b> Urusan harian seperti kehadiran, penggantian guru, tempahan bilik dan rekod kelas dapat diselesaikan dalam beberapa ketikan pada telefon, sekali gus mengurangkan borang kertas dan kerja berulang.</li>
+        <li><b>Capaian setempat (<i>one stop centre</i>).</b> Semua aplikasi sekolah dihimpunkan di bawah satu alamat, <b>mykusess.web.app</b>. Cukup satu pautan untuk diingati.</li>
+        <li><b>Dibina khusus untuk KUSESS.</b> Setiap modul direka 100% mengikut keperluan, proses kerja dan budaya ${s}. Ia bukan perisian umum yang disesuaikan, tetapi dibina dari awal untuk sekolah ini.</li>
+        <li><b>Satu sumber maklumat yang sama.</b> Modul-modul merujuk senarai guru dan murid sekolah yang sama, supaya maklumat yang dipaparkan selaras antara satu aplikasi dengan yang lain.</li>
+        <li><b>Mendekatkan sekolah dengan ibu bapa dan murid.</b> Takwim sekolah, laporan PBD, permohonan outing dan pulang bermalam serta penggantian kad boleh diurus dari rumah, pada bila-bila masa.</li>
+        <li><b>Makluman rasmi sampai dengan pantas.</b> Pengumuman sekolah disiarkan di tab Info dan boleh dipaparkan sebagai pop-up apabila portal dibuka.</li>
+        <li><b>Mesra telefon bimbit.</b> Portal ini direka untuk skrin telefon dahulu dan boleh dipasang di skrin utama seperti aplikasi biasa, tanpa muat turun dari gedung aplikasi.</li>
+        <li><b>Capaian mengikut peranan.</b> Pelawat, murid, guru dan staf melihat aplikasi yang berkaitan dengan mereka sahaja, dan aplikasi yang memerlukan log masuk menyemak penggunanya sendiri.</li>
+        <li><b>Sentiasa berkembang.</b> Modul baharu ditambah dan modul sedia ada ditambah baik dari semasa ke semasa, mengikut keperluan sekolah.</li>
+      </ul>
+    </div>
+
+    <div class="section-title" id="pdGuna"><h3>Panduan penggunaan portal</h3></div>
+    ${acc('login-2', '#1B3A9E', 'Langkah 1: Log masuk (guru, staf dan murid)', `
+      <ol><li>Di halaman <b>Utama</b>, tekan butang <b>Log masuk</b>.</li>
+      <li>Pilih <b>ID DELIMa</b> (…@moe-dl.edu.my) atau emel <b>@kusess.edu.my</b> anda.</li>
+      <li>Nama dan kumpulan anda (guru / staf atau murid) dipaparkan, dan jubin aplikasi anda muncul.</li></ol>
+      <ul><li>Log masuk hanya perlu dibuat <b>sekali</b> pada setiap peranti; portal akan mengingatinya.</li>
+      <li><b>Ibu bapa dan pelawat tidak perlu log masuk.</b> Aplikasi umum sentiasa dipaparkan.</li>
+      <li>Emel peribadi (contohnya Gmail) tidak memaparkan aplikasi guru atau murid. Gunakan akaun rasmi anda.</li>
+      <li>Di telefon yang dikongsi, tekan <b>Log keluar</b> selepas selesai.</li></ul>`, true)}
+    ${acc('layout-grid', '#C8141C', 'Langkah 2: Membuka aplikasi melalui jubin', `
+      <ol><li>Tekan mana-mana <b>jubin</b>. Popup memaparkan fungsi aplikasi itu dan penggunanya.</li>
+      <li>Tekan butang <b>Masuk</b> untuk membuka aplikasi.</li></ol>
+      <ul><li>Tandakan <b>Jangan paparkan penerangan ini lagi</b> jika anda mahu jubin itu terus dibuka pada masa akan datang. Butang <b>(i)</b> di penjuru jubin memaparkan penerangan semula.</li>
+      <li>Jubin yang menunjukkan <b>bilangan aplikasi</b> di bawah namanya ialah himpunan beberapa aplikasi: tekan untuk melihat senarainya.</li>
+      <li>Lencana <b>BARU</b> menandakan aplikasi yang baru ditambah.</li></ul>`)}
+    ${acc('speakerphone', '#E07B00', 'Tab Info: makluman sekolah', `
+      <ul><li>Tab <b>Info</b> ialah papan kenyataan rasmi sekolah. Makluman terbaharu dipaparkan di atas.</li>
+      <li><b>Titik kuning</b> pada tab Info bermaksud ada makluman yang belum anda baca.</li>
+      <li>Pengumuman yang sangat penting dipaparkan sebagai <b>pop-up</b> sebaik sahaja portal dibuka.</li></ul>`)}
+    ${acc('share', '#1da851', 'Tab Kongsi: sebarkan MyKUSESS', `
+      <p>Tekan <b>Kongsi</b> untuk menghantar pautan MyKUSESS melalui WhatsApp, dengan teks yang sudah disediakan untuk ibu bapa atau guru. Sesuai untuk kumpulan WhatsApp kelas.</p>`)}
+    ${acc('device-mobile-plus', '#0D9488', 'Pasang MyKUSESS di skrin utama telefon', `
+      <p><b>Android (Chrome)</b>: tekan butang <b>Pasang</b> di halaman Utama, atau menu <b>⋮</b> → <b>Add to Home screen</b>.</p>
+      <p><b>iPhone / iPad (Safari)</b>: tekan butang <b>Kongsi</b> (petak dengan anak panah ke atas) → <b>Add to Home Screen</b> → <b>Add</b>.</p>
+      <p>Selepas dipasang, MyKUSESS dibuka seperti aplikasi biasa, tanpa bar alamat pelayar.</p>`)}
+    ${acc('refresh', '#6F6262', 'Memuat semula dan kembali ke portal', `
+      <ul><li>Tekan butang <b>muat semula</b> (anak panah bulat) di penjuru atas kanan untuk mendapatkan versi dan makluman terkini.</li>
+      <li>Portal juga memuat semula dirinya apabila dibuka kembali selepas lama tidak digunakan.</li>
+      <li>Dari dalam sesuatu aplikasi, tekan ikon <b>rumah</b> atau pautan <b>MyKUSESS</b> untuk kembali ke portal.</li></ul>`)}
+    <a class="pd-pautan" id="pdAplikasi" href="panduan.html"><img src="${icUrl('book-2', '#1B3A9E')}" alt=""><span><b>Panduan setiap aplikasi</b><small>Langkah terperinci bagi Kelasku, e-Relief, Punchku, PdPcku, Jadualku dan lain-lain, mengikut peranan anda.</small></span><img class="arah" src="${icUrl('chevron-right', '#9A8A8A')}" alt=""></a>
+
+    <div class="section-title" id="pdPembangun"><h3>Pembangun</h3></div>
+    <div class="prosa pd-pembangun">
+      <div class="pd-orang"><span class="pd-avatar"><img src="${icUrl('user-code', '#C8141C')}" alt=""></span><span><b id="pdNama">${esc(pb.nama || '')}</b><small>${esc(pb.jawatan || '')}</small></span></div>
+      <p>MyKUSESS dibangunkan sepenuhnya oleh seorang warga ${s} sendiri, <b>secara solo</b>: daripada reka bentuk antara muka, pengaturcaraan dan pangkalan data, sehinggalah pengujian, penyelenggaraan dan penulisan panduan ini.</p>
+      <p>Pembangunannya <b>mengambil masa yang panjang</b>. Setiap modul dibina satu demi satu, diuji, dan diperhalusi berulang kali sebelum digunakan oleh warga sekolah.</p>
+      <ul><li><b>Dibina di dalam sekolah, untuk sekolah.</b> Tiada vendor luar terlibat, maka setiap keperluan baharu sekolah dapat diterjemahkan terus kepada ciri dalam portal ini.</li>
+      <li><b>Teknologi</b>: Firebase (pengehosan dan log masuk Google), Google Apps Script, Google Sheets dan Google Drive.</li>
+      <li><b>Diselenggara secara berterusan.</b> Nombor versi di bahagian atas portal menunjukkan kemas kini terkini.</li></ul>
+      <p class="kotak">Cadangan penambahbaikan dan laporan masalah amat dialu-alukan. Maklum balas andalah yang menjadikan MyKUSESS lebih baik untuk semua. <a href="${esc(PORTAL.hubungi)}" target="_blank" rel="noopener">Hubungi pembangun</a>.</p>
+    </div>
+
+    <div class="section-title" id="pdFaq"><h3>Soalan lazim</h3></div>
+    ${acc('help-circle', '#6F6262', 'Mengapa saya hanya melihat beberapa jubin sahaja?', `<p>Tanpa log masuk, hanya aplikasi umum dipaparkan. Guru, staf dan murid perlu menekan <b>Log masuk</b> di halaman Utama untuk melihat semua aplikasi mereka.</p>`)}
+    ${acc('help-circle', '#6F6262', 'Akaun manakah yang perlu saya gunakan?', `<p>Gunakan <b>ID DELIMa</b> (…@moe-dl.edu.my) atau emel <b>@kusess.edu.my</b> yang didaftarkan dalam rekod sekolah. Emel peribadi tidak diterima sebagai akaun guru atau murid.</p>`)}
+    ${acc('help-circle', '#6F6262', 'Saya sudah log masuk, tetapi aplikasi guru atau murid masih tidak dipaparkan.', `<p>Semak emel yang tertera pada bar akaun di halaman Utama. Jika ia emel peribadi, log keluar dan log masuk semula dengan ID DELIMa atau emel @kusess.edu.my. Jika akaun rasmi anda masih tidak dikenali, akaun itu mungkin belum didaftarkan dalam senarai sekolah: sila hubungi pembangun.</p>`)}
+    ${acc('help-circle', '#6F6262', 'Adakah MyKUSESS menyimpan kata laluan saya?', `<p>Tidak. Log masuk dikendalikan sepenuhnya oleh Google. MyKUSESS hanya menerima nama dan emel akaun itu daripada Google sebagai pengesahan, dan tidak pernah melihat atau menyimpan kata laluan anda. Butiran lanjut terdapat dalam <a href="privasi.html">Dasar Privasi &amp; Terma</a>.</p>`)}
+    ${acc('help-circle', '#6F6262', 'Perlukah ibu bapa log masuk?', `<p>Tidak. Aplikasi untuk ibu bapa dan orang awam dipaparkan tanpa log masuk. Sesetengah aplikasi meminta maklumat murid (contohnya ID DELIMa murid) di dalam aplikasi itu sendiri.</p>`)}
+    ${acc('help-circle', '#6F6262', 'Adakah MyKUSESS perlu dimuat turun atau dibayar?', `<p>Tidak. MyKUSESS dibuka terus dalam pelayar dan boleh dipasang di skrin utama tanpa gedung aplikasi. Penggunaan portal ini tidak dikenakan bayaran. Bayaran hanya terpakai bagi urusan tertentu yang dinyatakan dalam aplikasi berkenaan, contohnya penggantian kad MyKUSESS.</p>`)}
+    ${acc('help-circle', '#6F6262', 'Paparan kelihatan lama atau tidak dikemas kini.', `<p>Tekan butang <b>muat semula</b> di penjuru atas kanan. Jika masih sama, tutup MyKUSESS sepenuhnya dan buka semula.</p>`)}
+    ${acc('help-circle', '#6F6262', 'Popup penerangan jubin tidak lagi muncul.', `<p>Anda pernah menandakan <b>Jangan paparkan penerangan ini lagi</b> bagi jubin itu. Tekan butang <b>(i)</b> di penjuru jubin untuk melihat penerangannya, dan buang tanda itu jika mahu popup dipaparkan semula.</p>`)}
+    ${acc('help-circle', '#6F6262', 'Sesuatu aplikasi tidak dapat dibuka atau memaparkan ralat.', `<p>Pastikan sambungan internet anda stabil, kemudian tekan butang muat semula dan cuba sekali lagi. Jika masalah berterusan, ambil tangkapan skrin ralat itu dan hantarkan kepada pembangun.</p>`)}
+    ${acc('help-circle', '#6F6262', 'Bagaimana memberi cadangan atau melaporkan masalah?', `<p>Tekan <a href="${esc(PORTAL.hubungi)}" target="_blank" rel="noopener">Hubungi pembangun</a> (WhatsApp), atau pautan <b>Hubungi kami</b> di bahagian bawah portal. Nyatakan aplikasi yang terlibat dan sertakan tangkapan skrin jika ada.</p>`)}
+    <p class="pd-kaki"><a href="pengenalan.html">Pengenalan</a> · <a href="panduan.html">Panduan setiap aplikasi</a> · <a href="privasi.html">Privasi &amp; Terma</a></p>`;
 }
 
 /* ======================= UTAMA ======================= */
@@ -2003,7 +2093,7 @@ addEventListener('pageshow', e => { if (e.persisted) semakSegar(); });       // 
 /* ======================= MULA ======================= */
 (async () => {
   const h = location.hash.slice(1);
-  if (['info', 'admin', 'kad', 'enrolmen', 'hubungi'].includes(h)) state.tab = h;
+  if (['info', 'panduan', 'admin', 'kad', 'enrolmen', 'hubungi'].includes(h)) state.tab = h;
   render();
   muatUmum();
   await muatApps();

@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.62.3 — 4 Dis 2026
+**PdPcku: pilihan L dan S dalam popup**
+- **Tekan L**: popup butang minit (5, 10, 15 …) terus dipaparkan; satu tekan menanda murid itu lewat dan menutup popup. Butang yang sepadan dengan masa sekarang bertanda "sekarang", dan butang dikumpulkan mengikut waktu yang akan ditanda lewat
+- **Tekan S**: popup senarai sebab terus dipaparkan; satu tekan menanda murid itu bersebab
+- Pilihan sebaris di bawah nama murid dibuang. Tempoh lewat atau sebab yang dipilih ditulis ringkas di bawah nama; tekan L atau S sekali lagi untuk menukarnya. Batal, butang tutup atau tekan di luar popup tidak mengubah tanda murid (PdPcku v1.3.3)
+
 ## 1.62.2 — 4 Dis 2026
 **Ejaan jenama: PdPcku (huruf c kecil)**
 - Nama modul dieja **PdPcku**, selaras dengan singkatan PdPc. Semua teks dalam modul, panduan, laporan, PDF (tajuk dan nama fail), halaman Panduan portal, statistik admin dan nama aplikasi yang dipasang ditukar

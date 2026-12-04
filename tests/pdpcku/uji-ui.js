@@ -133,9 +133,14 @@ async function uji(nama, fn) {
   });
   await uji('tanda Tiada dan Bersebab (dengan sebab), simpan; sesi muncul sebagai Direkod', async () => {
     await tandaMurid(page, 'NUR AISYAH', 't');
+    // S membuka popup sebab; status hanya berubah apabila satu sebab ditekan
     await tandaMurid(page, 'ALYA MAISARAH', 's');
-    await page.waitForSelector('.sebab-pilih');
-    await page.click('.sebab-pilih button:has-text("Outing / PB")');
+    await page.waitForSelector('#modalPilih:not(.tersembunyi) .pad-sebab');
+    assert.deepStrictEqual([await teks(page, '#pilihTajuk'), await page.locator('.pad-sebab button').count(), await page.locator('.pad-sebab button.on').count(), (await teks(page, '#kiraSesi')).replace(/\s+/g, ' '),
+      /ALYA MAISARAH BINTI RAZAK/.test(await teks(page, '#pilihIsi'))], ['Bersebab', 5, 0, '4 Hadir 1 Tiada 0 Bersebab 0 Lewat', true]);
+    await tangkap(page, 'pdpcku-03b-sebab-popup');
+    await page.click('.pad-sebab button:has-text("Outing / PB")');
+    await page.waitForSelector('#modalPilih', { state: 'hidden' });
     assert.deepStrictEqual([(await teks(page, '#kiraSesi')).replace(/\s+/g, ' '), await page.locator('#senaraiMurid .murid.tiada').count(), /Bersebab: Outing \/ PB/.test(await teks(page, '#senaraiMurid'))], ['3 Hadir 1 Tiada 1 Bersebab 0 Lewat', 1, true]);
     await tiadaLimpahan(page, 'senarai');
     const butang = await page.locator('#senaraiMurid .tiga button').first().boundingBox();
@@ -445,21 +450,51 @@ async function uji(nama, fn) {
     p.jam = '2026-11-13 10:50:00';
     await page.click('#kadHariIni .pintas.siap:has-text("Waktu 7–8")');
     await page.waitForSelector('#sesiSedia');
+    // L membuka popup pilihan minit; status murid belum berubah sehingga satu butang ditekan
+    const popup = '#modalPilih:not(.tersembunyi)', popupTutup = () => page.waitForSelector('#modalPilih', { state: 'hidden' });
+    const barisNur = () => teks(page, '#senaraiMurid .murid:has-text("NUR AISYAH")');
     await tandaMurid(page, 'NUR AISYAH', 'l');
-    await page.waitForSelector('.lewat-pilih select');
-    // minit permulaan = masa sekarang tolak masa sesi bermula (10:50 − 10:30)
-    assert.deepStrictEqual([await page.inputValue('.lewat-pilih select'), await page.locator('.lewat-pilih select option').count(), (await teks(page, '#kiraSesi')).replace(/\s+/g, ' '),
-      await page.locator('#senaraiMurid .murid.tiada').count()], ['20', 11, '4 Hadir 0 Tiada 0 Bersebab 1 Lewat', 0]);
-    assert.ok(/Waktu 7 ditanda lewat; waktu 8 hadir\./.test(await teks(page, '.lewat-pilih')), await teks(page, '.lewat-pilih'));
-    await page.selectOption('.lewat-pilih select', '40');
-    await page.waitForFunction(() => /Semua waktu sesi ini \(7–8\) ditanda lewat\./.test(document.querySelector('.lewat-pilih').textContent));
+    await page.waitForSelector(popup + ' .pad-minit');
+    // 11 butang (5 hingga 55 minit); cadangan = masa sekarang tolak masa sesi bermula (10:50 − 10:30); dikumpulkan mengikut waktu yang ditanda lewat
+    assert.deepStrictEqual([await teks(page, '#pilihTajuk'), await page.locator('.pad-minit button').count(), await page.locator('.pad-minit button.cadang').evaluateAll((b) => b.map((x) => x.dataset.minit)),
+      await page.locator('.pilih-kump').allInnerTexts(), await page.locator('.pad-minit >> nth=0').locator('button').count(), await page.locator('#senaraiMurid .tiga .l.on').count(), await page.locator('#senaraiMurid .murid.tiada').count()],
+      ['Lewat masuk kelas', 11, ['20'], ['Waktu 7 ditanda lewat; waktu 8 hadir', 'Semua waktu sesi ini (7–8) ditanda lewat'], 6, 0, 1]);
+    assert.ok(/NUR AISYAH BINTI KAMAL/.test(await teks(page, '#pilihIsi')) && /selepas kelas bermula \(10:30\)/.test(await teks(page, '#pilihIsi')) && /sekarang/.test(await teks(page, '.pad-minit button.cadang')), await teks(page, '#pilihIsi'));
+    const kotak = await page.locator('#modalPilih .kotak').boundingBox(), pad = await page.locator('.pad-minit button').first().boundingBox();
+    assert.ok(kotak.x >= 0 && kotak.x + kotak.width <= 390 && pad.width >= 60 && pad.height >= 56, 'popup: ' + JSON.stringify([kotak, pad]));
+    await tangkap(page, 'pdpcku-22-lewat-popup');
+    // Batal, Esc dan tekan di luar kotak: tiada perubahan
+    await page.click('#btnPilihBatal');
+    await popupTutup();
+    await tandaMurid(page, 'NUR AISYAH', 'l');
+    await page.waitForSelector(popup);
+    await page.keyboard.press('Escape');
+    await popupTutup();
+    assert.deepStrictEqual([await page.locator('#senaraiMurid .tiga .l.on').count(), await page.locator('#senaraiMurid .tiga .t.on').count()], [0, 1]);
+    // satu tekan pada butang minit menanda murid itu dan menutup popup
+    await tandaMurid(page, 'NUR AISYAH', 'l');
+    await page.waitForSelector(popup);
+    await page.click('.pad-minit button[data-minit="20"]');
+    await popupTutup();
+    assert.deepStrictEqual([(await teks(page, '#kiraSesi')).replace(/\s+/g, ' '), await page.locator('#senaraiMurid .murid.tiada').count(), /Lewat 20 minit · waktu 7$/m.test(await barisNur())], ['4 Hadir 0 Tiada 0 Bersebab 1 Lewat', 0, true]);
+    // L ditekan semula: minit semasa ditanda; pilih 40 minit
+    await tandaMurid(page, 'NUR AISYAH', 'l');
+    await page.waitForSelector(popup);
+    assert.deepStrictEqual([await page.locator('.pad-minit button.on').evaluateAll((b) => b.map((x) => x.dataset.minit)), await page.locator('.pad-minit button.cadang').count()], [['20'], 0]);
+    await page.setViewportSize({ width: 360, height: 760 });
+    const kotak360 = await page.locator('#modalPilih .kotak').boundingBox();
+    assert.ok(kotak360.x >= 0 && kotak360.x + kotak360.width <= 360 && await page.evaluate(() => document.querySelector('#modalPilih .kotak').scrollWidth <= document.querySelector('#modalPilih .kotak').clientWidth), 'popup 360: ' + JSON.stringify(kotak360));
+    await tangkap(page, 'pdpcku-22b-lewat-popup-360');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('.pad-minit button[data-minit="40"]');
+    await popupTutup();
+    assert.ok(/Lewat 40 minit · waktu 7–8/.test(await barisNur()), await barisNur());
     await tiadaLimpahan(page, 'senarai lewat');
-    await tangkap(page, 'pdpcku-22-lewat', true);
+    await tangkap(page, 'pdpcku-22c-lewat-senarai', true);
     await page.setViewportSize({ width: 360, height: 760 });
     await tiadaLimpahan(page, 'senarai lewat 360');
     const butang = await page.locator('#senaraiMurid .tiga button').first().boundingBox();
     assert.ok(butang.width >= 40 && butang.height >= 44, 'sasaran sentuh 360: ' + JSON.stringify(butang));
-    await tangkap(page, 'pdpcku-22b-lewat-360');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.click('#btnSimpanSesi');
     await mesejAda(page, /Kehadiran disimpan: 4 hadir, 0 tiada, 0 bersebab, 1 lewat\./);
@@ -468,8 +503,8 @@ async function uji(nama, fn) {
     assert.ok(/4 hadir · 0 tiada\s*1 lewat/.test(await teks(page, '#kadHariIni .pintas.siap')), await teks(page, '#kadHariIni .pintas.siap'));
     // dibuka semula: minit yang disimpan dikekalkan
     await page.click('#kadHariIni .pintas.siap:has-text("Waktu 7–8")');
-    await page.waitForSelector('.lewat-pilih select');
-    assert.deepStrictEqual([await page.inputValue('.lewat-pilih select'), await page.locator('#senaraiMurid .tiga .l.on').count()], ['40', 1]);
+    await page.waitForSelector('#senaraiMurid .murid');
+    assert.deepStrictEqual([/Lewat 40 minit · waktu 7–8/.test(await teks(page, '#senaraiMurid .murid:has-text("NUR AISYAH")')), await page.locator('#senaraiMurid .tiga .l.on').count()], [true, 1]);
     await page.click('#btnTukarSesi');
     // laporan harian
     await page.click('.tab-modul button[data-tab="Laporan"]');

@@ -5,7 +5,7 @@
 //  Senarai murid daripada tab APDM; senarai guru daripada tab UsersGuru (Sheet KusessApp).
 // ===============================================
 var PDPCKU_CFG = {
-  versi: "1.3.2",          // samakan dengan VERSI dalam apps-script/pdpcku/Pdpcku.gs
+  versi: "1.3.3",          // samakan dengan VERSI dalam apps-script/pdpcku/Pdpcku.gs
   // URL Web App (/exec) API PdPcku. Lihat apps-script/pdpcku/README.md.
   apiUrl: "https://script.google.com/macros/s/AKfycbwS-iBxCd7Sp4_11Qpd1xVn-bPkTvVVAVrt8tiZFeMA_vgFeQOugTJxzbr90IxfoYxO/exec",
 };

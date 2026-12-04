@@ -315,12 +315,26 @@
     .tiga .l.on { background: var(--biru); border-color: var(--biru); color: #fff; }
     /* Empat butang status pada telefon sempit: butang dan jarak dikecilkan sedikit supaya nama murid masih muat */
     @media (max-width: 379px) { .tiga { gap: 3px; } .tiga button { width: 40px; } .murid { gap: 6px; } .murid .no { width: 20px; } }
-    .lewat-pilih { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0 6px 32px; font-size: 12.5px; font-weight: 500; color: var(--biru); }
-    .lewat-pilih select { width: auto; min-height: 40px; padding: 4px 34px 4px 12px; font-size: 15px; font-weight: 600; color: var(--biru); border-color: #9dbdea; background-color: var(--biru-lembut); background-position: right 9px center; }
-    .lewat-pilih small { flex-basis: 100%; font-size: 11.5px; font-weight: 400; color: var(--kelabu); line-height: 1.4; }
-    .sebab-pilih { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 4px 32px; }
-    .sebab-pilih button { border: 1.5px solid var(--garis); border-radius: 999px; font-size: 12px; padding: 4px 11px; background: #fff; min-height: 36px; cursor: pointer; color: var(--teks); }
-    .sebab-pilih button.on { background: var(--kuning-lembut); border-color: #e5c56a; color: var(--kuning); font-weight: 600; }
+    /* Popup pilihan apabila L (minit lewat) atau S (sebab) ditekan: butang besar, satu tekan sahaja */
+    .murid .nm small.lwt { color: var(--biru); font-weight: 500; }
+    .murid .nm small.sbb { color: var(--kuning); font-weight: 500; }
+    .pilih-nama { margin: 0 44px 2px 0; font-size: 14.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+    .pilih-soal { margin: 0 0 12px; font-size: 13px; color: var(--kelabu); line-height: 1.45; }
+    .pilih-kump { font-size: 12px; font-weight: 500; color: var(--kelabu); margin: 14px 0 7px; }
+    .pad-minit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .pad-minit button { position: relative; min-height: 62px; border: 1.5px solid #9dbdea; background: var(--biru-lembut); color: var(--biru); border-radius: 14px; font-size: 11.5px; line-height: 1.2;
+      cursor: pointer; padding: 6px 2px; touch-action: manipulation; }
+    .pad-minit button b { display: block; font-size: 22px; font-weight: 600; line-height: 1.1; }
+    .pad-minit button:hover { border-color: var(--biru); }
+    .pad-minit button.on { background: var(--biru); border-color: var(--biru); color: #fff; }
+    .pad-minit button.cadang { border-color: var(--biru); box-shadow: 0 0 0 3px rgba(21,83,168,.22); }
+    .pad-minit button i { position: absolute; top: -8px; right: -3px; background: var(--biru); color: #fff; font-style: normal; font-size: 9.5px; font-weight: 600; border-radius: 999px; padding: 1px 7px; }
+    .pad-sebab { display: grid; gap: 8px; }
+    .pad-sebab button { min-height: 52px; text-align: left; border: 1.5px solid #e5c56a; background: var(--kuning-lembut); color: var(--kuning); border-radius: 14px; font-size: 15px; font-weight: 600;
+      padding: 10px 14px; cursor: pointer; touch-action: manipulation; overflow-wrap: anywhere; }
+    .pad-sebab button:hover { border-color: #c98a00; }
+    .pad-sebab button.on { background: #c98a00; border-color: #c98a00; color: #fff; }
+    .pilih-batal { margin-top: 14px; }
     .bawah-lekat { position: sticky; bottom: 0; background: linear-gradient(to top, #fff 78%, rgba(255,255,255,0)); padding: 14px 0 calc(4px + env(safe-area-inset-bottom)); margin-top: 6px; z-index: 3; }
     .bawah-lekat .btn { margin-top: 0; }
     /* laporan */
@@ -469,6 +483,15 @@
     </div>
   </div>
 
+  <!-- Pilihan status murid: minit lewat (L) atau sebab (S) -->
+  <div class="modal tersembunyi" id="modalPilih" onclick="if (event.target === this) tutupModal('modalPilih')">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="pilihTajuk">
+      <div class="tutup-apung"><button aria-label="Tutup" onclick="tutupModal('modalPilih')"><span data-ik="tutup"></span></button></div>
+      <h3 id="pilihTajuk"></h3>
+      <div id="pilihIsi"></div>
+    </div>
+  </div>
+
   <!-- PDF sedia -->
   <div class="modal tersembunyi" id="modalPdf">
     <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="pdfTajuk">
@@ -573,7 +596,7 @@ async function denganButang(btn, kerja, teks) {
 }
 
 /* ---------- Popup dan butang Kembali telefon (seperti Kelasku) ---------- */
-const MODAL = ['modalSah', 'modalPdf'];     // dari atas ke bawah
+const MODAL = ['modalSah', 'modalPilih', 'modalPdf'];     // dari atas ke bawah
 const terbuka = id => !$(id).classList.contains('tersembunyi');
 let abaiPop = 0, sedangPop = false, tolakTangguh = 0;
 function tolakSejarah() { try { history.pushState({ pdpckuModal: 1 }, ''); } catch (e) {} }
@@ -722,12 +745,12 @@ function waktuLewat(m, kelas) {
   for (let w = S.w1; w <= S.w2; w++) if (jenis(waktu(w), aras) === 'pdp') (w === S.w1 || minitKe(S.w1, w) < m ? lewat : hadir).push(w);
   return { lewat, hadir, aras };
 }
-/** Minit lewat permulaan: jika sesi hari ini sedang berlangsung, masa sekarang tolak masa sesi bermula (gandaan 5); selainnya 5 minit. */
-function lewatLalai() {
+/** Minit lewat yang dicadangkan dalam popup: jika sesi hari ini sedang berlangsung, masa sekarang tolak masa sesi bermula (gandaan 5); selainnya 0 (tiada cadangan). */
+function cadangLewat() {
   const had = S.hadLewat || 5, mula = minitJam((waktu(S.w1) || {}).m), kini = minitJam(S.jam) + (Date.now() - S.dibuka) / 60000;
-  if (S.tarikh !== D.hariIni || !isFinite(mula) || !isFinite(kini)) return 5;
-  const n = Math.round((kini - mula) / 5) * 5;
-  return n >= 5 && n <= had ? n : 5;
+  if (S.tarikh !== D.hariIni || !isFinite(mula) || !isFinite(kini) || kini <= mula) return 0;
+  const n = Math.max(5, Math.round((kini - mula) / 5) * 5);
+  return n <= had ? n : 0;
 }
 const kodSubjek = nama => { const s = D.tetapan.subjek.find(x => x.n === nama); return s ? s.k : String(nama || '').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase(); };
 const namaSasaran = s => s.namaKumpulan || (s.kelas || []).join(', ');
@@ -928,13 +951,10 @@ function petunjukMurid(m, st) {
 function lukisSenarai() {
   const k = $('tabSemak'), kira = { h: 0, l: 0, t: 0, b: 0 };
   S.murid.forEach(m => { kira[S.st[m.id].s]++; });
-  const had = S.hadLewat || 5, pilihanLewat = [];
-  for (let n = 5; n <= had; n += 5) pilihanLewat.push(n);
-  // penjelasan di bawah pilihan minit (sesi lebih daripada satu waktu sahaja): waktu mana yang ditanda lewat
+  // ringkasan di bawah nama murid yang lewat; bagi sesi lebih daripada satu waktu, waktu yang ditanda lewat dinyatakan
   const teksLewat = (m, st) => {
-    if (S.w1 === S.w2) return '';
-    const wl = waktuLewat(st.m, m.kelas);
-    return `<small>${wl.hadir.length ? 'Waktu ' + ringkasWaktu(wl.lewat, wl.aras) + ' ditanda lewat; waktu ' + ringkasWaktu(wl.hadir, wl.aras) + ' hadir.' : 'Semua waktu sesi ini (' + ringkasWaktu(wl.lewat, wl.aras) + ') ditanda lewat.'}</small>`;
+    const wl = S.w1 === S.w2 ? null : waktuLewat(st.m, m.kelas);
+    return `<small class="lwt">Lewat ${st.m} minit${wl ? ' · waktu ' + ringkasWaktu(wl.lewat, wl.aras) : ''}</small>`;
   };
   let kelasTadi = '', no = 0;
   const berbilang = S.kelas.length > 1;
@@ -947,15 +967,13 @@ function lukisSenarai() {
     ${S.bertindih.length ? `<div class="banner maklum" id="sesiTindih" style="margin:0 0 10px">${ik('amaran')}<div>Waktu ini juga direkod oleh ${S.bertindih.map(b => '<b>' + esc(b.guru) + '</b> (' + esc(b.subjek) + ', ' + esc(b.sasaran) + ', waktu ' + julat(b.w1, b.w2) + ')').join('; ')}. Bagi murid yang sama, rekod yang paling baharu dipakai.</div></div>` : ''}
     <div class="kira" id="kiraSesi"><div class="h"><b>${kira.h}</b>Hadir</div><div class="t"><b>${kira.t}</b>Tiada</div><div class="s"><b>${kira.b}</b>Bersebab</div><div class="l"><b>${kira.l}</b>Lewat</div></div>
     <div class="kad" style="padding-top:10px">
-      <p class="kecil" style="margin:0 0 4px">Semua murid bermula sebagai <b>Hadir</b>. Tandakan yang lain sahaja: <b>✕</b> tiada, <b>S</b> bersebab, <b>L</b> lewat masuk kelas.</p>
+      <p class="kecil" style="margin:0 0 4px">Semua murid bermula sebagai <b>Hadir</b>. Tandakan yang lain sahaja: <b>✕</b> tiada, <b>S</b> bersebab (pilih sebab), <b>L</b> lewat masuk kelas (pilih minit).</p>
       <div id="senaraiMurid">${S.murid.map(m => {
         const st = S.st[m.id];
         let tajuk = '';
         if (berbilang && m.kelas !== kelasTadi) { kelasTadi = m.kelas; tajuk = `<div class="kump-tajuk">${esc(m.kelas)} <span class="bil">${S.murid.filter(x => x.kelas === m.kelas).length} murid</span></div>`; }
-        return tajuk + `<div class="murid${st.s === 't' ? ' tiada' : ''}" data-murid="${esc(m.id)}"><span class="no">${++no}</span><span class="nm">${esc(m.nama)}${petunjukMurid(m, st)}${st.s === 'b' && st.c ? '<small>Bersebab: ' + esc(st.c) + '</small>' : ''}</span>
-          <span class="tiga"><button class="h${st.s === 'h' ? ' on' : ''}" aria-label="Hadir" aria-pressed="${st.s === 'h'}" onclick="tanda('${esc(m.id)}', 'h')">${ik('semak')}</button><button class="t${st.s === 't' ? ' on' : ''}" aria-label="Tiada" aria-pressed="${st.s === 't'}" onclick="tanda('${esc(m.id)}', 't')">${ik('pangkah')}</button><button class="s${st.s === 'b' ? ' on' : ''}" aria-label="Bersebab" aria-pressed="${st.s === 'b'}" onclick="tanda('${esc(m.id)}', 'b')">S</button><button class="l${st.s === 'l' ? ' on' : ''}" aria-label="Lewat" aria-pressed="${st.s === 'l'}" onclick="tanda('${esc(m.id)}', 'l')">L</button></span></div>` +
-          (st.s === 'l' ? `<div class="lewat-pilih" data-lewat="${esc(m.id)}"><label for="lw${no}">Lewat masuk</label><select id="lw${no}" aria-label="Minit lewat" onchange="pilihLewat('${esc(m.id)}', this.value)">${pilihanLewat.concat(pilihanLewat.indexOf(st.m) < 0 ? [st.m] : []).sort((a, b) => a - b).map(n => `<option value="${n}"${n === st.m ? ' selected' : ''}>${n} minit</option>`).join('')}</select>${teksLewat(m, st)}</div>` : '') +
-          (st.s === 'b' ? `<div class="sebab-pilih" data-sebab="${esc(m.id)}">${D.tetapan.sebab.map((c, i) => `<button class="${st.c === c ? 'on' : ''}" onclick="pilihSebab('${esc(m.id)}', ${i})">${esc(c)}</button>`).join('')}</div>` : '');
+        return tajuk + `<div class="murid${st.s === 't' ? ' tiada' : ''}" data-murid="${esc(m.id)}"><span class="no">${++no}</span><span class="nm">${esc(m.nama)}${petunjukMurid(m, st)}${st.s === 'b' && st.c ? '<small class="sbb">Bersebab: ' + esc(st.c) + '</small>' : ''}${st.s === 'l' ? teksLewat(m, st) : ''}</span>
+          <span class="tiga"><button class="h${st.s === 'h' ? ' on' : ''}" aria-label="Hadir" aria-pressed="${st.s === 'h'}" onclick="tanda('${esc(m.id)}', 'h')">${ik('semak')}</button><button class="t${st.s === 't' ? ' on' : ''}" aria-label="Tiada" aria-pressed="${st.s === 't'}" onclick="tanda('${esc(m.id)}', 't')">${ik('pangkah')}</button><button class="s${st.s === 'b' ? ' on' : ''}" aria-label="Bersebab" aria-haspopup="dialog" aria-pressed="${st.s === 'b'}" onclick="tanda('${esc(m.id)}', 'b')">S</button><button class="l${st.s === 'l' ? ' on' : ''}" aria-label="Lewat" aria-haspopup="dialog" aria-pressed="${st.s === 'l'}" onclick="tanda('${esc(m.id)}', 'l')">L</button></span></div>`;
       }).join('')}</div>
       <div id="butiranSesi">
         <div class="kump-tajuk">Butiran sesi <span class="bil">pilihan</span></div>
@@ -969,13 +987,49 @@ function lukisSenarai() {
     </div>`;
 }
 function togolGanti() { const y = window.scrollY; S.ganti = S.ganti ? '' : 'Ya'; lukisSenarai(); window.scrollTo(0, y); }
+/** Hadir dan Tiada ditanda terus. L dan S membuka popup pilihan (minit lewat / sebab); status hanya berubah apabila satu pilihan ditekan. */
 function tanda(id, s) {
+  if (s === 'l' || s === 'b') return bukaPilih(id, s);
   const y = window.scrollY;
-  S.st[id] = { s, c: s === 'b' ? (S.st[id].c || D.tetapan.sebab[0]) : '', m: s === 'l' ? (S.st[id].s === 'l' && S.st[id].m) || lewatLalai() : 0 };
+  S.st[id] = { s, c: '', m: 0 };
   lukisSenarai(); window.scrollTo(0, y);
 }
-function pilihLewat(id, minit) { const y = window.scrollY; S.st[id].m = Number(minit) || 5; lukisSenarai(); window.scrollTo(0, y); }
-function pilihSebab(id, i) { const y = window.scrollY; S.st[id].c = D.tetapan.sebab[i]; lukisSenarai(); window.scrollTo(0, y); }
+let PILIH = null;         // murid dan jenis pilihan dalam popup: {id, jenis: 'l' | 'b'}
+function bukaPilih(id, jenis) {
+  const m = S.murid.find(x => x.id === id), st = S.st[id];
+  if (!m) return;
+  PILIH = { id, jenis };
+  let isi = `<p class="pilih-nama">${esc(m.nama)}</p>`;
+  if (jenis === 'l') {
+    // butang minit dikumpulkan mengikut waktu yang akan ditanda lewat (sesi lebih daripada satu waktu)
+    const had = S.hadLewat || 5, semasa = st.s === 'l' ? st.m : 0, cadang = semasa ? 0 : cadangLewat(), kump = [];
+    for (let n = 5; n <= had; n += 5) {
+      const wl = waktuLewat(n, m.kelas), kunci = wl.lewat.join(',');
+      if (!kump.length || kump[kump.length - 1].kunci !== kunci) kump.push({ kunci, wl, minit: [] });
+      kump[kump.length - 1].minit.push(n);
+    }
+    isi += `<p class="pilih-soal">Berapa minit selepas kelas bermula (${esc(jam12(waktu(S.w1).m))}) murid ini masuk?</p>` +
+      kump.map(g => (S.w1 !== S.w2 ? `<div class="pilih-kump">${g.wl.hadir.length ? 'Waktu ' + ringkasWaktu(g.wl.lewat, g.wl.aras) + ' ditanda lewat; waktu ' + ringkasWaktu(g.wl.hadir, g.wl.aras) + ' hadir'
+        : 'Semua waktu sesi ini (' + ringkasWaktu(g.wl.lewat, g.wl.aras) + ') ditanda lewat'}</div>` : '') +
+        `<div class="pad-minit">${g.minit.map(n => `<button class="${n === semasa ? 'on' : n === cadang ? 'cadang' : ''}" data-minit="${n}" aria-pressed="${n === semasa}" onclick="pilihLewat(${n})"><b>${n}</b>minit${n === cadang ? '<i>sekarang</i>' : ''}</button>`).join('')}</div>`).join('');
+  } else {
+    isi += `<p class="pilih-soal">Pilih sebab murid ini tiada dalam kelas.</p>
+      <div class="pad-sebab">${D.tetapan.sebab.map((c, i) => `<button class="${st.s === 'b' && st.c === c ? 'on' : ''}" data-sebab="${i}" aria-pressed="${st.s === 'b' && st.c === c}" onclick="pilihSebab(${i})">${esc(c)}</button>`).join('')}</div>`;
+  }
+  $('pilihTajuk').textContent = jenis === 'l' ? 'Lewat masuk kelas' : 'Bersebab';
+  $('pilihIsi').innerHTML = isi + `<button class="btn sekunder pilih-batal" id="btnPilihBatal" onclick="tutupModal('modalPilih')">Batal</button>`;
+  bukaModal('modalPilih');
+  const fokus = $('pilihIsi').querySelector('button.on, button.cadang') || $('pilihIsi').querySelector('.pad-minit button, .pad-sebab button');
+  if (fokus) { try { fokus.focus({ preventScroll: true }); fokus.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+}
+function tetapPilihan(st) {
+  if (!PILIH || !S || !S.st[PILIH.id]) return tutupModal('modalPilih');
+  const y = window.scrollY;
+  S.st[PILIH.id] = st; PILIH = null;
+  tutupModal('modalPilih'); lukisSenarai(); window.scrollTo(0, y);
+}
+function pilihLewat(minit) { tetapPilihan({ s: 'l', c: '', m: Number(minit) || 5 }); }
+function pilihSebab(i) { tetapPilihan({ s: 'b', c: D.tetapan.sebab[i] || D.tetapan.sebab[D.tetapan.sebab.length - 1], m: 0 }); }
 function semuaHadir() { S.murid.forEach(m => { S.st[m.id] = { s: 'h', c: '', m: 0 }; }); lukisSenarai(); }
 function tutupSesi() { S = null; waktuMula = 0; lukisSemak(); window.scrollTo(0, 0); }
 async function simpanSesi(btn) {
@@ -1352,17 +1406,18 @@ function lukisPanduan() {
     bhg('semak', 'Menanda murid: Hadir, Tiada, Bersebab, Lewat', `<p>Setiap murid ada empat butang:</p>
       <ul><li><b>✓ Hadir</b> (hijau): murid ada dalam kelas. Ini nilai permulaan semua murid.</li>
       <li><b>✕ Tiada</b> (merah): murid tidak ada dalam kelas dan anda tidak tahu sebabnya.</li>
-      <li><b>S Bersebab</b> (kuning): murid tiada dengan sebab yang diketahui. Pilih sebabnya di bawah nama murid, contohnya sakit / bilik rawatan, urusan rasmi sekolah atau outing / PB.</li>
-      <li><b>L Lewat</b> (biru): murid masuk kelas selepas sesi bermula. Pilih tempoh lewatnya di bawah nama murid. Lihat bahagian <b>Murid lewat masuk kelas</b>.</li></ul>
+      <li><b>S Bersebab</b> (kuning): murid tiada dengan sebab yang diketahui. Senarai sebab terus dipaparkan; tekan satu sebab, contohnya sakit / bilik rawatan, urusan rasmi sekolah atau outing / PB.</li>
+      <li><b>L Lewat</b> (biru): murid masuk kelas selepas sesi bermula. Butang minit terus dipaparkan; tekan tempoh lewatnya. Lihat bahagian <b>Murid lewat masuk kelas</b>.</li></ul>
+      <p>Sebab atau tempoh lewat yang dipilih ditulis di bawah nama murid. Untuk menukarnya, tekan <b>S</b> atau <b>L</b> sekali lagi. <b>Batal</b> menutup pilihan tanpa mengubah tanda murid.</p>
       <p>Kiraan Hadir, Tiada, Bersebab dan Lewat di bahagian atas berubah semasa anda menanda. <b>Semua hadir</b> menetapkan semula semua murid kepada Hadir. <b>Tukar</b> kembali ke borang tanpa menyimpan.</p>
       <div class="contoh">Guna <b>Bersebab</b> jika anda tahu murid itu di mana. Hanya <b>Tiada</b> yang dikira sebagai tidak masuk kelas dalam laporan. <b>Lewat</b> dikira hadir.</div>`),
     bhg('jam', 'Murid lewat masuk kelas', `<p>Contoh: anda sudah menyimpan kehadiran dan seorang murid ditanda Tiada. Dua puluh minit kemudian dia masuk ke kelas.</p>
       <ol><li>Buka semula sesi itu: tab Semak → sesi bertanda <b>Direkod</b> dalam "Kelas saya" (atau <b>Sesi saya</b> → <b>Sunting</b>).</li>
-      <li>Tekan <b>L</b> pada murid itu.</li>
-      <li>Di bawah namanya, pilih tempoh lewat dalam <b>Lewat masuk</b> (setiap 5 minit). Jika sesi itu sedang berlangsung, tempoh sudah diisi mengikut masa sekarang; betulkan jika perlu.</li>
+      <li>Tekan <b>L</b> pada murid itu. Butang minit dipaparkan.</li>
+      <li>Tekan tempoh lewatnya (setiap 5 minit). Jika sesi itu sedang berlangsung, butang yang sepadan dengan masa sekarang bertanda <b>sekarang</b>.</li>
       <li>Tekan <b>Simpan kehadiran</b>.</li></ol>
       <ul><li>Murid yang lewat <b>dikira hadir</b>, bukan tidak masuk kelas.</li>
-      <li><b>Sesi lebih daripada satu waktu</b>: waktu pertama ditanda lewat. Waktu berikutnya ditanda lewat hanya jika murid tiba selepas waktu itu bermula; selainnya hadir. Contoh bagi dua waktu 30 minit: lewat 20 minit = waktu pertama sahaja; lewat 40 minit = kedua-dua waktu. Aplikasi memaparkan waktu yang ditanda lewat di bawah pilihan itu.</li>
+      <li><b>Sesi lebih daripada satu waktu</b>: waktu pertama ditanda lewat. Waktu berikutnya ditanda lewat hanya jika murid tiba selepas waktu itu bermula; selainnya hadir. Contoh bagi dua waktu 30 minit: lewat 20 minit = waktu pertama sahaja; lewat 40 minit = kedua-dua waktu. Butang minit dikumpulkan mengikut waktu yang akan ditanda lewat.</li>
       <li>Tempoh paling lama ialah 5 minit sebelum sesi tamat. Murid yang tidak masuk langsung ditanda <b>Tiada</b>.</li>
       <li>Laporan harian menyenaraikan murid lewat dengan tempohnya dan menanda <b>L</b> pada waktu berkenaan. Laporan mingguan mengira berapa kali setiap murid lewat dan jumlah minitnya.</li></ul>`),
     bhg('amaran', 'Petunjuk dan amaran pada senarai murid', `<ul><li><b>Hadir pada waktu …</b> (merah, di bawah nama): murid yang anda tanda Tiada itu direkod hadir oleh guru lain pada waktu lain hari ini. Dia ada di sekolah, jadi mungkin tidak masuk kelas anda.</li>

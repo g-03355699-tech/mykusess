@@ -20,7 +20,7 @@ const SEBENAR = process.argv.indexOf('--fon') >= 0;
 // Akaun ujian bagi paparan jubin mengikut kumpulan (ID DELIMa baharu tidak lagi bermula dengan g- atau m-)
 const GURU_E = 'siti.aminah@moe-dl.edu.my', MURID_E = 'ahmad.danial@moe-dl.edu.my', LUAR_E = 'orang.luar@gmail.com', TPS_E = 'bekas.guru@moe-dl.edu.my';
 const PERANAN_UJI = { [GURU_E]: { peranan: 'GURU', nama: 'SITI AMINAH BINTI ZAKARIA', sebab: '' }, [MURID_E]: { peranan: 'MURID', nama: 'AHMAD DANIAL BIN ROSLI', sebab: '' },
-  [TPS_E]: { peranan: 'LAIN', nama: '', sebab: 'PINDAH' } };
+  [TPS_E]: { peranan: 'LAIN', nama: '', sebab: 'PINDAH' }, 'cikgu.peribadi@gmail.com': { peranan: 'LAIN', nama: '', sebab: 'DOMAIN' } };
 
 /* ---- data: jubin lalai (public/config.js) + dua jubin utama ---- */
 const LALAI = vm.runInNewContext(fs.readFileSync(path.join(AKAR, 'config.js'), 'utf8') + '\n;APPS_LALAI');
@@ -1098,7 +1098,8 @@ async function uji(nama, fn) {
     const k = await konteks({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     // Firestore seperti sekarang: jubin lalai TANPA medan lihat + jubin utama "Aplikasi luar" dengan satu sub-jubin
     const LUARAN = { extapp: { nama: 'Aplikasi luar', ikon: 'brand-google-play', warna: '#C8141C', ringkas: '', kumpulan: true, aktif: true, susunan: 40 },
-      telegram: { nama: 'Telegram', ikon: 'brand-telegram', warna: '#229ED9', ringkas: 'Kumpulan makluman', url: 'https://t.me/contoh', induk: 'extapp', aktif: true, susunan: 41 } };
+      telegram: { nama: 'Telegram', ikon: 'brand-telegram', warna: '#229ED9', ringkas: 'Kumpulan makluman', url: 'https://t.me/contoh', induk: 'extapp', aktif: true, susunan: 41 },
+      kusessappv2: { nama: 'KusessAppV2', ikon: 'send', warna: '#C8141C', ringkas: 'Aplikasi guru', url: 'https://www.appsheet.com/contoh', induk: 'extapp', aktif: true, susunan: 42 } };
     const AWAM = ['PBDku', 'Takwimku', 'ID DELIMa', 'Ganti Kad', 'Hubungi Kami', 'Outing / PB', 'Aplikasi luar'];
     const susun = (senarai) => senarai.slice().sort();
     const logMasuk = async (page, emel) => { await page.evaluate((e) => localStorage.setItem('uji_emel', e), emel); await page.click('#btnLogMasukUtama'); };
@@ -1180,6 +1181,12 @@ async function uji(nama, fn) {
       assert.ok(/bertanda TPS \(telah pindah sekolah\)/.test(await bar(k.page)), await bar(k.page));
       await k.page.click('#btnLogKeluarUtama');
       await k.page.waitForSelector('#btnLogMasukUtama');
+      // emel peribadi pada baris guru (pelayan menjawab DOMAIN): jubin umum, dengan arahan memakai ID DELIMa atau emel sekolah
+      await logMasuk(k.page, 'cikgu.peribadi@gmail.com');
+      await kump(k.page, 'lain');
+      assert.deepStrictEqual([susun(await namaJubin(k.page)), /Ini emel peribadi\. Aplikasi guru, staf dan murid hanya dipaparkan apabila anda log masuk dengan ID DELIMa atau emel @kusess\.edu\.my/.test(await bar(k.page))], [susun(AWAM), true]);
+      await k.page.click('#btnLogKeluarUtama');
+      await k.page.waitForSelector('#btnLogMasukUtama');
     });
     await uji('pelayan tidak menjawab: jubin umum dipaparkan dengan butang Cuba lagi; salinan lama (jika ada) terus dipakai', async () => {
       k.peranan.gagal = true;
@@ -1203,14 +1210,18 @@ async function uji(nama, fn) {
       await k.page.click('#btnLogKeluarUtama');
       await k.page.waitForSelector('#btnLogMasukUtama');
     });
-    await uji('jubin utama hanya dipaparkan jika ada sub-jubin yang boleh dilihat oleh kumpulan itu', async () => {
+    await uji('sub-jubin mengikut kumpulan: KusessAppV2 (lalai guru sahaja) tidak disenaraikan kepada pelawat; jubin utama hanya dipaparkan jika ada sub-jubin yang boleh dilihat', async () => {
+      await buka(k.page, jubinLalai(LUARAN));
+      await tekanJubin(k.page, 'Aplikasi luar');
+      assert.deepStrictEqual(await idSub(k.page), ['telegram']);
+      await k.page.keyboard.press('Escape');
       await buka(k.page, jubinLalai(Object.assign({}, LUARAN, { telegram: Object.assign({}, LUARAN.telegram, { lihat: ['guru'] }) })));
       assert.deepStrictEqual(susun(await namaJubin(k.page)), susun(AWAM.filter((n) => n !== 'Aplikasi luar')));
       await logMasuk(k.page, GURU_E);
       await kump(k.page, 'guru');
       assert.ok((await namaJubin(k.page)).includes('Aplikasi luar'));
       await tekanJubin(k.page, 'Aplikasi luar');
-      assert.deepStrictEqual(await idSub(k.page), ['telegram']);
+      assert.deepStrictEqual(await idSub(k.page), ['telegram', 'kusessappv2']);
       await k.page.keyboard.press('Escape');
       await k.page.click('#btnLogKeluarUtama');
       await k.page.waitForSelector('#btnLogMasukUtama');
@@ -1225,8 +1236,8 @@ async function uji(nama, fn) {
       assert.strictEqual((await namaJubin(k.page)).length, LALAI.length + 1);          // admin = guru: semua jubin
       await keAdmin(k.page);
       const ket = (id) => k.page.locator('#adminIsi .adm-row[data-id="' + id + '"] .lihat-ket').innerText();
-      assert.deepStrictEqual([await ket('punchku'), await ket('jadualku'), await ket('takwimku'), await ket('telegram')],
-        ['Dilihat oleh: guru / staf', 'Dilihat oleh: murid, guru / staf', 'Dilihat oleh: semua', 'Dilihat oleh: semua']);
+      assert.deepStrictEqual([await ket('punchku'), await ket('jadualku'), await ket('takwimku'), await ket('telegram'), await ket('kusessappv2')],
+        ['Dilihat oleh: guru / staf', 'Dilihat oleh: murid, guru / staf', 'Dilihat oleh: semua', 'Dilihat oleh: semua', 'Dilihat oleh: guru / staf']);
       await k.page.click('#adminIsi .adm-row[data-id="punchku"] button[title="Edit"]');
       await k.page.waitForSelector('#jLihat');
       const tanda = () => k.page.$$eval('.jLihat', (x) => x.filter((c) => c.checked).map((c) => c.value));

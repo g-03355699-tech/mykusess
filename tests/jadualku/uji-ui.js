@@ -120,7 +120,7 @@ async function uji(nama, fn) {
   await uji('tanpa log masuk: penerangan dan butang Log masuk dengan ID DELIMa; pelayan tidak dipanggil', async () => {
     await g.page.goto(asas + '/jadualku/');
     await g.page.waitForSelector('#btnLogMasuk');
-    assert.strictEqual(await g.page.textContent('#versi'), 'v1.4.1');
+    assert.strictEqual(await g.page.textContent('#versi'), 'v1.4.2');
     const teks = await g.page.textContent('#vMasuk');
     assert.ok(/ID DELIMa murid untuk melihat jadual waktu kelas/.test(teks) && /ID DELIMa guru untuk melihat semua jadual/.test(teks));
     for (const sel of ['#vApp', '#btnKeluar', '#btnSegar']) assert.ok(!(await nampak(g.page, sel)), sel);

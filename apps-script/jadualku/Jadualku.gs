@@ -26,7 +26,7 @@
  * Akaun yang deploy mesti boleh membuka Google Sheet JW_SPREADSHEET_ID dan folder jadual. Jalankan jadualkuUji sekali dalam editor.
  */
 
-const VERSI = '1.4.1';
+const VERSI = '1.4.2';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 /** Google Sheet sekolah ("DataKehadiran"): tab UsersGuru (guru) dan Users (murid). Dibaca sahaja. */
@@ -38,6 +38,8 @@ const JW_TAB_MURID = 'Users';
 const JW_FOLDER = '';
 
 const JW_ADMIN_EMEL = ['ibrahim.kadri@kusess.edu.my'];
+/** Portal MyKUSESS (`peranan`): hanya akaun dengan domain ini dikira guru atau murid (ID DELIMa dan emel sekolah). */
+const JW_DOMAIN_PORTAL = ['moe-dl.edu.my', 'kusess.edu.my'];
 const JW_URL = 'https://mykusess.web.app/jadualku/';
 const JW_FIREBASE_PROJECT = 'mykusess';
 const JW_FIREBASE_API_KEY = 'AIzaSyD-blyJvW1bBWnxuHGyyE0kVIvEcD9G4Ew';
@@ -458,13 +460,19 @@ function siapa_() {
 /**
  * PORTAL MyKUSESS (v1.4.1): kumpulan pengguna ini bagi paparan jubin → {peranan: 'GURU' | 'MURID' | 'LAIN', nama, sebab}.
  * GURU = ada dalam UsersGuru (guru dan staf) atau admin; MURID = ada dalam tab Users; LAIN = akaun Google yang tiada dalam kedua-duanya,
- * bertanda TPS, atau senarai tidak dapat disemak (sebab: BUKAN_WARGA | PINDAH | SEMAK_GAGAL). Tidak melontar bagi akaun di luar senarai,
+ * bertanda TPS, emel peribadi pada baris guru / murid, atau senarai tidak dapat disemak (sebab: BUKAN_WARGA | PINDAH | DOMAIN |
+ * SEMAK_GAGAL). Tidak melontar bagi akaun di luar senarai,
  * tidak membaca jadual, dan tidak dikira dalam statistik Jadualku (hanya muatAwal dikira). Ia kawalan PAPARAN portal sahaja: setiap
  * modul tetap menyemak aksesnya sendiri.
  */
 function peranan() {
   const s = siapa_();
-  return { peranan: s.peranan === 'TIADA' ? 'LAIN' : s.peranan, nama: s.peranan === 'TIADA' ? '' : s.nama, sebab: s.sebab || '' };
+  if (s.peranan === 'TIADA') return { peranan: 'LAIN', nama: '', sebab: s.sebab || '' };
+  // v1.4.2 (keputusan pengguna, 4 Dis 2026): di portal, guru dan murid dikenali melalui ID DELIMa atau emel sekolah SAHAJA. Emel peribadi
+  // pada baris yang sama (cth Gmail guru, atau emel ibu bapa pada baris murid) tidak membuka jubin guru / murid: sebab DOMAIN.
+  const domain = (s.emel.split('@')[1] || '').toLowerCase();
+  if (!s.admin && JW_DOMAIN_PORTAL.indexOf(domain) < 0) return { peranan: 'LAIN', nama: '', sebab: 'DOMAIN' };
+  return { peranan: s.peranan, nama: s.nama, sebab: '' };
 }
 /** Pengguna semasa mesti guru atau murid sekolah ini. */
 function wajibWarga_() {

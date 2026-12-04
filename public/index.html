@@ -239,6 +239,10 @@ async function semakPeranan(paksa){
   }
   lukisKump();
 }
+/** Log keluar di halaman Utama. Sesi Firebase dikongsi dengan modul yang dihoskan dalam portal (asal yang sama), jadi pengguna diberitahu dahulu. */
+function logKeluar(){
+  if (confirm('Log keluar daripada MyKUSESS pada peranti ini?\n\nAnda juga akan log keluar daripada aplikasi di dalam MyKUSESS (cth. e-Relief, Kelasku, Punchku).')) auth.signOut();
+}
 /** Admin: pratonton halaman utama sebagai satu kumpulan ('' = tamat). */
 function lihatSebagai(k){ P.sebagai = LIHAT_SEMUA.includes(k) ? k : ''; if (P.sebagai) setTab('utama'); else render(); }
 /** Bar akaun di halaman utama: log masuk (jika ada jubin yang disorok daripada pelawat), siapa yang log masuk, atau pratonton admin. */
@@ -246,7 +250,7 @@ function kadAkaun(){
   if (!auth) return '';
   const bar = (kelas, ikon, warna, tajuk, kecil, butang) => `<div class="akaun-bar ${kelas}" id="akaunBar" data-kump="${esc(kumpSemasa())}" data-status="${esc(P.status)}">
       <img src="${icUrl(ikon, warna)}" width="24" height="24" alt=""><span><b>${tajuk}</b>${kecil ? `<small>${kecil}</small>` : ''}</span>${butang}</div>`;
-  const keluar = '<button class="ghost" id="btnLogKeluarUtama" onclick="auth.signOut()">Log keluar</button>';
+  const keluar = '<button class="ghost" id="btnLogKeluarUtama" onclick="logKeluar()">Log keluar</button>';
   if (isAdmin() && P.sebagai) return bar('pratonton', 'eye', '#8a5a00', 'Pratonton: ' + esc(KUMP_NAMA[P.sebagai]), 'Beginilah halaman utama bagi kumpulan ini. Hanya anda yang melihat pratonton ini.',
     `<button class="ghost" id="btnTamatPratonton" onclick="lihatSebagai('')">Tamat</button>`);
   if (!user) return state.apps.some(a => a.aktif !== false && !lihatJubin(a).includes('awam'))
@@ -257,6 +261,7 @@ function kadAkaun(){
   if (P.status === 'gagal') return bar('', 'alert-triangle', '#B7791F', 'Akaun tidak dapat disemak', 'Senarai sekolah tidak dapat dicapai buat masa ini, jadi hanya aplikasi umum dipaparkan.',
     `<button class="ghost" id="btnSemakLagi" onclick="semakPeranan(true)">Cuba lagi</button>`);
   if (P.kump === 'lain') return bar('', 'user-question', '#B7791F', emel, P.sebab === 'PINDAH' ? 'Akaun ini bertanda TPS (telah pindah sekolah) dalam senarai sekolah.'
+    : P.sebab === 'DOMAIN' ? 'Ini emel peribadi. Aplikasi guru, staf dan murid hanya dipaparkan apabila anda log masuk dengan ID DELIMa atau emel @kusess.edu.my anda.'
     : 'Akaun ini tiada dalam senarai murid atau guru ' + esc(PORTAL.sekolah) + '. Guna ID DELIMa atau emel @kusess.edu.my anda.', keluar);
   return bar('', P.kump === 'guru' ? 'user-check' : 'school', '#166534', esc(P.nama || user.displayName || user.email), esc(KUMP_NAMA[P.kump]) + ' · ' + emel, keluar);
 }
@@ -267,7 +272,7 @@ function renderSekat(a){
     <div class="form-card" id="kadSekat" style="text-align:center">
       <p style="font-size:.84rem;margin:0 0 6px"><b>Halaman ini memerlukan log masuk</b></p>
       <p style="font-size:.78rem;color:var(--muted);margin:0 0 12px">${untuk ? 'Ia dipaparkan kepada: ' + esc(untuk) + '.' : 'Ia tidak dipaparkan buat masa ini.'}${user && P.status === 'semak' ? ' Akaun anda sedang disemak…' : ''}</p>
-      ${user ? (P.status === 'semak' ? '' : `<p style="font-size:.76rem;color:var(--muted);margin:0 0 12px">Akaun <b>${esc(user.email)}</b> bukan dalam kumpulan itu.</p><button class="ghost" onclick="auth.signOut()">Log keluar</button>`)
+      ${user ? (P.status === 'semak' ? '' : `<p style="font-size:.76rem;color:var(--muted);margin:0 0 12px">Akaun <b>${esc(user.email)}</b> bukan dalam kumpulan itu.</p><button class="ghost" onclick="logKeluar()">Log keluar</button>`)
         : `<button class="primary" onclick="logMasuk()">${ic('brand-google', '#fff')} Log masuk dengan Google</button>`}
       <p style="margin:12px 0 0"><button class="chip-btn" onclick="setTab('utama')">Kembali ke halaman utama</button></p>
     </div>`;

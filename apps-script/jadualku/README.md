@@ -113,7 +113,8 @@ versinya. `muatAwal` memulangkan `versiJadual`, `versiSemasa`, `versiAda` (yang 
 
 `peranan()` (v1.4.1) dipanggil oleh **portal MyKUSESS**, bukan oleh antara muka Jadualku: ia memulangkan
 `{peranan: 'GURU' | 'MURID' | 'LAIN', nama, sebab}` bagi akaun yang log masuk (`siapa_()`; `LAIN` = tiada dalam UsersGuru atau Users,
-bertanda TPS, atau senarai tidak dapat disemak). Portal memakainya untuk memilih jubin yang dipaparkan di halaman Utama. Ia tidak
+bertanda TPS, emel peribadi pada baris guru atau murid (sebab `DOMAIN`: hanya `moe-dl.edu.my` dan `kusess.edu.my` dikira, v1.4.2), atau
+senarai tidak dapat disemak). Portal memakainya untuk memilih jubin yang dipaparkan di halaman Utama. Ia tidak
 membaca jadual, tidak memulangkan emel dan tidak dikira dalam statistik.
 
 ## Projek semasa

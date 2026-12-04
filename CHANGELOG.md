@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.66.1 — 5 Dis 2026
+**Jubin mengikut kumpulan: hanya ID DELIMa dan emel sekolah dikira**
+- **Emel peribadi tidak dikira guru atau murid**: akaun Gmail yang tertulis pada baris guru (atau emel ibu bapa pada baris murid) melihat jubin umum sahaja, dengan arahan supaya memakai ID DELIMa atau emel @kusess.edu.my
+- **KusessAppV2** (dalam Aplikasi luar) dipaparkan kepada guru / staf sahaja secara lalai
+- **Log keluar di halaman Utama** meminta pengesahan, kerana ia juga log keluar daripada aplikasi di dalam MyKUSESS pada peranti itu (Jadualku v1.4.2)
+
 ## 1.66.0 — 5 Dis 2026
 **Jubin dipaparkan mengikut kumpulan pengguna**
 - **Empat kumpulan**: tanpa log masuk, akaun Google lain (tiada dalam senarai sekolah), murid (tab Users) dan guru / staf (tab UsersGuru). Setiap jubin hanya dipaparkan kepada kumpulan yang ditetapkan admin

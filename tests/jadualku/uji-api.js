@@ -48,7 +48,7 @@ console.log('\n== Akses: log masuk wajib ==');
   });
   uji('akaun yang bukan guru dan bukan murid: peranan TIADA tanpa sebarang jadual; fail ditolak tanpa membaca Drive', () => {
     const d = p.panggil(tokenUji(LUAR), 'muatAwal');
-    sama(d, { versi: '1.4.1', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
+    sama(d, { versi: '1.4.2', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: LUAR, sebab: 'BUKAN_WARGA' });
     tolak(() => p.panggil(tokenUji(LUAR), 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /^TIADA_AKSES: Akaun orang\.luar@gmail\.com tiada dalam senarai guru atau murid/);
     tolak(() => p.panggil(tokenUji(LUAR), 'simpanTetapan', {}), /^TIADA_AKSES: Hanya admin/);
     sama(p.stat.failDibaca, []);
@@ -61,12 +61,17 @@ console.log('\n== Akses: log masuk wajib ==');
     sama(q.panggil(tokenUji('m-1100007@moe-dl.edu.my'), 'peranan'), { peranan: 'LAIN', nama: '', sebab: 'PINDAH' });          // murid bertanda TPS
     const g = q.panggil(tg, 'peranan'), m = q.panggil(tm, 'peranan');
     sama([Object.keys(g).sort(), typeof g.nama, g.nama.length > 3, m.nama.length > 3, JSON.stringify([g, m]).indexOf('@')], [['nama', 'peranan', 'sebab'], 'string', true, true, -1]);
+    // emel peribadi pada baris guru (Gmail) dan ID DELIMa format baharu (tanpa g-): hanya domain sekolah dikira; Jadualku sendiri tidak berubah
+    const r = baharu();
+    r.ss.sheets.UsersGuru.d.push(['G020', 'ROHANA BINTI SALLEH', 'rohana.salleh@moe-dl.edu.my, rohana.peribadi@gmail.com', 'Guru', '', '', '']);
+    sama([r.panggil(tokenUji('rohana.salleh@moe-dl.edu.my'), 'peranan'), r.panggil(tokenUji('rohana.peribadi@gmail.com'), 'peranan'), r.panggil(tokenUji('rohana.peribadi@gmail.com'), 'muatAwal').peranan],
+      [{ peranan: 'GURU', nama: 'ROHANA BINTI SALLEH', sebab: '' }, { peranan: 'LAIN', nama: '', sebab: 'DOMAIN' }, 'GURU']);
     tolak(() => q.panggil('', 'peranan'), /^SESI_TAMAT/);
     tolak(() => q.panggil(tokenUji(HAMIDAH, { aud: 'projek-lain' }), 'peranan'), /^AKSES_DITOLAK/);
     sama([q.stat.failDibaca, q.panggil(ta, 'statistik').hari], [[], []]);
   });
   uji('GET /exec memulangkan versi sahaja', () => {
-    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.4.1' });
+    sama(JSON.parse(p.doGet().teks), { ok: true, app: 'Jadualku MyKUSESS API', versi: '1.4.2' });
   });
 }
 
@@ -107,7 +112,7 @@ console.log('\n== Murid (ID DELIMa murid): jadual kelas sahaja ==');
   });
   uji('murid bertanda TPS (telah pindah sekolah): tiada akses; tiada jadual dalam jawapan; fail ditolak tanpa membaca Drive', () => {
     const tt = tokenUji('m-1100007@moe-dl.edu.my'), d = p.panggil(tt, 'muatAwal');
-    sama(d, { versi: '1.4.1', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: 'm-1100007@moe-dl.edu.my', sebab: 'PINDAH' });
+    sama(d, { versi: '1.4.2', sekolah: 'SM Sains Kuala Selangor', url: 'https://mykusess.web.app/jadualku/', peranan: 'TIADA', emel: 'm-1100007@moe-dl.edu.my', sebab: 'PINDAH' });
     p.stat.failDibaca.length = 0;
     tolak(() => p.panggil(tt, 'fail', idFail(p, '2026 V4.16 1 BERLIAN.pdf')), /^TIADA_AKSES: Akaun m-1100007@moe-dl\.edu\.my bertanda TPS \(telah pindah sekolah\)/);
     sama(p.stat.failDibaca, []);

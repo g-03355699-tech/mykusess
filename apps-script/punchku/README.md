@@ -44,6 +44,9 @@ Punchku ialah rekod dalaman, bukan bukti kalis penipuan. Tiada rekod automatik: 
 - **Masuk** sekali sehari. **Keluar** boleh diulang (masa terakhir dipakai) dan boleh direkod tanpa masuk (orang yang terlupa); masuk selepas
   ada keluar ditolak (admin menambahnya dengan rekod manual).
 - **Lewat** = minit selepas `Had Masuk`; **awal** = minit sebelum `Had Balik`. Kedua-duanya 0 pada hari yang bukan hari bekerja.
+- **Waktu bekerja** (`PK_TETAPAN.waktu`): setiap kumpulan ada `m` (masuk), `b` (balik) dan `bj` (**balik hari Jumaat**). Lalai guru
+  07:30 / 14:30 / Jumaat 12:00; staf 08:00 / 17:00 / Jumaat 17:00. `waktuHari_(t, kump, tarikh)` memilih waktu bagi sesuatu tarikh; waktu
+  masuk hari Jumaat sama seperti hari lain. Tetapan lama tanpa `bj` mendapat nilai lalai.
 - **Hari bekerja** (`jenisHari_`): bukan sebelum tarikh mula, bukan cuti, dan termasuk dalam `hariKerja` (lalai Isnin hingga Jumaat).
   - Cuti umum (acara automatik `auto: 'cuti'` Takwimku, atau tajuk bermula "Cuti umum") = cuti bagi guru **dan** staf.
   - Acara lain dalam kalendar Umum Takwimku yang tajuknya bermula "Cuti" (cuti persekolahan KPM, cuti peristiwa) = cuti bagi **guru** sahaja.
@@ -57,13 +60,13 @@ Punchku ialah rekod dalaman, bukan bukti kalis penipuan. Tiada rekod automatik: 
 ## Fungsi API (`PK_API`)
 | Fungsi | Kegunaan |
 |---|---|
-| `muatAwal()` | Pemanggil (nama, kumpulan, pentadbir, admin), kawasan, waktu bekerjanya, jenis hari ini, rekod hari ini. Admin: tetapan penuh + senarai ahli |
+| `muatAwal()` | Pemanggil (nama, kumpulan, pentadbir, admin), kawasan, waktu bekerjanya hari ini (`waktu`) dan penuh (`waktuSemua`), jenis hari ini, rekod hari ini. Admin: tetapan penuh + senarai ahli |
 | `rekod({jenis, lat, lng, ketepatan})` | Rekod masuk atau keluar (pagar geografi disahkan di sini) |
 | `rekodSaya(bulan, nama?)` | Rekod bulanan sendiri; `nama` = orang lain (pentadbir / admin) |
 | `laporanHarian(tarikh)` | Status semua ahli pada satu tarikh (hadir, lewat, e-Relief, belum), guru dan staf berasingan |
 | `laporanBulanan(bulan)` | Hadir, lewat, minit, tiada keluar, tidak hadir dan e-Relief setiap ahli |
 | `pdfSaya`, `pdfHarian(tarikh, kump)`, `pdfBulanan(bulan, kump)` | PDF (HTML → PDF di pelayan, base64; tiada fail disimpan dalam Drive) |
-| `simpanTetapan(d)` | Admin: `kawasan`, `waktu`, `hariKerja`, `mula`, `orang` (hanya bahagian yang dihantar diubah) |
+| `simpanTetapan(d)` | Admin: `kawasan`, `waktu` (`{guru: {m, b, bj}, staf: {m, b, bj}}`; `bj` pilihan), `hariKerja`, `mula`, `orang` (hanya bahagian yang dihantar diubah) |
 | `rekodManual(d)` | Admin: tambah / betulkan masa masuk atau keluar bagi pihak seseorang, dengan sebab (ditanda dalam lajur Manual Oleh) |
 | `statistik()` | Admin: statistik penggunaan untuk portal |
 
@@ -79,7 +82,7 @@ clasp deploy -i AKfycbxDvgmr0U9oz2SIiTInWyg7ZtR0Wm32edX2rkBk1fDE5sVZaWc-MJrXTm6b
 ```
 Selepas `clasp push` pertama (atau apabila skop berubah), buka editor skrip dan jalankan **`punchkuUji`** sekali untuk memberi kebenaran.
 Ia mencipta Google Sheet rekod (jika belum ada) dan melog bilangan ahli, titik sekolah, waktu, hasil ujian PDF dan jawapan Takwimku.
-Selagi kebenaran belum diberi, `/exec` menjawab HTTP 403 dan antara muka memaparkan makluman.
+Selagi kebenaran belum diberi, `/exec` menjawab HTTP 403 dan antara muka memaparkan makluman. (Sudah dibuat pada 4 Dis 2026.)
 
 **Selepas itu, admin mesti**: (1) Admin → Jubin → Tambah jubin Punchku dalam portal; (2) dalam Punchku → tab Admin, letakkan pin di
 tengah kawasan sekolah pada peta (cari "KUSESS", atau guna lokasi sendiri semasa di sekolah), pilih jejari sehingga bulatan meliputi semua

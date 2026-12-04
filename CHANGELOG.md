@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.63.2 — 4 Dis 2026
+**Punchku: waktu balik hari Jumaat**
+- **Hari Jumaat ada waktu balik sendiri**: lalai guru 12:00 tengah hari; staf kekal 5:00 petang. Waktu masuk hari Jumaat sama seperti hari lain
+- **Admin boleh menetapkannya**: tab Admin → Waktu bekerja → baris Jumaat, berasingan bagi guru dan staf
+- Keluar awal pada hari Jumaat dikira daripada waktu balik Jumaat; tab Rekod, Rekod Saya, laporan, PDF dan panduan memaparkan waktu itu
+- Rekod yang sudah dibuat sebelum kemas kini ini mengekalkan had asalnya (Punchku v1.2.0)
+
 ## 1.63.1 — 4 Dis 2026
 **Punchku: peta untuk menetapkan kawasan sekolah**
 - **Peta dalam tab Admin**: titik sekolah kini ditetapkan pada peta. Seret pin, atau tekan pada peta, untuk meletakkannya di tengah kawasan sekolah; bulatan hijau menunjukkan jejari yang dibenarkan dan berubah apabila jejari ditukar

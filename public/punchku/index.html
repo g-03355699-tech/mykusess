@@ -819,6 +819,8 @@ function jarakM(lat1, lng1, lat2, lng2) {
 }
 const jarakTeks = m => (m >= 1000 ? (Math.round(m / 100) / 10) + ' km' : Math.round(m) + ' m');
 const kawasanAda = () => !!D && D.kawasan.lat !== null && D.kawasan.lng !== null;
+/** Hari ini Jumaat? (waktu balik hari Jumaat berbeza: `bj` dalam tetapan; pelayan: waktuHari_) */
+const jumaat = () => keUtc(D.hariIni).getUTCDay() === 5;
 
 /* ---------- Mula ---------- */
 async function mula() {
@@ -933,7 +935,7 @@ function lukisRekod() {
     : 'Masa direkod mengikut jam pelayan. Lokasi dibaca apabila butang ditekan sahaja.';
   const kotak = (label, masa, cip, kecil) => `<div><span>${label}</span><b>${masa ? esc(jam12(masa)) : '–'}</b><small>${masa ? cip : kecil}</small></div>`;
   k.innerHTML = `<div class="kad" id="kadRekod"><div class="jam-besar"><b id="jamKini">${esc(jam12Saat(saatKini()))}</b><span>${esc(tarikhPenuh(D.hariIni))}</span></div>
-      <div class="siapa-p"><b>${esc(D.saya.nama)}</b>${KUMP[D.saya.kump]} · waktu bekerja ${esc(jam12(w.m))} – ${esc(jam12(w.b))}</div>
+      <div class="siapa-p"><b>${esc(D.saya.nama)}</b>${KUMP[D.saya.kump]} · waktu bekerja ${esc(jam12(w.m))} – ${esc(jam12(w.b))}${jumaat() && D.waktuSemua && D.waktuSemua.bj !== D.waktuSemua.b ? ' (Jumaat)' : ''}</div>
       ${D.jenisHari.bekerja ? '' : `<div class="banner maklum" id="bukanHariKerja">${ik('kalendar')}<div><b>${esc(D.jenisHari.sebab)}</b>. Hari ini bukan hari bekerja bagi ${KUMP[D.saya.kump].toLowerCase()}; anda masih boleh merekod jika bertugas.</div></div>`}
       ${kotakLokasi(lk)}${butang}
       <p class="kecil" style="margin:10px 2px 0;text-align:center">${nota}</p></div>
@@ -1112,12 +1114,12 @@ async function kongsiPdf() {
 function lukisPanduan() {
   const bhg = (ikon, tajuk, isi) => `<details><summary><span class="lg">${ik(ikon)}</span>${tajuk}</summary><div class="isi">${isi}</div></details>`;
   const kumpulan = t => `<div class="kump-tajuk" style="padding-top:14px">${t}</div>`;
-  const admin = D.saya.admin, pentadbir = D.saya.pentadbir, k = D.kawasan;
+  const admin = D.saya.admin, pentadbir = D.saya.pentadbir, k = D.kawasan, ws = D.waktuSemua || Object.assign({ bj: D.waktu.b }, D.waktu);
   $('tabPanduan').innerHTML = `<div class="kad panduan" id="pIsi"><h2>${ik('buku')}Panduan Punchku</h2>` + [
     kumpulan('Pengenalan'),
     bhg('soalan', 'Apa itu Punchku?', `<p>Punchku merekod <b>kehadiran guru dan staf ke sekolah</b>: masa masuk dan masa keluar. Rekod hanya boleh dibuat apabila anda berada <b>di dalam kawasan sekolah</b>, yang disahkan dengan lokasi (GPS) telefon anda.</p>
       <ul><li><b>Siapa yang menggunakannya</b>: semua guru dan staf dalam senarai sekolah. Murid dan ibu bapa tiada akses.</li>
-      <li><b>Waktu bekerja anda</b>: ${esc(jam12(D.waktu.m))} hingga ${esc(jam12(D.waktu.b))} (${KUMP[D.saya.kump].toLowerCase()}). Admin yang menetapkannya.</li>
+      <li><b>Waktu bekerja anda</b> (${KUMP[D.saya.kump].toLowerCase()}): ${esc(jam12(ws.m))} hingga ${esc(jam12(ws.b))}${ws.bj !== ws.b ? '; pada hari Jumaat hingga ' + esc(jam12(ws.bj)) : ''}. Admin yang menetapkannya.</li>
       <li><b>Rekod anda</b>: hanya anda, pentadbir sekolah dan admin yang boleh melihatnya.</li></ul>`),
     bhg('masuk', 'Cara merekod masuk dan keluar', `<ol><li>Buka jubin <b>Punchku</b> apabila anda sampai di sekolah.</li>
       <li>Benarkan akses lokasi jika telefon bertanya. Tunggu sehingga kotak hijau <b>Anda di dalam kawasan sekolah</b> dipaparkan.</li>
@@ -1144,7 +1146,7 @@ function lukisPanduan() {
     kumpulan('Rekod'),
     bhg('rekodSaya', 'Rekod saya', `<p>Tab <b>Rekod Saya</b> memaparkan rekod anda bagi satu bulan, hari terbaharu dahulu. Guna anak panah untuk melihat bulan lain.</p>
       <ul><li><b>Tepat masa</b> atau <b>Lewat N min</b>: berbanding waktu masuk anda.</li>
-      <li><b>Keluar awal N min</b>: keluar sebelum waktu balik.</li>
+      <li><b>Keluar awal N min</b>: keluar sebelum waktu balik (pada hari Jumaat, waktu balik hari Jumaat).</li>
       <li><b>Tiada rekod keluar</b>: anda merekod masuk tetapi terlupa merekod keluar pada hari itu.</li>
       <li><b>e-Relief</b>: hari tanpa rekod yang sudah anda maklumkan dalam e-Relief (cuti, kursus, urusan rasmi). Hari itu tidak dikira sebagai tidak hadir.</li>
       <li><b>Tiada rekod</b>: hari bekerja tanpa rekod dan tanpa makluman dalam e-Relief.</li>
@@ -1173,7 +1175,7 @@ function lukisPanduan() {
     kumpulan('Untuk admin'),
     bhg('tetapan', 'Tab Admin: kawasan, waktu dan ahli', `<ul><li><b>Kawasan sekolah</b>: alihkan peta ke sekolah (kotak <b>Cari</b>, atau seret dan zum peta), kemudian <b>tekan pada peta</b> untuk meletakkan pin; atau tekan <b>Letak pin di lokasi saya sekarang</b> semasa berada di sekolah. <b>Seret pin</b> sehingga ia berada di tengah kawasan sekolah. Bulatan hijau ialah kawasan yang dibenarkan: pilih jejari sehingga bulatan meliputi semua bangunan, kemudian tekan <b>Simpan kawasan</b>. Tiada rekod boleh dibuat sebelum titik ini disimpan.</li>
       <li><b>Had ketepatan GPS</b>: bacaan yang lebih kabur daripada had ini ditolak. Had yang terlalu ketat menyukarkan rekod di dalam bangunan.</li>
-      <li><b>Waktu bekerja</b>: waktu masuk dan balik bagi guru dan staf, serta hari bekerja. Rekod lama mengekalkan waktu yang berkuat kuasa semasa ia dibuat.</li>
+      <li><b>Waktu bekerja</b>: waktu masuk dan balik bagi guru dan staf, waktu balik pada hari Jumaat, serta hari bekerja. Rekod lama mengekalkan waktu yang berkuat kuasa semasa ia dibuat.</li>
       <li><b>Kehadiran dikira mulai</b>: tarikh Punchku mula digunakan. Hari sebelum tarikh ini tidak dikira sebagai tidak hadir dalam Rekod Saya dan laporan.</li>
       <li><b>Guru, staf dan pentadbir</b>: semua orang dalam senarai sekolah bermula sebagai guru. Tandakan staf, dan pilih pentadbir yang boleh melihat laporan.</li>
       <li>Setiap bahagian ada butang Simpan sendiri.</li></ul>`),
@@ -1194,7 +1196,7 @@ function terimaAdmin(a) {
   D.admin = a;
   D.kawasan = { lat: a.tetapan.lat, lng: a.tetapan.lng, jejari: a.tetapan.jejari, ketepatan: a.tetapan.ketepatan };
   const saya = a.orang.find(o => o.nama === D.saya.nama);
-  if (saya) { D.saya.kump = saya.kump; D.waktu = a.tetapan.waktu[saya.kump]; }
+  if (saya) { const w = a.tetapan.waktu[saya.kump]; D.saya.kump = saya.kump; D.waktuSemua = w; D.waktu = { m: w.m, b: jumaat() ? w.bj : w.b }; }
   RS.data = null; L.data = null; L.bdata = null;
   const cari = AD ? AD.cari : '', cariTempat = AD ? AD.cariTempat : '';
   salinTetapan(); AD.cari = cari; AD.cariTempat = cariTempat;
@@ -1238,6 +1240,9 @@ function lukisAdmin(muatPeta) {
       <div class="wk kepala"><span></span><span>Masuk sebelum</span><span>Balik selepas</span></div>
       <div class="wk"><b>Guru</b>${masa('guru', 'm', 'Guru masuk')}${masa('guru', 'b', 'Guru balik')}</div>
       <div class="wk"><b>Staf</b>${masa('staf', 'm', 'Staf masuk')}${masa('staf', 'b', 'Staf balik')}</div>
+      <div class="wk kepala" style="margin-top:12px"><span></span><span>Guru</span><span>Staf</span></div>
+      <div class="wk" id="adJumaat"><b>Jumaat</b>${masa('guru', 'bj', 'Guru balik hari Jumaat')}${masa('staf', 'bj', 'Staf balik hari Jumaat')}</div>
+      <p class="kecil" style="margin:2px 0 0">Baris Jumaat ialah waktu <b>balik</b> pada hari Jumaat. Waktu masuk sama seperti hari lain.</p>
       <label class="tajuk">Hari bekerja</label>
       <div class="hari-kerja" id="adHari">${[1, 2, 3, 4, 5, 6, 0].map(h => `<button class="${AD.hariKerja.indexOf(h) >= 0 ? 'on' : ''}" data-h="${h}" aria-pressed="${AD.hariKerja.indexOf(h) >= 0}" onclick="togolHari(${h})">${HR3[h]}</button>`).join('')}</div>
       <p class="kecil" style="margin-top:8px">Cuti umum (guru dan staf) dan cuti persekolahan (guru sahaja) diambil daripada kalendar Umum Takwimku.</p>

@@ -19,7 +19,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.1.0';
+const VERSI = '1.2.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const PK_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru (guru dan staf)
@@ -46,7 +46,9 @@ const PK_L = { id: 0, tarikh: 1, nama: 2, emel: 3, kump: 4, masuk: 5, jarakMasuk
 /* ============================ Tetapan lalai (admin mengubahnya dalam tab Admin) ============================ */
 
 // Waktu bekerja lalai (keputusan pengguna, Dis 2026): guru 7:30 pagi hingga 2:30 petang; staf 8:00 pagi hingga 5:00 petang.
-const PK_WAKTU_LALAI = { guru: { m: '07:30', b: '14:30' }, staf: { m: '08:00', b: '17:00' } };
+// bj = waktu balik pada hari JUMAAT (v1.2.0, keputusan pengguna): guru 12:00 tengah hari; staf sama seperti hari lain sehingga admin mengubahnya.
+const PK_WAKTU_LALAI = { guru: { m: '07:30', b: '14:30', bj: '12:00' }, staf: { m: '08:00', b: '17:00', bj: '17:00' } };
+const PK_JUMAAT = 5;          // hariMinggu_: 0 = Ahad
 const PK_HARI_KERJA_LALAI = [1, 2, 3, 4, 5];          // 0 = Ahad … 6 = Sabtu
 const PK_JEJARI = [50, 100, 150, 200, 300, 500, 1000];     // meter dari titik sekolah
 const PK_KETEPATAN = [30, 50, 100, 200, 500];              // ketepatan GPS paling rendah yang diterima (± meter)
@@ -290,7 +292,8 @@ function jarak_(lat1, lng1, lat2, lng2) {
 }
 
 /* ============================ Tetapan (Script Property PK_TETAPAN) ============================
- * {lat, lng, jejari, ketepatan, mula, waktu: {guru: {m, b}, staf: {m, b}}, hariKerja: [0..6], staf: [nama], pentadbir: [nama], masa, oleh}
+ * {lat, lng, jejari, ketepatan, mula, waktu: {guru: {m, b, bj}, staf: {m, b, bj}}, hariKerja: [0..6], staf: [nama], pentadbir: [nama], masa, oleh}
+ * waktu: m = masuk, b = balik, bj = balik pada hari Jumaat (waktuHari_ memilihnya mengikut tarikh).
  * lat / lng = null selagi admin belum menetapkan titik sekolah: tiada rekod boleh dibuat sehingga itu.
  * mula = tarikh Punchku mula digunakan (diisi sendiri apabila kawasan pertama kali disimpan; admin boleh mengubahnya). Hari sebelum tarikh
  * itu bukan "hari bekerja" dalam kiraan, supaya bulan pertama tidak dipenuhi "tidak hadir" bagi hari sebelum modul ini wujud.
@@ -299,7 +302,11 @@ function jarak_(lat1, lng1, lat2, lng2) {
 function tetapan_() {
   if (TETAPAN_) return TETAPAN_;
   const t = json_(harta_().getProperty('PK_TETAPAN') || '{}', {});
-  const waktu = k => { const w = (t.waktu || {})[k] || {}; return { m: masaSah_(w.m) ? w.m.slice(0, 5) : PK_WAKTU_LALAI[k].m, b: masaSah_(w.b) ? w.b.slice(0, 5) : PK_WAKTU_LALAI[k].b }; };
+  const waktu = k => {
+    const w = (t.waktu || {})[k] || {}, m = masaSah_(w.m) ? w.m.slice(0, 5) : PK_WAKTU_LALAI[k].m, b = masaSah_(w.b) ? w.b.slice(0, 5) : PK_WAKTU_LALAI[k].b;
+    // tetapan yang disimpan sebelum v1.2.0 tiada bj: guru memakai lalai Jumaat (12:00), staf memakai waktu balik biasanya
+    return { m, b, bj: masaSah_(w.bj) ? w.bj.slice(0, 5) : jumaatLalai_(k, m, b) };
+  };
   const ada = typeof t.lat === 'number' && typeof t.lng === 'number' && isFinite(t.lat) && isFinite(t.lng);
   TETAPAN_ = {
     lat: ada ? t.lat : null, lng: ada ? t.lng : null,
@@ -312,6 +319,8 @@ function tetapan_() {
   };
   return TETAPAN_;
 }
+/** Waktu balik hari Jumaat apabila admin belum menetapkannya: guru 12:00 tengah hari (jika selepas waktu masuk), staf seperti hari lain. */
+function jumaatLalai_(kump, m, b) { return kump === 'guru' && PK_WAKTU_LALAI.guru.bj > m ? PK_WAKTU_LALAI.guru.bj : b; }
 function kumpNama_(t, nama) { const k = kunciNama_(nama); return t.staf.some(n => kunciNama_(n) === k) ? 'staf' : 'guru'; }
 function pentadbirNama_(t, nama) { const k = kunciNama_(nama); return t.pentadbir.some(n => kunciNama_(n) === k); }
 
@@ -428,7 +437,10 @@ function rekodKlien_(r) {
   return r ? { tarikh: r.tarikh, masuk: r.masuk, keluar: r.keluar, lewat: r.lewat, awal: r.awal, jarakMasuk: r.jarakMasuk, jarakKeluar: r.jarakKeluar,
     hadMasuk: r.hadMasuk, hadBalik: r.hadBalik, manual: !!r.manual, catatan: r.catatan } : null;
 }
+/** Waktu bekerja satu kumpulan: {m, b, bj}. */
 function waktuKump_(t, kump) { return t.waktu[kump === 'staf' ? 'staf' : 'guru']; }
+/** Waktu bekerja satu kumpulan PADA SATU TARIKH → {m, b}: pada hari Jumaat waktu balik ialah bj. */
+function waktuHari_(t, kump, tarikh) { const w = waktuKump_(t, kump); return { m: w.m, b: hariMinggu_(tarikh) === PK_JUMAAT ? w.bj : w.b }; }
 function jarakTeks_(m) { return m >= 1000 ? (Math.round(m / 100) / 10) + ' km' : Math.round(m) + ' m'; }
 
 /* ============================ Takwimku (hari cuti) dan e-Relief (sebab tidak hadir) ============================ */
@@ -517,7 +529,7 @@ function muatAwal() {
   const out = { versi: VERSI, peranan: saya.kump === 'staf' ? 'STAF' : 'GURU',
     saya: { emel: saya.emel, nama: saya.nama, admin: saya.admin, pentadbir: saya.pentadbir, kump: saya.kump },
     hariIni: hari, jam: kini.slice(11, 19), kawasan: { lat: t.lat, lng: t.lng, jejari: t.jejari, ketepatan: t.ketepatan },
-    waktu: waktuKump_(t, saya.kump), jenisHari: jenisHari_(hari, saya.kump, t, cuti), ralatTakwim: cuti.ralat,
+    waktu: waktuHari_(t, saya.kump, hari), waktuSemua: waktuKump_(t, saya.kump), jenisHari: jenisHari_(hari, saya.kump, t, cuti), ralatTakwim: cuti.ralat,
     rekod: rekodKlien_(rekodOrang_(hari, saya.nama)) };
   if (saya.admin) out.admin = tetapanAdmin_();
   return out;
@@ -544,7 +556,7 @@ function rekod(d) {
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
-    const kini = masaKini_(), hari = kini.slice(0, 10), jam = kini.slice(11, 19), w = waktuKump_(t, saya.kump);
+    const kini = masaKini_(), hari = kini.slice(0, 10), jam = kini.slice(11, 19), w = waktuHari_(t, saya.kump, hari);
     const bekerja = jenisHari_(hari, saya.kump, t, cutiBulan_(hari.slice(0, 7))).bekerja;
     const sh = tab_('Rekod ' + hari.slice(0, 7), PK_HDR, true);
     let r = rekodOrang_(hari, saya.nama);
@@ -644,7 +656,7 @@ function hitungHarian_(tarikh) {
   // rekod orang yang tidak lagi dalam senarai (cth kemudian ditanda TPS): tetap dipaparkan supaya tiada rekod yang tersembunyi
   Object.keys(peta).forEach(k => { if (!sudah[k]) senarai.push(satu(peta[k].nama, peta[k].kump, peta[k])); });
   return { tarikh, hariIni: hari, jam: masaKini_().slice(11, 16), jenisHari: { guru: jenisHari_(tarikh, 'guru', t, cuti), staf: jenisHari_(tarikh, 'staf', t, cuti) },
-    waktu: t.waktu, orang: senarai, ringkas, ralatRelief: R.ralat, ralatTakwim: cuti.ralat };
+    waktu: { guru: waktuHari_(t, 'guru', tarikh), staf: waktuHari_(t, 'staf', tarikh) }, orang: senarai, ringkas, ralatRelief: R.ralat, ralatTakwim: cuti.ralat };
 }
 function laporanHarian(tarikh) {
   wajibPentadbir_();
@@ -719,7 +731,7 @@ function htmlSaya_(L, saya) {
   const a = L.ringkas;
   let h = kepalaPdf_('REKOD KEHADIRAN ' + namaBulan_(L.bulan).toUpperCase()) +
     '<table class="info"><tr><td>Nama</td><td><b>' + eh_(L.nama) + '</b></td><td>Kumpulan</td><td><b>' + PK_KUMP[L.kump] + '</b></td></tr>' +
-    '<tr><td>Waktu bekerja</td><td><b>' + eh_(jam12_(L.waktu.m) + ' – ' + jam12_(L.waktu.b)) + '</b></td><td>Hari hadir</td><td><b>' + a.hadir + ' daripada ' + a.hariBekerja + ' hari bekerja</b></td></tr>' +
+    '<tr><td>Waktu bekerja</td><td><b>' + eh_(jam12_(L.waktu.m) + ' – ' + jam12_(L.waktu.b)) + '</b>' + (L.waktu.bj !== L.waktu.b ? '<br>Jumaat hingga ' + eh_(jam12_(L.waktu.bj)) : '') + '</td><td>Hari hadir</td><td><b>' + a.hadir + ' daripada ' + a.hariBekerja + ' hari bekerja</b></td></tr>' +
     '<tr><td>Lewat</td><td><b>' + a.lewat + ' kali (' + a.minit + ' minit)</b></td><td>Tiada rekod keluar</td><td><b>' + a.tiadaKeluar + ' hari</b></td></tr></table><br>' +
     '<table><tr><th style="width:62px">Tarikh</th><th style="width:52px">Hari</th><th style="width:70px">Masuk</th><th style="width:70px">Keluar</th><th style="width:60px">Lewat (min)</th><th style="text-align:left">Catatan</th></tr>';
   L.hari.slice().reverse().forEach(x => {
@@ -785,7 +797,8 @@ function pdfBulanan(bulan, kump) {
 
 /**
  * ADMIN: simpan tetapan. Hanya bahagian yang dihantar diubah. → tetapanAdmin_()
- *   d.kawasan = {lat, lng, jejari, ketepatan}; d.waktu = {guru: {m, b}, staf: {m, b}}; d.hariKerja = [0..6]; d.mula = 'yyyy-MM-dd';
+ *   d.kawasan = {lat, lng, jejari, ketepatan}; d.waktu = {guru: {m, b, bj?}, staf: {m, b, bj?}} (bj = balik hari Jumaat); d.hariKerja = [0..6];
+ *   d.mula = 'yyyy-MM-dd';
  *   d.orang = {staf: [nama], pentadbir: [nama]} (nama mesti ada dalam UsersGuru).
  */
 function simpanTetapan(d) {
@@ -811,10 +824,13 @@ function simpanTetapan(d) {
     if (d.waktu !== undefined) {
       const baru = {};
       ['guru', 'staf'].forEach(k => {
-        const w = ((d.waktu || {})[k]) || {}, m = String(w.m || ''), b = String(w.b || '');
-        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(m) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(b) || b <= m)
+        const w = ((d.waktu || {})[k]) || {}, m = String(w.m || ''), b = String(w.b || ''), hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
+        if (!hhmm.test(m) || !hhmm.test(b) || b <= m)
           throw new Error('Waktu bekerja ' + PK_KUMP[k].toLowerCase() + ' tidak sah: waktu balik mesti selepas waktu masuk.');
-        baru[k] = { m, b };
+        // bj (waktu balik hari Jumaat) pilihan: jika tidak dihantar (antara muka lama yang dicache), nilai sedia ada dikekalkan
+        const lama = ((t.waktu || {})[k] || {}).bj, bj = w.bj === undefined || w.bj === '' ? (hhmm.test(String(lama || '')) && lama > m ? lama : jumaatLalai_(k, m, b)) : String(w.bj);
+        if (!hhmm.test(bj) || bj <= m) throw new Error('Waktu balik hari Jumaat ' + PK_KUMP[k].toLowerCase() + ' tidak sah: mesti selepas waktu masuk.');
+        baru[k] = { m, b, bj };
       });
       t.waktu = baru;
     }
@@ -861,7 +877,7 @@ function rekodManual(d) {
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
-    const t = tetapan_(), kini = masaKini_(), hari = kini.slice(0, 10), w = waktuKump_(t, o.kump);
+    const t = tetapan_(), kini = masaKini_(), hari = kini.slice(0, 10), w = waktuHari_(t, o.kump, tarikh);
     if (tarikh > hari) throw new Error('Tarikh rekod tidak boleh selepas hari ini.');
     if (tarikh === hari && [masuk, keluar].some(x => x && x > kini.slice(11, 16))) throw new Error('Masa itu belum tiba.');
     const bekerja = jenisHari_(tarikh, o.kump, t, cutiBulan_(tarikh.slice(0, 7))).bekerja;
@@ -916,7 +932,7 @@ function punchkuUji() {
   const t = tetapan_(), hari = hariIni_(), cuti = cutiBulan_(hari.slice(0, 7)), o = orang_();
   const out = { versi: VERSI, ahli: o.length, guru: o.filter(x => x.kump === 'guru').length, staf: o.filter(x => x.kump === 'staf').length, pentadbir: o.filter(x => x.pentadbir).length,
     ralatSenarai: g.ralat, bukuRekod: buku, ralatBuku, pdf, titikSekolah: t.lat === null ? 'BELUM DITETAPKAN (tab Admin)' : t.lat + ', ' + t.lng + ' · jejari ' + t.jejari + ' m',
-    waktu: 'guru ' + t.waktu.guru.m + '–' + t.waktu.guru.b + ', staf ' + t.waktu.staf.m + '–' + t.waktu.staf.b,
+    waktu: 'guru ' + t.waktu.guru.m + '–' + t.waktu.guru.b + ' (Jumaat ' + t.waktu.guru.bj + '), staf ' + t.waktu.staf.m + '–' + t.waktu.staf.b + ' (Jumaat ' + t.waktu.staf.bj + ')',
     takwimku: cuti.ralat ? 'GAGAL: ' + cuti.ralat : cuti.senarai.length + ' cuti dalam ' + hari.slice(0, 7) + (cuti.senarai.length ? ' (' + cuti.senarai.map(x => x.tajuk).join('; ').slice(0, 200) + ')' : ''),
     eRelief: 'diuji apabila pentadbir membuka tab Laporan (memerlukan token log masuk)' };
   console.log(JSON.stringify(out, null, 2));

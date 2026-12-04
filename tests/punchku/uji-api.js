@@ -58,7 +58,7 @@ console.log('\n== Akses ==');
     const d = p.panggil(tokenUji('g-03355699@moe-dl.edu.my'), 'muatAwal');
     sama([d.saya.admin, d.saya.pentadbir, d.admin.orang, d.admin.pilihan, d.admin.bukuUrl, d.admin.tetapan.waktu],
       [true, true, ['AMINAH BINTI ALI', 'BADRUL BIN HASSAN', 'CHE SITI BINTI YUSOF', 'IBRAHIM BIN KADRI', 'JAMILAH BINTI KASSIM'].map((nama) => ({ nama, kump: 'guru', pentadbir: false })),
-        { jejari: [50, 100, 150, 200, 300, 500, 1000], ketepatan: [30, 50, 100, 200, 500] }, '', { guru: { m: '07:30', b: '14:30' }, staf: { m: '08:00', b: '17:00' } }]);
+        { jejari: [50, 100, 150, 200, 300, 500, 1000], ketepatan: [30, 50, 100, 200, 500] }, '', { guru: { m: '07:30', b: '14:30', bj: '12:00' }, staf: { m: '08:00', b: '17:00', bj: '17:00' } }]);
     assert.ok(JSON.stringify(d.admin).indexOf('@') < 0, 'emel dalam senarai ahli');
     sama(p.panggil(tA2, 'muatAwal').saya.nama, 'AMINAH BINTI ALI');
   });
@@ -167,7 +167,7 @@ console.log('\n== Guru, staf dan pentadbir ==');
     tolak(() => p.panggil(tAdmin, 'simpanTetapan', { hariKerja: [9, 'x'] }), /sekurang-kurangnya satu hari bekerja/);
     const a = p.panggil(tAdmin, 'simpanTetapan', { waktu: { guru: { m: '07:20', b: '14:40' }, staf: { m: '08:00', b: '17:00' } }, hariKerja: [5, 1, 2, 3, 4, 4] });
     sama([a.tetapan.waktu.guru, a.tetapan.hariKerja, p.panggil(tA, 'muatAwal').waktu, p.panggil(tA, 'muatAwal').rekod.lewat, baris(p)[1].slice(11, 14)],
-      [{ m: '07:20', b: '14:40' }, [1, 2, 3, 4, 5], { m: '07:20', b: '14:40' }, 20, ['07:30', '14:30', '20']]);
+      [{ m: '07:20', b: '14:40', bj: '12:00' }, [1, 2, 3, 4, 5], { m: '07:20', b: '14:40' }, 20, ['07:30', '14:30', '20']]);
   });
 }
 
@@ -186,6 +186,49 @@ console.log('\n== Tarikh mula ==');
     const e = p.panggil(tA, 'rekodSaya', '2026-12');
     sama([e.hari.map((x) => x.t), e.ringkas.hariBekerja, e.ringkas.tidakHadir], [[HARI, '2026-12-02', '2026-12-01'], 3, 2]);
     sama(p.panggil(tAdmin, 'simpanTetapan', { kawasan: Object.assign({}, KAWASAN, { jejari: 300 }) }).tetapan.mula, '2026-12-01');          // menyimpan kawasan semula tidak menukar tarikh mula
+  });
+}
+
+console.log('\n== Hari Jumaat ==');
+{
+  const p = sedia();
+  const JUMAAT = '2026-12-04';          // Jumaat, hari bekerja (cuti akhir persekolahan bermula 5 Dis)
+  const keluar = (tok, jam) => { p.jam = JUMAAT + ' ' + jam; return p.panggil(tok, 'rekod', Object.assign({ jenis: 'keluar' }, di(20))).rekod; };
+  uji('lalai: guru balik 12:00 tengah hari pada hari Jumaat, staf seperti hari lain; hari lain tidak berubah', () => {
+    p.jam = JUMAAT + ' 07:20:00';
+    const g = p.panggil(tA, 'muatAwal'), s = p.panggil(tJ, 'muatAwal');
+    sama([g.waktu, g.waktuSemua, s.waktu, s.waktuSemua], [{ m: '07:30', b: '12:00' }, { m: '07:30', b: '14:30', bj: '12:00' }, { m: '08:00', b: '17:00' }, { m: '08:00', b: '17:00', bj: '17:00' }]);
+    p.jam = HARI + ' 07:20:00';
+    sama(p.panggil(tA, 'muatAwal').waktu, { m: '07:30', b: '14:30' });
+  });
+  uji('keluar pada hari Jumaat dibandingkan dengan waktu balik hari Jumaat; Had Balik baris itu ialah waktu Jumaat', () => {
+    p.jam = JUMAAT + ' 07:25:00';
+    sama(p.panggil(tA, 'rekod', Object.assign({ jenis: 'masuk' }, di(20))).rekod.hadBalik, '12:00');
+    sama([keluar(tA, '11:40:00').awal, keluar(tA, '12:05:00').awal, keluar(tJ, '12:05:00').awal, baris(p).map((b) => [b[2].split(' ')[0], b[11], b[12], b[14]])],
+      [20, 0, 295, [['AMINAH', '07:30', '12:00', '0'], ['JAMILAH', '08:00', '17:00', '295']]]);
+    const L = p.panggil(tS, 'laporanHarian', JUMAAT);
+    sama([L.waktu, p.panggil(tS, 'laporanHarian', HARI).waktu], [{ guru: { m: '07:30', b: '12:00' }, staf: { m: '08:00', b: '17:00' } }, { guru: { m: '07:30', b: '14:30' }, staf: { m: '08:00', b: '17:00' } }]);
+    const h = html(p.panggil(tS, 'pdfHarian', JUMAAT, 'guru')), s = html(p.panggil(tA, 'pdfSaya', '2026-12'));
+    assert.ok(h.indexOf('7:30 pagi – 12:00 tgh hari') >= 0 && s.indexOf('7:30 pagi – 2:30 petang</b><br>Jumaat hingga 12:00 tgh hari') >= 0, 'waktu Jumaat dalam PDF');
+  });
+  uji('admin menetapkan waktu balik hari Jumaat bagi guru dan staf; mesti selepas waktu masuk; tanpa bj nilai sedia ada dikekalkan', () => {
+    const w = (o) => ({ waktu: Object.assign({ guru: { m: '07:30', b: '14:30' }, staf: { m: '08:00', b: '17:00' } }, o) });
+    tolak(() => p.panggil(tAdmin, 'simpanTetapan', w({ guru: { m: '07:30', b: '14:30', bj: '07:00' } })), /Waktu balik hari Jumaat guru tidak sah/);
+    tolak(() => p.panggil(tAdmin, 'simpanTetapan', w({ staf: { m: '08:00', b: '17:00', bj: 'tengah hari' } })), /Waktu balik hari Jumaat staf tidak sah/);
+    tolak(() => p.panggil(tA, 'simpanTetapan', w({})), /AKSES_DITOLAK/);
+    const a = p.panggil(tAdmin, 'simpanTetapan', w({ guru: { m: '07:30', b: '14:30', bj: '12:15' }, staf: { m: '08:00', b: '17:00', bj: '12:30' } }));
+    sama(a.tetapan.waktu, { guru: { m: '07:30', b: '14:30', bj: '12:15' }, staf: { m: '08:00', b: '17:00', bj: '12:30' } });
+    p.jam = JUMAAT + ' 12:20:00';
+    sama([p.panggil(tA, 'muatAwal').waktu.b, p.panggil(tJ, 'muatAwal').waktu.b, p.panggil(tA, 'muatAwal').rekod.hadBalik], ['12:15', '12:30', '12:00']);          // rekod yang sudah dibuat mengekalkan had asalnya
+    sama(p.panggil(tAdmin, 'simpanTetapan', w({})).tetapan.waktu.guru, { m: '07:30', b: '14:30', bj: '12:15' });
+    // rekod manual pada hari Jumaat memakai waktu Jumaat: Badrul keluar 12:00, 15 minit lebih awal daripada 12:15
+    sama(p.panggil(tAdmin, 'rekodManual', { nama: 'BADRUL BIN HASSAN', tarikh: JUMAAT, masuk: '07:20', keluar: '12:00', sebab: 'Terlupa merekod' }).awal, 15);
+  });
+  uji('tetapan lama tanpa waktu Jumaat: guru memakai 12:00 dan staf memakai waktu balik biasanya', () => {
+    const t = JSON.parse(p.props.get('PK_TETAPAN'));
+    t.waktu = { guru: { m: '07:30', b: '14:30' }, staf: { m: '08:30', b: '16:30' } };
+    p.props.set('PK_TETAPAN', JSON.stringify(t));
+    sama(p.panggil(tAdmin, 'muatAwal').admin.tetapan.waktu, { guru: { m: '07:30', b: '14:30', bj: '12:00' }, staf: { m: '08:30', b: '16:30', bj: '16:30' } });
   });
 }
 
@@ -231,7 +274,7 @@ console.log('\n== Rekod saya, laporan dan e-Relief ==');
   uji('rekod saya: hari bekerja bulan itu sehingga hari ini (terbaharu dahulu), lewat, tiada rekod keluar; makluman e-Relief hanya pada hari tanpa rekod', () => {
     const d = p.panggil(tA, 'rekodSaya', '2026-12');
     sama([d.nama, d.kump, d.waktu, d.hari.map((x) => [x.t, x.masuk, x.keluar, x.lewat, x.relief]), d.ringkas, d.ralatRelief],
-      ['AMINAH BINTI ALI', 'guru', { m: '07:30', b: '14:30' }, [[HARI, '07:18:00', '', 0, ''], ['2026-12-02', '07:42:00', '14:36:00', 12, ''], ['2026-12-01', '07:10:00', '', 0, '']],
+      ['AMINAH BINTI ALI', 'guru', { m: '07:30', b: '14:30', bj: '12:00' }, [[HARI, '07:18:00', '', 0, ''], ['2026-12-02', '07:42:00', '14:36:00', 12, ''], ['2026-12-01', '07:10:00', '', 0, '']],
         { hariBekerja: 3, dikira: 3, hadir: 3, lewat: 1, minit: 12, tiadaKeluar: 1, tidakHadir: 0, relief: 0, peratus: 100 }, '']);
     const b = p.panggil(tB, 'rekodSaya', '2026-12');
     sama([b.hari.map((x) => [x.t, x.masuk, x.relief]), b.ringkas], [[[HARI, '', 'Cuti Rehat Khas'], ['2026-12-02', '', 'Cuti Rehat Khas'], ['2026-12-01', '', '']],

@@ -229,6 +229,10 @@ async function uji(nama, fn) {
     await mesejAda(a.page, /Waktu bekerja guru tidak sah/);
     await a.page.fill('#adWaktu input[data-kump="guru"][data-k="b"]', '14:30');
     await a.page.locator('#adWaktu input[data-kump="guru"][data-k="b"]').dispatchEvent('change');
+    // waktu balik hari Jumaat: lalai guru 12:00 tengah hari, staf seperti hari lain; admin menukar waktu guru
+    assert.deepStrictEqual([await a.page.inputValue('#adJumaat input[data-kump="guru"]'), await a.page.inputValue('#adJumaat input[data-kump="staf"]')], ['12:00', '17:00']);
+    await a.page.fill('#adJumaat input[data-kump="guru"]', '12:15');
+    await a.page.locator('#adJumaat input[data-kump="guru"]').dispatchEvent('change');
     await a.page.click('#adHari button[data-h="6"]');
     await a.page.click('#adHari button[data-h="6"]');
     assert.deepStrictEqual(await a.page.locator('#adHari button.on').evaluateAll((b) => b.map((x) => x.dataset.h)), ['1', '2', '3', '4', '5']);
@@ -240,7 +244,8 @@ async function uji(nama, fn) {
     await mesejAda(a.page, /Waktu bekerja disimpan/);
     const t = JSON.parse(p.props.get('PK_TETAPAN'));
     assert.deepStrictEqual([t.waktu, t.hariKerja, t.mula, t.oleh, /Tetapan dikemas kini/.test(await teks(a.page, '#adKemas'))],
-      [{ guru: { m: '07:30', b: '14:30' }, staf: { m: '08:00', b: '17:00' } }, [1, 2, 3, 4, 5], '2026-11-02', 'IBRAHIM BIN KADRI', true]);
+      [{ guru: { m: '07:30', b: '14:30', bj: '12:15' }, staf: { m: '08:00', b: '17:00', bj: '17:00' } }, [1, 2, 3, 4, 5], '2026-11-02', 'IBRAHIM BIN KADRI', true]);
+    assert.strictEqual(await a.page.inputValue('#adJumaat input[data-kump="guru"]'), '12:15');
   });
 
   console.log('\n== Rekod masuk dan keluar ==');
@@ -410,6 +415,12 @@ async function uji(nama, fn) {
     assert.ok(/hanya untuk pentadbir dan admin/.test(r), r);
   });
   await uji('hari cuti daripada Takwimku: makluman pada tab Rekod guru (bukan staf) dan pada laporan; e-Relief tidak menjawab = makluman, bukan ralat', async () => {
+    // Jumaat biasa (13 Nov): waktu balik guru ialah waktu Jumaat yang ditetapkan admin
+    p.jam = '2026-11-13 07:10:00';
+    await segar(s.page, '2026-11-13');
+    await tab(s.page, 'Rekod');
+    assert.ok(/Guru · waktu bekerja 7:30 pagi – 12:15 tengah hari \(Jumaat\)/.test(await teks(s.page, '.siapa-p')) && !(await s.page.locator('#bukanHariKerja').count()), await teks(s.page, '.siapa-p'));
+    await tangkap(s.page, 'punchku-11b-jumaat');
     p.jam = '2026-11-20 07:10:00';          // Cuti Peristiwa (kalendar Umum Takwimku): cuti bagi guru sahaja
     await segar(s.page, '2026-11-20');
     await tab(s.page, 'Rekod');
@@ -461,7 +472,7 @@ async function uji(nama, fn) {
     await tab(g.page, 'Panduan');
     const pg = await g.page.locator('#pIsi').evaluate((x) => x.textContent);
     assert.ok(await g.page.locator('#pIsi details').count() >= 7 && !/Untuk pentadbir|Untuk admin|Tab Admin/.test(pg), 'panduan guru');
-    for (const perlu of ['Apa itu Punchku', 'Cara merekod masuk dan keluar', 'Bagaimana lokasi disemak', 'Lokasi tidak dapat dibaca', 'Rekod saya', 'Hari bekerja dan hari cuti', 'Soalan lazim', 'dalam 200 m dari titik sekolah']) assert.ok(pg.indexOf(perlu) >= 0, 'panduan tiada: ' + perlu);
+    for (const perlu of ['Apa itu Punchku', 'Cara merekod masuk dan keluar', 'Bagaimana lokasi disemak', 'Lokasi tidak dapat dibaca', 'Rekod saya', 'Hari bekerja dan hari cuti', 'Soalan lazim', 'dalam 200 m dari titik sekolah', 'pada hari Jumaat hingga 12:15 tengah hari']) assert.ok(pg.indexOf(perlu) >= 0, 'panduan tiada: ' + perlu);
     await g.page.setViewportSize({ width: 360, height: 760 });
     await g.page.evaluate(() => document.querySelectorAll('#pIsi details').forEach((d) => { d.open = true; }));
     await tiadaLimpahan(g.page, 'panduan 360');

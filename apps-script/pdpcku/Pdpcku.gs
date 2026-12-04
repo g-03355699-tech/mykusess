@@ -16,7 +16,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.1.0';
+const VERSI = '1.1.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const PC_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -820,9 +820,10 @@ function padamSesi(id, tarikh) {
 
 /**
  * Laporan harian satu kelas → {tarikh, kelas, bil, waktu: [nombor waktu PdPc], kod: [singkatan mata pelajaran setiap waktu],
- *   murid: [{nama, st}], sesi: [{w1, w2, subjek, guru, sasaran}], ringkas: {tidakMasuk, sepanjang, bersebab, direkod, slot, peratus},
+ *   murid: [{nama, st, sub?}], sesi: [{w1, w2, subjek, kod, guru, sasaran}], ringkas: {tidakMasuk, sepanjang, bersebab, direkod, slot, peratus},
  *   perhatian: [{nama, jenis: 'ponteng' | 'sepanjang' | 'sebab', waktu, subjek, guru, nota}]}
- * st = rentetan status bagi waktu PdPc sahaja (h / t / b / x), selari dengan `waktu`.
+ * st = rentetan status bagi waktu PdPc sahaja (h / t / b / x), selari dengan `waktu`. kod[i] = '+' apabila waktu itu ada lebih daripada satu
+ * mata pelajaran (kelas bergabung); `sub` (hanya jika ada) = singkatan mata pelajaran murid itu sendiri pada waktu-waktu bertanda '+'.
  */
 function hitungHarian_(tarikh, namaKelas) {
   if (!tarikhSah_(tarikh)) throw new Error('Tarikh tidak sah.');
@@ -854,12 +855,16 @@ function hitungHarian_(tarikh, namaKelas) {
         perhatian.push({ nama: m.nama, jenis: 'sebab', waktu: julat_(x.w1, x.w2), subjek: x.subjek, guru: x.guru, nota: 'Bersebab: ' + ((c && c.c) || 'tidak dinyatakan') });
       });
     }
-    return { nama: m.nama, st: pdp.map(w => (arr && arr[w - 1]) || 'x').join('') };
+    // waktu yang ada lebih daripada satu mata pelajaran (kelas bergabung / kumpulan): singkatan mata pelajaran murid itu sendiri
+    const dari = H.dari[m.id] || [], sub = pdp.map(w => (kodWaktu[w] === '+' && dari[w - 1] ? kodSubjek_(t, dari[w - 1].subjek) : ''));
+    const brs = { nama: m.nama, st: pdp.map(w => (arr && arr[w - 1]) || 'x').join('') };
+    if (sub.some(Boolean)) brs.sub = sub;
+    return brs;
   });
   const susun = { ponteng: 0, sepanjang: 1, sebab: 2 };
   perhatian.sort((x, y) => susun[x.jenis] - susun[y.jenis] || (x.nama < y.nama ? -1 : x.nama > y.nama ? 1 : 0));
   return { tarikh, kelas, bil: murid.length, waktu: pdp, kod: pdp.map(w => kodWaktu[w] || ''), murid: baris,
-    sesi: sesi.map(s => ({ w1: s.w1, w2: s.w2, subjek: s.subjek, guru: s.guru, sasaran: s.namaKumpulan || s.kelas.join(', ') })),
+    sesi: sesi.map(s => ({ w1: s.w1, w2: s.w2, subjek: s.subjek, kod: kodSubjek_(t, s.subjek), guru: s.guru, sasaran: s.namaKumpulan || s.kelas.join(', ') })),
     ringkas: { tidakMasuk, sepanjang, bersebab, direkod: Object.keys(direkod).length, slot: pdp.length, peratus: h + tt + b ? Math.round(h / (h + tt + b) * 100) : null },
     perhatian };
 }
@@ -978,14 +983,19 @@ function htmlHarian_(L, saya) {
     '<table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama murid</th>' + L.waktu.map((w, i) => '<th style="width:24px">' + w + (L.kod[i] ? '<br><span style="font-weight:normal;font-size:6.5pt">' + eh_(L.kod[i]) + '</span>' : '') + '</th>').join('') + '<th style="width:30px">Tiada</th></tr>';
   L.murid.forEach((m, i) => {
     const bilT = m.st.split('t').length - 1, ada = /[tb]/.test(m.st);
-    h += '<tr><td class="c">' + (i + 1) + '</td><td' + (ada ? ' style="font-weight:bold"' : '') + '>' + eh_(m.nama) + '</td>' + m.st.split('').map(c => '<td class="' + c + '">' + PC_SEL[c] + '</td>').join('') +
+    h += '<tr><td class="c">' + (i + 1) + '</td><td' + (ada ? ' style="font-weight:bold"' : '') + '>' + eh_(m.nama) + '</td>' + m.st.split('').map((c, j) => '<td class="' + c + '">' + PC_SEL[c] +
+        (m.sub && m.sub[j] ? '<br><span style="font-weight:normal;font-size:6pt;color:#5f6670">' + eh_(m.sub[j]) + '</span>' : '') + '</td>').join('') +
       '<td class="' + (bilT ? 't' : 'c') + '">' + (bilT || '') + '</td></tr>';
   });
-  h += '</table><p class="nota"><b>Petunjuk:</b> &#10003; hadir · <b>T</b> tiada dalam kelas · <b>S</b> bersebab · &ndash; waktu belum direkod oleh guru. Nombor lajur ialah nombor waktu; waktu rehat dan makan tengah hari tidak disenaraikan.</p>';
+  const gabung = L.kod.indexOf('+') >= 0;
+  h += '</table><p class="nota"><b>Petunjuk:</b> &#10003; hadir · <b>T</b> tiada dalam kelas · <b>S</b> bersebab · &ndash; waktu belum direkod oleh guru. Nombor lajur ialah nombor waktu; waktu rehat dan makan tengah hari tidak disenaraikan.' +
+    (gabung ? ' <b>+</b> = murid kelas ini berada dalam lebih daripada satu mata pelajaran pada waktu itu (kelas bergabung); singkatan mata pelajaran setiap murid ditulis di bawah tandanya.' : '') + '</p>';
   const jadual = (tajuk, senarai) => !senarai.length ? '' : '<h3>' + tajuk + '</h3><table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama</th><th style="width:50px">Waktu</th><th style="text-align:left">Mata pelajaran / guru</th><th style="text-align:left">Catatan</th></tr>' +
     senarai.map((p, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + eh_(p.nama) + '</td><td class="c">' + eh_(p.waktu) + '</td><td>' + eh_(p.subjek ? p.subjek + ' · ' + p.guru : 'Semua waktu yang direkod') + '</td><td>' + eh_(p.nota) + '</td></tr>').join('') + '</table>';
   h += jadual('Murid yang tidak masuk kelas', tiada) + jadual('Murid bersebab', sebab);
   if (!tiada.length && !sebab.length) h += '<p class="nota">Tiada murid yang direkod tiada atau bersebab pada hari ini.</p>';
+  if (L.sesi.length) h += '<h3>Sesi yang direkod</h3><table><tr><th style="width:50px">Waktu</th><th style="width:54px">Singkatan</th><th style="text-align:left">Mata pelajaran</th><th style="text-align:left">Guru</th><th style="text-align:left">Kelas / kumpulan</th></tr>' +
+    L.sesi.map(s => '<tr><td class="c">' + julat_(s.w1, s.w2) + '</td><td class="c">' + eh_(s.kod) + '</td><td>' + eh_(s.subjek) + '</td><td>' + eh_(s.guru) + '</td><td>' + eh_(s.sasaran) + '</td></tr>').join('') + '</table>';
   return h + kakiPdf_(saya);
 }
 function pdfHarian(tarikh, kelas) {

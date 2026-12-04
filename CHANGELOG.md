@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.60.1 — 4 Dis 2026
+**PdPCku: PDF harian menunjukkan mata pelajaran setiap murid bagi kelas bergabung**
+- Pada waktu yang murid kelas itu berada dalam lebih daripada satu mata pelajaran (lajur bertanda "+"), singkatan mata pelajaran setiap murid kini ditulis di bawah tanda hadir, T atau S
+- Jadual **Sesi yang direkod** ditambah di hujung PDF (waktu, singkatan, mata pelajaran, guru, kelas atau kumpulan) sebagai rujukan singkatan (PdPCku v1.1.1)
+
 ## 1.60.0 — 4 Dis 2026
 **PdPCku: rehat dan makan tengah hari berbeza mengikut tingkatan**
 - **Dua jadual rehat**: dalam tab Admin → Waktu, setiap waktu kini ditetapkan berasingan bagi Tingkatan 1–3 dan Tingkatan 4–5 (PdPc, rehat atau makan tengah hari). Masa loceng kekal satu set

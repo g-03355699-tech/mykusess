@@ -270,6 +270,25 @@ console.log('\n== PDF ==');
       'Murid yang tidak masuk kelas', 'Murid bersebab', 'Bersebab: Sakit / bilik rawatan', 'Tiada dalam semua 4 waktu yang direkod', 'CHE SITI BINTI YUSOF'].forEach((x) => assert.ok(h.indexOf(x) >= 0, 'PDF tiada: ' + x));
     assert.ok(!/\d{12}/.test(h) && h.indexOf('@') < 0, 'PDF mengandungi No. KP atau emel');
   });
+  uji('kelas bergabung: waktu dengan lebih daripada satu mata pelajaran bertanda "+", dan singkatan mata pelajaran setiap murid ditulis di bawah tandanya dalam PDF', () => {
+    const q = baharu(), n = idMurid(q, ['4 NILAM']);
+    const arab = q.panggil(tA, 'simpanKumpulan', { nama: 'Bahasa Arab T4', subjek: 'Bahasa Arab', ahli: [n['ALYA MAISARAH'], n['NUR AISYAH']] }).id;
+    const jepun = q.panggil(tB, 'simpanKumpulan', { nama: 'Bahasa Jepun T4', subjek: 'Bahasa Jepun', ahli: [n['ADAM HARIZ'], n['AIMAN HAKIM']] }).id;
+    q.panggil(tA, 'simpanSesi', sesi());                                                                                                  // waktu 1–2: satu mata pelajaran
+    q.panggil(tA, 'simpanSesi', { tarikh: HARI, w1: 9, w2: 10, subjek: 'Bahasa Arab', kumpulan: arab, catat: [{ i: n['NUR AISYAH'], s: 't' }] });
+    q.panggil(tB, 'simpanSesi', { tarikh: HARI, w1: 9, w2: 10, subjek: 'Bahasa Jepun', kumpulan: jepun, catat: [] });
+    const L = q.panggil(tS, 'laporanHarian', HARI, '4 NILAM');
+    // lajur: waktu 9 dan 10 ialah indeks 7 dan 8 (waktu 6 rehat)
+    sama([L.kod.slice(0, 2), L.kod.slice(7, 9), L.murid.map((x) => [x.st.slice(7, 9), x.sub ? x.sub.slice(7, 9) : null, x.sub ? x.sub.slice(0, 2) : null])],
+      [['MT', 'MT'], ['+', '+'], [['hh', ['BJ', 'BJ'], ['', '']], ['hh', ['BJ', 'BJ'], ['', '']], ['hh', ['BA', 'BA'], ['', '']], ['xx', null, null], ['tt', ['BA', 'BA'], ['', '']]]]);
+    sama(L.sesi.map((s) => [s.w1, s.w2, s.kod, s.sasaran]), [[1, 2, 'MT', '4 NILAM'], [9, 10, 'BA', 'Bahasa Arab T4'], [9, 10, 'BJ', 'Bahasa Jepun T4']]);
+    const h = html(q.panggil(tS, 'pdfHarian', HARI, '4 NILAM'));
+    sama([(h.match(/>BA<\/span>/g) || []).length, (h.match(/>BJ<\/span>/g) || []).length, (h.match(/>MT<\/span>/g) || []).length], [4, 4, 2]);     // BA / BJ: 2 murid × 2 waktu; MT: tajuk lajur sahaja
+    ['kelas bergabung', 'Sesi yang direkod', 'Bahasa Jepun T4', '>T<br><span'].forEach((x) => assert.ok(h.indexOf(x) >= 0, 'PDF tiada: ' + x));
+    // tanpa kelas bergabung: tiada singkatan di bawah tanda dan tiada penjelasan "+"
+    const h2 = html(p.panggil(tS, 'pdfHarian', HARI, '4 NILAM'));
+    assert.ok(h2.indexOf('kelas bergabung') < 0 && !/&#10003;<br>/.test(h2) && h2.indexOf('Sesi yang direkod') >= 0);
+  });
   uji('PDF mingguan: skop, ringkasan, murid, ikut kelas dan mata pelajaran; nama murid yang mengandungi HTML dilepaskan', () => {
     p.ssGuru.sheets.APDM.d[3][1] = 'AIMAN <b>HAKIM</b> BIN ROSLI'; p.cache.clear();
     const r = p.panggil(tA, 'pdfMingguan', HARI, 'kelas', '4 NILAM'), h = html(r);

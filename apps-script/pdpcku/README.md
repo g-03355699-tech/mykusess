@@ -68,7 +68,7 @@ selepas ada rekod mengubah cara rekod lama dipaparkan**; menukar masa sahaja sel
 | `padamSesi(id, tarikh)` | Tanda sesi sebagai dipadam |
 | `muridKelas(kelas)` | Murid kelas yang dipilih (untuk membina kumpulan) |
 | `simpanKumpulan(d)`, `padamKumpulan(id)` | Kumpulan gabungan |
-| `laporanHarian(tarikh, kelas)` | Murid × waktu satu kelas, ringkasan dan senarai perlu perhatian |
+| `laporanHarian(tarikh, kelas)` | Murid × waktu satu kelas, ringkasan dan senarai perlu perhatian. `kod[i]` = `+` apabila waktu itu ada lebih daripada satu mata pelajaran (kelas bergabung); `murid[].sub` = singkatan mata pelajaran murid itu pada waktu tersebut (dipaparkan di bawah tanda dalam PDF) |
 | `laporanMingguan(tarikh, skop, nilai)` | Isnin hingga Ahad; skop `sekolah` / `tingkatan` / `kelas` |
 | `pdfHarian`, `pdfMingguan` | PDF laporan (HTML → PDF di pelayan, dipulangkan sebagai base64; tiada fail disimpan dalam Drive) |
 | `simpanTetapan(d)` | Admin: waktu, mata pelajaran, sebab |

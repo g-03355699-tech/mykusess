@@ -25,7 +25,7 @@ Punchku ialah rekod dalaman, bukan bukti kalis penipuan. Tiada rekod automatik: 
 | Rekod | Satu Google Sheet yang **dicipta oleh skrip** dalam Drive akaun deploy; id dalam Script Property `PK_SS` |
 | Tetapan (titik sekolah, jejari, waktu, staf, pentadbir, tarikh mula) | Script Property `PK_TETAPAN` |
 | Hari cuti | API Takwimku (`senarai`, bacaan terbuka), dicache sejam mengikut bulan |
-| Sebab tidak hadir | API e-Relief (`senarai`), dipanggil dengan token pemanggil sendiri, dicache 5 minit |
+| Sebab tidak hadir | API e-Relief (`senarai`), dipanggil dengan token pemanggil sendiri, sentiasa bagi satu bulan penuh (`reliefBulan_`) dan dicache 5 minit: laporan harian, laporan bulanan dan Rekod saya berkongsi cache itu |
 | Statistik penggunaan | Script Properties `ST_<tarikh>` (blok yang sama dengan modul lain; peranan `GURU` / `STAF`) |
 
 ### Sheet rekod

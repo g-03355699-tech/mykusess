@@ -360,6 +360,7 @@ async function uji(nama, fn) {
     p.jam = '2026-11-10 07:45:00';
     p.panggil(tokenUji(AMINAH), 'rekod', Object.assign({ jenis: 'masuk' }, di(30)));
     p.relief = [{ nama: 'AMINAH BINTI ALI', mula: '2026-11-11', hingga: '2026-11-11', sebab: 'Kursus' }, { nama: 'IBRAHIM BIN KADRI', mula: HARI, hingga: HARI, sebab: 'Cuti Rehat Khas' }];
+    p.cache.clear();          // e-Relief dicache 5 minit mengikut bulan, dan Rekod saya sudah dimuat di latar belakang semasa app dibuka
     p.jam = HARI + ' 15:10:00';
     await segar(g.page);
     await tab(g.page, 'Saya');
@@ -521,6 +522,42 @@ async function uji(nama, fn) {
     assert.ok(sasaran.length > 10 && sasaran.every((x) => x >= 38), 'sasaran sentuh: ' + JSON.stringify(sasaran.slice(0, 12)));
     await tangkap(a.page, 'punchku-15-admin-360', true);
     await a.page.setViewportSize({ width: 390, height: 844 });
+  });
+  await uji('laju: Rekod saya dan laporan dimuat di latar belakang semasa app dibuka, jadi tabnya terbuka tanpa menunggu; data lama dikemas kini tanpa mengosongkan paparan', async () => {
+    const c = await konteks(geo(15, 8));
+    const panggilan = [];
+    c.page.on('request', (r) => { if (/\/__api$/.test(r.url()) && r.method() === 'POST') panggilan.push(JSON.parse(r.postData()).fn); });
+    await masuk(c, SITI);
+    // tiada tab ditekan: laporan harian dahulu (pentadbir), kemudian rekod saya, berturutan
+    await c.page.waitForFunction(() => !!L.data && !!RS.data && !L.memuat && !RS.memuat);
+    assert.deepStrictEqual(panggilan, ['muatAwal', 'laporanHarian', 'rekodSaya']);
+    await tab(c.page, 'Laporan');
+    assert.deepStrictEqual([await c.page.locator('#lpStat').count(), await c.page.locator('#lpMuat').count(), await c.page.locator('#lpKemas').count()], [1, 0, 0]);
+    await tab(c.page, 'Saya');
+    assert.deepStrictEqual([await c.page.locator('#rsStat').count(), await c.page.locator('#rsMuat').count(), await c.page.locator('#rsKemas').count()], [1, 0, 0]);
+    await tab(c.page, 'Laporan');
+    assert.strictEqual(panggilan.length, 3, 'membuka tab tidak memanggil pelayan lagi: ' + panggilan.join(', '));
+    // data yang sudah lama (lebih 2 minit): dipaparkan terus, dan dikemas kini di latar belakang dengan penunjuk kecil
+    await c.ctx.route('**/__api', async (r) => { await new Promise((ok) => setTimeout(ok, 700)); return r.continue(); });
+    await tab(c.page, 'Rekod');
+    await c.page.evaluate(() => { L.masa = 0; RS.masa = 0; });
+    await tab(c.page, 'Laporan');
+    assert.deepStrictEqual([await c.page.locator('#lpStat').count(), await c.page.locator('#lpMuat').count(), await c.page.locator('#lpKemas').count()], [1, 0, 1]);
+    await c.page.waitForFunction(() => !L.memuat && !document.getElementById('lpKemas') && !!document.getElementById('lpStat') && L.masa > 0);
+    await tab(c.page, 'Saya');
+    assert.deepStrictEqual([await c.page.locator('#rsStat').count(), await c.page.locator('#rsMuat').count(), await c.page.locator('#rsKemas').count()], [1, 0, 1]);
+    await tiadaLimpahan(c.page, 'rekod saya sedang dikemas kini');
+    await tangkap(c.page, 'punchku-15b-kemas-latar');
+    await c.page.waitForFunction(() => !RS.memuat && !document.getElementById('rsKemas') && !!document.getElementById('rsStat'));
+    assert.deepStrictEqual(panggilan.slice(3), ['laporanHarian', 'rekodSaya']);
+    // guru biasa: hanya rekod saya dimuat di latar belakang (tiada panggilan laporan)
+    const e = await konteks(geo(15, 8));
+    const panggilanGuru = [];
+    e.page.on('request', (r) => { if (/\/__api$/.test(r.url()) && r.method() === 'POST') panggilanGuru.push(JSON.parse(r.postData()).fn); });
+    await masuk(e, BADRUL);
+    await e.page.waitForFunction(() => !!RS.data && !RS.memuat);
+    assert.deepStrictEqual([panggilanGuru, await e.page.evaluate(() => L.data), c.ralat, e.ralat], [['muatAwal', 'rekodSaya'], null, [], []]);
+    await c.ctx.close(); await e.ctx.close();
   });
   await uji('log keluar mengosongkan skrin; paparan desktop; tiada ralat JavaScript', async () => {
     await g.page.click('#btnKeluar');

@@ -82,6 +82,8 @@
     .putar.kecil { width: 16px; height: 16px; border-width: 2px; margin: 0; display: inline-block; }
     .putar.putih { border-color: rgba(255,255,255,.35); border-top-color: #fff; }
     @keyframes putar { to { transform: rotate(360deg); } }
+    /* data lama sedang dikemas kini di latar belakang: penunjuk kecil, kandungan tidak diganti */
+    .kemas-latar { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--kelabu); font-size: 12.5px; margin: 10px 0 8px; }
     @media (prefers-reduced-motion: reduce) { .putar { animation-duration: 2.5s; } }
 
     /* tab */
@@ -783,15 +785,20 @@ function mulaAuth() {
 let D = null;             // jawapan muatAwal (+ diterima: masa peranti semasa jawapan tiba, untuk jam yang berjalan)
 let tabSemasa = 'Rekod';
 let LOK = { status: 'tiada' };     // bacaan lokasi terakhir: {status: 'tiada' | 'mencari' | 'ada' | 'ralat', lat, lng, tepat, masa, ralat}
-const RS = { bulan: '', nama: '', data: null, memuat: false, ralat: '', giliran: 0 };          // Rekod saya (nama = orang lain: pentadbir / admin)
-const L = { mod: 'harian', tarikh: '', bulan: '', kump: 'guru', data: null, bdata: null, memuat: false, ralat: '', giliran: 0, buka: {} };
+// masa / bmasa = bila data itu diterima (ms): data yang lebih lama daripada SEGAR_MS dimuat semula apabila tabnya dibuka
+const RS = { bulan: '', nama: '', data: null, masa: 0, memuat: false, ralat: '', giliran: 0 };          // Rekod saya (nama = orang lain: pentadbir / admin)
+const L = { mod: 'harian', tarikh: '', bulan: '', kump: 'guru', data: null, masa: 0, bdata: null, bmasa: 0, memuat: false, ralat: '', giliran: 0, buka: {} };
+const SEGAR_MS = 120000;
+const basi = masa => Date.now() - masa > SEGAR_MS;
+const dataLaporan = () => (L.mod === 'harian' ? L.data : L.bdata);
+const laporanBasi = () => basi(L.mod === 'harian' ? L.masa : L.bmasa);
 let AD = null;            // salinan tetapan yang sedang disunting admin
 let PDF = null;
 let pemasaJam = 0;
 function kosongkan() {
   D = null; AD = null; tabSemasa = 'Rekod'; LOK = { status: 'tiada' }; PDF = null;
-  Object.assign(RS, { bulan: '', nama: '', data: null, memuat: false, ralat: '' }); RS.giliran++;
-  Object.assign(L, { mod: 'harian', tarikh: '', bulan: '', kump: 'guru', data: null, bdata: null, memuat: false, ralat: '', buka: {} }); L.giliran++;
+  Object.assign(RS, { bulan: '', nama: '', data: null, masa: 0, memuat: false, ralat: '' }); RS.giliran++;
+  Object.assign(L, { mod: 'harian', tarikh: '', bulan: '', kump: 'guru', data: null, masa: 0, bdata: null, bmasa: 0, memuat: false, ralat: '', buka: {} }); L.giliran++;
   clearInterval(pemasaJam);
   if (PETA) { try { PETA.map.remove(); } catch (e) {} PETA = null; }
   ['tabRekod', 'tabSaya', 'tabLaporan', 'tabPanduan', 'tabAdmin', 'pdfIsi', 'borangIsi'].forEach(id => { $(id).innerHTML = ''; });
@@ -851,6 +858,16 @@ function terima(d) {
   RS.data = null; L.data = null; L.bdata = null; AD = null;
   clearInterval(pemasaJam); pemasaJam = setInterval(kemasJam, 15000);
   tukarTab(tabSemasa);
+  pramuat();
+}
+/** Rekod saya (dan laporan, bagi pentadbir dan admin) dimuat di LATAR BELAKANG sebaik app dibuka atau rekod dibuat, supaya tabnya terbuka
+ *  serta-merta: setiap panggilan pelayan mengambil beberapa saat (Apps Script + API e-Relief). Berturutan, bukan serentak: panggilan pertama
+ *  mengisi cache e-Relief pelayan yang dipakai oleh panggilan kedua. Kegagalan di sini senyap; tab itu mencuba lagi apabila dibuka. */
+async function pramuat() {
+  const d = D;
+  if (!d) return;
+  if (d.saya.pentadbir && !dataLaporan() && !L.memuat) await muatLaporan();
+  if (D === d && !RS.data && !RS.memuat) await muatSaya();
 }
 const TAB = ['Rekod', 'Saya', 'Laporan', 'Panduan', 'Admin'];
 function tukarTab(t) {
@@ -859,8 +876,9 @@ function tukarTab(t) {
   TAB.forEach(x => $('tab' + x).classList.toggle('tersembunyi', x !== t));
   ({ Rekod: lukisRekod, Saya: lukisSaya, Laporan: lukisLaporan, Panduan: lukisPanduan, Admin: lukisAdmin })[t]();
   if (t === 'Rekod' && kawasanAda() && (LOK.status === 'tiada' || (LOK.status === 'ada' && Date.now() - LOK.masa > 120000))) bacaLokasi().catch(() => {});
-  if (t === 'Saya' && !RS.data && !RS.memuat) muatSaya();
-  if (t === 'Laporan' && !(L.mod === 'harian' ? L.data : L.bdata) && !L.memuat) muatLaporan();
+  // tiada data, atau data sudah lama (data lama kekal dipaparkan sementara yang baharu dimuat)
+  if (t === 'Saya' && !RS.memuat && (!RS.data || basi(RS.masa))) muatSaya();
+  if (t === 'Laporan' && !L.memuat && (!dataLaporan() || laporanBasi())) muatLaporan();
 }
 
 /* ================= Lokasi (GPS telefon; dibaca apabila tab Rekod dibuka dan sekali lagi apabila butang ditekan) ================= */
@@ -957,6 +975,7 @@ async function punch(jenis, btn) {
     const j = await run('rekod', { jenis, lat: l.lat, lng: l.lng, ketepatan: l.tepat });
     D.rekod = j.rekod; D.hariIni = j.hariIni; D.jam = j.jam; D.diterima = Date.now();
     RS.data = null; L.data = null; L.bdata = null;
+    pramuat();
     mesej((jenis === 'masuk' ? 'Masuk' : 'Keluar') + ' direkod pada ' + jam12(j.jam) + '.' + (jenis === 'masuk' && j.rekod.lewat ? ' Lewat ' + j.rekod.lewat + ' minit.' : ''));
   }, 'Mengesan lokasi…');
   if (D && tabSemasa === 'Rekod') lukisRekod();          // berjaya atau gagal: paparan lokasi dan butang dikemas kini
@@ -967,8 +986,8 @@ async function muatSaya() {
   const g = ++RS.giliran;
   RS.memuat = true; RS.ralat = '';
   if (tabSemasa === 'Saya') lukisSaya();
-  try { const d = await run('rekodSaya', RS.bulan, RS.nama || ''); if (g !== RS.giliran) return; RS.data = d; }
-  catch (e) { if (g !== RS.giliran) return; RS.ralat = e.message; RS.data = null; }
+  try { const d = await run('rekodSaya', RS.bulan, RS.nama || ''); if (g !== RS.giliran) return; RS.data = d; RS.masa = Date.now(); }
+  catch (e) { if (g !== RS.giliran) return; RS.ralat = e.message; }          // data lama (jika ada) kekal dipaparkan bersama ralat
   RS.memuat = false;
   if (D && tabSemasa === 'Saya') lukisSaya();
 }
@@ -986,7 +1005,8 @@ function barisHari(x, hari) {
 }
 function lukisSaya() {
   const k = $('tabSaya'), d = RS.data, bulanIni = RS.bulan === D.hariIni.slice(0, 7);
-  const status = (RS.memuat ? `<div class="muat" id="rsMuat" style="padding:16px 0"><div class="putar"></div>Memuatkan rekod…</div>` : '') +
+  const status = (RS.memuat ? (d ? `<p class="kemas-latar tanpa-cetak" id="rsKemas"><span class="putar kecil"></span>Mengemas kini…</p>`
+      : `<div class="muat" id="rsMuat" style="padding:16px 0"><div class="putar"></div>Memuatkan rekod…</div>`) : '') +
     (RS.ralat ? `<div class="banner lewat" id="rsRalat">${ik('amaran')}<div>${esc(RS.ralat)}<br><button class="btn kecil-b" style="margin-top:8px" onclick="muatSaya()">${ik('muatSemula')}Cuba lagi</button></div></div>` : '');
   let isi = '';
   if (d) {
@@ -1014,24 +1034,24 @@ async function muatLaporan() {
   L.memuat = true; L.ralat = '';
   if (tabSemasa === 'Laporan') lukisLaporan();
   try {
-    if (L.mod === 'harian') { const d = await run('laporanHarian', L.tarikh); if (g !== L.giliran) return; L.data = d; }
-    else { const d = await run('laporanBulanan', L.bulan); if (g !== L.giliran) return; L.bdata = d; }
+    if (L.mod === 'harian') { const d = await run('laporanHarian', L.tarikh); if (g !== L.giliran) return; L.data = d; L.masa = Date.now(); }
+    else { const d = await run('laporanBulanan', L.bulan); if (g !== L.giliran) return; L.bdata = d; L.bmasa = Date.now(); }
   } catch (e) { if (g !== L.giliran) return; L.ralat = e.message; }
   L.memuat = false;
   if (D && tabSemasa === 'Laporan') lukisLaporan();
 }
-function tukarMod(m) { L.mod = m; L.buka = {}; lukisLaporan(); if (!(m === 'harian' ? L.data : L.bdata)) muatLaporan(); }
+function tukarMod(m) { L.mod = m; L.buka = {}; lukisLaporan(); if (!dataLaporan() || laporanBasi()) muatLaporan(); }
 function tukarKump(k) { L.kump = k; L.buka = {}; lukisLaporan(); }
 function ubahHarian(t) { if (!t) return; L.tarikh = t > D.hariIni ? D.hariIni : t; L.data = null; L.buka = {}; muatLaporan(); }
 function ubahBulanan(b) { if (b > D.hariIni.slice(0, 7)) return; L.bulan = b; L.bdata = null; muatLaporan(); }
 function bukaKumpulan(n) { L.buka[n] = !L.buka[n]; lukisLaporan(); }
 const namaBtn = (nama, kecil) => `<button class="nm nm-btn" data-nama="${esc(nama)}" onclick="bukaOrang(this.dataset.nama)">${esc(nama)}${kecil ? '<small>' + kecil + '</small>' : ''}</button>`;
 function lukisLaporan() {
-  const k = $('tabLaporan');
-  const status = (L.memuat ? `<div class="muat" id="lpMuat" style="padding:16px 0"><div class="putar"></div>Memuatkan laporan…</div>` : '') +
+  const k = $('tabLaporan'), d = dataLaporan();
+  const status = (L.memuat ? (d ? `<p class="kemas-latar tanpa-cetak" id="lpKemas"><span class="putar kecil"></span>Mengemas kini…</p>`
+      : `<div class="muat" id="lpMuat" style="padding:16px 0"><div class="putar"></div>Memuatkan laporan…</div>`) : '') +
     (L.ralat ? `<div class="banner lewat" id="lpRalat">${ik('amaran')}<div>${esc(L.ralat)}<br><button class="btn kecil-b" style="margin-top:8px" onclick="muatLaporan()">${ik('muatSemula')}Cuba lagi</button></div></div>` : '');
   const kepala = `<div class="segmen tanpa-cetak" id="lpMod"><button class="${L.mod === 'harian' ? 'on' : ''}" onclick="tukarMod('harian')">Harian</button><button class="${L.mod === 'bulanan' ? 'on' : ''}" onclick="tukarMod('bulanan')">Bulanan</button></div>`;
-  const d = L.mod === 'harian' ? L.data : L.bdata;
   const kump = bil => `<div class="segmen" id="lpKump" style="margin-top:10px"><button class="${L.kump === 'guru' ? 'on' : ''}" onclick="tukarKump('guru')">Guru${bil ? ' (' + bil.guru + ')' : ''}</button><button class="${L.kump === 'staf' ? 'on' : ''}" onclick="tukarKump('staf')">Staf${bil ? ' (' + bil.staf + ')' : ''}</button></div>`;
   const ralatSumber = x => (x.ralatRelief || x.ralatTakwim ? `<p class="kecil" id="lpRalatSumber" style="margin:8px 2px 0">${x.ralatTakwim ? 'Hari cuti daripada Takwimku tidak dapat dibaca. ' : ''}${x.ralatRelief ? 'Makluman e-Relief tidak dapat dibaca, jadi sebab ketidakhadiran tidak dipaparkan.' : ''}</p>` : '');
   k.innerHTML = L.mod === 'harian' ? lukisHarian(kepala, status, d, kump, ralatSumber) : lukisBulanan(kepala, status, d, kump, ralatSumber);
@@ -1407,6 +1427,7 @@ async function simpanManual(btn) {
     const r = await run('rekodManual', d);
     if (r.nama === D.saya.nama && r.tarikh === D.hariIni) D.rekod = r;
     RS.data = null; L.data = null; L.bdata = null;
+    pramuat();
     tutupModal('modalBorang');
     mesej('Rekod manual ' + r.nama + ' pada ' + tarikhPendek(r.tarikh) + ' disimpan.');
   } catch (e) { mesejBorang(e.message); }

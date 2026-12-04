@@ -19,7 +19,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.2.1';
+const VERSI = '1.2.2';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const PK_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru (guru dan staf)
@@ -509,6 +509,10 @@ function relief_(dari, hingga) {
   try { const s = JSON.stringify(out); if (s.length < 90000) cache.put(kunci, s, out.ralat ? 60 : 300); } catch (e) {}
   return out;
 }
+/** e-Relief bagi satu bulan penuh. SEMUA paparan (laporan harian, laporan bulanan, Rekod saya) memakai julat bulan yang sama supaya
+ *  berkongsi satu cache: panggilan ke API e-Relief ialah bahagian paling perlahan (beberapa saat), jadi ia dibuat sekali setiap 5 minit
+ *  bagi setiap bulan, bukan sekali bagi setiap tab atau tarikh. */
+function reliefBulan_(bulan) { return relief_(bulan + '-01', akhirBulan_(bulan)); }
 /** Sebab e-Relief seorang pada satu tarikh ('' jika tiada makluman). */
 function sebabRelief_(R, nama, tarikh) {
   const s = (R.peta[kunciNama_(nama)] || []).filter(x => x.mula <= tarikh && x.hingga >= tarikh)[0];
@@ -611,7 +615,7 @@ function hitungSaya_(saya, bulan, nama) {
     if (!sasaran) throw new Error('Nama itu tiada dalam senarai guru dan staf.');
   }
   const t = tetapan_(), hari = hariIni_(), mula = bulan + '-01', akhir = akhirBulan_(bulan), hingga = akhir < hari ? akhir : hari;
-  const cuti = cutiBulan_(bulan), R = mula > hari ? { peta: {}, ralat: '' } : relief_(mula, akhir), k = kunciNama_(sasaran.nama), peta = {};
+  const cuti = cutiBulan_(bulan), R = mula > hari ? { peta: {}, ralat: '' } : reliefBulan_(bulan), k = kunciNama_(sasaran.nama), peta = {};
   bacaBulan_(bulan).forEach(r => { if (kunciNama_(r.nama) === k) peta[r.tarikh] = r; });
   const senarai = [], a = kiraKosong_();
   for (let tk = mula; tk <= hingga; tk = tambahHari_(tk, 1)) {
@@ -641,7 +645,7 @@ function hitungHarian_(tarikh) {
   if (!tarikhSah_(tarikh)) throw new Error('Tarikh tidak sah.');
   const t = tetapan_(), hari = hariIni_();
   if (tarikh > hari) throw new Error('Tarikh laporan tidak boleh selepas hari ini.');
-  const cuti = cutiBulan_(tarikh.slice(0, 7)), R = relief_(tarikh, tarikh), peta = {};
+  const cuti = cutiBulan_(tarikh.slice(0, 7)), R = reliefBulan_(tarikh.slice(0, 7)), peta = {};
   bacaBulan_(tarikh.slice(0, 7)).forEach(r => { if (r.tarikh === tarikh) peta[kunciNama_(r.nama)] = r; });
   const ringkas = { guru: { bil: 0, masuk: 0, lewat: 0, belum: 0, relief: 0 }, staf: { bil: 0, masuk: 0, lewat: 0, belum: 0, relief: 0 } };
   const satu = (nama, kump, r) => {
@@ -672,7 +676,7 @@ function hitungBulanan_(bulan) {
   if (!bulanSah_(bulan)) throw new Error('Bulan tidak sah.');
   const t = tetapan_(), hari = hariIni_(), mula = bulan + '-01', akhir = akhirBulan_(bulan), hingga = akhir < hari ? akhir : hari;
   if (mula > hari) throw new Error('Bulan itu belum tiba.');
-  const cuti = cutiBulan_(bulan), R = relief_(mula, akhir), peta = {};
+  const cuti = cutiBulan_(bulan), R = reliefBulan_(bulan), peta = {};
   bacaBulan_(bulan).forEach(r => { peta[kunciNama_(r.nama) + '|' + r.tarikh] = r; });
   const tarikhSemua = [], jenis = { guru: {}, staf: {} }, hariBekerja = { guru: 0, staf: 0 };
   for (let tk = mula; tk <= hingga; tk = tambahHari_(tk, 1)) {

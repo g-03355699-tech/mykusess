@@ -312,6 +312,16 @@ console.log('\n== Rekod saya, laporan dan e-Relief ==');
     tolak(() => p.panggil(tAdmin, 'laporanBulanan', '2027-01'), /belum tiba/);
     tolak(() => p.panggil(tAdmin, 'laporanBulanan', '2026-1'), /Bulan tidak sah/);
   });
+  uji('e-Relief dibaca SEKALI bagi setiap bulan: laporan harian (mana-mana tarikh), laporan bulanan dan rekod saya berkongsi cache yang sama', () => {
+    p.cache.clear(); p.panggilanLuar.length = 0;
+    const status = (L, awal) => L.orang.filter((o) => o.nama.indexOf(awal) === 0).map((o) => [o.status, o.relief])[0];
+    sama([status(p.panggil(tS, 'laporanHarian', HARI), 'BADRUL'), status(p.panggil(tS, 'laporanHarian', '2026-12-02'), 'BADRUL'), status(p.panggil(tS, 'laporanHarian', '2026-12-01'), 'BADRUL')],
+      [['relief', 'Cuti Rehat Khas'], ['relief', 'Cuti Rehat Khas'], ['belum', '']]);
+    p.panggil(tB, 'rekodSaya', '2026-12'); p.panggil(tAdmin, 'laporanBulanan', '2026-12'); p.panggil(tS, 'pdfHarian', HARI, 'guru');
+    sama(p.panggilanLuar.filter((x) => x.modul === 'erelief').map((x) => x.args), [['2026-12-01', '2026-12-31']]);
+    p.panggil(tS, 'laporanHarian', '2026-11-30');          // bulan lain = satu panggilan lagi
+    sama(p.panggilanLuar.filter((x) => x.modul === 'erelief').map((x) => x.args), [['2026-12-01', '2026-12-31'], ['2026-11-01', '2026-11-30']]);
+  });
   uji('e-Relief tidak menjawab: laporan tetap dijana, ahli tanpa rekod bertanda belum, dan ralatnya dimaklumkan', () => {
     p.cache.clear(); p.reliefGagal = true;
     const L = p.panggil(tS, 'laporanHarian', HARI);

@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.63.4 — 4 Dis 2026
+**Punchku: tab Rekod Saya dan Laporan dibuka lebih pantas**
+- **Dimuat di latar belakang**: sebaik Punchku dibuka (dan selepas rekod dibuat), Rekod Saya dimuat di latar belakang; bagi pentadbir dan admin, laporan harian juga. Tab itu terbuka tanpa menunggu jika ditekan beberapa saat kemudian
+- **Data lama tidak dikosongkan**: apabila tab dibuka semula selepas 2 minit, data sedia ada terus dipaparkan dan dikemas kini di latar belakang ("Mengemas kini…")
+- **e-Relief dibaca sekali bagi setiap bulan**: laporan harian, laporan bulanan dan Rekod Saya kini berkongsi satu bacaan e-Relief (disimpan 5 minit), bukan satu bacaan bagi setiap tab dan tarikh. Bacaan e-Relief ialah bahagian paling perlahan (Punchku v1.2.2)
+
 ## 1.63.3 — 4 Dis 2026
 **Punchku: peta kosong apabila tab Admin dibuka**
 - **Dibetulkan**: jika titik sekolah sudah disimpan, peta dalam tab Admin kekal kelabu (tiada jubin, pin atau bulatan) sehingga carian tempat dibuat. Peta kini terus memaparkan kawasan sekolah, pin dan bulatan jejari apabila tab dibuka (Punchku v1.2.1)

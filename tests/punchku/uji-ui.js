@@ -1,6 +1,6 @@
 /* Ujian hujung-ke-hujung Punchku: pelayar sebenar (Edge/Chrome) + antara muka sebenar (public/punchku/index.html)
  * + API sebenar (Punchku.gs) di atas Google Sheet, Firebase Auth, Takwimku dan e-Relief tiruan. Lokasi (GPS) pelayar ditetapkan oleh ujian.
- * Guna: cd tests && npm install && node punchku/uji-ui.js   (--fon = tangkapan skrin dengan fon sebenar) */
+ * Guna: cd tests && npm install && node punchku/uji-ui.js   (--fon = fon sebenar; --peta = jubin peta OpenStreetMap sebenar dalam tangkapan skrin) */
 require('../pelindung');
 const assert = require('assert');
 const fs = require('fs');
@@ -62,6 +62,9 @@ async function uji(nama, fn) {
   }
   if (!browser) browser = await chromium.launch({ channel: 'chrome', headless: true });
   const fonSebenar = process.argv.indexOf('--fon') >= 0;
+  const JUBIN = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');     // jubin peta 1 × 1 piksel
+  const petaSebenar = process.argv.indexOf('--peta') >= 0;          // jubin OpenStreetMap sebenar dalam tangkapan skrin (perlu internet)
+  let jubinDiminta = 0; const carian = [];
   /** Konteks pelayar telefon. `lokasi` = geo(...) (kebenaran lokasi diberi) atau null (kebenaran lokasi TIDAK diberi). */
   async function konteks(lokasi, opts) {
     const ctx = await browser.newContext(Object.assign({ locale: 'ms-MY', timezoneId: 'Asia/Kuala_Lumpur', acceptDownloads: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
@@ -69,6 +72,14 @@ async function uji(nama, fn) {
     await ctx.route('https://www.gstatic.com/firebasejs/**', (r) => r.fulfill({
       contentType: 'text/javascript', body: /firebase-app-compat/.test(r.request().url()) ? FIREBASE_TIRUAN : '/* tiruan */' }));
     if (!fonSebenar) await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+    // peta admin: jubin OpenStreetMap dan carian tempat (Nominatim) tiruan; Leaflet sendiri dihidang daripada public/punchku/vendor/
+    await ctx.route('https://tile.openstreetmap.org/**', (r) => { jubinDiminta++; return petaSebenar ? r.continue() : r.fulfill({ status: 200, contentType: 'image/png', body: JUBIN }); });
+    await ctx.route('https://nominatim.openstreetmap.org/**', (r) => {
+      const q = new URL(r.request().url()).searchParams.get('q') || '';
+      carian.push(q);
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/tiada/i.test(q) ? []
+        : [{ lat: String(SEKOLAH.lat + 0.001), lon: String(SEKOLAH.lng + 0.001), display_name: 'Sekolah Menengah Sains Kuala Selangor, Kuala Selangor, Selangor, Malaysia' }]) });
+    });
     const page = await ctx.newPage();
     page.setDefaultTimeout(9000);
     const ralat = [];
@@ -130,17 +141,73 @@ async function uji(nama, fn) {
     assert.ok(/belum ditetapkan/.test(await teks(a.page, '#adKawasanStatus')));
     await a.page.click('#btnAdKawasan');
     await mesejAda(a.page, /Koordinat titik sekolah tidak sah/);
+    const tunggu = (nama, f, arg) => a.page.waitForFunction(f, arg, { timeout: 6000 }).catch(async () => {
+      throw new Error('menunggu: ' + nama + ' · ' + await a.page.evaluate(() => JSON.stringify({ lat: AD.lat, lng: AD.lng, pin: PETA && [PETA.pin.getLatLng().lat, PETA.pin.getLatLng().lng], medan: [document.getElementById('adLat').value, document.getElementById('adLng').value] })));
+    });
+    // peta dimuat (Leaflet + jubin OpenStreetMap); belum ada pin
+    await a.page.waitForSelector('#adPeta.leaflet-container');
+    await a.page.waitForFunction(() => !!PETA && PETA.map.getZoom() === 6, null, { timeout: 5000 }).catch(async () => {
+      throw new Error('peta tidak sedia: ' + await a.page.evaluate(() => JSON.stringify({ peta: !!PETA, zum: PETA && PETA.map.getZoom(), lf: !!LF, lok: LOK.status, bekas: document.getElementById('adPetaBekas').innerHTML.slice(0, 200) })));
+    });
+    assert.deepStrictEqual([await a.page.evaluate(() => PETA.adaPin), await a.page.locator('#adPeta .pin-peta').count(), /OpenStreetMap/.test(await teks(a.page, '#adPeta .leaflet-control-attribution'))], [false, 0, true]);
+    assert.ok(jubinDiminta > 0, 'jubin peta diminta');
+    // tekan pada peta: pin diletakkan di situ dan koordinat diisi ke dalam borang
+    await a.page.locator('#adPeta').click({ position: { x: 150, y: 150 } });
+    await tunggu('pin selepas tekan peta', () => PETA.adaPin && !!document.getElementById('adLat').value);
+    assert.deepStrictEqual([await a.page.locator('#adPeta .pin-peta').count(), await a.page.locator('#adBelumSimpan').count(), /^\d+\.\d+$/.test(await a.page.inputValue('#adLat'))], [1, 1, true]);
+    // letak pin di lokasi sendiri: peta dizum ke bulatan jejari
     await a.page.click('#btnAdLokasi');
-    await mesejAda(a.page, /Lokasi anda diisi ke dalam borang \(ketepatan ±9 m\)/);
+    await mesejAda(a.page, /Pin diletakkan di lokasi anda \(ketepatan ±9 m\)/);
     assert.deepStrictEqual([await a.page.inputValue('#adLat'), await a.page.inputValue('#adLng'), await a.page.inputValue('#adJejari'), /Anda kini 0 m dari titik dalam borang/.test(await teks(a.page, '#adKawasanStatus'))],
       [String(SEKOLAH.lat), String(SEKOLAH.lng), '200', true]);
-    await a.page.selectOption('#adJejari', '300');
+    const peta = () => a.page.evaluate(() => ({ pin: [PETA.pin.getLatLng().lat, PETA.pin.getLatLng().lng], bulat: [PETA.bulat.getLatLng().lat, PETA.bulat.getLatLng().lng], jejari: PETA.bulat.getRadius(), zum: PETA.map.getZoom(),
+      saya: PETA.map.hasLayer(PETA.saya), muat: PETA.map.getBounds().contains(PETA.bulat.getBounds()) }));
+    let m = await peta();
+    assert.deepStrictEqual([m.pin, m.bulat, m.jejari, m.zum >= 15, m.saya, m.muat], [[SEKOLAH.lat, SEKOLAH.lng], [SEKOLAH.lat, SEKOLAH.lng], 200, true, true, true]);
+    // jejari ditukar: bulatan membesar dan peta dilaraskan supaya seluruh bulatan kelihatan
+    await a.page.selectOption('#adJejari', '500');
+    await tunggu('jejari 500', () => PETA.bulat.getRadius() === 500);
+    m = await peta();
+    assert.deepStrictEqual([m.jejari, m.muat, await a.page.locator('#adPeta .leaflet-container, #adPeta.leaflet-container').count()], [500, true, 1]);
     await a.page.selectOption('#adJejari', '200');
+    await tunggu('jejari 200', () => PETA.bulat.getRadius() === 200);
+    await tiadaLimpahan(a.page, 'admin peta');
+    await a.page.locator('#adKawasan').scrollIntoViewIfNeeded();
+    if (petaSebenar) await a.page.waitForTimeout(2500);          // beri masa jubin sebenar dimuat
+    await tangkap(a.page, 'punchku-02b-admin-peta');
+    // seret pin dengan tetikus: bulatan mengikut, koordinat borang berubah
+    const kotakPin = await a.page.locator('#adPeta .pin-peta').boundingBox();
+    await a.page.mouse.move(kotakPin.x + kotakPin.width / 2, kotakPin.y + kotakPin.height - 6);
+    await a.page.mouse.down();
+    await a.page.mouse.move(kotakPin.x + kotakPin.width / 2 + 30, kotakPin.y + kotakPin.height - 6, { steps: 6 });
+    await a.page.mouse.move(kotakPin.x + kotakPin.width / 2 + 60, kotakPin.y + kotakPin.height + 14, { steps: 6 });
+    await a.page.mouse.up();
+    await tunggu('pin diseret', (lng) => Number(document.getElementById('adLng').value) > lng, SEKOLAH.lng);
+    m = await peta();
+    assert.ok(m.pin[1] > SEKOLAH.lng && m.pin[0] < SEKOLAH.lat && m.bulat[0] === m.pin[0] && m.bulat[1] === m.pin[1]
+      && Math.abs(Number(await a.page.inputValue('#adLng')) - m.pin[1]) < 0.000001 && Math.abs(Number(await a.page.inputValue('#adLat')) - m.pin[0]) < 0.000001, JSON.stringify(m));
+    // cari tempat: peta dialihkan ke hasil carian, tetapi pin TIDAK dipindahkan sendiri; tempat yang tidak dijumpai memberi mesej
+    const pinSebelum = (await peta()).pin;
+    await a.page.fill('#adCariTempat', 'Tempat Tiada');
+    await a.page.click('#btnAdCariTempat');
+    await mesejAda(a.page, /"Tempat Tiada" tidak dijumpai pada peta/);
+    await a.page.fill('#adCariTempat', 'KUSESS');
+    await a.page.press('#adCariTempat', 'Enter');
+    await mesejAda(a.page, /Peta dialihkan ke Sekolah Menengah Sains Kuala Selangor.*tekan pada peta untuk meletakkan pin/);
+    const tengah = await a.page.evaluate(() => [PETA.map.getCenter().lat, PETA.map.getCenter().lng, PETA.map.getZoom()]);
+    assert.ok(Math.abs(tengah[0] - (SEKOLAH.lat + 0.001)) < 0.00002 && Math.abs(tengah[1] - (SEKOLAH.lng + 0.001)) < 0.00002 && tengah[2] === 17, JSON.stringify(tengah));
+    assert.deepStrictEqual([carian, (await peta()).pin, await a.page.inputValue('#adCariTempat')], [['Tempat Tiada', 'KUSESS'], pinSebelum, 'KUSESS']);
+    // koordinat ditaip: pin berpindah; kemudian disimpan
+    await a.page.fill('#adLat', String(SEKOLAH.lat));
+    await a.page.fill('#adLng', String(SEKOLAH.lng));
+    await a.page.locator('#adLng').dispatchEvent('change');
+    await tunggu('pin selepas koordinat ditaip', (s) => PETA.pin.getLatLng().lat === s.lat && PETA.pin.getLatLng().lng === s.lng, SEKOLAH);
+    assert.strictEqual(await a.page.locator('#adBelumSimpan').count(), 1);
     await a.page.click('#btnAdKawasan');
     await mesejAda(a.page, /Kawasan sekolah disimpan/);
     const t = JSON.parse(p.props.get('PK_TETAPAN'));
-    assert.deepStrictEqual([t.lat, t.lng, t.jejari, t.ketepatan, /Titik sekolah ditetapkan/.test(await teks(a.page, '#adKawasanStatus')), /jejari 200 m/.test(await teks(a.page, '#adKawasanStatus'))],
-      [SEKOLAH.lat, SEKOLAH.lng, 200, 100, true, true]);
+    assert.deepStrictEqual([t.lat, t.lng, t.jejari, t.ketepatan, /Titik sekolah ditetapkan/.test(await teks(a.page, '#adKawasanStatus')), /jejari 200 m/.test(await teks(a.page, '#adKawasanStatus')),
+      await a.page.locator('#adBelumSimpan').count(), await a.page.locator('#adPeta .pin-peta').count()], [SEKOLAH.lat, SEKOLAH.lng, 200, 100, true, true, 0, 1]);
     await tiadaLimpahan(a.page, 'admin');
     await tangkap(a.page, 'punchku-02-admin', true);
   });
@@ -431,7 +498,12 @@ async function uji(nama, fn) {
     await g.page.waitForSelector('#vMasuk:not(.tersembunyi)');
     assert.strictEqual(await g.page.evaluate(() => ['tabRekod', 'tabSaya', 'tabLaporan', 'tabAdmin'].map((id) => document.getElementById(id).innerHTML).join('')), '');
     const d = await konteks(geo(25, 6), { viewport: { width: 1100, height: 800 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false });
+    await d.ctx.route('**/punchku/vendor/leaflet/leaflet.js', (r) => r.abort());          // pustaka peta gagal dimuat: borang kawasan tetap boleh digunakan
     await masuk(d, ADMIN);
+    await tab(d.page, 'Admin');
+    await d.page.waitForSelector('#adPetaGagal');
+    assert.ok(/Peta tidak dapat dimuatkan/.test(await teks(d.page, '#adPetaGagal')) && await d.page.inputValue('#adLat') === String(SEKOLAH.lat) && !(await d.page.isDisabled('#btnAdKawasan')));
+    await tab(d.page, 'Rekod');
     await lok(d.page, 'dalam');
     await tiadaLimpahan(d.page, 'desktop');
     await tangkap(d.page, 'punchku-16-desktop');

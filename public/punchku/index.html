@@ -474,6 +474,16 @@
     .wk { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: center; margin-bottom: 6px; font-size: 13px; }
     .wk input { min-height: 44px; padding: 6px 4px 6px 8px; font-size: 15px; border-radius: 10px; }
     .wk.kepala span { font-size: 11.5px; font-weight: 600; color: var(--kelabu); }
+    /* peta kawasan (admin): stacking context sendiri supaya lapisan Leaflet (z-index hingga 1000) tidak menutup popup dan mesej */
+    .peta-bekas { margin-top: 10px; border-radius: 14px; overflow: hidden; border: 1px solid var(--garis); background: var(--jubin); height: 300px; }
+    .peta { height: 300px; width: 100%; position: relative; z-index: 0; isolation: isolate; font-family: inherit; }
+    .pin-peta { background: none; border: 0; }
+    .pin-peta svg { width: 34px; height: 44px; display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+    .cari-tempat { display: flex; gap: 8px; margin-top: 12px; align-items: stretch; }
+    .cari-tempat input { flex: 1; min-width: 0; }
+    .cari-tempat .btn { width: auto; flex: none; margin: 0; min-height: 48px; }
+    .belum-simpan { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; padding: 9px 12px; border-radius: 10px; background: var(--aksen-lembut); color: var(--aksen-teks); font-size: 13px; font-weight: 500; }
+    .belum-simpan .ik { width: 18px; height: 18px; }
     @media (max-width: 379px) { .jam-besar b { font-size: 34px; } .ad-org .dua-pilih button { min-width: 42px; padding: 0 5px; } .tanda-p { width: 38px; } }
   </style>
 </head>
@@ -783,6 +793,7 @@ function kosongkan() {
   Object.assign(RS, { bulan: '', nama: '', data: null, memuat: false, ralat: '' }); RS.giliran++;
   Object.assign(L, { mod: 'harian', tarikh: '', bulan: '', kump: 'guru', data: null, bdata: null, memuat: false, ralat: '', buka: {} }); L.giliran++;
   clearInterval(pemasaJam);
+  if (PETA) { try { PETA.map.remove(); } catch (e) {} PETA = null; }
   ['tabRekod', 'tabSaya', 'tabLaporan', 'tabPanduan', 'tabAdmin', 'pdfIsi', 'borangIsi'].forEach(id => { $(id).innerHTML = ''; });
   MODAL.forEach(tutupModal);
 }
@@ -1160,7 +1171,7 @@ function lukisPanduan() {
       <div class="contoh">Lokasi telefon boleh dipalsukan dengan aplikasi tertentu, dan laman web tidak dapat mengesannya. Gunakan laporan ini sebagai rekod dalaman dan semak rekod yang meragukan.</div>`)
   ] : []).concat(admin ? [
     kumpulan('Untuk admin'),
-    bhg('tetapan', 'Tab Admin: kawasan, waktu dan ahli', `<ul><li><b>Kawasan sekolah</b>: berdiri di tengah kawasan sekolah dan tekan <b>Guna lokasi saya sekarang</b>, atau taip latitud dan longitud. Pilih jejari yang meliputi seluruh kawasan sekolah. Tiada rekod boleh dibuat sebelum titik ini ditetapkan.</li>
+    bhg('tetapan', 'Tab Admin: kawasan, waktu dan ahli', `<ul><li><b>Kawasan sekolah</b>: alihkan peta ke sekolah (kotak <b>Cari</b>, atau seret dan zum peta), kemudian <b>tekan pada peta</b> untuk meletakkan pin; atau tekan <b>Letak pin di lokasi saya sekarang</b> semasa berada di sekolah. <b>Seret pin</b> sehingga ia berada di tengah kawasan sekolah. Bulatan hijau ialah kawasan yang dibenarkan: pilih jejari sehingga bulatan meliputi semua bangunan, kemudian tekan <b>Simpan kawasan</b>. Tiada rekod boleh dibuat sebelum titik ini disimpan.</li>
       <li><b>Had ketepatan GPS</b>: bacaan yang lebih kabur daripada had ini ditolak. Had yang terlalu ketat menyukarkan rekod di dalam bangunan.</li>
       <li><b>Waktu bekerja</b>: waktu masuk dan balik bagi guru dan staf, serta hari bekerja. Rekod lama mengekalkan waktu yang berkuat kuasa semasa ia dibuat.</li>
       <li><b>Kehadiran dikira mulai</b>: tarikh Punchku mula digunakan. Hari sebelum tarikh ini tidak dikira sebagai tidak hadir dalam Rekod Saya dan laporan.</li>
@@ -1177,7 +1188,7 @@ function lukisPanduan() {
 function salinTetapan() {
   const t = D.admin.tetapan;
   AD = { lat: t.lat === null ? '' : String(t.lat), lng: t.lng === null ? '' : String(t.lng), jejari: t.jejari, ketepatan: t.ketepatan,
-    mula: t.mula || '', waktu: JSON.parse(JSON.stringify(t.waktu)), hariKerja: t.hariKerja.slice(), orang: D.admin.orang.map(o => Object.assign({}, o)), cari: '', lokasi: '' };
+    mula: t.mula || '', waktu: JSON.parse(JSON.stringify(t.waktu)), hariKerja: t.hariKerja.slice(), orang: D.admin.orang.map(o => Object.assign({}, o)), cari: '', cariTempat: '', lokasi: '' };
 }
 function terimaAdmin(a) {
   D.admin = a;
@@ -1185,8 +1196,8 @@ function terimaAdmin(a) {
   const saya = a.orang.find(o => o.nama === D.saya.nama);
   if (saya) { D.saya.kump = saya.kump; D.waktu = a.tetapan.waktu[saya.kump]; }
   RS.data = null; L.data = null; L.bdata = null;
-  const cari = AD ? AD.cari : '';
-  salinTetapan(); AD.cari = cari;
+  const cari = AD ? AD.cari : '', cariTempat = AD ? AD.cariTempat : '';
+  salinTetapan(); AD.cari = cari; AD.cariTempat = cariTempat;
   lukisAdmin();
 }
 function senaraiOrangAdmin() {
@@ -1202,23 +1213,26 @@ function lukisOrangAdmin() { $('adOrangSenarai').innerHTML = senaraiOrangAdmin()
 function setKump(i, k) { AD.orang[i].kump = k; lukisOrangAdmin(); }
 function togolPentadbir(i) { AD.orang[i].pentadbir = !AD.orang[i].pentadbir; lukisOrangAdmin(); }
 function togolHari(h) { const i = AD.hariKerja.indexOf(h); if (i >= 0) AD.hariKerja.splice(i, 1); else AD.hariKerja.push(h); lukisAdmin(); }
-function lukisAdmin() {
+function lukisAdmin(muatPeta) {
   if (!D.saya.admin) { $('tabAdmin').innerHTML = ''; return; }
   if (!AD) salinTetapan();
   const t = D.admin.tetapan, ada = t.lat !== null, pil = D.admin.pilihan;
-  const lat = Number(AD.lat), lng = Number(AD.lng), sah = AD.lat !== '' && AD.lng !== '' && isFinite(lat) && isFinite(lng);
-  const sini = LOK.status === 'ada' && sah ? Math.round(jarakM(lat, lng, LOK.lat, LOK.lng)) : null;
   const masa = (kump, kunci, label) => `<input type="time" aria-label="${label}" data-kump="${kump}" data-k="${kunci}" value="${esc(AD.waktu[kump][kunci])}" onchange="AD.waktu['${kump}']['${kunci}'] = this.value">`;
   $('tabAdmin').innerHTML = `<div class="kad" id="adKawasan"><h2>${ik('lokasi')}Kawasan sekolah</h2>
       <div class="lok ${ada ? 'dalam' : 'kabur'}" id="adKawasanStatus" style="margin-top:0">${radar(ada ? '#1e7a3a' : '#8a5a00')}<div><b>${ada ? 'Titik sekolah ditetapkan' : 'Titik sekolah belum ditetapkan'}</b>
         <span>${ada ? t.lat + ', ' + t.lng + ' · jejari ' + t.jejari + ' m' : 'Tiada kehadiran boleh direkod sehingga titik ini disimpan.'}</span>
-        ${sini === null ? '' : `<span id="adSini">Anda kini ${jarakTeks(sini)} dari titik dalam borang (±${Math.round(LOK.tepat)} m)</span>`}</div></div>
-      <button class="btn garis" id="btnAdLokasi" style="margin-top:10px" onclick="gunaLokasiSaya(this)">${ik('lokasi')}Guna lokasi saya sekarang</button>
-      <div class="grid2"><div><label class="tajuk" for="adLat">Latitud</label><input type="text" id="adLat" inputmode="decimal" autocomplete="off" value="${esc(AD.lat)}" oninput="AD.lat = this.value.trim()"></div>
-        <div><label class="tajuk" for="adLng">Longitud</label><input type="text" id="adLng" inputmode="decimal" autocomplete="off" value="${esc(AD.lng)}" oninput="AD.lng = this.value.trim()"></div></div>
-      <div class="grid2"><div><label class="tajuk" for="adJejari">Jejari dibenarkan</label><select id="adJejari" onchange="AD.jejari = Number(this.value)">${pil.jejari.map(n => `<option value="${n}"${n === AD.jejari ? ' selected' : ''}>${n >= 1000 ? n / 1000 + ' km' : n + ' m'}</option>`).join('')}</select></div>
-        <div><label class="tajuk" for="adKetepatan">Had ketepatan GPS</label><select id="adKetepatan" onchange="AD.ketepatan = Number(this.value)">${pil.ketepatan.map(n => `<option value="${n}"${n === AD.ketepatan ? ' selected' : ''}>±${n} m</option>`).join('')}</select></div></div>
-      <p class="kecil" style="margin-top:8px">Berdiri di tengah kawasan sekolah semasa menekan "Guna lokasi saya sekarang". Jejari mesti meliputi semua bangunan; bacaan GPS yang lebih kabur daripada had ketepatan ditolak.</p>
+        <span id="adSiniBekas">${htmlSini()}</span></div></div>
+      <div class="cari-tempat"><input type="search" id="adCariTempat" aria-label="Cari tempat pada peta" placeholder="Cari tempat, cth. KUSESS atau Kuala Selangor" autocomplete="off" value="${esc(AD.cariTempat)}" oninput="AD.cariTempat = this.value" onkeydown="if (event.key === 'Enter') cariTempat($('btnAdCariTempat'))">
+        <button class="btn kecil-b" id="btnAdCariTempat" onclick="cariTempat(this)">${ik('cari')}Cari</button></div>
+      <div class="peta-bekas" id="adPetaBekas"><div class="muat" id="adPetaMuat" style="padding:120px 0 0"><div class="putar"></div>Memuatkan peta…</div></div>
+      <p class="kecil" id="adPetaNota" style="margin-top:8px"><b>Seret pin</b>, atau tekan pada peta, untuk meletakkan titik sekolah di tengah kawasan sekolah. Bulatan hijau ialah kawasan yang dibenarkan: pilih jejari sehingga bulatan meliputi semua bangunan.${LOK.status === 'ada' ? ' Titik biru ialah lokasi anda sekarang.' : ''}</p>
+      <button class="btn garis" id="btnAdLokasi" style="margin-top:10px" onclick="gunaLokasiSaya(this)">${ik('lokasi')}Letak pin di lokasi saya sekarang</button>
+      <div class="grid2"><div><label class="tajuk" for="adJejari">Jejari dibenarkan</label><select id="adJejari" onchange="AD.jejari = Number(this.value); kemasKawasan(true)">${pil.jejari.map(n => `<option value="${n}"${n === AD.jejari ? ' selected' : ''}>${n >= 1000 ? n / 1000 + ' km' : n + ' m'}</option>`).join('')}</select></div>
+        <div><label class="tajuk" for="adKetepatan">Had ketepatan GPS</label><select id="adKetepatan" onchange="AD.ketepatan = Number(this.value); kemasKawasan(false)">${pil.ketepatan.map(n => `<option value="${n}"${n === AD.ketepatan ? ' selected' : ''}>±${n} m</option>`).join('')}</select></div></div>
+      <div class="grid2"><div><label class="tajuk" for="adLat">Latitud</label><input type="text" id="adLat" inputmode="decimal" autocomplete="off" value="${esc(AD.lat)}" oninput="AD.lat = this.value.trim()" onchange="kemasKawasan(true)"></div>
+        <div><label class="tajuk" for="adLng">Longitud</label><input type="text" id="adLng" inputmode="decimal" autocomplete="off" value="${esc(AD.lng)}" oninput="AD.lng = this.value.trim()" onchange="kemasKawasan(true)"></div></div>
+      <p class="kecil" style="margin-top:8px">Bacaan GPS yang lebih kabur daripada had ketepatan ditolak. Koordinat diisi sendiri apabila pin digerakkan; anda juga boleh menaipnya.</p>
+      <div id="adBelumSimpanBekas">${htmlBelumSimpan()}</div>
       <button class="btn" id="btnAdKawasan" onclick="simpanAdmin(this, 'kawasan')">${ik('semak')}Simpan kawasan</button></div>
     <div class="kad" id="adWaktu"><h2>${ik('jam')}Waktu bekerja</h2>
       <div class="wk kepala"><span></span><span>Masuk sebelum</span><span>Balik selepas</span></div>
@@ -1243,14 +1257,119 @@ function lukisAdmin() {
     <div class="kad" id="adBuku"><h2>${ik('senarai')}Google Sheet rekod</h2>
       ${D.admin.bukuUrl ? `<a class="btn garis" id="adBukuPautan" href="${esc(D.admin.bukuUrl)}" target="_blank" rel="noopener">${ik('senarai')}Buka Google Sheet rekod</a>` : '<p class="kecil" style="margin:0">Sheet rekod dicipta apabila rekod pertama dibuat.</p>'}
       <p class="kecil" id="adKemas" style="margin-top:8px">${t.masa ? 'Tetapan dikemas kini ' + esc(masaPapar(t.masa) || t.masa) + ' oleh ' + esc(t.oleh) + '.' : 'Tetapan masih pada nilai permulaan.'}</p></div>`;
+  pasangPeta(!!muatPeta);
+}
+/* ---------- Peta kawasan sekolah (admin): Leaflet + jubin OpenStreetMap, dimuat hanya apabila tab Admin dibuka ----------
+ * Google Maps memerlukan kunci API dengan akaun pengebilan Google Cloud; OpenStreetMap percuma dan tanpa kunci (atribusi dipaparkan pada
+ * peta). Leaflet mentakrifkan `window.L`; dalam fail ini `L` ialah keadaan tab Laporan, jadi Leaflet dirujuk sebagai `LF`.
+ * Unsur peta (PETA.el) dikekalkan apabila tab Admin dilukis semula: ia dipasang semula ke dalam #adPetaBekas supaya jubin tidak dimuat lagi. */
+let LF = null, PETA = null, petaJanji = null;
+function muatLeaflet() {
+  if (LF) return Promise.resolve(LF);
+  if (!petaJanji) petaJanji = new Promise((selesai, gagal) => {
+    const gaya = document.createElement('link'); gaya.rel = 'stylesheet'; gaya.href = '/punchku/vendor/leaflet/leaflet.css'; document.head.appendChild(gaya);
+    const s = document.createElement('script'); s.src = '/punchku/vendor/leaflet/leaflet.js';
+    s.onload = () => { LF = window.L && window.L.map ? window.L : null; if (LF) selesai(LF); else { petaJanji = null; gagal(new Error('Leaflet tidak dimuatkan')); } };
+    s.onerror = () => { petaJanji = null; s.remove(); gagal(new Error('Peta tidak dapat dimuatkan')); };
+    document.head.appendChild(s);
+  });
+  return petaJanji;
+}
+/** Titik dalam borang kawasan sebagai [lat, lng], atau null jika belum diisi / tidak sah. */
+function titikBorang() {
+  const lat = Number(AD.lat), lng = Number(AD.lng);
+  return AD.lat !== '' && AD.lng !== '' && isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
+}
+/** Jarak admin sekarang dari titik dalam borang (jika lokasinya sudah dibaca). */
+function htmlSini() {
+  const titik = titikBorang();
+  return LOK.status === 'ada' && titik ? `<span id="adSini">Anda kini ${jarakTeks(Math.round(jarakM(titik[0], titik[1], LOK.lat, LOK.lng)))} dari titik dalam borang (±${Math.round(LOK.tepat)} m)</span>` : '';
+}
+function htmlBelumSimpan() {
+  const t = D.admin.tetapan;
+  const berubah = AD.lat !== (t.lat === null ? '' : String(t.lat)) || AD.lng !== (t.lng === null ? '' : String(t.lng)) || AD.jejari !== t.jejari || AD.ketepatan !== t.ketepatan;
+  return berubah ? `<p class="belum-simpan" id="adBelumSimpan">${ik('amaran')}Perubahan pada kawasan belum disimpan.</p>` : '';
+}
+/** Medan kawasan diubah (koordinat ditaip, jejari, had ketepatan): hanya peta dan nota dikemas kini, supaya medan yang sedang diisi tidak dilukis semula. */
+function kemasKawasan(muat) {
+  if ($('adSiniBekas')) $('adSiniBekas').innerHTML = htmlSini();
+  if ($('adBelumSimpanBekas')) $('adBelumSimpanBekas').innerHTML = htmlBelumSimpan();
+  kemasPeta(muat);
+}
+/** Pin digerakkan (diseret, peta ditekan, carian): koordinat borang dikemas kini dan tab dilukis semula (peta dikekalkan). */
+function setTitik(lat, lng, muat) {
+  AD.lat = String(Math.round(lat * 1e6) / 1e6); AD.lng = String(Math.round(lng * 1e6) / 1e6);
+  if (D && tabSemasa === 'Admin') lukisAdmin(muat);
+}
+async function pasangPeta(muat) {
+  if (!$('adPetaBekas')) return;
+  try { await muatLeaflet(); }
+  catch (e) {
+    const b = $('adPetaBekas');
+    if (b) b.innerHTML = `<div class="kosong" id="adPetaGagal">Peta tidak dapat dimuatkan (semak sambungan internet). Anda masih boleh menekan "Letak pin di lokasi saya sekarang" atau menaip koordinat di bawah.</div>`;
+    return;
+  }
+  const bekas = $('adPetaBekas');
+  if (!bekas || !D || !D.saya.admin || !AD) return;
+  if (!PETA) {
+    const el = document.createElement('div'); el.id = 'adPeta'; el.className = 'peta';
+    bekas.innerHTML = ''; bekas.appendChild(el);
+    const map = LF.map(el, { zoomControl: true });
+    LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+    const ikon = LF.divIcon({ className: 'pin-peta', iconSize: [34, 44], iconAnchor: [17, 43],
+      html: '<svg viewBox="0 0 34 44" aria-hidden="true"><path d="M17 43S3 27.500 3 16a14 14 0 0 1 28 0c0 11.500-14 27-14 27z" fill="#4d7c0f" stroke="#fff" stroke-width="2.200"/><circle cx="17" cy="16" r="5.500" fill="#fff"/></svg>' });
+    PETA = { el, map, adaPin: false,
+      pin: LF.marker([0, 0], { draggable: true, icon: ikon, keyboard: false, title: 'Titik sekolah: seret untuk mengubah' }),
+      bulat: LF.circle([0, 0], { radius: AD.jejari, color: '#4d7c0f', weight: 2, fillColor: '#4d7c0f', fillOpacity: 0.14, interactive: false }),
+      saya: LF.circleMarker([0, 0], { radius: 6, color: '#fff', weight: 2, fillColor: '#1553a8', fillOpacity: 1, interactive: false }) };
+    PETA.pin.on('drag', () => PETA.bulat.setLatLng(PETA.pin.getLatLng()));          // bulatan mengikut pin semasa diseret
+    PETA.pin.on('dragend', () => { const p = PETA.pin.getLatLng(); setTitik(p.lat, p.lng); });
+    map.on('click', e => setTitik(e.latlng.lat, e.latlng.lng));
+    muat = true;
+  } else if (PETA.el.parentNode !== bekas) { bekas.innerHTML = ''; bekas.appendChild(PETA.el); }
+  PETA.map.invalidateSize();
+  kemasPeta(muat);
+}
+/** Selaraskan pin, bulatan jejari dan titik lokasi semasa dengan borang. `muat` = laraskan paparan supaya seluruh bulatan kelihatan. */
+function kemasPeta(muat) {
+  if (!PETA || !AD) return;
+  const t = titikBorang();
+  if (t) {
+    PETA.pin.setLatLng(t); PETA.bulat.setLatLng(t); PETA.bulat.setRadius(AD.jejari);
+    if (!PETA.adaPin) { PETA.bulat.addTo(PETA.map); PETA.pin.addTo(PETA.map); PETA.adaPin = true; }
+  } else if (PETA.adaPin) { PETA.map.removeLayer(PETA.pin); PETA.map.removeLayer(PETA.bulat); PETA.adaPin = false; }
+  if (LOK.status === 'ada') PETA.saya.setLatLng([LOK.lat, LOK.lng]).addTo(PETA.map); else PETA.map.removeLayer(PETA.saya);
+  if (!muat) return;
+  if (t) PETA.map.fitBounds(PETA.bulat.getBounds(), { padding: [18, 18], maxZoom: 18, animate: false });
+  else if (LOK.status === 'ada') PETA.map.setView([LOK.lat, LOK.lng], 17, { animate: false });
+  else PETA.map.setView([4.2, 102.0], 6, { animate: false });          // Semenanjung Malaysia: admin mencari sekolah, atau menggunakan lokasinya
+}
+/** Cari tempat mengikut nama (Nominatim, OpenStreetMap): PETA dialihkan ke hasil pertama. Pin TIDAK dipindahkan sendiri, kerana carian nama
+ *  boleh mengembalikan tempat lain yang hampir sama namanya (cth sekolah sains di daerah lain); admin meletakkan pin dengan menekan peta. */
+async function cariTempat(btn) {
+  const q = ruang(AD.cariTempat);
+  if (q.length < 3) return mesej('Taip nama tempat untuk dicari.', 'ralat');
+  await denganButang(btn, async () => {
+    let j;
+    try {
+      const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=my&accept-language=ms&q=' + encodeURIComponent(q));
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      j = await r.json();
+    } catch (e) { throw new Error('Carian tempat tidak dapat dibuat buat masa ini. Seret peta ke lokasi sekolah, atau letak pin di lokasi anda.'); }
+    const lat = Array.isArray(j) && j[0] ? Number(j[0].lat) : NaN, lng = Array.isArray(j) && j[0] ? Number(j[0].lon) : NaN;
+    if (!isFinite(lat) || !isFinite(lng)) throw new Error('"' + q.slice(0, 60) + '" tidak dijumpai pada peta. Cuba nama lain, atau seret peta ke lokasi sekolah.');
+    if (PETA) PETA.map.setView([lat, lng], 17, { animate: false });
+    mesej('Peta dialihkan ke ' + String(j[0].display_name || q).slice(0, 110) + '. Jika ini kawasan sekolah, tekan pada peta untuk meletakkan pin di tengahnya.');
+  }, 'Mencari…');
 }
 async function gunaLokasiSaya(btn) {
   await denganButang(btn, async () => {
     const l = await bacaLokasi(true);
     AD.lat = String(Math.round(l.lat * 1e6) / 1e6); AD.lng = String(Math.round(l.lng * 1e6) / 1e6); AD.lokasi = 'ok';
-    mesej('Lokasi anda diisi ke dalam borang (ketepatan ±' + Math.round(l.tepat) + ' m). Tekan Simpan kawasan untuk menetapkannya.');
+    mesej('Pin diletakkan di lokasi anda (ketepatan ±' + Math.round(l.tepat) + ' m). Laraskan pin jika perlu, kemudian tekan Simpan kawasan.');
   }, 'Mengesan lokasi…');
-  if (D && tabSemasa === 'Admin') lukisAdmin();
+  if (D && tabSemasa === 'Admin') lukisAdmin(true);
 }
 async function simpanAdmin(btn, bahagian) {
   const d = bahagian === 'kawasan' ? { kawasan: { lat: AD.lat, lng: AD.lng, jejari: AD.jejari, ketepatan: AD.ketepatan } }

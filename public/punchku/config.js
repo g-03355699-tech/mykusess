@@ -6,7 +6,7 @@
 //  Senarai guru dan staf daripada tab UsersGuru (Sheet KusessApp). Lokasi (GPS) dibaca dalam pelayar dan disahkan oleh pelayan.
 // ===============================================
 var PUNCHKU_CFG = {
-  versi: "1.0.0",          // samakan dengan VERSI dalam apps-script/punchku/Punchku.gs
+  versi: "1.1.0",          // samakan dengan VERSI dalam apps-script/punchku/Punchku.gs
   // URL Web App (/exec) API Punchku. Lihat apps-script/punchku/README.md.
   apiUrl: "https://script.google.com/macros/s/AKfycbxDvgmr0U9oz2SIiTInWyg7ZtR0Wm32edX2rkBk1fDE5sVZaWc-MJrXTm6bxRmZlye9Uw/exec",
 };

@@ -81,8 +81,12 @@ Selepas `clasp push` pertama (atau apabila skop berubah), buka editor skrip dan 
 Ia mencipta Google Sheet rekod (jika belum ada) dan melog bilangan ahli, titik sekolah, waktu, hasil ujian PDF dan jawapan Takwimku.
 Selagi kebenaran belum diberi, `/exec` menjawab HTTP 403 dan antara muka memaparkan makluman.
 
-**Selepas itu, admin mesti**: (1) Admin → Jubin → Tambah jubin Punchku dalam portal; (2) dalam Punchku → tab Admin, berdiri di kawasan
-sekolah dan tetapkan titik sekolah serta jejari; (3) tandakan staf dan pentadbir.
+**Selepas itu, admin mesti**: (1) Admin → Jubin → Tambah jubin Punchku dalam portal; (2) dalam Punchku → tab Admin, letakkan pin di
+tengah kawasan sekolah pada peta (cari "KUSESS", atau guna lokasi sendiri semasa di sekolah), pilih jejari sehingga bulatan meliputi semua
+bangunan, dan simpan; (3) tandakan staf dan pentadbir.
+
+Peta dalam tab Admin (v1.1.0) ialah Leaflet 1.9.4 (`public/punchku/vendor/leaflet/`, lesen BSD-2) dengan jubin OpenStreetMap; ia hanya alat
+untuk memilih koordinat. Pelayan menerima `lat` / `lng` seperti sebelum ini.
 
 ## Ujian
 `node tests/punchku/uji-api.js` (API di atas Google, Takwimku dan e-Relief tiruan) dan `node tests/punchku/uji-ui.js` (pelayar; lokasi GPS

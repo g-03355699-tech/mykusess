@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.63.1 — 4 Dis 2026
+**Punchku: peta untuk menetapkan kawasan sekolah**
+- **Peta dalam tab Admin**: titik sekolah kini ditetapkan pada peta. Seret pin, atau tekan pada peta, untuk meletakkannya di tengah kawasan sekolah; bulatan hijau menunjukkan jejari yang dibenarkan dan berubah apabila jejari ditukar
+- **Cari tempat**: kotak carian mengalihkan peta ke tempat yang dicari (cth. KUSESS). Pin tidak dipindahkan sendiri; admin meletakkannya dengan menekan peta
+- **Letak pin di lokasi saya sekarang** dan medan latitud / longitud dikekalkan. Titik biru menunjukkan lokasi admin semasa, dan makluman dipaparkan jika perubahan belum disimpan
+- Peta menggunakan OpenStreetMap (percuma, tanpa kunci), kerana Google Maps memerlukan akaun pengebilan Google Cloud. Jika peta tidak dapat dimuatkan, koordinat masih boleh ditaip (Punchku v1.1.0)
+
 ## 1.63.0 — 4 Dis 2026
 **Modul baharu: Punchku (kehadiran guru dan staf)**
 - **Rekod masuk dan keluar dengan lokasi**: guru dan staf menekan Rekod MASUK apabila sampai dan Rekod KELUAR sebelum balik. Rekod hanya diterima di dalam kawasan sekolah; jarak dari titik sekolah dikira oleh pelayan daripada lokasi (GPS) telefon, dan masa direkod mengikut jam pelayan

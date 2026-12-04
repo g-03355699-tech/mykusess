@@ -11,7 +11,8 @@ const URL_ERELIEF = /const PK_URL_ERELIEF = '([^']+)'/.exec(sumber)[1];
 const jawab = (kod, badan) => ({ getResponseCode: () => kod, getContentText: () => JSON.stringify(badan || {}) });
 
 /** Titik sekolah ujian dan kedudukan `meter` ke utara daripadanya (1 darjah latitud ≈ 111 195 m). */
-const SEKOLAH = { lat: 3.3389, lng: 101.2562 };
+// PK_UJI_LAT / PK_UJI_LNG: titik lain untuk tangkapan skrin peta sebenar (node punchku/uji-ui.js --peta); ujian tidak bergantung pada nilainya
+const SEKOLAH = { lat: Number(process.env.PK_UJI_LAT) || 3.3389, lng: Number(process.env.PK_UJI_LNG) || 101.2562 };
 const di = (meter, ketepatan) => ({ lat: SEKOLAH.lat + meter / 111195, lng: SEKOLAH.lng, ketepatan: ketepatan === undefined ? 12 : ketepatan });
 
 function muatPelayan() {

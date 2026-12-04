@@ -241,7 +241,7 @@ ke sekolah (Guruku). Butiran: `apps-script/pdpcku/README.md`. Versi: `PDPCKU_CFG
 | Rekod Saya | Rekod bulanan sendiri: masuk, keluar, lewat, keluar awal, tiada rekod keluar, makluman e-Relief; PDF |
 | Laporan (pentadbir, admin) | Harian (sudah masuk, lewat, belum masuk dengan sebab e-Relief) dan Bulanan (ringkasan setiap orang), guru dan staf berasingan; PDF |
 | Panduan | Cara guna dan penyelesaian masalah lokasi |
-| Admin (admin MyKUSESS) | Titik sekolah dan jejari, had ketepatan GPS, waktu bekerja guru dan staf, hari bekerja, tarikh mula, staf dan pentadbir, rekod manual, pautan Google Sheet rekod |
+| Admin (admin MyKUSESS) | Titik sekolah dan jejari pada peta OpenStreetMap (pin boleh diseret, bulatan jejari, carian tempat), had ketepatan GPS, waktu bekerja guru dan staf, hari bekerja, tarikh mula, staf dan pentadbir, rekod manual, pautan Google Sheet rekod |
 
 Waktu lalai: guru 7:30 pagi – 2:30 petang, staf 8:00 pagi – 5:00 petang. Butiran: `apps-script/punchku/README.md`. Versi: `PUNCHKU_CFG.versi`
 (`public/punchku/config.js`) dan `VERSI` (`Punchku.gs`).

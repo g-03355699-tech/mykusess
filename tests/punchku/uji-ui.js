@@ -211,6 +211,24 @@ async function uji(nama, fn) {
     await tiadaLimpahan(a.page, 'admin');
     await tangkap(a.page, 'punchku-02-admin', true);
   });
+  await uji('buka semula dengan titik sekolah sudah disimpan: peta terus memaparkan sekolah, pin dan bulatan (tanpa perlu mencari)', async () => {
+    const b = await konteks(geo(25, 6));
+    await masuk(b, ADMIN);
+    await tab(b.page, 'Admin');
+    await b.page.waitForSelector('#adPeta.leaflet-container');
+    await b.page.waitForFunction(() => !!PETA && !!PETA.map._loaded, null, { timeout: 5000 }).catch(async () => {
+      throw new Error('peta tiada paparan: ' + await b.page.evaluate(() => JSON.stringify({ peta: !!PETA, dimuat: !!(PETA && PETA.map._loaded), pin: PETA && PETA.adaPin })));
+    });
+    const m = await b.page.evaluate(() => ({ tengah: [PETA.map.getCenter().lat, PETA.map.getCenter().lng], zum: PETA.map.getZoom(),
+      muat: PETA.map.getBounds().contains(PETA.bulat.getBounds()), saya: PETA.map.hasLayer(PETA.saya) }));
+    assert.ok(Math.abs(m.tengah[0] - SEKOLAH.lat) < 0.0005 && Math.abs(m.tengah[1] - SEKOLAH.lng) < 0.0005 && m.zum >= 15 && m.muat && m.saya, JSON.stringify(m));
+    assert.deepStrictEqual([await b.page.locator('#adPeta .pin-peta').count(), await b.page.locator('#adPeta path.leaflet-interactive, #adPeta svg path').count() >= 1,
+      /OpenStreetMap/.test(await teks(b.page, '#adPeta .leaflet-control-attribution')), await b.page.locator('#adPeta .leaflet-tile').count() > 0, b.ralat], [1, true, true, true, []]);
+    await b.page.waitForSelector('#adPeta .leaflet-tile-loaded');          // jubin benar-benar dimuat, bukan sekadar diminta
+    await b.page.waitForTimeout(petaSebenar ? 2500 : 0);
+    await tangkap(b.page, 'punchku-02b-admin-buka-semula');
+    await b.ctx.close();
+  });
   await uji('admin menetapkan staf dan pentadbir dengan carian nama; waktu dan hari bekerja disimpan; input tidak sah menunjukkan mesej pelayan', async () => {
     assert.strictEqual(await a.page.locator('#adOrangSenarai .ad-org').count(), 5);
     await a.page.fill('#adCari', 'jamilah');

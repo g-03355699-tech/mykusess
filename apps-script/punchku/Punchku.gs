@@ -19,7 +19,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.2.0';
+const VERSI = '1.2.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const PK_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru (guru dan staf)

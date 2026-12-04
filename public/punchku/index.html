@@ -1346,7 +1346,9 @@ function kemasPeta(muat) {
   } else if (PETA.adaPin) { PETA.map.removeLayer(PETA.pin); PETA.map.removeLayer(PETA.bulat); PETA.adaPin = false; }
   if (LOK.status === 'ada') PETA.saya.setLatLng([LOK.lat, LOK.lng]).addTo(PETA.map); else PETA.map.removeLayer(PETA.saya);
   if (!muat) return;
-  if (t) PETA.map.fitBounds(PETA.bulat.getBounds(), { padding: [18, 18], maxZoom: 18, animate: false });
+  // Had dikira daripada titik + jejari, BUKAN PETA.bulat.getBounds(): bulatan Leaflet hanya tahu hadnya selepas peta ada paparan, jadi pada
+  // bukaan pertama dengan titik yang sudah disimpan getBounds() melontar ralat dan peta kekal kelabu (tiada jubin, pin atau bulatan).
+  if (t) PETA.map.fitBounds(LF.latLng(t).toBounds(AD.jejari * 2), { padding: [18, 18], maxZoom: 18, animate: false });
   else if (LOK.status === 'ada') PETA.map.setView([LOK.lat, LOK.lng], 17, { animate: false });
   else PETA.map.setView([4.2, 102.0], 6, { animate: false });          // Semenanjung Malaysia: admin mencari sekolah, atau menggunakan lokasinya
 }

@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.63.3 — 4 Dis 2026
+**Punchku: peta kosong apabila tab Admin dibuka**
+- **Dibetulkan**: jika titik sekolah sudah disimpan, peta dalam tab Admin kekal kelabu (tiada jubin, pin atau bulatan) sehingga carian tempat dibuat. Peta kini terus memaparkan kawasan sekolah, pin dan bulatan jejari apabila tab dibuka (Punchku v1.2.1)
+
 ## 1.63.2 — 4 Dis 2026
 **Punchku: waktu balik hari Jumaat**
 - **Hari Jumaat ada waktu balik sendiri**: lalai guru 12:00 tengah hari; staf kekal 5:00 petang. Waktu masuk hari Jumaat sama seperti hari lain

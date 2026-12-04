@@ -1260,30 +1260,129 @@ async function padamKumpulan(btn, id) {
 /* ================= Tab Panduan ================= */
 function lukisPanduan() {
   const bhg = (ikon, tajuk, isi) => `<details><summary><span class="lg">${ik(ikon)}</span>${tajuk}</summary><div class="isi">${isi}</div></details>`;
+  const kumpulan = t => `<div class="kump-tajuk" style="padding-top:14px">${t}</div>`;
+  const admin = D.saya.admin, n = D.tetapan.waktu.length, hb = D.hariBelakang;
   $('tabPanduan').innerHTML = `<div class="kad panduan" id="pIsi"><h2>${ik('buku')}Panduan PdPCku</h2>` + [
+    kumpulan('Pengenalan'),
     bhg('soalan', 'Apa itu PdPCku?', `<p>PdPCku merekod <b>keberadaan murid dalam kelas pada setiap waktu PdPc</b>. Guru yang masuk ke kelas menanda murid yang tiada, supaya murid yang ada di sekolah tetapi tidak masuk kelas bagi mata pelajaran tertentu dapat dikesan.</p>
-      <p>Ia berbeza daripada <b>Guruku → Kehadiran</b>, yang merekod kehadiran murid ke sekolah sekali sehari.</p>`),
-    bhg('semakSenarai', 'Menyemak murid dalam kelas', `<ol><li>Tab <b>Semak</b>: pilih kelas, waktu (tekan waktu pertama, kemudian waktu terakhir jika lebih daripada satu waktu) dan mata pelajaran.</li><li>Tekan <b>Buka senarai murid</b>. Semua murid bermula sebagai Hadir.</li>
-      <li>Tandakan murid yang <b>Tiada</b> (pangkah) atau <b>Bersebab</b> (S, kemudian pilih sebabnya).</li><li>Tekan <b>Simpan kehadiran</b>.</li></ol>
-      <p>Kelas yang pernah anda rekod muncul sebagai <b>pintasan</b> di bahagian atas; satu tekan terus ke senarai murid. Sesi yang sudah direkod hari ini boleh ditekan untuk dibetulkan.</p>
-      <div class="contoh">Sehari ada ${D.tetapan.waktu.length} waktu. Waktu rehat dan makan tengah hari tidak boleh dipilih; ia mengikut tingkatan kelas yang dipilih, kerana rehat Tingkatan 1–3 dan Tingkatan 4–5 boleh berbeza.</div>`),
-    bhg('amaran', 'Petunjuk pada senarai murid', `<ul><li><b>Hadir pada waktu …</b> (merah): murid yang anda tanda Tiada itu direkod hadir oleh guru lain pada waktu lain hari ini. Mungkin dia tidak masuk kelas anda.</li>
-      <li><b>Tiada juga pada waktu …</b>: murid itu juga direkod tiada oleh guru lain hari ini.</li></ul>`),
-    bhg('kumpulan', 'Kelas bergabung dan kumpulan gabungan', `<ul><li><b>Semua murid beberapa kelas bergabung</b>: pilih lebih daripada satu kelas semasa memulakan sesi.</li>
-      <li><b>Sebahagian murid daripada beberapa kelas</b> (cth. bahasa asing): bina <b>kumpulan gabungan</b> di tab Kumpulan. Pilih muridnya sekali sahaja, kemudian pilih kumpulan itu setiap kali menyemak.</li>
-      <li>Kehadiran setiap murid tetap dilaporkan di bawah kelasnya sendiri.</li></ul>`),
-    bhg('carta', 'Laporan harian dan mingguan', `<ul><li><b>Harian</b>: bagi satu kelas, murid × waktu, dengan senarai <b>Perlu perhatian</b>.</li>
-      <li><b>Mingguan</b>: murid yang paling kerap tidak masuk kelas, ringkasan mengikut kelas dan mata pelajaran, bagi seluruh sekolah, satu tingkatan atau satu kelas.</li>
-      <li><b>PDF</b> menjana laporan itu untuk dimuat turun atau dikongsi.</li></ul>
-      <p><b>Tidak masuk kelas</b> dikira apabila murid berstatus Tiada pada hari dia direkod hadir sekurang-kurangnya sekali. Murid yang tiada dalam semua waktu yang direkod disenaraikan sebagai <b>Tiada sepanjang hari</b> (mungkin tidak hadir ke sekolah).</p>
-      <p>Waktu yang tidak direkod oleh guru tidak dikira sebagai hadir atau tiada.</p>`),
-    bhg('pengguna', 'Guru ganti (relief) dan catatan', `<ul><li><b>Guru ganti</b>: jika anda menggantikan guru yang tidak hadir, rekod kehadiran seperti biasa (pilih kelas, waktu dan mata pelajaran kelas itu), kemudian tandakan <b>Saya guru ganti (relief) bagi sesi ini</b> di bawah senarai murid. Nama guru yang diganti boleh dipilih (pilihan). Laporan menunjukkan sesi itu direkod oleh guru ganti, dan kelas itu tidak dijadikan pintasan anda.</li>
-      <li><b>Catatan</b> (pilihan): tulis perkara yang perlu diketahui tentang sesi itu, contohnya kelas kotor atau murid lambat masuk. Catatan dipaparkan dalam laporan harian kelas itu dan PDFnya.</li></ul>`),
-    bhg('jam', 'Membetulkan atau memadam rekod', `<p>Tab Semak → <b>Sesi saya</b> menyenaraikan semua sesi yang anda rekod dalam ${D.hariBelakang} hari lepas. Tekan <b>Sunting</b> untuk membetulkan tanda murid, guru ganti atau catatan, atau <b>Padam</b> untuk membuang sesi itu daripada laporan.</p>
-      <p>Kelas, waktu dan mata pelajaran sesi yang sudah disimpan tidak boleh ditukar: padam sesi itu dan rekod semula. Sesi hanya boleh diubah oleh guru yang merekodnya${D.saya.admin ? ', atau admin (Sesi saya → Semua guru)' : ' atau admin'}.</p>`)
-  ].concat(D.saya.admin ? [bhg('tetapan', 'Tab Admin', `<ul><li><b>Waktu</b>: bilangan waktu sehari, masa setiap waktu, dan waktu mana ialah rehat atau makan tengah hari bagi Tingkatan 1–3 dan Tingkatan 4–5 (boleh berbeza).</li><li><b>Mata pelajaran</b> dan <b>sebab</b> yang ditawarkan kepada guru.</li>
-      <li>Rekod disimpan dalam satu Google Sheet dalam Drive akaun pelayan; pautannya ada di tab Admin.</li></ul>`)] : []).join('') + '</div>';
+      <ul><li><b>Siapa yang menggunakannya</b>: semua guru sekolah ini, termasuk guru ganti (relief). Semua guru boleh merekod dan melihat laporan semua kelas. Murid dan ibu bapa tiada akses.</li>
+      <li><b>Beza dengan Guruku</b>: Guruku → Kehadiran merekod kehadiran murid <b>ke sekolah</b> sekali sehari. PdPCku merekod sama ada murid <b>berada dalam kelas</b> pada setiap waktu. Kedua-duanya berasingan.</li>
+      <li><b>${admin ? 'Lima' : 'Empat'} tab</b>: Semak (merekod), Laporan, Kumpulan (kelas bergabung)${admin ? ', Panduan dan Admin' : ' dan Panduan'}.</li></ul>`),
+    bhg('semakSenarai', 'Langkah pantas: menyemak satu kelas', `<ol><li>Buka tab <b>Semak</b>. Tarikh hari ini sudah diisi.</li>
+      <li>Di bawah <b>Murid</b>, pilih tingkatan, kemudian tekan kelas anda.</li>
+      <li>Di bawah <b>Waktu</b>, tekan waktu anda. Jika lebih daripada satu waktu, tekan waktu pertama, kemudian waktu terakhir.</li>
+      <li>Pilih <b>Mata pelajaran</b>.</li>
+      <li>Tekan <b>Buka senarai murid</b>. Semua murid bermula sebagai Hadir.</li>
+      <li>Tandakan murid yang tiada sahaja, kemudian tekan <b>Simpan kehadiran</b>.</li></ol>
+      <div class="contoh">Kali kedua dan seterusnya lebih pantas: kelas yang pernah anda rekod muncul sebagai <b>pintasan</b> dalam "Kelas saya". Satu tekan terus ke senarai murid.</div>`),
+
+    kumpulan('Merekod kehadiran'),
+    bhg('jam', 'Memilih waktu', `<ul><li>Sehari ada <b>${n} waktu</b>. Masa di bawah setiap nombor ialah masa waktu itu bermula.</li>
+      <li><b>Satu waktu</b>: tekan waktu itu sekali. <b>Beberapa waktu berturut-turut</b>: tekan waktu pertama, kemudian waktu terakhir. Tekan sekali lagi untuk memilih semula.</li>
+      <li>Waktu yang sedang berlangsung dipilih dahulu apabila borang dibuka.</li>
+      <li><b>Rehat dan makan tengah hari</b> tidak boleh dipilih. Kedudukannya mengikut tingkatan kelas yang dipilih, kerana rehat Tingkatan 1–3 dan Tingkatan 4–5 boleh berbeza. Sebab itu kelas dipilih dahulu, kemudian waktu.</li>
+      <li>Sesi boleh merentas waktu rehat (cth. waktu 5 hingga 7): waktu rehat di tengahnya tidak direkod.</li>
+      <li><b>Tarikh lain</b>: tukar Tarikh untuk merekod hari sebelumnya, sehingga ${hb} hari ke belakang. Tarikh akan datang tidak dibenarkan.</li></ul>`),
+    bhg('semak', 'Menanda murid: Hadir, Tiada, Bersebab', `<p>Setiap murid ada tiga butang:</p>
+      <ul><li><b>✓ Hadir</b> (hijau): murid ada dalam kelas. Ini nilai permulaan semua murid.</li>
+      <li><b>✕ Tiada</b> (merah): murid tidak ada dalam kelas dan anda tidak tahu sebabnya.</li>
+      <li><b>S Bersebab</b> (kuning): murid tiada dengan sebab yang diketahui. Pilih sebabnya di bawah nama murid, contohnya sakit / bilik rawatan, urusan rasmi sekolah atau outing / PB.</li></ul>
+      <p>Kiraan Hadir, Tiada dan Bersebab di bahagian atas berubah semasa anda menanda. <b>Semua hadir</b> menetapkan semula semua murid kepada Hadir. <b>Tukar</b> kembali ke borang tanpa menyimpan.</p>
+      <div class="contoh">Guna <b>Bersebab</b> jika anda tahu murid itu di mana. Hanya <b>Tiada</b> yang dikira sebagai tidak masuk kelas dalam laporan.</div>`),
+    bhg('amaran', 'Petunjuk dan amaran pada senarai murid', `<ul><li><b>Hadir pada waktu …</b> (merah, di bawah nama): murid yang anda tanda Tiada itu direkod hadir oleh guru lain pada waktu lain hari ini. Dia ada di sekolah, jadi mungkin tidak masuk kelas anda.</li>
+      <li><b>Tiada juga pada waktu …</b> (kelabu): murid itu juga direkod tiada oleh guru lain hari ini. Mungkin dia tidak hadir ke sekolah.</li>
+      <li><b>Sesi ini sudah direkod</b>: anda membuka semula sesi anda sendiri. Perubahan anda menggantikan rekod lama.</li>
+      <li><b>Waktu ini juga direkod oleh …</b>: guru lain sudah merekod murid yang sama pada waktu yang sama. Bagi setiap murid, rekod yang paling baharu dipakai.</li>
+      <li><b>Perlu perhatian</b> (selepas simpan): senarai murid yang anda tanda Tiada tetapi direkod hadir pada waktu lain hari ini. Tekan <b>Laporan</b> untuk melihat laporan harian kelas itu.</li></ul>`),
+    bhg('bintang', 'Kelas saya dan pintasan', `<ul><li><b>Direkod</b> (hijau): sesi yang sudah anda rekod hari ini. Tekan untuk membetulkannya.</li>
+      <li><b>Pintasan</b>: gabungan kelas (atau kumpulan) dan mata pelajaran yang pernah anda rekod. Tekan satu untuk terus ke senarai murid.</li>
+      <li>Waktu pintasan ialah waktu biasa kelas itu pada hari yang sama dalam minggu; jika belum ada, waktu sekarang. Tekan <b>Tukar</b> jika waktunya tidak betul.</li>
+      <li>Pintasan dibina daripada rekod anda bulan ini dan bulan lepas, paling banyak 10. Ia mengikut akaun anda, jadi muncul pada mana-mana telefon atau komputer.</li>
+      <li>Kelas yang anda rekod sebagai guru ganti tidak dijadikan pintasan.</li></ul>`),
+    bhg('kumpulan', 'Kelas bergabung dan kumpulan gabungan', `<p>Ada dua jenis kelas bergabung:</p>
+      <ul><li><b>Semua murid beberapa kelas bergabung</b> (cth. dua kelas digabungkan untuk PJPK): di borang, tekan lebih daripada satu kelas. Semua murid kelas itu disenaraikan mengikut kelas.</li>
+      <li><b>Sebahagian murid daripada beberapa kelas</b> (cth. bahasa asing): guna <b>kumpulan gabungan</b>.</li></ul>
+      <p><b>Membina kumpulan gabungan</b> (sekali sahaja):</p>
+      <ol><li>Tab <b>Kumpulan</b> → <b>Kumpulan baharu</b>.</li><li>Isi nama (cth. Bahasa Arab Tingkatan 4) dan pilih mata pelajaran.</li>
+      <li>Tekan kelas yang terlibat, kemudian tandakan murid kumpulan itu. <b>Pilih semua</b> menanda semua murid satu kelas.</li><li>Tekan <b>Simpan</b>.</li></ol>
+      <p><b>Menggunakannya</b>: di borang Semak pilih <b>Kumpulan gabungan</b> dan tekan kumpulan itu, atau tekan <b>Semak</b> pada kumpulan itu dalam tab Kumpulan. Hanya ahlinya disenaraikan.</p>
+      <ul><li>Semua guru boleh menggunakan mana-mana kumpulan. Hanya guru yang membinanya, atau admin, boleh menyunting atau memadamnya.</li>
+      <li>Kehadiran setiap murid dilaporkan di bawah kelasnya sendiri. Murid kelas itu yang bukan ahli kumpulan kekal "belum direkod" bagi waktu tersebut, sehingga guru kumpulan mereka merekod.</li>
+      <li>Mengubah atau memadam kumpulan tidak mengubah rekod yang sudah disimpan.</li>
+      <li>Jangan pilih kelas penuh jika hanya sebahagian murid sepatutnya ada: murid kumpulan lain akan tersenarai dan boleh tertanda Tiada.</li></ul>`),
+    bhg('pengguna', 'Guru ganti (relief)', `<ol><li>Rekod seperti biasa: pilih kelas (atau kumpulan gabungan), waktu dan mata pelajaran kelas yang anda ganti.</li>
+      <li>Di bawah senarai murid, dalam <b>Butiran sesi</b>, tandakan <b>Saya guru ganti (relief) bagi sesi ini</b>.</li>
+      <li>Pilih nama guru yang anda ganti di <b>Menggantikan</b> (pilihan).</li><li>Simpan.</li></ol>
+      <ul><li>Laporan harian menunjukkan sesi itu direkod oleh guru ganti, dan bagi siapa.</li>
+      <li>Kelas itu tidak dijadikan pintasan anda.</li>
+      <li><b>Kelas bergabung</b>: pilih kumpulan gabungan yang dibina oleh guru asal. Jika kumpulan itu belum ada, anda boleh membinanya di tab Kumpulan, tetapi anda perlu tahu ahlinya.</li></ul>`),
+    bhg('borang', 'Catatan guru', `<p>Di bawah senarai murid, dalam <b>Butiran sesi</b>, ada kotak <b>Catatan</b>. Ia pilihan: tulis jika ada perkara yang perlu diketahui tentang sesi itu, contohnya kelas kotor, murid lambat masuk atau kelas bising. Hadnya 300 aksara.</p>
+      <p>Catatan dipaparkan dalam laporan harian kelas itu (bahagian <b>Catatan guru</b>) dan dalam PDFnya. Semua guru boleh membacanya, jadi jangan tulis perkara sulit.</p>`),
+
+    kumpulan('Membetulkan rekod'),
+    bhg('senarai', 'Sesi saya: sunting dan padam', `<p>Tab Semak → <b>Sesi saya</b> menyenaraikan semua sesi yang anda rekod dalam ${hb} hari lepas, mengikut tarikh.</p>
+      <ul><li><b>Sunting</b>: membuka sesi itu supaya anda boleh membetulkan tanda murid, guru ganti atau catatan. Simpan untuk menggantikan rekod lama. <b>Kembali</b> keluar tanpa menyimpan.</li>
+      <li><b>Padam</b>: membuang sesi itu daripada laporan, selepas pengesahan. Ia tidak boleh dibatalkan dalam aplikasi.</li>
+      <li><b>Tersilap kelas, waktu atau mata pelajaran?</b> Tiga perkara ini tidak boleh ditukar pada sesi yang sudah disimpan. Padam sesi itu dan rekod semula.</li>
+      <li>Sesi hari ini juga boleh dibuka terus daripada "Kelas saya" (bertanda Direkod).</li>
+      <li>Anda hanya boleh mengubah sesi anda sendiri. ${admin ? 'Sebagai admin, pilih <b>Semua guru</b> untuk mengubah sesi guru lain.' : 'Admin boleh mengubah sesi mana-mana guru.'}</li>
+      <li>Sesi yang lebih lama daripada ${hb} hari tidak boleh diubah oleh guru; hubungi admin.</li></ul>`),
+
+    kumpulan('Laporan'),
+    bhg('carta', 'Laporan harian (satu kelas)', `<p>Tab <b>Laporan</b> → <b>Harian</b>. Pilih tarikh dan kelas.</p>
+      <ul><li><b>Murid tidak masuk kelas</b>: bilangan murid yang tiada pada sesuatu waktu sedangkan direkod hadir pada waktu lain hari itu.</li>
+      <li><b>Waktu sudah direkod</b>: berapa waktu PdPc kelas itu yang sudah direkod oleh mana-mana guru.</li>
+      <li><b>Kehadiran dalam kelas</b>: peratus status Hadir daripada semua status yang direkod.</li>
+      <li><b>Perlu perhatian</b>: murid yang tidak masuk kelas (waktu, mata pelajaran, guru), murid yang tiada sepanjang hari, dan murid bersebab.</li>
+      <li><b>Murid × waktu</b>: ✓ hadir, <b>T</b> tiada, <b>S</b> bersebab, petak kosong belum direkod. Lajur ialah waktu PdPc kelas itu; singkatan di bawah nombor ialah mata pelajaran. <b>Tunjuk semua murid</b> memaparkan seluruh kelas.</li>
+      <li><b>Sesi yang direkod</b>: waktu, mata pelajaran dan guru bagi setiap sesi, termasuk tanda guru ganti dan nama kumpulan gabungan.</li>
+      <li><b>Catatan guru</b>: catatan yang ditulis guru bagi sesi hari itu.</li></ul>`),
+    bhg('naik', 'Laporan mingguan', `<p>Tab <b>Laporan</b> → <b>Mingguan</b>. Minggu dikira dari Isnin hingga Ahad. Pilih skop: <b>Seluruh sekolah</b>, <b>Tingkatan</b> atau <b>Kelas</b>.</p>
+      <ul><li><b>Murid tidak masuk kelas</b> dan <b>3 waktu atau lebih</b>: bilangan murid terlibat pada minggu itu.</li>
+      <li><b>Paling kerap tidak masuk kelas</b>: murid mengikut jumlah waktu, dengan mata pelajaran terlibat. Petak huruf (I S R K J) menunjukkan hari; petak merah ialah hari murid itu tidak masuk kelas.</li>
+      <li><b>Ikut kelas</b>: waktu yang direkod berbanding waktu PdPc setakat hari ini, jumlah waktu Tiada dan bilangan murid terlibat.</li>
+      <li><b>Ikut mata pelajaran</b>: jumlah waktu Tiada bagi setiap mata pelajaran.</li>
+      <li><b>Tiada sepanjang hari</b>: murid yang tiada dalam semua waktu yang direkod pada sesuatu hari. Semak dengan kehadiran harian dalam Guruku.</li></ul>`),
+    bhg('soalan', 'Maksud istilah dalam laporan', `<ul><li><b>Tidak masuk kelas</b>: murid berstatus Tiada pada hari dia direkod Hadir sekurang-kurangnya sekali. Ini bermaksud dia ada di sekolah tetapi tidak berada dalam kelas itu.</li>
+      <li><b>Tiada sepanjang hari</b>: murid Tiada dalam semua waktu yang direkod, tanpa satu pun Hadir. Mungkin dia tidak hadir ke sekolah, jadi dia tidak dikira sebagai tidak masuk kelas.</li>
+      <li><b>Bersebab</b>: tiada dengan sebab yang diketahui. Tidak dikira sebagai tidak masuk kelas.</li>
+      <li><b>Belum direkod</b>: tiada guru merekod waktu itu. Ia tidak dikira sebagai hadir atau tiada.</li>
+      <li><b>Tanda "+"</b> pada lajur waktu: murid kelas itu berada dalam lebih daripada satu mata pelajaran pada waktu tersebut (kelas bergabung).</li></ul>
+      <div class="contoh">PdPCku tidak mengetahui jadual waktu, jadi ia tidak dapat memberitahu guru mana yang belum merekod. "Waktu direkod" hanya menunjukkan berapa waktu yang sudah ada rekod.</div>`),
+    bhg('pdf', 'PDF, cetak dan kongsi', `<ul><li>Tekan <b>PDF</b> pada laporan harian atau mingguan. PDF dijana, kemudian pilih <b>Kongsi</b> (WhatsApp, emel; pada telefon) atau <b>Muat turun PDF</b>.</li>
+      <li><b>PDF harian</b> mengandungi semua murid kelas itu × waktu, senarai murid tidak masuk kelas dan bersebab, catatan guru dan senarai sesi. Pada waktu bertanda "+", singkatan mata pelajaran setiap murid ditulis di bawah tandanya.</li>
+      <li><b>PDF mingguan</b> mengandungi ringkasan, murid tidak masuk kelas, ikut kelas, ikut mata pelajaran dan tiada sepanjang hari.</li>
+      <li><b>Cetak</b> mencetak laporan seperti yang dipaparkan di skrin.</li></ul>`),
+
+    kumpulan('Lain-lain'),
+    bhg('kunci', 'Data dan privasi', `<ul><li>Senarai murid dan kelas datang daripada <b>APDM</b>. Murid yang sudah berpindah tidak disenaraikan.</li>
+      <li>No. KP murid tidak dipaparkan dan tidak disimpan dalam rekod kehadiran.</li>
+      <li>Rekod disimpan dalam Google Sheet sekolah, bukan dalam telefon anda. Log keluar jika menggunakan peranti yang dikongsi.</li>
+      <li>Semua guru boleh melihat laporan dan catatan semua kelas.</li></ul>`),
+    bhg('muatSemula', 'Soalan lazim dan penyelesaian masalah', `<ul><li><b>Kelas saya tiada dalam senarai / ada murid yang tiada</b>: senarai datang daripada APDM. Maklumkan admin MyKUSESS supaya APDM dikemas kini.</li>
+      <li><b>Waktu yang saya mahu berwarna kelabu (Rehat / Makan)</b>: waktu itu rehat atau makan tengah hari bagi tingkatan kelas yang dipilih. Semak kelas yang dipilih; jika jadual sekolah berubah, maklumkan admin.</li>
+      <li><b>Saya dan guru lain merekod kelas yang sama pada waktu yang sama</b>: kedua-dua sesi disimpan. Bagi setiap murid, rekod yang lebih baharu dipakai dalam laporan.</li>
+      <li><b>Saya tersimpan dengan kelas atau waktu yang salah</b>: Semak → Sesi saya → Padam, kemudian rekod semula.</li>
+      <li><b>Pintasan kelas lama tidak berfungsi</b>: kelas itu sudah tiada dalam APDM (cth. tahun baharu). Rekod kelas baharu melalui Sesi baharu; pintasan baharu akan terbentuk.</li>
+      <li><b>Mata pelajaran saya tiada dalam senarai</b>: maklumkan admin untuk menambahnya, atau pilih Lain-lain.</li>
+      <li><b>Paparan tidak terkini</b>: tekan butang muat semula (anak panah bulat) di bahagian atas.</li>
+      <li><b>Akses ditolak</b>: PdPCku hanya untuk guru dalam senarai guru sekolah. Log masuk dengan ID DELIMa atau emel @kusess.edu.my anda.</li></ul>`)
+  ].concat(admin ? [
+    kumpulan('Untuk admin'),
+    bhg('tetapan', 'Tab Admin: waktu, mata pelajaran dan sebab', `<ul><li><b>Masa setiap waktu</b>: masa mula dan tamat. Guna Tambah waktu atau Buang waktu terakhir untuk menukar bilangan waktu sehari.</li>
+      <li><b>Rehat dan makan tengah hari</b>: bagi setiap waktu, pilih PdPc, Rehat atau Makan secara berasingan untuk <b>Tingkatan 1–3</b> dan <b>Tingkatan 4–5</b>. Masa loceng sama bagi semua tingkatan.</li>
+      <li><b>Mata pelajaran</b>: singkatan (hingga 6 huruf, dipaparkan dalam laporan) dan nama.</li>
+      <li><b>Sebab</b>: pilihan bagi status Bersebab, satu setiap baris. Sebab terakhir dipakai jika guru tidak memilih.</li>
+      <li>Setiap bahagian ada butang Simpan sendiri.</li></ul>
+      <div class="contoh"><b>Amaran</b>: rekod menyimpan nombor waktu. Menukar bilangan waktu, atau kedudukan rehat dan makan, selepas guru mula merekod akan mengubah cara rekod lama dipaparkan. Tetapkan dengan betul sebelum digunakan; menukar masa sahaja selamat.</div>`),
+    bhg('senarai', 'Sesi semua guru dan Google Sheet rekod', `<ul><li><b>Sesi semua guru</b>: Semak → Sesi saya dan semua guru → <b>Semua guru</b>. Pilih tarikh; cari mengikut guru, kelas atau mata pelajaran. Anda boleh menyunting atau memadam sesi mana-mana guru, tanpa had ${hb} hari.</li>
+      <li><b>Google Sheet rekod</b>: pautannya di bahagian bawah tab Admin. Satu tab bagi setiap bulan (satu baris satu sesi) dan tab Kumpulan.</li>
+      <li>Sesi yang dipadam kekal dalam Sheet dengan tanda pada lajur <b>Dipadam</b>; mengosongkan sel itu memulihkannya.</li>
+      <li>Jangan ubah susunan lajur, atau isi lajur Ahli dan Catatan.</li>
+      <li>Guru yang ditanda TPS dalam senarai guru tidak lagi boleh masuk; rekodnya kekal dalam laporan.</li></ul>`)
+  ] : []).join('') + '</div>';
 }
+
 
 /* ================= Tab Admin (admin MyKUSESS sahaja; pelayan yang menguatkuasakan) ================= */
 function lukisAdmin() {

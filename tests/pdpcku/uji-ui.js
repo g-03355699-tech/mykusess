@@ -379,8 +379,17 @@ async function uji(nama, fn) {
   });
   await uji('panduan dipaparkan; guru biasa tidak ditawarkan bahagian Admin dan pelayan menolak tetapan', async () => {
     await page.click('.tab-modul button[data-tab="Panduan"]');
-    assert.ok(await page.locator('#pIsi details').count() >= 6 && !/Tab Admin/.test(await page.locator('#pIsi').evaluate((x) => x.textContent)));
+    const pTeks = await page.locator('#pIsi').evaluate((x) => x.textContent);
+    assert.ok(await page.locator('#pIsi details').count() >= 16 && !/Tab Admin|Untuk admin/.test(pTeks), 'bahagian panduan guru');
+    for (const perlu of ['Langkah pantas', 'Memilih waktu', 'Kelas saya dan pintasan', 'kumpulan gabungan', 'Guru ganti \\(relief\\)', 'Catatan guru', 'Sesi saya', 'Laporan harian', 'Laporan mingguan', 'PDF, cetak', 'Soalan lazim']) assert.ok(new RegExp(perlu).test(pTeks), 'panduan tiada: ' + perlu);
     await tangkap(page, 'pdpcku-11-panduan');
+    // Semua bahagian dibuka pada telefon sempit: tiada limpahan dan tiada pemegang templat yang tertinggal.
+    await page.setViewportSize({ width: 360, height: 760 });
+    await page.evaluate(() => document.querySelectorAll('#pIsi details').forEach((d) => { d.open = true; }));
+    await tiadaLimpahan(page, 'panduan 360');
+    assert.ok(!/undefined|NaN|\$\{/.test(await page.locator('#pIsi').innerText()), 'teks panduan rosak');
+    await tangkap(page, 'pdpcku-11b-panduan-buka', true);
+    await page.setViewportSize({ width: 390, height: 844 });
     const r = await page.evaluate(() => run('simpanTetapan', { sebab: ['X'] }).then(() => 'DIBENARKAN', (e) => e.message));
     assert.ok(/Hanya admin MyKUSESS/.test(r), r);
   });
@@ -428,6 +437,10 @@ async function uji(nama, fn) {
     assert.deepStrictEqual([await a.page.locator('#adWaktuSenarai .baris-waktu').count(), await a.page.locator('#adSubjekSenarai .baris-subjek').count() >= 20, /docs\.google\.com\/spreadsheets/.test(await a.page.getAttribute('#adBukuPautan', 'href')),
       /nilai permulaan/.test(await teks(a.page, '#adKemas'))], [16, true, true, true]);
     await tiadaLimpahan(a.page, 'admin');
+    await a.page.click('.tab-modul button[data-tab="Panduan"]');
+    assert.ok(/Untuk admin/.test(await teks(a.page, '#pIsi')) && /Tab Admin: waktu/.test(await teks(a.page, '#pIsi')) && /Sesi semua guru dan Google Sheet/.test(await teks(a.page, '#pIsi')), 'panduan admin');
+    await a.page.click('#tabBtnAdmin');
+    await a.page.waitForSelector('#adWaktu');
     await tangkap(a.page, 'pdpcku-13-admin', true);
   });
   await uji('admin mengubah masa dan jenis waktu, menambah mata pelajaran dan sebab; guru menerima tetapan baharu', async () => {

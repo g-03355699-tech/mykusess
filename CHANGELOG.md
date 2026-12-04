@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.61.1 — 4 Dis 2026
+**PdPCku: panduan lengkap**
+- **Tab Panduan PdPCku ditulis semula** mengikut bahagian: Pengenalan (apa itu PdPCku, langkah pantas), Merekod kehadiran (memilih waktu, menanda murid, petunjuk dan amaran, Kelas saya dan pintasan, kelas bergabung dan kumpulan gabungan, guru ganti, catatan guru), Membetulkan rekod (Sesi saya: sunting dan padam), Laporan (harian, mingguan, maksud istilah, PDF dan cetak), Lain-lain (data dan privasi, soalan lazim)
+- **Untuk admin** (dipaparkan kepada admin sahaja): tab Admin (waktu, rehat dan makan mengikut tingkatan, mata pelajaran, sebab), sesi semua guru dan Google Sheet rekod
+- **Panduan portal** (halaman Panduan → Guru): bahagian baharu PdPCku dengan langkah ringkas setiap tab (PdPCku v1.2.1)
+
 ## 1.61.0 — 4 Dis 2026
 **PdPCku: Sesi saya, guru ganti dan catatan guru**
 - **Sesi saya**: tab Semak → Sesi saya menyenaraikan semua sesi yang direkod guru itu dalam 30 hari lepas, dengan butang Sunting dan Padam. Admin juga boleh memilih **Semua guru** untuk melihat, menyunting atau memadam sesi mana-mana guru bagi satu tarikh, dengan carian

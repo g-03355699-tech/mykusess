@@ -451,6 +451,19 @@
     .rk .ms .cip { font-size: 10.5px; padding: 1px 8px; }
     .rk-nota { grid-column: 2 / -1; font-size: 11.5px; color: var(--kelabu); line-height: 1.5; overflow-wrap: anywhere; }
     .cip.erelief { background: #e8edf3; color: #334155; }
+    /* Time slip (keluar sebentar): biru, supaya berbeza daripada lewat (merah) dan keluar awal (kuning) */
+    .cip.slip { background: var(--biru-lembut); color: var(--biru); }
+    .banner.slip { background: var(--biru-lembut); color: var(--biru); }
+    .slip-senarai { margin-top: 10px; display: grid; gap: 6px; }
+    .slip-b { display: flex; align-items: flex-start; gap: 8px; background: var(--jubin); border-radius: 12px; padding: 9px 12px; font-size: 13px; line-height: 1.4; }
+    .slip-b .cip { flex: none; margin-top: 1px; }
+    .slip-b div { min-width: 0; overflow-wrap: anywhere; } .slip-b small { display: block; color: var(--kelabu); font-size: 12px; }
+    .rk-nota.slip-n .cip { font-size: 10.5px; padding: 1px 8px; }
+    .org .nm small .cip { font-size: 10.5px; padding: 1px 8px; }
+    table.ringkas small.ts { display: block; color: var(--biru); font-size: 11px; font-weight: 500; }
+    .pilih-sebab { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .pilih-sebab button { border: 1.5px solid var(--garis); background: #fff; color: var(--teks); border-radius: 999px; min-height: 40px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+    .pilih-sebab button:hover { border-color: var(--utama); }
     .stat3 b small { font-size: 12px; font-weight: 500; color: var(--kelabu); }
     /* senarai orang dalam laporan dan tab Admin */
     .org { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #e9efdc; }
@@ -939,14 +952,26 @@ function kemasJam() { const e = $('jamKini'); if (e && D) e.textContent = jam12S
 /** Cip status satu rekod: masuk (tepat masa / lewat) dan keluar (awal). */
 const cipMasuk = r => (r.lewat > 0 ? `<span class="cip lewat">Lewat ${r.lewat} min</span>` : '<span class="cip ok">Tepat masa</span>');
 const cipKeluar = r => (r.awal > 0 ? `<span class="cip sebab">Keluar awal ${r.awal} min</span>` : '');
+/* Time slip (v1.3.0): keluar sebentar atas urusan tugas atau urusan lain, kemudian masuk semula. rekod.slip = [{k, m, s, min}]. */
+/** Time slip yang masih terbuka (keluar sebentar, belum masuk semula), atau null. */
+const slipBuka = r => { const x = r && r.slip && r.slip.length ? r.slip[r.slip.length - 1] : null; return x && !x.m ? x : null; };
+/** '10:30 pagi – 11:45 pagi (75 min)'; `terbuka` = teks apabila belum ada masa masuk semula. */
+const slipJulat = (x, terbuka) => esc(jam12(x.k)) + ' – ' + (x.m ? esc(jam12(x.m)) + ' (' + x.min + ' min)' : terbuka);
+const SEBAB_SLIP = ['Mesyuarat / taklimat', 'Urusan rasmi di luar', 'Mengiringi murid', 'Urusan peribadi'];
 function lukisRekod() {
   const k = $('tabRekod'), r = D.rekod, lk = keadaanLokasi(), w = D.waktu, boleh = lk.jenis === 'dalam' ? '' : ' disabled';
-  const adaMasuk = !!(r && r.masuk), adaKeluar = !!(r && r.keluar);
+  const adaMasuk = !!(r && r.masuk), adaKeluar = !!(r && r.keluar), buka = slipBuka(r);
   let butang;
   if (!adaMasuk && !adaKeluar) {
     butang = `<button class="btn punch" id="btnPunchMasuk"${boleh} onclick="punch('masuk', this)">${ik('masuk')}Rekod MASUK</button>` +
       (saatKini() >= saat(w.b) - 7200 ? `<button class="btn garis" id="btnPunchKeluarSahaja"${boleh} onclick="punch('keluar', this)">${ik('keluar')}Terlupa rekod masuk? Rekod KELUAR sahaja</button>` : '');
-  } else if (!adaKeluar) butang = `<button class="btn punch keluar" id="btnPunchKeluar"${boleh} onclick="punch('keluar', this)">${ik('keluar')}Rekod KELUAR</button>`;
+  } else if (!adaKeluar && buka) {
+    // sedang keluar sebentar: butang utama ialah masuk semula; rekod keluar (balik) masih ditawarkan kepada yang terlupa menekannya
+    butang = `<div class="banner slip" id="slipBuka">${ik('pintu')}<div><b>Anda sedang keluar sebentar</b> sejak ${esc(jam12(buka.k))}${buka.s ? ': ' + esc(buka.s) : ''}.<br>Tekan Rekod MASUK SEMULA apabila anda kembali ke sekolah.</div></div>
+      <button class="btn punch" id="btnSlipMasuk"${boleh} onclick="punch('slipMasuk', this)">${ik('masuk')}Rekod MASUK SEMULA</button>
+      <button class="btn garis" id="btnPunchKeluar"${boleh} onclick="punch('keluar', this)">${ik('keluar')}Terlupa rekod masuk semula? Rekod KELUAR</button>`;
+  } else if (!adaKeluar) butang = `<button class="btn punch keluar" id="btnPunchKeluar"${boleh} onclick="punch('keluar', this)">${ik('keluar')}Rekod KELUAR</button>
+      ${adaMasuk ? `<button class="btn garis" id="btnSlipKeluar"${boleh} onclick="bukaSlip()">${ik('pintu')}Keluar sebentar (time slip)</button>` : ''}`;
   else butang = `<div class="banner siap" id="rekodLengkap">${ik('semak')}<div>${adaMasuk ? 'Masuk dan keluar hari ini sudah direkod.' : 'Keluar sudah direkod. Tiada rekod masuk hari ini: hubungi admin jika perlu ditambah.'}</div></div>
     <button class="btn garis" id="btnPunchKemas"${boleh} onclick="punch('keluar', this)">${ik('keluar')}Kemas kini masa keluar</button>`;
   const nota = lk.jenis === 'luar' ? 'Kehadiran hanya boleh direkod di dalam kawasan sekolah. Jika anda memang berada di sekolah, tekan Semak lokasi semula di kawasan terbuka.'
@@ -959,26 +984,60 @@ function lukisRekod() {
       <p class="kecil" style="margin:10px 2px 0;text-align:center">${nota}</p></div>
     <div class="kad" id="kadHariIni"><h2>${ik('jam')}Hari ini</h2><div class="hari-ini">
       ${kotak('Masuk', r && r.masuk, r ? cipMasuk(r) : '', 'belum direkod')}${kotak('Keluar', r && r.keluar, r ? cipKeluar(r) : '', 'belum direkod')}</div>
+      ${r && r.slip && r.slip.length ? `<div class="slip-senarai" id="slipHariIni">${r.slip.map(x => `<div class="slip-b"><span class="cip slip">Time slip</span><div><b>${slipJulat(x, r.keluar ? 'tiada rekod masuk semula' : 'belum masuk semula')}</b>${x.s ? '<small>' + esc(x.s) + '</small>' : ''}</div></div>`).join('')}</div>` : ''}
       ${r && r.manual ? `<p class="kecil" style="margin:8px 2px 0"><span class="cip sebab">Manual</span> Rekod ini ditambah atau dibetulkan oleh admin: ${esc(r.catatan)}</p>` : ''}
       ${D.ralatTakwim ? `<p class="kecil" style="margin:8px 2px 0">Hari cuti daripada Takwimku tidak dapat dibaca buat masa ini; hari ini dianggap hari bekerja.</p>` : ''}</div>`;
 }
+/** Jawapan `rekod` diterima: rekod hari ini dan jam dikemas kini; Rekod saya dan laporan dimuat semula di latar belakang. */
+function terimaRekod(j) {
+  D.rekod = j.rekod; D.hariIni = j.hariIni; D.jam = j.jam; D.diterima = Date.now();
+  RS.data = null; L.data = null; L.bdata = null;
+  pramuat();
+}
+/** jenis: 'masuk' | 'keluar' | 'slipMasuk' (masuk semula daripada time slip). Keluar sebentar melalui bukaSlip (perlu sebab). */
 async function punch(jenis, btn) {
-  const r = D.rekod, w = D.waktu;
+  const r = D.rekod, w = D.waktu, buka = slipBuka(r);
   if (jenis === 'keluar') {
+    const awal = D.jenisHari.bekerja && saatKini() < saat(w.b);
     if (r && r.keluar) { if (!await sahkan({ tajuk: 'Kemas kini masa keluar?', ok: 'Kemas kini', isi: `Masa keluar <b>${esc(jam12(r.keluar))}</b> akan diganti dengan masa sekarang.` })) return; }
-    else if (D.jenisHari.bekerja && saatKini() < saat(w.b)) {
-      if (!await sahkan({ tajuk: 'Rekod keluar sekarang?', ok: 'Rekod keluar', isi: `Waktu balik anda ialah <b>${esc(jam12(w.b))}</b>. Rekod ini akan ditanda sebagai keluar awal.` })) return;
+    else if (buka) {
+      if (!await sahkan({ tajuk: 'Rekod keluar sekarang?', ok: 'Rekod keluar', isi: `Time slip <b>${esc(jam12(buka.k))}</b> belum ada rekod masuk semula dan akan kekal begitu. Jika anda baru kembali ke sekolah, tekan Batal dan rekod masuk semula dahulu.${awal ? ` Waktu balik anda ialah <b>${esc(jam12(w.b))}</b>, jadi rekod ini juga ditanda keluar awal.` : ''}` })) return;
+    } else if (awal) {
+      if (!await sahkan({ tajuk: 'Rekod keluar sekarang?', ok: 'Rekod keluar', isi: `Waktu balik anda ialah <b>${esc(jam12(w.b))}</b>. Rekod ini akan ditanda sebagai keluar awal.${r && r.masuk ? ' Jika anda hanya keluar sebentar dan akan kembali, tekan Batal dan guna <b>Keluar sebentar (time slip)</b>.' : ''}` })) return;
     }
   }
   await denganButang(btn, async () => {
     const l = await lokasiSegar();
     const j = await run('rekod', { jenis, lat: l.lat, lng: l.lng, ketepatan: l.tepat });
-    D.rekod = j.rekod; D.hariIni = j.hariIni; D.jam = j.jam; D.diterima = Date.now();
-    RS.data = null; L.data = null; L.bdata = null;
-    pramuat();
-    mesej((jenis === 'masuk' ? 'Masuk' : 'Keluar') + ' direkod pada ' + jam12(j.jam) + '.' + (jenis === 'masuk' && j.rekod.lewat ? ' Lewat ' + j.rekod.lewat + ' minit.' : ''));
+    terimaRekod(j);
+    const akhir = j.rekod.slip && j.rekod.slip[j.rekod.slip.length - 1];
+    mesej(jenis === 'slipMasuk' ? 'Masuk semula direkod pada ' + jam12(j.jam) + '.' + (akhir ? ' Anda di luar selama ' + akhir.min + ' minit.' : '')
+      : (jenis === 'masuk' ? 'Masuk' : 'Keluar') + ' direkod pada ' + jam12(j.jam) + '.' + (jenis === 'masuk' && j.rekod.lewat ? ' Lewat ' + j.rekod.lewat + ' minit.' : ''));
   }, 'Mengesan lokasi…');
   if (D && tabSemasa === 'Rekod') lukisRekod();          // berjaya atau gagal: paparan lokasi dan butang dikemas kini
+}
+/** Borang keluar sebentar (time slip): sebab wajib; masa dan lokasi direkod apabila butang ditekan. */
+function bukaSlip() {
+  $('borangTajuk').textContent = 'Keluar sebentar (time slip)';
+  $('borangIsi').innerHTML = `<p class="kecil" style="margin:0 0 4px">Untuk keluar sebentar atas urusan tugas atau urusan lain dan <b>kembali semula</b> ke sekolah. Masa keluar direkod sekarang; apabila kembali, tekan <b>Rekod MASUK SEMULA</b>.</p>
+    <label class="tajuk" for="slSebab">Sebab <span class="wajib">*</span></label><input type="text" id="slSebab" maxlength="120" autocomplete="off" placeholder="cth. mesyuarat di PPD" oninput="buangRalatBorang()">
+    <div class="pilih-sebab" id="slPilih">${SEBAB_SLIP.map(s => `<button type="button" onclick="$('slSebab').value = this.textContent; buangRalatBorang()">${esc(s)}</button>`).join('')}</div>
+    <div class="baris" style="margin-top:14px"><button class="btn sekunder" onclick="tutupModal('modalBorang')">Batal</button><button class="btn" id="btnSlSimpan" onclick="simpanSlip(this)">${ik('pintu')}Keluar sebentar</button></div>`;
+  bukaModal('modalBorang');
+}
+async function simpanSlip(btn) {
+  const sebab = ruang($('slSebab').value);
+  if (sebab.length < 3) return mesejBorang('Nyatakan sebab anda keluar sebentar.');
+  const asal = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="putar kecil putih"></span><span>Mengesan lokasi…</span>';
+  try {
+    const l = await lokasiSegar();
+    const j = await run('rekod', { jenis: 'slipKeluar', sebab, lat: l.lat, lng: l.lng, ketepatan: l.tepat });
+    terimaRekod(j);
+    tutupModal('modalBorang');
+    mesej('Keluar sebentar direkod pada ' + jam12(j.jam) + '. Tekan Rekod MASUK SEMULA apabila anda kembali.');
+  } catch (e) { mesejBorang(e.message); }
+  finally { btn.disabled = false; btn.innerHTML = asal; }
+  if (D && tabSemasa === 'Rekod') lukisRekod();
 }
 
 /* ================= Tab Rekod Saya (bulanan; pentadbir dan admin boleh membuka rekod orang lain daripada laporan) ================= */
@@ -1001,7 +1060,8 @@ function barisHari(x, hari) {
     : `<b>–</b><span>${x.relief ? '<span class="cip erelief">e-Relief: ' + esc(x.relief) + '</span>' : x.t < hari ? '<span class="cip tiada">Tiada rekod</span>' : '<span class="cip biasa">Belum direkod</span>'}</span>`;
   const kanan = x.keluar ? `<b>${esc(jam12(x.keluar))}</b><span>${cipKeluar(x)}</span>` : x.masuk ? `<b>–</b><span>${x.t < hari ? '<span class="cip sebab">Tiada rekod keluar</span>' : '<span class="cip biasa">Belum keluar</span>'}</span>` : '<b>–</b>';
   return `<div class="rk" data-hari="${esc(x.t)}"><div class="tk"><b>${d.getUTCDate()}</b><span>${HR3[d.getUTCDay()]}</span></div><div class="ms">${kiri}</div><div class="ms">${kanan}</div>
-    ${!x.bekerja || x.manual ? `<div class="rk-nota">${!x.bekerja ? '<span class="cip biasa">' + esc(x.cuti) + '</span> ' : ''}${x.manual ? '<span class="cip sebab">Manual</span> ' + esc(x.catatan) : ''}</div>` : ''}</div>`;
+    ${!x.bekerja || x.manual ? `<div class="rk-nota">${!x.bekerja ? '<span class="cip biasa">' + esc(x.cuti) + '</span> ' : ''}${x.manual ? '<span class="cip sebab">Manual</span> ' + esc(x.catatan) : ''}</div>` : ''}
+    ${(x.slip || []).map(s => `<div class="rk-nota slip-n"><span class="cip slip">Time slip</span> ${slipJulat(s, x.t < hari || x.keluar ? 'tiada rekod masuk semula' : 'belum masuk semula')}${s.s ? ' · ' + esc(s.s) : ''}</div>`).join('')}</div>`;
 }
 function lukisSaya() {
   const k = $('tabSaya'), d = RS.data, bulanIni = RS.bulan === D.hariIni.slice(0, 7);
@@ -1015,6 +1075,7 @@ function lukisSaya() {
         <div class="${a.lewat ? 'merah' : ''}"><b>${a.lewat}</b><span>Kali lewat${a.minit ? ' (' + a.minit + ' min)' : ''}</span></div>
         <div class="${a.tiadaKeluar ? 'kuning' : ''}"><b>${a.tiadaKeluar}</b><span>Tiada rekod keluar</span></div></div>
       ${a.tidakHadir || a.relief ? `<p class="kecil" id="rsLain" style="margin:8px 2px 0">${a.tidakHadir ? '<b>' + a.tidakHadir + '</b> hari bekerja tanpa rekod' : ''}${a.tidakHadir && a.relief ? ' · ' : ''}${a.relief ? '<b>' + a.relief + '</b> hari dimaklumkan dalam e-Relief' : ''}.</p>` : ''}
+      ${a.slip ? `<p class="kecil" id="rsSlip" style="margin:8px 2px 0"><b>${a.slip}</b> time slip${a.slipMinit ? ' · <b>' + a.slipMinit + '</b> min di luar' : ''}.</p>` : ''}
       ${d.hari.length ? `<div class="rk kepala"><span>Tarikh</span><span>Masuk</span><span>Keluar</span></div><div id="rsSenarai">${d.hari.map(x => barisHari(x, d.hariIni)).join('')}</div>`
         : '<div class="kosong" id="rsKosong">Tiada hari bekerja atau rekod dalam bulan ini setakat ini.</div>'}
       ${d.ralatRelief ? `<p class="kecil" id="rsRalatRelief" style="margin-top:8px">Makluman e-Relief tidak dapat dibaca buat masa ini, jadi hari tanpa rekod dipaparkan sebagai "Tiada rekod".</p>` : ''}
@@ -1063,19 +1124,24 @@ function lukisHarian(kepala, status, d, kump, ralatSumber) {
     const a = d.ringkas[L.kump], jh = d.jenisHari[L.kump], org = d.orang.filter(o => o.kump === L.kump);
     const belum = org.filter(o => o.status === 'belum' || o.status === 'relief').sort((x, y) => (x.status === y.status ? 0 : x.status === 'belum' ? -1 : 1));
     const lewat = org.filter(o => o.status === 'lewat').sort((x, y) => y.lewat - x.lewat), hadir = org.filter(o => o.status === 'hadir');
-    const jarak = o => (o.manual ? 'Rekod manual: ' + esc(o.catatan) : o.jarak === null ? '' : 'Masuk ' + jarakTeks(o.jarak) + ' dari titik sekolah') + (o.awal > 0 ? ' · keluar awal ' + o.awal + ' min' : '');
+    const jarak = o => (o.luar ? '<span class="cip slip">Keluar sebentar</span> ' : '') + (o.manual ? 'Rekod manual: ' + esc(o.catatan) : o.jarak === null ? '' : 'Masuk ' + jarakTeks(o.jarak) + ' dari titik sekolah') + (o.awal > 0 ? ' · keluar awal ' + o.awal + ' min' : '');
+    // time slip pada tarikh itu: yang belum masuk semula dahulu, kemudian mengikut masa keluar
+    const slipSemua = [].concat(...org.map(o => (o.slip || []).map(s => ({ nama: o.nama, s, luar: o.luar && !s.m })))).sort((x, y) => (x.luar === y.luar ? (x.s.k < y.s.k ? -1 : 1) : x.luar ? -1 : 1));
+    const barisSlip = x => `<div class="org" data-slip="${x.s.m ? 'tutup' : 'buka'}">${namaBtn(x.nama, esc(x.s.s))}<span class="ms">${esc(jam12(x.s.k))}<small>${x.s.m ? 'hingga ' + esc(jam12(x.s.m)) + ' · ' + x.s.min + ' min' : x.luar ? 'belum masuk semula' : 'tiada rekod masuk semula'}</small></span></div>`;
     const barisAda = o => `<div class="org" data-status="${o.status}">${namaBtn(o.nama, jarak(o))}<span class="ms">${o.masuk ? esc(jam12(o.masuk)) : '–'}<small>${o.lewat > 0 ? 'lewat ' + o.lewat + ' min' : 'keluar ' + (o.keluar ? esc(jam12(o.keluar)) : '–')}</small></span></div>`;
     const barisTiada = o => `<div class="org" data-status="${o.status}">${namaBtn(o.nama, o.status === 'relief' ? esc(o.relief) : 'Tiada makluman dalam e-Relief')}<span class="ms">${o.status === 'relief' ? '<span class="cip erelief">e-Relief</span>' : '<span class="cip tiada">Tiada rekod</span>'}</span></div>`;
-    const kad = (id, ikon, tajuk, senarai, baris, had, kosong) => `<div class="kad" id="${id}"><h2>${ik(ikon)}${tajuk}<small>${senarai.length} orang</small></h2>
+    const kad = (id, ikon, tajuk, senarai, baris, had, kosong, unit = 'orang') => `<div class="kad" id="${id}"><h2>${ik(ikon)}${tajuk}<small>${senarai.length} ${unit}</small></h2>
         ${senarai.length ? (L.buka[id] ? senarai : senarai.slice(0, had)).map(baris).join('') : `<div class="kosong" style="padding:10px 8px">${kosong}</div>`}
-        ${senarai.length > had ? `<button class="btn sekunder tanpa-cetak" style="margin-top:10px" onclick="bukaKumpulan('${id}')">${ik('mata')}${L.buka[id] ? 'Tunjuk ' + had + ' teratas sahaja' : 'Tunjuk semua ' + senarai.length + ' orang'}</button>` : ''}</div>`;
+        ${senarai.length > had ? `<button class="btn sekunder tanpa-cetak" style="margin-top:10px" onclick="bukaKumpulan('${id}')">${ik('mata')}${L.buka[id] ? 'Tunjuk ' + had + ' teratas sahaja' : 'Tunjuk semua ' + senarai.length + ' ' + unit}</button>` : ''}</div>`;
     isi = `${kump({ guru: d.ringkas.guru.bil, staf: d.ringkas.staf.bil })}
         ${jh.bekerja ? '' : `<div class="banner maklum" id="lpBukanKerja">${ik('kalendar')}<div><b>${esc(jh.sebab)}</b>. Bukan hari bekerja bagi ${KUMP[L.kump].toLowerCase()}; ketiadaan rekod bukan ketidakhadiran.</div></div>`}
         <div class="stat3" id="lpStat"><div class="hijau"><b>${a.masuk}<small>/${a.bil}</small></b><span>Sudah masuk</span></div><div class="${a.lewat ? 'merah' : ''}"><b>${a.lewat}</b><span>Lewat</span></div>
           <div class="${a.belum ? 'kuning' : ''}"><b>${a.belum + a.relief}</b><span>Belum masuk${a.relief ? ' (' + a.relief + ' e-Relief)' : ''}</span></div></div>
+        ${a.luar ? `<p class="kecil" id="lpLuar" style="margin:8px 2px 0"><b>${a.luar}</b> orang sedang keluar sebentar (time slip).</p>` : ''}
         ${ralatSumber(d)}
         <div class="dua-btn tanpa-cetak" style="margin-top:10px"><button class="btn" id="btnPdfHarian" onclick="janaPdf(this, 'pdfHarian', L.tarikh, L.kump)">${ik('pdf')}PDF</button><button class="btn garis" onclick="window.print()">${ik('cetak')}Cetak</button></div></div>
       ${kad('lpBelum', 'amaran', 'Belum masuk', belum, barisTiada, 8, 'Semua ' + KUMP[L.kump].toLowerCase() + ' sudah merekod masuk.')}
+      ${slipSemua.length ? kad('lpSlip', 'pintu', 'Time slip', slipSemua, barisSlip, 8, '', 'kali') : ''}
       ${kad('lpLewat', 'jam', 'Lewat', lewat, barisAda, 8, 'Tiada yang lewat.')}
       ${kad('lpHadir', 'semak', 'Hadir tepat masa', hadir, barisAda, 5, 'Belum ada rekod.')}`;
   }
@@ -1098,10 +1164,10 @@ function lukisBulanan(kepala, status, d, kump, ralatSumber) {
         <div class="dua-btn tanpa-cetak" style="margin-top:10px"><button class="btn" id="btnPdfBulanan" onclick="janaPdf(this, 'pdfBulanan', L.bulan, L.kump)">${ik('pdf')}PDF</button><button class="btn garis" onclick="window.print()">${ik('cetak')}Cetak</button></div></div>
       <div class="kad" id="lpRingkas"><h2>${ik('senarai')}Ringkasan setiap ${KUMP[L.kump].toLowerCase()}<small>${org.length} orang</small></h2>
         ${org.length ? `<table class="ringkas" id="lpJadual"><thead><tr><th>Nama</th><th class="n">Hadir</th><th class="n">Lewat</th><th class="n">Minit</th><th class="n">Tiada keluar</th><th class="n">Tidak hadir</th></tr></thead>
-          <tbody>${org.map(o => `<tr><td><button class="nm-btn" data-nama="${esc(o.nama)}" onclick="bukaOrang(this.dataset.nama)">${esc(o.nama)}</button></td><td class="n">${o.hadir}/${o.hariBekerja}</td>
+          <tbody>${org.map(o => `<tr><td><button class="nm-btn" data-nama="${esc(o.nama)}" onclick="bukaOrang(this.dataset.nama)">${esc(o.nama)}</button>${o.slip ? `<small class="ts">${o.slip} time slip${o.slipMinit ? ' · ' + o.slipMinit + ' min' : ''}</small>` : ''}</td><td class="n">${o.hadir}/${o.hariBekerja}</td>
             <td class="n ${o.lewat ? 'm' : ''}">${o.lewat}</td><td class="n">${o.minit}</td><td class="n">${o.tiadaKeluar}</td><td class="n ${o.tidakHadir ? 'm' : ''}">${o.tidakHadir}${o.relief ? '<small class="er"> +' + o.relief + '</small>' : ''}</td></tr>`).join('')}</tbody></table>`
           : `<div class="kosong" style="padding:10px 8px">Tiada ${KUMP[L.kump].toLowerCase()} dalam senarai. Admin menetapkan staf dalam tab Admin.</div>`}
-        <p class="kecil">Tekan nama untuk melihat rekod harian orang itu. Tidak hadir = hari bekerja yang sudah lepas tanpa rekod; angka kecil (+) ialah hari yang dimaklumkan dalam e-Relief dan tidak dikira dalam peratus.</p></div>`;
+        <p class="kecil">Tekan nama untuk melihat rekod harian orang itu. Tidak hadir = hari bekerja yang sudah lepas tanpa rekod; angka kecil (+) ialah hari yang dimaklumkan dalam e-Relief dan tidak dikira dalam peratus. Time slip (keluar sebentar) dipaparkan di bawah nama dan tidak mengubah kiraan hadir.</p></div>`;
   }
   return `<div class="kad" id="lpKad">${kepala}
       <div class="nav-tarikh"><button class="ikon-btn" aria-label="Bulan sebelumnya" onclick="ubahBulanan(tambahBulan(L.bulan, -1))">${ik('kiri')}</button>
@@ -1146,10 +1212,23 @@ function lukisPanduan() {
       <li>Tekan <b>Rekod MASUK</b>. Masa yang direkod ialah masa butang ditekan.</li>
       <li>Sebelum balik, buka Punchku semula dan tekan <b>Rekod KELUAR</b>.</li></ol>
       <ul><li>Masuk hanya boleh direkod <b>sekali sehari</b>.</li>
-      <li>Keluar boleh direkod semula (cth. anda keluar sebentar dan kembali): masa yang terakhir dipakai.</li>
+      <li>Jika anda keluar sebentar dan akan kembali, guna <b>Keluar sebentar (time slip)</b>, bukan Rekod KELUAR (lihat bahagian seterusnya).</li>
+      <li>Rekod KELUAR boleh ditekan semula jika perlu: masa yang terakhir dipakai.</li>
       <li>Jika anda menekan Rekod KELUAR sebelum waktu balik, aplikasi meminta pengesahan dan rekod itu ditanda <b>keluar awal</b>.</li>
       <li>Masa direkod mengikut jam pelayan, bukan jam telefon anda.</li></ul>
       <div class="contoh">Punchku tidak merekod secara automatik. Anda mesti membuka jubin ini dan menekan butang setiap kali masuk dan keluar.</div>`),
+
+    bhg('pintu', 'Keluar sebentar (time slip)', `<p>Gunakan time slip apabila anda perlu <b>keluar sebentar</b> dalam waktu bekerja atas urusan tugas atau urusan lain, dan akan <b>kembali semula</b> ke sekolah. Contoh: mesyuarat di PPD, mengiringi murid ke klinik, urusan di bank.</p>
+      <ol><li>Selepas merekod masuk, tekan <b>Keluar sebentar (time slip)</b> sebelum meninggalkan sekolah.</li>
+      <li>Nyatakan <b>sebab</b> (taip sendiri atau pilih cadangan), kemudian tekan <b>Keluar sebentar</b>.</li>
+      <li>Apabila kembali ke sekolah, buka Punchku dan tekan <b>Rekod MASUK SEMULA</b>.</li>
+      <li>Sebelum balik, tekan <b>Rekod KELUAR</b> seperti biasa.</li></ol>
+      <ul><li>Kedua-dua rekod dibuat <b>di dalam kawasan sekolah</b>: sebelum keluar dan selepas kembali.</li>
+      <li>Masa keluar, masa masuk semula, tempoh di luar dan sebabnya direkod, dan boleh dilihat oleh pentadbir.</li>
+      <li>Time slip <b>tidak</b> dikira sebagai lewat, keluar awal atau tidak hadir.</li>
+      <li>Anda boleh merekod beberapa time slip sehari (paling banyak 6).</li>
+      <li>Jika anda terlupa menekan Rekod MASUK SEMULA, time slip itu dipaparkan sebagai <b>tiada rekod masuk semula</b>. Rekod KELUAR masih boleh dibuat.</li></ul>
+      <div class="contoh">Time slip dalam Punchku ialah <b>rekod</b> sahaja, bukan permohonan atau kelulusan. Ikut arahan pentadbir sekolah tentang kebenaran keluar.</div>`),
 
     kumpulan('Lokasi'),
     bhg('lokasi', 'Bagaimana lokasi disemak', `<ul><li>Telefon membaca lokasi GPS anda apabila tab Rekod dibuka, dan sekali lagi apabila butang ditekan.</li>
@@ -1168,6 +1247,7 @@ function lukisPanduan() {
       <ul><li><b>Tepat masa</b> atau <b>Lewat N min</b>: berbanding waktu masuk anda.</li>
       <li><b>Keluar awal N min</b>: keluar sebelum waktu balik (pada hari Jumaat, waktu balik hari Jumaat).</li>
       <li><b>Tiada rekod keluar</b>: anda merekod masuk tetapi terlupa merekod keluar pada hari itu.</li>
+      <li><b>Time slip</b>: masa anda keluar sebentar dan masuk semula pada hari itu, tempohnya dan sebabnya.</li>
       <li><b>e-Relief</b>: hari tanpa rekod yang sudah anda maklumkan dalam e-Relief (cuti, kursus, urusan rasmi). Hari itu tidak dikira sebagai tidak hadir.</li>
       <li><b>Tiada rekod</b>: hari bekerja tanpa rekod dan tanpa makluman dalam e-Relief.</li>
       <li><b>Manual</b>: rekod yang ditambah atau dibetulkan oleh admin, bersama sebabnya.</li>
@@ -1187,6 +1267,7 @@ function lukisPanduan() {
     bhg('carta', 'Tab Laporan', `<p>Tab <b>Laporan</b> hanya dipaparkan kepada pentadbir dan admin. Guru dan staf dipaparkan berasingan.</p>
       <ul><li><b>Harian</b>: bilangan yang sudah masuk, lewat dan belum masuk pada tarikh itu. <b>Belum masuk</b> menyenaraikan mereka yang tiada rekod: yang ada makluman dalam e-Relief ditanda bersama sebabnya, yang lain ditanda "Tiada rekod".</li>
       <li><b>Bulanan</b>: bagi setiap orang, hari hadir, kali lewat, jumlah minit lewat, tiada rekod keluar dan hari tidak hadir.</li>
+      <li><b>Time slip</b>: laporan harian menyenaraikan sesiapa yang keluar sebentar pada tarikh itu (masa keluar, masa masuk semula, tempoh dan sebab); yang belum masuk semula ditanda <b>Keluar sebentar</b>. Laporan bulanan memaparkan bilangan time slip dan jumlah minit di luar di bawah nama.</li>
       <li>Tekan nama sesiapa untuk melihat rekod harian orang itu.</li>
       <li><b>PDF</b> menghasilkan laporan bagi kumpulan yang sedang dipaparkan (guru atau staf).</li>
       <li>Jarak di bawah nama ialah jarak orang itu dari titik sekolah semasa merekod masuk.</li></ul>
@@ -1433,6 +1514,7 @@ async function simpanManual(btn) {
   } catch (e) { mesejBorang(e.message); }
   finally { btn.disabled = false; btn.innerHTML = asal; }
 }
+function buangRalatBorang() { const m = $('borangRalat'); if (m) m.remove(); }
 function mesejBorang(teks) {
   let m = $('borangRalat');
   if (!m) { m = document.createElement('div'); m.id = 'borangRalat'; m.className = 'banner lewat'; m.setAttribute('role', 'alert'); m.style.margin = '0 0 10px'; $('borangIsi').prepend(m); }

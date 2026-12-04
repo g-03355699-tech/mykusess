@@ -104,10 +104,10 @@ console.log('\n== Kawasan sekolah dan pagar geografi ==');
   uji('di dalam jejari: rekod masuk dengan jam PELAYAN; baris teks tanpa koordinat; tepat masa', () => {
     const r = p.panggil(tA, 'rekod', Object.assign({ jenis: 'masuk' }, di(62, 11.6)));
     sama([r.jenis, r.hariIni, r.jam, r.rekod], ['masuk', HARI, '07:18:05', { tarikh: HARI, masuk: '07:18:05', keluar: '', lewat: 0, awal: 0, jarakMasuk: 62, jarakKeluar: null,
-      hadMasuk: '07:30', hadBalik: '14:30', manual: false, catatan: '' }]);
+      hadMasuk: '07:30', hadBalik: '14:30', manual: false, catatan: '', slip: [] }]);
     const ss = buku(p), b = baris(p)[0];
-    sama([Object.keys(ss.sheets), ss.sheets['Rekod 2026-12'].d[0].length, b.slice(1, 18)],
-      [['Rekod 2026-12'], 18, [HARI, 'AMINAH BINTI ALI', AMINAH, 'guru', '07:18:05', '62', '12', '', '', '', '07:30', '14:30', '0', '0', '', '', HARI + ' 07:18:05']]);
+    sama([Object.keys(ss.sheets), ss.sheets['Rekod 2026-12'].d[0].slice(18), b.slice(1, 20)],
+      [['Rekod 2026-12'], ['Time Slip', 'Time Slip (minit)'], [HARI, 'AMINAH BINTI ALI', AMINAH, 'guru', '07:18:05', '62', '12', '', '', '', '07:30', '14:30', '0', '0', '', '', HARI + ' 07:18:05', '', '']]);
     assert.ok(b.every((x) => typeof x === 'string') && JSON.stringify(ss.sheets['Rekod 2026-12'].d).indexOf('3.33') < 0 && JSON.stringify(ss.sheets['Rekod 2026-12'].d).indexOf('101.25') < 0, 'sel teks, tiada koordinat');
     sama(p.panggil(tA2, 'muatAwal').rekod.masuk, '07:18:05');          // emel kedua orang yang sama melihat rekod yang sama
   });
@@ -115,7 +115,7 @@ console.log('\n== Kawasan sekolah dan pagar geografi ==');
     tolak(() => p.panggil(tA2, 'rekod', Object.assign({ jenis: 'masuk' }, di(10))), /sudah merekod masuk pada 7:18 pagi/);
     pukul(p, '14:10:00');
     sama(p.panggil(tA, 'rekod', Object.assign({ jenis: 'keluar' }, di(150))).rekod, { tarikh: HARI, masuk: '07:18:05', keluar: '14:10:00', lewat: 0, awal: 20, jarakMasuk: 62, jarakKeluar: 150,
-      hadMasuk: '07:30', hadBalik: '14:30', manual: false, catatan: '' });
+      hadMasuk: '07:30', hadBalik: '14:30', manual: false, catatan: '', slip: [] });
     pukul(p, '14:41:30');
     const r = p.panggil(tA, 'rekod', Object.assign({ jenis: 'keluar' }, di(40))).rekod;
     sama([r.keluar, r.awal, r.jarakKeluar, baris(p).length, baris(p)[0].slice(8, 11)], ['14:41:30', 0, 40, 1, ['14:41:30', '40', '12']]);
@@ -275,10 +275,10 @@ console.log('\n== Rekod saya, laporan dan e-Relief ==');
     const d = p.panggil(tA, 'rekodSaya', '2026-12');
     sama([d.nama, d.kump, d.waktu, d.hari.map((x) => [x.t, x.masuk, x.keluar, x.lewat, x.relief]), d.ringkas, d.ralatRelief],
       ['AMINAH BINTI ALI', 'guru', { m: '07:30', b: '14:30', bj: '12:00' }, [[HARI, '07:18:00', '', 0, ''], ['2026-12-02', '07:42:00', '14:36:00', 12, ''], ['2026-12-01', '07:10:00', '', 0, '']],
-        { hariBekerja: 3, dikira: 3, hadir: 3, lewat: 1, minit: 12, tiadaKeluar: 1, tidakHadir: 0, relief: 0, peratus: 100 }, '']);
+        { hariBekerja: 3, dikira: 3, hadir: 3, lewat: 1, minit: 12, tiadaKeluar: 1, tidakHadir: 0, relief: 0, slip: 0, slipMinit: 0, peratus: 100 }, '']);
     const b = p.panggil(tB, 'rekodSaya', '2026-12');
     sama([b.hari.map((x) => [x.t, x.masuk, x.relief]), b.ringkas], [[[HARI, '', 'Cuti Rehat Khas'], ['2026-12-02', '', 'Cuti Rehat Khas'], ['2026-12-01', '', '']],
-      { hariBekerja: 3, dikira: 1, hadir: 0, lewat: 0, minit: 0, tiadaKeluar: 0, tidakHadir: 1, relief: 1, peratus: 0 }]);
+      { hariBekerja: 3, dikira: 1, hadir: 0, lewat: 0, minit: 0, tiadaKeluar: 0, tidakHadir: 1, relief: 1, slip: 0, slipMinit: 0, peratus: 0 }]);
     sama(p.panggil(tB, 'rekodSaya', '2026-11').hari.map((x) => [x.t, x.masuk, x.keluar]).slice(0, 2), [['2026-11-30', '07:25:00', '14:35:00'], ['2026-11-27', '', '']]);
     tolak(() => p.panggil(tA, 'rekodSaya', '2026-13'), /Bulan tidak sah/);
     sama(p.panggil(tA, 'rekodSaya', '2027-01').hari, []);
@@ -294,7 +294,7 @@ console.log('\n== Rekod saya, laporan dan e-Relief ==');
     const L = p.panggil(tS, 'laporanHarian', HARI);
     sama([L.tarikh, L.hariIni, L.jam, L.jenisHari, L.ringkas, L.ralatRelief, L.ralatTakwim],
       [HARI, HARI, '08:05', { guru: { bekerja: true, sebab: '' }, staf: { bekerja: true, sebab: '' } },
-        { guru: { bil: 4, masuk: 2, lewat: 1, belum: 1, relief: 1 }, staf: { bil: 1, masuk: 1, lewat: 0, belum: 0, relief: 0 } }, '', '']);
+        { guru: { bil: 4, masuk: 2, lewat: 1, belum: 1, relief: 1, slip: 0, luar: 0 }, staf: { bil: 1, masuk: 1, lewat: 0, belum: 0, relief: 0, slip: 0, luar: 0 } }, '', '']);
     sama(L.orang.map((o) => [o.nama.split(' ')[0], o.kump, o.status, o.masuk, o.lewat, o.jarak, o.relief]),
       [['AMINAH', 'guru', 'hadir', '07:18:00', 0, 62, ''], ['BADRUL', 'guru', 'relief', '', 0, null, 'Cuti Rehat Khas'], ['CHE', 'guru', 'lewat', '07:52:00', 22, 110, ''],
         ['IBRAHIM', 'guru', 'belum', '', 0, null, ''], ['JAMILAH', 'staf', 'hadir', '07:55:00', 0, 30, '']]);
@@ -308,7 +308,7 @@ console.log('\n== Rekod saya, laporan dan e-Relief ==');
     sama([L.bulan, L.hariBekerja, L.orang.map((o) => [o.nama.split(' ')[0], o.hariBekerja, o.hadir, o.lewat, o.minit, o.tiadaKeluar, o.tidakHadir, o.relief, o.peratus])],
       ['2026-12', { guru: 3, staf: 3 }, [['AMINAH', 3, 3, 1, 12, 1, 0, 0, 100], ['BADRUL', 3, 0, 0, 0, 0, 1, 1, 0], ['CHE', 3, 1, 1, 22, 0, 2, 0, 33], ['IBRAHIM', 3, 0, 0, 0, 0, 2, 0, 0], ['JAMILAH', 3, 1, 0, 0, 0, 2, 0, 33]]]);
     // guru: hadir 3 + 0 + 1 + 0 = 4 daripada hari yang dikira 3 + 1 + 3 + 2 = 9 → 44%
-    sama(L.ringkas, { guru: { bil: 4, pernahLewat: 2, peratus: 44, tiadaKeluar: 1, tidakHadir: 5, lewat: 2 }, staf: { bil: 1, pernahLewat: 0, peratus: 33, tiadaKeluar: 0, tidakHadir: 2, lewat: 0 } });
+    sama(L.ringkas, { guru: { bil: 4, pernahLewat: 2, peratus: 44, tiadaKeluar: 1, tidakHadir: 5, lewat: 2, slip: 0, slipMinit: 0 }, staf: { bil: 1, pernahLewat: 0, peratus: 33, tiadaKeluar: 0, tidakHadir: 2, lewat: 0, slip: 0, slipMinit: 0 } });
     tolak(() => p.panggil(tAdmin, 'laporanBulanan', '2027-01'), /belum tiba/);
     tolak(() => p.panggil(tAdmin, 'laporanBulanan', '2026-1'), /Bulan tidak sah/);
   });
@@ -348,6 +348,88 @@ console.log('\n== Rekod saya, laporan dan e-Relief ==');
   });
 }
 
+console.log('\n== Time slip (keluar sebentar dan masuk semula) ==');
+{
+  const p = sedia('07:20:00');
+  const slipKeluar = (tok, jam, sebab, m) => { pukul(p, jam); return p.panggil(tok, 'rekod', Object.assign({ jenis: 'slipKeluar', sebab }, di(m === undefined ? 40 : m))); };
+  const slipMasuk = (tok, jam, m) => { pukul(p, jam); return p.panggil(tok, 'rekod', Object.assign({ jenis: 'slipMasuk' }, di(m === undefined ? 35 : m))); };
+  const barisNama = (awal) => baris(p).filter((b) => b[2].indexOf(awal) === 0)[0];
+  p.panggil(tA, 'rekod', Object.assign({ jenis: 'masuk' }, di(30)));
+  uji('keluar sebentar: perlu rekod masuk, sebab dan berada di dalam kawasan; direkod dengan jam pelayan tanpa mengubah lewat atau awal', () => {
+    tolak(() => slipKeluar(tB, '10:00:00', 'Mesyuarat PPD'), /Rekod masuk dahulu/);
+    tolak(() => slipKeluar(tA, '10:00:00', '  '), /Nyatakan sebab/);
+    tolak(() => slipKeluar(tA, '10:00:00', 'Mesyuarat PPD', 900), /LUAR_KAWASAN/);
+    tolak(() => slipMasuk(tA, '10:00:00'), /Tiada time slip yang sedang terbuka/);
+    const r = slipKeluar(tA, '10:30:10', '  Mesyuarat   PPD ');
+    sama([r.jenis, r.jam, r.rekod.slip, r.rekod.keluar, r.rekod.lewat, r.rekod.awal], ['slipKeluar', '10:30:10', [{ k: '10:30:10', m: '', s: 'Mesyuarat PPD', min: 0 }], '', 0, 0]);
+    sama([barisNama('AMINAH')[18], barisNama('AMINAH')[19]], ['[{"k":"10:30:10","jk":40,"m":"","jm":null,"s":"Mesyuarat PPD"}]', '0']);
+    tolak(() => slipKeluar(tA, '10:40:00', 'Sekali lagi'), /sedang keluar sebentar sejak 10:30 pagi/);
+    tolak(() => p.panggil(tA, 'rekod', Object.assign({ jenis: 'masuk' }, di(30))), /sudah merekod masuk/);
+    sama(p.panggil(tA, 'muatAwal').rekod.slip, [{ k: '10:30:10', m: '', s: 'Mesyuarat PPD', min: 0 }]);
+  });
+  uji('masuk semula menutup time slip dan mengira tempohnya; beberapa time slip sehari; selepas rekod keluar (balik) tiada time slip lagi', () => {
+    tolak(() => slipMasuk(tA, '11:45:30', 900), /LUAR_KAWASAN/);
+    const r = slipMasuk(tA, '11:45:30');
+    sama([r.jenis, r.rekod.slip], ['slipMasuk', [{ k: '10:30:10', m: '11:45:30', s: 'Mesyuarat PPD', min: 75 }]]);
+    sama([JSON.parse(barisNama('AMINAH')[18]), barisNama('AMINAH')[19]], [[{ k: '10:30:10', jk: 40, m: '11:45:30', jm: 35, s: 'Mesyuarat PPD' }], '75']);
+    slipKeluar(tA, '12:00:00', '=HYPERLINK("http://x") <b>bank</b>');
+    slipMasuk(tA, '12:20:59');
+    sama([barisNama('AMINAH')[18][0], barisNama('AMINAH')[19], JSON.stringify(baris(p)).indexOf('3.33')], ['[', '95', -1]);          // sel bermula dengan [ (bukan formula); tiada koordinat
+    pukul(p, '14:35:00');
+    const k = p.panggil(tA, 'rekod', Object.assign({ jenis: 'keluar' }, di(30))).rekod;
+    sama([k.keluar, k.awal, k.lewat, k.slip.map((x) => x.min)], ['14:35:00', 0, 0, [75, 20]]);
+    tolak(() => slipKeluar(tA, '14:40:00', 'Lagi'), /Rekod keluar hari ini sudah ada/);
+  });
+  uji('time slip yang tidak ditutup: orang itu dipaparkan sedang di luar; rekod keluar (balik) tetap diterima dan time slip kekal tanpa masa masuk semula', () => {
+    pukul(p, '07:25:00');
+    p.panggil(tB, 'rekod', Object.assign({ jenis: 'masuk' }, di(30)));
+    slipKeluar(tB, '09:00:00', 'Mengiringi murid ke klinik');
+    pukul(p, '09:30:00');
+    let L = p.panggil(tS, 'laporanHarian', HARI);
+    const org = (awal) => L.orang.filter((o) => o.nama.indexOf(awal) === 0)[0];
+    sama([org('BADRUL').luar, org('BADRUL').slip, org('BADRUL').status, org('AMINAH').luar, org('AMINAH').slip.length, L.ringkas.guru.slip, L.ringkas.guru.luar, L.ringkas.staf.slip],
+      [true, [{ k: '09:00:00', m: '', s: 'Mengiringi murid ke klinik', min: 0 }], 'hadir', false, 2, 2, 1, 0]);
+    pukul(p, '14:40:00');
+    const k = p.panggil(tB, 'rekod', Object.assign({ jenis: 'keluar' }, di(30))).rekod;
+    sama([k.keluar, k.slip], ['14:40:00', [{ k: '09:00:00', m: '', s: 'Mengiringi murid ke klinik', min: 0 }]]);
+    tolak(() => slipMasuk(tB, '14:45:00'), /Rekod keluar hari ini sudah ada/);
+    L = p.panggil(tS, 'laporanHarian', HARI);
+    sama([org('BADRUL').luar, L.ringkas.guru.luar, L.ringkas.guru.slip], [false, 0, 2]);
+  });
+  uji('rekod saya, laporan bulanan dan PDF memaparkan time slip; kiraan hadir dan peratus tidak berubah', () => {
+    const d = p.panggil(tA, 'rekodSaya', '2026-12');
+    sama([d.hari[0].t, d.hari[0].slip, d.ringkas.slip, d.ringkas.slipMinit, d.ringkas.hadir, d.ringkas.lewat, d.hari[1].slip],
+      [HARI, [{ k: '10:30:10', m: '11:45:30', s: 'Mesyuarat PPD', min: 75 }, { k: '12:00:00', m: '12:20:59', s: '=HYPERLINK("http://x") <b>bank</b>', min: 20 }], 2, 95, 1, 0, []]);
+    const B = p.panggil(tAdmin, 'laporanBulanan', '2026-12');
+    sama([B.orang.map((o) => [o.nama.split(' ')[0], o.slip, o.slipMinit]), B.ringkas.guru.slip, B.ringkas.guru.slipMinit, B.ringkas.staf.slip],
+      [[['AMINAH', 2, 95], ['BADRUL', 1, 0], ['CHE', 0, 0], ['IBRAHIM', 0, 0], ['JAMILAH', 0, 0]], 3, 95, 0]);
+    const saya = html(p.panggil(tA, 'pdfSaya', '2026-12')), harian = html(p.panggil(tS, 'pdfHarian', HARI, 'guru')), bulanan = html(p.panggil(tAdmin, 'pdfBulanan', '2026-12', 'guru'));
+    assert.ok(/Time slip<\/td><td><b>2 kali \(95 minit di luar\)/.test(saya) && saya.indexOf('Time slip 10:30 pagi – 11:45 pagi (75 min): Mesyuarat PPD') > 0, 'PDF saya');
+    assert.ok(saya.indexOf('<b>bank') < 0 && saya.indexOf('&lt;b&gt;bank') > 0, 'sebab dilepaskan dalam PDF');
+    assert.ok(harian.indexOf('Time slip 9:00 pagi – tiada rekod masuk semula: Mengiringi murid ke klinik') > 0 && /Time slip<\/td><td><b>2 orang/.test(harian), 'PDF harian');
+    assert.ok(/Time slip<\/th>/.test(bulanan) && bulanan.indexOf('2 (95 min)') > 0 && bulanan.indexOf('1 (0 min)') > 0, 'PDF bulanan');
+  });
+  uji('had enam time slip sehari; rekod manual admin mengekalkan time slip; tab lama tanpa lajur Time Slip dibaca dan dinaik taraf apabila ditulis', () => {
+    pukul(p, '07:50:00');
+    p.panggil(tJ, 'rekod', Object.assign({ jenis: 'masuk' }, di(30)));
+    for (let i = 0; i < 6; i++) { slipKeluar(tJ, '08:' + (10 + i * 5) + ':00', 'Urusan ' + (i + 1)); slipMasuk(tJ, '08:' + (12 + i * 5) + ':00'); }
+    tolak(() => slipKeluar(tJ, '09:00:00', 'Ketujuh'), /Had 6 time slip sehari/);
+    sama([p.panggil(tJ, 'muatAwal').rekod.slip.length, barisNama('JAMILAH')[19]], [6, '12']);
+    pukul(p, '15:00:00');
+    p.panggil(tAdmin, 'rekodManual', { nama: 'JAMILAH BINTI KASSIM', tarikh: HARI, keluar: '14:50', sebab: 'Terlupa rekod keluar' });
+    sama([JSON.parse(barisNama('JAMILAH')[18]).length, barisNama('JAMILAH')[8]], [6, '14:50:00']);
+    // tab yang dicipta sebelum v1.3.0: 18 lajur sahaja
+    const q = sedia('07:20:00');
+    q.panggil(tA, 'rekod', Object.assign({ jenis: 'masuk' }, di(30)));
+    const sh = buku(q).sheets['Rekod 2026-12'];
+    sh.d = sh.d.map((b) => b.slice(0, 18));
+    sama([q.panggil(tA, 'muatAwal').rekod.slip, q.panggil(tA, 'rekodSaya', '2026-12').ringkas.slip], [[], 0]);
+    q.jam = HARI + ' 10:00:00';
+    q.panggil(tA, 'rekod', Object.assign({ jenis: 'slipKeluar', sebab: 'Taklimat' }, di(30)));
+    sama([sh.d[0].slice(17), sh.d[1].slice(17, 20).map((x, i) => (i === 0 ? typeof x : x))], [['Dikemas Kini', 'Time Slip', 'Time Slip (minit)'], ['string', '[{"k":"10:00:00","jk":30,"m":"","jm":null,"s":"Taklimat"}]', '0']]);
+  });
+}
+
 console.log('\n== Rekod manual (admin) ==');
 {
   const p = sedia('10:00:00');
@@ -365,7 +447,7 @@ console.log('\n== Rekod manual (admin) ==');
   uji('rekod masuk ditambah bagi pihak guru: ditanda manual dengan nama admin dan sebab; lewat dikira; tanpa jarak', () => {
     const r = p.panggil(tAdmin, 'rekodManual', { nama: 'badrul bin hassan', tarikh: HARI, masuk: '07:45', sebab: '  Telefon rosak,   disahkan PK  ' });
     sama(r, { nama: 'BADRUL BIN HASSAN', tarikh: HARI, masuk: '07:45:00', keluar: '', lewat: 15, awal: 0, jarakMasuk: null, jarakKeluar: null, hadMasuk: '07:30', hadBalik: '14:30', manual: true,
-      catatan: 'Telefon rosak, disahkan PK' });
+      catatan: 'Telefon rosak, disahkan PK', slip: [] });
     const b = baris(p)[0];
     sama([b.slice(2, 8), b[15], b[16]], [['BADRUL BIN HASSAN', '', 'guru', '07:45:00', '', ''], 'IBRAHIM BIN KADRI · ' + HARI + ' 10:00:00', 'Telefon rosak, disahkan PK']);
     sama(p.panggil(tB, 'muatAwal').rekod.manual, true);

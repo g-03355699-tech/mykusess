@@ -523,6 +523,104 @@ async function uji(nama, fn) {
     await tangkap(a.page, 'punchku-15-admin-360', true);
     await a.page.setViewportSize({ width: 390, height: 844 });
   });
+  console.log('\n== Time slip (keluar sebentar) ==');
+  await uji('time slip: keluar sebentar dengan sebab, masuk semula, tempoh dipaparkan; pentadbir melihat siapa yang sedang di luar; terlupa masuk semula masih boleh rekod keluar', async () => {
+    const SLIP = '2026-11-17';          // Selasa, hari bekerja biasa
+    p.cache.clear(); p.jam = SLIP + ' 07:20:00';
+    const t = await konteks(geo(20, 8));
+    await masuk(t, BADRUL);
+    await lok(t.page, 'dalam');
+    assert.strictEqual(await t.page.locator('#btnSlipKeluar').count(), 0, 'time slip hanya selepas rekod masuk');
+    await t.page.click('#btnPunchMasuk');
+    await mesejAda(t.page, /Masuk direkod pada 7:20 pagi/);
+    await t.page.waitForSelector('#btnSlipKeluar');
+    // keluar sebentar: sebab wajib; cadangan mengisi medan
+    p.jam = SLIP + ' 10:30:00';
+    await t.page.click('#btnSlipKeluar');
+    await t.page.waitForSelector('#modalBorang:not(.tersembunyi) #slSebab');
+    await t.page.click('#btnSlSimpan');
+    assert.ok(/Nyatakan sebab/.test(await teks(t.page, '#borangRalat')));
+    await t.page.click('#slPilih button:has-text("Mengiringi murid")');
+    assert.deepStrictEqual([await t.page.inputValue('#slSebab'), await t.page.locator('#borangRalat').count()], ['Mengiringi murid', 0]);
+    await t.page.fill('#slSebab', "Mesyuarat di PPD (A'isyah)");
+    await tiadaLimpahan(t.page, 'borang time slip');
+    await tangkap(t.page, 'punchku-18-slip-borang');
+    await t.page.click('#btnSlSimpan');
+    await mesejAda(t.page, /Keluar sebentar direkod pada 10:30 pagi/);
+    await t.page.waitForSelector('#btnSlipMasuk');
+    assert.ok(/sedang keluar sebentar sejak 10:30 pagi: Mesyuarat di PPD \(A'isyah\)/.test((await teks(t.page, '#slipBuka')).replace(/\s+/g, ' ')), await teks(t.page, '#slipBuka'));
+    assert.deepStrictEqual([await t.page.locator('#btnSlipKeluar').count(), /Terlupa rekod masuk semula/.test(await teks(t.page, '#btnPunchKeluar')), /10:30 pagi – belum masuk semula/.test(await teks(t.page, '#slipHariIni')),
+      await t.page.locator('#modalBorang:not(.tersembunyi)').count()], [0, true, true, 0]);
+    await t.page.setViewportSize({ width: 360, height: 760 });
+    await tiadaLimpahan(t.page, 'rekod dengan time slip terbuka 360');
+    await tangkap(t.page, 'punchku-19-slip-terbuka', true);
+    await t.page.setViewportSize({ width: 390, height: 844 });
+    assert.deepStrictEqual(JSON.parse(buku().sheets['Rekod 2026-11'].d.filter((b) => b[1] === SLIP)[0][18]).map((x) => [x.k, x.m, x.s]), [['10:30:00', '', "Mesyuarat di PPD (A'isyah)"]]);
+    // pentadbir: laporan harian menunjukkan siapa yang sedang keluar sebentar
+    await segar(s.page, SLIP);
+    await tab(s.page, 'Laporan');
+    await s.page.click('#lpMod button:has-text("Harian")');
+    await s.page.waitForSelector('#lpKump');
+    await s.page.click('#lpKump button:has-text("Guru")');
+    await s.page.waitForSelector('#lpSlip').catch(async () => {
+      throw new Error('tiada #lpSlip: ' + await s.page.evaluate(() => JSON.stringify({ mod: L.mod, kump: L.kump, tarikh: L.tarikh, hari: D.hariIni, ralat: L.ralat, slip: L.data && L.data.orang.filter((o) => o.slip.length).map((o) => o.nama) })));
+    });
+    assert.deepStrictEqual([(await teks(s.page, '#lpLuar')).trim(), await s.page.locator('#lpSlip .org[data-slip="buka"]').count(), /Time slip\s*1 kali/.test(await teks(s.page, '#lpSlip h2')),
+      /BADRUL BIN HASSAN\s*Mesyuarat di PPD \(A'isyah\)\s*10:30 pagi\s*belum masuk semula/.test(await teks(s.page, '#lpSlip')), /BADRUL BIN HASSAN\s*Keluar sebentar/.test(await teks(s.page, '#lpHadir'))],
+      ['1 orang sedang keluar sebentar (time slip).', 1, true, true, true]);
+    await tiadaLimpahan(s.page, 'laporan dengan time slip');
+    await tangkap(s.page, 'punchku-20-slip-laporan', true);
+    // masuk semula: tempoh dikira dan butang kembali kepada Rekod KELUAR + Keluar sebentar
+    p.jam = SLIP + ' 11:45:00';
+    await t.page.click('#btnSlipMasuk');
+    await mesejAda(t.page, /Masuk semula direkod pada 11:45 pagi\. Anda di luar selama 75 minit/);
+    await t.page.waitForSelector('#btnSlipKeluar');
+    assert.deepStrictEqual([await t.page.locator('#slipBuka').count(), /10:30 pagi – 11:45 pagi \(75 min\)\s*Mesyuarat di PPD/.test(await teks(t.page, '#slipHariIni')), /Rekod KELUAR/.test(await teks(t.page, '#btnPunchKeluar'))], [0, true, true]);
+    await tab(t.page, 'Saya');
+    await t.page.waitForSelector('#rsSlip');
+    assert.ok(/1 time slip · 75 min di luar/.test(await teks(t.page, '#rsSlip')) && /Time slip\s*10:30 pagi – 11:45 pagi \(75 min\) · Mesyuarat di PPD/.test(await teks(t.page, '#rsSenarai .rk[data-hari="' + SLIP + '"] .slip-n')),
+      await teks(t.page, '#rsSenarai .rk[data-hari="' + SLIP + '"]'));
+    await tiadaLimpahan(t.page, 'rekod saya dengan time slip');
+    await tangkap(t.page, 'punchku-21-slip-rekod-saya');
+    // time slip kedua tidak ditutup; rekod keluar (balik) meminta pengesahan dan time slip kekal tanpa masa masuk semula
+    await tab(t.page, 'Rekod');
+    p.jam = SLIP + ' 13:00:00';
+    await t.page.click('#btnSlipKeluar');
+    await t.page.fill('#slSebab', 'Urusan bank');
+    await t.page.click('#btnSlSimpan');
+    await t.page.waitForSelector('#btnSlipMasuk');
+    p.jam = SLIP + ' 14:40:00';
+    await segar(t.page, SLIP);          // jam pada skrin mengikut jawapan pelayan yang terakhir
+    await t.page.waitForSelector('#btnSlipMasuk');
+    await lok(t.page, 'dalam');
+    await t.page.click('#btnPunchKeluar');
+    await t.page.waitForSelector('#modalSah:not(.tersembunyi)');
+    assert.ok(/Time slip 1:00 petang belum ada rekod masuk semula/.test((await teks(t.page, '#modalSah')).replace(/\s+/g, ' ')) && !/keluar awal/.test(await teks(t.page, '#modalSah')), await teks(t.page, '#modalSah'));
+    await t.page.click('#sahOk');
+    await mesejAda(t.page, /Keluar direkod pada 2:40 petang/);
+    await t.page.waitForSelector('#rekodLengkap');
+    assert.deepStrictEqual([/1:00 petang – tiada rekod masuk semula\s*Urusan bank/.test(await teks(t.page, '#slipHariIni')), await t.page.locator('#btnSlipKeluar').count(), await t.page.locator('#btnSlipMasuk').count()], [true, 0, 0]);
+    // laporan bulanan: bilangan time slip dan minit di luar di bawah nama; panduan menerangkan time slip
+    await segar(s.page, SLIP);
+    await tab(s.page, 'Laporan');
+    await s.page.click('#lpMod button:has-text("Harian")');
+    await s.page.waitForSelector('#lpKump');
+    await s.page.click('#lpKump button:has-text("Guru")');
+    await s.page.waitForSelector('#lpSlip').catch(async () => {
+      throw new Error('tiada #lpSlip: ' + await s.page.evaluate(() => JSON.stringify({ mod: L.mod, kump: L.kump, tarikh: L.tarikh, hari: D.hariIni, ralat: L.ralat, slip: L.data && L.data.orang.filter((o) => o.slip.length).map((o) => o.nama) })));
+    });
+    assert.deepStrictEqual([await s.page.locator('#lpLuar').count(), await s.page.locator('#lpSlip .org').count(), /tiada rekod masuk semula/.test(await teks(s.page, '#lpSlip'))], [0, 2, true]);
+    await s.page.click('#lpMod button:has-text("Bulanan")');
+    await s.page.waitForSelector('#lpJadual');
+    assert.ok(/BADRUL BIN HASSAN\s*2 time slip · 75 min/.test(await teks(s.page, '#lpJadual tbody tr:has-text("BADRUL")')), await teks(s.page, '#lpJadual tbody tr:has-text("BADRUL")'));
+    await tiadaLimpahan(s.page, 'laporan bulanan dengan time slip');
+    await s.page.click('#lpMod button:has-text("Harian")');
+    await tab(t.page, 'Panduan');
+    assert.ok(/Keluar sebentar \(time slip\)/.test(await teks(t.page, '#pIsi')) && /Rekod MASUK SEMULA/.test(await t.page.locator('#pIsi').evaluate((x) => x.textContent)));
+    assert.deepStrictEqual(t.ralat, []);
+    await t.ctx.close();
+    p.cache.clear(); p.jam = HARI + ' 15:20:00';
+  });
   await uji('laju: Rekod saya dan laporan dimuat di latar belakang semasa app dibuka, jadi tabnya terbuka tanpa menunggu; data lama dikemas kini tanpa mengosongkan paparan', async () => {
     const c = await konteks(geo(15, 8));
     const panggilan = [];

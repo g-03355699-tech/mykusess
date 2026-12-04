@@ -31,7 +31,11 @@ Punchku ialah rekod dalaman, bukan bukti kalis penipuan. Tiada rekod automatik: 
 ### Sheet rekod
 - Tab **`Rekod <yyyy-MM>`** (satu bagi setiap bulan). **Satu baris = seorang pada satu tarikh.** Lajur `PK_HDR`: ID, Tarikh, Nama, Emel,
   Kumpulan (`guru` / `staf`), Masuk, Jarak Masuk (m), Ketepatan Masuk (m), Keluar, Jarak Keluar (m), Ketepatan Keluar (m), Had Masuk,
-  Had Balik, Lewat (minit), Awal (minit), Manual Oleh, Catatan, Dikemas Kini.
+  Had Balik, Lewat (minit), Awal (minit), Manual Oleh, Catatan, Dikemas Kini, **Time Slip**, **Time Slip (minit)** (dua yang terakhir sejak
+  v1.3.0; tab yang dicipta sebelum itu mendapat lajur ini apabila rekod seterusnya ditulis).
+- **Time Slip** = JSON `[{"k": "10:30:00", "jk": 40, "m": "11:45:00", "jm": 35, "s": "Mesyuarat PPD"}]`: `k` masa keluar sebentar, `m` masa masuk
+  semula (`""` = belum / tiada), `jk` / `jm` jarak dari titik sekolah (m), `s` sebab. **Time Slip (minit)** = jumlah minit time slip yang
+  sudah ditutup; ia untuk bacaan sahaja (kiraan dalam laporan dibuat daripada JSON).
 - **Koordinat tidak disimpan**: hanya jarak dari titik sekolah dan ketepatan GPS, supaya rekod yang meragukan boleh disemak tanpa menjejak
   pergerakan sesiapa.
 - `Had Masuk` / `Had Balik` = waktu bekerja orang itu **semasa rekod dibuat**; menukar tetapan kemudian tidak mengubah kiraan lewat rekod lama.
@@ -43,6 +47,10 @@ Punchku ialah rekod dalaman, bukan bukti kalis penipuan. Tiada rekod automatik: 
   sekolah mesti ≤ jejari (`LUAR_KAWASAN`). Tiada rekod boleh dibuat sebelum admin menetapkan titik sekolah.
 - **Masuk** sekali sehari. **Keluar** boleh diulang (masa terakhir dipakai) dan boleh direkod tanpa masuk (orang yang terlupa); masuk selepas
   ada keluar ditolak (admin menambahnya dengan rekod manual).
+- **Time slip** (`rekod` jenis `slipKeluar` / `slipMasuk`): keluar sebentar memerlukan rekod masuk hari itu, sebab (3–120 aksara), tiada rekod
+  keluar dan tiada time slip yang masih terbuka; paling banyak 6 sehari. Masuk semula menutup time slip yang terbuka. Kedua-duanya melalui
+  pagar geografi. Time slip **tidak** mengubah lewat, awal, hadir atau peratus. Rekod keluar (balik) dengan time slip terbuka diterima;
+  time slip itu kekal tanpa masa masuk semula. Ia rekod sahaja: tiada permohonan atau kelulusan.
 - **Lewat** = minit selepas `Had Masuk`; **awal** = minit sebelum `Had Balik`. Kedua-duanya 0 pada hari yang bukan hari bekerja.
 - **Waktu bekerja** (`PK_TETAPAN.waktu`): setiap kumpulan ada `m` (masuk), `b` (balik) dan `bj` (**balik hari Jumaat**). Lalai guru
   07:30 / 14:30 / Jumaat 12:00; staf 08:00 / 17:00 / Jumaat 17:00. `waktuHari_(t, kump, tarikh)` memilih waktu bagi sesuatu tarikh; waktu
@@ -61,7 +69,7 @@ Punchku ialah rekod dalaman, bukan bukti kalis penipuan. Tiada rekod automatik: 
 | Fungsi | Kegunaan |
 |---|---|
 | `muatAwal()` | Pemanggil (nama, kumpulan, pentadbir, admin), kawasan, waktu bekerjanya hari ini (`waktu`) dan penuh (`waktuSemua`), jenis hari ini, rekod hari ini. Admin: tetapan penuh + senarai ahli |
-| `rekod({jenis, lat, lng, ketepatan})` | Rekod masuk atau keluar (pagar geografi disahkan di sini) |
+| `rekod({jenis, lat, lng, ketepatan, sebab?})` | `jenis`: `masuk`, `keluar`, `slipKeluar` (keluar sebentar, `sebab` wajib) atau `slipMasuk` (masuk semula). Pagar geografi disahkan di sini |
 | `rekodSaya(bulan, nama?)` | Rekod bulanan sendiri; `nama` = orang lain (pentadbir / admin) |
 | `laporanHarian(tarikh)` | Status semua ahli pada satu tarikh (hadir, lewat, e-Relief, belum), guru dan staf berasingan |
 | `laporanBulanan(bulan)` | Hadir, lewat, minit, tiada keluar, tidak hadir dan e-Relief setiap ahli |

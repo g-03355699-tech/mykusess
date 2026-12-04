@@ -237,14 +237,15 @@ ke sekolah (Guruku). Butiran: `apps-script/pdpcku/README.md`. Versi: `PDPCKU_CFG
 
 | Tab | Kegunaan |
 |---|---|
-| Rekod | Jam, status lokasi (dalam / luar kawasan, ketepatan GPS), butang Rekod MASUK dan Rekod KELUAR, rekod hari ini |
-| Rekod Saya | Rekod bulanan sendiri: masuk, keluar, lewat, keluar awal, tiada rekod keluar, makluman e-Relief; PDF |
-| Laporan (pentadbir, admin) | Harian (sudah masuk, lewat, belum masuk dengan sebab e-Relief) dan Bulanan (ringkasan setiap orang), guru dan staf berasingan; PDF |
+| Rekod | Jam, status lokasi (dalam / luar kawasan, ketepatan GPS), butang Rekod MASUK dan Rekod KELUAR, **Keluar sebentar (time slip)** dan Rekod MASUK SEMULA, rekod hari ini |
+| Rekod Saya | Rekod bulanan sendiri: masuk, keluar, lewat, keluar awal, tiada rekod keluar, time slip, makluman e-Relief; PDF |
+| Laporan (pentadbir, admin) | Harian (sudah masuk, lewat, belum masuk dengan sebab e-Relief, time slip dan siapa yang sedang keluar sebentar) dan Bulanan (ringkasan setiap orang), guru dan staf berasingan; PDF |
 | Panduan | Cara guna dan penyelesaian masalah lokasi |
 | Admin (admin MyKUSESS) | Titik sekolah dan jejari pada peta OpenStreetMap (pin boleh diseret, bulatan jejari, carian tempat), had ketepatan GPS, waktu bekerja guru dan staf, hari bekerja, tarikh mula, staf dan pentadbir, rekod manual, pautan Google Sheet rekod |
 
 Waktu lalai: guru 7:30 pagi – 2:30 petang (Jumaat balik 12:00 tengah hari), staf 8:00 pagi – 5:00 petang; waktu balik hari Jumaat
-ditetapkan admin secara berasingan. Butiran: `apps-script/punchku/README.md`. Versi: `PUNCHKU_CFG.versi`
+ditetapkan admin secara berasingan. **Time slip** (v1.3.0): keluar sebentar dengan sebab, kemudian masuk semula; rekod sahaja (tiada
+kelulusan), tidak mengubah kiraan lewat atau hadir. Butiran: `apps-script/punchku/README.md`. Versi: `PUNCHKU_CFG.versi`
 (`public/punchku/config.js`) dan `VERSI` (`Punchku.gs`).
 
 ## Kelasku (buku rekod guru kelas)

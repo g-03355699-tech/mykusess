@@ -1,5 +1,14 @@
 # Log Perubahan MyKUSESS
 
+## 1.64.0 — 4 Dis 2026
+**Punchku: time slip (keluar sebentar dan masuk semula)**
+- **Keluar sebentar (time slip)**: selepas merekod masuk, guru atau staf yang perlu keluar sebentar atas urusan tugas atau urusan lain menekan **Keluar sebentar (time slip)** dan menyatakan sebabnya. Apabila kembali, mereka menekan **Rekod MASUK SEMULA**; sebelum balik, Rekod KELUAR seperti biasa
+- **Direkod**: masa keluar, masa masuk semula, tempoh di luar dan sebab. Kedua-dua rekod dibuat di dalam kawasan sekolah. Beberapa time slip sehari dibenarkan (paling banyak 6)
+- **Tidak mengubah kiraan**: time slip tidak dikira lewat, keluar awal atau tidak hadir
+- **Paparan**: tab Rekod (hari ini), Rekod Saya, laporan harian (kad Time slip dan tanda "Keluar sebentar" bagi yang belum masuk semula), laporan bulanan (bilangan dan minit di bawah nama) dan ketiga-tiga PDF
+- **Terlupa masuk semula**: Rekod KELUAR masih boleh dibuat; time slip itu kekal sebagai "tiada rekod masuk semula"
+- Google Sheet rekod mendapat dua lajur baharu di hujung: Time Slip dan Time Slip (minit). Panduan dan penerangan jubin dikemas kini (Punchku v1.3.0)
+
 ## 1.63.4 — 4 Dis 2026
 **Punchku: tab Rekod Saya dan Laporan dibuka lebih pantas**
 - **Dimuat di latar belakang**: sebaik Punchku dibuka (dan selepas rekod dibuat), Rekod Saya dimuat di latar belakang; bagi pentadbir dan admin, laporan harian juga. Tab itu terbuka tanpa menunggu jika ditekan beberapa saat kemudian

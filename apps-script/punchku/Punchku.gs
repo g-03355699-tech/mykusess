@@ -19,7 +19,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.2.2';
+const VERSI = '1.3.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const PK_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru (guru dan staf)
@@ -39,9 +39,15 @@ const PK_URL_ERELIEF = 'https://script.google.com/macros/s/AKfycbxPN0sRvqdoR07z-
 // Satu baris = satu orang pada satu tarikh. Masa 'HH:mm:ss' (jam pelayan). Had Masuk / Had Balik = waktu bekerja orang itu SEMASA rekod
 // dibuat, supaya menukar tetapan kemudian tidak mengubah kiraan lewat rekod lama. Lajur baharu hanya ditambah DI HUJUNG.
 const PK_HDR = ['ID', 'Tarikh', 'Nama', 'Emel', 'Kumpulan', 'Masuk', 'Jarak Masuk (m)', 'Ketepatan Masuk (m)', 'Keluar', 'Jarak Keluar (m)',
-  'Ketepatan Keluar (m)', 'Had Masuk', 'Had Balik', 'Lewat (minit)', 'Awal (minit)', 'Manual Oleh', 'Catatan', 'Dikemas Kini'];
+  'Ketepatan Keluar (m)', 'Had Masuk', 'Had Balik', 'Lewat (minit)', 'Awal (minit)', 'Manual Oleh', 'Catatan', 'Dikemas Kini',
+  'Time Slip', 'Time Slip (minit)'];
 const PK_L = { id: 0, tarikh: 1, nama: 2, emel: 3, kump: 4, masuk: 5, jarakMasuk: 6, tepatMasuk: 7, keluar: 8, jarakKeluar: 9, tepatKeluar: 10,
-  hadMasuk: 11, hadBalik: 12, lewat: 13, awal: 14, manual: 15, catatan: 16, kemas: 17 };
+  hadMasuk: 11, hadBalik: 12, lewat: 13, awal: 14, manual: 15, catatan: 16, kemas: 17, slip: 18, slipMinit: 19 };
+// Time slip (v1.3.0): keluar sebentar atas urusan tugas atau urusan lain, kemudian masuk semula. Lajur Time Slip = JSON
+// [{k: 'HH:mm:ss' keluar, jk: jarak (m), m: 'HH:mm:ss' masuk semula ('' = belum), jm: jarak (m), s: sebab}], mengikut turutan masa.
+// Lajur Time Slip (minit) = jumlah minit time slip yang sudah ditutup (untuk bacaan manusia; kiraan sentiasa daripada JSON).
+const PK_MAKS_SLIP = 6;              // time slip paling banyak sehari
+const PK_MAKS_SEBAB_SLIP = 120;
 
 /* ============================ Tetapan lalai (admin mengubahnya dalam tab Admin) ============================ */
 
@@ -402,7 +408,24 @@ function rekodBaris_(r, i) {
     masuk: masaSah_(r[PK_L.masuk]) ? r[PK_L.masuk] : '', jarakMasuk: nombor_(r[PK_L.jarakMasuk]), tepatMasuk: nombor_(r[PK_L.tepatMasuk]),
     keluar: masaSah_(r[PK_L.keluar]) ? r[PK_L.keluar] : '', jarakKeluar: nombor_(r[PK_L.jarakKeluar]), tepatKeluar: nombor_(r[PK_L.tepatKeluar]),
     hadMasuk: r[PK_L.hadMasuk] || '', hadBalik: r[PK_L.hadBalik] || '', lewat: Number(r[PK_L.lewat]) || 0, awal: Number(r[PK_L.awal]) || 0,
-    manual: r[PK_L.manual] || '', catatan: r[PK_L.catatan] || '', kemas: r[PK_L.kemas] || '' };
+    manual: r[PK_L.manual] || '', catatan: r[PK_L.catatan] || '', kemas: r[PK_L.kemas] || '', slip: slipBaca_(r[PK_L.slip]) };
+}
+/** Sel Time Slip (JSON) → [{k, jk, m, jm, s}]; entri yang tidak sah dibuang. Tab lama tanpa lajur ini memberi []. */
+function slipBaca_(sel) {
+  const v = json_(sel || '[]', []);
+  return (Array.isArray(v) ? v : []).filter(x => x && masaSah_(x.k))
+    .map(x => ({ k: x.k, jk: nombor_(x.jk), m: masaSah_(x.m) ? x.m : '', jm: nombor_(x.jm), s: teks_(x.s).slice(0, PK_MAKS_SEBAB_SLIP) }));
+}
+/** Tempoh satu time slip dalam minit (0 jika belum masuk semula). */
+function slipMinit_(x) { return x.m ? Math.max(0, minit_(x.m) - minit_(x.k)) : 0; }
+function slipJumlah_(slip) { return slip.reduce((n, x) => n + slipMinit_(x), 0); }
+/** Time slip yang masih terbuka (keluar sebentar, belum masuk semula), atau null. */
+function slipBuka_(r) { const x = r && r.slip.length ? r.slip[r.slip.length - 1] : null; return x && !x.m ? x : null; }
+/** Time slip untuk antara muka: [{k, m, s, min}] (jarak tidak dihantar). */
+function slipKlien_(slip) { return (slip || []).map(x => ({ k: x.k, m: x.m, s: x.s, min: slipMinit_(x) })); }
+/** Satu time slip sebagai teks (PDF): 'Time slip 10:30 pagi – 11:45 pagi (75 min): Mesyuarat'. `hariIni` = tarikh rekod itu ialah hari ini. */
+function slipTeks_(x, hariIni) {
+  return 'Time slip ' + jam12_(x.k) + ' – ' + (x.m ? jam12_(x.m) + ' (' + x.min + ' min)' : hariIni ? 'belum masuk semula' : 'tiada rekod masuk semula') + (x.s ? ': ' + x.s : '');
 }
 /** Semua rekod satu bulan ('yyyy-MM'). */
 function bacaBulan_(bulan) {
@@ -424,18 +447,19 @@ function rekodOrang_(tarikh, nama) {
 function tulisRekod_(sh, r) {
   const teks = x => (x === null || x === undefined ? '' : String(x));
   const baris = [r.id, r.tarikh, r.nama, r.emel, r.kump, r.masuk, teks(r.jarakMasuk), teks(r.tepatMasuk), r.keluar, teks(r.jarakKeluar), teks(r.tepatKeluar),
-    r.hadMasuk, r.hadBalik, String(r.lewat || 0), String(r.awal || 0), r.manual, r.catatan, r.kemas].map(selamat_);
+    r.hadMasuk, r.hadBalik, String(r.lewat || 0), String(r.awal || 0), r.manual, r.catatan, r.kemas,
+    r.slip && r.slip.length ? JSON.stringify(r.slip) : '', r.slip && r.slip.length ? String(slipJumlah_(r.slip)) : ''].map(selamat_);
   sh.getRange(r.baris || sh.getLastRow() + 1, 1, 1, baris.length).setValues([baris]);
   SpreadsheetApp.flush();
 }
 function rekodBaharu_(tarikh, o, emel, w) {
   return { baris: 0, id: idBaru_('P'), tarikh, nama: o.nama, emel: kecil_(emel), kump: o.kump, masuk: '', jarakMasuk: null, tepatMasuk: null, keluar: '', jarakKeluar: null, tepatKeluar: null,
-    hadMasuk: w.m, hadBalik: w.b, lewat: 0, awal: 0, manual: '', catatan: '', kemas: '' };
+    hadMasuk: w.m, hadBalik: w.b, lewat: 0, awal: 0, manual: '', catatan: '', kemas: '', slip: [] };
 }
 /** Rekod untuk antara muka (tanpa emel dan nombor baris). */
 function rekodKlien_(r) {
   return r ? { tarikh: r.tarikh, masuk: r.masuk, keluar: r.keluar, lewat: r.lewat, awal: r.awal, jarakMasuk: r.jarakMasuk, jarakKeluar: r.jarakKeluar,
-    hadMasuk: r.hadMasuk, hadBalik: r.hadBalik, manual: !!r.manual, catatan: r.catatan } : null;
+    hadMasuk: r.hadMasuk, hadBalik: r.hadBalik, manual: !!r.manual, catatan: r.catatan, slip: slipKlien_(r.slip) } : null;
 }
 /** Waktu bekerja satu kumpulan: {m, b, bj}. */
 function waktuKump_(t, kump) { return t.waktu[kump === 'staf' ? 'staf' : 'guru']; }
@@ -540,16 +564,22 @@ function muatAwal() {
 }
 
 /**
- * Rekod masuk atau keluar. d = {jenis: 'masuk' | 'keluar', lat, lng, ketepatan}. PELAYAN mengira jarak dari titik sekolah dan menolak rekod
- * di luar jejari, atau apabila ketepatan GPS lebih rendah daripada had. Masa = jam pelayan. Masuk: sekali sehari. Keluar: boleh diulang
- * (masa terakhir dipakai), dan boleh direkod tanpa masuk (orang yang terlupa merekod masuk; admin boleh menambahnya kemudian).
+ * Rekod masuk atau keluar. d = {jenis: 'masuk' | 'keluar' | 'slipKeluar' | 'slipMasuk', lat, lng, ketepatan, sebab?}. PELAYAN mengira jarak dari
+ * titik sekolah dan menolak rekod di luar jejari, atau apabila ketepatan GPS lebih rendah daripada had. Masa = jam pelayan. Masuk: sekali
+ * sehari. Keluar: boleh diulang (masa terakhir dipakai), dan boleh direkod tanpa masuk (orang yang terlupa merekod masuk; admin boleh
+ * menambahnya kemudian).
+ * TIME SLIP (v1.3.0): slipKeluar = keluar sebentar (`sebab` wajib; perlu rekod masuk, tiada rekod keluar, tiada time slip terbuka);
+ * slipMasuk = masuk semula (menutup time slip yang terbuka). Kedua-duanya melalui pagar geografi yang sama. Time slip tidak mengubah lewat,
+ * awal atau kiraan hadir; rekod keluar (balik) dengan time slip terbuka diterima dan time slip itu kekal tanpa masa masuk semula.
  * → {rekod, hariIni, jam, jenis}
  */
 function rekod(d) {
   const saya = wajibOrang_(), t = tetapan_();
   d = d || {};
-  const jenis = d.jenis === 'masuk' || d.jenis === 'keluar' ? d.jenis : '';
+  const jenis = ['masuk', 'keluar', 'slipKeluar', 'slipMasuk'].indexOf(d.jenis) >= 0 ? d.jenis : '';
   if (!jenis) throw new Error('Jenis rekod tidak sah.');
+  const sebab = jenis === 'slipKeluar' ? teks_(d.sebab).slice(0, PK_MAKS_SEBAB_SLIP) : '';
+  if (jenis === 'slipKeluar' && sebab.length < 3) throw new Error('Nyatakan sebab anda keluar sebentar.');
   if (t.lat === null) throw new Error('Kawasan sekolah belum ditetapkan. Hubungi admin MyKUSESS.');
   const lat = d.lat, lng = d.lng, tepat = d.ketepatan;
   if (typeof lat !== 'number' || typeof lng !== 'number' || typeof tepat !== 'number' || !isFinite(lat) || !isFinite(lng) || !isFinite(tepat) ||
@@ -570,7 +600,21 @@ function rekod(d) {
       r = r || rekodBaharu_(hari, saya, saya.emel, w);
       r.masuk = jam; r.jarakMasuk = jarak; r.tepatMasuk = Math.round(tepat);
       r.lewat = bekerja ? Math.max(0, minit_(jam) - minit_(r.hadMasuk)) : 0;
+    } else if (jenis === 'slipKeluar') {
+      // Time slip: keluar sebentar. Perlu rekod masuk hari ini, belum ada rekod keluar (balik), dan tiada time slip yang masih terbuka.
+      if (!r || !r.masuk) throw new Error('Rekod masuk dahulu sebelum merekod keluar sebentar.');
+      if (r.keluar) throw new Error('Rekod keluar hari ini sudah ada (' + jam12_(r.keluar) + '). Time slip tidak boleh direkod selepas itu.');
+      const buka = slipBuka_(r);
+      if (buka) throw new Error('Anda sedang keluar sebentar sejak ' + jam12_(buka.k) + '. Rekod masuk semula dahulu.');
+      if (r.slip.length >= PK_MAKS_SLIP) throw new Error('Had ' + PK_MAKS_SLIP + ' time slip sehari sudah dicapai. Hubungi admin MyKUSESS.');
+      r.slip.push({ k: jam, jk: jarak, m: '', jm: null, s: sebab });
+    } else if (jenis === 'slipMasuk') {
+      const buka = slipBuka_(r);
+      if (!buka) throw new Error('Tiada time slip yang sedang terbuka.');
+      if (r.keluar) throw new Error('Rekod keluar hari ini sudah ada (' + jam12_(r.keluar) + '). Hubungi admin MyKUSESS jika masa masuk semula perlu ditambah.');
+      buka.m = jam; buka.jm = jarak;
     } else {
+      // Keluar (balik). Time slip yang masih terbuka kekal tanpa masa masuk semula: orang yang terlupa menekan Rekod MASUK SEMULA.
       r = r || rekodBaharu_(hari, saya, saya.emel, w);
       r.keluar = jam; r.jarakKeluar = jarak; r.tepatKeluar = Math.round(tepat);
       r.awal = bekerja ? Math.max(0, minit_(r.hadBalik) - minit_(jam)) : 0;
@@ -585,12 +629,13 @@ function rekod(d) {
 
 /* ============================ Kiraan kehadiran (dikongsi oleh Rekod saya, laporan dan PDF) ============================ */
 
-function kiraKosong_() { return { hariBekerja: 0, dikira: 0, hadir: 0, lewat: 0, minit: 0, tiadaKeluar: 0, tidakHadir: 0, relief: 0 }; }
+function kiraKosong_() { return { hariBekerja: 0, dikira: 0, hadir: 0, lewat: 0, minit: 0, tiadaKeluar: 0, tidakHadir: 0, relief: 0, slip: 0, slipMinit: 0 }; }
 /**
  * Tambah satu hari seorang ke dalam kiraan `a`. Hanya HARI BEKERJA dikira (rekod pada hari cuti dipaparkan tetapi tidak dikira).
  * - hadir = ada rekod masuk atau keluar. lewat / minit daripada rekod itu. tiadaKeluar = ada masuk tanpa keluar, bagi hari yang sudah lepas.
  * - Tanpa rekod pada hari yang sudah lepas: `relief` jika dimaklumkan dalam e-Relief (TIDAK dikira dalam peratus), selainnya `tidakHadir`.
  * - Hari ini tanpa rekod belum dikira (hari belum tamat).
+ * - slip = bilangan time slip; slipMinit = minit di luar bagi time slip yang sudah ditutup. Time slip TIDAK mengubah hadir, lewat atau peratus.
  */
 function kira_(a, tarikh, hariIni, bekerja, r, relief) {
   if (!bekerja) return;
@@ -599,6 +644,7 @@ function kira_(a, tarikh, hariIni, bekerja, r, relief) {
     a.hadir++; a.dikira++;
     if (r.lewat > 0) { a.lewat++; a.minit += r.lewat; }
     if (r.masuk && !r.keluar && tarikh < hariIni) a.tiadaKeluar++;
+    if (r.slip && r.slip.length) { a.slip += r.slip.length; a.slipMinit += slipJumlah_(r.slip); }
   } else if (tarikh < hariIni) {
     if (relief) a.relief++; else { a.tidakHadir++; a.dikira++; }
   }
@@ -624,7 +670,7 @@ function hitungSaya_(saya, bulan, nama) {
     const relief = r && (r.masuk || r.keluar) ? '' : sebabRelief_(R, sasaran.nama, tk);
     kira_(a, tk, hari, j.bekerja, r, relief);
     senarai.push({ t: tk, bekerja: j.bekerja, cuti: j.sebab, masuk: r ? r.masuk : '', keluar: r ? r.keluar : '', lewat: r ? r.lewat : 0, awal: r ? r.awal : 0,
-      manual: !!(r && r.manual), catatan: r ? r.catatan : '', relief });
+      manual: !!(r && r.manual), catatan: r ? r.catatan : '', relief, slip: r ? slipKlien_(r.slip) : [] });
   }
   a.peratus = peratus_(a);
   return { bulan, hariIni: hari, nama: sasaran.nama, kump: sasaran.kump, waktu: waktuKump_(t, sasaran.kump), hari: senarai.reverse(), ringkas: a, ralatRelief: R.ralat, ralatTakwim: cuti.ralat };
@@ -647,14 +693,18 @@ function hitungHarian_(tarikh) {
   if (tarikh > hari) throw new Error('Tarikh laporan tidak boleh selepas hari ini.');
   const cuti = cutiBulan_(tarikh.slice(0, 7)), R = reliefBulan_(tarikh.slice(0, 7)), peta = {};
   bacaBulan_(tarikh.slice(0, 7)).forEach(r => { if (r.tarikh === tarikh) peta[kunciNama_(r.nama)] = r; });
-  const ringkas = { guru: { bil: 0, masuk: 0, lewat: 0, belum: 0, relief: 0 }, staf: { bil: 0, masuk: 0, lewat: 0, belum: 0, relief: 0 } };
+  // slip = orang yang ada time slip pada tarikh itu; luar = sedang keluar sebentar (time slip terbuka, belum rekod keluar)
+  const ringkas = { guru: { bil: 0, masuk: 0, lewat: 0, belum: 0, relief: 0, slip: 0, luar: 0 }, staf: { bil: 0, masuk: 0, lewat: 0, belum: 0, relief: 0, slip: 0, luar: 0 } };
   const satu = (nama, kump, r) => {
     const ada = !!(r && (r.masuk || r.keluar)), relief = ada ? '' : sebabRelief_(R, nama, tarikh), a = ringkas[kump];
     const status = ada ? (r.lewat > 0 ? 'lewat' : 'hadir') : relief ? 'relief' : 'belum';
     a.bil++;
     if (ada) { a.masuk++; if (r.lewat > 0) a.lewat++; } else if (relief) a.relief++; else a.belum++;
+    const slip = r ? slipKlien_(r.slip) : [], luar = !!(r && !r.keluar && slipBuka_(r));
+    if (slip.length) a.slip++;
+    if (luar) a.luar++;
     return { nama, kump, status, masuk: r ? r.masuk : '', keluar: r ? r.keluar : '', lewat: r ? r.lewat : 0, awal: r ? r.awal : 0, jarak: r ? r.jarakMasuk : null,
-      manual: !!(r && r.manual), catatan: r ? r.catatan : '', relief };
+      manual: !!(r && r.manual), catatan: r ? r.catatan : '', relief, slip, luar };
   };
   const sudah = {}, senarai = orang_().map(o => { const k = kunciNama_(o.nama); sudah[k] = 1; return satu(o.nama, o.kump, peta[k] || null); });
   // rekod orang yang tidak lagi dalam senarai (cth kemudian ditanda TPS): tetap dipaparkan supaya tiada rekod yang tersembunyi
@@ -694,9 +744,10 @@ function hitungBulanan_(bulan) {
     Object.keys(a).forEach(x => { j[x] += a[x]; });
     ringkas[o.kump].bil++;
     if (a.lewat) ringkas[o.kump].pernahLewat++;
-    return { nama: o.nama, kump: o.kump, hariBekerja: a.hariBekerja, hadir: a.hadir, lewat: a.lewat, minit: a.minit, tiadaKeluar: a.tiadaKeluar, tidakHadir: a.tidakHadir, relief: a.relief, peratus: peratus_(a) };
+    return { nama: o.nama, kump: o.kump, hariBekerja: a.hariBekerja, hadir: a.hadir, lewat: a.lewat, minit: a.minit, tiadaKeluar: a.tiadaKeluar, tidakHadir: a.tidakHadir, relief: a.relief, slip: a.slip, slipMinit: a.slipMinit, peratus: peratus_(a) };
   });
-  ['guru', 'staf'].forEach(k => Object.assign(ringkas[k], { peratus: peratus_(jumlah[k]), tiadaKeluar: jumlah[k].tiadaKeluar, tidakHadir: jumlah[k].tidakHadir, lewat: jumlah[k].lewat }));
+  ['guru', 'staf'].forEach(k => Object.assign(ringkas[k], { peratus: peratus_(jumlah[k]), tiadaKeluar: jumlah[k].tiadaKeluar, tidakHadir: jumlah[k].tidakHadir, lewat: jumlah[k].lewat,
+    slip: jumlah[k].slip, slipMinit: jumlah[k].slipMinit }));
   return { bulan, hariIni: hari, hariBekerja, orang: senarai, ringkas, ralatRelief: R.ralat, ralatTakwim: cuti.ralat };
 }
 function laporanBulanan(bulan) {
@@ -736,11 +787,13 @@ function htmlSaya_(L, saya) {
   let h = kepalaPdf_('REKOD KEHADIRAN ' + namaBulan_(L.bulan).toUpperCase()) +
     '<table class="info"><tr><td>Nama</td><td><b>' + eh_(L.nama) + '</b></td><td>Kumpulan</td><td><b>' + PK_KUMP[L.kump] + '</b></td></tr>' +
     '<tr><td>Waktu bekerja</td><td><b>' + eh_(jam12_(L.waktu.m) + ' – ' + jam12_(L.waktu.b)) + '</b>' + (L.waktu.bj !== L.waktu.b ? '<br>Jumaat hingga ' + eh_(jam12_(L.waktu.bj)) : '') + '</td><td>Hari hadir</td><td><b>' + a.hadir + ' daripada ' + a.hariBekerja + ' hari bekerja</b></td></tr>' +
-    '<tr><td>Lewat</td><td><b>' + a.lewat + ' kali (' + a.minit + ' minit)</b></td><td>Tiada rekod keluar</td><td><b>' + a.tiadaKeluar + ' hari</b></td></tr></table><br>' +
+    '<tr><td>Lewat</td><td><b>' + a.lewat + ' kali (' + a.minit + ' minit)</b></td><td>Tiada rekod keluar</td><td><b>' + a.tiadaKeluar + ' hari</b></td></tr>' +
+    (a.slip ? '<tr><td>Time slip</td><td><b>' + a.slip + ' kali (' + a.slipMinit + ' minit di luar)</b></td><td></td><td></td></tr>' : '') + '</table><br>' +
     '<table><tr><th style="width:62px">Tarikh</th><th style="width:52px">Hari</th><th style="width:70px">Masuk</th><th style="width:70px">Keluar</th><th style="width:60px">Lewat (min)</th><th style="text-align:left">Catatan</th></tr>';
   L.hari.slice().reverse().forEach(x => {
     const cat = [!x.bekerja ? x.cuti : '', !x.masuk && !x.keluar ? (x.relief ? 'e-Relief: ' + x.relief : x.t < L.hariIni ? 'Tiada rekod' : 'Belum direkod') : '',
-      x.masuk && !x.keluar && x.t < L.hariIni ? 'Tiada rekod keluar' : '', x.awal > 0 ? 'Keluar ' + x.awal + ' minit lebih awal' : '', x.manual ? 'Manual: ' + x.catatan : ''].filter(String).join('; ');
+      x.masuk && !x.keluar && x.t < L.hariIni ? 'Tiada rekod keluar' : '', x.awal > 0 ? 'Keluar ' + x.awal + ' minit lebih awal' : '', x.manual ? 'Manual: ' + x.catatan : '']
+      .concat((x.slip || []).map(s => slipTeks_(s, x.t === L.hariIni && !x.keluar))).filter(String).join('; ');
     h += '<tr><td class="c">' + eh_(tarikhRingkas_(x.t)) + '</td><td class="c">' + PK_HARI[hariMinggu_(x.t)] + '</td><td class="c">' + (eh_(jam12_(x.masuk)) || '&ndash;') + '</td><td class="c">' +
       (eh_(jam12_(x.keluar)) || '&ndash;') + '</td><td class="' + (x.lewat ? 'm' : 'c') + '">' + (x.lewat || '') + '</td><td>' + eh_(cat) + '</td></tr>';
   });
@@ -756,13 +809,15 @@ function htmlHarian_(L, kump, saya) {
   const a = L.ringkas[kump], jh = L.jenisHari[kump], org = L.orang.filter(o => o.kump === kump);
   let h = kepalaPdf_('LAPORAN KEHADIRAN HARIAN ' + PK_KUMP[kump].toUpperCase()) +
     '<table class="info"><tr><td>Tarikh</td><td><b>' + eh_(tarikhPenuh_(L.tarikh)) + '</b></td><td>Waktu bekerja</td><td><b>' + eh_(jam12_(L.waktu[kump].m) + ' – ' + jam12_(L.waktu[kump].b)) + '</b></td></tr>' +
-    '<tr><td>Sudah masuk</td><td><b>' + a.masuk + ' daripada ' + a.bil + '</b> (' + a.lewat + ' lewat)</td><td>Tiada rekod</td><td><b>' + a.belum + '</b> tanpa makluman, <b>' + a.relief + '</b> dalam e-Relief</td></tr></table>' +
+    '<tr><td>Sudah masuk</td><td><b>' + a.masuk + ' daripada ' + a.bil + '</b> (' + a.lewat + ' lewat)</td><td>Tiada rekod</td><td><b>' + a.belum + '</b> tanpa makluman, <b>' + a.relief + '</b> dalam e-Relief</td></tr>' +
+    (a.slip ? '<tr><td>Time slip</td><td><b>' + a.slip + ' orang</b>' + (a.luar ? ' (' + a.luar + ' belum masuk semula)' : '') + '</td><td></td><td></td></tr>' : '') + '</table>' +
     (jh.bekerja ? '' : '<p class="nota"><b>' + eh_(jh.sebab) + '.</b> Hari ini bukan hari bekerja bagi ' + PK_KUMP[kump].toLowerCase() + '; ketiadaan rekod bukan ketidakhadiran.</p>') + '<br>';
   const jadual = (tajuk, senarai, catatan) => !senarai.length ? '' : '<h3>' + tajuk + ' (' + senarai.length + ')</h3><table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama</th><th style="width:70px">Masuk</th>' +
     '<th style="width:70px">Keluar</th><th style="width:60px">Lewat (min)</th><th style="text-align:left;width:32%">Catatan</th></tr>' +
     senarai.map((o, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + eh_(o.nama) + '</td><td class="c">' + (eh_(jam12_(o.masuk)) || '&ndash;') + '</td><td class="c">' + (eh_(jam12_(o.keluar)) || '&ndash;') +
       '</td><td class="' + (o.lewat ? 'm' : 'c') + '">' + (o.lewat || '') + '</td><td>' + eh_(catatan(o)) + '</td></tr>').join('') + '</table>';
-  const catHadir = o => [o.manual ? 'Manual: ' + o.catatan : '', o.awal > 0 ? 'Keluar ' + o.awal + ' minit lebih awal' : '', !o.masuk && o.keluar ? 'Tiada rekod masuk' : ''].filter(String).join('; ');
+  const catHadir = o => [o.manual ? 'Manual: ' + o.catatan : '', o.awal > 0 ? 'Keluar ' + o.awal + ' minit lebih awal' : '', !o.masuk && o.keluar ? 'Tiada rekod masuk' : '']
+    .concat((o.slip || []).map(s => slipTeks_(s, L.tarikh === L.hariIni && !o.keluar))).filter(String).join('; ');
   h += jadual('Tiada rekod, tiada makluman', org.filter(o => o.status === 'belum'), () => (L.tarikh === L.hariIni ? 'Belum masuk setakat ' + jam12_(L.jam) : 'Tiada rekod'));
   h += jadual('Tiada rekod, dimaklumkan dalam e-Relief', org.filter(o => o.status === 'relief'), o => o.relief);
   h += jadual('Lewat', org.filter(o => o.status === 'lewat').sort((x, y) => y.lewat - x.lewat), catHadir);
@@ -782,14 +837,15 @@ function htmlBulanan_(L, kump, saya) {
     '<td>Purata kehadiran</td><td><b>' + (a.peratus === null ? '–' : a.peratus + '%') + '</b></td></tr>' +
     '<tr><td>Pernah lewat</td><td><b>' + a.pernahLewat + ' daripada ' + a.bil + ' orang</b> (' + a.lewat + ' kali)</td><td>Tiada rekod keluar</td><td><b>' + a.tiadaKeluar + ' kali</b></td></tr></table><br>' +
     '<table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama</th><th style="width:48px">Hadir</th><th style="width:44px">Lewat</th><th style="width:52px">Minit lewat</th>' +
-    '<th style="width:52px">Tiada keluar</th><th style="width:52px">Tidak hadir</th><th style="width:52px">e-Relief</th><th style="width:40px">%</th></tr>';
+    '<th style="width:52px">Tiada keluar</th><th style="width:52px">Tidak hadir</th><th style="width:52px">e-Relief</th><th style="width:62px">Time slip</th><th style="width:40px">%</th></tr>';
   org.forEach((o, i) => {
     h += '<tr><td class="c">' + (i + 1) + '</td><td>' + eh_(o.nama) + '</td><td class="c">' + o.hadir + ' / ' + o.hariBekerja + '</td><td class="' + (o.lewat ? 'm' : 'c') + '">' + o.lewat + '</td><td class="c">' + o.minit +
-      '</td><td class="c">' + o.tiadaKeluar + '</td><td class="' + (o.tidakHadir ? 'm' : 'c') + '">' + o.tidakHadir + '</td><td class="c">' + o.relief + '</td><td class="c">' + (o.peratus === null ? '&ndash;' : o.peratus) + '</td></tr>';
+      '</td><td class="c">' + o.tiadaKeluar + '</td><td class="' + (o.tidakHadir ? 'm' : 'c') + '">' + o.tidakHadir + '</td><td class="c">' + o.relief + '</td><td class="c">' + (o.slip ? o.slip + ' (' + o.slipMinit + ' min)' : '') + '</td><td class="c">' + (o.peratus === null ? '&ndash;' : o.peratus) + '</td></tr>';
   });
-  if (!org.length) h += '<tr><td colspan="9" class="c k">Tiada ' + PK_KUMP[kump].toLowerCase() + ' dalam senarai.</td></tr>';
+  if (!org.length) h += '<tr><td colspan="10" class="c k">Tiada ' + PK_KUMP[kump].toLowerCase() + ' dalam senarai.</td></tr>';
   h += '</table><p class="nota">Hadir = hari bekerja yang ada rekod masuk atau keluar. Tidak hadir = hari bekerja yang sudah lepas tanpa rekod dan tanpa makluman dalam e-Relief. ' +
-    'Hari yang dimaklumkan dalam e-Relief tidak dikira dalam peratus. Cuti umum, cuti persekolahan (guru) dan hujung minggu tidak dikira.</p>';
+    'Hari yang dimaklumkan dalam e-Relief tidak dikira dalam peratus. Cuti umum, cuti persekolahan (guru) dan hujung minggu tidak dikira. ' +
+    'Time slip = bilangan kali keluar sebentar (jumlah minit di luar bagi yang sudah merekod masuk semula); ia tidak mengubah kiraan hadir.</p>';
   return h + kakiPdf_(saya, ralatSumber_(L));
 }
 function pdfBulanan(bulan, kump) {

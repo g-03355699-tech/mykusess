@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.63.4",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.64.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "3 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -179,8 +179,8 @@ const APPS_LALAI = [
     // disahkan oleh pelayan). Ahli = tab UsersGuru; rekod dalam satu Google Sheet yang dicipta oleh apps-script/punchku/Punchku.gs.
     id: "punchku", nama: "Punchku", ikon: "map-pin-check", warna: "#4D7C0F",
     ringkas: "Kehadiran guru dan staf",
-    penerangan: "Rekod kehadiran guru dan staf: tekan Rekod MASUK apabila sampai dan Rekod KELUAR sebelum balik. Rekod hanya diterima di dalam kawasan sekolah, disahkan dengan lokasi (GPS) telefon.\n\nUntuk guru dan staf. Log masuk dengan ID DELIMa atau emel @kusess.edu.my.",
-    versiPenerangan: 1,
+    penerangan: "Rekod kehadiran guru dan staf: Rekod MASUK apabila sampai dan Rekod KELUAR sebelum balik, hanya di dalam kawasan sekolah (disahkan dengan GPS telefon). Keluar sebentar direkod sebagai time slip.\n\nUntuk guru dan staf. Log masuk dengan ID DELIMa atau emel @kusess.edu.my.",
+    versiPenerangan: 2,
     pengguna: "Guru, Staf", url: "punchku/", nota: "", susunan: 17, aktif: true, baru: true,
   },
 ];

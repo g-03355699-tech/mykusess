@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.67.1 — 5 Dis 2026
+**Tab Panduan: latar belakang KusessAppV2**
+- Bahagian "Mengapa MyKUSESS diwujudkan" kini bermula dengan latar belakangnya: sebelum MyKUSESS, KUSESS menggunakan KusessAppV2 dalam mod prototaip selama hampir lapan tahun, dan ia banyak membantu warga KUSESS, terutamanya guru
+
 ## 1.67.0 — 5 Dis 2026
 **Tab Panduan di halaman utama**
 - **Tab baharu "Panduan"** di antara Info dan Kongsi, dengan empat bahagian: mengapa MyKUSESS diwujudkan, panduan penggunaan portal, pembangun, dan soalan lazim

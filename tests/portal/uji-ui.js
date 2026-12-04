@@ -1408,6 +1408,8 @@ async function uji(nama, fn) {
       for (const pola of [/atas arahan pentadbir sekolah/, /Meringankan tugas guru/, /Capaian setempat \(one stop centre\)/, /direka 100% mengikut keperluan, proses kerja dan budaya SM Sains Kuala Selangor/,
         /Cikgu Ibrahim bin Kadri/, /Penyelaras ICT, SM Sains Kuala Selangor/, /secara solo/, /mengambil masa yang panjang/]) assert.ok(pola.test(t), String(pola));
       assert.ok(await n.page.locator('.pd-sebab li').count() >= 8, 'sebab portal diwujudkan');
+      assert.ok(/Sebelum MyKUSESS, KUSESS menggunakan KusessAppV2, yang beroperasi dalam mod prototaip selama hampir lapan tahun\. Sepanjang tempoh itu, aplikasi tersebut banyak membantu warga KUSESS, terutamanya dalam kalangan guru\./.test(
+        (await n.page.locator('#pdSejarah').innerText()).replace(/\s+/g, ' ')), await n.page.locator('#pdSejarah').innerText());
       await tangkap(n.page, 'portal-33-tab-panduan', true);
     });
     await uji('panduan penggunaan dan soalan lazim ialah akordion: langkah log masuk terbuka dahulu; soalan dibuka apabila ditekan; pautan ke panduan setiap aplikasi, privasi dan WhatsApp pembangun', async () => {

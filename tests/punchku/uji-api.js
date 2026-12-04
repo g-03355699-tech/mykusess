@@ -58,7 +58,8 @@ console.log('\n== Akses ==');
     const d = p.panggil(tokenUji('g-03355699@moe-dl.edu.my'), 'muatAwal');
     sama([d.saya.admin, d.saya.pentadbir, d.admin.orang, d.admin.pilihan, d.admin.bukuUrl, d.admin.tetapan.waktu],
       [true, true, ['AMINAH BINTI ALI', 'BADRUL BIN HASSAN', 'CHE SITI BINTI YUSOF', 'IBRAHIM BIN KADRI', 'JAMILAH BINTI KASSIM'].map((nama) => ({ nama, kump: 'guru', pentadbir: false })),
-        { jejari: [50, 100, 150, 200, 300, 500, 1000], ketepatan: [30, 50, 100, 200, 500] }, '', { guru: { m: '07:30', b: '14:30', bj: '12:00' }, staf: { m: '08:00', b: '17:00', bj: '17:00' } }]);
+        { jejari: [50, 100, 150, 200, 300, 500, 1000], ketepatan: [30, 50, 100, 200, 500], amaranTiadaMasuk: [0, 2, 3, 4, 5, 6, 8, 10] }, '', { guru: { m: '07:30', b: '14:30', bj: '12:00' }, staf: { m: '08:00', b: '17:00', bj: '17:00' } }]);
+    sama([d.admin.tetapan.amaranTiadaMasuk, d.admin.amaran], [3, { had: 3, bulan: '2026-12', orang: [] }]);          // lalai: amaran pada 3 kali sebulan
     assert.ok(JSON.stringify(d.admin).indexOf('@') < 0, 'emel dalam senarai ahli');
     sama(p.panggil(tA2, 'muatAwal').saya.nama, 'AMINAH BINTI ALI');
   });
@@ -468,6 +469,51 @@ console.log('\n== Tiada rekod masuk (rekod keluar sahaja) ==');
   });
 }
 
+console.log('\n== Amaran admin: tiada rekod masuk yang kerap ==');
+{
+  const p = sedia('07:20:00');
+  const keluar = (tok, tarikh, jam) => { p.jam = tarikh + ' ' + jam; return p.panggil(tok, 'rekod', Object.assign({ jenis: 'keluar' }, di(30))); };
+  // Badrul: rekod keluar sahaja pada 1, 2 dan 3 Dis (tiga hari bekerja). Jamilah (staf): 2 dan 3 Dis. Aminah: sekali (3 Dis).
+  ['2026-12-01', '2026-12-02', HARI].forEach((t) => keluar(tB, t, '14:35:00'));
+  ['2026-12-02', HARI].forEach((t) => keluar(tJ, t, '17:05:00'));
+  keluar(tA, HARI, '14:40:00');
+  p.jam = HARI + ' 17:10:00';
+  const BADRUL3 = { nama: 'BADRUL BIN HASSAN', kump: 'guru', bil: 3 }, JAMILAH2 = { nama: 'JAMILAH BINTI KASSIM', kump: 'staf', bil: 2 };
+  uji('lalai 3 kali sebulan: admin menerima amaran semasa membuka app, dan laporan bulanan membawa amaran yang sama; guru dan pentadbir biasa tidak menerimanya dalam muatAwal', () => {
+    const a = p.panggil(tAdmin, 'muatAwal');
+    sama([a.admin.amaran, p.panggil(tAdmin, 'laporanBulanan', '2026-12').amaran, p.panggil(tS, 'laporanBulanan', '2026-12').amaran.orang.length],
+      [{ had: 3, bulan: '2026-12', orang: [BADRUL3] }, { had: 3, bulan: '2026-12', orang: [BADRUL3] }, 1]);
+    sama(['admin' in p.panggil(tA, 'muatAwal'), 'admin' in p.panggil(tS, 'muatAwal'), JSON.stringify(p.panggil(tS, 'muatAwal')).indexOf('amaran')], [false, false, -1]);
+    assert.ok(JSON.stringify(a.admin.amaran).indexOf('@') < 0);
+  });
+  uji('admin menetapkan had amaran: 2 kali menambah staf itu (paling banyak dahulu), 4 kali tiada sesiapa, 0 mematikan amaran; nilai lain ditolak', () => {
+    tolak(() => p.panggil(tAdmin, 'simpanTetapan', { amaran: { tiadaMasuk: 1 } }), /Had amaran tiada rekod masuk tidak sah/);
+    tolak(() => p.panggil(tAdmin, 'simpanTetapan', { amaran: {} }), /Had amaran tiada rekod masuk tidak sah/);
+    tolak(() => p.panggil(tS, 'simpanTetapan', { amaran: { tiadaMasuk: 2 } }), /Hanya admin MyKUSESS/);
+    const dua = p.panggil(tAdmin, 'simpanTetapan', { amaran: { tiadaMasuk: 2 } });
+    sama([dua.tetapan.amaranTiadaMasuk, dua.amaran, dua.tetapan.waktu.guru.m, JSON.parse(p.props.get('PK_TETAPAN')).amaranTiadaMasuk],
+      [2, { had: 2, bulan: '2026-12', orang: [BADRUL3, JAMILAH2] }, '07:30', 2]);
+    sama(p.panggil(tAdmin, 'laporanBulanan', '2026-12').amaran.orang, [BADRUL3, JAMILAH2]);
+    const pdfGuru = html(p.panggil(tAdmin, 'pdfBulanan', '2026-12', 'guru')), pdfStaf = html(p.panggil(tAdmin, 'pdfBulanan', '2026-12', 'staf'));
+    assert.ok(/Amaran: tiada rekod masuk 2 kali atau lebih<\/b>: BADRUL BIN HASSAN \(3\)\./.test(pdfGuru) && /<\/b>: JAMILAH BINTI KASSIM \(2\)\./.test(pdfStaf), 'PDF bulanan');
+    sama(p.panggil(tAdmin, 'simpanTetapan', { amaran: { tiadaMasuk: 4 } }).amaran, { had: 4, bulan: '2026-12', orang: [] });
+    sama([p.panggil(tAdmin, 'simpanTetapan', { amaran: { tiadaMasuk: 0 } }).amaran, p.panggil(tAdmin, 'laporanBulanan', '2026-12').amaran, /Amaran:/.test(html(p.panggil(tAdmin, 'pdfBulanan', '2026-12', 'guru')))],
+      [{ had: 0, bulan: '2026-12', orang: [] }, { had: 0, bulan: '2026-12', orang: [] }, false]);
+    // menyimpan bahagian lain tidak mengubah had amaran
+    sama(p.panggil(tAdmin, 'simpanTetapan', { hariKerja: [1, 2, 3, 4, 5] }).tetapan.amaranTiadaMasuk, 0);
+    p.panggil(tAdmin, 'simpanTetapan', { amaran: { tiadaMasuk: 3 } });
+  });
+  uji('hanya hari bekerja dikira; apabila admin menambah masa masuk melalui rekod manual, amaran yang dipulangkan sudah dikemas kini', () => {
+    // 28 Nov ialah Sabtu (bukan hari bekerja); 5 Dis bermula cuti persekolahan bagi guru, tetapi staf bekerja pada 7 Dis
+    keluar(tJ, '2026-12-07', '17:02:00'); keluar(tB, '2026-12-07', '14:31:00');
+    p.jam = '2026-12-07 17:10:00';
+    sama([p.panggil(tAdmin, 'muatAwal').admin.amaran.orang, p.panggil(tAdmin, 'laporanBulanan', '2026-12').amaran.orang],
+      [[BADRUL3, Object.assign({}, JAMILAH2, { bil: 3 })], [BADRUL3, Object.assign({}, JAMILAH2, { bil: 3 })]]);
+    const r = p.panggil(tAdmin, 'rekodManual', { nama: 'BADRUL BIN HASSAN', tarikh: HARI, masuk: '07:25', sebab: 'Terlupa rekod masuk' });
+    sama([r.amaran.orang, p.panggil(tAdmin, 'muatAwal').admin.amaran.orang], [[Object.assign({}, JAMILAH2, { bil: 3 })], [Object.assign({}, JAMILAH2, { bil: 3 })]]);
+  });
+}
+
 console.log('\n== Rekod manual (admin) ==');
 {
   const p = sedia('10:00:00');
@@ -485,7 +531,7 @@ console.log('\n== Rekod manual (admin) ==');
   uji('rekod masuk ditambah bagi pihak guru: ditanda manual dengan nama admin dan sebab; lewat dikira; tanpa jarak', () => {
     const r = p.panggil(tAdmin, 'rekodManual', { nama: 'badrul bin hassan', tarikh: HARI, masuk: '07:45', sebab: '  Telefon rosak,   disahkan PK  ' });
     sama(r, { nama: 'BADRUL BIN HASSAN', tarikh: HARI, masuk: '07:45:00', keluar: '', lewat: 15, awal: 0, jarakMasuk: null, jarakKeluar: null, hadMasuk: '07:30', hadBalik: '14:30', manual: true,
-      catatan: 'Telefon rosak, disahkan PK', slip: [] });
+      catatan: 'Telefon rosak, disahkan PK', slip: [], amaran: { had: 3, bulan: '2026-12', orang: [] } });
     const b = baris(p)[0];
     sama([b.slice(2, 8), b[15], b[16]], [['BADRUL BIN HASSAN', '', 'guru', '07:45:00', '', ''], 'IBRAHIM BIN KADRI · ' + HARI + ' 10:00:00', 'Telefon rosak, disahkan PK']);
     sama(p.panggil(tB, 'muatAwal').rekod.manual, true);

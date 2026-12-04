@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.65.0 — 4 Dis 2026
+**Punchku: amaran admin apabila tiada rekod masuk kerap berlaku**
+- **Amaran admin**: apabila seseorang tiada rekod masuk (rekod keluar sahaja) 3 kali atau lebih dalam bulan semasa, admin melihat kad **Amaran admin** pada tab Rekod sebaik Punchku dibuka, bersama nama dan bilangannya, dengan butang ke laporan bulanan
+- **Laporan bulanan**: banner amaran bagi kumpulan yang dipaparkan (guru atau staf), dan kiraan di bawah nama orang itu bertukar merah. PDF bulanan menyenaraikan nama yang sama
+- **Had boleh ditetapkan**: tab Admin → Amaran admin (2, 3, 4, 5, 6, 8 atau 10 kali sebulan, atau Tiada amaran). Lalai 3 kali
+- Hanya hari bekerja dikira. Apabila admin menambah masa masuk melalui rekod manual, amaran dikira semula serta-merta (Punchku v1.4.0)
+
 ## 1.64.1 — 4 Dis 2026
 **Punchku: tiada rekod masuk diasingkan dalam laporan**
 - **Laporan harian**: sesiapa yang hanya merekod keluar (terlupa merekod masuk) kini disenaraikan dalam kad **Tiada rekod masuk**, bukan di bawah "Hadir tepat masa". Mereka tetap dikira hadir, tetapi lewat tidak dapat ditentukan tanpa masa masuk

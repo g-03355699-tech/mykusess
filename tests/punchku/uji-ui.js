@@ -504,6 +504,64 @@ async function uji(nama, fn) {
     await tab(s.page, 'Rekod');
     assert.ok(/Manual\s*Rekod ini ditambah atau dibetulkan oleh admin: Telefon rosak/.test(await teks(s.page, '#kadHariIni')), await teks(s.page, '#kadHariIni'));
   });
+  await uji('amaran admin: had ditetapkan dalam tab Admin; kad amaran pada tab Rekod admin membuka laporan bulanan yang menanda orang itu; rekod manual dan "Tiada amaran" menghilangkannya', async () => {
+    // Jamilah (staf) hanya merekod keluar pada 12 Nov; tambah satu lagi hari (11 Nov) supaya menjadi 2 kali
+    p.jam = '2026-11-11 16:55:00';
+    p.panggil(tokenUji(JAMILAH), 'rekod', Object.assign({ jenis: 'keluar' }, di(30)));
+    p.jam = HARI + ' 15:25:00';
+    await segar(a.page);
+    await tab(a.page, 'Rekod');
+    assert.strictEqual(await a.page.locator('#kadAmaran').count(), 0, 'lalai 3 kali: 2 kali belum mencetuskan amaran');
+    await tab(a.page, 'Admin');
+    await a.page.waitForSelector('#adAmaranTm');
+    assert.deepStrictEqual([await a.page.inputValue('#adAmaranTm'), /tiada sesiapa mencapai had 3 kali/.test(await teks(a.page, '#adAmaranKini')),
+      await a.page.locator('#adAmaranTm option').allInnerTexts()], ['3', true, ['Tiada amaran', '2 kali atau lebih', '3 kali atau lebih', '4 kali atau lebih', '5 kali atau lebih', '6 kali atau lebih', '8 kali atau lebih', '10 kali atau lebih']]);
+    await a.page.selectOption('#adAmaranTm', '2');
+    await a.page.click('#btnAdAmaran');
+    await mesejAda(a.page, /Had amaran disimpan/);
+    assert.ok(/Bulan ini: 1 orang mencapai had 2 kali/.test(await teks(a.page, '#adAmaranKini')), await teks(a.page, '#adAmaranKini'));
+    await tab(a.page, 'Rekod');
+    const amaran = (await teks(a.page, '#kadAmaran')).replace(/\s+/g, ' ');
+    assert.ok(/1 orang tiada rekod masuk 2 kali atau lebih pada November 2026 \(rekod keluar sahaja\): JAMILAH BINTI KASSIM \(2\)/.test(amaran), amaran);
+    await a.page.setViewportSize({ width: 360, height: 760 });
+    await tiadaLimpahan(a.page, 'kad amaran 360');
+    await a.page.locator('#kadAmaran').scrollIntoViewIfNeeded();
+    await tangkap(a.page, 'punchku-22-amaran-rekod');
+    await a.page.setViewportSize({ width: 390, height: 844 });
+    // butang membuka laporan bulanan kumpulan orang itu; baris dan banner bertanda
+    await a.page.click('#btnAmaranLaporan');
+    await a.page.waitForSelector('#lpJadual');
+    assert.deepStrictEqual([await a.page.evaluate(() => [L.mod, L.kump, L.bulan]), /Amaran: 1 orang tiada rekod masuk 2 kali atau lebih\s*JAMILAH BINTI KASSIM \(2\)/.test(await teks(a.page, '#lpAmaran')),
+      await a.page.locator('#lpJadual small.tm.amaran').count()], [['bulanan', 'staf', '2026-11'], true, 1]);
+    await tiadaLimpahan(a.page, 'laporan bulanan dengan amaran');
+    await tangkap(a.page, 'punchku-23-amaran-bulanan', true);
+    await a.page.click('#lpKump button:has-text("Guru")');
+    assert.strictEqual(await a.page.locator('#lpAmaran').count(), 0, 'tiada guru yang mencapai had');
+    await a.page.click('#lpMod button:has-text("Harian")');
+    // admin menambah masa masuk bagi 11 Nov: kiraan turun kepada 1 dan amaran hilang tanpa memuat semula
+    await tab(a.page, 'Admin');
+    await a.page.click('#btnAdManual');
+    await a.page.waitForSelector('#modalBorang:not(.tersembunyi) #mnNama');
+    await a.page.selectOption('#mnNama', 'JAMILAH BINTI KASSIM');
+    await a.page.fill('#mnTarikh', '2026-11-11');
+    await a.page.fill('#mnMasuk', '08:05');
+    await a.page.fill('#mnSebab', 'Terlupa rekod masuk');
+    await a.page.click('#btnMnSimpan');
+    await mesejAda(a.page, /Rekod manual JAMILAH BINTI KASSIM/);
+    await tab(a.page, 'Rekod');
+    assert.deepStrictEqual([await a.page.locator('#kadAmaran').count(), await a.page.evaluate(() => D.admin.amaran.orang.length)], [0, 0]);
+    // "Tiada amaran" mematikannya; kemudian kembali kepada lalai
+    await tab(a.page, 'Admin');
+    await a.page.selectOption('#adAmaranTm', '0');
+    await a.page.click('#btnAdAmaran');
+    await a.page.waitForFunction(() => /Amaran dimatikan/.test(document.getElementById('adAmaranKini').textContent));
+    await a.page.selectOption('#adAmaranTm', '3');
+    await a.page.click('#btnAdAmaran');
+    await a.page.waitForFunction(() => D.admin.tetapan.amaranTiadaMasuk === 3);
+    // guru biasa tidak melihat kad amaran
+    assert.deepStrictEqual([await g.page.locator('#kadAmaran').count(), JSON.parse(p.props.get('PK_TETAPAN')).amaranTiadaMasuk], [0, 3]);
+    p.jam = HARI + ' 15:20:00';
+  });
   await uji('panduan: guru tidak ditawarkan bahagian pentadbir atau admin; admin melihat kedua-duanya; tiada limpahan dengan semua bahagian dibuka pada 360 px', async () => {
     await tab(g.page, 'Panduan');
     const pg = await g.page.locator('#pIsi').evaluate((x) => x.textContent);

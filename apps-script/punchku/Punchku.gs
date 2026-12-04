@@ -19,7 +19,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.3.1';
+const VERSI = '1.4.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const PK_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru (guru dan staf)
@@ -46,6 +46,9 @@ const PK_L = { id: 0, tarikh: 1, nama: 2, emel: 3, kump: 4, masuk: 5, jarakMasuk
 // Time slip (v1.3.0): keluar sebentar atas urusan tugas atau urusan lain, kemudian masuk semula. Lajur Time Slip = JSON
 // [{k: 'HH:mm:ss' keluar, jk: jarak (m), m: 'HH:mm:ss' masuk semula ('' = belum), jm: jarak (m), s: sebab}], mengikut turutan masa.
 // Lajur Time Slip (minit) = jumlah minit time slip yang sudah ditutup (untuk bacaan manusia; kiraan sentiasa daripada JSON).
+// Amaran admin (v1.4.0): seseorang tiada rekod masuk (rekod keluar sahaja) N kali atau lebih dalam satu bulan. 0 = amaran dimatikan.
+const PK_AMARAN_TM = [0, 2, 3, 4, 5, 6, 8, 10];
+const PK_AMARAN_TM_LALAI = 3;
 const PK_MAKS_SLIP = 6;              // time slip paling banyak sehari
 const PK_MAKS_SEBAB_SLIP = 120;
 
@@ -321,6 +324,7 @@ function tetapan_() {
     waktu: { guru: waktu('guru'), staf: waktu('staf') },
     hariKerja: Array.isArray(t.hariKerja) && t.hariKerja.length ? t.hariKerja.filter(h => h >= 0 && h <= 6) : PK_HARI_KERJA_LALAI.slice(),
     staf: Array.isArray(t.staf) ? t.staf.map(String) : [], pentadbir: Array.isArray(t.pentadbir) ? t.pentadbir.map(String) : [],
+    amaranTiadaMasuk: PK_AMARAN_TM.indexOf(t.amaranTiadaMasuk) >= 0 ? t.amaranTiadaMasuk : PK_AMARAN_TM_LALAI,
     masa: t.masa || '', oleh: t.oleh || ''
   };
   return TETAPAN_;
@@ -545,10 +549,32 @@ function sebabRelief_(R, nama, tarikh) {
 
 /* ============================ API: mula dan rekod ============================ */
 
+/** Amaran daripada kiraan → {had, bulan, orang: [{nama, kump, bil}]}: ahli yang tiadaMasuk >= had, paling banyak dahulu. had 0 = dimatikan. */
+function amaranSusun_(had, bulan, senarai) {
+  return { had, bulan, orang: !had ? [] : senarai.filter(o => o.bil >= had).sort((a, b) => b.bil - a.bil || (a.nama < b.nama ? -1 : a.nama > b.nama ? 1 : 0)) };
+}
+/**
+ * Amaran admin bagi satu bulan tanpa menjana laporan penuh (dipakai oleh muatAwal admin; tiada panggilan e-Relief). Kiraannya SAMA dengan
+ * kira_ / hitungBulanan_: rekod keluar tanpa rekod masuk, pada hari bekerja kumpulan orang itu, bagi ahli dalam senarai semasa sahaja.
+ */
+function amaranBulan_(bulan) {
+  const t = tetapan_(), had = t.amaranTiadaMasuk;
+  if (!had) return amaranSusun_(0, bulan, []);
+  const cuti = cutiBulan_(bulan), ahli = {}, kira = {};
+  orang_().forEach(o => { ahli[kunciNama_(o.nama)] = o; });
+  bacaBulan_(bulan).forEach(r => {
+    const k = kunciNama_(r.nama), o = ahli[k];
+    if (!o || r.masuk || !r.keluar || !jenisHari_(r.tarikh, o.kump, t, cuti).bekerja) return;
+    kira[k] = (kira[k] || 0) + 1;
+  });
+  return amaranSusun_(had, bulan, Object.keys(kira).map(k => ({ nama: ahli[k].nama, kump: ahli[k].kump, bil: kira[k] })));
+}
+
 function tetapanAdmin_() {
   const t = tetapan_(), id = harta_().getProperty('PK_SS');
-  return { tetapan: { lat: t.lat, lng: t.lng, jejari: t.jejari, ketepatan: t.ketepatan, mula: t.mula, waktu: t.waktu, hariKerja: t.hariKerja, masa: t.masa, oleh: t.oleh },
-    orang: orang_(), pilihan: { jejari: PK_JEJARI, ketepatan: PK_KETEPATAN }, bukuUrl: id ? 'https://docs.google.com/spreadsheets/d/' + id + '/edit' : '' };
+  return { tetapan: { lat: t.lat, lng: t.lng, jejari: t.jejari, ketepatan: t.ketepatan, mula: t.mula, waktu: t.waktu, hariKerja: t.hariKerja,
+      amaranTiadaMasuk: t.amaranTiadaMasuk, masa: t.masa, oleh: t.oleh },
+    orang: orang_(), pilihan: { jejari: PK_JEJARI, ketepatan: PK_KETEPATAN, amaranTiadaMasuk: PK_AMARAN_TM }, amaran: amaranBulan_(hariIni_().slice(0, 7)), bukuUrl: id ? 'https://docs.google.com/spreadsheets/d/' + id + '/edit' : '' };
 }
 
 /** Panggilan pertama: siapa pemanggil, kawasan sekolah, waktu bekerjanya, jenis hari ini dan rekodnya hari ini. Admin: tetapan penuh + senarai ahli. */
@@ -724,7 +750,8 @@ function laporanHarian(tarikh) {
 
 /**
  * Laporan bulanan semua ahli → {bulan, hariIni, hariBekerja: {guru, staf}, orang: [{nama, kump, hariBekerja, hadir, lewat, minit, tiadaKeluar, tidakHadir, relief, peratus}],
- *   ringkas: {guru: {bil, peratus, pernahLewat, tiadaKeluar, tidakHadir}, staf: {…}}, ralatRelief, ralatTakwim}
+ *   ringkas: {guru: {bil, peratus, pernahLewat, tiadaKeluar, tidakHadir}, staf: {…}}, amaran: {had, bulan, orang: [{nama, kump, bil}]},
+ *   ralatRelief, ralatTakwim}. amaran = ahli yang tiada rekod masuk `had` kali atau lebih (had ditetapkan admin; 0 = dimatikan).
  * Hanya hari sehingga hari ini dikira. peratus = hadir ÷ (hari bekerja yang dikira, tidak termasuk hari yang dimaklumkan dalam e-Relief).
  */
 function hitungBulanan_(bulan) {
@@ -753,7 +780,8 @@ function hitungBulanan_(bulan) {
   });
   ['guru', 'staf'].forEach(k => Object.assign(ringkas[k], { peratus: peratus_(jumlah[k]), tiadaMasuk: jumlah[k].tiadaMasuk, tiadaKeluar: jumlah[k].tiadaKeluar, tidakHadir: jumlah[k].tidakHadir, lewat: jumlah[k].lewat,
     slip: jumlah[k].slip, slipMinit: jumlah[k].slipMinit }));
-  return { bulan, hariIni: hari, hariBekerja, orang: senarai, ringkas, ralatRelief: R.ralat, ralatTakwim: cuti.ralat };
+  const amaran = amaranSusun_(t.amaranTiadaMasuk, bulan, senarai.map(o => ({ nama: o.nama, kump: o.kump, bil: o.tiadaMasuk })));
+  return { bulan, hariIni: hari, hariBekerja, orang: senarai, ringkas, amaran, ralatRelief: R.ralat, ralatTakwim: cuti.ralat };
 }
 function laporanBulanan(bulan) {
   wajibPentadbir_();
@@ -850,7 +878,9 @@ function htmlBulanan_(L, kump, saya) {
       '</td><td class="' + (o.tiadaMasuk ? 'm' : 'c') + '">' + o.tiadaMasuk + '</td><td class="c">' + o.tiadaKeluar + '</td><td class="' + (o.tidakHadir ? 'm' : 'c') + '">' + o.tidakHadir + '</td><td class="c">' + o.relief + '</td><td class="c">' + (o.slip ? o.slip + ' (' + o.slipMinit + ' min)' : '') + '</td><td class="c">' + (o.peratus === null ? '&ndash;' : o.peratus) + '</td></tr>';
   });
   if (!org.length) h += '<tr><td colspan="11" class="c k">Tiada ' + PK_KUMP[kump].toLowerCase() + ' dalam senarai.</td></tr>';
-  h += '</table><p class="nota">Hadir = hari bekerja yang ada rekod masuk atau keluar. Tidak hadir = hari bekerja yang sudah lepas tanpa rekod dan tanpa makluman dalam e-Relief. ' +
+  const am = (L.amaran ? L.amaran.orang : []).filter(o => o.kump === kump);
+  h += '</table>' + (am.length ? '<p class="nota"><b>Amaran: tiada rekod masuk ' + L.amaran.had + ' kali atau lebih</b>: ' + eh_(am.map(o => o.nama + ' (' + o.bil + ')').join(', ')) + '.</p>' : '') +
+    '<p class="nota">Hadir = hari bekerja yang ada rekod masuk atau keluar. Tidak hadir = hari bekerja yang sudah lepas tanpa rekod dan tanpa makluman dalam e-Relief. ' +
     'Hari yang dimaklumkan dalam e-Relief tidak dikira dalam peratus. Cuti umum, cuti persekolahan (guru) dan hujung minggu tidak dikira. ' +
     'Tiada masuk = hari yang hanya ada rekod keluar: dikira hadir, tetapi lewat tidak dapat ditentukan. ' +
     'Time slip = bilangan kali keluar sebentar (jumlah minit di luar bagi yang sudah merekod masuk semula); ia tidak mengubah kiraan hadir.</p>';
@@ -866,7 +896,7 @@ function pdfBulanan(bulan, kump) {
 /**
  * ADMIN: simpan tetapan. Hanya bahagian yang dihantar diubah. → tetapanAdmin_()
  *   d.kawasan = {lat, lng, jejari, ketepatan}; d.waktu = {guru: {m, b, bj?}, staf: {m, b, bj?}} (bj = balik hari Jumaat); d.hariKerja = [0..6];
- *   d.mula = 'yyyy-MM-dd';
+ *   d.mula = 'yyyy-MM-dd'; d.amaran = {tiadaMasuk: 0 | 2 | 3 | …} (PK_AMARAN_TM; 0 = tiada amaran);
  *   d.orang = {staf: [nama], pentadbir: [nama]} (nama mesti ada dalam UsersGuru).
  */
 function simpanTetapan(d) {
@@ -906,6 +936,11 @@ function simpanTetapan(d) {
       const h = (Array.isArray(d.hariKerja) ? d.hariKerja : []).map(Number).filter((x, i, s) => x >= 0 && x <= 6 && Math.floor(x) === x && s.indexOf(x) === i).sort();
       if (!h.length) throw new Error('Pilih sekurang-kurangnya satu hari bekerja.');
       t.hariKerja = h;
+    }
+    if (d.amaran !== undefined) {
+      const n = Number((d.amaran || {}).tiadaMasuk);
+      if (PK_AMARAN_TM.indexOf(n) < 0) throw new Error('Had amaran tiada rekod masuk tidak sah.');
+      t.amaranTiadaMasuk = n;
     }
     if (d.orang !== undefined) {
       const sah = {};
@@ -957,7 +992,7 @@ function rekodManual(d) {
     r.hadMasuk = r.hadMasuk || w.m; r.hadBalik = r.hadBalik || w.b;
     r.manual = saya.nama + ' · ' + kini; r.catatan = sebab; r.kemas = kini;
     tulisRekod_(sh, r);
-    return Object.assign({ nama: o.nama }, rekodKlien_(r));
+    return Object.assign({ nama: o.nama, amaran: amaranBulan_(hari.slice(0, 7)) }, rekodKlien_(r));
   } finally {
     lock.releaseLock();
   }

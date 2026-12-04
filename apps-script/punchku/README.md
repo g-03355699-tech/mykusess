@@ -23,7 +23,7 @@ Punchku ialah rekod dalaman, bukan bukti kalis penipuan. Tiada rekod automatik: 
 |---|---|
 | Senarai guru dan staf | Sheet KusessApp `167l6bqv…`, tab **UsersGuru** (dicache 10 minit) |
 | Rekod | Satu Google Sheet yang **dicipta oleh skrip** dalam Drive akaun deploy; id dalam Script Property `PK_SS` |
-| Tetapan (titik sekolah, jejari, waktu, staf, pentadbir, tarikh mula) | Script Property `PK_TETAPAN` |
+| Tetapan (titik sekolah, jejari, waktu, staf, pentadbir, tarikh mula, had amaran) | Script Property `PK_TETAPAN` |
 | Hari cuti | API Takwimku (`senarai`, bacaan terbuka), dicache sejam mengikut bulan |
 | Sebab tidak hadir | API e-Relief (`senarai`), dipanggil dengan token pemanggil sendiri, sentiasa bagi satu bulan penuh (`reliefBulan_`) dan dicache 5 minit: laporan harian, laporan bulanan dan Rekod saya berkongsi cache itu |
 | Statistik penggunaan | Script Properties `ST_<tarikh>` (blok yang sama dengan modul lain; peranan `GURU` / `STAF`) |
@@ -62,6 +62,9 @@ Punchku ialah rekod dalaman, bukan bukti kalis penipuan. Tiada rekod automatik: 
 - **Tarikh mula** (`mula`): diisi sendiri apabila kawasan pertama kali disimpan; admin boleh mengubahnya. Hari sebelum itu tidak dikira.
 - **Tiada rekod masuk** (`tiadaMasuk`): hari yang hanya ada rekod keluar. Ia dikira hadir, tetapi dilaporkan berasingan (status harian
   `tiadaMasuk`, kiraan bulanan) kerana lewat tidak dapat ditentukan tanpa masa masuk. Admin menambah masa masuk melalui `rekodManual`.
+- **Amaran admin** (`PK_TETAPAN.amaranTiadaMasuk`, lalai 3; 0 = dimatikan): ahli yang tiada rekod masuk sebanyak itu atau lebih dalam satu
+  bulan disenaraikan dalam `amaran` (`{had, bulan, orang: [{nama, kump, bil}]}`): bagi bulan semasa dalam `muatAwal` admin
+  (`admin.amaran`), dan bagi bulan laporan dalam `laporanBulanan`. Hanya hari bekerja dikira.
 - **Kiraan** (`kira_`, dikongsi oleh Rekod saya, laporan dan PDF): hadir = hari bekerja yang ada rekod masuk atau keluar; tidak hadir = hari
   bekerja yang sudah lepas tanpa rekod dan tanpa makluman e-Relief; hari yang dimaklumkan dalam e-Relief tidak dikira dalam peratus; hari ini
   tanpa rekod belum dikira.
@@ -76,7 +79,7 @@ Punchku ialah rekod dalaman, bukan bukti kalis penipuan. Tiada rekod automatik: 
 | `laporanHarian(tarikh)` | Status semua ahli pada satu tarikh (hadir, lewat, tiadaMasuk, e-Relief, belum), time slip, guru dan staf berasingan |
 | `laporanBulanan(bulan)` | Hadir, lewat, minit, tiada masuk, tiada keluar, tidak hadir, e-Relief dan time slip setiap ahli |
 | `pdfSaya`, `pdfHarian(tarikh, kump)`, `pdfBulanan(bulan, kump)` | PDF (HTML → PDF di pelayan, base64; tiada fail disimpan dalam Drive) |
-| `simpanTetapan(d)` | Admin: `kawasan`, `waktu` (`{guru: {m, b, bj}, staf: {m, b, bj}}`; `bj` pilihan), `hariKerja`, `mula`, `orang` (hanya bahagian yang dihantar diubah) |
+| `simpanTetapan(d)` | Admin: `kawasan`, `waktu` (`{guru: {m, b, bj}, staf: {m, b, bj}}`; `bj` pilihan), `hariKerja`, `mula`, `amaran` (`{tiadaMasuk}`), `orang` (hanya bahagian yang dihantar diubah) |
 | `rekodManual(d)` | Admin: tambah / betulkan masa masuk atau keluar bagi pihak seseorang, dengan sebab (ditanda dalam lajur Manual Oleh) |
 | `statistik()` | Admin: statistik penggunaan untuk portal |
 

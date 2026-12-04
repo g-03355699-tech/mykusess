@@ -462,6 +462,8 @@
     .org .nm small .cip { font-size: 10.5px; padding: 1px 8px; }
     table.ringkas small.ts { display: block; color: var(--biru); font-size: 11px; font-weight: 500; }
     table.ringkas small.tm { display: block; color: var(--kuning); font-size: 11px; font-weight: 500; }
+    table.ringkas small.tm.amaran { color: var(--merah); font-weight: 700; }          /* mencapai had amaran admin */
+    #amaranTm, #lpAmaran { overflow-wrap: anywhere; }
     .pilih-sebab { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .pilih-sebab button { border: 1.5px solid var(--garis); background: #fff; color: var(--teks); border-radius: 999px; min-height: 40px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; }
     .pilih-sebab button:hover { border-color: var(--utama); }
@@ -959,6 +961,19 @@ const slipBuka = r => { const x = r && r.slip && r.slip.length ? r.slip[r.slip.l
 /** '10:30 pagi – 11:45 pagi (75 min)'; `terbuka` = teks apabila belum ada masa masuk semula. */
 const slipJulat = (x, terbuka) => esc(jam12(x.k)) + ' – ' + (x.m ? esc(jam12(x.m)) + ' (' + x.min + ' min)' : terbuka);
 const SEBAB_SLIP = ['Mesyuarat / taklimat', 'Urusan rasmi di luar', 'Mengiringi murid', 'Urusan peribadi'];
+/* Amaran admin (v1.4.0): am = {had, bulan, orang: [{nama, kump, bil}]} = ahli yang tiada rekod masuk `had` kali atau lebih dalam bulan itu. */
+const amaranOrang = (am, kump) => (am && am.had ? am.orang.filter(o => !kump || o.kump === kump) : []);
+const amaranNama = org => org.slice(0, 8).map(o => `${esc(o.nama)} <b>(${o.bil})</b>`).join(', ') + (org.length > 8 ? ' dan ' + (org.length - 8) + ' orang lagi' : '');
+/** Buka laporan bulanan bagi bulan dan kumpulan itu (daripada kad Amaran admin). */
+function bukaBulanan(bulan, kump) {
+  const sedangMemuat = L.memuat;          // laporan harian mungkin sedang dimuat di latar belakang
+  L.mod = 'bulanan'; L.buka = {};
+  if (kump) L.kump = kump;
+  if (bulan && L.bulan !== bulan) { L.bulan = bulan; L.bdata = null; }
+  tukarTab('Laporan');
+  if (sedangMemuat && !L.bdata) muatLaporan();
+  window.scrollTo(0, 0);
+}
 function lukisRekod() {
   const k = $('tabRekod'), r = D.rekod, lk = keadaanLokasi(), w = D.waktu, boleh = lk.jenis === 'dalam' ? '' : ' disabled';
   const adaMasuk = !!(r && r.masuk), adaKeluar = !!(r && r.keluar), buka = slipBuka(r);
@@ -978,6 +993,11 @@ function lukisRekod() {
   const nota = lk.jenis === 'luar' ? 'Kehadiran hanya boleh direkod di dalam kawasan sekolah. Jika anda memang berada di sekolah, tekan Semak lokasi semula di kawasan terbuka.'
     : 'Masa direkod mengikut jam pelayan. Lokasi dibaca apabila butang ditekan sahaja.';
   const kotak = (label, masa, cip, kecil) => `<div><span>${label}</span><b>${masa ? esc(jam12(masa)) : '–'}</b><small>${masa ? cip : kecil}</small></div>`;
+  const am = D.saya.admin && D.admin ? D.admin.amaran : null, amOrg = amaranOrang(am);
+  const kadAmaran = amOrg.length ? `<div class="kad" id="kadAmaran"><h2>${ik('amaran')}Amaran admin</h2>
+      <div class="banner lewat" id="amaranTm" style="margin-top:0"><div><b>${amOrg.length} orang tiada rekod masuk ${am.had} kali atau lebih</b> pada ${esc(bulanNama(am.bulan))} (rekod keluar sahaja):<br>${amaranNama(amOrg)}</div></div>
+      <button class="btn sekunder" id="btnAmaranLaporan" style="margin-top:10px" onclick="bukaBulanan('${esc(am.bulan)}', '${amOrg[0].kump}')">${ik('carta')}Lihat laporan bulanan</button>
+      <p class="kecil" style="margin:8px 2px 0">Tanpa masa masuk, lewat tidak dapat ditentukan. Had amaran ditetapkan dalam tab Admin.</p></div>` : '';
   k.innerHTML = `<div class="kad" id="kadRekod"><div class="jam-besar"><b id="jamKini">${esc(jam12Saat(saatKini()))}</b><span>${esc(tarikhPenuh(D.hariIni))}</span></div>
       <div class="siapa-p"><b>${esc(D.saya.nama)}</b>${KUMP[D.saya.kump]} · waktu bekerja ${esc(jam12(w.m))} – ${esc(jam12(w.b))}${jumaat() && D.waktuSemua && D.waktuSemua.bj !== D.waktuSemua.b ? ' (Jumaat)' : ''}</div>
       ${D.jenisHari.bekerja ? '' : `<div class="banner maklum" id="bukanHariKerja">${ik('kalendar')}<div><b>${esc(D.jenisHari.sebab)}</b>. Hari ini bukan hari bekerja bagi ${KUMP[D.saya.kump].toLowerCase()}; anda masih boleh merekod jika bertugas.</div></div>`}
@@ -987,7 +1007,7 @@ function lukisRekod() {
       ${kotak('Masuk', r && r.masuk, r ? cipMasuk(r) : '', 'belum direkod')}${kotak('Keluar', r && r.keluar, r ? cipKeluar(r) : '', 'belum direkod')}</div>
       ${r && r.slip && r.slip.length ? `<div class="slip-senarai" id="slipHariIni">${r.slip.map(x => `<div class="slip-b"><span class="cip slip">Time slip</span><div><b>${slipJulat(x, r.keluar ? 'tiada rekod masuk semula' : 'belum masuk semula')}</b>${x.s ? '<small>' + esc(x.s) + '</small>' : ''}</div></div>`).join('')}</div>` : ''}
       ${r && r.manual ? `<p class="kecil" style="margin:8px 2px 0"><span class="cip sebab">Manual</span> Rekod ini ditambah atau dibetulkan oleh admin: ${esc(r.catatan)}</p>` : ''}
-      ${D.ralatTakwim ? `<p class="kecil" style="margin:8px 2px 0">Hari cuti daripada Takwimku tidak dapat dibaca buat masa ini; hari ini dianggap hari bekerja.</p>` : ''}</div>`;
+      ${D.ralatTakwim ? `<p class="kecil" style="margin:8px 2px 0">Hari cuti daripada Takwimku tidak dapat dibaca buat masa ini; hari ini dianggap hari bekerja.</p>` : ''}</div>${kadAmaran}`;
 }
 /** Jawapan `rekod` diterima: rekod hari ini dan jam dikemas kini; Rekod saya dan laporan dimuat semula di latar belakang. */
 function terimaRekod(j) {
@@ -1163,16 +1183,17 @@ function lukisBulanan(kepala, status, d, kump, ralatSumber) {
   const bulanIni = L.bulan === D.hariIni.slice(0, 7);
   let isi = '';
   if (d) {
-    const a = d.ringkas[L.kump], org = d.orang.filter(o => o.kump === L.kump);
+    const a = d.ringkas[L.kump], org = d.orang.filter(o => o.kump === L.kump), amOrg = amaranOrang(d.amaran, L.kump), had = d.amaran ? d.amaran.had : 0;
     isi = `${kump({ guru: d.ringkas.guru.bil, staf: d.ringkas.staf.bil })}
         <div class="stat3" id="lpStat"><div class="hijau"><b>${a.peratus === null ? '–' : a.peratus + '%'}</b><span>Purata kehadiran</span></div>
           <div class="${a.pernahLewat ? 'merah' : ''}"><b>${a.pernahLewat}</b><span>${KUMP[L.kump]} pernah lewat</span></div><div class="${a.tiadaKeluar ? 'kuning' : ''}"><b>${a.tiadaKeluar}</b><span>Tiada rekod keluar</span></div></div>
         ${a.tiadaMasuk ? `<p class="kecil" id="lpTiadaMasukBulan" style="margin:8px 2px 0"><b>${a.tiadaMasuk}</b> kali tiada rekod masuk (rekod keluar sahaja).</p>` : ''}
+        ${amOrg.length ? `<div class="banner lewat" id="lpAmaran">${ik('amaran')}<div><b>Amaran: ${amOrg.length} orang tiada rekod masuk ${d.amaran.had} kali atau lebih</b><br>${amaranNama(amOrg)}</div></div>` : ''}
         ${ralatSumber(d)}
         <div class="dua-btn tanpa-cetak" style="margin-top:10px"><button class="btn" id="btnPdfBulanan" onclick="janaPdf(this, 'pdfBulanan', L.bulan, L.kump)">${ik('pdf')}PDF</button><button class="btn garis" onclick="window.print()">${ik('cetak')}Cetak</button></div></div>
       <div class="kad" id="lpRingkas"><h2>${ik('senarai')}Ringkasan setiap ${KUMP[L.kump].toLowerCase()}<small>${org.length} orang</small></h2>
         ${org.length ? `<table class="ringkas" id="lpJadual"><thead><tr><th>Nama</th><th class="n">Hadir</th><th class="n">Lewat</th><th class="n">Minit</th><th class="n">Tiada keluar</th><th class="n">Tidak hadir</th></tr></thead>
-          <tbody>${org.map(o => `<tr><td><button class="nm-btn" data-nama="${esc(o.nama)}" onclick="bukaOrang(this.dataset.nama)">${esc(o.nama)}</button>${o.tiadaMasuk ? `<small class="tm">${o.tiadaMasuk} hari tiada rekod masuk</small>` : ''}${o.slip ? `<small class="ts">${o.slip} time slip${o.slipMinit ? ' · ' + o.slipMinit + ' min' : ''}</small>` : ''}</td><td class="n">${o.hadir}/${o.hariBekerja}</td>
+          <tbody>${org.map(o => `<tr><td><button class="nm-btn" data-nama="${esc(o.nama)}" onclick="bukaOrang(this.dataset.nama)">${esc(o.nama)}</button>${o.tiadaMasuk ? `<small class="tm${had && o.tiadaMasuk >= had ? ' amaran' : ''}">${o.tiadaMasuk} hari tiada rekod masuk</small>` : ''}${o.slip ? `<small class="ts">${o.slip} time slip${o.slipMinit ? ' · ' + o.slipMinit + ' min' : ''}</small>` : ''}</td><td class="n">${o.hadir}/${o.hariBekerja}</td>
             <td class="n ${o.lewat ? 'm' : ''}">${o.lewat}</td><td class="n">${o.minit}</td><td class="n">${o.tiadaKeluar}</td><td class="n ${o.tidakHadir ? 'm' : ''}">${o.tidakHadir}${o.relief ? '<small class="er"> +' + o.relief + '</small>' : ''}</td></tr>`).join('')}</tbody></table>`
           : `<div class="kosong" style="padding:10px 8px">Tiada ${KUMP[L.kump].toLowerCase()} dalam senarai. Admin menetapkan staf dalam tab Admin.</div>`}
         <p class="kecil">Tekan nama untuk melihat rekod harian orang itu. Tidak hadir = hari bekerja yang sudah lepas tanpa rekod; angka kecil (+) ialah hari yang dimaklumkan dalam e-Relief dan tidak dikira dalam peratus. Hari tiada rekod masuk (rekod keluar sahaja) dipaparkan di bawah nama: hari itu dikira hadir, tetapi lewat tidak dapat ditentukan. Time slip (keluar sebentar) juga dipaparkan di bawah nama dan tidak mengubah kiraan hadir.</p></div>`;
@@ -1276,7 +1297,7 @@ function lukisPanduan() {
     bhg('carta', 'Tab Laporan', `<p>Tab <b>Laporan</b> hanya dipaparkan kepada pentadbir dan admin. Guru dan staf dipaparkan berasingan.</p>
       <ul><li><b>Harian</b>: bilangan yang sudah masuk, lewat dan belum masuk pada tarikh itu. <b>Belum masuk</b> menyenaraikan mereka yang tiada rekod: yang ada makluman dalam e-Relief ditanda bersama sebabnya, yang lain ditanda "Tiada rekod".</li>
       <li><b>Bulanan</b>: bagi setiap orang, hari hadir, kali lewat, jumlah minit lewat, tiada rekod keluar dan hari tidak hadir.</li>
-      <li><b>Tiada rekod masuk</b>: mereka yang hanya merekod keluar disenaraikan dalam kad tersendiri (bukan di bawah Hadir tepat masa), kerana lewat tidak dapat ditentukan tanpa masa masuk. Laporan bulanan memaparkan bilangan harinya di bawah nama. Admin boleh menambah masa masuk melalui rekod manual.</li>
+      <li><b>Tiada rekod masuk</b>: mereka yang hanya merekod keluar disenaraikan dalam kad tersendiri (bukan di bawah Hadir tepat masa), kerana lewat tidak dapat ditentukan tanpa masa masuk. Laporan bulanan memaparkan bilangan harinya di bawah nama, dan memberi <b>amaran</b> apabila seseorang mencapai had yang ditetapkan admin. Admin boleh menambah masa masuk melalui rekod manual.</li>
       <li><b>Time slip</b>: laporan harian menyenaraikan sesiapa yang keluar sebentar pada tarikh itu (masa keluar, masa masuk semula, tempoh dan sebab); yang belum masuk semula ditanda <b>Keluar sebentar</b>. Laporan bulanan memaparkan bilangan time slip dan jumlah minit di luar di bawah nama.</li>
       <li>Tekan nama sesiapa untuk melihat rekod harian orang itu.</li>
       <li><b>PDF</b> menghasilkan laporan bagi kumpulan yang sedang dipaparkan (guru atau staf).</li>
@@ -1288,6 +1309,7 @@ function lukisPanduan() {
       <li><b>Had ketepatan GPS</b>: bacaan yang lebih kabur daripada had ini ditolak. Had yang terlalu ketat menyukarkan rekod di dalam bangunan.</li>
       <li><b>Waktu bekerja</b>: waktu masuk dan balik bagi guru dan staf, waktu balik pada hari Jumaat, serta hari bekerja. Rekod lama mengekalkan waktu yang berkuat kuasa semasa ia dibuat.</li>
       <li><b>Kehadiran dikira mulai</b>: tarikh Punchku mula digunakan. Hari sebelum tarikh ini tidak dikira sebagai tidak hadir dalam Rekod Saya dan laporan.</li>
+      <li><b>Amaran admin</b>: tetapkan berapa kali sebulan seseorang boleh tiada rekod masuk (hanya merekod keluar) sebelum amaran dipaparkan. Lalai 3 kali; pilih <b>Tiada amaran</b> untuk mematikannya. Amaran muncul pada tab Rekod anda, pada laporan bulanan dan dalam PDF bulanan.</li>
       <li><b>Guru, staf dan pentadbir</b>: semua orang dalam senarai sekolah bermula sebagai guru. Tandakan staf, dan pilih pentadbir yang boleh melihat laporan.</li>
       <li>Setiap bahagian ada butang Simpan sendiri.</li></ul>`),
     bhg('borang', 'Rekod manual dan Google Sheet', `<ul><li><b>Tambah rekod manual</b>: untuk orang yang terlupa merekod atau telefonnya bermasalah. Pilih nama dan tarikh, isi masa masuk dan / atau keluar, dan nyatakan sebabnya. Masa yang dibiarkan kosong tidak diubah.</li>
@@ -1301,7 +1323,7 @@ function lukisPanduan() {
 function salinTetapan() {
   const t = D.admin.tetapan;
   AD = { lat: t.lat === null ? '' : String(t.lat), lng: t.lng === null ? '' : String(t.lng), jejari: t.jejari, ketepatan: t.ketepatan,
-    mula: t.mula || '', waktu: JSON.parse(JSON.stringify(t.waktu)), hariKerja: t.hariKerja.slice(), orang: D.admin.orang.map(o => Object.assign({}, o)), cari: '', cariTempat: '', lokasi: '' };
+    mula: t.mula || '', amaranTiadaMasuk: t.amaranTiadaMasuk, waktu: JSON.parse(JSON.stringify(t.waktu)), hariKerja: t.hariKerja.slice(), orang: D.admin.orang.map(o => Object.assign({}, o)), cari: '', cariTempat: '', lokasi: '' };
 }
 function terimaAdmin(a) {
   D.admin = a;
@@ -1361,6 +1383,12 @@ function lukisAdmin(muatPeta) {
       <input type="date" id="adMula" value="${esc(AD.mula)}" onchange="AD.mula = this.value">
       <p class="kecil" style="margin-top:6px">Hari sebelum tarikh ini tidak dikira sebagai tidak hadir. ${AD.mula ? '' : 'Tarikh ini diisi sendiri apabila kawasan sekolah pertama kali disimpan.'}</p>
       <button class="btn" id="btnAdWaktu" onclick="simpanAdmin(this, 'waktu')">${ik('semak')}Simpan waktu</button></div>
+    <div class="kad" id="adAmaran"><h2>${ik('amaran')}Amaran admin</h2>
+      <p class="kecil" style="margin:0 0 4px">Apabila seseorang <b>tiada rekod masuk</b> (rekod keluar sahaja) sebanyak had ini atau lebih dalam satu bulan, amaran dipaparkan kepada admin pada tab Rekod, dan pada laporan bulanan serta PDF bulanan.</p>
+      <label class="tajuk" for="adAmaranTm">Had tiada rekod masuk sebulan</label>
+      <select id="adAmaranTm" onchange="AD.amaranTiadaMasuk = Number(this.value)">${(pil.amaranTiadaMasuk || [0, 3]).map(n => `<option value="${n}"${n === AD.amaranTiadaMasuk ? ' selected' : ''}>${n ? n + ' kali atau lebih' : 'Tiada amaran'}</option>`).join('')}</select>
+      <p class="kecil" id="adAmaranKini" style="margin-top:8px">${!t.amaranTiadaMasuk ? 'Amaran dimatikan.' : amaranOrang(D.admin.amaran).length ? 'Bulan ini: <b>' + amaranOrang(D.admin.amaran).length + '</b> orang mencapai had ' + t.amaranTiadaMasuk + ' kali.' : 'Bulan ini: tiada sesiapa mencapai had ' + t.amaranTiadaMasuk + ' kali.'}</p>
+      <button class="btn" id="btnAdAmaran" onclick="simpanAdmin(this, 'amaran')">${ik('semak')}Simpan amaran</button></div>
     <div class="kad" id="adOrang"><h2>${ik('kumpulan')}Guru, staf dan pentadbir</h2>
       <p class="kecil" style="margin:0 0 8px">Semua orang dalam senarai sekolah bermula sebagai guru. Tandakan <b>Staf</b> bagi staf sokongan, dan tekan bintang bagi <b>pentadbir</b> yang boleh melihat laporan semua orang.</p>
       <input type="search" id="adCari" placeholder="Cari nama…" autocomplete="off" value="${esc(AD.cari)}" oninput="AD.cari = this.value; lukisOrangAdmin()">
@@ -1492,10 +1520,11 @@ async function gunaLokasiSaya(btn) {
 async function simpanAdmin(btn, bahagian) {
   const d = bahagian === 'kawasan' ? { kawasan: { lat: AD.lat, lng: AD.lng, jejari: AD.jejari, ketepatan: AD.ketepatan } }
     : bahagian === 'waktu' ? Object.assign({ waktu: AD.waktu, hariKerja: AD.hariKerja }, AD.mula ? { mula: AD.mula } : {})
+    : bahagian === 'amaran' ? { amaran: { tiadaMasuk: AD.amaranTiadaMasuk } }
     : { orang: { staf: AD.orang.filter(o => o.kump === 'staf').map(o => o.nama), pentadbir: AD.orang.filter(o => o.pentadbir).map(o => o.nama) } };
   await denganButang(btn, async () => {
     terimaAdmin(await run('simpanTetapan', d));
-    mesej({ kawasan: 'Kawasan sekolah disimpan.', waktu: 'Waktu bekerja disimpan.', orang: 'Guru, staf dan pentadbir disimpan.' }[bahagian]);
+    mesej({ kawasan: 'Kawasan sekolah disimpan.', waktu: 'Waktu bekerja disimpan.', amaran: 'Had amaran disimpan.', orang: 'Guru, staf dan pentadbir disimpan.' }[bahagian]);
   }, 'Menyimpan…');
 }
 function bukaManual() {
@@ -1517,6 +1546,7 @@ async function simpanManual(btn) {
   try {
     const r = await run('rekodManual', d);
     if (r.nama === D.saya.nama && r.tarikh === D.hariIni) D.rekod = r;
+    if (r.amaran && D.admin) D.admin.amaran = r.amaran;          // rekod manual boleh menambah masa masuk: amaran dikira semula oleh pelayan
     RS.data = null; L.data = null; L.bdata = null;
     pramuat();
     tutupModal('modalBorang');

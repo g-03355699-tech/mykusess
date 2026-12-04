@@ -318,14 +318,15 @@ function renderUtama(){
     ${kadAkaun()}
     <nav class="role-grid" aria-label="Aplikasi">
       ${apps.map(a => { const sub = a.kumpulan ? subJubin(a.id) : []; return `
-        <button class="role-card" style="--w:${esc(a.warna || '#C8141C')}" onclick="bukaJubin('${esc(a.id)}')" title="${esc(a.ringkas)}">
+        <div class="role-sel">${terusJubin(a) ? `<button type="button" class="role-info" aria-label="Penerangan ${esc(a.nama)}" title="Penerangan" onclick="bukaJubin('${esc(a.id)}')"><img src="${icUrl('info-circle', '#6F6262')}" alt=""></button>` : ''}
+        <button class="role-card" style="--w:${esc(a.warna || '#C8141C')}" onclick="tekanJubin('${esc(a.id)}')" title="${esc(a.ringkas)}"${terusJubin(a) ? ' data-terus="1"' : ''}>
           ${notisJubin(a, sub) ? `<span class="role-notis" title="${notisJubin(a, sub)} menunggu tindakan admin">${notisJubin(a, sub)}</span>`
             : a.baru || sub.some(s => s.baru) ? '<span class="role-baru">BARU</span>' : ''}
           ${a.kumpulan ? `<img class="role-lipat" src="${icUrl('layout-grid', a.warna)}" alt="">` : ''}
           <span class="role-icon"><img src="${icUrl(a.ikon || 'apps', a.warna)}" alt=""></span>
           <span class="role-name">${esc(a.nama)}</span>
           ${a.kumpulan ? `<span class="role-bil">${sub.length} aplikasi</span>` : ''}
-        </button>`; }).join('') || '<div class="empty" style="grid-column:1/-1">Tiada aplikasi.</div>'}
+        </button></div>`; }).join('') || '<div class="empty" style="grid-column:1/-1">Tiada aplikasi.</div>'}
     </nav>
     <div class="pasang-bar" id="pasangBar" hidden>
       <span>📲 <span id="pasangTeks">Pasang MyKUSESS di skrin utama telefon.</span></span>
@@ -366,6 +367,37 @@ function kadSambut(v){
       <p>${v.tajuk ? `<strong>${esc(v.tajuk.replace(/\{salam\}/g, salam()))}</strong>` : ''}${tebal(v.teks || '')}</p>
     </div>`;
 }
+/* ---- "Jangan paparkan penerangan ini lagi": jubin terus dibuka apabila ditekan (pilihan pengguna, pada peranti itu sahaja) ----
+ * localStorage.mk_terus = {idJubin: {v: versiPenerangan, nota}}. Hanya bagi jubin dengan SATU destinasi (bukan jubin utama, bukan pautan
+ * berbilang, URL ditetapkan). Popup dipaparkan semula sendiri apabila penerangan jubin dikemas kini (versiPenerangan berubah) atau nota
+ * amarannya berubah, supaya makluman baharu tidak terlepas. Butang (i) di penjuru jubin membuka penerangan (dan pilihan itu) pada bila-bila masa. */
+function terusSimpanan(){ try { const t = JSON.parse(localStorage.getItem('mk_terus') || '{}'); return t && typeof t === 'object' ? t : {}; } catch (e) { return {}; } }
+const bolehTerus = a => !!a && !a.kumpulan && !!a.url && !pautanList(a).length;
+const tandaTerus = a => ({ v: Number(a.versiPenerangan) || 0, nota: String(a.nota || '') });
+function terusJubin(a){
+  const t = terusSimpanan()[a.id], kini = tandaTerus(a);
+  return bolehTerus(a) && !!t && t.v === kini.v && t.nota === kini.nota;
+}
+function setTerus(id, ya){
+  const a = state.apps.find(x => x.id === id), t = terusSimpanan();
+  if (!a) return;
+  if (ya) t[id] = tandaTerus(a); else delete t[id];
+  try { localStorage.setItem('mk_terus', JSON.stringify(t)); } catch (e) { showToast('Pilihan tidak dapat disimpan pada peranti ini.'); return; }
+  showToast(ya ? 'Lain kali, ' + a.nama + ' terus dibuka. Tekan (i) pada jubin untuk melihat penerangan.' : 'Penerangan ' + a.nama + ' akan dipaparkan semula.');
+  if (state.tab === 'utama') renderUtama();          // butang (i) pada jubin (popup kekal terbuka)
+}
+/** Terus masuk ke destinasi jubin: '#tab' = halaman dalam portal, pautan dalaman = tab yang sama, selainnya tab baharu. */
+function masukJubin(a){
+  const u = String(a.url);
+  if (u.startsWith('#')) setTab(u.slice(1));
+  else if (pautanDalaman(u)) location.href = u;
+  else window.open(u, '_blank', 'noopener');
+}
+/** Jubin ditekan: terus masuk jika pengguna memilih begitu, selainnya popup penerangan. */
+function tekanJubin(id){
+  const a = state.apps.find(x => x.id === id); if (!a || !bolehLihat(a)) return;
+  if (terusJubin(a)) masukJubin(a); else bukaJubin(id);
+}
 // dari: id jubin utama apabila dibuka daripada senarai sub-jubin (butang kembali ke senarai itu)
 function bukaJubin(id, dari){
   const a = state.apps.find(x => x.id === id); if (!a || !bolehLihat(a)) return;
@@ -389,6 +421,7 @@ function bukaJubin(id, dari){
       : a.url
       ? `<a class="btn-masuk" style="--w:${esc(w)}" href="${esc(a.url)}" ${pautanDalaman(a.url) ? '' : 'target="_blank" rel="noopener"'}>Masuk ${esc(a.nama)} <img src="${icUrl('arrow-right', '#ffffff')}" alt=""></a>`
       : `<div class="empty">Pautan aplikasi ini belum ditetapkan.</div>`}
+    ${bolehTerus(a) && !induk ? `<label class="pw-terus"><input type="checkbox" id="pwTerus" ${terusJubin(a) ? 'checked' : ''} onchange="setTerus('${esc(a.id)}', this.checked)"> Jangan paparkan penerangan ini lagi</label>` : ''}
   `, 'jubin');     // kelas jubin: butang Masuk sentiasa kelihatan; penerangan yang terlalu panjang bergulung dalam kotaknya sendiri
   b.querySelector('.pw-kad').style.setProperty('--w', w);
   b.querySelectorAll('.btn-masuk[target],.btn-pautan').forEach(m => m.addEventListener('click', () => setTimeout(tutupPopup, 400)));

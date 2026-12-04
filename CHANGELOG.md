@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.66.2 — 5 Dis 2026
+**Popup penerangan: "Jangan paparkan penerangan ini lagi"**
+- **Pilihan baharu di bawah butang Masuk**: tandakan "Jangan paparkan penerangan ini lagi" dan, lain kali, menekan jubin itu terus membuka aplikasinya tanpa popup. Pilihan ini bagi setiap jubin dan disimpan pada peranti itu sahaja
+- **Butang (i) di penjuru jubin** membuka semula penerangan; buang tanda di situ untuk mengembalikan popup
+- **Popup muncul semula sendiri** apabila penerangan jubin dikemas kini atau nota amaran ditambah, supaya makluman baharu tidak terlepas
+- Tidak ditawarkan bagi jubin utama (senarai aplikasi), jubin dengan beberapa pautan, dan jubin tanpa pautan
+
 ## 1.66.1 — 5 Dis 2026
 **Jubin mengikut kumpulan: hanya ID DELIMa dan emel sekolah dikira**
 - **Emel peribadi tidak dikira guru atau murid**: akaun Gmail yang tertulis pada baris guru (atau emel ibu bapa pada baris murid) melihat jubin umum sahaja, dengan arahan supaya memakai ID DELIMa atau emel @kusess.edu.my

@@ -567,8 +567,8 @@ async function uji(nama, fn) {
       bukaJubin(jid);
       await new Promise((ok) => setTimeout(ok, 300));                                 // animasi masuk selesai
       const kad = document.querySelector('.pw-kad'), p = kad.querySelector('.pw-penerangan'), butang = [...kad.querySelectorAll('a.btn-masuk, a.btn-pautan')].pop();
-      const r = butang.getBoundingClientRect();
-      return { atas: Math.round(r.top), bawah: Math.round(r.bottom), tinggiSkrin: innerHeight, gulungTeks: p ? p.scrollHeight - p.clientHeight : 0, gulungKad: kad.scrollHeight - kad.clientHeight,
+      const r = butang.getBoundingClientRect(), terus = kad.querySelector('.pw-terus');          // pilihan "Jangan paparkan penerangan ini lagi" di bawah butang Masuk
+      return { atas: Math.round(r.top), bawah: Math.round(terus ? terus.getBoundingClientRect().bottom : r.bottom), tinggiSkrin: innerHeight, gulungTeks: p ? p.scrollHeight - p.clientHeight : 0, gulungKad: kad.scrollHeight - kad.clientHeight,
         tinggiTeks: p ? p.clientHeight : 0, atasKad: Math.round(kad.getBoundingClientRect().top) };
     }, id);
     await uji('penerangan jubin lalai diringkaskan: setiap satu tidak melebihi 270 aksara', async () => {
@@ -1275,6 +1275,121 @@ async function uji(nama, fn) {
     });
     await uji('tiada ralat JavaScript (kumpulan pengguna)', async () => assert.deepStrictEqual(k.ralat, []));
     await k.ctx.close();
+  }
+
+  /* ---------------- "Jangan paparkan penerangan ini lagi" ---------------- */
+  console.log('\n== Popup penerangan: pilihan "Jangan paparkan penerangan ini lagi" ==');
+  {
+    const d = await konteks({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const terus = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('mk_terus') || '{}'));
+    const LUAR = { luar: { nama: 'Aplikasi Luar', ikon: 'send', warna: '#C8141C', ringkas: 'Di luar MyKUSESS', penerangan: 'Aplikasi di laman lain.', url: 'https://gurukusess.web.app/contoh', aktif: true, susunan: 50 },
+      pautan: { nama: 'Telegram', ikon: 'brand-telegram', warna: '#229ED9', ringkas: '', penerangan: 'Kumpulan mengikut tingkatan.', pautan: [{ label: 'Tingkatan 1', url: 'https://t.me/a' }], url: '', aktif: true, susunan: 51 },
+      kosong: { nama: 'Belum Siap', ikon: 'apps', warna: '#C8141C', ringkas: '', penerangan: 'Akan datang.', url: '', aktif: true, susunan: 52 } };
+    /** Tukar jubin dalam Firestore tiruan dan muat semula TANPA mengosongkan pilihan pengguna (mk_terus). */
+    const tukarJubin = async (page, apps) => { await page.evaluate((a) => localStorage.setItem('uji_fs', JSON.stringify({ apps: a })), apps); await page.reload(); await page.waitForFunction(() => typeof state !== 'undefined' && state.sumberJubin === 'firestore'); };
+
+    await uji('tanda pilihan itu dalam popup: disimpan pada peranti, jubin mendapat butang (i), dan tekan jubin seterusnya terus membuka aplikasi tanpa popup', async () => {
+      await buka(d.page, jubin(LUAR));
+      await tekanJubin(d.page, 'Takwimku');
+      await d.page.waitForSelector('.pw-kad #pwTerus');
+      assert.deepStrictEqual([await d.page.isChecked('#pwTerus'), (await d.page.locator('.pw-terus').innerText()).trim(), await d.page.locator('.role-info').count()], [false, 'Jangan paparkan penerangan ini lagi', 0]);
+      await d.page.waitForTimeout(350);
+      await tangkap(d.page, 'portal-30-popup-jangan-papar');
+      await d.page.check('#pwTerus');
+      await tungguToast(d.page, 'Lain kali, Takwimku terus dibuka. Tekan (i) pada jubin untuk melihat penerangan.');
+      assert.deepStrictEqual([Object.keys(await terus(d.page)), await d.page.locator('.role-card[data-terus]').count(), await d.page.locator('.role-info').count(), await d.page.locator('.pw-kad').count()], [['takwimku'], 1, 1, 1]);
+      await d.page.keyboard.press('Escape');
+      await tangkap(d.page, 'portal-31-jubin-terus');
+      // tekan jubin: terus ke /takwimku/ dalam tab yang sama, tanpa popup
+      await tekanJubin(d.page, 'Takwimku');
+      await d.page.waitForURL('**/takwimku/');
+      // pilihan kekal selepas kembali ke portal; jubin lain tidak terjejas
+      await d.page.goto(asas + '/');
+      await d.page.waitForFunction(() => typeof state !== 'undefined' && state.sumberJubin === 'firestore');
+      assert.strictEqual(await d.page.locator('.role-info').count(), 1);
+      await tekanJubin(d.page, 'PBDku');
+      assert.deepStrictEqual([await d.page.textContent('.pw-kad .pw-nama'), await d.page.isChecked('#pwTerus')], ['PBDku', false]);
+      await d.page.keyboard.press('Escape');
+    });
+    await uji('butang (i) pada jubin membuka penerangan dengan pilihan bertanda; membuang tanda mengembalikan popup', async () => {
+      const kotak = await d.page.locator('.role-info').boundingBox();
+      assert.ok(kotak.width >= 32 && kotak.height >= 32, JSON.stringify(kotak));
+      await d.page.click('.role-info');
+      await d.page.waitForSelector('.pw-kad #pwTerus');
+      assert.deepStrictEqual([await d.page.textContent('.pw-kad .pw-nama'), await d.page.isChecked('#pwTerus')], ['Takwimku', true]);
+      await d.page.uncheck('#pwTerus');
+      await tungguToast(d.page, 'Penerangan Takwimku akan dipaparkan semula.');
+      assert.deepStrictEqual([await terus(d.page), await d.page.locator('.role-info').count()], [{}, 0]);
+      await d.page.keyboard.press('Escape');
+      await tekanJubin(d.page, 'Takwimku');
+      assert.strictEqual(await d.page.textContent('.pw-kad .pw-nama'), 'Takwimku');
+      await d.page.keyboard.press('Escape');
+    });
+    await uji('halaman dalam portal (#kad) dibuka terus; aplikasi luar dibuka terus dalam tab baharu', async () => {
+      await tekanJubin(d.page, 'Ganti Kad');
+      await d.page.check('#pwTerus');
+      await d.page.keyboard.press('Escape');
+      await tekanJubin(d.page, 'Ganti Kad');
+      await d.page.waitForFunction(() => state.tab === 'kad');
+      assert.strictEqual(await d.page.locator('.pw-kad').count(), 0);
+      await d.page.evaluate(() => setTab('utama'));
+      await tekanJubin(d.page, 'Aplikasi Luar');
+      await d.page.check('#pwTerus');
+      await d.page.keyboard.press('Escape');
+      const [tabBaharu] = await Promise.all([d.ctx.waitForEvent('page'), tekanJubin(d.page, 'Aplikasi Luar')]);
+      await tabBaharu.waitForURL(/gurukusess\.web\.app\/contoh/);          // tab baharu bermula sebagai about:blank
+      await tabBaharu.close();
+      assert.deepStrictEqual([await d.page.locator('.pw-kad').count(), Object.keys(await terus(d.page)).sort()], [0, ['gantikad', 'luar']]);
+    });
+    await uji('pilihan itu tidak ditawarkan bagi jubin utama, pautan berbilang, jubin tanpa pautan dan penerangan sub-jubin', async () => {
+      for (const nama of ['Telegram', 'Belum Siap']) {
+        await tekanJubin(d.page, nama);
+        await d.page.waitForSelector('.pw-kad .pw-nama');
+        assert.strictEqual(await d.page.locator('#pwTerus').count(), 0, nama);
+        await d.page.keyboard.press('Escape');
+      }
+      await tukarJubin(d.page, berkumpulan());
+      await tekanJubin(d.page, 'Guru');
+      await d.page.waitForSelector('.pw-kad .sub-item');
+      assert.strictEqual(await d.page.locator('#pwTerus').count(), 0);
+      await d.page.click('.pw-kad .sub-item[data-id="kelasku"] .sub-info');
+      await d.page.waitForSelector('.pw-kad .pw-balik');
+      assert.strictEqual(await d.page.locator('#pwTerus').count(), 0);
+      await d.page.keyboard.press('Escape');
+    });
+    await uji('penerangan dikemas kini (versi baharu) atau nota amaran ditambah: popup dipaparkan semula walaupun pernah ditanda', async () => {
+      await tukarJubin(d.page, jubin());
+      assert.deepStrictEqual([Object.keys(await terus(d.page)).sort(), await d.page.locator('.role-info').count()], [['gantikad', 'luar'], 1]);          // jubin "luar" sudah tiada
+      const v = Number(Array.from(LALAI).find((a) => a.id === 'gantikad').versiPenerangan) || 0;
+      await tukarJubin(d.page, jubin({ gantikad: { versiPenerangan: v + 1, penerangan: 'Penerangan baharu tentang bayaran.' } }));
+      assert.strictEqual(await d.page.locator('.role-info').count(), 0);
+      await tekanJubin(d.page, 'Ganti Kad');
+      assert.deepStrictEqual([/Penerangan baharu tentang bayaran/.test(await d.page.textContent('.pw-kad .pw-penerangan')), await d.page.isChecked('#pwTerus')], [true, false]);
+      await d.page.check('#pwTerus');
+      await d.page.keyboard.press('Escape');
+      assert.strictEqual(await d.page.locator('.role-info').count(), 1);
+      await tukarJubin(d.page, jubin({ gantikad: { versiPenerangan: v + 1, penerangan: 'Penerangan baharu tentang bayaran.', nota: 'Kaunter ditutup sehingga 10 Disember' } }));
+      await tekanJubin(d.page, 'Ganti Kad');
+      assert.ok(/Kaunter ditutup sehingga 10 Disember/.test(await d.page.textContent('.pw-kad .pw-nota')));
+      await d.page.keyboard.press('Escape');
+    });
+    await uji('telefon 360 px: jubin dengan butang (i) dan popup dengan pilihan itu muat tanpa limpah; tiada ralat JavaScript', async () => {
+      await d.page.setViewportSize({ width: 360, height: 600 });
+      await tukarJubin(d.page, jubin());
+      await tekanJubin(d.page, 'Outing / PB');
+      await d.page.waitForSelector('#pwTerus');
+      await d.page.waitForTimeout(350);
+      const u = await d.page.evaluate(() => { const k = document.querySelector('.pw-kad'), t = document.querySelector('.pw-terus').getBoundingClientRect(), m = document.querySelector('.pw-kad a.btn-masuk').getBoundingClientRect();
+        return { terus: t.bottom <= innerHeight && Math.round(t.height) >= 28, masuk: m.bottom <= t.top + 1, kad: k.scrollHeight - k.clientHeight <= 1, lebar: document.documentElement.scrollWidth <= innerWidth + 1,
+          ukuran: [Math.round(t.top), Math.round(t.bottom), Math.round(t.height), Math.round(m.bottom), innerHeight] }; });
+      assert.deepStrictEqual([u.terus, u.masuk, u.kad, u.lebar], [true, true, true, true], JSON.stringify(u));
+      await tangkap(d.page, 'portal-32-popup-jangan-papar-360');
+      await d.page.check('#pwTerus');
+      await d.page.keyboard.press('Escape');
+      assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      assert.deepStrictEqual(d.ralat, []);
+    });
+    await d.ctx.close();
   }
 
   await browser.close();

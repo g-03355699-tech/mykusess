@@ -5,7 +5,7 @@ Portal aplikasi **SM Sains Kuala Selangor** — satu pintu masuk untuk guru, war
 🌐 https://mykusess.web.app
 
 ## Tab
-- **Utama** — jubin aplikasi. Tekan jubin → popup penerangan + butang **Masuk**. **Jubin utama** (kumpulan) membuka
+- **Utama** — jubin aplikasi. Tekan jubin → popup penerangan + butang **Masuk** (pengguna boleh menanda **Jangan paparkan penerangan ini lagi**: jubin itu kemudian terus dibuka, dan butang **(i)** di penjurunya membuka penerangan semula). **Jubin utama** (kumpulan) membuka
   senarai sub-jubin: tekan baris untuk terus masuk, atau **(i)** untuk penerangan. Admin → Jubin: tanda **Jubin utama**
   dan pilih sub-jubinnya (medan Firestore `kumpulan: true` pada jubin utama, `induk: <id>` pada sub-jubin).
   **Jubin mengikut kumpulan pengguna** (v1.66): setiap jubin dipaparkan kepada kumpulan dalam medan `lihat` (tanpa log masuk, akaun Google

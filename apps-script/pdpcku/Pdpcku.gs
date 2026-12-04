@@ -16,7 +16,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.1.1';
+const VERSI = '1.2.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const PC_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -37,9 +37,13 @@ const PC_MAKS_KUMPULAN = 300;
 
 // Satu baris = satu sesi (guru masuk ke satu kelas / kumpulan bagi satu julat waktu). Ahli = id semua murid dalam sesi itu (JSON);
 // Catatan = murid yang BUKAN hadir sahaja: [{i: id, n: nama, k: kelas, s: 't' (tiada) | 'b' (bersebab), c: sebab}].
+// Guru Diganti (v1.2.0) = '' (guru mata pelajaran itu sendiri), nama guru yang diganti, atau 'Ya' (guru ganti / relief, guru asal tidak dinyatakan).
+// Nota Guru (v1.2.0) = catatan pilihan guru tentang sesi itu (cth kelas kotor, murid lambat masuk); dipaparkan dalam laporan harian.
+// Dua lajur itu ditambah DI HUJUNG supaya tab bulan yang sudah ada rekod kekal sah (tab_ melengkapkan tajuknya pada tulisan pertama).
 const PC_HDR_SESI = ['ID', 'Tarikh', 'Waktu Mula', 'Waktu Akhir', 'Mata Pelajaran', 'Jenis', 'Kelas', 'Kumpulan ID', 'Kumpulan', 'Guru', 'Emel Guru',
-  'Bil Murid', 'Bil Tiada', 'Bil Bersebab', 'Masa Rekod', 'Dikemas Kini', 'Dipadam', 'Ahli', 'Catatan'];
+  'Bil Murid', 'Bil Tiada', 'Bil Bersebab', 'Masa Rekod', 'Dikemas Kini', 'Dipadam', 'Ahli', 'Catatan', 'Guru Diganti', 'Nota Guru'];
 const PC_LAJUR_RINGKAS = 17;          // lajur tanpa Ahli dan Catatan (bacaan ringan untuk senarai sesi)
+const PC_LAJUR_GANTI = 20;            // lajur Guru Diganti (Nota Guru selepasnya): dibaca berasingan dalam bacaan ringan
 const PC_HDR_KUMP = ['ID', 'Nama', 'Mata Pelajaran', 'Kelas', 'Ahli', 'Pemilik', 'Emel Pemilik', 'Dikemas Kini', 'Dipadam'];
 const PC_TAB_KUMP = 'Kumpulan';
 
@@ -71,7 +75,7 @@ let TETAPAN_ = null;
 let APDM_ = null;
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
-const PC_API = { statistik, muatAwal, bukaSesi, simpanSesi, padamSesi, muridKelas, simpanKumpulan, padamKumpulan,
+const PC_API = { statistik, muatAwal, bukaSesi, simpanSesi, padamSesi, senaraiSesi, muridKelas, simpanKumpulan, padamKumpulan,
   laporanHarian, laporanMingguan, pdfHarian, pdfMingguan, simpanTetapan };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
@@ -487,6 +491,11 @@ function tab_(nama, hdr, cipta) {
     sh.setFrozenRows(1);
     const kosong = ss.getSheetByName('Sheet1');
     if (kosong && kosong.getLastRow() === 0) { try { ss.deleteSheet(kosong); } catch (e) {} }
+  } else if (sh && cipta && sh.getLastColumn() < hdr.length) {
+    // tab yang dicipta oleh versi terdahulu: lajur baharu di hujung (cth Guru Diganti, Nota Guru) diberi tajuk dan format teks
+    const lama = sh.getLastColumn();
+    sh.getRange(1, lama + 1, sh.getMaxRows(), hdr.length - lama).setNumberFormat('@');
+    sh.getRange(1, 1, 1, hdr.length).setValues([hdr]).setFontWeight('bold');
   }
   return sh;
 }
@@ -494,18 +503,23 @@ function idBaru_(awalan) {
   return awalan + Utilities.formatDate(new Date(), PC_TZ, 'yyMMddHHmmss') + ('00' + Math.floor(Math.random() * 1000)).slice(-3);
 }
 
-function sesiDariBaris_(r, i) {
+/** r = baris tab Sesi; ekor = [Guru Diganti, Nota Guru] apabila r hanya mengandungi lajur ringkas. */
+function sesiDariBaris_(r, i, ekor) {
+  const penuh = r.length > PC_LAJUR_RINGKAS;
   return { baris: i + 2, id: r[0], tarikh: r[1], w1: Number(r[2]) || 0, w2: Number(r[3]) || 0, subjek: r[4], jenis: r[5],
     kelas: r[6] ? String(r[6]).split(' | ') : [], kumpulan: r[7], namaKumpulan: r[8], guru: r[9], emel: r[10],
     bil: Number(r[11]) || 0, tiada: Number(r[12]) || 0, sebab: Number(r[13]) || 0, masa: r[14], kemas: r[15], dipadam: r[16],
-    ahli: r.length > PC_LAJUR_RINGKAS ? json_(r[17] || '[]', []) : null, catat: r.length > PC_LAJUR_RINGKAS ? json_(r[18] || '[]', []) : null };
+    ahli: penuh ? json_(r[17] || '[]', []) : null, catat: penuh ? json_(r[18] || '[]', []) : null,
+    ganti: String((penuh ? r[PC_LAJUR_GANTI - 1] : ekor && ekor[0]) || ''), nota: String((penuh ? r[PC_LAJUR_GANTI] : ekor && ekor[1]) || '') };
 }
-/** Sesi aktif (belum dipadam) bagi bulan 'yyyy-MM'. penuh = false: tanpa lajur Ahli dan Catatan (ringan). */
+/** Sesi aktif (belum dipadam) bagi bulan 'yyyy-MM'. penuh = false: tanpa lajur Ahli dan Catatan (ringan; Guru Diganti dan Nota Guru dibaca berasingan). */
 function bacaSesi_(bulan, penuh) {
   const sh = tab_('Sesi ' + bulan, PC_HDR_SESI, false);
   if (!sh || sh.getLastRow() < 2) return [];
-  const v = sh.getRange(2, 1, sh.getLastRow() - 1, penuh ? PC_HDR_SESI.length : PC_LAJUR_RINGKAS).getDisplayValues();
-  return v.map(sesiDariBaris_).filter(s => s.id && !s.dipadam);
+  const n = sh.getLastRow() - 1, v = sh.getRange(2, 1, n, penuh ? PC_HDR_SESI.length : PC_LAJUR_RINGKAS).getDisplayValues();
+  let ekor = null;
+  if (!penuh) { try { ekor = sh.getRange(2, PC_LAJUR_GANTI, n, 2).getDisplayValues(); } catch (e) {} }
+  return v.map((r, i) => sesiDariBaris_(r, i, ekor ? ekor[i] : null)).filter(s => s.id && !s.dipadam);
 }
 function sesiTarikh_(tarikh, penuh) { return bacaSesi_(tarikh.slice(0, 7), penuh).filter(s => s.tarikh === tarikh); }
 function milik_(s, saya) { return saya.semuaEmel.indexOf(kecil_(s.emel)) >= 0; }
@@ -513,7 +527,7 @@ function milik_(s, saya) { return saya.semuaEmel.indexOf(kecil_(s.emel)) >= 0; }
 function kunciSasaran_(s) { return s.kumpulan ? 'K|' + s.kumpulan : 'C|' + s.kelas.slice().sort().join('|'); }
 function sesiKlien_(s) {
   return { id: s.id, tarikh: s.tarikh, w1: s.w1, w2: s.w2, subjek: s.subjek, jenis: s.jenis, kelas: s.kelas, kumpulan: s.kumpulan,
-    namaKumpulan: s.namaKumpulan, guru: s.guru, bil: s.bil, tiada: s.tiada, sebab: s.sebab, kemas: s.kemas || s.masa };
+    namaKumpulan: s.namaKumpulan, guru: s.guru, bil: s.bil, tiada: s.tiada, sebab: s.sebab, kemas: s.kemas || s.masa, ganti: s.ganti || '', nota: s.nota || '' };
 }
 
 /* ============================ Kumpulan gabungan ============================ */
@@ -636,13 +650,14 @@ function analisis_(arr, dariArr, t, aras) {
 
 /* ============================ API: mula ============================ */
 
-/** Sesi guru ini hari ini, dan pintasan (gabungan kelas / kumpulan + mata pelajaran yang pernah direkodnya, terbaharu dahulu). */
+/** Sesi guru ini hari ini, dan pintasan (gabungan kelas / kumpulan + mata pelajaran yang pernah direkodnya sebagai guru mata pelajaran, terbaharu dahulu). */
 function ringkasSaya_(saya) {
   const hari = hariIni_(), bulan = hari.slice(0, 7), lepas = tambahHari_(bulan + '-01', -1).slice(0, 7);
   const semua = bacaSesi_(bulan, false).concat(bacaSesi_(lepas, false)).filter(s => milik_(s, saya))
     .sort((a, b) => (a.tarikh + dua_(a.w1) > b.tarikh + dua_(b.w1) ? -1 : 1));
   const hw = hariMinggu_(hari), peta = {}, pintasan = [];
   semua.forEach(s => {
+    if (s.ganti) return;          // sesi sebagai guru ganti (relief) bukan kelas guru itu sendiri: tidak dijadikan pintasan
     const k = kunciSasaran_(s) + '|' + s.subjek;
     let p = peta[k];
     if (!p) {
@@ -662,7 +677,8 @@ function muatAwal() {
   const saya = wajibGuru_(), a = apdm_();
   const out = { versi: VERSI, peranan: 'GURU', saya: { emel: saya.emel, nama: saya.nama, admin: saya.admin }, hariIni: hariIni_(), jam: masaKini_().slice(11, 16),
     hariBelakang: PC_HARI_BELAKANG, tetapan: tetapanKlien_(saya), kelas: a.kelas, ralatApdm: a.ralat,
-    kumpulan: bacaKumpulan_().map(k => kumpulanKlien_(k, saya)) };
+    kumpulan: bacaKumpulan_().map(k => kumpulanKlien_(k, saya)),
+    guru: guru_().nama.filter((n, i, s) => !tps_(n) && s.indexOf(n) === i).sort() };          // nama guru (untuk "menggantikan"); tiada emel
   Object.assign(out, ringkasSaya_(saya));
   if (saya.admin) { const id = harta_().getProperty('PC_SS'); out.bukuUrl = id ? 'https://docs.google.com/spreadsheets/d/' + id + '/edit' : ''; }
   return out;
@@ -734,7 +750,8 @@ function bukaSesi(d) {
     kumpulan: sasar.kumpulan, namaKumpulan: sasar.namaKumpulan,
     murid: sasar.murid.map(m => ({ id: m.id, nama: m.nama, kelas: m.kelas, lain: rentetan_(H.st[m.id], t, aras_(m.kelas)) })),
     lainSubjek: subjekWaktu_(hari, t, sedia ? sedia.id : '', idSet),
-    sedia: sedia ? { id: sedia.id, catat: (sedia.catat || []).map(x => ({ i: x.i, s: x.s, c: x.c || '' })), kemas: sedia.kemas || sedia.masa, guru: sedia.guru } : null,
+    sedia: sedia ? { id: sedia.id, catat: (sedia.catat || []).map(x => ({ i: x.i, s: x.s, c: x.c || '' })), kemas: sedia.kemas || sedia.masa, guru: sedia.guru,
+      ganti: sedia.ganti || '', nota: sedia.nota || '' } : null,
     bertindih };
 }
 /** Mata pelajaran yang direkod pada setiap waktu hari itu bagi murid-murid ini: {'<id murid>': ['', 'Matematik', …]} dipadatkan kepada
@@ -750,7 +767,8 @@ function subjekWaktu_(hari, t, kecuali, idSet) {
 }
 
 /**
- * Simpan kehadiran satu sesi. d = {id?, tarikh, w1, w2, subjek, kelas | kumpulan, catat: [{i: id murid, s: 't' | 'b', c: sebab}]}.
+ * Simpan kehadiran satu sesi. d = {id?, tarikh, w1, w2, subjek, kelas | kumpulan, catat: [{i: id murid, s: 't' | 'b', c: sebab}], ganti?, nota?}.
+ * ganti = true / 'Ya' / nama guru yang diganti apabila perekod ialah guru ganti (relief); nota = catatan pilihan guru tentang sesi itu.
  * Murid yang tiada dalam `catat` direkod HADIR. Sesi guru itu sendiri bagi sasaran dan waktu yang sama dikemas kini (tidak diduakan).
  * → {id, baharu, perhatian: [{nama, kelas, nota}], sesiHariIni, pintasan}
  */
@@ -779,10 +797,15 @@ function simpanSesi(d) {
       if (!sedia) throw new Error('Sesi ini tidak dijumpai (mungkin sudah dipadam). Buka semula senarai murid.');
       if (!saya.admin && !milik_(sedia, saya)) throw new Error('AKSES_DITOLAK: Sesi ini direkod oleh ' + sedia.guru + '. Hanya guru itu atau admin boleh mengubahnya.');
     } else sedia = sesiSendiri_(hari, saya, sasar, v.w1, v.w2);
-    const kini = masaKini_(), id = sedia ? sedia.id : idBaru_('S');
+    const kini = masaKini_(), id = sedia ? sedia.id : idBaru_('S'), perekod = sedia ? sedia.guru : saya.nama;
+    // Guru ganti (relief): '' | nama guru yang diganti (mesti dalam UsersGuru, bukan perekod sendiri) | 'Ya'. Catatan guru: pilihan, ≤ 300 aksara.
+    // Medan yang tidak dihantar (antara muka versi lama) mengekalkan nilai sedia ada.
+    let ganti = d.ganti === undefined ? (sedia ? sedia.ganti : '') : teks_(d.ganti === true ? 'Ya' : d.ganti).slice(0, 80);
+    if (ganti) { const padan = guru_().nama.filter(n => n.toUpperCase() === ganti.toUpperCase())[0]; ganti = padan && padan !== perekod ? padan : 'Ya'; }
+    const nota = d.nota === undefined ? (sedia ? sedia.nota : '') : teks_(d.nota).slice(0, 300);
     const baris = [id, v.tarikh, String(v.w1), String(v.w2), v.subjek, sasar.jenis, sasar.kelas.join(' | '), sasar.kumpulan, sasar.namaKumpulan,
-      sedia ? sedia.guru : saya.nama, sedia ? sedia.emel : kecil_(saya.emel), String(sasar.murid.length), String(catat.filter(x => x.s === 't').length),
-      String(catat.filter(x => x.s === 'b').length), sedia ? sedia.masa : kini, kini, '', JSON.stringify(sasar.murid.map(m => m.id)), JSON.stringify(catat)].map(selamat_);
+      perekod, sedia ? sedia.emel : kecil_(saya.emel), String(sasar.murid.length), String(catat.filter(x => x.s === 't').length),
+      String(catat.filter(x => x.s === 'b').length), sedia ? sedia.masa : kini, kini, '', JSON.stringify(sasar.murid.map(m => m.id)), JSON.stringify(catat), ganti, nota].map(selamat_);
     sh.getRange(sedia ? sedia.baris : sh.getLastRow() + 1, 1, 1, baris.length).setValues([baris]);
     SpreadsheetApp.flush();
     // murid yang ditanda tiada tetapi hadir pada waktu lain hari itu: mungkin tidak masuk kelas
@@ -816,11 +839,33 @@ function padamSesi(id, tarikh) {
   }
 }
 
+/**
+ * Senarai sesi untuk disunting atau dipadam. Tanpa hujah: sesi guru ini sendiri dalam PC_HARI_BELAKANG hari lepas, terbaharu dahulu.
+ * {semua: true, tarikh}: ADMIN sahaja, sesi SEMUA guru bagi satu tarikh (lalai hari ini).
+ * → {semua, tarikh | dari + hingga, sesi: [sesiKlien_ + milik]}
+ */
+function senaraiSesi(d) {
+  const saya = wajibGuru_(), hari = hariIni_();
+  d = d || {};
+  const klien = s => Object.assign(sesiKlien_(s), { milik: milik_(s, saya) });
+  if (d.semua) {
+    if (!saya.admin) throw new Error('AKSES_DITOLAK: Hanya admin MyKUSESS boleh melihat sesi semua guru.');
+    const tarikh = String(d.tarikh || hari);
+    if (!tarikhSah_(tarikh)) throw new Error('Tarikh tidak sah.');
+    return { semua: true, tarikh, sesi: sesiTarikh_(tarikh, false).sort((a, b) => a.w1 - b.w1 || (a.guru < b.guru ? -1 : a.guru > b.guru ? 1 : 0)).map(klien) };
+  }
+  const dari = tambahHari_(hari, -PC_HARI_BELAKANG), bulan = [hari.slice(0, 7)];
+  if (dari.slice(0, 7) !== bulan[0]) bulan.push(dari.slice(0, 7));
+  const sesi = [].concat.apply([], bulan.map(b => bacaSesi_(b, false))).filter(s => milik_(s, saya) && s.tarikh >= dari && s.tarikh <= hari)
+    .sort((a, b) => (a.tarikh > b.tarikh ? -1 : a.tarikh < b.tarikh ? 1 : a.w1 - b.w1));
+  return { semua: false, dari, hingga: hari, sesi: sesi.map(klien) };
+}
+
 /* ============================ Laporan harian (satu kelas) ============================ */
 
 /**
  * Laporan harian satu kelas → {tarikh, kelas, bil, waktu: [nombor waktu PdPc], kod: [singkatan mata pelajaran setiap waktu],
- *   murid: [{nama, st, sub?}], sesi: [{w1, w2, subjek, kod, guru, sasaran}], ringkas: {tidakMasuk, sepanjang, bersebab, direkod, slot, peratus},
+ *   murid: [{nama, st, sub?}], sesi: [{w1, w2, subjek, kod, guru, sasaran, ganti, nota}], ringkas: {tidakMasuk, sepanjang, bersebab, direkod, slot, peratus},
  *   perhatian: [{nama, jenis: 'ponteng' | 'sepanjang' | 'sebab', waktu, subjek, guru, nota}]}
  * st = rentetan status bagi waktu PdPc sahaja (h / t / b / x), selari dengan `waktu`. kod[i] = '+' apabila waktu itu ada lebih daripada satu
  * mata pelajaran (kelas bergabung); `sub` (hanya jika ada) = singkatan mata pelajaran murid itu sendiri pada waktu-waktu bertanda '+'.
@@ -864,7 +909,7 @@ function hitungHarian_(tarikh, namaKelas) {
   const susun = { ponteng: 0, sepanjang: 1, sebab: 2 };
   perhatian.sort((x, y) => susun[x.jenis] - susun[y.jenis] || (x.nama < y.nama ? -1 : x.nama > y.nama ? 1 : 0));
   return { tarikh, kelas, bil: murid.length, waktu: pdp, kod: pdp.map(w => kodWaktu[w] || ''), murid: baris,
-    sesi: sesi.map(s => ({ w1: s.w1, w2: s.w2, subjek: s.subjek, kod: kodSubjek_(t, s.subjek), guru: s.guru, sasaran: s.namaKumpulan || s.kelas.join(', ') })),
+    sesi: sesi.map(s => ({ w1: s.w1, w2: s.w2, subjek: s.subjek, kod: kodSubjek_(t, s.subjek), guru: s.guru, sasaran: s.namaKumpulan || s.kelas.join(', '), ganti: s.ganti || '', nota: s.nota || '' })),
     ringkas: { tidakMasuk, sepanjang, bersebab, direkod: Object.keys(direkod).length, slot: pdp.length, peratus: h + tt + b ? Math.round(h / (h + tt + b) * 100) : null },
     perhatian };
 }
@@ -994,8 +1039,11 @@ function htmlHarian_(L, saya) {
     senarai.map((p, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + eh_(p.nama) + '</td><td class="c">' + eh_(p.waktu) + '</td><td>' + eh_(p.subjek ? p.subjek + ' · ' + p.guru : 'Semua waktu yang direkod') + '</td><td>' + eh_(p.nota) + '</td></tr>').join('') + '</table>';
   h += jadual('Murid yang tidak masuk kelas', tiada) + jadual('Murid bersebab', sebab);
   if (!tiada.length && !sebab.length) h += '<p class="nota">Tiada murid yang direkod tiada atau bersebab pada hari ini.</p>';
+  const gantiTeks = s => (s.ganti ? ' (guru ganti' + (s.ganti !== 'Ya' ? ' bagi ' + s.ganti : '') + ')' : ''), catatan = L.sesi.filter(s => s.nota);
+  if (catatan.length) h += '<h3>Catatan guru</h3><table><tr><th style="width:50px">Waktu</th><th style="text-align:left;width:34%">Mata pelajaran / guru</th><th style="text-align:left">Catatan</th></tr>' +
+    catatan.map(s => '<tr><td class="c">' + julat_(s.w1, s.w2) + '</td><td>' + eh_(s.subjek + ' · ' + s.guru + gantiTeks(s)) + '</td><td>' + eh_(s.nota) + '</td></tr>').join('') + '</table>';
   if (L.sesi.length) h += '<h3>Sesi yang direkod</h3><table><tr><th style="width:50px">Waktu</th><th style="width:54px">Singkatan</th><th style="text-align:left">Mata pelajaran</th><th style="text-align:left">Guru</th><th style="text-align:left">Kelas / kumpulan</th></tr>' +
-    L.sesi.map(s => '<tr><td class="c">' + julat_(s.w1, s.w2) + '</td><td class="c">' + eh_(s.kod) + '</td><td>' + eh_(s.subjek) + '</td><td>' + eh_(s.guru) + '</td><td>' + eh_(s.sasaran) + '</td></tr>').join('') + '</table>';
+    L.sesi.map(s => '<tr><td class="c">' + julat_(s.w1, s.w2) + '</td><td class="c">' + eh_(s.kod) + '</td><td>' + eh_(s.subjek) + '</td><td>' + eh_(s.guru + gantiTeks(s)) + '</td><td>' + eh_(s.sasaran) + '</td></tr>').join('') + '</table>';
   return h + kakiPdf_(saya);
 }
 function pdfHarian(tarikh, kelas) {

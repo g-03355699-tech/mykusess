@@ -202,6 +202,66 @@ async function uji(nama, fn) {
     p.panggil(tokenUji(AMINAH), 'simpanSesi', { tarikh: HARI, w1: 5, w2: 5, subjek: 'Sejarah', kelas: ['4 NILAM'], catat: [{ i: idMurid.DANISH, s: 't' }, { i: idMurid.NUR, s: 't' }] });
   });
 
+  await uji('guru ganti (relief) dengan catatan: ditanda pada sesi, catatan kekal semasa menanda murid, tidak menjadi pintasan', async () => {
+    await page.evaluate(() => { B = borangBaharu(); lukisSemak(); });
+    await page.click('#bTing button:has-text("T5")');
+    await page.click('#bKelas button[data-k="5 ZAMRUD"]');
+    await page.click('#bWaktu button[data-w="13"]');
+    await page.selectOption('#bSubjek', 'Bahasa Melayu');
+    await page.click('#btnBuka');
+    await page.waitForSelector('#butiranSesi');
+    assert.deepStrictEqual([await page.locator('#sDiganti').count(), await page.getAttribute('#btnGanti', 'aria-checked')], [0, 'false']);
+    await page.click('#btnGanti');
+    await page.waitForSelector('#sDiganti');
+    assert.ok(!(await page.locator('#sDiganti option').allInnerTexts()).includes('AMINAH BINTI ALI'), 'guru sendiri tidak ditawarkan');
+    await page.selectOption('#sDiganti', 'BADRUL BIN HASSAN');
+    await page.fill('#sNota', 'Kelas kotor, 2 murid lambat masuk');
+    await tandaMurid(page, 'ZAFRAN', 't');                      // senarai dilukis semula: pilihan guru ganti dan catatan mesti kekal
+    await tandaMurid(page, 'ZAFRAN', 'h');
+    assert.deepStrictEqual([await page.inputValue('#sNota'), await page.inputValue('#sDiganti'), await page.getAttribute('#btnGanti', 'aria-checked')], ['Kelas kotor, 2 murid lambat masuk', 'BADRUL BIN HASSAN', 'true']);
+    await tiadaLimpahan(page, 'butiran sesi');
+    await page.locator('#butiranSesi').scrollIntoViewIfNeeded();
+    await tangkap(page, 'pdpcku-18-guru-ganti-catatan');
+    await page.click('#btnSimpanSesi');
+    await mesejAda(page, /Kehadiran disimpan: 3 hadir/);
+    const b = barisSesi().filter((r) => r[6] === '5 ZAMRUD')[0];
+    assert.deepStrictEqual([b[9], b.slice(19)], ['AMINAH BINTI ALI', ['BADRUL BIN HASSAN', 'Kelas kotor, 2 murid lambat masuk']]);
+    assert.ok(/guru ganti · ada catatan/.test(await teks(page, '#kadHariIni .pintas.siap:has-text("5 ZAMRUD")')));
+    assert.deepStrictEqual(await page.evaluate(() => D.pintasan.filter((x) => x.kelas.indexOf('5 ZAMRUD') >= 0).length), 0);
+  });
+  await uji('Sesi saya: senarai sesi sendiri mengikut tarikh; Sunting membuka sesi dan kembali ke senarai; Padam dengan pengesahan', async () => {
+    const buang = p.panggil(tokenUji(AMINAH), 'simpanSesi', { tarikh: HARI, w1: 16, w2: 16, subjek: 'Sains', kelas: ['5 ZAMRUD'], catat: [] }).id;
+    await page.click('#btnSesiSaya');
+    await page.waitForSelector('#ssSenarai .kump-kad');
+    // sesi Aminah sahaja (sesi Badrul waktu 3–4 tidak disenaraikan)
+    assert.deepStrictEqual([await page.locator('#ssSenarai .kump-kad').count(), await page.locator('#ssMod').count(), /hari ini/.test(await teks(page, '#ssSenarai .kump-tajuk')), /BADRUL BIN HASSAN/.test(await teks(page, '#ssSenarai .kump-kad:has-text("Bahasa Melayu")'))],
+      [barisSesi().filter((r) => r[9] === 'AMINAH BINTI ALI').length, 0, true, true]);
+    assert.ok(/Catatan: Kelas kotor/.test(await teks(page, '#ssSenarai .kump-kad:has-text("Bahasa Melayu")')));
+    await tiadaLimpahan(page, 'sesi saya');
+    await tangkap(page, 'pdpcku-19-sesi-saya', true);
+    await page.click('#ssSenarai .kump-kad:has-text("Bahasa Melayu") button[data-sunting]');
+    await page.waitForSelector('#sesiSedia');
+    assert.deepStrictEqual([await page.inputValue('#sNota'), await page.inputValue('#sDiganti')], ['Kelas kotor, 2 murid lambat masuk', 'BADRUL BIN HASSAN']);
+    await page.fill('#sNota', 'Kelas kotor');
+    await page.click('#btnSimpanSesi');
+    await page.waitForFunction(() => !S && SS && SS.data && !SS.memuat && /Catatan: Kelas kotor$/m.test(document.getElementById('ssSenarai').innerText));
+    assert.strictEqual(barisSesi().filter((r) => r[6] === '5 ZAMRUD' && r[4] === 'Bahasa Melayu')[0][20], 'Kelas kotor');
+    // Sunting kemudian Kembali: senarai kekal, tiada apa-apa disimpan
+    await page.click('#ssSenarai .kump-kad:has-text("Sains") button[data-sunting]');
+    await page.waitForSelector('#btnTukarSesi');
+    await page.click('#btnTukarSesi');
+    await page.waitForSelector('#kadSesiSaya');
+    const sebelum = barisSesi().length;
+    await page.click('#ssSenarai .kump-kad[data-sesi="' + buang + '"] button[data-padam]');
+    await page.waitForSelector('#modalSah:not(.tersembunyi)');
+    assert.ok(/Sains · 5 ZAMRUD/.test(await teks(page, '#modalSah')));
+    await page.click('#sahOk');
+    await page.waitForFunction((id) => SS && SS.data && !SS.memuat && !document.querySelector('#ssSenarai .kump-kad[data-sesi="' + id + '"]'), buang);
+    assert.strictEqual(barisSesi().length, sebelum - 1);
+    await page.click('#btnSesiKembali');
+    await page.waitForSelector('#kadBaharu');
+  });
+
   console.log('\n== Kumpulan gabungan ==');
   await uji('bina kumpulan: murid daripada dua kelas; Pilih semua; simpan', async () => {
     await page.click('.tab-modul button[data-tab="Kumpulan"]');
@@ -282,11 +342,26 @@ async function uji(nama, fn) {
     assert.ok(/^%PDF/.test(isi) && /DANISH IRFAN BIN ZULKIFLI/.test(isi) && /LAPORAN HARIAN/.test(isi));
     await page.evaluate(() => tutupModal('modalPdf'));
   });
+  await uji('laporan harian dan PDF: sesi guru ganti ditanda dan catatan guru dipaparkan', async () => {
+    await page.selectOption('#lpKelas', '5 ZAMRUD');
+    await page.waitForFunction(() => !L.memuat && L.data && L.data.kelas === '5 ZAMRUD');
+    assert.ok(/Guru ganti bagi BADRUL BIN HASSAN/.test(await teks(page, '#lpSesi')));
+    assert.deepStrictEqual([await page.locator('#lpCatatan .nota-guru').count(), /W13 · Bahasa Melayu · AMINAH BINTI ALI \(guru ganti\)/.test(await teks(page, '#lpCatatan')), /Kelas kotor/.test(await teks(page, '#lpCatatan'))], [1, true, true]);
+    await page.locator('#lpCatatan').scrollIntoViewIfNeeded();
+    await tangkap(page, 'pdpcku-20-laporan-catatan');
+    await page.click('#btnPdfHarian');
+    await page.waitForSelector('#modalPdf:not(.tersembunyi) #pautanPdf');
+    const isi = await page.evaluate(async () => new TextDecoder().decode(await PDF.arrayBuffer()));
+    assert.ok(/Catatan guru/.test(isi) && /Kelas kotor/.test(isi) && /guru ganti bagi BADRUL BIN HASSAN/.test(isi));
+    await page.evaluate(() => tutupModal('modalPdf'));
+    await page.selectOption('#lpKelas', '4 NILAM');
+    await page.waitForFunction(() => !L.memuat && L.data && L.data.kelas === '4 NILAM');
+  });
   await uji('laporan mingguan: seluruh sekolah, kemudian skop kelas; PDF mingguan', async () => {
     await page.click('#lpMod button:has-text("Mingguan")');
     await page.waitForFunction(() => !L.memuat && !!L.mdata);
     const stat = (await teks(page, '#lpStat')).replace(/\s+/g, ' ');
-    assert.ok(/^1 Murid tidak masuk kelas 0 3 waktu atau lebih 4 Sesi direkod oleh 2 guru/.test(stat), stat);
+    assert.ok(/^1 Murid tidak masuk kelas 0 3 waktu atau lebih 5 Sesi direkod oleh 2 guru/.test(stat), stat);
     assert.deepStrictEqual([await page.locator('#lpKedudukan .kedudukan .nm').evaluateAll((s) => s.map((x) => x.firstChild.textContent.split(' ')[0])), await page.locator('#lpIkutKelas tbody tr').count(),
       /9 Nov 2026 – 15 Nov 2026/.test(await teks(page, '#lpMingguTeks')), /NUR AISYAH/.test(await teks(page, '#lpSepanjang')) && /BATRISYIA/.test(await teks(page, '#lpSepanjang'))], [['DANISH'], 3, true, true]);
     await tiadaLimpahan(page, 'laporan mingguan');
@@ -386,6 +461,33 @@ async function uji(nama, fn) {
     await page.click('#btnSegar');
     await page.waitForFunction(() => D && D.tetapan.subjek.some((s) => s.n === 'Tasmik Al-Quran') && !!document.getElementById('bSubjek'));
     assert.ok(await page.locator('#bSubjek option').allInnerTexts().then((o) => o.indexOf('Tasmik Al-Quran') >= 0));
+  });
+  await uji('admin: Sesi saya → Semua guru menyenaraikan sesi semua guru bagi satu tarikh, dengan carian; admin boleh membuka sesi guru lain', async () => {
+    await a.page.click('.tab-modul button[data-tab="Semak"]');
+    assert.ok(/Sesi saya dan semua guru/.test(await teks(a.page, '#btnSesiSaya')));
+    await a.page.click('#btnSesiSaya');
+    await a.page.waitForSelector('#ssMod');
+    await a.page.waitForFunction(() => SS && SS.data && !SS.memuat);
+    assert.ok(/belum merekod sebarang sesi/.test(await teks(a.page, '#ssSenarai')));
+    await a.page.click('#ssMod button:has-text("Semua guru")');
+    await a.page.waitForFunction(() => SS && SS.mod === 'semua' && SS.data && !SS.memuat);
+    const semua = await a.page.locator('#ssSenarai .kump-kad').count();
+    assert.deepStrictEqual([semua, /AMINAH BINTI ALI/.test(await teks(a.page, '#ssSenarai')), /BADRUL BIN HASSAN/.test(await teks(a.page, '#ssSenarai')), await a.page.locator('#ssSenarai button[data-sunting]').count()], [barisSesi().length, true, true, barisSesi().length]);
+    await tiadaLimpahan(a.page, 'sesi semua guru');
+    await tangkap(a.page, 'pdpcku-21-sesi-semua-guru', true);
+    await a.page.fill('#ssCari', 'fizik');
+    assert.deepStrictEqual([await a.page.locator('#ssSenarai .kump-kad').count(), await a.page.evaluate(() => document.activeElement.id)], [1, 'ssCari']);     // carian tidak melukis semula kotaknya
+    await a.page.click('#ssSenarai .kump-kad button[data-sunting]');
+    await a.page.waitForSelector('#sesiSedia');
+    assert.ok(/oleh BADRUL BIN HASSAN/.test(await teks(a.page, '#sesiSedia')) && await a.page.locator('#btnPadamSesi').count() === 1);
+    await a.page.click('#btnTukarSesi');
+    await a.page.waitForSelector('#kadSesiSaya');
+    await a.page.click('#kadSesiSaya .nav-tarikh button[aria-label="Hari sebelumnya"]');
+    await a.page.waitForFunction(() => SS && SS.data && !SS.memuat && SS.data.tarikh === '2026-11-11');
+    assert.ok(/Tiada sesi direkod pada tarikh ini/.test(await teks(a.page, '#ssSenarai')));
+    await a.page.click('#btnSesiKembali');
+    await a.page.click('#tabBtnAdmin');
+    await a.page.waitForSelector('#adWaktu');
   });
   await uji('rehat berbeza mengikut tingkatan: admin menetapkan rehat Tingkatan 4–5 pada waktu 7; borang guru mengikut tingkatan kelas yang dipilih', async () => {
     assert.deepStrictEqual([await a.page.locator('#adJenisSenarai .baris-jenis').count(), await a.page.locator('#adJenisSenarai .baris-jenis.khas').evaluateAll((b) => b.map((x) => x.dataset.w)),

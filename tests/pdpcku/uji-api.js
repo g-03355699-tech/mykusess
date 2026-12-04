@@ -87,7 +87,8 @@ console.log('\n== Sesi: buka dan simpan ==');
     sama([r.baharu, r.bil, r.tiada, r.sebab, r.perhatian, r.sesiHariIni.length, r.pintasan.length], [true, 5, 1, 1, [], 1, 1]);
     const ss = buku(p), sh = ss.sheets['Sesi 2026-12'], baris = sh.d[1];
     sama([Object.keys(ss.sheets), sh.d.length, sh.d[0].length, baris.slice(0, 14)],
-      [['Sesi 2026-12'], 2, 19, [id, HARI, '1', '2', 'Matematik', 'kelas', '4 NILAM', '', '', 'AMINAH BINTI ALI', AMINAH, '5', '1', '1']]);
+      [['Sesi 2026-12'], 2, 21, [id, HARI, '1', '2', 'Matematik', 'kelas', '4 NILAM', '', '', 'AMINAH BINTI ALI', AMINAH, '5', '1', '1']]);
+    sama([sh.d[0].slice(19), baris.slice(19)], [['Guru Diganti', 'Nota Guru'], ['', '']]);
     sama([JSON.parse(baris[17]).length, JSON.parse(baris[18]).map((x) => [x.n.split(' ')[0], x.k, x.s, x.c])], [5, [['NUR', '4 NILAM', 't', ''], ['ALYA', '4 NILAM', 'b', 'Sakit / bilik rawatan']]]);
     const kpApdm = p.ssGuru.sheets.APDM.d.slice(2).map((x) => String(x[2]));
     assert.ok(baris.every((x) => typeof x === 'string') && kpApdm.every((kp) => JSON.stringify(sh.d).indexOf(kp) < 0), 'semua sel teks dan tiada No. KP dalam rekod');
@@ -378,6 +379,81 @@ console.log('\n== Rehat dan makan berbeza mengikut tingkatan ==');
       // Rayyan (2 BAIDURI) tidak lagi disenaraikan: sesi gabungan waktu 5–8 yang lebih baharu merekodnya hadir
       [[['AIMAN', 3, [{ n: 'Matematik', bil: 3 }]], ['QAISARA', 2, [{ n: 'Pendidikan Jasmani dan Kesihatan', bil: 2 }]], ['ZARA', 2, [{ n: 'Pendidikan Jasmani dan Kesihatan', bil: 2 }]]],
         [['2 BAIDURI', 6, 56], ['4 DELIMA', 5, 56], ['4 NILAM', 4, 56], ['5 ZAMRUD', 0, 56]]]);
+  });
+}
+
+console.log('\n== Guru ganti (relief), catatan guru dan senarai sesi ==');
+{
+  const p = baharu(), m = idMurid(p, ['4 NILAM']);
+  const html = (r) => Buffer.from(r.b64, 'base64').toString('utf8');
+  let idGanti;
+  uji('guru ganti merekod bagi guru yang tidak hadir, dengan catatan pilihan: disimpan dalam lajur Guru Diganti dan Nota Guru; tidak menjadi pintasan', () => {
+    sama([p.panggil(tA, 'muatAwal').guru, JSON.stringify(p.panggil(tA, 'muatAwal').guru).indexOf('@')], [['AMINAH BINTI ALI', 'BADRUL BIN HASSAN', 'CHE SITI BINTI YUSOF', 'IBRAHIM BIN KADRI'], -1]);
+    const r = p.panggil(tA, 'simpanSesi', sesi({ w1: 3, w2: 4, subjek: 'Fizik', ganti: 'badrul bin hassan', nota: '  Kelas kotor;   3 murid lambat masuk. ', catat: [{ i: m['AIMAN HAKIM'], s: 't' }] }));
+    idGanti = r.id;
+    const baris = buku(p).sheets['Sesi 2026-12'].d[1];
+    sama([baris.slice(9, 11), baris.slice(19), r.sesiHariIni.map((s) => [s.subjek, s.ganti, s.nota]), r.pintasan], [['AMINAH BINTI ALI', AMINAH], ['BADRUL BIN HASSAN', 'Kelas kotor; 3 murid lambat masuk.'],
+      [['Fizik', 'BADRUL BIN HASSAN', 'Kelas kotor; 3 murid lambat masuk.']], []]);
+    const b = p.panggil(tA, 'bukaSesi', sesi({ id: idGanti, w1: 3, w2: 4, subjek: 'Fizik' }));
+    sama([b.sedia.ganti, b.sedia.nota], ['BADRUL BIN HASSAN', 'Kelas kotor; 3 murid lambat masuk.']);
+  });
+  uji('guru ganti tanpa nama guru asal, nama sendiri atau nama tidak dikenali = "Ya"; catatan dihadkan 300 aksara dan ditulis sebagai teks', () => {
+    const tulis = (o) => { p.panggil(tA, 'simpanSesi', sesi(Object.assign({ id: idGanti, w1: 3, w2: 4, subjek: 'Fizik' }, o))); return buku(p).sheets['Sesi 2026-12'].d[1].slice(19); };
+    sama([tulis({ ganti: true, nota: '' }), tulis({ ganti: 'AMINAH BINTI ALI' }), tulis({ ganti: 'ORANG LUAR' })], [['Ya', ''], ['Ya', ''], ['Ya', '']]);
+    sama(tulis({ ganti: '', nota: '=HYPERLINK("x")' }), ['', '=HYPERLINK("x")']);
+    sama(tulis({ nota: 'x'.repeat(400) })[1].length, 300);
+    // antara muka versi lama tidak menghantar medan itu: nilai sedia ada dikekalkan
+    tulis({ ganti: 'BADRUL BIN HASSAN', nota: 'Kelas kotor.' });
+    sama(tulis({ catat: [] }), ['BADRUL BIN HASSAN', 'Kelas kotor.']);
+  });
+  uji('laporan harian dan PDF: guru ganti ditanda pada sesi itu, dan catatan guru disenaraikan', () => {
+    p.jam = HARI + ' 10:00:00';
+    p.panggil(tB, 'simpanSesi', sesi({ w1: 1, w2: 2, nota: '' }));
+    const L = p.panggil(tS, 'laporanHarian', HARI, '4 NILAM');
+    sama(L.sesi.map((s) => [s.w1, s.subjek, s.guru.split(' ')[0], s.ganti, s.nota]), [[1, 'Matematik', 'BADRUL', '', ''], [3, 'Fizik', 'AMINAH', 'BADRUL BIN HASSAN', 'Kelas kotor.']]);
+    const h = html(p.panggil(tS, 'pdfHarian', HARI, '4 NILAM'));
+    ['Catatan guru', 'Fizik · AMINAH BINTI ALI (guru ganti bagi BADRUL BIN HASSAN)', 'Kelas kotor.', 'AMINAH BINTI ALI (guru ganti bagi BADRUL BIN HASSAN)</td><td>4 NILAM'].forEach((x) => assert.ok(h.indexOf(x) >= 0, 'PDF tiada: ' + x));
+    p.panggil(tA, 'simpanSesi', sesi({ id: idGanti, w1: 3, w2: 4, subjek: 'Fizik', ganti: 'Ya', nota: '<b>Bising</b>' }));
+    const h2 = html(p.panggil(tS, 'pdfHarian', HARI, '4 NILAM'));
+    assert.ok(h2.indexOf('AMINAH BINTI ALI (guru ganti)') >= 0 && h2.indexOf('&lt;b&gt;Bising&lt;/b&gt;') >= 0 && h2.indexOf('<b>Bising</b>') < 0);
+    p.panggil(tA, 'simpanSesi', sesi({ id: idGanti, w1: 3, w2: 4, subjek: 'Fizik', ganti: '', nota: '' }));
+    assert.ok(html(p.panggil(tS, 'pdfHarian', HARI, '4 NILAM')).indexOf('Catatan guru') < 0);
+  });
+  uji('tab bulan yang dicipta oleh versi terdahulu (19 lajur): rekod lama terbaca, tajuk dilengkapkan pada simpanan seterusnya', () => {
+    const q = baharu();
+    q.panggil(tA, 'simpanSesi', sesi());
+    const sh = buku(q).sheets['Sesi 2026-12'];
+    sh.d = sh.d.map((r) => r.slice(0, 19));                                    // seperti tab v1.1: tiada lajur Guru Diganti dan Nota Guru
+    sama([q.panggil(tA, 'muatAwal').sesiHariIni.map((s) => [s.ganti, s.nota]), q.panggil(tA, 'laporanHarian', HARI, '4 NILAM').sesi[0].nota, q.panggil(tA, 'senaraiSesi').sesi.length], [[['', '']], '', 1]);
+    q.panggil(tB, 'simpanSesi', sesi({ w1: 3, w2: 3, subjek: 'Kimia', ganti: true, nota: 'Lewat 10 minit' }));
+    sama([sh.d[0].length, sh.d[0].slice(19), sh.d[1].length, sh.d[2].slice(19)], [21, ['Guru Diganti', 'Nota Guru'], 19, ['Ya', 'Lewat 10 minit']]);
+    sama(q.panggil(tA, 'laporanHarian', HARI, '4 NILAM').sesi.map((s) => [s.ganti, s.nota]), [['', ''], ['Ya', 'Lewat 10 minit']]);
+  });
+  uji('senaraiSesi: sesi guru itu sendiri dalam 30 hari lepas, terbaharu dahulu; sesi guru lain, yang dipadam dan yang lebih lama tidak disenaraikan', () => {
+    const q = baharu();
+    const rekod = (tok, tarikh, o) => { q.jam = tarikh + ' 12:00:00'; return q.panggil(tok, 'simpanSesi', Object.assign({ tarikh, w1: 1, w2: 2, subjek: 'Matematik', kelas: ['4 NILAM'] }, o)).id; };
+    rekod(tAdmin, '2026-10-20', {}); rekod(tA, '2026-11-02', {});                                       // 3 Nov ialah hari ke-30: 2 Nov terlalu lama
+    rekod(tA, '2026-11-03', { nota: 'Bulan lepas' }); rekod(tA, '2026-11-30', { w1: 3, w2: 4 }); rekod(tA, '2026-11-30', {}); rekod(tB, '2026-11-30', { w1: 7, w2: 7 });
+    const dipadam = rekod(tA, HARI, { w1: 9, w2: 9 }); rekod(tA, HARI, { ganti: true });
+    q.jam = HARI + ' 15:00:00';
+    q.panggil(tA, 'padamSesi', dipadam, HARI);
+    const s = q.panggil(tA, 'senaraiSesi');
+    sama([s.semua, s.dari, s.hingga, s.sesi.map((x) => [x.tarikh, x.w1, x.ganti, x.nota, x.milik])],
+      [false, '2026-11-03', HARI, [[HARI, 1, 'Ya', '', true], ['2026-11-30', 1, '', '', true], ['2026-11-30', 3, '', '', true], ['2026-11-03', 1, '', 'Bulan lepas', true]]]);
+    assert.ok(s.sesi.every((x) => x.guru === 'AMINAH BINTI ALI' && !('ahli' in x) && !('emel' in x)));
+    sama(q.panggil(tS, 'senaraiSesi').sesi, []);
+  });
+  uji('senaraiSesi semua guru bagi satu tarikh: admin sahaja; admin boleh membuka dan memadam sesi guru lain', () => {
+    const q = baharu();
+    q.panggil(tA, 'simpanSesi', sesi({ w1: 3, w2: 4 })); const idB = q.panggil(tB, 'simpanSesi', sesi({ w1: 1, w2: 2, subjek: 'Fizik' })).id;
+    tolak(() => q.panggil(tA, 'senaraiSesi', { semua: true }), /AKSES_DITOLAK: Hanya admin MyKUSESS boleh melihat sesi semua guru/);
+    tolak(() => q.panggil(tAdmin, 'senaraiSesi', { semua: true, tarikh: 'semalam' }), /Tarikh tidak sah/);
+    const s = q.panggil(tAdmin, 'senaraiSesi', { semua: true, tarikh: HARI });
+    sama([s.semua, s.tarikh, s.sesi.map((x) => [x.w1, x.guru.split(' ')[0], x.milik])], [true, HARI, [[1, 'BADRUL', false], [3, 'AMINAH', false]]]);
+    sama(q.panggil(tAdmin, 'senaraiSesi', { semua: true, tarikh: '2026-12-02' }).sesi, []);
+    sama(q.panggil(tAdmin, 'bukaSesi', sesi({ id: idB, w1: 1, w2: 2, subjek: 'Fizik' })).sedia.guru, 'BADRUL BIN HASSAN');
+    q.panggil(tAdmin, 'padamSesi', idB, HARI);
+    sama(q.panggil(tAdmin, 'senaraiSesi', { semua: true }).sesi.map((x) => x.guru.split(' ')[0]), ['AMINAH']);
   });
 }
 

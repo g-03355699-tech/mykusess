@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.61.0 — 4 Dis 2026
+**PdPCku: Sesi saya, guru ganti dan catatan guru**
+- **Sesi saya**: tab Semak → Sesi saya menyenaraikan semua sesi yang direkod guru itu dalam 30 hari lepas, dengan butang Sunting dan Padam. Admin juga boleh memilih **Semua guru** untuk melihat, menyunting atau memadam sesi mana-mana guru bagi satu tarikh, dengan carian
+- **Guru ganti (relief)**: guru yang menggantikan guru yang tidak hadir menanda "Saya guru ganti" pada sesi itu, dan boleh memilih nama guru yang diganti. Laporan menunjukkan sesi itu direkod oleh guru ganti, dan kelas itu tidak dijadikan pintasan guru ganti tersebut
+- **Catatan guru** (pilihan): contohnya kelas kotor atau murid lambat masuk. Catatan dipaparkan dalam laporan harian kelas itu dan PDFnya
+- Rekod sedia ada tidak berubah: dua lajur baharu (Guru Diganti, Nota Guru) ditambah di hujung tab Sesi (PdPCku v1.2.0)
+
 ## 1.60.1 — 4 Dis 2026
 **PdPCku: PDF harian menunjukkan mata pelajaran setiap murid bagi kelas bergabung**
 - Pada waktu yang murid kelas itu berada dalam lebih daripada satu mata pelajaran (lajur bertanda "+"), singkatan mata pelajaran setiap murid kini ditulis di bawah tanda hadir, T atau S

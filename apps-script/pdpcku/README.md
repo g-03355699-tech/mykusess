@@ -31,7 +31,9 @@ Guruku; modul ini tidak menggantikannya.
 - Tab **`Sesi <yyyy-MM>`** (satu bagi setiap bulan; satu baris = satu sesi), lajur `PC_HDR_SESI`: ID, Tarikh, Waktu Mula, Waktu Akhir, Mata
   Pelajaran, Jenis (`kelas` / `kumpulan`), Kelas (dipisah ` | `), Kumpulan ID, Kumpulan, Guru, Emel Guru, Bil Murid, Bil Tiada, Bil Bersebab,
   Masa Rekod, Dikemas Kini, Dipadam, **Ahli** (JSON id semua murid dalam sesi itu), **Catatan** (JSON murid yang BUKAN hadir:
-  `{i, n, k, s: 't' | 'b', c: sebab}`).
+  `{i, n, k, s: 't' | 'b', c: sebab}`), **Guru Diganti** (v1.2.0: kosong, nama guru yang diganti, atau `Ya` bagi guru ganti / relief) dan
+  **Nota Guru** (v1.2.0: catatan pilihan guru tentang sesi itu). Dua lajur terakhir ditambah di hujung; tab yang dicipta sebelum v1.2.0
+  dilengkapkan tajuknya pada simpanan pertama dan rekod lamanya kekal sah.
 - Tab **`Kumpulan`** (`PC_HDR_KUMP`): ID, Nama, Mata Pelajaran, Kelas, Ahli (JSON id), Pemilik, Emel Pemilik, Dikemas Kini, Dipadam.
 - Semua lajur berformat teks. **Jangan ubah susunan lajur.** Tiada baris dipadam: sesi dan kumpulan yang dipadam ditanda dalam lajur Dipadam.
 - Sheet yang sudah didaftarkan (`PC_SS`) tetapi tidak dapat dibuka **tidak** diganti dengan Sheet baharu (ralat dipaparkan), supaya rekod
@@ -64,8 +66,9 @@ selepas ada rekod mengubah cara rekod lama dipaparkan**; menukar masa sahaja sel
 |---|---|
 | `muatAwal()` | Tetapan, kelas APDM, kumpulan, sesi guru itu hari ini dan pintasannya (admin: pautan Sheet rekod) |
 | `bukaSesi(d)` | Senarai murid satu sesi, status mereka pada waktu lain hari itu, sesi sendiri yang sedia ada dan sesi guru lain yang bertindih |
-| `simpanSesi(d)` | Simpan kehadiran; sesi guru itu sendiri bagi sasaran dan waktu yang bertindih dikemas kini, bukan diduakan |
+| `simpanSesi(d)` | Simpan kehadiran; sesi guru itu sendiri bagi sasaran dan waktu yang bertindih dikemas kini, bukan diduakan. `ganti` (guru ganti / relief: `true`, `'Ya'` atau nama guru yang diganti) dan `nota` (catatan guru) adalah pilihan |
 | `padamSesi(id, tarikh)` | Tanda sesi sebagai dipadam |
+| `senaraiSesi(d)` | Tanpa hujah: sesi guru itu dalam 30 hari lepas (untuk Sunting / Padam). `{semua: true, tarikh}`: admin sahaja, sesi semua guru bagi satu tarikh |
 | `muridKelas(kelas)` | Murid kelas yang dipilih (untuk membina kumpulan) |
 | `simpanKumpulan(d)`, `padamKumpulan(id)` | Kumpulan gabungan |
 | `laporanHarian(tarikh, kelas)` | Murid × waktu satu kelas, ringkasan dan senarai perlu perhatian. `kod[i]` = `+` apabila waktu itu ada lebih daripada satu mata pelajaran (kelas bergabung); `murid[].sub` = singkatan mata pelajaran murid itu pada waktu tersebut (dipaparkan di bawah tanda dalam PDF) |

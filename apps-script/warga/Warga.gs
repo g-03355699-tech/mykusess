@@ -36,7 +36,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini dan EDIT folder gambar (gambar baharu disimpan di situ).
  */
 
-const VERSI = '1.5.0';
+const VERSI = '1.6.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const WG_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
@@ -59,6 +59,9 @@ const WG_VERSI_TETAPAN = 2;
 
 const WG_ADMIN_EMEL = ['ibrahim.kadri@kusess.edu.my'];
 const WG_URL = 'https://mykusess.web.app/warga/';
+/** Portal MyKUSESS (aksesPortal): guru = emel pada baris UsersGuru (bukan TPS) DAN domain ini sahaja (keputusan pengguna, 4 Dis 2026:
+ *  ID DELIMa dan emel sekolah). Emel peribadi pada baris guru (cth gmail) tidak membuka jubin guru di portal. */
+const WG_DOMAIN_GURU = ['moe-dl.edu.my', 'kusess.edu.my'];
 
 const WG_FIREBASE_PROJECT = 'mykusess';
 const WG_FIREBASE_API_KEY = 'AIzaSyD-blyJvW1bBWnxuHGyyE0kVIvEcD9G4Ew';
@@ -92,7 +95,7 @@ const WG_CACHE_TOKEN_SAAT = 3600;        // token ID Firebase: hingga tamat temp
 const WG_CACHE_KEPING = 30000;           // aksara bagi setiap keping cache: ≤ 90 KB walaupun setiap aksara 3 bait
 
 /** Fungsi yang boleh dipanggil dari antara muka. Fungsi lain tidak boleh dicapai. */
-const WG_API = { statistik, muatAwal, guru, murid, eksportKelas, butiran, apdm, gambar, simpan, tambah, padam, simpanGambar, simpanTetapan, simpanSorokGuru };
+const WG_API = { statistik, aksesPortal, muatAwal, guru, murid, eksportKelas, butiran, apdm, gambar, simpan, tambah, padam, simpanGambar, simpanTetapan, simpanSorokGuru };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -651,6 +654,20 @@ function muatAwal(segar) {
     peranan: 'GURU', admin, nama: saya ? saya.nama : (SESI_.nama || emel), dalamSenarai: !!saya, kini: masaKini_(),
     tetapan: tetapanKlien_(t, admin), guru: senarai, amaranGuru: amaran
   });
+}
+
+/**
+ * Portal MyKUSESS: adakah akaun yang log masuk dikira GURU (untuk memaparkan jubin guru di halaman Utama)?
+ * Pulangkan {guru, nama?, sebab?} sahaja: tiada data lain. Ini hanya paparan jubin: setiap modul tetap menyemak aksesnya sendiri.
+ * sebab: BUKAN_GURU | PINDAH (TPS) | DOMAIN (emel peribadi pada baris guru) | SEMAK_GAGAL (UsersGuru tidak dapat dibaca).
+ */
+function aksesPortal() {
+  const emel = SESI_.email;
+  if (adminTetap_(emel)) return { guru: true, admin: true };
+  const domain = emel.split('@')[1] || '';
+  const k = kenalGuru_(emel);
+  if (k.saya) return WG_DOMAIN_GURU.indexOf(domain) >= 0 ? { guru: true, nama: k.saya.nama } : { guru: false, sebab: 'DOMAIN' };
+  return { guru: false, sebab: k.g.ralat ? 'SEMAK_GAGAL' : guruPindah_(k.g, emel) ? 'PINDAH' : 'BUKAN_GURU' };
 }
 
 /**

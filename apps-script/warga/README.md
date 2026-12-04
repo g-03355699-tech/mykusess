@@ -25,6 +25,8 @@ JSON nipis ke Google Sheet dan folder gambar Drive.
 | Emel dalam `WG_ADMIN_EMEL` (admin MyKUSESS) | Semua lajur (yang disorok bertanda "disorok") + tambah, ubah, padam rekod guru dan murid + tab **Admin** |
 | Lain-lain (murid, ibu bapa, guru sekolah lain, Gmail) | `muatAwal` memulangkan `peranan: TIADA` tanpa data; semua fungsi lain `TIADA_AKSES:` |
 
+**Portal MyKUSESS (`aksesPortal`, v1.6.0)**: sesiapa yang log masuk boleh memanggilnya; jawapan hanya `{guru, nama?, sebab?}` (tiada data lain). `guru: true` = emel pada baris UsersGuru (bukan TPS) dengan domain dalam `WG_DOMAIN_GURU` (`moe-dl.edu.my`, `kusess.edu.my`), atau admin. `sebab`: `DOMAIN` (emel peribadi pada baris guru), `PINDAH`, `BUKAN_GURU`, `SEMAK_GAGAL`. Portal memakainya untuk memaparkan jubin guru sahaja; tidak dikira dalam statistik bukaan Wargaku.
+
 Setiap lajur berada dalam satu daripada tiga keadaan (tab Admin):
 - **Semua guru**: dipaparkan kepada semua guru.
 - **Admin sahaja** (`sorok`): **tidak dihantar langsung** kepada guru (bukan sekadar disembunyikan dalam antara muka).
@@ -170,7 +172,7 @@ Dalam senarai murid sesuatu kelas, butang **Eksport** menjana fail **CSV**, **Ex
 - Struktur sebenar tab Users belum disahkan: `wargaUji` melogkan baris "Eksport senarai kelas" (lajur yang dikesan bagi setiap medan).
 
 ## Fungsi API
-`muatAwal` (membawa senarai guru), `guru`, `murid`, `eksportKelas(tingkatan, kelas)`, `butiran(jenis, id)`, `apdm(id)`,
+`aksesPortal` (portal: guru atau bukan), `muatAwal` (membawa senarai guru), `guru`, `murid`, `eksportKelas(tingkatan, kelas)`, `butiran(jenis, id)`, `apdm(id)`,
 `gambar(jenis, [id…], 'kecil' | 'besar')`, `simpan`, `tambah`, `padam`, `simpanGambar(jenis, id, {data})`, `simpanTetapan`,
 `simpanSorokGuru`. `muatAwal(true)` = butang Muat semula (admin: UsersGuru dibaca semula, paling kerap sekali seminit).
 

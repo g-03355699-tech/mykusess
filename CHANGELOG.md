@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.66.0 — 4 Dis 2026
+**Portal: jubin guru hanya untuk guru yang log masuk**
+- **Tanpa log masuk**: halaman Utama hanya memaparkan jubin yang tidak memerlukan akaun guru (cth Takwimku, Outing / PB, PBDku, Jadualku, SiDIA, ID DELIMa, Ganti Kad, Enrolmen, Hubungi Kami), dengan kad **Guru? Log masuk** di atas jubin
+- **Guru**: selepas log masuk dengan ID DELIMa (@moe-dl.edu.my) atau emel @kusess.edu.my yang tersenarai dalam UsersGuru, semua jubin dipaparkan. Guru bertanda TPS, emel peribadi (cth Gmail) dan murid hanya melihat jubin umum, dengan sebabnya
+- **Jubin guru lalai**: Punchku, Guruku, Wargaku, Kelasku, Wardenku, PdPcku, e-Relief, e-Booking dan KusessAppV2. Admin boleh menukar mana-mana jubin dalam Admin → Jubin → Edit → **Siapa melihat jubin ini** (Semua orang / Guru sahaja); senarai Jubin menandakan "Guru sahaja"
+- Admin sentiasa melihat semua jubin. Ini hanya paparan: setiap aplikasi tetap menyemak aksesnya sendiri
+- Semakan guru melalui API Wargaku (fungsi baharu `aksesPortal`, Wargaku v1.6.0); jawapan disimpan dalam peranti supaya jubin terus kelihatan apabila portal dibuka semula
+
 ## 1.65.0 — 4 Dis 2026
 **Punchku: amaran admin apabila tiada rekod masuk kerap berlaku**
 - **Amaran admin**: apabila seseorang tiada rekod masuk (rekod keluar sahaja) 3 kali atau lebih dalam bulan semasa, admin melihat kad **Amaran admin** pada tab Rekod sebaik Punchku dibuka, bersama nama dan bilangannya, dengan butang ke laporan bulanan

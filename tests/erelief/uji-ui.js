@@ -1757,8 +1757,12 @@ async function uji(nama, fn) {
   await uji('jubin e-Relief → popup penerangan → Masuk membuka /erelief/ dalam tab yang sama', async () => {
     await m.page.goto(asas + '/');
     await m.page.waitForSelector('.role-card');
-    await m.page.locator('.role-card', { hasText: 'e-Relief' }).click();
-    assert.ok(/Isi borang jika anda tidak hadir ke sekolah/.test(await m.page.textContent('.pw-kad .pw-penerangan')));
+    // sejak portal v1.66.0 jubin e-Relief hanya untuk guru yang log masuk (diuji dalam tests/portal/uji-ui.js): orang awam tidak melihatnya,
+    // jadi popup jubin dibuka terus
+    await m.page.waitForFunction(() => state.jubinDimuat);
+    assert.strictEqual(await m.page.locator('.role-card', { hasText: 'e-Relief' }).count(), 0);
+    await m.page.evaluate(() => bukaJubin('erelief'));
+    assert.ok(/Isi borang jika anda tidak hadir/.test(await m.page.textContent('.pw-kad .pw-penerangan')));
     const masuk = m.page.locator('.pw-kad a.btn-masuk');
     assert.strictEqual(await masuk.getAttribute('href'), 'erelief/'); assert.strictEqual(await masuk.getAttribute('target'), null);
     await tangkap(m.page, 'erelief-09-portal-jubin');

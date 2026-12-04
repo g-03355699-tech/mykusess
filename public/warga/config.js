@@ -5,7 +5,7 @@
 //  (apps-script/warga/Warga.gs). Untuk guru sahaja: lajur yang dipaparkan ditentukan oleh pelayan.
 // ===============================================
 var WARGA_CFG = {
-  versi: "1.5.0",          // samakan dengan VERSI dalam apps-script/warga/Warga.gs
+  versi: "1.6.0",          // samakan dengan VERSI dalam apps-script/warga/Warga.gs
   // URL Web App (/exec) API Wargaku. Lihat apps-script/warga/README.md.
   apiUrl: "https://script.google.com/macros/s/AKfycbx1AMQyMuRFTIMoSzZCICAfMDTYui1ndQ70Isq1WdDtakC4Zyr_OM9XpeBqhUda6fmzcA/exec",
 };

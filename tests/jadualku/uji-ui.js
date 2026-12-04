@@ -673,7 +673,7 @@ async function uji(nama, fn) {
     await po.page.waitForSelector('.role-card');
     await jubinJadualku(po.page).click();
     const teks = await po.page.textContent('.pw-kad .pw-penerangan');
-    assert.ok(/Log masuk dengan ID DELIMa/.test(teks) && /Murid tidak dapat melihat jadual guru, bilik atau jadual induk/.test(teks), teks);
+    assert.ok(/Log masuk dengan ID DELIMa/.test(teks) && /Murid melihat jadual kelas/.test(teks), teks);
     const masukBtn = po.page.locator('.pw-kad a.btn-masuk');
     assert.strictEqual(await masukBtn.getAttribute('href'), 'jadualku/');
     await po.page.waitForTimeout(450);

@@ -2,6 +2,7 @@
  * + API sebenar (Warga.gs) di atas Google Sheet, Drive & Firebase Auth tiruan.
  * Guna: cd tests && npm install && node warga/uji-ui.js */
 require('../pelindung');
+const VERSI_WARGA = (require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'public', 'warga', 'config.js'), 'utf8').match(/versi:\s*"([^"]+)"/) || [])[1];
 const assert = require('assert');
 const fs = require('fs');
 const http = require('http');
@@ -476,7 +477,7 @@ async function uji(nama, fn) {
     const teks = hasil.teks[0];
     ['SM SAINS KUALA SELANGOR', 'Senarai Murid', 'T1 BERLIAN', '2 MURID', '1 LELAKI', '1 PEREMPUAN', 'SENARAI MURID', 'BIL NAMA TGKT KELAS JANTINA RUMAH EMEL',
       '1 AHMAD BIN ALI T1 BERLIAN LELAKI MERAH m-1000001@moe-dl.edu.my', '2 SITI AISYAH BINTI OMAR T1 BERLIAN PEREMPUAN BIRU m-1000002@moe-dl.edu.my',
-      'Wargaku MyKUSESS v1.5.0 · SM Sains Kuala Selangor', 'Sulit · Dijana 29 Nov 2026, 10:00 PG', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
+      'Wargaku MyKUSESS v' + VERSI_WARGA + ' · SM Sains Kuala Selangor', 'Sulit · Dijana 29 Nov 2026, 10:00 PG', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
     assert.ok(!/MK00|130101|1111/.test(teks) && hasil.dalamHalaman, JSON.stringify(hasil.luar));
   });
   await uji('PDF kelas besar (40 murid, nama panjang): nama bersambung ke baris kedua, kepala jadual diulang pada halaman kedua, tiada teks terkeluar dari halaman', async () => {
@@ -920,8 +921,12 @@ async function uji(nama, fn) {
   await uji('jubin Wargaku → popup penerangan → Masuk membuka /warga/ dalam tab yang sama; tanpa log masuk hanya amaran', async () => {
     await m.page.goto(asas + '/');
     await m.page.waitForSelector('.role-card');
-    await m.page.locator('.role-card', { hasText: 'Wargaku' }).click();
-    assert.ok(/Untuk guru SM Sains Kuala Selangor sahaja/.test(await m.page.textContent('.pw-kad .pw-penerangan')));
+    // sejak portal v1.66.0 jubin Wargaku hanya untuk guru yang log masuk (diuji dalam tests/portal/uji-ui.js): orang awam tidak melihatnya,
+    // jadi popup jubin dibuka terus
+    await m.page.waitForFunction(() => state.jubinDimuat);
+    assert.strictEqual(await m.page.locator('.role-card', { hasText: 'Wargaku' }).count(), 0);
+    await m.page.evaluate(() => bukaJubin('warga'));
+    assert.ok(/Direktori untuk guru sahaja/.test(await m.page.textContent('.pw-kad .pw-penerangan')));
     const masuk = m.page.locator('.pw-kad a.btn-masuk');
     assert.strictEqual(await masuk.getAttribute('href'), 'warga/'); assert.strictEqual(await masuk.getAttribute('target'), null);
     await m.page.waitForTimeout(450);

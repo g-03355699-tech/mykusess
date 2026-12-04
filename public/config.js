@@ -6,8 +6,8 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.65.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
-  tarikhVersi: "3 Dis 2026",
+  versi: "1.66.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  tarikhVersi: "4 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
   headerBaris1: "Dashboard • Portal • Aplikasi",
@@ -39,6 +39,13 @@ const STATISTIK_CFG = {
   modul: [["kelasku", "Kelasku"], ["jadualku", "Jadualku"], ["erelief", "e-Relief"], ["ebooking", "e-Booking"], ["warga", "Wargaku"],
     ["takwimku", "Takwimku"], ["delima", "ID DELIMa"], ["pbdku", "PBDku"], ["sidia", "SiDIA"], ["pdpcku", "PdPcku"], ["punchku", "Punchku"]],
 };
+
+// Siapa melihat jubin di halaman Utama (v1.66.0, keputusan pengguna 4 Dis 2026):
+//   "semua" = sesiapa, termasuk yang tidak log masuk; "guru" = guru yang log masuk sahaja (dan admin).
+//   Guru = emel pada baris UsersGuru (bukan TPS) dengan domain @moe-dl.edu.my atau @kusess.edu.my, disemak oleh API Wargaku (aksesPortal).
+// Jubin dalam Firestore boleh membawa medan `akses` sendiri (Admin → Jubin → Edit); tanpanya, senarai di bawah dipakai, selainnya "semua".
+// Ini hanya paparan jubin: setiap aplikasi tetap menyemak aksesnya sendiri di pelayan.
+const AKSES_GURU_LALAI = ["punchku", "guruku", "warga", "kelasku", "wardenku", "pdpcku", "erelief", "ebooking", "kusessappv2"];
 
 // ikon: nama ikon Tabler — cari di https://tabler.io/icons
 const APPS_LALAI = [

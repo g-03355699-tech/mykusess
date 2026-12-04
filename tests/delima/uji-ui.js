@@ -277,7 +277,7 @@ async function uji(nama, fn) {
     await bukaPortal(m.page, '');
     assert.strictEqual(await jubinDelima(m.page).locator('.role-notis').count(), 0);
     await jubinDelima(m.page).click();
-    assert.ok(/lupa kata laluan ID DELIMa/.test(await m.page.textContent('.pw-kad .pw-penerangan')));
+    assert.ok(/lupa kata laluan ID DELIMa/i.test(await m.page.textContent('.pw-kad .pw-penerangan')));
     const masukBtn = m.page.locator('.pw-kad a.btn-masuk');
     assert.strictEqual(await masukBtn.getAttribute('href'), 'delima/');
     await m.page.waitForTimeout(450);

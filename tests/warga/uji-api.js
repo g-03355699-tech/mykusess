@@ -47,7 +47,7 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
   });
   uji('guru: senarai guru disertakan dalam muatAwal, TANPA lajur sulit (Password); tetapan penuh tidak dihantar', () => {
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
-    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.5.0']);
+    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.6.0']);
     sama(d.guru.tajuk.map((t) => t.tajuk), ['ID', 'Nama', 'Emel', 'Jawatan', 'No Telefon', 'Gambar']);
     assert.ok(!/rahsia/.test(JSON.stringify(d)));
     sama(d.tetapan, { adaApdm: true, ralatMurid: '' });
@@ -72,6 +72,29 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
   uji('sheet guru tidak dapat dibaca: peranan TIADA (SEMAK_GAGAL), bukan ranap', () => {
     const q = muatPelayan();
     sama([q.panggil(tokenUji(HAMIDAH), 'muatAwal').sebab], ['SEMAK_GAGAL']);
+  });
+}
+
+console.log('\n== Portal MyKUSESS: aksesPortal (jubin guru) ==');
+{
+  const p = baharu();
+  tab(p, 'UsersGuru').d.push(['G007', 'TPS ZAINAB BINTI OSMAN', 'g-10000007@moe-dl.edu.my', 'Guru Sejarah', '', '', ''],
+    ['G008', 'KAMAL BIN SALMI', 'g-10000008@moe-dl.edu.my, kamal.salmi@gmail.com', 'Guru', '', '', '']);
+  uji('guru UsersGuru dengan ID DELIMa atau emel @kusess.edu.my: guru; jawapan hanya {guru, nama}, tanpa data lain', () => {
+    sama(p.panggil(tokenUji(HAMIDAH), 'aksesPortal'), { guru: true, nama: 'NOR HAMIDAH BINTI AHMAD' });
+    sama(p.panggil(tokenUji(HAZLIZA), 'aksesPortal'), { guru: true, nama: 'HAZLIZA BINTI ABD HALIM' });
+    sama(p.panggil(tokenUji('g-10000008@moe-dl.edu.my'), 'aksesPortal'), { guru: true, nama: 'KAMAL BIN SALMI' });
+    sama(p.panggil(tokenUji(ADMIN), 'aksesPortal'), { guru: true, admin: true });
+  });
+  uji('emel peribadi pada baris guru (Gmail): bukan guru (DOMAIN); murid, guru sekolah lain dan Gmail luar: BUKAN_GURU; TPS: PINDAH', () => {
+    sama(p.panggil(tokenUji('kamal.salmi@gmail.com'), 'aksesPortal'), { guru: false, sebab: 'DOMAIN' });
+    [MURID, LUAR, 'orang@gmail.com'].forEach((e) => sama(p.panggil(tokenUji(e), 'aksesPortal'), { guru: false, sebab: 'BUKAN_GURU' }));
+    sama(p.panggil(tokenUji('g-10000007@moe-dl.edu.my'), 'aksesPortal'), { guru: false, sebab: 'PINDAH' });
+  });
+  uji('tanpa token ditolak; Sheet guru tidak dapat dibaca → SEMAK_GAGAL; tidak dikira sebagai bukaan Wargaku dalam statistik', () => {
+    tolak(() => p.panggil('', 'aksesPortal'), /^SESI_TAMAT/);
+    sama(muatPelayan().panggil(tokenUji(HAMIDAH), 'aksesPortal'), { guru: false, sebab: 'SEMAK_GAGAL' });
+    assert.strictEqual([...p.props.keys()].filter((k) => /^ST_/.test(k)).length, 0);
   });
 }
 

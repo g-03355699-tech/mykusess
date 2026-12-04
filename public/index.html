@@ -128,7 +128,7 @@ if (fbSedia) {
   try {
     firebase.initializeApp(FIREBASE_CONFIG);
     db = fsKiraDb(firebase.firestore()); auth = firebase.auth();
-    auth.onAuthStateChanged(u => { user = u; if (state.tab === 'admin') render(); if (isAdmin()) kadSemakBaharu(); notisSemak(); });
+    auth.onAuthStateChanged(u => { user = u; state.authSedia = true; semakGuru(); if (['admin', 'utama'].includes(state.tab)) render(); if (isAdmin()) kadSemakBaharu(); notisSemak(); });
     auth.getRedirectResult().catch(e => console.warn(e));
   } catch (e) { console.error(e); db = null; }
 }
@@ -140,7 +140,80 @@ const sortApps = a => a.slice().sort((x, y) => (x.susunan ?? 99) - (y.susunan ??
 // Jubin utama (kumpulan: true) membuka senarai sub-jubin, bukan aplikasi. Sub-jubin: induk = id jubin utama.
 // Dua aras sahaja: induk yang tiada atau bukan jubin utama diabaikan, jadi jubin itu kembali ke halaman utama.
 const indukJubin = a => (a && a.induk && !a.kumpulan && state.apps.find(x => x.id === a.induk && x.kumpulan)) || null;
-const subJubin = id => sortApps(state.apps.filter(a => a.aktif !== false && (indukJubin(a) || {}).id === id));
+const subJubin = id => sortApps(state.apps.filter(a => a.aktif !== false && nampak(a) && (indukJubin(a) || {}).id === id));
+
+/* ---- Siapa melihat jubin (v1.66.0) ----
+ * akses "guru" = guru yang log masuk sahaja (dan admin); "semua" = sesiapa. Medan `akses` jubin Firestore, atau AKSES_GURU_LALAI (config.js).
+ * Guru = API Wargaku aksesPortal (emel UsersGuru, bukan TPS, domain @moe-dl.edu.my / @kusess.edu.my). Jawapan disimpan dalam
+ * localStorage mk_guru = {uid, emel, guru, nama, sebab, masa} supaya jubin guru terus kelihatan semasa portal dibuka; disemak semula
+ * di latar belakang. Ini paparan sahaja: setiap aplikasi menyemak aksesnya sendiri di pelayan. */
+const aksesJubin = a => a.akses === 'guru' || a.akses === 'semua' ? a.akses : AKSES_GURU_LALAI.includes(a.id) ? 'guru' : 'semua';
+const GURU_SEGAR_MS = 10 * 60000, GURU_SIMPAN_MS = 30 * 86400000;
+try { state.guru = JSON.parse(localStorage.getItem('mk_guru') || 'null'); } catch (e) { state.guru = null; }
+if (state.guru && !(Date.now() - (state.guru.masa || 0) < GURU_SIMPAN_MS)) state.guru = null;
+/** Akaun semasa ialah guru? Sebelum Firebase memulihkan sesi (authSedia), jawapan tersimpan dipakai supaya jubin tidak berkelip. */
+function akaunGuru(){
+  const g = state.guru;
+  if (!state.authSedia) return !!(g && g.guru);
+  return !!(user && g && g.uid === user.uid && g.guru);
+}
+const nampak = a => aksesJubin(a) !== 'guru' || isAdmin() || akaunGuru();
+let wargaCfg = null;
+async function semakGuru(paksa){
+  if (!user) {
+    if (state.guru) { state.guru = null; try { localStorage.removeItem('mk_guru'); } catch (e) {} }
+    state.guruSemak = ''; return;
+  }
+  const g = state.guru, sama = g && g.uid === user.uid;
+  if (!sama) state.guru = null;
+  if (isAdmin() || (sama && !paksa && Date.now() - (g.masa || 0) < GURU_SEGAR_MS) || state.guruSemak === 'sedang') return;
+  state.guruSemak = 'sedang'; if (state.tab === 'utama') render();
+  const uid = user.uid;
+  try {
+    if (!wargaCfg) { await muatSkrip('warga/config.js'); wargaCfg = window.WARGA_CFG || {}; }
+    if (!wargaCfg.apiUrl) throw new Error('URL API Wargaku tiada');
+    const r = await fetch(wargaCfg.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: 'aksesPortal', args: [], idToken: await user.getIdToken() }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error);
+    if (!user || user.uid !== uid) return;                     // akaun bertukar semasa menunggu
+    const d = j.data || {};
+    if (d.sebab === 'SEMAK_GAGAL' && sama) throw new Error('SEMAK_GAGAL');   // senarai guru tidak terbaca: jawapan lama dikekalkan
+    state.guru = { uid, emel: user.email || '', guru: !!d.guru, nama: d.nama || '', sebab: d.sebab || '', masa: Date.now() };
+    try { localStorage.setItem('mk_guru', JSON.stringify(state.guru)); } catch (e) {}
+    state.guruSemak = '';
+  } catch (e) {
+    console.warn('Akses guru tidak dapat disemak', e);
+    state.guruSemak = 'gagal';
+  }
+  if (state.tab === 'utama') render();
+}
+function barAkses(){
+  if (!db || !auth) return '';
+  const butang = (teks, fn, kelas) => `<button class="${kelas || 'ghost'}" onclick="${fn}">${teks}</button>`;
+  if (!user) {
+    if (!state.authSedia) return '';
+    return `<div class="akses-bar" id="aksesBar" data-akses="awam"><p><b>Guru?</b> Log masuk dengan ID DELIMa atau emel @kusess.edu.my untuk melihat aplikasi guru.</p>
+      ${butang(ic('brand-google', '#fff') + ' Log masuk', 'logMasuk()', 'primary')}</div>`;
+  }
+  const emel = esc(user.email || ''), g = state.guru && state.guru.uid === user.uid ? state.guru : null;
+  if (isAdmin() || (g && g.guru)) return `<div class="akses-bar kecil" id="aksesBar" data-akses="guru"><p>Log masuk sebagai <b>${esc((g && g.nama) || user.displayName || user.email)}</b></p>
+    ${butang('Log keluar', 'logKeluar()')}</div>`;
+  if (state.guruSemak === 'sedang' || (!g && state.guruSemak !== 'gagal')) return `<div class="akses-bar kecil" id="aksesBar" data-akses="semak"><p>Menyemak akaun ${emel}…</p></div>`;
+  if (!g) return `<div class="akses-bar" id="aksesBar" data-akses="gagal"><p>Akaun ${emel} tidak dapat disemak dalam senarai guru buat masa ini.</p>
+    ${butang('Cuba lagi', 'semakGuru(true)', 'primary')}${butang('Log keluar', 'logKeluar()')}</div>`;
+  const sebab = { DOMAIN: `Akaun ${emel} ialah emel peribadi. Log masuk dengan ID DELIMa (@moe-dl.edu.my) atau emel @kusess.edu.my untuk melihat aplikasi guru.`,
+    PINDAH: `Akaun ${emel} bertanda TPS (telah pindah sekolah) dalam senarai guru.`,
+    SEMAK_GAGAL: `Senarai guru tidak dapat disemak buat masa ini.` }[g.sebab]
+    || `Akaun ${emel} tiada dalam senarai guru. Hanya aplikasi umum dipaparkan.`;
+  return `<div class="akses-bar" id="aksesBar" data-akses="bukan"><p>${sebab}</p>
+    ${g.sebab === 'SEMAK_GAGAL' ? butang('Cuba lagi', 'semakGuru(true)', 'primary') : butang('Tukar akaun', 'tukarAkaun()', 'primary')}${butang('Log keluar', 'logKeluar()')}</div>`;
+}
+async function logKeluar(){
+  if (!confirm('Log keluar daripada MyKUSESS? Aplikasi dalam MyKUSESS (cth e-Relief, Kelasku) juga akan log keluar pada peranti ini.')) return;
+  try { await auth.signOut(); } catch (e) { showToast('Log keluar gagal: ' + (e.code || e.message)); }
+}
+async function tukarAkaun(){ try { await auth.signOut(); } catch (e) {} logMasuk(); }
 // Susunan penuh (Admin): jubin halaman utama mengikut susunan, setiap jubin utama diikuti sub-jubinnya (termasuk yang tersembunyi)
 const susunJubin = () => sortApps(state.apps.filter(a => !indukJubin(a)))
   .flatMap(a => a.kumpulan ? [a, ...sortApps(state.apps.filter(s => indukJubin(s) === a))] : [a]);
@@ -212,9 +285,11 @@ function render(){
 function salam(){ const j = new Date().getHours(); return j < 12 ? 'Selamat pagi' : j < 14 ? 'Selamat tengah hari' : j < 19 ? 'Selamat petang' : 'Selamat malam'; }
 function renderUtama(){
   // Sub-jubin tidak dipaparkan di sini (ia disenaraikan dalam popup jubin utamanya); jubin utama tanpa sub-jubin aktif disembunyikan
-  const apps = sortApps(state.apps.filter(a => a.aktif !== false && !indukJubin(a) && (!a.kumpulan || subJubin(a.id).length)));
+  const apps = sortApps(state.apps.filter(a => a.aktif !== false && nampak(a) && !indukJubin(a) && (!a.kumpulan || subJubin(a.id).length)));
+  const bar = barAkses(), atas = !user && bar;
   $app.innerHTML = `
     ${kadSambut()}
+    ${atas ? bar : ''}
     <nav class="role-grid" aria-label="Aplikasi">
       ${apps.map(a => { const sub = a.kumpulan ? subJubin(a.id) : []; return `
         <button class="role-card" style="--w:${esc(a.warna || '#C8141C')}" onclick="bukaJubin('${esc(a.id)}')" title="${esc(a.ringkas)}">
@@ -226,6 +301,7 @@ function renderUtama(){
           ${a.kumpulan ? `<span class="role-bil">${sub.length} aplikasi</span>` : ''}
         </button>`; }).join('') || '<div class="empty" style="grid-column:1/-1">Tiada aplikasi.</div>'}
     </nav>
+    ${atas ? '' : bar}
     <div class="pasang-bar" id="pasangBar" hidden>
       <span>📲 <span id="pasangTeks">Pasang MyKUSESS di skrin utama telefon.</span></span>
       <button class="primary" id="btnPasang">Pasang</button>
@@ -501,7 +577,8 @@ function adminJubin(el){
     ${APP_PINDAH.filter(jubinLuar).map(id => { const lalai = APPS_LALAI.find(x => x.id === id), n = esc(lalai.nama);
       return `<p class="note-line">Jubin <b>${n}</b> masih membuka <b>${esc(hosJubin(id))}</b>, di luar MyKUSESS. Selepas ${n} dalam MyKUSESS (<code>${esc(lalai.url)}</code>) diuji: <button class="chip-btn" onclick="tukarJubinDalaman('${id}')">Buka ${n} dalam MyKUSESS</button></p>`; }).join('')}
     ${apps.map(a => { const adik = apps.filter(x => indukJubin(x) === indukJubin(a)), i = adik.indexOf(a);
-      const ket = a.kumpulan ? 'Jubin utama · ' + apps.filter(x => indukJubin(x) === a).length + ' sub-jubin' : pautanList(a).length ? pautanList(a).length + ' pautan' : esc(a.url || 'URL belum ditetapkan');
+      const ket = (a.kumpulan ? 'Jubin utama · ' + apps.filter(x => indukJubin(x) === a).length + ' sub-jubin' : pautanList(a).length ? pautanList(a).length + ' pautan' : esc(a.url || 'URL belum ditetapkan'))
+        + (aksesJubin(a) === 'guru' ? ' · <b class="tag-guru">Guru sahaja</b>' : '');
       return `
       <div class="adm-row ${a.aktif === false ? 'off' : ''} ${indukJubin(a) ? 'sub' : ''}" data-id="${esc(a.id)}">
         <span class="role-icon" style="--w:${esc(a.warna)}"><img src="${icUrl(a.ikon || 'apps', a.warna)}" alt=""></span>
@@ -735,6 +812,10 @@ function borangJubin(id){
       <div class="field"><label>Warna</label><input type="text" id="jWarna" value="${esc(a.warna)}" style="border-left:14px solid ${esc(a.warna)}"></div>
     </div>
     <div style="text-align:center;margin-bottom:8px"><img id="jPrev" src="${icUrl(a.ikon || 'apps', a.warna)}" width="36" alt=""></div>
+    <div class="field"><label>Siapa melihat jubin ini di halaman Utama</label><select id="jAkses">
+      <option value="semua" ${aksesJubin(a) === 'semua' ? 'selected' : ''}>Semua orang (termasuk yang tidak log masuk)</option>
+      <option value="guru" ${aksesJubin(a) === 'guru' ? 'selected' : ''}>Guru sahaja (log masuk dengan ID DELIMa / @kusess.edu.my, dalam UsersGuru)</option></select>
+      <small class="hint-kecil">Hanya paparan: aplikasi itu tetap menyemak aksesnya sendiri. Admin sentiasa melihat semua jubin.</small></div>
     <label class="check"><input type="checkbox" id="jAktif" ${a.aktif !== false ? 'checked' : ''}> Papar jubin ini</label>
     <label class="check"><input type="checkbox" id="jBaru" ${a.baru ? 'checked' : ''}> Lencana "BARU"</label>
     <div class="btn-row" style="margin-top:6px">
@@ -757,7 +838,8 @@ async function simpanJubin(id){
   const kumpulan = document.getElementById('jKumpulan').checked;
   const d = { nama: v('jNama'), url: v('jUrl'), ringkas: v('jRingkas'), penerangan: v('jPenerangan'), pengguna: v('jPengguna'),
     nota: v('jNota'), pautan: teksKePautan(document.getElementById('jPautan').value), ikon: v('jIkon') || 'apps', warna: v('jWarna') || '#C8141C',
-    aktif: document.getElementById('jAktif').checked, baru: document.getElementById('jBaru').checked, kumpulan, induk: kumpulan ? '' : v('jInduk') };
+    aktif: document.getElementById('jAktif').checked, baru: document.getElementById('jBaru').checked, kumpulan, induk: kumpulan ? '' : v('jInduk'),
+    akses: v('jAkses') === 'guru' ? 'guru' : 'semua' };
   if (!id) d.susunan = state.apps.length + 1;
   // Sub-jubin: yang ditanda menghala ke jubin utama ini; yang tidak lagi ditanda (atau jubin ini bukan lagi jubin utama) kembali ke halaman utama
   const pilih = kumpulan ? [...document.querySelectorAll('.jSub:checked')].map(e => e.value) : [];

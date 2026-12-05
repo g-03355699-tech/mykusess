@@ -10,7 +10,7 @@
   document.body.insertAdjacentHTML('afterbegin', `
     <header class="top-bar">
       <a class="brand" href="./" title="Halaman utama" style="text-decoration:none">
-        <span class="brand-ikon"><img src="assets/ikon-mykusess-128.png" alt="MyKUSESS"></span>
+        <span class="brand-ikon"><img src="icons/icon.svg" alt="MyKUSESS"></span>
         <span class="brand-logo"><img src="assets/logo-bulat-128.png" alt="Logo SMSKS"></span>
         <span class="brand-text">
           <h1><span>My<b>KUSESS</b></span> <span class="versi">v${PORTAL.versi}</span></h1>

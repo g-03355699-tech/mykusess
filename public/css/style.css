@@ -1,10 +1,10 @@
 /* MyKUSESS — gaya selaras dengan Wardenku (Poppins, header melekat, jubin role-card, popup pw-kad)
    Tema warna logo SMSKS: MERAH + KUNING + BIRU. Tukar tema = tukar pemboleh ubah :root sahaja. */
 :root{
-  --primary:#C8141C;          /* merah logo */
-  --primary-dark:#951016;
+  --primary:#B3122E;          /* merah logo */
+  --primary-dark:#7A0C1F;
   --primary-soft:#FDE9EA;
-  --primary-ring:rgba(200,20,28,0.18);
+  --primary-ring:rgba(179,18,46,0.18);
   --accent:#F5C400;           /* kuning logo */
   --accent-soft:#FFF7D6;
   --blue:#1B3A9E;             /* biru logo */
@@ -25,7 +25,7 @@
 html{-webkit-text-size-adjust:100%;}
 body{margin:0; font-family:'Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; color:var(--text);
   background-color:var(--bg);
-  background-image:radial-gradient(circle at 12% 18%, rgba(200,20,28,0.05) 0 120px, transparent 121px),
+  background-image:radial-gradient(circle at 12% 18%, rgba(179,18,46,0.05) 0 120px, transparent 121px),
     radial-gradient(circle at 88% 78%, rgba(27,58,158,0.05) 0 170px, transparent 171px);
   background-attachment:fixed; min-height:100vh; min-height:100dvh; overflow-x:hidden; -webkit-tap-highlight-color:transparent;
   display:flex; flex-direction:column;}
@@ -91,7 +91,7 @@ body{margin:0; font-family:'Poppins',system-ui,-apple-system,'Segoe UI',Roboto,s
 .role-bil{font-size:0.56rem; color:var(--muted); line-height:1.2;}
 .role-baru{position:absolute; top:5px; right:5px; font-size:0.5rem; font-weight:700; background:var(--accent); color:#3a2a00; border-radius:999px; padding:1px 5px; letter-spacing:.03em;}
 /* Lencana notifikasi (admin sahaja): bilangan perkara yang menunggu tindakan pada jubin itu, cth permohonan reset ID DELIMa */
-.role-notis{position:absolute; top:4px; right:4px; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#C8141C; color:#fff; font-size:0.7rem; font-weight:700;
+.role-notis{position:absolute; top:4px; right:4px; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#B3122E; color:#fff; font-size:0.7rem; font-weight:700;
   display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 2px var(--surface); line-height:1;}
 .sub-nama .role-notis{position:static; display:inline-flex; margin-left:4px; vertical-align:1px; box-shadow:none;}
 
@@ -223,7 +223,7 @@ a.btn-wa:active{transform:scale(.96);}
 .stamp{font-weight:700; font-size:.6rem; text-transform:uppercase; letter-spacing:.04em; padding:3px 8px; border-radius:999px; white-space:nowrap; flex-shrink:0;}
 
 /* ---------- ENROLMEN (infografik) ---------- */
-.enr-hero{position:relative; overflow:hidden; display:flex; align-items:center; gap:14px; background:linear-gradient(135deg, #D81E26 0%, #951016 70%); color:#fff; border-radius:20px; padding:18px 16px; box-shadow:0 8px 24px rgba(150,16,22,.3); margin-bottom:10px;}
+.enr-hero{position:relative; overflow:hidden; display:flex; align-items:center; gap:14px; background:linear-gradient(135deg, #C81433 0%, #7A0C1F 70%); color:#fff; border-radius:20px; padding:18px 16px; box-shadow:0 8px 24px rgba(122,12,31,.3); margin-bottom:10px;}
 .enr-hero::before{content:""; position:absolute; right:-40px; top:-50px; width:180px; height:180px; border-radius:50%; background:rgba(245,196,0,.16);}
 .enr-hero::after{content:""; position:absolute; left:-30px; bottom:-60px; width:140px; height:140px; border-radius:50%; background:rgba(255,255,255,.06);}
 .enr-hero-teks{flex:1; min-width:0; position:relative; z-index:1;}
@@ -295,7 +295,7 @@ a.btn-wa:active{transform:scale(.96);}
 @media (min-width:640px){ .enr-stats{grid-template-columns:repeat(4,1fr);} .enr-jumlah{font-size:3.6rem;} }
 
 /* ---------- HUBUNGI KAMI ---------- */
-.hub-hero{display:flex; align-items:center; gap:14px; background:linear-gradient(135deg, #D81E26, #951016); color:#fff; border-radius:20px; padding:16px; box-shadow:0 8px 24px rgba(150,16,22,.28); margin-bottom:10px; border-bottom:4px solid var(--accent);}
+.hub-hero{display:flex; align-items:center; gap:14px; background:linear-gradient(135deg, #C81433, #7A0C1F); color:#fff; border-radius:20px; padding:16px; box-shadow:0 8px 24px rgba(122,12,31,.28); margin-bottom:10px; border-bottom:4px solid var(--accent);}
 .hub-hero img{width:64px; height:64px; border-radius:50%; box-shadow:0 0 0 3px var(--accent); flex-shrink:0; background:#fff;}
 .hub-hero b{display:block; font-size:1.05rem; line-height:1.25;}
 .hub-sing{display:inline-block; margin-top:4px; font-size:.62rem; font-weight:700; letter-spacing:.08em; background:var(--accent); color:#3a2a00; padding:2px 8px; border-radius:99px;}
@@ -423,7 +423,7 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .hal-nav a{flex-shrink:0; display:inline-flex; align-items:center; gap:5px; background:var(--surface); border:1px solid var(--border); padding:7px 10px; border-radius:999px; font-size:.76rem; font-weight:600; color:var(--muted); text-decoration:none; white-space:nowrap;}
 .hal-nav a .icon{width:16px; height:16px;}
 .hal-nav a.active{background:var(--primary); border-color:var(--primary); color:#fff;}
-.hal-hero{background:linear-gradient(135deg,#D81E26,#951016); color:#fff; border-radius:20px; padding:18px 16px; margin-bottom:12px; border-bottom:4px solid var(--accent); position:relative; overflow:hidden;}
+.hal-hero{background:linear-gradient(135deg,#C81433,#7A0C1F); color:#fff; border-radius:20px; padding:18px 16px; margin-bottom:12px; border-bottom:4px solid var(--accent); position:relative; overflow:hidden;}
 .hal-hero::after{content:""; position:absolute; right:-40px; top:-40px; width:150px; height:150px; border-radius:50%; background:rgba(245,196,0,.15);}
 .hal-hero h2{margin:0 0 4px; font-size:1.25rem; position:relative; z-index:1;}
 .hal-hero p{margin:0; font-size:.8rem; opacity:.92; line-height:1.55; position:relative; z-index:1;}

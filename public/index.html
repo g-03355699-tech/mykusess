@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>MyKUSESS — Portal Aplikasi SM Sains Kuala Selangor</title>
 <meta name="description" content="Portal aplikasi SM Sains Kuala Selangor untuk guru, warden, ibu bapa dan murid">
-<meta name="theme-color" content="#C8141C">
+<meta name="theme-color" content="#B3122E">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icons/mykusess-192.png">
-<link rel="apple-touch-icon" href="icons/mykusess-apple-180.png">
+<link rel="icon" href="icons/favicon.ico" sizes="32x32">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MyKUSESS">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +26,7 @@
 
 <header class="top-bar">
   <button class="brand" onclick="setTab('utama')" title="Halaman utama">
-    <span class="brand-ikon"><img src="assets/ikon-mykusess-128.png" alt="MyKUSESS"></span>
+    <span class="brand-ikon"><img src="icons/icon.svg" alt="MyKUSESS"></span>
     <span class="brand-logo"><img src="assets/logo-bulat-128.png" alt="Logo SMSKS"></span>
     <span class="brand-text">
       <h1><span>My<b>KUSESS</b></span> <span class="versi" id="appVersion"></span></h1>
@@ -55,7 +56,7 @@
 /* ======================= ASAS ======================= */
 const ICON_BASE = 'https://api.iconify.design/tabler/';
 const ic = (n, c) => `<img class="icon" src="${ICON_BASE}${n}.svg?color=${encodeURIComponent(c || '#6F6262')}" alt="">`;
-const icUrl = (n, c) => `${ICON_BASE}${n}.svg?color=${encodeURIComponent(c || '#C8141C')}`;
+const icUrl = (n, c) => `${ICON_BASE}${n}.svg?color=${encodeURIComponent(c || '#B3122E')}`;
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const linkify = s => esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
@@ -351,7 +352,7 @@ function renderPanduan(){
       <li><b>Ibu bapa dan pelawat tidak perlu log masuk.</b> Aplikasi umum sentiasa dipaparkan.</li>
       <li>Emel peribadi (contohnya Gmail) tidak memaparkan aplikasi guru atau murid. Gunakan akaun rasmi anda.</li>
       <li>Di telefon yang dikongsi, tekan <b>Log keluar</b> selepas selesai.</li></ul>`, true)}
-    ${acc('layout-grid', '#C8141C', 'Langkah 2: Membuka aplikasi melalui jubin', `
+    ${acc('layout-grid', '#B3122E', 'Langkah 2: Membuka aplikasi melalui jubin', `
       <ol><li>Tekan mana-mana <b>jubin</b>. Popup memaparkan fungsi aplikasi itu dan penggunanya.</li>
       <li>Tekan butang <b>Masuk</b> untuk membuka aplikasi.</li></ol>
       <ul><li>Tandakan <b>Jangan paparkan penerangan ini lagi</b> jika anda mahu jubin itu terus dibuka pada masa akan datang. Butang <b>(i)</b> di penjuru jubin memaparkan penerangan semula.</li>
@@ -375,7 +376,7 @@ function renderPanduan(){
 
     <div class="section-title" id="pdPembangun"><h3>Pembangun</h3></div>
     <div class="prosa pd-pembangun">
-      <div class="pd-orang"><span class="pd-avatar"><img src="${icUrl('user-code', '#C8141C')}" alt=""></span><span><b id="pdNama">${esc(pb.nama || '')}</b><small>${esc(pb.jawatan || '')}</small></span></div>
+      <div class="pd-orang"><span class="pd-avatar"><img src="${icUrl('user-code', '#B3122E')}" alt=""></span><span><b id="pdNama">${esc(pb.nama || '')}</b><small>${esc(pb.jawatan || '')}</small></span></div>
       <p>MyKUSESS dibangunkan sepenuhnya oleh seorang warga ${s} sendiri, <b>secara solo</b>: daripada reka bentuk antara muka, pengaturcaraan dan pangkalan data, sehinggalah pengujian, penyelenggaraan dan penulisan panduan ini.</p>
       <p>Pembangunannya <b>mengambil masa yang panjang</b>. Setiap modul dibina satu demi satu, diuji, dan diperhalusi berulang kali sebelum digunakan oleh warga sekolah.</p>
       <ul><li><b>Dibina di dalam sekolah, untuk sekolah.</b> Tiada vendor luar terlibat, maka setiap keperluan baharu sekolah dapat diterjemahkan terus kepada ciri dalam portal ini.</li>
@@ -410,7 +411,7 @@ function renderUtama(){
     <nav class="role-grid" aria-label="Aplikasi">
       ${apps.map(a => { const sub = a.kumpulan ? subJubin(a.id) : []; return `
         <div class="role-sel">${terusJubin(a) ? `<button type="button" class="role-info" aria-label="Penerangan ${esc(a.nama)}" title="Penerangan" onclick="bukaJubin('${esc(a.id)}')"><img src="${icUrl('info-circle', '#6F6262')}" alt=""></button>` : ''}
-        <button class="role-card" style="--w:${esc(a.warna || '#C8141C')}" onclick="tekanJubin('${esc(a.id)}')" title="${esc(a.ringkas)}"${terusJubin(a) ? ' data-terus="1"' : ''}>
+        <button class="role-card" style="--w:${esc(a.warna || '#B3122E')}" onclick="tekanJubin('${esc(a.id)}')" title="${esc(a.ringkas)}"${terusJubin(a) ? ' data-terus="1"' : ''}>
           ${notisJubin(a, sub) ? `<span class="role-notis" title="${notisJubin(a, sub)} menunggu tindakan admin">${notisJubin(a, sub)}</span>`
             : a.baru || sub.some(s => s.baru) ? '<span class="role-baru">BARU</span>' : ''}
           ${a.kumpulan ? `<img class="role-lipat" src="${icUrl('layout-grid', a.warna)}" alt="">` : ''}
@@ -494,7 +495,7 @@ function bukaJubin(id, dari){
   const a = state.apps.find(x => x.id === id); if (!a || !bolehLihat(a)) return;
   if (a.kumpulan) { bukaKumpulan(a); return; }
   const induk = dari ? state.apps.find(x => x.id === dari && x.kumpulan) : null;
-  const w = a.warna || '#C8141C';
+  const w = a.warna || '#B3122E';
   const chips = String(a.pengguna || '').split(',').map(s => s.trim()).filter(Boolean);
   const b = popup(`
     ${induk ? `<button type="button" class="pw-balik" onclick="bukaJubin('${esc(induk.id)}')"><img src="${icUrl('chevron-left', '#6F6262')}" alt=""><span>${esc(induk.nama)}</span></button>` : ''}
@@ -520,7 +521,7 @@ function bukaJubin(id, dari){
 
 /* ---- Jubin utama: popup senarai sub-jubin ---- */
 function bukaKumpulan(a){
-  const w = a.warna || '#C8141C', sub = subJubin(a.id);
+  const w = a.warna || '#B3122E', sub = subJubin(a.id);
   const b = popup(`
     <div class="pw-ikon" style="--w:${esc(w)}"><img src="${icUrl(a.ikon || 'apps', w)}" alt=""></div>
     <div class="pw-nama">${esc(a.nama)}</div>
@@ -535,7 +536,7 @@ const atributMasuk = a => String(a.url).startsWith('#')
   : `href="${esc(a.url)}" ${pautanDalaman(a.url) ? '' : 'target="_blank" rel="noopener"'}`;
 // Satu baris sub-jubin: menekan baris terus masuk ke aplikasi (jika ada satu URL sahaja); butang (i) membuka penerangan penuh
 function barisSub(s, induk){
-  const w = s.warna || '#C8141C', terus = !!s.url && !pautanList(s).length, info = `bukaJubin('${esc(s.id)}','${esc(induk)}')`;
+  const w = s.warna || '#B3122E', terus = !!s.url && !pautanList(s).length, info = `bukaJubin('${esc(s.id)}','${esc(induk)}')`;
   const isi = `<span class="role-icon"><img src="${icUrl(s.ikon || 'apps', w)}" alt=""></span>
       <span class="sub-teks"><span class="sub-nama">${esc(s.nama)}${notisJubin(s, []) ? ` <span class="role-notis">${notisJubin(s, [])}</span>` : s.baru ? ' <span class="role-baru">BARU</span>' : ''}</span>
         ${s.ringkas ? `<span class="sub-ringkas">${esc(s.ringkas)}</span>` : ''}${s.nota ? `<span class="sub-nota">⚠️ ${esc(s.nota)}</span>` : ''}</span>`;
@@ -579,7 +580,7 @@ function paparFlash(){
   // beberapa pengumuman aktif: satu pop-up, tempoh yang paling panjang (0 = sehingga ditutup)
   const saat = senarai.some(m => !(Number(m.flashSaat) > 0)) ? 0 : Math.max(...senarai.map(m => Number(m.flashSaat)));
   popup(`
-    <div class="pw-ikon fl-ikon"><img src="${icUrl('speakerphone', '#C8141C')}" alt=""></div>
+    <div class="pw-ikon fl-ikon"><img src="${icUrl('speakerphone', '#B3122E')}" alt=""></div>
     <div class="fl-label">Pengumuman penting</div>
     ${senarai.map((m, i) => `${i ? '<hr class="fl-garis">' : ''}
       <div class="pw-nama fl-tajuk">${esc(m.tajuk)}</div>
@@ -599,7 +600,7 @@ function paparFlash(){
 function kadInfo(m, admin){
   return `<article class="info-card ${m.penting ? 'penting' : ''}">
     ${m.penting ? '<span class="tag-penting">Penting</span>' : ''}${admin && m.flash ? `<span class="tag-flash ${flashAktif(m) ? '' : 'tamat'}">${flashAktif(m) ? 'Pop-up hingga ' + esc(fmtMasa(m.flashHingga)) : 'Pop-up tamat ' + esc(fmtMasa(m.flashHingga))}</span>` : ''}
-    <div class="info-head"><h4>${esc(m.tajuk)}</h4>${admin ? `<span class="info-aksi"><button class="mini" title="Ubah" aria-label="Ubah makluman" onclick="ubahInfo('${m.id}')"><img src="${icUrl('pencil', '#1B3A9E')}" alt=""></button><button class="mini" title="Padam" aria-label="Padam makluman" onclick="padamInfo('${m.id}')"><img src="${icUrl('trash', '#C8141C')}" alt=""></button></span>` : ''}</div>
+    <div class="info-head"><h4>${esc(m.tajuk)}</h4>${admin ? `<span class="info-aksi"><button class="mini" title="Ubah" aria-label="Ubah makluman" onclick="ubahInfo('${m.id}')"><img src="${icUrl('pencil', '#1B3A9E')}" alt=""></button><button class="mini" title="Padam" aria-label="Padam makluman" onclick="padamInfo('${m.id}')"><img src="${icUrl('trash', '#B3122E')}" alt=""></button></span>` : ''}</div>
     <div class="info-tarikh">${fmtTarikh(m.tarikh)}${m.diubah ? ' · dikemas kini ' + fmtTarikh(m.diubah) : ''}</div>
     ${m.isi ? `<div class="info-isi">${linkify(m.isi)}</div>` : ''}
   </article>`;
@@ -666,7 +667,7 @@ function renderAdmin(){
   const SEG = [['umum', 'Umum', 'adjustments'], ['jubin', 'Jubin', 'layout-grid'], ['info', 'Info', 'speakerphone'], ['kongsi', 'Kongsi', 'share'], ['kad', 'Permohonan Kad', 'id-badge-2'], ['enrolmen', 'Enrolmen', 'chart-pie'], ['hubungi', 'Hubungi', 'address-book'], ['statistik', 'Statistik', 'chart-bar']];
   $app.innerHTML = `
     <div class="form-card admin-user">
-      <img src="${icUrl('user-shield', '#C8141C')}" width="28" alt="">
+      <img src="${icUrl('user-shield', '#B3122E')}" width="28" alt="">
       <div style="flex:1;min-width:0"><b>Admin</b>${esc(user.email)}</div>
       <button class="ghost" onclick="auth.signOut()">Log keluar</button>
     </div>
@@ -933,7 +934,7 @@ async function alihJubin(id, arah){
 }
 function borangJubin(id){
   if (state.sumberJubin !== 'firestore') { showToast('Salin jubin ke Firestore dahulu.'); return; }
-  const a = state.apps.find(x => x.id === id) || { warna: '#C8141C', ikon: 'apps', aktif: true };
+  const a = state.apps.find(x => x.id === id) || { warna: '#B3122E', ikon: 'apps', aktif: true };
   const kump = sortApps(state.apps.filter(x => x.kumpulan && x.id !== id));      // jubin utama yang boleh menjadi induk
   const calon = sortApps(state.apps.filter(x => !x.kumpulan && x.id !== id));    // jubin yang boleh menjadi sub-jubin
   popup(`
@@ -994,7 +995,7 @@ async function simpanJubin(id){
   const lihat = LIHAT_SEMUA.filter(k => document.querySelector('.jLihat[value="' + k + '"]')?.checked);
   if (!lihat.length && document.getElementById('jAktif').checked) { showToast('Pilih sekurang-kurangnya satu kumpulan pengguna, atau buang tanda "Papar jubin ini".'); return; }
   const d = { lihat, nama: v('jNama'), url: v('jUrl'), ringkas: v('jRingkas'), penerangan: v('jPenerangan'), pengguna: v('jPengguna'),
-    nota: v('jNota'), pautan: teksKePautan(document.getElementById('jPautan').value), ikon: v('jIkon') || 'apps', warna: v('jWarna') || '#C8141C',
+    nota: v('jNota'), pautan: teksKePautan(document.getElementById('jPautan').value), ikon: v('jIkon') || 'apps', warna: v('jWarna') || '#B3122E',
     aktif: document.getElementById('jAktif').checked, baru: document.getElementById('jBaru').checked, kumpulan, induk: kumpulan ? '' : v('jInduk') };
   if (!id) d.susunan = state.apps.length + 1;
   // Sub-jubin: yang ditanda menghala ke jubin utama ini; yang tidak lagi ditanda (atau jubin ini bukan lagi jubin utama) kembali ke halaman utama
@@ -1140,8 +1141,8 @@ function renderKad(){
         <div class="bayar-arahan">${linkify(state.kadCfg?.arahanBayaran || PORTAL.kadArahanBayaran || 'Arahan bayaran akan dimaklumkan oleh pihak sekolah.')}</div>
       </div>
       ${(state.kadCfg?.qrUrl || PORTAL.kadQrUrl) ? `<img class="bayar-qr" src="${esc(state.kadCfg?.qrUrl || PORTAL.kadQrUrl)}" alt="QR bayaran" onclick="window.open(this.src,'_blank')">
-        <div class="btn-row qr-btn"><a class="chip-btn" href="${esc(state.kadCfg?.qrUrl || PORTAL.kadQrUrl)}" download="QR-Bayaran-Ganti-Kad.jpg">${ic('download', '#C8141C')} Simpan QR</a>
-        <button class="chip-btn" onclick="salinAkaun()">${ic('copy', '#C8141C')} Salin no. akaun</button></div>
+        <div class="btn-row qr-btn"><a class="chip-btn" href="${esc(state.kadCfg?.qrUrl || PORTAL.kadQrUrl)}" download="QR-Bayaran-Ganti-Kad.jpg">${ic('download', '#B3122E')} Simpan QR</a>
+        <button class="chip-btn" onclick="salinAkaun()">${ic('copy', '#B3122E')} Salin no. akaun</button></div>
         <p class="hint-kecil" style="text-align:center">Simpan QR, kemudian imbas dari galeri dalam aplikasi bank (DuitNow QR).</p>` : ''}
       <label style="margin-top:12px">Muat naik resit bayaran (JPG, PNG atau PDF)</label>
       <label class="upload-kotak ${f.fail ? 'ada' : ''}">
@@ -1371,12 +1372,12 @@ function renderEnrolmen(){
   const senaraiBar = (obj, warna) => { const e = Object.entries(obj).filter(([k]) => k).sort((a, b) => b[1] - a[1]); const m = Math.max(1, ...e.map(x => x[1]));
     return e.map(([k, n]) => `<div class="hbar"><span class="hbar-l">${esc(tajukKes(k))}</span><span class="hbar-t"><i style="width:${n / m * 100}%;background:${warna}"></i></span><b>${fmt(n)}</b></div>`).join(''); };
   const manualPapar = (cfg.manual || []).filter(m => m.papar && String(m.nilai).trim() && m.label);
-  const statKadTeks = m => { const n = String(m.nilai).replace(/[,\s]/g, ''); const w = m.warna || '#C8141C';
+  const statKadTeks = m => { const n = String(m.nilai).replace(/[,\s]/g, ''); const w = m.warna || '#B3122E';
     return `<div class="enr-stat" style="--w:${esc(w)}"><span class="enr-stat-i"><img src="${icUrl(m.ikon || 'info-circle', w)}" alt=""></span>
       <b ${/^\d+$/.test(n) ? `data-n="${n}"` : ''}>${esc(m.nilai)}</b><span>${esc(m.label)}</span>${m.sub ? `<small>${esc(m.sub)}</small>` : ''}</div>`; };
   const statKad = (ikon, w, n, label, sub) => `<div class="enr-stat" style="--w:${w}"><span class="enr-stat-i"><img src="${icUrl(ikon, w)}" alt=""></span>
     <b data-n="${n}">${fmt(n)}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
-  $app.innerHTML = `<div class="enr-atas">${atas}<button type="button" class="chip-btn enr-pdf-btn" id="btnEnrPdf" onclick="enrPdf(this)"><img src="${icUrl('file-type-pdf', '#C8141C')}" alt="">PDF</button></div>
+  $app.innerHTML = `<div class="enr-atas">${atas}<button type="button" class="chip-btn enr-pdf-btn" id="btnEnrPdf" onclick="enrPdf(this)"><img src="${icUrl('file-type-pdf', '#B3122E')}" alt="">PDF</button></div>
     ${!cfg.papar ? '<p class="note-line">👁️ Paparan ini <b>tersembunyi daripada awam</b> — hanya admin melihat pratonton.</p>' : ''}
     <div id="enrIsi">
     <section class="enr-hero">
@@ -1391,7 +1392,7 @@ function renderEnrolmen(){
         <span>${pct(d.jantina.L, J)}<small>:</small>${pct(d.jantina.P, J)}</span></div>` : ''}
     </section>
     <div class="enr-stats">
-      ${S.asrama ? statKad('building-community', '#C8141C', d.asrama.ya, 'Murid asrama', pct(d.asrama.ya, J) + '% daripada jumlah') + statKad('home', '#B7791F', d.asrama.tidak, 'Murid harian', pct(d.asrama.tidak, J) + '% daripada jumlah') : ''}
+      ${S.asrama ? statKad('building-community', '#B3122E', d.asrama.ya, 'Murid asrama', pct(d.asrama.ya, J) + '% daripada jumlah') + statKad('home', '#B7791F', d.asrama.tidak, 'Murid harian', pct(d.asrama.tidak, J) + '% daripada jumlah') : ''}
       ${S.dlp ? statKad('language', '#0D9488', d.dlp.ya, 'Murid DLP', pct(d.dlp.ya, J) + '% · Dual Language Programme') : ''}
       ${S.bidang ? Object.entries(d.bidang).filter(([k]) => k !== 'TIADA BIDANG').map(([k, n]) => statKad('atom', '#7C3AED', n, 'Aliran ' + tajukKes(k), 'Tingkatan 4 & 5')).join('') : ''}
       ${S.oku ? statKad('wheelchair', '#1B3A9E', d.oku, 'Murid OKU', '') : ''}
@@ -1412,7 +1413,7 @@ function renderEnrolmen(){
         return `<td style="--a:${(n / maksKelas * 0.85 + 0.08).toFixed(2)}" title="L ${c ? c.L : 0} · P ${c ? c.P : 0}">${n || '–'}</td>`; }).join('')}<td class="jum">${fmt(d.tingkatan[t].jumlah)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><th>Jumlah</th>${kelasSemua.map(k => `<td>${fmt(tks.reduce((a, t) => a + (d.tingkatan[t].kelas[k]?.jumlah || 0), 0))}</td>`).join('')}<td class="jum">${fmt(J)}</td></tr></tfoot>
     </table></div>` : ''}
-    ${S.kaum ? `<div class="section-title"><h3>Kaum</h3></div><div class="form-card">${senaraiBar(d.kaum, '#C8141C')}</div>` : ''}
+    ${S.kaum ? `<div class="section-title"><h3>Kaum</h3></div><div class="form-card">${senaraiBar(d.kaum, '#B3122E')}</div>` : ''}
     ${S.agama ? `<div class="section-title"><h3>Agama</h3></div><div class="form-card">${senaraiBar(d.agama, '#0D9488')}</div>` : ''}
     ${cfg.catatan ? `<p class="note-line" style="margin-top:12px">${linkify(cfg.catatan)}</p>` : ''}
     <p class="enr-sumber">Sumber: APDM · dikemas kini ${esc(tarikh)}</p>
@@ -1759,7 +1760,7 @@ function serahPdf(blob, nama) {
   let bolehKongsi = false;
   try { bolehKongsi = !!(failPdf.fail && navigator.canShare && navigator.canShare({ files: [failPdf.fail] })); } catch (e) {}
   popup(`
-    <div class="pw-ikon" style="--w:#C8141C"><img src="${icUrl('file-type-pdf', '#C8141C')}" alt=""></div>
+    <div class="pw-ikon" style="--w:#B3122E"><img src="${icUrl('file-type-pdf', '#B3122E')}" alt=""></div>
     <div class="pw-nama">PDF sudah sedia</div>
     <div class="pw-ringkas" id="pdfNama">${esc(nama)} · ${Math.max(1, Math.round(blob.size / 1024))} KB</div>
     <div class="pdf-pilih">
@@ -1816,7 +1817,7 @@ function enrManualLukis(){
   el.innerHTML = L.length ? L.map((m, i) => `
     <div class="man-row ${m.papar ? '' : 'off'}">
       <div class="man-atas">
-        <span class="role-icon" style="--w:${esc(m.warna || '#C8141C')};margin:0"><img src="${icUrl(m.ikon || 'info-circle', m.warna || '#C8141C')}" alt=""></span>
+        <span class="role-icon" style="--w:${esc(m.warna || '#B3122E')};margin:0"><img src="${icUrl(m.ikon || 'info-circle', m.warna || '#B3122E')}" alt=""></span>
         <input type="text" placeholder="Label (cth. Bilangan guru)" value="${esc(m.label)}" oninput="enrM(${i},'label',this.value)">
         <input type="text" class="man-nilai" placeholder="Nilai" value="${esc(m.nilai)}" oninput="enrM(${i},'nilai',this.value)">
       </div>
@@ -1829,7 +1830,7 @@ function enrManualLukis(){
         <label class="check" style="margin:0"><input type="checkbox" ${m.papar ? 'checked' : ''} onchange="enrM(${i},'papar',this.checked,true)"> Papar</label>
         <button class="mini" title="Naik" ${i === 0 ? 'disabled' : ''} onclick="enrMAlih(${i},-1)"><img src="${icUrl('chevron-up')}" alt=""></button>
         <button class="mini" title="Turun" ${i === L.length - 1 ? 'disabled' : ''} onclick="enrMAlih(${i},1)"><img src="${icUrl('chevron-down')}" alt=""></button>
-        <button class="mini" title="Padam" onclick="enrMPadam(${i})"><img src="${icUrl('trash', '#C8141C')}" alt=""></button>
+        <button class="mini" title="Padam" onclick="enrMPadam(${i})"><img src="${icUrl('trash', '#B3122E')}" alt=""></button>
       </div>
     </div>`).join('') : '<div class="empty">Tiada statistik manual. Tekan + Tambah.</div>';
 }
@@ -1840,7 +1841,7 @@ function enrManualTambah(){ state.enrManualEdit.push({ label: '', nilai: '', sub
 async function simpanEnrCfg(){
   const seksyen = {}; document.querySelectorAll('.eS').forEach(c => seksyen[c.dataset.k] = c.checked);
   const manual = state.enrManualEdit.filter(m => String(m.label || '').trim()).map(m => ({ label: m.label.trim(), nilai: String(m.nilai || '').trim(),
-    sub: String(m.sub || '').trim(), ikon: String(m.ikon || 'info-circle').trim(), warna: String(m.warna || '#C8141C').trim(), papar: !!m.papar }));
+    sub: String(m.sub || '').trim(), ikon: String(m.ikon || 'info-circle').trim(), warna: String(m.warna || '#B3122E').trim(), papar: !!m.papar }));
   const d = { manual, tajukManual: document.getElementById('eTajukM').value.trim() || 'Maklumat sekolah', papar: document.getElementById('eP').checked, tajuk: document.getElementById('eTajuk').value.trim() || ENROLMEN_LALAI.tajuk,
     catatan: document.getElementById('eCatatan').value.trim(), seksyen, updatedAt: Date.now() };
   await jalan(async () => { await db.collection('settings').doc('enrolmen').set(d, { merge: true }); state.enrCfg = d; state.enrManualEdit = null; render(); }, 'Tetapan enrolmen disimpan.');
@@ -1920,8 +1921,8 @@ async function tambahJubinLalai(id){
 
 /* ======================= HUBUNGI KAMI ======================= */
 const JENIS_HUB = {
-  alamat:    { l: 'Alamat', ikon: 'map-pin', w: '#C8141C' },
-  peta:      { l: 'Peta / koordinat', ikon: 'map-2', w: '#C8141C' },
+  alamat:    { l: 'Alamat', ikon: 'map-pin', w: '#B3122E' },
+  peta:      { l: 'Peta / koordinat', ikon: 'map-2', w: '#B3122E' },
   emel:      { l: 'E-mel', ikon: 'mail', w: '#1B3A9E' },
   web:       { l: 'Laman web', ikon: 'world', w: '#1B3A9E' },
   telefon:   { l: 'Telefon', ikon: 'phone', w: '#1E7A3A' },
@@ -2024,7 +2025,7 @@ function hubLukis(){
         <label class="check" style="margin:0"><input type="checkbox" ${it.papar !== false ? 'checked' : ''} onchange="hubM(${i},'papar',this.checked,true)"> Papar</label>
         <button class="mini" title="Naik" ${i === 0 ? 'disabled' : ''} onclick="hubAlih(${i},-1)"><img src="${icUrl('chevron-up')}" alt=""></button>
         <button class="mini" title="Turun" ${i === L.length - 1 ? 'disabled' : ''} onclick="hubAlih(${i},1)"><img src="${icUrl('chevron-down')}" alt=""></button>
-        <button class="mini" title="Padam" onclick="hubPadam(${i})"><img src="${icUrl('trash', '#C8141C')}" alt=""></button>
+        <button class="mini" title="Padam" onclick="hubPadam(${i})"><img src="${icUrl('trash', '#B3122E')}" alt=""></button>
       </div>
     </div>`; }).join('') : '<div class="empty">Tiada maklumat. Tekan + Tambah.</div>';
 }

@@ -6,8 +6,8 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.67.1",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
-  tarikhVersi: "5 Dis 2026",
+  versi: "1.67.2",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  tarikhVersi: "6 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
   headerBaris1: "Dashboard • Portal • Aplikasi",
@@ -65,7 +65,7 @@ const PERANAN_CFG = { modul: "jadualku", segarJam: 12, luputHari: 30 };
 const APPS_LALAI = [
   {
     // Guruku: projek Firebase berasingan (hadirkusess); antara mukanya disalin ke public/guruku/ (tools/salin-guruku.js)
-    id: "guruku", nama: "Guruku", ikon: "school", warna: "#C8141C",
+    id: "guruku", nama: "Guruku", ikon: "school", warna: "#B3122E",
     ringkas: "Portal harian guru & guru bertugas",
     penerangan: "Portal harian guru SM Sains Kuala Selangor: kehadiran murid, laporan guru bertugas, Program 3K, rekod klinik dan jadual guru bertugas.\n\nLog masuk dengan ID DELIMa atau emel @kusess.edu.my.",
     versiPenerangan: 2,
@@ -259,7 +259,7 @@ const ENROLMEN_LALAI = {
   seksyen: { jantina: true, asrama: true, dlp: true, bidang: true, tingkatan: true, kelas: true, kaum: false, agama: false, oku: false },
   // Statistik yang diisi manual oleh admin (ikon Tabler, warna hex)
   manual: [
-    { label: "Bilangan kelas", nilai: "25", sub: "5 kelas setiap tingkatan", ikon: "school", warna: "#C8141C", papar: true },
+    { label: "Bilangan kelas", nilai: "25", sub: "5 kelas setiap tingkatan", ikon: "school", warna: "#B3122E", papar: true },
     { label: "Bilangan guru", nilai: "", sub: "", ikon: "users", warna: "#1B3A9E", papar: false },
     { label: "Bilangan dorm", nilai: "", sub: "Asrama SM Sains Kuala Selangor", ikon: "bed", warna: "#B7791F", papar: false },
   ],

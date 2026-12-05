@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.67.2 — 6 Dis 2026
+**Ikon baharu MyKUSESS dan warna tema merah #B3122E**
+- **Ikon baharu "mk"**: favicon (ICO dan SVG), ikon skrin utama iPhone / iPad dan ikon aplikasi (192, 512, maskable, SVG) kini memakai set ikon baharu dalam `public/icons/`; halaman Utama, Pengenalan, Panduan dan Privasi merujuknya
+- **Ikon di header** portal dan halaman statik ditukar kepada ikon baharu (SVG, tajam pada semua saiz)
+- **Warna tema** ditukar daripada `#C8141C` kepada `#B3122E` supaya sepadan dengan ikon: bar pelayar, header, butang, tab aktif dan warna lalai jubin; rona gelap dan gradien hero diselaraskan (marun `#7A0C1F`)
+- Jubin yang warnanya disimpan dalam Firestore tidak berubah sendiri; tukar dalam Admin → Jubin jika mahu merah baharu
+- Logo penuh (`logo.svg`, `logo.png`, `logo-putih.svg`) disimpan dalam `public/icons/` untuk kegunaan akan datang; ikon lama `mykusess-*.png` dikekalkan
+
 ## 1.67.1 — 5 Dis 2026
 **Tab Panduan: latar belakang KusessAppV2**
 - Bahagian "Mengapa MyKUSESS diwujudkan" kini bermula dengan latar belakangnya: sebelum MyKUSESS, KUSESS menggunakan KusessAppV2 dalam mod prototaip selama hampir lapan tahun, dan ia banyak membantu warga KUSESS, terutamanya guru

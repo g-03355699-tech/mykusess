@@ -1,7 +1,7 @@
 // MyKUSESS service worker — samakan VERSI dengan PORTAL.versi dalam config.js
-const VERSI = "mykusess-v1.67.1";
+const VERSI = "mykusess-v1.67.2";
 const FAIL = ["/", "/index.html", "/css/style.css", "/config.js", "/firebase-config.js", "/manifest.json",
-  "/assets/ikon-mykusess-128.png", "/assets/logo-bulat-128.png", "/icons/mykusess-192.png", "/icons/mykusess-512.png"];
+  "/icons/icon.svg", "/assets/logo-bulat-128.png", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSI).then(c => c.addAll(FAIL)));

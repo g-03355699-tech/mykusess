@@ -42,7 +42,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.10.0';
+const VERSI = '1.11.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -1470,6 +1470,22 @@ function tarikhNama_(nama) {
   return t;
 }
 
+/**
+ * Bulan "yyyy-MM" bagi fail LAPORAN BULANAN penggantian; '' jika fail itu bukan laporan bulanan. Nama fail mesti mengandungi perkataan
+ * "laporan" dan satu bulan TANPA hari: 202611 / 2026-11 / 2026 11, atau nama bulan bersama tahun (Nov 2026, Disember 2026).
+ * Nama yang mengandungi tarikh penuh (tarikhNama_) ialah PDF harian, bukan laporan bulanan.
+ * Nama fail sebenar (tangkapan skrin pengguna, 6 Dis 2026): "202611 NOV LAPORAN.pdf", "202612 DEC LAPORAN.pdf".
+ */
+function bulanLaporan_(nama) {
+  const s = String(nama == null ? '' : nama).replace(/\.pdf$/i, '');
+  if (!/laporan/i.test(s) || tarikhNama_(s)) return '';
+  const sah = (y, b) => (+y >= 2000 && +y <= 2100 && +b >= 1 && +b <= 12 ? y + '-' + dua_(+b) : '');
+  const angka = /(?<!\d)(20\d{2})[-._/ ]?(\d{2})(?!\d)/.exec(s);
+  if (angka && sah(angka[1], angka[2])) return sah(angka[1], angka[2]);
+  const tahun = /(?<!\d)(20\d{2})(?!\d)/.exec(s), bulan = (s.toLowerCase().match(/[a-z]+/g) || []).map(k => ER_BULAN_NAMA[k]).find(Boolean);
+  return tahun && bulan ? sah(tahun[1], bulan) : '';
+}
+
 /** Fail dan subfolder dalam satu folder melalui Drive REST (pantas). null jika API tidak tersedia. */
 function pdfRest_(idFolder) {
   const fail = [], sub = [];
@@ -1537,14 +1553,16 @@ function senaraiPdfGanti_(segar) {
 }
 
 /**
- * PDF penggantian untuk paparan kalendar: {kini, fail: [{id, nama, tarikh, anggaran, saiz}], amaran}. Semua guru UsersGuru.
+ * PDF penggantian untuk paparan kalendar: {kini, fail: [{id, nama, tarikh, anggaran, saiz, laporan}], amaran}. Semua guru UsersGuru.
+ * `laporan` = bulan "yyyy-MM" bagi laporan bulanan (bulanLaporan_), '' bagi PDF harian. Laporan bulanan dipaparkan di bawah kalendar
+ * bulan itu, bukan pada tarikh ia dimuat naik. Dikira daripada nama fail di sini, jadi bentuk cache senarai tidak berubah.
  * @param {boolean} [segar]  butang Muat semula ditekan: folder dibaca semula (paling kerap sekali seminit).
  */
 function pdfGanti(segar) {
   const saya = wajibGuru_();
   let s = senaraiPdfGanti_(false);
   if (segar === true && Date.now() - (s.dibaca || 0) >= 60000) s = senaraiPdfGanti_(true);
-  return { kini: masaKini_(), fail: s.fail.map(f => ({ id: f.id, nama: f.nama, tarikh: f.tarikh, anggaran: f.anggaran, saiz: f.saiz })),
+  return { kini: masaKini_(), fail: s.fail.map(f => ({ id: f.id, nama: f.nama, tarikh: f.tarikh, anggaran: f.anggaran, saiz: f.saiz, laporan: bulanLaporan_(f.nama) })),
     amaran: !s.ralat ? '' : 'Folder PDF penggantian tidak dapat dibuka. ' + (saya.admin
       ? 'Semak pautan folder dalam tab Tetapan, dan pastikan folder itu dikongsi dengan akaun Google yang deploy API e-Relief. (' + s.ralat + ')'
       : 'Hubungi admin MyKUSESS.') };
@@ -1694,6 +1712,8 @@ function ereliefUji() {
     Logger.log('PDF penggantian: folder "%s" (%s) | %s fail PDF (cara: %s)%s | tarikh daripada nama fail: %s | daripada tarikh fail dicipta: %s | contoh: %s',
       namaFolder, sp.folder, sp.fail.length, sp.cara || '-', sp.ralat ? ' | RALAT: ' + sp.ralat : '', ikutNama, sp.fail.length - ikutNama,
       sp.fail.slice(-3).map(f => f.nama + ' → ' + f.tarikh + (f.anggaran ? ' (anggaran)' : '')).join(' ; ') || 'tiada');
+    const lap = sp.fail.filter(f => bulanLaporan_(f.nama));
+    Logger.log('Laporan bulanan (nama fail ada "laporan" + bulan): %s fail | %s', lap.length, lap.map(f => f.nama + ' → ' + bulanLaporan_(f.nama)).join(' ; ') || 'tiada');
   } catch (e) { Logger.log('PDF penggantian: RALAT %s', e.message); }
   [['PDF', ER_FOLDER_PDF], ['gambar', ER_FOLDER_IMEJ]].forEach(x => {
     try { Logger.log('Folder %s: %s', x[0], DriveApp.getFolderById(x[1]).getName()); }

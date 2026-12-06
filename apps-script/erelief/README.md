@@ -190,12 +190,17 @@ apa-apa di dalamnya.
 - **Folder**: tetapan `folderPdfGanti` (lalai `ER_FOLDER_PDF_GANTI`). Admin menampal pautan folder dalam Tetapan → PDF penggantian;
   `simpanTetapan` menolak pautan yang tidak sah dan folder yang tidak dapat dibuka. Akaun yang deploy mesti boleh **melihat** folder itu.
   Id folder hanya dihantar kepada admin.
-- **`pdfGanti(segar)`** → `{kini, fail: [{id, nama, tarikh, anggaran, saiz}], amaran}`: semua fail PDF dalam folder dan subfoldernya (dua
+- **`pdfGanti(segar)`** → `{kini, fail: [{id, nama, tarikh, anggaran, saiz, laporan}], amaran}`: semua fail PDF dalam folder dan subfoldernya (dua
   aras, cth tahun / bulan), mengikut tarikh. Disenaraikan melalui Drive REST jika tersedia, selainnya `DriveApp`. Dicache 5 minit
   (`er_pdfganti_v1`); `segar = true` (butang Muat semula) membaca semula, paling kerap sekali seminit.
 - **Tarikh** (`tarikhNama_`): daripada nama fail, hari dahulu. Dikenali: `2026-11-11`, `11-11-2026`, `11.11.2026`, `11 Nov 2026`,
   `11 November 2026`, `20261111`, `11112026`, `11-11-26`. Nama tanpa tarikh yang sah: tarikh fail dicipta dalam Drive (waktu Malaysia),
   dengan `anggaran: true` supaya antara muka menyatakannya.
+- **Laporan bulanan** (v1.11.0, `bulanLaporan_`): fail yang namanya mengandungi perkataan "laporan" dan satu bulan TANPA hari
+  (`202611 NOV LAPORAN.pdf`, `Laporan 2026-11.pdf`, `Laporan Nov 2026.pdf`) membawa `laporan: "yyyy-MM"`; fail lain `laporan: ''`.
+  Nama dengan tarikh penuh ialah PDF harian. Antara muka memaparkan laporan di bawah kalendar bulan itu (`#ppLaporan`, Lihat / Muat turun
+  melalui `failPdfGanti`) dan tidak mengiranya pada tarikh ia dimuat naik. Medan itu dikira daripada nama fail dalam `pdfGanti`, jadi
+  bentuk cache `er_pdfganti_v1` tidak berubah. `ereliefUji` melog laporan bulanan yang dikenali.
 - **`failPdfGanti(id)`** → `{nama, tarikh, jenis, data (base64)}`: hanya untuk id yang ada dalam senarai folder itu, jadi fail lain
   dalam Drive (termasuk lampiran e-Relief) tidak boleh diminta melaluinya. Had 15 MB (`ER_MAKS_PDF_GANTI`).
 - **Antara muka**: senarai disimpan 2 minit dan kandungan PDF dalam ingatan sahaja (`PP`); bulan ditukar tanpa memanggil pelayan.

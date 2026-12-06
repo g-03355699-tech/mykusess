@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.68.0 — 6 Dis 2026
+**e-Relief 1.11.0: laporan bulanan dalam PDF penggantian**
+- **Laporan bulanan** di bawah kalendar PDF penggantian: laporan bagi bulan yang dipaparkan boleh dilihat di dalam app (**Lihat**) atau disimpan (**Muat turun**); tukar bulan dengan anak panah untuk laporan bulan lain
+- **Cara menyediakannya**: muat naik laporan ke folder PDF penggantian yang sama (atau subfoldernya). Nama fail mesti mengandungi perkataan **LAPORAN** dan bulannya tanpa hari, cth `202611 NOV LAPORAN.pdf` atau `Laporan Nov 2026.pdf`
+- Laporan bulanan **tidak lagi dikira pada tarikh ia dimuat naik** dalam kalendar; bulan yang belum ada laporan memaparkan "belum ada"
+- Semua guru dalam senarai guru boleh melihat laporan itu, sama seperti PDF jadual ganti harian
+- Panduan dalam e-Relief (bahagian Tab Penggantian dan Untuk admin) serta halaman Panduan portal dikemas kini
+
 ## 1.67.2 — 6 Dis 2026
 **Ikon baharu MyKUSESS dan warna tema merah #B3122E**
 - **Ikon baharu "mk"**: favicon (ICO dan SVG), ikon skrin utama iPhone / iPad dan ikon aplikasi (192, 512, maskable, SVG) kini memakai set ikon baharu dalam `public/icons/`; halaman Utama, Pengenalan, Panduan dan Privasi merujuknya

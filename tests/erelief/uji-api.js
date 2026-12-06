@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.10.0');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.11.0');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -868,7 +868,7 @@ console.log('\n== GET ?ics: fail kalendar untuk iPhone (tanpa token, tiada data 
   const p = muatPelayan(); isiData(p);
   uji('GET tanpa ics: versi; GET ics: acara text/calendar dengan masa, tempat, catatan dan peringatan 10 minit', () => {
     const v = p.doGet({});
-    sama([v.jenis, JSON.parse(v.teks)], ['json', { ok: true, app: 'e-Relief MyKUSESS API', versi: '1.10.0' }]);
+    sama([v.jenis, JSON.parse(v.teks)], ['json', { ok: true, app: 'e-Relief MyKUSESS API', versi: '1.11.0' }]);
     const r = p.doGet({ ics: '1', t: 'Ganti kelas 4N · BML', m: '20261111T003000Z', a: '20261111T013000Z', l: 'BK.4N', u: '2026-11-11-HANI-0-3',
       d: 'Menggantikan: HANI NABILA (CTR)\nWaktu 3–4 (08:30–09:30); Bilik, BK.4N' });
     assert.strictEqual(r.jenis, 'ical');
@@ -1080,11 +1080,32 @@ console.log('\n== PDF penggantian: fail PDF dalam folder Google Drive, paparan k
     sama(['Memo relief.pdf', 'Jadual Ganti Minggu 45.pdf', 'Relief 2026.pdf', 'JG 31-02-2026.pdf', 'JG 2026-13-40.pdf', 'JG 32 Nov 2026.pdf', 'JG 11 Xyz 2026.pdf', 'Kelas 5A 1234567890.pdf', '', null].map(f),
       ['', '', '', '', '', '', '', '', '', '']);
   });
+  uji('laporan bulanan dikenali daripada nama fail: perkataan "laporan" + bulan tanpa hari; PDF harian dan nama lain bukan laporan', () => {
+    const f = muatPelayan().nilai('bulanLaporan_');
+    sama(['202611 NOV LAPORAN.pdf', '202612 DEC LAPORAN.pdf', 'Laporan 2026-11.pdf', 'laporan relief 2026 01.pdf', 'LAPORAN NOV 2026.pdf', 'Laporan Bulanan Disember 2026',
+      'Laporan Relief Mac 2027.pdf', '2026 November laporan.pdf'].map(f),
+      ['2026-11', '2026-12', '2026-11', '2026-01', '2026-11', '2026-12', '2027-03', '2026-11']);
+    sama(['20261130 MON.pdf', '202611 NOV.pdf', 'Laporan 2026-11-30.pdf', 'Laporan 30 Nov 2026.pdf', 'LAPORAN.pdf', 'Laporan 2026.pdf', 'Laporan 202613.pdf', 'Laporan 202600.pdf',
+      'Memo relief.pdf', '', null].map(f), ['', '', '', '', '', '', '', '', '', '', '']);
+  });
+  uji('pdfGanti: laporan bulanan membawa `laporan` = bulan dalam nama fail; tarikhnya kekal tarikh dimuat naik; failPdfGanti menghidangkannya', () => {
+    const { p, akar } = sedia();
+    const buat = (nama) => akar.createFile(p.sandbox.Utilities.newBlob(Array.from(Buffer.from('%PDF-1.4 ' + nama)), 'application/pdf', nama));
+    const nov = buat('202611 NOV LAPORAN.pdf'), dis = buat('202612 DEC LAPORAN.pdf');
+    nov.dicipta = dis.dicipta = Date.UTC(2026, 10, 19, 2, 0);                 // kedua-duanya dimuat naik pada 19 Nov 2026
+    const d = p.panggil(tg, 'pdfGanti');
+    sama(d.fail.filter((x) => x.laporan).map((x) => [x.nama, x.laporan, x.tarikh, x.anggaran]),
+      [['202611 NOV LAPORAN.pdf', '2026-11', '2026-11-19', true], ['202612 DEC LAPORAN.pdf', '2026-12', '2026-11-19', true]]);
+    sama(d.fail.filter((x) => !x.laporan).map((x) => x.nama), SENARAI.map((x) => x[0]), 'PDF harian tidak berubah');
+    const fail = p.panggil(tg, 'failPdfGanti', dis.getId());
+    sama([fail.nama, fail.jenis, Buffer.from(fail.data, 'base64').toString()], ['202612 DEC LAPORAN.pdf', 'application/pdf', '%PDF-1.4 202612 DEC LAPORAN.pdf']);
+  });
   uji('pdfGanti: semua PDF dalam folder dan subfolder (dua aras) mengikut tarikh; bukan PDF, tong sampah dan aras ketiga diabaikan; nama tanpa tarikh → tarikh fail dicipta (waktu Malaysia)', () => {
     const { p, f } = sedia();
     const d = p.panggil(tg, 'pdfGanti');
     sama(ringkas(d), SENARAI);
-    sama([d.kini, d.amaran, Object.keys(d).sort(), Object.keys(d.fail[0]).sort()], ['2026-11-20 10:00:00', '', ['amaran', 'fail', 'kini'], ['anggaran', 'id', 'nama', 'saiz', 'tarikh']]);
+    sama([d.kini, d.amaran, Object.keys(d).sort(), Object.keys(d.fail[0]).sort()], ['2026-11-20 10:00:00', '', ['amaran', 'fail', 'kini'], ['anggaran', 'id', 'laporan', 'nama', 'saiz', 'tarikh']]);
+    sama(d.fail.map((x) => x.laporan).filter(Boolean), [], 'tiada laporan bulanan dalam folder ini');
     sama([d.fail[2].id, d.fail[2].saiz], [f.a.getId(), f.a.getSize()]);
     assert.ok(!JSON.stringify(d).includes('1_rwn7Uy'), 'id folder tidak dihantar kepada guru');
   });
@@ -1096,7 +1117,7 @@ console.log('\n== PDF penggantian: fail PDF dalam folder Google Drive, paparan k
     });
     assert.strictEqual(p.panggil(tg, 'muatAwal').tetapan.folderPdfGanti, undefined);
     assert.strictEqual(p.panggil(ta, 'muatAwal').tetapan.folderPdfGanti, ID_GANTI);
-    ['senaraiPdfGanti_', 'pdfRest_', 'pdfDriveApp_', 'tarikhNama_', 'idFolder_'].forEach((fn) => tolak(() => p.panggil(ta, fn), /Fungsi tidak dikenali/));
+    ['senaraiPdfGanti_', 'pdfRest_', 'pdfDriveApp_', 'tarikhNama_', 'bulanLaporan_', 'idFolder_'].forEach((fn) => tolak(() => p.panggil(ta, fn), /Fungsi tidak dikenali/));
   });
   uji('senarai dicache 5 minit: panggilan seterusnya tidak membaca Drive; Muat semula membaca semula, paling kerap sekali seminit', () => {
     const { p, akar, bilBuka } = sedia();

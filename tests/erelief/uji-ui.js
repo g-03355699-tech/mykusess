@@ -83,7 +83,8 @@ async function uji(nama, fn) {
   const folderGanti = p.buatFolder(ID_GANTI, 'PDF Jadual Ganti'), folderBaharu = p.buatFolder(ID_GANTI_BAHARU, 'PDF Jadual Ganti 2027');
   const PDF_GANTI = {
     hariIni: await pdfContoh('Jadual Ganti 15 Jun 2026', 2), pindaan: await pdfContoh('Jadual Ganti 15 Jun 2026 (pindaan)'), jumaat: await pdfContoh('Jadual Ganti 12 Jun 2026'),
-    mei: await pdfContoh('Jadual Ganti 28 Mei 2026'), memo: await pdfContoh('Memo relief'), baharu: await pdfContoh('Jadual Ganti 4 Januari 2027')
+    mei: await pdfContoh('Jadual Ganti 28 Mei 2026'), memo: await pdfContoh('Memo relief'), baharu: await pdfContoh('Jadual Ganti 4 Januari 2027'),
+    laporanJun: await pdfContoh('Laporan Relief Jun 2026', 3), laporanMei: await pdfContoh('Laporan Relief Mei 2026')
   };
   letakPdf(folderGanti, 'Jadual-Ganti-2026-06-15.pdf', PDF_GANTI.hariIni);
   letakPdf(folderGanti, 'Jadual-Ganti-2026-06-15 (pindaan).pdf', PDF_GANTI.pindaan);
@@ -92,6 +93,9 @@ async function uji(nama, fn) {
   letakPdf(folderGanti, 'Memo relief.pdf', PDF_GANTI.memo).dicipta = Date.UTC(2026, 5, 3, 2, 0);          // nama tanpa tarikh: 3 Jun 2026 (tarikh dimuat naik)
   letakPdf(folderGanti, 'Jadual-Ganti-2026-06-16.pdf', Buffer.from('ini bukan fail PDF yang sah'));
   letakPdf(folderBaharu, 'Jadual-Ganti-2027-01-04.pdf', PDF_GANTI.baharu);
+  // laporan bulanan (nama fail sebenar: "202611 NOV LAPORAN.pdf"): dipaparkan di bawah kalendar bulan dalam namanya, bukan pada tarikh ia dimuat naik
+  letakPdf(folderGanti, '202606 JUN LAPORAN.pdf', PDF_GANTI.laporanJun).dicipta = Date.UTC(2026, 5, 15, 1, 0);          // dimuat naik 15 Jun (hari ini, sudah ada 2 PDF)
+  letakPdf(folderGanti, '202605 MAY LAPORAN.pdf', PDF_GANTI.laporanMei).dicipta = Date.UTC(2026, 5, 2, 1, 0);           // dimuat naik 2 Jun (tarikh tanpa PDF)
   const failPdf = path.join(OUT, 'surat-panggilan.pdf'), failPng = path.join(OUT, 'gambar-uji.png');
   fs.writeFileSync(failPdf, Buffer.from(PDF_UJI, 'base64')); fs.writeFileSync(failPng, PNG);
 
@@ -781,7 +785,8 @@ async function uji(nama, fn) {
     assert.deepStrictEqual(await g.page.$eval('#ppKalendar [data-t="2026-06-13"]', (b) => [b.disabled, b.getAttribute('aria-label')]), [true, '13 Jun 2026, tiada PDF']);
     assert.strictEqual(await g.page.textContent('#ppRingkasan'), '5 PDF pada Jun 2026');
     assert.strictEqual(await g.page.locator('#pgPdf .kad').count(), 1, 'satu kad sahaja: kalendar');
-    assert.ok(!(await nampak(g.page, '#modalPdfHari')) && (await g.page.locator('#ppHari, #pgPdf .pp-fail').count()) === 0);
+    assert.ok(!(await nampak(g.page, '#modalPdfHari')) && (await g.page.locator('#ppHari').count()) === 0);
+    assert.strictEqual(await g.page.$$eval('#pgPdf .pp-fail', (x) => x.filter((e) => !e.closest('#ppLaporan')).length), 0, 'tiada senarai PDF harian di bawah kalendar (hanya bahagian Laporan bulanan)');
     assert.strictEqual(bilPP('failPdfGanti'), 0, 'kandungan PDF hanya diminta apabila Lihat atau Muat turun ditekan');
     await tangkap(g.page, 'erelief-32-pdf-penggantian-kalendar', true);
   });
@@ -852,6 +857,38 @@ async function uji(nama, fn) {
     await g.page.waitForSelector('#plIsi .kosong');
     assert.ok(/tidak dapat dipaparkan di sini/.test(await g.page.textContent('#plIsi')) && (await nampak(g.page, '#plMuat')));
     await g.page.click('#plTutup');
+    assert.deepStrictEqual(g.ralat, []);
+  });
+  await uji('Laporan bulanan: di bawah kalendar bulan itu dengan Lihat dan Muat turun; tidak dikira pada tarikh ia dimuat naik; bulan tanpa laporan → "belum ada"', async () => {
+    const laporan = (page) => page.evaluate(() => [document.getElementById('ppLaporanTajuk').textContent, document.getElementById('ppLaporanNota').textContent,
+      [...document.querySelectorAll('#ppLaporanSenarai .pp-fail')].map((x) => [x.querySelector('.nm b').textContent, [...x.querySelectorAll('.btn')].map((b) => b.textContent.trim())])]);
+    const bilSenarai = bilPP('pdfGanti'), bilFail = bilPP('failPdfGanti');
+    assert.ok(await nampak(g.page, '#ppLaporan'));
+    assert.deepStrictEqual(await laporan(g.page), ['Laporan bulanan Jun 2026', 'Pilih Lihat untuk memaparkan laporan di sini, atau Muat turun untuk menyimpannya.', [['202606 JUN LAPORAN.pdf', ['Lihat', 'Muat turun']]]]);
+    // laporan Jun dimuat naik pada 15 Jun dan laporan Mei pada 2 Jun: kedua-duanya tidak dikira dalam kalendar Jun
+    assert.deepStrictEqual([await tarikhAda(g.page), await g.page.textContent('#ppRingkasan')], [['2026-06-03', '2026-06-12', '2026-06-15×2', '2026-06-16'], '5 PDF pada Jun 2026']);
+    assert.ok(await g.page.$eval('#ppLaporan', (x) => x.getBoundingClientRect().top >= document.getElementById('ppLegenda').getBoundingClientRect().bottom), 'di bawah kalendar dan petunjuknya');
+    await tangkap(g.page, 'erelief-38-pdf-penggantian-laporan-bulanan', true);
+    await g.page.click('#ppLaporanSenarai [data-buat="lihat"]');
+    await g.page.waitForFunction(() => document.querySelectorAll('#plIsi canvas').length === 3);
+    assert.strictEqual(await g.page.textContent('#plNama'), '202606 JUN LAPORAN.pdf');
+    await tangkap(g.page, 'erelief-39-laporan-bulanan-pemapar');
+    await g.page.click('#plTutup');
+    assert.deepStrictEqual(await g.page.$$eval('#ppLaporanSenarai .btn', (x) => x.map((b) => [b.disabled, b.textContent.trim()])), [[false, 'Lihat'], [false, 'Muat turun']], 'butang kembali seperti asal');
+    const f = await muatTurun(g.page, '#ppLaporanSenarai [data-buat="muat"]');
+    assert.strictEqual(f.nama, '202606 JUN LAPORAN.pdf');
+    assert.ok(fs.readFileSync(f.laluan).equals(PDF_GANTI.laporanJun), 'fail yang dimuat turun mesti sama dengan fail dalam Drive');
+    await g.page.waitForFunction(() => /PDF disimpan: 202606 JUN LAPORAN\.pdf/.test(document.getElementById('mesej').textContent));
+    assert.strictEqual(bilPP('failPdfGanti'), bilFail + 1, 'laporan diambil daripada pelayan sekali sahaja untuk Lihat dan Muat turun');
+    await g.page.click('#pgPdf .nav-tempoh .ikon-btn >> nth=0');
+    const mei = await laporan(g.page);
+    assert.deepStrictEqual([mei[0], mei[2].map((x) => x[0]), await tarikhAda(g.page)], ['Laporan bulanan Mei 2026', ['202605 MAY LAPORAN.pdf'], ['2026-05-28']]);
+    await g.page.click('#pgPdf .nav-tempoh .ikon-btn >> nth=0');
+    assert.deepStrictEqual(await laporan(g.page), ['Laporan bulanan April 2026', 'Laporan bulanan April 2026 belum ada.', []]);
+    assert.ok(await nampak(g.page, '#ppLaporan'));
+    await g.page.click('#ppLabelKecil .pg-kini');
+    assert.strictEqual((await laporan(g.page))[0], 'Laporan bulanan Jun 2026');
+    assert.strictEqual(bilPP('pdfGanti'), bilSenarai, 'menukar bulan tidak memanggil pelayan');
     assert.deepStrictEqual(g.ralat, []);
   });
   await uji('fail dibuang daripada folder selepas senarai dimuat: popup ditutup dengan mesej ralat yang jelas', async () => {
@@ -1724,6 +1761,10 @@ async function uji(nama, fn) {
     assert.strictEqual(await tiadaLimpah(), true);
     const sel = await t.page.$$eval('#ppKalendar button', (x) => x.map((b) => b.getBoundingClientRect()).map((r) => [r.height >= 44, r.width >= 36]));
     assert.ok(sel.length === 30 && sel.every((s) => s[0] && s[1]), JSON.stringify(sel.slice(0, 3)));
+    const lap = await t.page.evaluate(() => { const k = document.getElementById('ppLaporan').getBoundingClientRect(), nama = document.querySelector('#ppLaporanSenarai .nm b');
+      return [document.getElementById('ppLaporanTajuk').textContent, k.left >= 0 && k.right <= window.innerWidth, nama.scrollWidth <= nama.clientWidth + 1,
+        [...document.querySelectorAll('#ppLaporanSenarai .btn')].every((b) => { const r = b.getBoundingClientRect(); return r.height >= 44 && r.right <= k.right && b.scrollWidth <= b.clientWidth + 1; })]; });
+    assert.deepStrictEqual(lap, ['Laporan bulanan Jun 2026', true, true, true], 'telefon: bahagian Laporan bulanan muat dan butangnya cukup besar untuk disentuh');
     await tangkap(t.page, 'erelief-35-telefon-pdf-penggantian', true);
     await t.page.click('#ppKalendar [data-t="2026-06-15"]');
     await t.page.waitForSelector('#modalPdfHari:not(.tersembunyi)');

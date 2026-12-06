@@ -300,6 +300,13 @@
 .pp-fail .nm b { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .pp-fail .nm small { display: block; font-size: 12px; color: var(--kelabu); line-height: 1.45; }
 .pp-fail .baris { margin-top: 8px; }
+.pp-laporan { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--garis); }
+.pp-laporan h3 { margin: 0 0 4px; font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.pp-laporan h3 .ik { width: 18px; height: 18px; color: var(--aksen-teks); flex-shrink: 0; }
+.pp-laporan .kecil { margin-bottom: 10px; }
+.pp-laporan .pp-fail { border-left-color: var(--aksen); margin-bottom: 0; }
+.pp-laporan .pp-fail + .pp-fail { margin-top: 8px; }
+.pp-laporan .pp-fail .nm .ik { color: var(--aksen-teks); }
 .pp-fail .btn { margin: 0; min-height: 44px; font-size: 14px; }
 .modal .kotak.pemapar { max-width: 900px; height: 92vh; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
 .pemapar .pl-kepala { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; border-bottom: 1px solid var(--garis); }
@@ -633,6 +640,12 @@
             <div class="kal-pdf" id="ppKalendar" role="group" aria-label="Kalendar PDF penggantian"></div>
             <div class="pp-ringkasan" id="ppRingkasan"></div>
             <div class="legenda" id="ppLegenda"><i class="ada-pdf"></i><span>Tarikh bertanda mempunyai PDF jadual ganti. Tekan tarikh itu untuk melihat atau memuat turun PDF.</span></div>
+            <!-- Laporan bulanan: fail "… LAPORAN.pdf" bagi bulan yang dipaparkan (folder Drive yang sama); Lihat atau Muat turun -->
+            <div class="pp-laporan tersembunyi" id="ppLaporan" role="group" aria-labelledby="ppLaporanTajuk">
+              <h3 id="ppLaporanTajuk"></h3>
+              <div class="kecil" id="ppLaporanNota"></div>
+              <div id="ppLaporanSenarai"></div>
+            </div>
           </section>
         </div>
       </div>
@@ -1313,15 +1326,17 @@ async function muatPdfGanti() {
   lukisPdfGanti();
 }
 const saizFail = n => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
-/** PDF penggantian bagi satu tarikh (daripada senarai yang sudah dimuat). */
-const pdfTarikh = t => ((PP.data && PP.data.fail) || []).filter(f => f.tarikh === t);
+/** PDF penggantian bagi satu tarikh (daripada senarai yang sudah dimuat). Laporan bulanan tidak dikira pada tarikh ia dimuat naik. */
+const pdfTarikh = t => ((PP.data && PP.data.fail) || []).filter(f => f.tarikh === t && !f.laporan);
+/** Laporan bulanan bagi satu bulan "yyyy-MM" (medan `laporan` daripada pelayan: bulan dalam nama fail "… LAPORAN.pdf"). */
+const laporanBulan = b => ((PP.data && PP.data.fail) || []).filter(f => f.laporan === b);
 function lukisPdfGanti() {
   const m = /^(\d{4})-(\d{2})$/.exec(PP.bulan), y = +m[1], b = +m[2], kini = hariIni();
   $('ppLabel').textContent = BULAN[b - 1] + ' ' + y;
   $('ppLabelKecil').innerHTML = PP.bulan === kini.slice(0, 7) ? 'Bulan ini' : '<button type="button" class="pg-kini" onclick="bulanIniPP()">Kembali ke bulan ini</button>';
   const kal = $('ppKalendar'), status = $('ppStatus'), d = PP.data;
   $('ppAmaran').textContent = (d && d.amaran) || ''; $('ppAmaran').classList.toggle('tersembunyi', !(d && d.amaran));
-  status.classList.toggle('tersembunyi', !!d); $('ppLegenda').classList.toggle('tersembunyi', !d);
+  status.classList.toggle('tersembunyi', !!d); $('ppLegenda').classList.toggle('tersembunyi', !d); $('ppLaporan').classList.toggle('tersembunyi', !d);
   if (!d) {
     kal.innerHTML = ''; $('ppRingkasan').textContent = '';
     status.innerHTML = PP.ralat ? `<div class="kosong">${esc(PP.ralat)}<br><button class="btn kecil-b sekunder" style="margin-top:10px" onclick="muatPdfGanti()">Cuba lagi</button></div>`
@@ -1340,6 +1355,17 @@ function lukisPdfGanti() {
   kal.innerHTML = h;
   kal.querySelectorAll('button.ada').forEach(x => { x.onclick = () => bukaPdfHari(x.dataset.t); });
   $('ppRingkasan').innerHTML = bilBulan ? `<b>${bilBulan}</b> PDF pada ${BULAN[b - 1]} ${y}` : `Tiada PDF pada ${BULAN[b - 1]} ${y}`;
+  lukisLaporanBulan(BULAN[b - 1] + ' ' + y);
+}
+/** Bahagian Laporan bulanan di bawah kalendar: laporan bagi bulan yang dipaparkan, dengan pilihan Lihat atau Muat turun. */
+function lukisLaporanBulan(namaBulan) {
+  const senarai = laporanBulan(PP.bulan), bekas = $('ppLaporanSenarai');
+  $('ppLaporanTajuk').innerHTML = ik('pdf') + '<span>Laporan bulanan ' + esc(namaBulan) + '</span>';
+  $('ppLaporanNota').textContent = !senarai.length ? 'Laporan bulanan ' + namaBulan + ' belum ada.'
+    : 'Pilih Lihat untuk memaparkan laporan di sini, atau Muat turun untuk menyimpannya.';
+  bekas.innerHTML = senarai.map(f => `<div class="pp-fail" data-id="${esc(f.id)}"><div class="nm">${ik('pdf')}<span><b>${esc(f.nama)}</b><small>${saizFail(f.saiz)}</small></span></div>` +
+    `<div class="baris"><button type="button" class="btn" data-buat="lihat">${ik('mata')}Lihat</button><button type="button" class="btn garis" data-buat="muat">${ik('muatTurun')}Muat turun</button></div></div>`).join('');
+  bekas.querySelectorAll('.pp-fail button').forEach(x => { x.onclick = () => tindakPdf(x, [...bekas.querySelectorAll('button')], x.closest('.pp-fail').dataset.id, x.dataset.buat); });
 }
 /** Popup satu tarikh: setiap PDF hari itu dengan pilihan Lihat atau Muat turun. */
 function bukaPdfHari(t) {
@@ -1371,16 +1397,18 @@ async function ambilPdfGanti(id) {
   return PP.fail[id];
 }
 /** Butang Lihat / Muat turun dalam popup tarikh: PDF diambil, popup ditutup, kemudian PDF dipaparkan atau diserahkan untuk disimpan. */
-async function tindakPdfHari(btn, id, buat) {
-  const semua = [...document.querySelectorAll('#modalPdfHari button')], asal = btn.innerHTML;
+const tindakPdfHari = (btn, id, buat) => tindakPdf(btn, [...document.querySelectorAll('#modalPdfHari button')], id, buat, () => tutupPdfHari(true));
+/** Lihat / Muat turun satu PDF penggantian (popup tarikh dan bahagian Laporan bulanan). `semua` = butang yang dikunci sementara; `tutup` = selepas PDF diambil atau gagal. */
+async function tindakPdf(btn, semua, id, buat, tutup) {
+  const asal = btn.innerHTML;
   semua.forEach(b => { b.disabled = true; });
   btn.innerHTML = `<span class="putar kecil${buat === 'lihat' ? ' putih' : ''}"></span><span>${buat === 'lihat' ? 'Membuka…' : 'Memuat turun…'}</span>`;
   try {
     const f = await ambilPdfGanti(id);
-    tutupPdfHari(true);
+    if (tutup) tutup();
     if (buat === 'lihat') bukaPemaparPdf(f); else serahBlobPdf(f.blob, f.nama);
   } catch (e) {
-    tutupPdfHari(true);
+    if (tutup) tutup();
     if (e.tiadaAkses) return mula();
     mesej(e.message, 'ralat');
   } finally {
@@ -3475,6 +3503,7 @@ function lukisPanduan() {
       <p><b>PDF penggantian</b>: PDF jadual ganti yang disimpan oleh pentadbir, sebagai kalendar bulanan.</p>
       <ul><li>Tarikh yang ada PDF bertanda <b>titik</b> (atau bilangan, jika lebih daripada satu). Gunakan anak panah untuk bulan sebelum atau selepas; <b>Kembali ke bulan ini</b> membawa anda pulang.</li>
       <li><b>Tekan tarikh yang bertanda</b>: satu pilihan muncul. Tekan <b>Lihat</b> untuk memaparkan PDF di sini, atau <b>Muat turun</b> untuk menyimpannya. Dalam paparan PDF, anda juga boleh berkongsi fail itu atau membukanya dalam tab baharu.</li>
+      <li><b>Laporan bulanan</b>: di bawah kalendar, laporan penggantian bagi bulan yang dipaparkan. Tekan <b>Lihat</b> untuk memaparkannya di sini, atau <b>Muat turun</b> untuk menyimpannya. Tukar bulan dengan anak panah untuk melihat laporan bulan lain; jika laporan bulan itu belum dimuat naik, tertulis "belum ada".</li>
       <li>PDF baharu muncul dalam masa beberapa minit selepas dimuat naik; tekan butang <b>Muat semula</b> di bahagian atas untuk menyemak serta-merta.</li></ul>`) +
     bhg('rekodSaya', 'Tab Rekod Saya', `
       <p>Rekod ketidakhadiran anda sendiri bagi tahun semasa: bilangan rekod, jumlah hari, bilangan borang lewat, serta pecahan mengikut bulan dan sebab. Gunakan anak panah untuk melihat tahun lain.</p>
@@ -3521,7 +3550,8 @@ function lukisPanduan() {
       <li><b>Senarai guru</b>: selepas mengubah senarai guru dalam Google Sheet (guru dibuang, nama atau nombor telefon ditukar), tekan butang <b>Muat semula</b> di bahagian atas supaya perubahan itu terus berkuat kuasa untuk semua guru. Tanpa itu, perubahan diambil dalam masa 6 jam. Guru yang baru ditambah boleh log masuk dalam masa seminit.</li>
       <li><b>Simpan PDF jadual ganti</b>: dalam tab Penggantian → <b>Semua</b>, butang <b>Simpan PDF</b> di bawah senarai menyimpan <b>Jadual Ganti</b> hari itu sebagai fail PDF untuk dicetak atau dikongsi: senarai guru tidak hadir, jadual penggantian dengan ruang tandatangan guru ganti, dan senarai mengikut guru ganti. Butang ini hanya dipaparkan kepada admin.</li>
       <li><b>Paparan lalai tab Penggantian</b>: dalam Tetapan, pilih sama ada tab itu dibuka pada <b>PDF penggantian</b> (lalai) atau <b>Jadual penggantian</b>.</li>
-      <li><b>PDF penggantian</b>: dalam Tetapan, tampal pautan folder Google Drive yang menyimpan PDF jadual ganti, kemudian simpan. Letakkan tarikh dalam nama fail (cth <b>Jadual-Ganti-2026-11-11.pdf</b>) supaya PDF itu muncul pada tarikh yang betul dalam kalendar. Folder mesti dikongsi dengan akaun Google yang deploy API e-Relief; semua guru dalam senarai guru boleh melihat PDF di dalamnya melalui e-Relief.</li></ul>
+      <li><b>PDF penggantian</b>: dalam Tetapan, tampal pautan folder Google Drive yang menyimpan PDF jadual ganti, kemudian simpan. Letakkan tarikh dalam nama fail (cth <b>Jadual-Ganti-2026-11-11.pdf</b>) supaya PDF itu muncul pada tarikh yang betul dalam kalendar. Folder mesti dikongsi dengan akaun Google yang deploy API e-Relief; semua guru dalam senarai guru boleh melihat PDF di dalamnya melalui e-Relief.</li>
+      <li><b>Laporan bulanan</b>: muat naik laporan ke folder yang sama (atau subfoldernya). Nama fail mesti mengandungi perkataan <b>LAPORAN</b> dan bulannya tanpa hari, cth <b>202611 NOV LAPORAN.pdf</b> atau <b>Laporan Nov 2026.pdf</b>. Laporan itu dipaparkan di bawah kalendar bulan tersebut, bukan pada tarikh ia dimuat naik, dan boleh dilihat oleh semua guru.</li></ul>
       <p>Menukar had masa lewat mengubah status lewat semua rekod, termasuk rekod lama, kerana status dikira daripada masa borang diisi. Medan atau lajur baharu tidak boleh ditambah dari app.</p>`) : '') +
     `<p class="kecil" style="margin:14px 2px 0">e-Relief v${esc(D.versi || ERELIEF_CFG.versi)} · MyKUSESS</p>`;
 }

@@ -1128,7 +1128,8 @@ function kira(m) {
   });
   const tuntut = baris.filter(x => !x.taja);
   const h = { baris, caj: r2(tuntut.reduce((s, x) => s + x.caj, 0)), bayar: r2(baris.reduce((s, x) => s + x.bayar, 0)), baki: r2(baris.reduce((s, x) => s + x.baki, 0)) };
-  h.status = baris.length && !tuntut.length ? 'taja' : h.baki <= 0 ? 'selesai' : h.bayar > 0 ? 'separa' : 'belum';
+  // ditaja = semua yuran ditaja dan penaja belum membayar penuh; yuran ditaja yang sudah dibayar penuh (rekod bayaran penaja) = selesai
+  h.status = baris.length && !tuntut.length && baris.some(x => x.bayar < x.caj) ? 'taja' : h.baki <= 0 ? 'selesai' : h.bayar > 0 ? 'separa' : 'belum';
   return h;
 }
 const LABEL_STATUS = { belum: 'Belum bayar', separa: 'Separa', selesai: 'Selesai', taja: 'Ditaja' };
@@ -2382,6 +2383,7 @@ function bukaOrang(kp) {
     ${medanTeks('oPenaja', 'Penaja (kosongkan jika tiada)', x.penaja, 'maxlength="80" placeholder="cth. Zakat, Baitulmal"')}
     <label class="tajuk">Yuran yang ditaja (tiada pilihan = semua yuran)</label>
     <div class="pilih-butang" id="oDitaja">${D.yuran.map(y => `<button type="button" data-k="${esc(y.kod)}" class="${x.ditaja.indexOf(y.kod) >= 0 ? 'on' : ''}" aria-pressed="${x.ditaja.indexOf(y.kod) >= 0}" onclick="this.classList.toggle('on'); this.setAttribute('aria-pressed', this.classList.contains('on'))">${esc(y.nama)}</button>`).join('')}</div>
+      <p class="kecil" id="oNotaTaja" style="margin:6px 2px 0">Apabila disimpan, yuran yang ditaja direkod terus sebagai <b>dibayar penuh</b> atas nama penaja (kaedah Tajaan). Rekod bayaran itu boleh dilihat dan dipadam dalam butiran yuran murid.</p>
     <div class="tajuk-kecil">Lain-lain</div>
     <div class="grid2">${pilihYT('oSuntikan', 'Kebenaran suntikan', x.suntikan)}${pilihYT('oPhoto', 'Kebenaran gambar', x.photo)}</div>
     ${medanTeks('oCatatan', 'Catatan', x.catatan, 'maxlength="300"')}`;
@@ -2402,8 +2404,8 @@ async function simpanOrang(btn) {
   const d = await tulis(btn, 'Menyimpan…', 'simpanMurid', m, kpEdit || '');
   if (!d) return;
   tutupModal('modalOrang');
-  if (!$('modalMurid').classList.contains('tersembunyi')) bukaMurid(d.kpSimpan);
-  mesej('Butiran murid disimpan.');
+  if (!$('modalMurid').classList.contains('tersembunyi')) bukaMurid(d.kpSimpan, d.tajaan ? d.tajaan.id : '');
+  mesej(d.tajaan ? `Butiran murid disimpan. Bayaran penaja ${rm(d.tajaan.jumlah)} direkod automatik (${d.tajaan.bil} yuran).` : 'Butiran murid disimpan.');
 }
 async function padamOrang(btn) {
   const m = D.ikutKp[kpEdit];
@@ -2421,7 +2423,7 @@ function lukisPanduan() {
     bhg('tag', 'Merekod bayaran yuran', `<ol><li>Tab <b>Yuran</b>: tekan nama murid.</li><li>Tekan <b>Rekod bayaran</b>, isi tarikh dan jumlah resit.</li><li>Tekan <b>Agih automatik ikut baki</b>, atau taip amaun bagi setiap yuran.</li><li>Lampirkan gambar resit (pilihan) dan tekan <b>Simpan</b>.</li><li>Tekan <b>Sahkan terima</b> untuk menghantar pengesahan kepada penjaga melalui WhatsApp.</li></ol>
       <p>Satu resit boleh dibahagi kepada beberapa yuran. Jika no. rujukan sudah pernah direkodkan, amaran dipaparkan supaya resit yang sama tidak direkod dua kali.</p>
       <p><b>Jumlah dibayar mengikut jenis yuran</b> (tab Yuran, di bawah bar kutipan) menunjukkan jumlah RM yang telah dibayar bagi setiap jenis yuran. Yuran ikut kadar harian (cth. YMA) dipecahkan mengikut kadar murid: <b>RM 3 × 15 murid = RM 10,640.00</b> bermaksud 15 murid berkadar RM 3 sehari telah membayar (penuh atau separa) sejumlah itu. Murid yang kadarnya ditetapkan sendiri mendapat baris kadarnya sendiri. Tekan tajuknya untuk melipat senarai itu.</p>`),
-    bhg('carta', 'Bagaimana caj yuran dikira?', `<ul><li><b>Yuran tetap</b> (cth. PIBG): amaun lelaki atau perempuan seperti dalam Tetapan.</li><li><b>Yuran ikut kadar harian</b> (cth. YMA): kadar harian × bilangan hari. Kadar rendah digunakan jika jumlah pendapatan bapa dan ibu kurang daripada had pendapatan; selainnya kadar biasa.</li><li>Kadar atau bilangan hari boleh ditetapkan sendiri bagi seorang murid di <b>Butiran murid</b>.</li><li><b>Penaja</b>: yuran yang ditaja tidak dituntut daripada penjaga dan murid dikira selesai.</li></ul>`),
+    bhg('carta', 'Bagaimana caj yuran dikira?', `<ul><li><b>Yuran tetap</b> (cth. PIBG): amaun lelaki atau perempuan seperti dalam Tetapan.</li><li><b>Yuran ikut kadar harian</b> (cth. YMA): kadar harian × bilangan hari. Kadar rendah digunakan jika jumlah pendapatan bapa dan ibu kurang daripada had pendapatan; selainnya kadar biasa.</li><li>Kadar atau bilangan hari boleh ditetapkan sendiri bagi seorang murid di <b>Butiran murid</b>.</li><li><b>Penaja</b>: di <b>Butiran murid</b>, isi nama penaja dan pilih yuran yang ditaja (tiada pilihan = semua yuran). Apabila <b>Simpan</b> ditekan, setiap yuran yang ditaja direkod terus sebagai <b>dibayar penuh atas nama penaja</b> (kaedah Tajaan): amaunnya masuk jumlah Dikutip dan murid dikira selesai bagi yuran itu. Jika penjaga sudah membayar sebahagian, penaja hanya menampung bakinya; menyimpan semula tidak menggandakan bayaran.</li><li>Rekod bayaran penaja itu ialah rekod biasa dalam butiran yuran murid: resitnya boleh dicetak dan ia boleh dipadam. Jika penaja atau pilihan yuran dibuang kemudian, rekod itu <b>tidak dipadam sendiri</b>; padamkannya jika tidak lagi betul. Yuran yang ditaja tetapi tiada rekod bayarannya tidak dituntut daripada penjaga dan murid ditanda <b>Ditaja</b>.</li></ul>`),
     bhg('whatsapp', 'Peringatan baki melalui WhatsApp', `<p>Dalam butiran murid yang masih berbaki, tekan <b>Peringatan baki</b>. WhatsApp dibuka dengan mesej yang sudah ditaip (baki setiap yuran, akaun bayaran dan arahan bayaran daripada Tetapan). Semak mesej itu sebelum menghantar.</p>`),
     bhg('kamera', 'Baca resit automatik, resit dan penyata PDF', `<p>Apabila gambar atau PDF resit dilampirkan, Kelasku cuba membaca jumlah, tarikh, no. rujukan dan bank, lalu mengisi medan yang masih kosong. <b>Semak dahulu sebelum simpan</b>; bacaan automatik boleh tersilap.</p>
       <p>Butang <b>Cetak</b> pada setiap bayaran memaparkan <b>pratonton resit penerimaan</b> bersama lampiran resit pembayaran; dari situ tekan <b>Cetak</b> atau <b>Muat turun PDF</b>. <b>Penyata PDF untuk ibu bapa</b> (dalam butiran murid) dijana atas permintaan. Pada telefon, tekan <b>Kongsi</b> untuk menghantar PDF terus melalui WhatsApp.</p>`),

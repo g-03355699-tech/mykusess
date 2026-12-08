@@ -264,7 +264,7 @@ kelulusan), tidak mengubah kiraan lewat atau hadir. Butiran: `apps-script/punchk
 |---|---|
 | Yuran | Ringkasan kutipan dan tertunggak; **jumlah dibayar mengikut jenis yuran** (v3.14.0; yuran ikut kadar harian dipecahkan mengikut kadar: RM 3 × n murid, RM 1 × n murid); senarai murid dengan status; rekod bayaran (satu resit → beberapa yuran, lampiran resit dibaca automatik), resit dan penyata PDF, peringatan baki (seorang atau pukal) dan pengesahan bayaran melalui WhatsApp |
 | Surat | Surat / MC ketidakhadiran mengikut bulan, dengan lampiran gambar atau PDF |
-| Murid | Senarai dan butiran murid (penjaga, pendapatan, penaja, kadar manual); segerak dari APDM |
+| Murid | Senarai dan butiran murid (penjaga, pendapatan, penaja, kadar manual); segerak dari APDM. Murid yang ditaja (v3.15.0): apabila butirannya disimpan, yuran yang ditaja direkod terus sebagai dibayar penuh atas nama penaja |
 | Panduan | Cara guna |
 | Tetapan | Kelas saya, rakan guru, jenis yuran, kadar dan arahan bayaran, ambilan, tahun baharu, Sampah, pautan Sheet dan folder |
 | Admin (admin MyKUSESS; guru yang dibenarkan admin melihat Laporan sahaja) | **Laporan** seluruh sekolah: yuran ikut kelas, ikut jenis yuran, kutipan dan tertunggak (RM; yuran ikut kadar harian dipecahkan mengikut kadar sejak v3.14.0), penggunaan Kelasku oleh guru; setiap satu boleh dicetak. Ringkasan sahaja: tiada nama murid, No. KP, resit atau surat. **Tetapan**: tahun persekolahan yang dibuka (kunci Mula tahun baharu), akses laporan, kadar dan jenis yuran permulaan untuk guru baharu, senarai ruang guru |

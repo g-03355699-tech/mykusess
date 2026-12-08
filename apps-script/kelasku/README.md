@@ -57,6 +57,16 @@ setiap API tulis dan selepas suntingan terus dalam Sheet (apabila app dibuka sem
 - Kadar: kadar manual murid, selainnya kadar rendah jika pendapatan bapa + ibu < had pendapatan, selainnya kadar biasa.
 - Bilangan hari: manual murid > ambilan murid (tetapan `AMBILAN`, diwarisi daripada rekod lama) > bilangan hari yuran.
 - Penaja: yuran yang ditaja (semua, atau senarai `Yuran Ditaja`) tidak dituntut daripada penjaga.
+- **Bayaran penaja automatik (v3.15.0)**: `simpanMurid` memanggil `bayarTajaan_(g, kp)` bagi murid yang ada penaja. Setiap yuran
+  **aktif** yang ditaja dan belum dibayar penuh mendapat baris bayaran bagi bakinya (caj tolak yang sudah dibayar): satu ID bagi
+  semua yuran itu, kaedah `Tajaan`, tarikh hari ini, catatan `Bayaran automatik: ditaja oleh <penaja>`, log `TAMBAH_BAYARAN`
+  (`automatik, penaja …`). Jawapan membawa `tajaan: {id, bil, jumlah}`. Tiada yang ditulis jika sudah dibayar penuh, jadi
+  menyimpan semula tidak menggandakan bayaran; caj yang naik kemudian ditampung pada simpanan berikutnya. Rekod itu rekod biasa
+  (edit, Sampah, pulih, resit bercetak menamakan penaja) dan **tidak dipadam** apabila penaja atau pilihan yuran dibuang. Hanya
+  `simpanMurid` yang mencetuskannya: segerak APDM, tambah pukal, import dan suntingan terus dalam Sheet tidak.
+- Status **ditaja** kini bermaksud semua yuran ditaja dan penaja **belum** membayar penuh (tiada rekod bayarannya, cth. selepas
+  dipadam); yuran ditaja yang sudah dibayar penuh dikira **selesai** (tab Yuran, laporan admin; tab Ringkasan: `Selesai` lawan
+  `Menunggu penaja`).
 
 ## Akses dan keselamatan
 - Token ID Firebase wajib bagi setiap panggilan; emel disemak dalam `UsersGuru` (`wajibGuru_`). Akaun lain: `TIADA_AKSES`.
@@ -76,10 +86,10 @@ ralat, menunggu, baris: [{kelas, murid, selesai, taja, separa, belum, bayar, bak
 belum, bayar, baki, kadar: [{k, murid, bil, bayar}]}]}]}], ralatApdm, tiadaRuang: [{kelas, murid}]}`. Tiada nama murid, No. KP, rujukan resit, surat, emel guru
 atau pautan Sheet.
 
-- Status sama dengan tab Yuran: **selesai** = tiada baki, **taja** = semua yuran ditaja, **separa** = ada bayaran tetapi masih
+- Status sama dengan tab Yuran: **selesai** = tiada baki, **taja** = semua yuran ditaja dan penaja belum membayar penuh (v3.15.0), **separa** = ada bayaran tetapi masih
   berbaki, **belum** = tiada bayaran. `bayar` = jumlah dikutip (RM), `baki` = jumlah tertunggak (RM; yuran ditaja tidak dikira).
 - Bagi setiap jenis yuran aktif: `siap` = murid yang yuran itu sudah selesai (bayar penuh, ditaja atau tiada caj), `taja` =
-  antaranya yang ditaja, `separa` / `belum` = murid yang masih berbaki.
+  antaranya yang ditaja dan belum dibayar penuh oleh penaja, `separa` / `belum` = murid yang masih berbaki.
 - **Pecahan kadar (v3.14.0)**: yuran **ikut kadar harian** (cth. YMA) membawa `kadar`, satu unsur bagi setiap kadar murid, kadar
   tertinggi dahulu: `k` = RM sehari (`kadar_`: kadar manual murid, selainnya kadar rendah / biasa ikut pendapatan), `murid` =
   murid pada kadar itu, `bil` = antaranya yang telah membayar (penuh atau separa), `bayar` = RM yang mereka bayar. Jumlah
@@ -88,9 +98,9 @@ atau pautan Sheet.
   Kumpulan kadar dengan seorang pembayar sama dengan amaun murid itu, tanpa nama atau No. KP (diterima pengguna, 9 Dis 2026).
 - `guna` = bilangan resit dan surat / MC yang direkod dan tarikh rekod terakhir; `aktif` = kali terakhir guru itu sendiri membuka
   atau merekod (ketepatan sejam); `dicipta` = tarikh ruang disediakan; `jumlahGuru` = bilangan guru dalam `UsersGuru`.
-- Ringkasan setiap ruang disimpan dalam Script Property `KL_L_<id ruang>` (`v: 3`) dan dikemas kini oleh `muat_()` setiap kali
+- Ringkasan setiap ruang disimpan dalam Script Property `KL_L_<id ruang>` (`v: 4`) dan dikemas kini oleh `muat_()` setiap kali
   guru itu membuka atau mengubah rekodnya (ditulis hanya apabila berubah, atau selepas sejam).
-- Ruang tanpa ringkasan, atau dengan ringkasan bentuk lama (v3.8.0; `v: 2` tanpa `kadar`, v3.13.0 dan sebelumnya), dikira terus daripada Sheet guru itu oleh
+- Ruang tanpa ringkasan, atau dengan ringkasan bentuk lama (v3.8.0; `v: 2` tanpa `kadar`, v3.13.0 dan sebelumnya; `v: 3`, v3.14.0: yuran ditaja yang sudah dibayar masih dikira `taja`), dikira terus daripada Sheet guru itu oleh
   `kiraLaporanRuang_`, **baca sahaja**: tiada tab dicipta, tiada lajur ditambah, tab `Ringkasan` tidak disentuh.
 - `laporanYuran(true)` = kira semula semua ruang daripada Sheet. Satu panggilan mengira ±20 saat; jika `tertunda > 0`, panggil
   lagi dengan `sejak` yang dipulangkan sehingga `tertunda` menjadi 0 (antara muka melakukannya sendiri).

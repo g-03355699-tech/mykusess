@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.14.0';
+const VERSI = '3.15.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -1046,12 +1046,14 @@ function lepasKelas(idRuang, kelas) {
 
 const KL_MASA_LAPORAN = 20000;        // ms: satu panggilan laporanYuran berhenti mengira ruang baharu selepas tempoh ini (antara muka menyambung)
 const KL_LAPORAN_SEGAR = 3600000;     // ms: ringkasan yang tidak berubah ditulis semula paling kerap sekali sejam (cap masa "dikira")
-const KL_VERSI_LAPORAN = 3;           // bentuk ringkasan KL_L_: ringkasan versi lain dikira semula daripada Sheet (3: pecahan `kadar`)
+const KL_VERSI_LAPORAN = 4;           // bentuk ringkasan KL_L_: ringkasan versi lain dikira semula daripada Sheet (3: pecahan `kadar`; 4: yuran ditaja yang sudah dibayar penuh = selesai)
+const KL_KAEDAH_TAJAAN = 'Tajaan';    // kaedah bayaran penaja automatik (bayarTajaan_); htmlResit_ menamakan penaja bagi kaedah ini
 
 /**
  * Ringkasan yuran bagi setiap kelas dalam satu ruang:
  *   [{kelas, murid, selesai, taja, separa, belum, bayar, baki, yuran: [{kod, nama, siap, taja, separa, belum, bayar, baki}]}]
- * Formula dan status sama dengan tab Yuran guru (kira_ / kira di antara muka): selesai = tiada baki; taja = semua yuran ditaja;
+ * Formula dan status sama dengan tab Yuran guru (kira_ / kira di antara muka): selesai = tiada baki; taja = semua yuran ditaja dan
+ * penaja belum membayar penuh (sejak v3.15.0 yuran ditaja yang sudah dibayar penuh, cth oleh bayarTajaan_, dikira selesai);
  * separa = ada bayaran tetapi masih berbaki; belum = belum ada bayaran. bayar = jumlah dikutip (RM), baki = jumlah tertunggak (RM).
  * Bagi setiap jenis yuran aktif: siap = murid yang yuran itu sudah selesai (dibayar penuh, ditaja atau tiada caj), seperti kotak x/y
  * dalam tab Yuran; taja = antaranya yang ditaja; separa / belum = murid yang masih berbaki; bayar / baki dalam RM.
@@ -1068,13 +1070,13 @@ function ringkasYuran_(t, yuran, murid, bayaran) {
       yuran: aktif.map(y => Object.assign({ kod: y.kod, nama: y.nama, siap: 0, taja: 0, separa: 0, belum: 0, bayar: 0, baki: 0 }, y.ikutKadar ? { kadar: [] } : {})) };
     const h = kira_(m, yuran, t, ikutKp[m.kp] || []), tuntut = h.baris.filter(x => !x.taja);
     k.murid++;
-    k[h.baris.length && !tuntut.length ? 'taja' : h.baki <= 0 ? 'selesai' : h.bayar > 0 ? 'separa' : 'belum']++;
+    k[h.baris.length && !tuntut.length && h.baris.some(x => x.bayar < x.caj) ? 'taja' : h.baki <= 0 ? 'selesai' : h.bayar > 0 ? 'separa' : 'belum']++;
     k.bayar = r2_(k.bayar + h.bayar); k.baki = r2_(k.baki + h.baki);
     aktif.forEach((y, i) => {
       const b = h.baris.find(x => x.y.kod === y.kod), s = k.yuran[i];
       if (!b) { s.siap++; return; }
       s.bayar = r2_(s.bayar + b.bayar); s.baki = r2_(s.baki + b.baki);
-      if (b.taja) { s.siap++; s.taja++; } else if (b.baki <= 0) s.siap++; else if (b.bayar > 0) s.separa++; else s.belum++;
+      if (b.taja && b.bayar < b.caj) { s.siap++; s.taja++; } else if (b.baki <= 0) s.siap++; else if (b.bayar > 0) s.separa++; else s.belum++;
       if (!s.kadar) return;
       const q = r2_(kadar_(m, t));
       let g = s.kadar.find(x => x.k === q);
@@ -1601,15 +1603,42 @@ function simpanMurid(m, kpAsal) {
         tulisBaris_(db, SH_BAYARAN, r.baris, [barisBaru_(db, { 'No KP': kp, 'Nama': nama, 'Kelas': kelas }, r.r)]);
       });
     }
+    const tajaan = bayarTajaan_(g, kp);     // murid yang ditaja: yuran yang ditaja direkod terus sebagai dibayar penuh atas nama penaja
     SpreadsheetApp.flush();
     const amaran = row ? kemasPenyataSenyap_(g, kp) : '';
     const out = muat_(g);
     out.kpSimpan = kp;
+    if (tajaan) out.tajaan = tajaan;
     if (amaran) out.amaran = amaran;
     return out;
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * Bayaran penaja automatik (v3.15.0; permintaan pengguna): apabila butiran murid yang ada penaja disimpan, setiap yuran AKTIF yang
+ * ditaja (ditaja_) dan belum dibayar penuh mendapat rekod bayaran bagi bakinya (caj - sudah dibayar), jadi yuran itu terus selesai dan
+ * amaunnya masuk jumlah Dikutip. Satu rekod (satu ID, seperti satu resit) dengan satu baris bagi setiap yuran; kaedah `Tajaan`
+ * (resit bercetak menamakan penaja: htmlResit_), tarikh hari ini. Rekod biasa: boleh diedit, dipadam ke Sampah dan dipulihkan.
+ * Tiada yang ditulis jika semua yuran yang ditaja sudah dibayar penuh (menyimpan semula tidak menggandakan bayaran). Rekod ini TIDAK
+ * dipadam apabila penaja atau pilihan yuran dibuang kemudian: guru memadamnya sendiri. Dipanggil dalam kunci skrip simpanMurid.
+ * → {id, bil (yuran), jumlah (RM)} atau null.
+ */
+function bayarTajaan_(g, kp) {
+  const cm = cariMurid_(kp);
+  if (!cm || !cm.m.penaja) return null;
+  const m = cm.m, h = kira_(m, bacaYuran_().filter(y => y.aktif), tetapan_(), bayaranMurid_(kp));
+  const item = h.baris.filter(x => x.taja && r2_(x.caj - x.bayar) > 0).map(x => ({ kod: x.y.kod, amaun: r2_(x.caj - x.bayar) }));
+  if (!item.length) return null;
+  const db = baca_(SH_BAYARAN), id = idBaru_('B'), masa = new Date(), hari = masaKini_().slice(0, 10);
+  tambahBaris_(db, SH_BAYARAN, item.map(x => barisBaru_(db, {
+    'ID': id, 'No KP': m.kp, 'Nama': m.nama, 'Kelas': m.kelas, 'Kod Yuran': x.kod, 'Amaun': x.amaun,
+    'Tarikh Bayar': keTarikh_(hari), 'No Rujukan': '', 'Kaedah': KL_KAEDAH_TAJAAN, 'Bank': '', 'Resit ID': '', 'Resit URL': '',
+    'Catatan': ('Bayaran automatik: ditaja oleh ' + m.penaja).slice(0, 300), 'Direkod Oleh': oleh_(g), 'Masa Rekod': masa
+  })));
+  log_(g, 'TAMBAH_BAYARAN', m, id + ' · automatik, penaja ' + m.penaja + ' · ' + ringkasBayaran_(item.map(x => ({ kod: x.kod, amaun: x.amaun, tarikh: hari }))));
+  return { id, bil: item.length, jumlah: r2_(item.reduce((s, x) => s + x.amaun, 0)) };
 }
 
 /** Padam murid. Murid yang ada rekod bayaran atau surat (termasuk dalam Sampah) tidak boleh dipadam. */

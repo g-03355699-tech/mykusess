@@ -1,5 +1,15 @@
 # Log Perubahan MyKUSESS
 
+## 1.70.0 — 9 Dis 2026
+**Kelasku 3.15.0: yuran murid yang ditaja direkod terus sebagai dibayar atas nama penaja**
+- **Butiran murid**: selepas nama penaja diisi dan yuran yang ditaja dipilih, menekan **Simpan** merekod setiap yuran itu sebagai **dibayar penuh atas nama penaja** (satu rekod bayaran, kaedah Tajaan, tarikh hari itu); tiada pilihan yuran = semua yuran aktif
+- Amaun itu masuk jumlah **Dikutip**, **Jumlah dibayar mengikut jenis yuran** (termasuk pecahan kadar yuran makan), tab Ringkasan dalam Sheet dan laporan admin; murid yang semua yurannya dibayar penaja kini berstatus **Selesai**
+- Jika penjaga sudah membayar sebahagian, penaja hanya menampung bakinya; menyimpan semula butiran murid tidak menggandakan bayaran
+- Rekod bayaran penaja ialah rekod biasa: resit boleh dicetak (menamakan penaja), dan ia boleh dipadam ke Sampah dan dipulihkan. Ia **tidak dipadam sendiri** apabila penaja atau pilihan yuran dibuang kemudian
+- Murid yang **sudah** ditaja sebelum kemas kini ini kekal berstatus Ditaja sehingga guru membuka Butiran murid dan menekan Simpan sekali
+- Status **Ditaja** kini bermaksud yuran ditaja yang belum ada rekod bayaran penajanya
+- Panduan dalam Kelasku dan halaman Panduan portal dikemas kini
+
 ## 1.69.0 — 9 Dis 2026
 **Kelasku 3.14.0: jumlah dibayar mengikut jenis yuran, yuran makan dipecahkan mengikut kadar**
 - **Tab Yuran**: bahagian baharu **Jumlah dibayar mengikut jenis yuran** di bawah bar kutipan, dengan jumlah RM yang telah dibayar dan bilangan murid yang telah membayar bagi setiap jenis yuran; jumlahnya sama dengan angka Dikutip

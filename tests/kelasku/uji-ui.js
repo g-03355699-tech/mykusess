@@ -225,6 +225,29 @@ async function uji(nama, fn) {
     assert.strictEqual(new Set(kotak).size, 1, 'kotak yuran mesti satu baris');
     await tangkap(page, 'kelasku-03b-yuran-kotak');
   });
+  await uji('jumlah dibayar mengikut jenis yuran: RM setiap yuran; yuran makan dipecahkan mengikut kadar (RM 3 × n murid, RM 1 × n murid)', async () => {
+    // setakat ini hanya ADAM (kadar RM 1) yang membayar: YMA 278, Sumbangan PIBG 170, Kecemerlangan PIBG 52
+    const baris = () => page.locator('#yKutipJadual tbody tr').evaluateAll((b) => b.map((x) => [x.className, x.dataset.kod || x.dataset.kadar, x.cells[0].innerText.replace(/\s+/g, ' ').trim(), x.cells[1].innerText.trim()]));
+    assert.deepStrictEqual(await baris(), [
+      ['ada-kadar', 'YMA', 'Yuran Makan Asrama (YMA) 1 daripada 3 murid telah membayar', 'RM 278.00'],
+      ['sub-kadar', '3', 'RM 3 × 0 murid', '= RM 0.00'],
+      ['sub-kadar akhir', '1', 'RM 1 × 1 murid', '= RM 278.00'],
+      ['', 'PIBG_SUMB', 'Sumbangan PIBG 1 daripada 3 murid telah membayar', 'RM 170.00'],
+      ['', 'PIBG_KEC', 'Kecemerlangan PIBG 1 daripada 3 murid telah membayar', 'RM 52.00']]);
+    // jumlah di bawah = angka Dikutip
+    assert.strictEqual((await teks(page, '#yKutipJadual tfoot')).replace(/\s+/g, ' ').trim(), 'Jumlah RM 500.00');
+    // tajuk cukup besar untuk disentuh; senarai boleh dilipat dan kekal terlipat apabila tab dilukis semula
+    const tajuk = await page.locator('#yKutip summary').boundingBox();
+    assert.ok(tajuk.height >= 44, 'tinggi tajuk ' + tajuk.height);
+    await page.click('#yKutip summary');
+    await page.fill('#yCari', 'adam');
+    assert.deepStrictEqual([await nampak(page, '#yKutipJadual'), await page.locator('#ySenarai .org').count()], [false, 1]);
+    await page.fill('#yCari', '');
+    await page.click('#yKutip summary');
+    assert.strictEqual(await nampak(page, '#yKutipJadual'), true);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'tatal mendatar');
+    await tangkap(page, 'kelasku-03c-yuran-jumlah-dibayar');
+  });
   await uji('tapisan status dan carian', async () => {
     await page.click('#yTapis button[data-tapis="separa"]');
     assert.strictEqual(await page.locator('#ySenarai .org').count(), 1);
@@ -866,6 +889,14 @@ async function uji(nama, fn) {
     const tunggak = await a.page.locator('#lpSenarai details.lp-kelas:not(.tiada) .kira small').evaluateAll((s) => s.map((x) => Number((x.textContent.match(/RM ([\d,]+)/) || [0, '0'])[1].replace(/,/g, ''))));
     assert.deepStrictEqual(tunggak, tunggak.slice().sort((x, y) => y - x));
     await a.page.locator('#lpSenarai details.lp-kelas:not(.tiada) summary').first().click();
+    // yuran ikut kadar harian dipecahkan mengikut kadar: jumlah pecahan = jumlah dikutip yuran itu; setiap kelas dan jadual cetakan turut memaparkannya
+    const pecah = await a.page.evaluate(() => { const y = agregatLaporan(LP.data).yuran.find((x) => x.kadar.length); return y ? { bayar: y.bayar, jumlah: y.kadar.reduce((s, q) => s + q.bayar, 0), kadar: y.kadar } : null; });
+    assert.ok(pecah && Math.abs(pecah.bayar - pecah.jumlah) < 0.005 && pecah.kadar.length >= 1, JSON.stringify(pecah));
+    assert.deepStrictEqual(await a.page.locator('#lpWangYuran tr.sub-kadar').evaluateAll((b) => b.map((x) => x.cells[0].innerText.trim())),
+      pecah.kadar.map((q) => 'RM ' + q.k + ' × ' + q.bil + ' murid'));
+    assert.ok(await a.page.locator('#lpSenarai details.lp-kelas[open] .isi tr.sub-kadar').count() >= 1);
+    assert.strictEqual(await a.page.locator('#lpJadual tfoot tr.sub-kadar').count(), pecah.kadar.length);
+    assert.ok(/RM 3 × n murid/.test(await teks(a.page, '#lpMasa')));
     await tiadaLimpahan(a.page, 'kutipan');
     await tangkap(a.page, 'kelasku-30-admin-kutipan', true);
   });

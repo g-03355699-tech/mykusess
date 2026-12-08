@@ -1,5 +1,14 @@
 # Log Perubahan MyKUSESS
 
+## 1.69.0 — 9 Dis 2026
+**Kelasku 3.14.0: jumlah dibayar mengikut jenis yuran, yuran makan dipecahkan mengikut kadar**
+- **Tab Yuran**: bahagian baharu **Jumlah dibayar mengikut jenis yuran** di bawah bar kutipan, dengan jumlah RM yang telah dibayar dan bilangan murid yang telah membayar bagi setiap jenis yuran; jumlahnya sama dengan angka Dikutip
+- **Yuran makan** (yuran ikut kadar harian) dipecahkan kepada dua jenis bayaran mengikut kadar murid, cth `RM 3 × 15 murid = RM 10,640.00` dan `RM 1 × 8 murid = RM 1,968.00`; bilangan murid ialah murid pada kadar itu yang telah membayar (penuh atau separa)
+- Murid yang kadar hariannya ditetapkan sendiri (cth RM 2) mendapat baris kadarnya sendiri
+- **Admin → Laporan → Kutipan (RM)**: pecahan kadar yang sama bagi seluruh sekolah, bagi setiap kelas dan dalam jadual cetakan
+- Kali pertama laporan admin dibuka selepas kemas kini ini, semua kelas dikira semula daripada Google Sheet guru (baca sahaja), jadi ia mengambil masa sedikit
+- Panduan dalam Kelasku dan halaman Panduan portal dikemas kini
+
 ## 1.68.0 — 6 Dis 2026
 **e-Relief 1.11.0: laporan bulanan dalam PDF penggantian**
 - **Laporan bulanan** di bawah kalendar PDF penggantian: laporan bagi bulan yang dipaparkan boleh dilihat di dalam app (**Lihat**) atau disimpan (**Muat turun**); tukar bulan dengan anak panah untuk laporan bulan lain

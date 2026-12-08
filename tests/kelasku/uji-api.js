@@ -375,7 +375,9 @@ console.log('\n== Laporan yuran semua kelas (admin MyKUSESS) ==');
   /** Aminah (3 BERLIAN, 3 murid) dan Badrul (3 INTAN, 1 murid) sudah ada ruang; 4 BERLIAN belum. */
   function dua() { const p = sedia(); p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] }); return p; }
   const y0 = (kod, nama, baki) => ({ kod, nama, siap: 0, taja: 0, separa: 0, belum: 3, bayar: 0, baki });
-  const YURAN0 = [y0('YMA', 'Yuran Makan Asrama (YMA)', 1390), y0('PIBG_SUMB', 'Sumbangan PIBG', 510), y0('PIBG_KEC', 'Kecemerlangan PIBG', 750)];
+  // yuran ikut kadar harian membawa pecahan `kadar`: BALQIS (pendapatan 7000) RM 3; ADAM (3500) dan CHONG (tiada) RM 1
+  const YURAN0 = [Object.assign(y0('YMA', 'Yuran Makan Asrama (YMA)', 1390), { kadar: [{ k: 3, murid: 1, bil: 0, bayar: 0 }, { k: 1, murid: 2, bil: 0, bayar: 0 }] }),
+    y0('PIBG_SUMB', 'Sumbangan PIBG', 510), y0('PIBG_KEC', 'Kecemerlangan PIBG', 750)];
   const ADMIN_DELIMA = 'g-03355699@moe-dl.edu.my', tAdminD = tokenUji(ADMIN_DELIMA);
   const majuJam = (p, saat) => { const d = new Date(Date.parse(p.jam.replace(' ', 'T') + '+08:00') + saat * 1000 + 8 * 3600000); p.jam = d.toISOString().slice(0, 19).replace('T', ' '); };
   const isiSemua = (p) => JSON.stringify([...p.buku.values()].map((ss) => Object.keys(ss.sheets).sort().map((n) => [n, ss.sheets[n].d])));
@@ -400,12 +402,13 @@ console.log('\n== Laporan yuran semua kelas (admin MyKUSESS) ==');
   uji('AGREGAT SAHAJA: tiada nama murid, No. KP, rujukan resit, caj seorang murid, emel guru atau pautan Sheet dalam jawapan', () => {
     const p = dua();
     p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', rujukan: 'RUJ777', item: [{ kod: 'YMA', amaun: 60 }] });
-    p.panggil(tA, 'simpanBayaran', { kp: KP2, tarikh: '2026-03-01', rujukan: 'RUJ888', item: [{ kod: 'YMA', amaun: 45.25 }] });
+    p.panggil(tA, 'simpanBayaran', { kp: KP3, tarikh: '2026-03-01', rujukan: 'RUJ888', item: [{ kod: 'YMA', amaun: 45.25 }] });     // ADAM dan CHONG: kumpulan kadar RM 1 yang sama
     const L = p.panggil(tAdmin, 'laporanYuran'), teks = JSON.stringify(Object.assign({}, L, { ruang: L.ruang.map((r) => Object.assign({}, r, { id: '' })) }));     // id ruang rawak dikecualikan
-    ['ADAM', 'BALQIS', 'CHONG', KP1, KP2, 'RUJ777', 'RUJ888', '45.25', '698', AMINAH, 'spreadsheets', 'folders', ruang(p, AMINAH).ss].forEach((x) => assert.ok(teks.indexOf(x) < 0, 'jawapan mengandungi ' + x));
+    ['ADAM', 'BALQIS', 'CHONG', KP1, KP2, KP3, 'RUJ777', 'RUJ888', '45.25', '698', AMINAH, 'spreadsheets', 'folders', ruang(p, AMINAH).ss].forEach((x) => assert.ok(teks.indexOf(x) < 0, 'jawapan mengandungi ' + x));
     sama(Object.keys(L.ruang[0]).sort(), ['aktif', 'baris', 'dicipta', 'guna', 'guru', 'id', 'kelas', 'masa', 'menunggu', 'rakan', 'ralat', 'tahun']);
     sama(Object.keys(L).sort(), ['jumlahGuru', 'kini', 'ralatApdm', 'ruang', 'sejak', 'tertunda', 'tiadaRuang']);
     assert.strictEqual(L.ruang[0].baris[0].bayar, 105.25);                         // jumlah kelas sahaja
+    sama(L.ruang[0].baris[0].yuran[0].kadar, [{ k: 3, murid: 1, bil: 0, bayar: 0 }, { k: 1, murid: 2, bil: 2, bayar: 105.25 }]);     // pecahan kadar: bilangan dan jumlah kumpulan sahaja
   });
   uji('jumlah kutipan dan tertunggak (RM) bagi setiap kelas dan setiap jenis yuran; pecahan murid setiap yuran: selesai, ditaja, separa, belum', () => {
     const p = dua();
@@ -417,7 +420,8 @@ console.log('\n== Laporan yuran semua kelas (admin MyKUSESS) ==');
     const b = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0];
     sama([b.murid, b.selesai, b.taja, b.separa, b.belum, b.bayar, b.baki], [3, 0, 0, 2, 1, 848, 1524]);
     sama(b.yuran, [
-      { kod: 'YMA', nama: 'Yuran Makan Asrama (YMA)', siap: 2, taja: 1, separa: 1, belum: 0, bayar: 778, baki: 334 },
+      { kod: 'YMA', nama: 'Yuran Makan Asrama (YMA)', siap: 2, taja: 1, separa: 1, belum: 0, bayar: 778, baki: 334,
+        kadar: [{ k: 3, murid: 1, bil: 1, bayar: 500 }, { k: 1, murid: 2, bil: 1, bayar: 278 }] },     // CHONG (RM 1) ditaja dan belum membayar: dikira dalam murid, bukan bil
       { kod: 'PIBG_SUMB', nama: 'Sumbangan PIBG', siap: 0, taja: 0, separa: 1, belum: 2, bayar: 70, baki: 440 },
       { kod: 'PIBG_KEC', nama: 'Kecemerlangan PIBG', siap: 0, taja: 0, separa: 0, belum: 3, bayar: 0, baki: 750 }]);
     // jumlah kelas = jumlah yang dikira oleh antara muka guru daripada data yang sama
@@ -425,6 +429,26 @@ console.log('\n== Laporan yuran semua kelas (admin MyKUSESS) ==');
     d.bayaran.forEach((x) => { ikut[x.kp] = (ikut[x.kp] || 0) + x.amaun; });
     assert.strictEqual(b.bayar, d.murid.reduce((s, x) => s + (ikut[x.kp] || 0), 0));
     b.yuran.forEach((y) => assert.strictEqual(y.siap + y.separa + y.belum, b.murid));
+  });
+  uji('yuran ikut kadar harian (yuran makan) dipecahkan mengikut kadar murid: RM 3, RM 1 dan kadar manual; yuran lain tanpa pecahan', () => {
+    const p = dua();
+    // ADAM (RM 1): 100 kemudian 50, seorang pembayar. BALQIS (RM 3): 834. CHONG: kadar manual RM 2, belum membayar.
+    p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 100 }, { kod: 'PIBG_SUMB', amaun: 170 }] });
+    p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-05', item: [{ kod: 'YMA', amaun: 50 }] });
+    p.panggil(tA, 'simpanBayaran', { kp: KP2, tarikh: '2026-03-02', item: [{ kod: 'YMA', amaun: 834 }] });
+    const m = p.panggil(tA, 'muatAwal').murid.find((x) => x.kp === KP3);
+    p.panggil(tA, 'simpanMurid', Object.assign({}, m, { kadarManual: 2 }), m.kp);
+    const b = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0], yma = b.yuran[0];
+    sama(yma.kadar, [{ k: 3, murid: 1, bil: 1, bayar: 834 }, { k: 2, murid: 1, bil: 0, bayar: 0 }, { k: 1, murid: 1, bil: 1, bayar: 150 }]);     // kadar tertinggi dahulu
+    // pecahan = jumlah yuran itu: RM dibayar, dan setiap murid berada dalam tepat satu kumpulan kadar
+    sama([yma.kadar.reduce((s, q) => s + q.bayar, 0), yma.kadar.reduce((s, q) => s + q.murid, 0)], [yma.bayar, b.murid]);
+    sama(b.yuran.slice(1).map((y) => [y.kod, y.bayar, 'kadar' in y]), [['PIBG_SUMB', 170, false], ['PIBG_KEC', 0, false]]);
+    // kumpulan dengan seorang pembayar = amaun murid itu (tanpa nama atau No. KP); diterima pengguna semasa pratonton, 9 Dis 2026
+    assert.strictEqual(yma.kadar[2].bil, 1);
+    // yuran yang tidak lagi ikut kadar harian tidak membawa pecahan
+    const yuran = p.panggil(tA, 'muatAwal').yuran.map((y) => (y.kod === 'YMA' ? Object.assign({}, y, { ikutKadar: false, amaunL: 500, amaunP: 500 }) : y));
+    p.panggil(tA, 'simpanYuran', yuran);
+    assert.strictEqual('kadar' in p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0].yuran[0], false);
   });
   uji('penggunaan: bilangan guru dalam senarai, resit dan surat direkod, tarikh rekod terakhir, rakan guru, tarikh ruang dicipta dan kali terakhir guru aktif', () => {
     const p = dua();
@@ -450,7 +474,15 @@ console.log('\n== Laporan yuran semua kelas (admin MyKUSESS) ==');
     lama.baris = [{ kelas: '3 BERLIAN', murid: 99, selesai: 99, taja: 0, separa: 0, belum: 0, yuran: [] }];
     p.props.set(kunci, JSON.stringify(lama));
     const b = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0];
-    sama([b.murid, b.belum, b.baki, JSON.parse(p.props.get(kunci)).v], [3, 3, 2650, 2]);
+    sama([b.murid, b.belum, b.baki, JSON.parse(p.props.get(kunci)).v], [3, 3, 2650, 3]);
+  });
+  uji('ringkasan v2 (v3.13, tanpa pecahan kadar) dikira semula daripada Sheet apabila laporan dibuka', () => {
+    const p = dua(), kunci = 'KL_L_' + ruang(p, AMINAH).id, lama = JSON.parse(p.props.get(kunci));
+    lama.v = 2;
+    lama.baris[0].yuran.forEach((y) => { delete y.kadar; });
+    p.props.set(kunci, JSON.stringify(lama));
+    const y = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0].yuran[0];
+    sama([y.kadar.map((q) => [q.k, q.murid]), JSON.parse(p.props.get(kunci)).v], [[[3, 1], [1, 2]], 3]);
   });
   uji('admin dikenali melalui ID DELIMa pada baris UsersGuru yang sama; guru lain tidak', () => {
     const p = dua();

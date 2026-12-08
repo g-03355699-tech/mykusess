@@ -73,18 +73,24 @@ setiap API tulis dan selepas suntingan terus dalam Sheet (apabila app dibuka sem
 Untuk admin MyKUSESS dan guru dalam Akses laporan. Memulangkan **agregat** bagi setiap kelas setiap ruang:
 `{kini, sejak, tertunda, jumlahGuru, ruang: [{id, guru, kelas, rakan, dicipta, tahun, masa, aktif, guna: {resit, surat, akhir},
 ralat, menunggu, baris: [{kelas, murid, selesai, taja, separa, belum, bayar, baki, yuran: [{kod, nama, siap, taja, separa,
-belum, bayar, baki}]}]}], ralatApdm, tiadaRuang: [{kelas, murid}]}`. Tiada nama murid, No. KP, rujukan resit, surat, emel guru
+belum, bayar, baki, kadar: [{k, murid, bil, bayar}]}]}]}], ralatApdm, tiadaRuang: [{kelas, murid}]}`. Tiada nama murid, No. KP, rujukan resit, surat, emel guru
 atau pautan Sheet.
 
 - Status sama dengan tab Yuran: **selesai** = tiada baki, **taja** = semua yuran ditaja, **separa** = ada bayaran tetapi masih
   berbaki, **belum** = tiada bayaran. `bayar` = jumlah dikutip (RM), `baki` = jumlah tertunggak (RM; yuran ditaja tidak dikira).
 - Bagi setiap jenis yuran aktif: `siap` = murid yang yuran itu sudah selesai (bayar penuh, ditaja atau tiada caj), `taja` =
   antaranya yang ditaja, `separa` / `belum` = murid yang masih berbaki.
+- **Pecahan kadar (v3.14.0)**: yuran **ikut kadar harian** (cth. YMA) membawa `kadar`, satu unsur bagi setiap kadar murid, kadar
+  tertinggi dahulu: `k` = RM sehari (`kadar_`: kadar manual murid, selainnya kadar rendah / biasa ikut pendapatan), `murid` =
+  murid pada kadar itu, `bil` = antaranya yang telah membayar (penuh atau separa), `bayar` = RM yang mereka bayar. Jumlah
+  `kadar[].bayar` = `bayar` yuran itu. Yuran tetap tidak membawa `kadar`. Antara muka memaparkannya sebagai
+  `RM 3 × 15 murid = RM 10,640.00` (laporan Kutipan (RM); tab Yuran guru mengira perkara yang sama dengan `kutipanYuran`).
+  Kumpulan kadar dengan seorang pembayar sama dengan amaun murid itu, tanpa nama atau No. KP (diterima pengguna, 9 Dis 2026).
 - `guna` = bilangan resit dan surat / MC yang direkod dan tarikh rekod terakhir; `aktif` = kali terakhir guru itu sendiri membuka
   atau merekod (ketepatan sejam); `dicipta` = tarikh ruang disediakan; `jumlahGuru` = bilangan guru dalam `UsersGuru`.
-- Ringkasan setiap ruang disimpan dalam Script Property `KL_L_<id ruang>` (`v: 2`) dan dikemas kini oleh `muat_()` setiap kali
+- Ringkasan setiap ruang disimpan dalam Script Property `KL_L_<id ruang>` (`v: 3`) dan dikemas kini oleh `muat_()` setiap kali
   guru itu membuka atau mengubah rekodnya (ditulis hanya apabila berubah, atau selepas sejam).
-- Ruang tanpa ringkasan, atau dengan ringkasan bentuk lama (v3.8.0), dikira terus daripada Sheet guru itu oleh
+- Ruang tanpa ringkasan, atau dengan ringkasan bentuk lama (v3.8.0; `v: 2` tanpa `kadar`, v3.13.0 dan sebelumnya), dikira terus daripada Sheet guru itu oleh
   `kiraLaporanRuang_`, **baca sahaja**: tiada tab dicipta, tiada lajur ditambah, tab `Ringkasan` tidak disentuh.
 - `laporanYuran(true)` = kira semula semua ruang daripada Sheet. Satu panggilan mengira ±20 saat; jika `tertunda > 0`, panggil
   lagi dengan `sejak` yang dipulangkan sehingga `tertunda` menjadi 0 (antara muka melakukannya sendiri).

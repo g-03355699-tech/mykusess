@@ -431,6 +431,20 @@
     .lp-wang th:first-child, .lp-wang td:first-child { text-align: left; white-space: normal; overflow-wrap: anywhere; }
     .lp-wang tr:last-child td { border-bottom: 0; }
     .lp-wang .merah { color: var(--merah); }
+    /* pecahan yuran ikut kadar harian (cth yuran makan): RM 3 × bil murid = jumlah dibayar */
+    .lp-wang tr.ada-kadar td { border-bottom: 0; padding-bottom: 2px; }
+    .lp-wang tr.sub-kadar td { font-size: 12.5px; color: var(--kelabu); padding-top: 3px; padding-bottom: 3px; border-bottom: 0; }
+    .lp-wang tr.sub-kadar td:first-child { padding-left: 16px; }
+    .lp-wang tr.sub-kadar td:first-child b { color: var(--teks); font-weight: 600; }
+    .lp-wang tr.sub-kadar.akhir td { border-bottom: 1px solid #edf0f3; padding-bottom: 7px; }
+    .lp-wang td small { display: block; font-size: 11px; color: var(--kelabu); }
+    .lp-wang tfoot td { font-weight: 700; border-top: 1.5px solid var(--garis); border-bottom: 0; }
+    details.kutip { margin-top: 12px; border-top: 1px solid #edf0f3; }
+    details.kutip summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13.5px; font-weight: 600; }
+    details.kutip summary::-webkit-details-marker { display: none; }
+    details.kutip summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--kelabu); border-bottom: 2px solid var(--kelabu); transform: rotate(45deg); transition: transform .15s; }
+    details.kutip[open] summary::after { transform: rotate(-135deg); }
+    details.kutip .lp-wang { margin-top: 0; }
     .lp-butir { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; }
     .lp-butir div { background: var(--jubin); border-radius: 12px; padding: 8px 10px; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
     .lp-butir span { display: block; font-size: 11px; font-weight: 400; color: var(--kelabu); margin-bottom: 1px; }
@@ -594,6 +608,10 @@
           <div class="stat3" id="yStat"></div>
           <div class="stat-yuran" id="yStatYuran" aria-label="Murid selesai bagi setiap jenis yuran"></div>
           <div class="bar"><i id="yBar" style="width:0"></i></div>
+          <details class="kutip" id="yKutip" open>
+            <summary>Jumlah dibayar mengikut jenis yuran</summary>
+            <table class="lp-wang" id="yKutipJadual"></table>
+          </details>
           <button class="btn sekunder" id="btnPukal" onclick="bukaPukal()"><span data-ik="whatsapp"></span>Peringatan pukal</button>
         </section>
         <section class="kad">
@@ -1114,6 +1132,34 @@ function kira(m) {
   return h;
 }
 const LABEL_STATUS = { belum: 'Belum bayar', separa: 'Separa', selesai: 'Selesai', taja: 'Ditaja' };
+/** Kadar harian tanpa .00 bagi nombor bulat: RM 3, RM 2.50 */
+const rmKadar = n => 'RM ' + (Number.isInteger(r2(n)) ? r2(n) : r2(n).toFixed(2));
+/**
+ * Jumlah yang telah dibayar bagi setiap jenis yuran: [{y, bayar (RM), bil (murid yang telah membayar), kadar}].
+ * Yuran ikut kadar harian (cth yuran makan) dipecahkan mengikut kadar murid:
+ *   kadar = [{k (RM sehari), murid (murid pada kadar itu), bil (antaranya yang telah membayar), bayar (RM)}], kadar tertinggi dahulu.
+ * Dua kadar dalam Tetapan sentiasa disenaraikan; kadar manual murid menambah baris sendiri. Sama dengan ringkasYuran_ di pelayan.
+ */
+function kutipanYuran(semua) {
+  const peta = {};
+  semua.forEach(x => x.h.baris.forEach(b => {
+    const g = peta[b.y.kod] = peta[b.y.kod] || { y: b.y, bayar: 0, bil: 0, kadar: {} };
+    g.bayar = r2(g.bayar + b.bayar);
+    if (b.bayar > 0) g.bil++;
+    if (!b.y.ikutKadar) return;
+    const k = r2(kadar(x.m)), s = g.kadar[k] = g.kadar[k] || { k, murid: 0, bil: 0, bayar: 0 };
+    s.murid++; s.bayar = r2(s.bayar + b.bayar);
+    if (b.bayar > 0) s.bil++;
+  }));
+  return D.yuran.filter(y => peta[y.kod] || y.aktif).map(y => {
+    const g = peta[y.kod] || { y, bayar: 0, bil: 0, kadar: {} };
+    if (y.ikutKadar) [D.tetapan.kadarBiasa, D.tetapan.kadarRendah].forEach(k => { k = r2(k); if (!g.kadar[k]) g.kadar[k] = { k, murid: 0, bil: 0, bayar: 0 }; });
+    return Object.assign({}, g, { kadar: Object.values(g.kadar).sort((a, b) => b.k - a.k) });
+  });
+}
+/** Baris pecahan kadar dalam jadual .lp-wang: "RM 3 × 12 murid" | "= RM 8,340.00" (+ sel kosong bagi lajur lain). */
+const barisKadar = (kadar, lajurLain) => (kadar || []).map((s, i, semua) =>
+  `<tr class="sub-kadar${i === semua.length - 1 ? ' akhir' : ''}" data-kadar="${s.k}" title="${s.bil} daripada ${s.murid} murid berkadar ${rmKadar(s.k)} sehari telah membayar"><td><b>${rmKadar(s.k)}</b> × ${s.bil} murid</td><td>= ${rm(s.bayar)}</td>${'<td></td>'.repeat(lajurLain || 0)}</tr>`).join('');
 /** Bayaran murid dikumpul ikut ID resit, terbaharu dahulu. */
 function kumpulBayaran(kp, sumber) {
   const peta = {};
@@ -1329,11 +1375,18 @@ function agregatLaporan(d) {
   ada.forEach(b => (b.yuran || []).forEach(y => {
     const kunci = String(y.nama || y.kod).trim().toUpperCase();
     let g = peta[kunci];
-    if (!g) { g = peta[kunci] = { nama: y.nama || y.kod, murid: 0, siap: 0, taja: 0, separa: 0, belum: 0, bayar: 0, baki: 0, kelas: [] }; yuran.push(g); }
+    if (!g) { g = peta[kunci] = { nama: y.nama || y.kod, murid: 0, siap: 0, taja: 0, separa: 0, belum: 0, bayar: 0, baki: 0, kelas: [], kadar: [] }; yuran.push(g); }
     const s = { kelas: b.kelas, guru: b.guru, murid: b.murid, siap: y.siap || 0, taja: y.taja || 0, separa: y.separa || 0, belum: y.belum || 0, bayar: y.bayar || 0, baki: y.baki || 0 };
     g.kelas.push(s);
     ['murid', 'siap', 'taja', 'separa', 'belum', 'bayar', 'baki'].forEach(k => { g[k] += s[k]; });
+    // yuran ikut kadar harian (cth yuran makan): pecahan setiap kelas digabung mengikut nilai kadar
+    (y.kadar || []).forEach(q => {
+      let j = g.kadar.find(x => x.k === q.k);
+      if (!j) g.kadar.push(j = { k: q.k, murid: 0, bil: 0, bayar: 0 });
+      j.murid += q.murid || 0; j.bil += q.bil || 0; j.bayar = r2(j.bayar + (q.bayar || 0));
+    });
   }));
+  yuran.forEach(g => g.kadar.sort((a, b) => b.k - a.k));
   return { baris, ada, jum, tahun, yuran, tiada: d.tiadaRuang || [], ganda: G.senarai, gandaRuang: G.ruang };
 }
 const normKelas = k => String(k == null ? '' : k).toUpperCase().replace(/\s+/g, ' ').trim();
@@ -1474,16 +1527,17 @@ function laporanKutipan(d, A, susun, setakat) {
       <div><b>${lpPeratus(jum.bayar, jum.bayar + jum.baki)}%</b><span>Sudah dikutip</span></div></div>
     ${lpJalurWang(jum)}
     <table class="lp-wang" id="lpWangYuran"><thead><tr><th>Jenis yuran</th><th>Dikutip</th><th>Tertunggak</th></tr></thead>
-      <tbody>${A.yuran.map(y => `<tr><td>${esc(y.nama)}</td><td>${rm(y.bayar)}</td><td class="${y.baki > 0 ? 'merah' : ''}">${rm(y.baki)}</td></tr>`).join('')}</tbody></table>
-    <p class="kecil" id="lpMasa">${A.ada.length} kelas · setakat ${setakat}. Tertunggak = baki yang dituntut daripada penjaga; yuran yang ditaja tidak dikira. Jumlah sahaja, tanpa nama murid.</p>`,
+      <tbody>${A.yuran.map(y => `<tr class="${(y.kadar || []).length ? 'ada-kadar' : ''}"><td>${esc(y.nama)}</td><td>${rm(y.bayar)}</td><td class="${y.baki > 0 ? 'merah' : ''}">${rm(y.baki)}</td></tr>` + barisKadar(y.kadar, 1)).join('')}</tbody></table>
+    <p class="kecil" id="lpMasa">${A.ada.length} kelas · setakat ${setakat}. Tertunggak = baki yang dituntut daripada penjaga; yuran yang ditaja tidak dikira. Jumlah sahaja, tanpa nama murid.${A.yuran.some(y => y.kadar.length) ? ' <b>RM 3 × n murid</b> = jumlah yang telah dibayar oleh n murid pada kadar harian itu.' : ''}</p>`,
     senarai: senarai.map(b => b.kosong ? lpKosong(b) : `<details class="lp-kelas" data-kelas="${esc(b.kelas)}"><summary><span class="nm"><b>${esc(b.kelas)}${lpLencanaTahun(b, A)}${lpLencanaGanda(b)}</b><small>${esc(b.guru)}</small></span>
       <span class="kira"><b>${rmBulat(b.bayar)}</b><small>${b.baki > 0 ? rmBulat(b.baki) + ' tertunggak' : 'tiada tunggakan'}</small></span>${lpJalurWang(b)}</summary>
       <div class="isi"><table class="lp-wang" style="margin-top:0"><thead><tr><th>Jenis yuran</th><th>Dikutip</th><th>Tertunggak</th></tr></thead>
-        <tbody>${(b.yuran || []).map(y => `<tr><td>${esc(y.nama)}</td><td>${rm(y.bayar)}</td><td class="${y.baki > 0 ? 'merah' : ''}">${rm(y.baki)}</td></tr>`).join('')}</tbody></table>${lpKemas(b)}</div></details>`).join(''),
+        <tbody>${(b.yuran || []).map(y => `<tr class="${(y.kadar || []).length ? 'ada-kadar' : ''}"><td>${esc(y.nama)}</td><td>${rm(y.bayar)}</td><td class="${y.baki > 0 ? 'merah' : ''}">${rm(y.baki)}</td></tr>` + barisKadar(y.kadar, 1)).join('')}</tbody></table>${lpKemas(b)}</div></details>`).join(''),
     jadual: !A.ada.length ? '' : `<thead><tr><th>Kelas</th><th>Guru kelas</th><th>Murid</th><th>Dikutip (RM)</th><th>Tertunggak (RM)</th><th>% dikutip</th></tr></thead>
     <tbody>${senarai.filter(b => !b.kosong).map(b => `<tr><td>${esc(b.kelas)}${lpTeksGanda(b)}</td><td>${esc(b.guru)}</td><td>${b.murid}</td><td>${r2(b.bayar).toFixed(2)}</td><td>${r2(b.baki).toFixed(2)}</td><td>${lpPeratus(b.bayar, b.bayar + b.baki)}%</td></tr>`).join('')}</tbody>
     <tfoot><tr><td colspan="2">Jumlah (${A.ada.length} kelas)</td><td>${jum.murid}</td><td>${r2(jum.bayar).toFixed(2)}</td><td>${r2(jum.baki).toFixed(2)}</td><td>${lpPeratus(jum.bayar, jum.bayar + jum.baki)}%</td></tr>
-      ${A.yuran.map(y => `<tr><td colspan="3" class="kiri">${esc(y.nama)}</td><td>${r2(y.bayar).toFixed(2)}</td><td>${r2(y.baki).toFixed(2)}</td><td>${lpPeratus(y.bayar, y.bayar + y.baki)}%</td></tr>`).join('')}</tfoot>`
+      ${A.yuran.map(y => `<tr><td colspan="3" class="kiri">${esc(y.nama)}</td><td>${r2(y.bayar).toFixed(2)}</td><td>${r2(y.baki).toFixed(2)}</td><td>${lpPeratus(y.bayar, y.bayar + y.baki)}%</td></tr>` +
+        y.kadar.map(q => `<tr class="sub-kadar"><td colspan="3" class="kiri">&nbsp;&nbsp;&nbsp;${rmKadar(q.k)} × ${q.bil} murid</td><td>${r2(q.bayar).toFixed(2)}</td><td colspan="2"></td></tr>`).join('')).join('')}</tfoot>`
   };
 }
 
@@ -1650,6 +1704,12 @@ function lukisYuran() {
     return `<div class="${siap === bil.semua && bil.semua ? 'penuh' : ''}" data-kod="${esc(y.kod)}" title="${esc(y.nama)}: ${siap} daripada ${bil.semua} murid selesai"><b>${siap}/${bil.semua}</b><span>${esc(y.nama)}</span></div>`;
   }).join('');
   $('yBar').style.width = (jum.caj > 0 ? Math.min(100, Math.round((jum.caj - jum.baki) / jum.caj * 100)) : 0) + '%';
+  // jumlah RM yang telah dibayar bagi setiap jenis yuran; yuran ikut kadar harian dipecahkan mengikut kadar (RM 3 / RM 1)
+  const kutip = kutipanYuran(semua);
+  $('yKutip').classList.toggle('tersembunyi', !kutip.length);
+  $('yKutipJadual').innerHTML = `<thead><tr><th>Jenis yuran</th><th>Telah dibayar</th></tr></thead><tbody>${kutip.map(g =>
+    `<tr class="${g.kadar.length ? 'ada-kadar' : ''}" data-kod="${esc(g.y.kod)}"><td>${esc(g.y.nama)}<small>${g.bil} daripada ${bil.semua} murid telah membayar</small></td><td><b>${rm(g.bayar)}</b></td></tr>` + barisKadar(g.kadar)).join('')}</tbody>
+    <tfoot><tr><td>Jumlah</td><td>${rm(jum.bayar)}</td></tr></tfoot>`;
   $('yTapis').innerHTML = ['semua', 'belum', 'separa', 'selesai', 'taja'].map(k =>
     `<button class="${k === TAPIS ? 'on' : ''}" data-tapis="${k}" onclick="TAPIS = '${k}'; lukisYuran()">${k === 'semua' ? 'Semua' : LABEL_STATUS[k]} (${bil[k]})</button>`).join('');
   const q = $('yCari').value.trim().toLowerCase();
@@ -2359,7 +2419,8 @@ function lukisPanduan() {
       <p>Admin MyKUSESS, dan guru yang dibenarkannya (cth. pengetua), boleh melihat <b>laporan ringkas</b> setiap kelas: bilangan murid mengikut status yuran, jumlah kutipan dan tertunggak, dan penggunaan Kelasku. Laporan itu tidak mengandungi nama murid, No. KP, resit atau surat.</p>
       <p>Anda boleh log masuk dengan ID DELIMa (@moe-dl.edu.my) atau emel @kusess.edu.my. Kedua-duanya membuka rekod yang sama.</p>`),
     bhg('tag', 'Merekod bayaran yuran', `<ol><li>Tab <b>Yuran</b>: tekan nama murid.</li><li>Tekan <b>Rekod bayaran</b>, isi tarikh dan jumlah resit.</li><li>Tekan <b>Agih automatik ikut baki</b>, atau taip amaun bagi setiap yuran.</li><li>Lampirkan gambar resit (pilihan) dan tekan <b>Simpan</b>.</li><li>Tekan <b>Sahkan terima</b> untuk menghantar pengesahan kepada penjaga melalui WhatsApp.</li></ol>
-      <p>Satu resit boleh dibahagi kepada beberapa yuran. Jika no. rujukan sudah pernah direkodkan, amaran dipaparkan supaya resit yang sama tidak direkod dua kali.</p>`),
+      <p>Satu resit boleh dibahagi kepada beberapa yuran. Jika no. rujukan sudah pernah direkodkan, amaran dipaparkan supaya resit yang sama tidak direkod dua kali.</p>
+      <p><b>Jumlah dibayar mengikut jenis yuran</b> (tab Yuran, di bawah bar kutipan) menunjukkan jumlah RM yang telah dibayar bagi setiap jenis yuran. Yuran ikut kadar harian (cth. YMA) dipecahkan mengikut kadar murid: <b>RM 3 × 15 murid = RM 10,640.00</b> bermaksud 15 murid berkadar RM 3 sehari telah membayar (penuh atau separa) sejumlah itu. Murid yang kadarnya ditetapkan sendiri mendapat baris kadarnya sendiri. Tekan tajuknya untuk melipat senarai itu.</p>`),
     bhg('carta', 'Bagaimana caj yuran dikira?', `<ul><li><b>Yuran tetap</b> (cth. PIBG): amaun lelaki atau perempuan seperti dalam Tetapan.</li><li><b>Yuran ikut kadar harian</b> (cth. YMA): kadar harian × bilangan hari. Kadar rendah digunakan jika jumlah pendapatan bapa dan ibu kurang daripada had pendapatan; selainnya kadar biasa.</li><li>Kadar atau bilangan hari boleh ditetapkan sendiri bagi seorang murid di <b>Butiran murid</b>.</li><li><b>Penaja</b>: yuran yang ditaja tidak dituntut daripada penjaga dan murid dikira selesai.</li></ul>`),
     bhg('whatsapp', 'Peringatan baki melalui WhatsApp', `<p>Dalam butiran murid yang masih berbaki, tekan <b>Peringatan baki</b>. WhatsApp dibuka dengan mesej yang sudah ditaip (baki setiap yuran, akaun bayaran dan arahan bayaran daripada Tetapan). Semak mesej itu sebelum menghantar.</p>`),
     bhg('kamera', 'Baca resit automatik, resit dan penyata PDF', `<p>Apabila gambar atau PDF resit dilampirkan, Kelasku cuba membaca jumlah, tarikh, no. rujukan dan bank, lalu mengisi medan yang masih kosong. <b>Semak dahulu sebelum simpan</b>; bacaan automatik boleh tersilap.</p>
@@ -2388,7 +2449,7 @@ function lukisPanduan() {
   ].concat(D.saya.pelapor ? [bhg('carta', D.saya.admin ? 'Tab Admin: laporan dan tetapan' : 'Tab Laporan: laporan semua kelas', `<p>Tab <b>${D.saya.admin ? 'Admin' : 'Laporan'}</b> memaparkan empat laporan seluruh sekolah. Semuanya ringkasan: tiada nama murid, No. KP, resit atau surat.</p>
       <ul><li><b>Yuran ikut kelas</b>: murid selesai, ditaja, bayar separa dan belum bayar bagi setiap kelas.</li>
       <li><b>Ikut jenis yuran</b>: bilangan murid yang telah membayar setiap jenis yuran, dengan pecahan mengikut kelas.</li>
-      <li><b>Kutipan (RM)</b>: jumlah dikutip dan tertunggak bagi setiap kelas dan setiap jenis yuran.</li>
+      <li><b>Kutipan (RM)</b>: jumlah dikutip dan tertunggak bagi setiap kelas dan setiap jenis yuran. Yuran ikut kadar harian (cth. YMA) dipecahkan mengikut kadar: <b>RM 3 × n murid</b> dan <b>RM 1 × n murid</b>, iaitu jumlah yang telah dibayar oleh n murid pada kadar itu.</li>
       <li><b>Penggunaan</b>: bilangan guru yang telah menggunakan Kelasku, kelas yang ada rekod, guru yang aktif, resit dan surat yang direkod.</li>
       <li>Laporan dikemas kini setiap kali guru kelas membuka atau merekod dalam Kelasku. <b>Kira semula</b> membaca semua Google Sheet guru sekali lagi (baca sahaja) dan mungkin mengambil masa. <b>Cetak</b> menghasilkan jadual bagi laporan yang sedang dipaparkan.</li></ul>
       ${D.saya.admin ? `<p><b>Tetapan</b> (admin sahaja):</p><ul><li><b>Tahun persekolahan</b>: guru hanya boleh memulakan tahun baharu selepas anda membukanya di sini. Kemas kini tab APDM dengan murid dan kelas tahun baharu dahulu, kemudian tekan <b>Buka tahun</b>.</li><li><b>Akses laporan</b>: benarkan guru lain (cth. pengetua, penolong kanan) melihat laporan. Mereka tidak boleh mengubah tetapan.</li>

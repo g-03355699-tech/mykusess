@@ -1,0 +1,134 @@
+/* Tangkapan skrin Kelasku dengan data contoh yang realistik (dua kelas, bayaran bercampur) untuk pratonton reka bentuk.
+ * Antara muka sebenar (public/kelasku/index.html) + API sebenar (Kelasku.gs) di atas Google tiruan; fon Poppins sebenar.
+ * Guna: node tests/kelasku/tangkap-laman.js [awalan nama fail, lalai kelasku-rupa] [lebar skrin, lalai 390]
+ * Hasil: tests/out/<awalan>-yuran.png (tab Yuran guru), <awalan>-kutipan.png (Admin → Laporan → Kutipan (RM)). */
+require('../pelindung');
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const { chromium } = require('playwright-core');
+const { muatPelayan, tokenUji, KEPALA_APDM } = require('./mock-gas');
+const { FIREBASE_TIRUAN } = require('../sidia/pelayan');
+
+const AKAR = path.join(__dirname, '..', '..', 'public');
+const OUT = path.join(__dirname, '..', 'out');
+const AWALAN = process.argv[2] || 'kelasku-rupa';
+const LEBAR = Number(process.argv[3]) || 390;
+fs.mkdirSync(OUT, { recursive: true });
+const JENIS = { '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const AMINAH = 'g-11111111@moe-dl.edu.my', BADRUL = 'g-22222222@moe-dl.edu.my', ADMIN = 'g-03355699@moe-dl.edu.my';
+
+/* Nama rekaan; pendapatan isi rumah di bawah RM 5,000 = kadar harian RM 1, selainnya RM 3 */
+const LELAKI = ['ADAM', 'AIMAN', 'DANISH', 'FARIS', 'HAKIM', 'IRFAN', 'LUQMAN', 'NAUFAL', 'RAYYAN', 'SYAHMI', 'UMAR', 'ZARIF', 'HARITH', 'IMRAN'];
+const PEREMPUAN = ['AISYAH', 'BALQIS', 'DAMIA', 'HANA', 'IMAN', 'KHADIJAH', 'MAISARAH', 'NURIN', 'QISTINA', 'SOFEA', 'WARDINA', 'ZARA', 'ALYA', 'INSYIRAH'];
+const BAPA = ['AZMAN', 'HASSAN', 'ISMAIL', 'KAMAL', 'MAZLAN', 'NORDIN', 'OMAR', 'RAZALI', 'SALLEH', 'YUSOF', 'ZAKI', 'FAUZI', 'HALIM', 'JAMIL'];
+function benih(n) { let s = n; return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; }
+
+/** Baris APDM bagi satu kelas; `rendah` = bilangan murid berpendapatan rendah (kadar RM 1). */
+function kelasApdm(rawak, tingkatan, nama, bil, rendah, mulaKp) {
+  const baris = [];
+  for (let i = 0; i < bil; i++) {
+    const p = i % 2 === 1, b = BAPA[Math.floor(rawak() * BAPA.length)];
+    const depan = (p ? PEREMPUAN : LELAKI)[(i * 5 + mulaKp) % 14] + (i >= 14 ? (p ? ' NUR' : ' MUHAMMAD') : '');
+    const pend = i < rendah ? [1800 + Math.floor(rawak() * 12) * 100, Math.floor(rawak() * 3) * 500] : [4200 + Math.floor(rawak() * 30) * 100, 2500 + Math.floor(rawak() * 20) * 100];
+    baris.push([i + 1, depan + (p ? ' BINTI ' : ' BIN ') + b, String(100100100000 + mulaKp * 1000 + i * 37), p ? 'PEREMPUAN' : 'LELAKI', tingkatan, nama, 'BERSEKOLAH',
+      b + ' BIN ALI', 'BAPA', pend[0], '01' + String(20000000 + mulaKp * 1000 + i), 'SITI BINTI ' + BAPA[(i + 3) % 14], 'IBU', pend[1], '']);
+  }
+  return baris;
+}
+
+(async () => {
+  const rawak = benih(20261208);
+  const p = muatPelayan();
+  p.jam = '2026-03-02 10:00:00';
+  p.ssGuru.insertSheet('UsersGuru', 92582127).d = [
+    ['Bil', 'Nama', 'ID DELIMa', 'Emel KUSESS', 'Emel Pejabat'],
+    [1, 'AMINAH BINTI ALI', AMINAH, 'aminah@kusess.edu.my', ''],
+    [2, 'BADRUL BIN HASSAN', BADRUL, '', ''],
+    [3, 'IBRAHIM BIN KADRI', ADMIN, 'ibrahim.kadri@kusess.edu.my', ''],
+  ];
+  p.ssGuru.insertSheet('APDM').d = [['SENARAI MURID APDM'], KEPALA_APDM]
+    .concat(kelasApdm(rawak, 'TINGKATAN TIGA', 'BERLIAN', 28, 9, 1), kelasApdm(rawak, 'TINGKATAN TIGA', 'INTAN', 26, 6, 2));
+
+  /* Bayaran contoh: yuran makan (YMA) dibayar penuh / separa / belum; dua yuran PIBG kebanyakannya dibayar */
+  function isiBayaran(token, kelas) {
+    const d = p.panggil(token, 'sediaRuang', { kelas: [kelas] });
+    d.murid.forEach((m, i) => {
+      const rendah = (Number(m.pendBapa) || 0) + (Number(m.pendIbu) || 0) < d.tetapan.had, penuh = (rendah ? d.tetapan.kadarRendah : d.tetapan.kadarBiasa) * 278;
+      const r = rawak(), item = [];
+      if (r < 0.55) item.push({ kod: 'YMA', amaun: penuh });
+      else if (r < 0.8) item.push({ kod: 'YMA', amaun: rendah ? 100 + Math.floor(rawak() * 3) * 50 : 300 + Math.floor(rawak() * 4) * 100 });
+      if (rawak() < 0.75) item.push({ kod: 'PIBG_SUMB', amaun: 170 });
+      if (rawak() < 0.6) item.push({ kod: 'PIBG_KEC', amaun: 250 });
+      if (item.length) p.panggil(token, 'simpanBayaran', { kp: m.kp, tarikh: '2026-02-' + String(10 + (i % 18)).padStart(2, '0'), kaedah: 'Pindahan online / FPX', item });
+    });
+  }
+  isiBayaran(tokenUji(AMINAH), '3 BERLIAN');
+  isiBayaran(tokenUji(BADRUL), '3 INTAN');
+
+  const pelayan = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/__api' && req.method === 'POST') {
+      let badan = '';
+      req.on('data', (c) => { badan += c; });
+      req.on('end', () => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(p.doPostMentah(badan)); });
+      return;
+    }
+    let fail = decodeURIComponent(url.pathname);
+    if (fail.endsWith('/')) fail += 'index.html';
+    const penuh = path.join(AKAR, fail);
+    if (!penuh.startsWith(AKAR) || !fs.existsSync(penuh) || fs.statSync(penuh).isDirectory()) { res.writeHead(404); res.end('404'); return; }
+    let isi = fs.readFileSync(penuh);
+    if (fail === '/kelasku/config.js') isi = Buffer.from(isi.toString('utf8').replace(/apiUrl:\s*"[^"]*"/, 'apiUrl: "/__api"'));
+    if (fail === '/sw.js') isi = Buffer.from('/* tiada service worker */');
+    res.writeHead(200, { 'Content-Type': JENIS[path.extname(penuh)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.end(isi);
+  });
+  await new Promise((ok) => pelayan.listen(0, '127.0.0.1', ok));
+  const asas = 'http://127.0.0.1:' + pelayan.address().port;
+
+  const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--disable-gpu'] });
+  const ralat = [];
+  async function buka(emel) {
+    const ctx = await browser.newContext({ locale: 'ms-MY', timezoneId: 'Asia/Kuala_Lumpur', viewport: { width: LEBAR, height: 844 }, deviceScaleFactor: 2, isMobile: LEBAR < 700, hasTouch: LEBAR < 700 });
+    await ctx.route('https://www.gstatic.com/firebasejs/**', (r) => r.fulfill({
+      contentType: 'text/javascript', body: /firebase-app-compat/.test(r.request().url()) ? FIREBASE_TIRUAN : '/* tiruan */' }));
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(15000);
+    page.on('pageerror', (e) => ralat.push(String(e).slice(0, 300)));
+    await page.goto(asas + '/kelasku/');
+    await page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    await page.evaluate((e) => localStorage.setItem('uji_emel', e), emel);
+    await page.click('#btnLogMasuk');
+    return page;
+  }
+  const sedia = async (page) => { await page.evaluate(() => document.fonts.ready.then(() => true)).catch(() => {}); await page.waitForTimeout(400); };
+  const limpah = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const hasil = { ralat, limpahan: {} };
+
+  /* 1. Guru kelas: tab Yuran */
+  const g = await buka(AMINAH);
+  await g.waitForSelector('#vApp:not(.tersembunyi)');
+  await g.waitForSelector('#ySenarai .org');
+  await sedia(g);
+  hasil.limpahan.yuran = await limpah(g);
+  hasil.yuran = await g.locator('#yKutipJadual tr').evaluateAll((b) => b.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+  await g.screenshot({ path: path.join(OUT, AWALAN + '-yuran.png') });
+  await g.locator('#tabYuran .kad').first().screenshot({ path: path.join(OUT, AWALAN + '-yuran-kad.png') });
+
+  /* 2. Admin: Laporan → Kutipan (RM), kelas pertama dibuka */
+  const a = await buka(ADMIN);
+  await a.waitForSelector('#vSedia:not(.tersembunyi)');
+  await a.click('#btnSdAdmin');
+  await a.waitForSelector('#lpStat');
+  await a.waitForFunction(() => !LP.memuat && !!LP.data);
+  await a.click('#lpJenis button[data-jenis="kutipan"]');
+  await a.locator('#lpSenarai details.lp-kelas:not(.tiada) summary').first().click();
+  await sedia(a);
+  hasil.limpahan.kutipan = await limpah(a);
+  hasil.kutipan = await a.locator('#lpWangYuran tr').evaluateAll((b) => b.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+  await a.screenshot({ path: path.join(OUT, AWALAN + '-kutipan.png'), fullPage: true });
+
+  console.log(JSON.stringify(hasil, null, 1));
+  await browser.close(); pelayan.close();
+})().catch((e) => { console.error(e); process.exit(1); });

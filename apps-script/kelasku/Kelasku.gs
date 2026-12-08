@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.13.0';
+const VERSI = '3.14.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -1046,7 +1046,7 @@ function lepasKelas(idRuang, kelas) {
 
 const KL_MASA_LAPORAN = 20000;        // ms: satu panggilan laporanYuran berhenti mengira ruang baharu selepas tempoh ini (antara muka menyambung)
 const KL_LAPORAN_SEGAR = 3600000;     // ms: ringkasan yang tidak berubah ditulis semula paling kerap sekali sejam (cap masa "dikira")
-const KL_VERSI_LAPORAN = 2;           // bentuk ringkasan KL_L_: ringkasan versi lain dikira semula daripada Sheet
+const KL_VERSI_LAPORAN = 3;           // bentuk ringkasan KL_L_: ringkasan versi lain dikira semula daripada Sheet (3: pecahan `kadar`)
 
 /**
  * Ringkasan yuran bagi setiap kelas dalam satu ruang:
@@ -1055,6 +1055,9 @@ const KL_VERSI_LAPORAN = 2;           // bentuk ringkasan KL_L_: ringkasan versi
  * separa = ada bayaran tetapi masih berbaki; belum = belum ada bayaran. bayar = jumlah dikutip (RM), baki = jumlah tertunggak (RM).
  * Bagi setiap jenis yuran aktif: siap = murid yang yuran itu sudah selesai (dibayar penuh, ditaja atau tiada caj), seperti kotak x/y
  * dalam tab Yuran; taja = antaranya yang ditaja; separa / belum = murid yang masih berbaki; bayar / baki dalam RM.
+ * Yuran ikut kadar harian (cth yuran makan) turut membawa pecahan mengikut kadar murid, kadar tertinggi dahulu:
+ *   kadar: [{k (RM sehari), murid (murid pada kadar itu), bil (antaranya yang telah membayar), bayar (RM dibayar)}]
+ * (sama dengan kutipanYuran di antara muka; bilangan dan jumlah sahaja, tiada nama murid).
  */
 function ringkasYuran_(t, yuran, murid, bayaran) {
   const ikutKp = {}, aktif = yuran.filter(y => y.aktif), kelas = {};
@@ -1062,7 +1065,7 @@ function ringkasYuran_(t, yuran, murid, bayaran) {
   murid.forEach(m => {
     const nama = normKelas_(m.kelas) || '(TIADA KELAS)';
     const k = kelas[nama] = kelas[nama] || { kelas: nama, murid: 0, selesai: 0, taja: 0, separa: 0, belum: 0, bayar: 0, baki: 0,
-      yuran: aktif.map(y => ({ kod: y.kod, nama: y.nama, siap: 0, taja: 0, separa: 0, belum: 0, bayar: 0, baki: 0 })) };
+      yuran: aktif.map(y => Object.assign({ kod: y.kod, nama: y.nama, siap: 0, taja: 0, separa: 0, belum: 0, bayar: 0, baki: 0 }, y.ikutKadar ? { kadar: [] } : {})) };
     const h = kira_(m, yuran, t, ikutKp[m.kp] || []), tuntut = h.baris.filter(x => !x.taja);
     k.murid++;
     k[h.baris.length && !tuntut.length ? 'taja' : h.baki <= 0 ? 'selesai' : h.bayar > 0 ? 'separa' : 'belum']++;
@@ -1072,8 +1075,15 @@ function ringkasYuran_(t, yuran, murid, bayaran) {
       if (!b) { s.siap++; return; }
       s.bayar = r2_(s.bayar + b.bayar); s.baki = r2_(s.baki + b.baki);
       if (b.taja) { s.siap++; s.taja++; } else if (b.baki <= 0) s.siap++; else if (b.bayar > 0) s.separa++; else s.belum++;
+      if (!s.kadar) return;
+      const q = r2_(kadar_(m, t));
+      let g = s.kadar.find(x => x.k === q);
+      if (!g) s.kadar.push(g = { k: q, murid: 0, bil: 0, bayar: 0 });
+      g.murid++; g.bayar = r2_(g.bayar + b.bayar);
+      if (b.bayar > 0) g.bil++;
     });
   });
+  Object.keys(kelas).forEach(n => kelas[n].yuran.forEach(s => { if (s.kadar) s.kadar.sort((a, b) => b.k - a.k); }));
   return Object.keys(kelas).sort().map(n => kelas[n]);
 }
 

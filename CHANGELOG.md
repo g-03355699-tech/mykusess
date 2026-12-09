@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.71.1 — 9 Dis 2026
+**Kelasku 3.16.1: cadangan nama penaja dalam Butiran murid**
+- Medan **Penaja** dalam Butiran murid kini mencadangkan nama penaja yang sudah digunakan, sama seperti popup Murid ditaja, supaya ejaan penaja yang sama tidak berbeza
+- Nama baharu masih boleh ditaip terus
+
 ## 1.71.0 — 9 Dis 2026
 **Kelasku 3.16.0: Murid ditaja, isytihar pukal dan bayaran pukal penaja**
 - **Butang baharu "Murid ditaja"** di tab Yuran, supaya penajaan diurus tanpa membuka butiran setiap murid, mengikut aliran kerja guru

@@ -436,6 +436,14 @@ async function uji(nama, fn) {
     await page.click('#sahOk');
     await page.waitForFunction(() => /Penaja dibuang daripada 1 murid/.test(document.getElementById('mesej').textContent));
     assert.strictEqual(await page.evaluate((kp) => D.ikutKp[kp].penaja, BALQIS), '');
+    // Butiran murid: medan Penaja mencadangkan nama penaja yang sudah digunakan (ejaan sama dengan popup Murid ditaja)
+    await tutup(page, 'modalPenaja');
+    await page.evaluate((kp) => bukaOrang(kp), BALQIS);
+    await page.waitForSelector('#modalOrang:not(.tersembunyi)');
+    assert.deepStrictEqual([await page.getAttribute('#oPenaja', 'list'), await page.locator('#oPenajaAda option').evaluateAll((o) => o.map((x) => x.value)), await page.inputValue('#oPenaja')], ['oPenajaAda', ['Zakat'], '']);
+    await tutup(page, 'modalOrang');
+    await page.click('#btnPenaja');
+    await page.waitForSelector('#modalPenaja:not(.tersembunyi)');
     // tiada lagi baki penaja: langkah 2 memaparkan makluman, bukan borang
     await page.click('#pnSegmen button[data-b="bayar"]');
     assert.deepStrictEqual([await nampak(page, '#pbBorang'), /semua bayaran penaja sudah direkod/.test(await teks(page, '#pbKosong'))], [false, true]);

@@ -2583,7 +2583,8 @@ function bukaOrang(kp) {
     <div class="tajuk-kecil">Yuran</div>
     <div class="grid2">${medanNombor('oKadar', 'Kadar harian manual (RM)', x.kadarManual, 'placeholder="Ikut pendapatan"')}${medanNombor('oHari', 'Bil. hari manual', x.hariManual, 'placeholder="Ikut tetapan"')}</div>
     ${(D.tetapan.ambilan || []).length ? `<label class="tajuk" for="oAmbilan">Ambilan (bilangan hari yuran ikut kadar)</label><select id="oAmbilan"><option value="">Ambilan 1 (ikut jenis yuran)</option>${D.tetapan.ambilan.map(a => `<option value="${esc(a.id)}"${a.id === x.ambilan ? ' selected' : ''}>${esc(a.nama)} · ${a.hari} hari</option>`).join('')}</select>` : ''}
-    ${medanTeks('oPenaja', 'Penaja (kosongkan jika tiada)', x.penaja, 'maxlength="80" placeholder="cth. Zakat, Baitulmal"')}
+    ${medanTeks('oPenaja', 'Penaja (kosongkan jika tiada)', x.penaja, 'maxlength="80" list="oPenajaAda" placeholder="cth. Zakat, Baitulmal"')}
+      <datalist id="oPenajaAda">${penajaAda().map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>
     <label class="tajuk">Yuran yang ditaja (tiada pilihan = semua yuran)</label>
     <div class="pilih-butang" id="oDitaja">${D.yuran.map(y => `<button type="button" data-k="${esc(y.kod)}" class="${x.ditaja.indexOf(y.kod) >= 0 ? 'on' : ''}" aria-pressed="${x.ditaja.indexOf(y.kod) >= 0}" onclick="this.classList.toggle('on'); this.setAttribute('aria-pressed', this.classList.contains('on'))">${esc(y.nama)}</button>`).join('')}</div>
       <p class="kecil" id="oNotaTaja" style="margin:6px 2px 0">Yuran yang ditaja tidak dituntut daripada penjaga dan <b>menunggu bayaran penaja</b>. Apabila slip penaja diterima, rekod bayarannya di tab Yuran → <b>Murid ditaja</b>. Ramai murid boleh diisytihar sekali gus di situ juga.</p>
@@ -2633,7 +2634,7 @@ function lukisPanduan() {
       <ul><li>Setiap murid mendapat rekod bayarannya sendiri (kaedah Tajaan) dengan no. rujukan dan slip yang sama, jadi resit, penyata dan Sampah berfungsi seperti bayaran biasa.</li>
       <li>Jika penjaga sudah membayar sebahagian yuran yang ditaja, penaja hanya menampung bakinya.</li>
       <li><b>Menunggu bayaran penaja</b> di tab Yuran menunjukkan jumlah yang belum diterima daripada penaja; ia tidak dikira dalam Tertunggak.</li>
-      <li>Seorang murid juga boleh diisytihar di <b>Butiran murid</b>. <b>Buang penaja daripada murid yang ditanda</b> membatalkan pengisytiharan; rekod bayaran yang sudah ada tidak dipadam.</li></ul>`),
+      <li>Seorang murid juga boleh diisytihar di <b>Butiran murid</b>. Di kedua-dua tempat, medan nama penaja mencadangkan nama yang sudah digunakan: pilih daripada cadangan supaya ejaannya sama. <b>Buang penaja daripada murid yang ditanda</b> membatalkan pengisytiharan; rekod bayaran yang sudah ada tidak dipadam.</li></ul>`),
     bhg('whatsapp', 'Peringatan baki melalui WhatsApp', `<p>Dalam butiran murid yang masih berbaki, tekan <b>Peringatan baki</b>. WhatsApp dibuka dengan mesej yang sudah ditaip (baki setiap yuran, akaun bayaran dan arahan bayaran daripada Tetapan). Semak mesej itu sebelum menghantar.</p>`),
     bhg('kamera', 'Baca resit automatik, resit dan penyata PDF', `<p>Apabila gambar atau PDF resit dilampirkan, Kelasku cuba membaca jumlah, tarikh, no. rujukan dan bank, lalu mengisi medan yang masih kosong. <b>Semak dahulu sebelum simpan</b>; bacaan automatik boleh tersilap.</p>
       <p>Butang <b>Cetak</b> pada setiap bayaran memaparkan <b>pratonton resit penerimaan</b> bersama lampiran resit pembayaran; dari situ tekan <b>Cetak</b> atau <b>Muat turun PDF</b>. <b>Penyata PDF untuk ibu bapa</b> (dalam butiran murid) dijana atas permintaan. Pada telefon, tekan <b>Kongsi</b> untuk menghantar PDF terus melalui WhatsApp.</p>`),

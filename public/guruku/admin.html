@@ -21,7 +21,7 @@
           <circle cx="46" cy="46" r="12" fill="#c9a24a" stroke="#7b1e3a" stroke-width="2.4"/><path d="M40.5 46.5l4 4 7-8" stroke="#fff" stroke-width="2.6"/>
         </svg>
         <div class="brand-text">
-          <h1>Guruku <span class="versi">V1.55</span></h1>
+          <h1>Guruku <span class="versi">V1.56</span></h1>
           <span class="brand-sub">Panel Admin</span>
           <span class="brand-user" id="user-name"></span>
         </div>
@@ -45,7 +45,6 @@
       <button class="tab-btn" data-tab="whatsapp"><img class="icon" src="https://api.iconify.design/tabler/brand-whatsapp.svg?color=%237b1e3a" alt="" /> WhatsApp</button>
       <button class="tab-btn" data-tab="kerosakan"><img class="icon" src="https://api.iconify.design/tabler/tool.svg?color=%237b1e3a" alt="" /> Kerosakan</button>
       <button class="tab-btn" data-tab="erelief"><img class="icon" src="https://api.iconify.design/tabler/map-pin-share.svg?color=%237b1e3a" alt="" /> e-Relief</button>
-      <button class="tab-btn" data-tab="moeis"><img class="icon" src="https://api.iconify.design/tabler/cloud-upload.svg?color=%237b1e3a" alt="" /> MOEIS</button>
       <button class="tab-btn" data-tab="menu"><img class="icon" src="https://api.iconify.design/tabler/layout-list.svg?color=%237b1e3a" alt="" /> Menu</button>
       <button class="tab-btn" data-tab="log"><img class="icon" src="https://api.iconify.design/tabler/history.svg?color=%237b1e3a" alt="" /> Log</button>
     </div>
@@ -334,27 +333,6 @@
         <button class="btn btn-primary btn-block" id="btn-kb-save" type="button"><img class="icon" src="https://api.iconify.design/tabler/device-floppy.svg?color=%23ffffff" alt="" /> Simpan Tetapan</button>
         <p class="muted" id="kb-save-status"></p>
         <p class="muted mt-16"><strong>Kali pertama:</strong> selepas simpan, buka projek Apps Script → tambah fail <code>SyncKeberadaan.gs</code> → pilih <code>pasangPencetusKeberadaan</code> → <strong>Run</strong>.</p>
-      </div>
-    </section>
-
-    <!-- TAB: MOEIS (folder Drive & Apps Script penerima PDF) -->
-    <section class="tab-panel" id="tab-moeis" hidden>
-      <div class="card">
-        <h3><img class="icon" src="https://api.iconify.design/tabler/cloud-upload.svg?color=%237b1e3a" alt="" /> Hantar MOEIS — Tetapan</h3>
-        <p class="muted">Guru menghantar PDF laporan kehadiran bulanan di tab <strong>Hantar MOEIS</strong>. Fail disimpan oleh Apps Script (<code>apps-script/HantarMoeis.gs</code>, dipasang sebagai Web App) ke folder di bawah, mengikut <em>TINGKATAN n › folder kelas</em>.</p>
-        <div class="field">
-          <label for="moeis-folder-url">Pautan Folder Google Drive</label>
-          <input type="url" id="moeis-folder-url" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off" />
-        </div>
-        <div class="field">
-          <label for="moeis-webapp-url">URL Web App Apps Script</label>
-          <input type="url" id="moeis-webapp-url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
-        </div>
-        <div class="row">
-          <button class="btn btn-primary" id="btn-moeis-save" type="button"><img class="icon" src="https://api.iconify.design/tabler/device-floppy.svg?color=%23ffffff" alt="" /> Simpan Tetapan</button>
-          <button class="btn btn-secondary" id="btn-moeis-uji" type="button">Uji Sambungan</button>
-        </div>
-        <p class="muted" id="moeis-save-status"></p>
       </div>
     </section>
 

@@ -16,7 +16,6 @@ export const MENU_TABS = {
     { id: "analisa", label: "Analisa" },
     { id: "kerosakan", label: "Kerosakan" },
     { id: "keberadaan", label: "Keberadaan" },
-    { id: "moeis", label: "Hantar MOEIS" },
   ],
   ketua: [
     { id: "jadual", label: "Jadual" },

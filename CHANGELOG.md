@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.74.2 — 9 Dis 2026
+**Guruku V1.56: tab Hantar MOEIS dibuang**
+- Tab **Hantar MOEIS** dibuang daripada halaman Guru dalam Guruku: fungsi itu kini dalam **Kelasku → tab MOEIS** (sejak 1.74.0)
+- Tab **MOEIS** dalam Panel Admin Guruku (pautan folder dan URL Web App) turut dibuang, kerana ia hanya digunakan oleh tab tersebut; folder kini ditetapkan dalam Kelasku (Admin → Tetapan → Folder MOEIS)
+- Panduan Guruku menunjuk ke Kelasku. Menu tab Guruku: Guru 8 tab, Admin 11 tab
+- Fail dalam folder Google Drive dan rekod lama Guruku tidak disentuh
+
 ## 1.74.1 — 9 Dis 2026
 **Kelasku 3.19.1: Hantar MOEIS mengenali fail yang sudah ada dalam folder Drive**
 - **Pembetulan**: semua kelas bertanda "Belum" walaupun folder kelas sudah mengandungi laporan. Dua punca:

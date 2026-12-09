@@ -21,7 +21,7 @@
           <circle cx="46" cy="46" r="12" fill="#c9a24a" stroke="#7b1e3a" stroke-width="2.4"/><path d="M40.5 46.5l4 4 7-8" stroke="#fff" stroke-width="2.6"/>
         </svg>
         <div class="brand-text">
-          <h1>Guruku <span class="versi">V1.55</span></h1>
+          <h1>Guruku <span class="versi">V1.56</span></h1>
           <span class="brand-sub">Guru / GB</span>
           <span class="brand-user" id="user-name"></span>
         </div>
@@ -44,7 +44,6 @@
       <button class="tab-btn" data-tab="analisa"><img class="icon" src="https://api.iconify.design/tabler/chart-dots.svg?color=%237b1e3a" alt="" /> Analisa</button>
       <button class="tab-btn" data-tab="keberadaan"><img class="icon" src="https://api.iconify.design/tabler/map-pin-share.svg?color=%237b1e3a" alt="" /> Keberadaan</button>
       <button class="tab-btn" data-tab="kerosakan"><img class="icon" src="https://api.iconify.design/tabler/tool.svg?color=%237b1e3a" alt="" /> Kerosakan</button>
-      <button class="tab-btn" data-tab="moeis"><img class="icon" src="https://api.iconify.design/tabler/cloud-upload.svg?color=%237b1e3a" alt="" /> Hantar MOEIS</button>
     </div>
 
     <!-- TAB: KEHADIRAN -->
@@ -277,31 +276,6 @@
       </div>
     </section>
 
-    <!-- TAB: HANTAR MOEIS (PDF laporan kehadiran bulanan → Google Drive) -->
-    <section class="tab-panel" id="tab-moeis" hidden>
-      <div class="card">
-        <h3><img class="icon" src="https://api.iconify.design/tabler/cloud-upload.svg?color=%237b1e3a" alt="" /> Hantar Laporan Kehadiran Bulanan (MOEIS)</h3>
-        <p class="muted moeis-intro">Muat turun PDF laporan kehadiran bulanan kelas daripada MOEIS, kemudian pilih bulan dan tekan kotak kelas di bawah untuk menghantarnya. Fail dinamakan semula dan disimpan terus ke folder Google Drive sekolah mengikut tingkatan dan kelas.</p>
-        <div class="field">
-          <label for="moeis-bulan"><img class="icon" src="https://api.iconify.design/tabler/calendar.svg?color=%237b1e3a" alt="" /> Bulan</label>
-          <div class="moeis-bulan-nav">
-            <button type="button" id="moeis-bulan-prev" aria-label="Bulan sebelum" title="Bulan sebelum">&lsaquo;</button>
-            <select id="moeis-bulan"></select>
-            <button type="button" id="moeis-bulan-next" aria-label="Bulan selepas" title="Bulan selepas">&rsaquo;</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3><img class="icon" src="https://api.iconify.design/tabler/checklist.svg?color=%237b1e3a" alt="" /> Status Penghantaran · <span id="moeis-status-tajuk"></span></h3>
-        <div class="s3-sum" id="moeis-sum"></div>
-        <p class="muted moeis-petunjuk">Tekan kotak kelas yang <strong>belum</strong> dihantar untuk memuat naik PDF kelas itu.</p>
-        <p class="moeis-msg" id="moeis-status-msg"></p>
-        <div id="moeis-status"><p class="muted">Memuatkan...</p></div>
-        <a class="btn btn-secondary btn-block" id="moeis-folder" href="#" target="_blank" rel="noopener" hidden><img class="icon" src="https://api.iconify.design/tabler/folder.svg?color=%237b1e3a" alt="" /> Buka Folder Drive</a>
-      </div>
-    </section>
-
     <!-- TAB: KEROSAKAN -->
     <section class="tab-panel" id="tab-kerosakan" hidden>
       <div class="card" id="rk-form-card">
@@ -363,27 +337,6 @@
       <button type="button" class="rk-lightbox-close" id="rk-lightbox-close" aria-label="Tutup">×</button>
       <img id="rk-lightbox-img" alt="Gambar kerosakan" />
       <p id="rk-lightbox-msg"></p>
-    </div>
-  </div>
-
-  <!-- Popup hantar PDF MOEIS bagi satu kelas (tekan kotak kelas yang belum dihantar dlm Status Penghantaran) -->
-  <div class="mo-pop" id="mo-pop" hidden>
-    <div class="mo-latar" id="mo-latar"></div>
-    <div class="mo-kad" role="dialog" aria-modal="true" aria-labelledby="mo-tajuk">
-      <button type="button" class="mo-x" id="mo-x" aria-label="Tutup">&times;</button>
-      <h3 id="mo-tajuk"></h3>
-      <p class="muted mo-bulan" id="mo-bulan"></p>
-      <div class="moeis-dest" id="mo-dest"></div>
-      <div class="moeis-drop">
-        <div class="moeis-fail" id="mo-fail-info" hidden>
-          <img class="icon" src="https://api.iconify.design/tabler/file-type-pdf.svg?color=%23c62828" alt="" />
-          <div><b id="mo-fail-nama"></b><span id="mo-fail-saiz"></span></div>
-        </div>
-        <label class="btn btn-secondary btn-block"><img class="icon" src="https://api.iconify.design/tabler/file-upload.svg?color=%237b1e3a" alt="" /> <span id="mo-fail-label">Pilih Fail PDF</span><input type="file" id="mo-fail" accept="application/pdf,.pdf" hidden /></label>
-      </div>
-      <button class="btn btn-primary btn-block" id="btn-mo-hantar" type="button" disabled><img class="icon" src="https://api.iconify.design/tabler/cloud-upload.svg?color=%23ffffff" alt="" /> <span id="btn-mo-label">Hantar ke Google Drive</span></button>
-      <p class="moeis-msg" id="mo-msg"></p>
-      <button class="btn btn-secondary btn-block" id="btn-mo-batal" type="button">Batal</button>
     </div>
   </div>
 

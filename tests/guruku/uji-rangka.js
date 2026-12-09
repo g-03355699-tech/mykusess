@@ -89,10 +89,10 @@ const LAMAN = [['index.html', 'Portal Harian Guru · SM Sains Kuala Selangor', t
     }
     assert.deepStrictEqual(t.ralat, []);
   });
-  await uji('telefon: semua tab kelihatan serentak dengan ikon di atas label; lebih 6 tab dibahagi kepada dua baris sama panjang (Guru 5 + 4, Admin 6 + 6); Ketua satu baris', async () => {
+  await uji('telefon: semua tab kelihatan serentak dengan ikon di atas label; lebih 6 tab dibahagi kepada dua baris (Guru 4 + 4, Admin 6 + 5); Ketua satu baris', async () => {
     await buka(t.page, 'guru.html');
     let b = await bar(t.page);
-    assert.deepStrictEqual([b.baris, b.terpotong, b.padat, b.ikonAtasLabel, b.aktif], [[['Kehadiran', 'Laporan', '3K', 'Klinik', 'Jadual'], ['Analisa', 'Kerosakan', 'Keberadaan', 'Hantar MOEIS']], false, false, true, 'kehadiran'], JSON.stringify(b));
+    assert.deepStrictEqual([b.baris, b.terpotong, b.padat, b.ikonAtasLabel, b.aktif], [[['Kehadiran', 'Laporan', '3K', 'Klinik'], ['Jadual', 'Analisa', 'Kerosakan', 'Keberadaan']], false, false, true, 'kehadiran'], JSON.stringify(b));
     assert.ok(b.tinggi >= 54);
     await t.page.screenshot({ path: path.join(OUT, 'guruku-rangka-01-guru-telefon.png') });
     await buka(t.page, 'ketua.html');
@@ -100,29 +100,40 @@ const LAMAN = [['index.html', 'Portal Harian Guru · SM Sains Kuala Selangor', t
     assert.deepStrictEqual([b.baris, b.terpotong, b.padat], [[['Jadual', 'Kumpulan', 'Analisa', 'Senarai Guru', 'Tetapan']], false, false], JSON.stringify(b));
     await buka(t.page, 'admin.html');
     b = await bar(t.page);
-    assert.deepStrictEqual([b.baris.map((r) => r.length), b.terpotong, b.padat, b.ikonAtasLabel], [[6, 6], false, true, true], JSON.stringify(b));
-    assert.deepStrictEqual(b.baris[0].concat(b.baris[1]), ['Kelas & Murid', 'Guru', 'Sebab', 'Sebab Klinik', 'Minggu', 'Laporan', 'WhatsApp', 'Kerosakan', 'e-Relief', 'MOEIS', 'Menu', 'Log']);
+    assert.deepStrictEqual([b.baris.map((r) => r.length), b.terpotong, b.padat, b.ikonAtasLabel], [[6, 5], false, true, true], JSON.stringify(b));
+    assert.deepStrictEqual(b.baris[0].concat(b.baris[1]), ['Kelas & Murid', 'Guru', 'Sebab', 'Sebab Klinik', 'Minggu', 'Laporan', 'WhatsApp', 'Kerosakan', 'e-Relief', 'Menu', 'Log']);
     await t.page.screenshot({ path: path.join(OUT, 'guruku-rangka-02-admin-telefon.png') });
     assert.ok(await t.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   });
   await uji('tab masih berfungsi: tekan tab di baris kedua membuka panelnya', async () => {
     await buka(t.page, 'guru.html');
-    await t.page.click('.tab-btn[data-tab="moeis"]');
-    assert.deepStrictEqual([(await bar(t.page)).aktif, await t.page.isVisible('#tab-moeis'), await t.page.isVisible('#tab-kehadiran')], ['moeis', true, false]);
+    await t.page.click('.tab-btn[data-tab="keberadaan"]');
+    assert.deepStrictEqual([(await bar(t.page)).aktif, await t.page.isVisible('#tab-keberadaan'), await t.page.isVisible('#tab-kehadiran')], ['keberadaan', true, false]);
   });
-  await uji('tab yang disorok dan disusun oleh Admin (tab Menu): lajur dikira semula; 5 tab yang tinggal muat sebaris mengikut susunan Admin', async () => {
+  await uji('Hantar MOEIS sudah berpindah ke Kelasku (V1.56): tiada tab, panel, popup atau skripnya pada halaman Guru dan Admin; Panduan menunjuk ke Kelasku', async () => {
+    for (const laman of ['guru.html', 'admin.html']) {
+      await buka(t.page, laman);
+      assert.deepStrictEqual(await t.page.evaluate(() => [document.querySelectorAll('[data-tab="moeis"], #tab-moeis, #mo-pop, [id^="moeis-"]').length, /moeis/i.test(document.querySelector('.tabs').textContent)]), [0, false], laman);
+    }
+    assert.strictEqual((await t.page.request.get(new URL('js/moeis.js', t.page.url()).href)).status(), 404);
+    await buka(t.page, 'panduan.html');
+    const panduan = await t.page.locator('#moeis + details').evaluate((x) => x.textContent.replace(/\s+/g, ' '));
+    assert.ok(/Hantar MOEIS: kini dalam Kelasku/.test(panduan) && /Kelasku → tab MOEIS/.test(panduan), panduan);
+    assert.strictEqual(await t.page.locator('#moeis + details a[href="https://mykusess.web.app/kelasku/"]').count(), 1);
+  });
+  await uji('tab yang disorok dan disusun oleh Admin (tab Menu): lajur dikira semula; 5 tab yang tinggal muat sebaris mengikut susunan Admin; id tab yang sudah dibuang (moeis) dalam tetapan lama diabaikan', async () => {
     const menu = ['3k', 'kehadiran', 'klinik', 'laporan', 'jadual'].map((id) => ({ id, papar: true })).concat(['analisa', 'kerosakan', 'keberadaan', 'moeis'].map((id) => ({ id, papar: false })));
     await buka(t.page, 'guru.html', data({ 'meta/menuTab': { guru: menu } }));
     const b = await bar(t.page);
     assert.deepStrictEqual([b.baris, b.terpotong, b.aktif], [[['3K', 'Kehadiran', 'Klinik', 'Laporan', 'Jadual']], false, '3k'], JSON.stringify(b));
   });
-  await uji('skrin lebar: semua tab dalam satu baris (Guru 9, Admin 12); kepala berpusat selebar kandungan', async () => {
+  await uji('skrin lebar: semua tab dalam satu baris (Guru 8, Admin 11); kepala berpusat selebar kandungan', async () => {
     await buka(k.page, 'guru.html');
     let b = await bar(k.page);
-    assert.deepStrictEqual([b.baris.map((r) => r.length), b.terpotong], [[9], false], JSON.stringify(b));
+    assert.deepStrictEqual([b.baris.map((r) => r.length), b.terpotong], [[8], false], JSON.stringify(b));
     await buka(k.page, 'admin.html');
     b = await bar(k.page);
-    assert.deepStrictEqual([b.baris.map((r) => r.length), b.terpotong], [[12], false], JSON.stringify(b));
+    assert.deepStrictEqual([b.baris.map((r) => r.length), b.terpotong], [[11], false], JSON.stringify(b));
     assert.deepStrictEqual(await k.page.evaluate(() => { const d = document.querySelector('.top-bar-dalam').getBoundingClientRect(), c = document.querySelector('.container').getBoundingClientRect(); return [Math.round(d.width), Math.round(d.left) === Math.round((innerWidth - d.width) / 2), Math.round(c.width)]; }), [760, true, 760]);
     await k.page.screenshot({ path: path.join(OUT, 'guruku-rangka-03-admin-komputer.png') });
     assert.deepStrictEqual(k.ralat, []);

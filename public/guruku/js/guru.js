@@ -12,7 +12,6 @@ import { cachedQuery, snapToArray } from "./cache.js";
 import { loadWaTemplate, loadWaTemplateTingkatan, buildWaMessage, openWhatsApp, buildStatusTingkatan, waPreviewHtml } from "./whatsapp.js";
 import { initKerosakan } from "./kerosakan.js";
 import { initKeberadaan } from "./keberadaan.js";
-import { initMoeis } from "./moeis.js";
 import { applyMenuTab, activateFirstTab } from "./menu-tab.js";
 
 // Murid satu kelas (dicache ikut kelas) — tab Kehadiran. ~1 bacaan setiap murid kelas itu,
@@ -102,7 +101,6 @@ requireGuru(async (user, profile) => {
   const [, , weeks] = await Promise.all([loadClasses(), loadReasons(), loadWeeks(), menuReady]);
   weeksList = weeks;
   initKeberadaan(weeks);
-  initMoeis(allowedClasses);
   renderReportClassOptions();
   initReportDefaults();
   renderTingkatanOptions();

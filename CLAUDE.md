@@ -59,6 +59,25 @@ Guruku V1.58 di `mykusess.web.app/guruku/` dan di `gurukusess.web.app` (fail yan
 `main` = hosting = GitHub (semua kerja hingga 9 Dis 2026, portal 1.76.0 / Kelasku 3.20.0 / Guruku V1.58, commit bertajuk `v1.76.0: …` selepas `96cc7a6`, sudah di-deploy (API Kelasku @27 dan hosting) dan di-push; hanya cabang `main` wujud); semak `git status` untuk commit yang belum di-push;
 Guruku: kod HadirKUSESS `14921aa` (V1.58, 9 Dis 2026) pada kedua-dua alamat; `ed3a896` (2 Dis 2026) hanya mengubah `firebase.json` hos lama supaya fail `.md` tidak dihoskan.
 
+**Belum selesai / menunggu pengguna selepas sesi 9 Dis 2026** (baca ini dahulu sebelum menyambung kerja):
+1. **Kepala laman seragam (1.75.0)**: **SiDIA dan Wardenku belum diseragamkan**; soalan "mahu saya teruskan?" belum dijawab. SiDIA memakai
+   `.hbtn` + `#hdrWho` (butang nama pengguna yang membuka menu akaun dan log keluar), jadi menukarnya mengubah cara log keluar; Wardenku berada
+   dalam repo lain (cabang `mykusess`). Andaian saya bahawa **tab lain dikira "paparan lain"** (← muncul pada tab selain tab pertama) belum
+   disahkan pengguna: jika pengguna mahu ← hanya untuk paparan seperti Admin / MOEIS, ubah `lain` dalam blok `tools/kepala-seragam.js.txt`
+   dan salin ke kesepuluh modul. Versi modul tidak dinaikkan untuk perubahan itu (portal sahaja).
+2. **Hantar MOEIS (Kelasku 3.19.x)**: pengguna belum mengesahkan status selepas pembetulan 3.19.1 (jangkaan daripada 300 nama fail sebenar:
+   Jan hingga Nov 2026 = 25/25, Dis = 23/25; 3 MUTIARA dan 4 BERLIAN tiada fail Dis), dan **belum ada penghantaran sebenar melalui Kelasku**
+   yang disahkan. `GET {apiUrl}?semak=moeis` (tanpa log masuk; bilangan folder sahaja) dikekalkan; pengguna dimaklumkan dan belum membantah.
+   Web App `HantarMoeis.gs` Guruku masih di-deploy (tidak lagi dipanggil): hanya pengguna boleh mengarkibkannya.
+3. **Guruku V1.56**: tab Admin → MOEIS turut dibuang (melebihi permintaan literal "buangkan menu hantar moeis"); pengguna dimaklumkan dan
+   belum meminta ia dipulihkan.
+4. **Kunci guru kelas (Kelasku 3.18.x)**: lalai MATI; pengguna perlu menghidupkannya sendiri (Admin → Tetapan → Guru kelas). Akses akaun
+   deploy kepada Sheet MENTOR belum disahkan (kad Guru kelas memaparkan ralat jika tidak terbaca).
+5. **Surat / MC (Kelasku 3.20.0)**: OCR `perkara` / `tempat` / `penganjur` diuji dengan teks contoh sahaja; minta contoh surat sebenar jika
+   pengguna melaporkan catatan tidak terisi. Hanya surat PERTAMA yang dilampirkan dibaca.
+6. `tests/portal/uji-enrolmen.js` gagal 10/12 pada permulaan sesi 9 Dis 2026 (sebelum apa-apa perubahan hari itu; tidak berkaitan dan belum
+   disiasat). Ujian lain pada akhir sesi: Kelasku API 167, Kelasku pelayar 79, portal 79, `uji-kepala` 10, Guruku rangka 8 / 3K 14 / PDF 9.
+
 **Keluaran 2 Dis 2026** (semuanya hidup, di-commit dan di-push; butiran dalam `CHANGELOG.md`):
 | Versi portal | App | Perubahan |
 |---|---|---|
@@ -279,6 +298,8 @@ node erelief/uji-api.js              # ujian API satu app (Google tiruan: tests/
 node erelief/uji-ui.js               # ujian pelayar (Edge/Chrome tanpa kepala); tangkapan skrin → tests/out/
 node portal/uji-ui.js                # ujian pelayar portal (Firestore tiruan: tests/portal/firestore-tiruan.js)
 node portal/uji-enrolmen.js          # modul Enrolmen portal: butang PDF, PDF lawan paparan piksel demi piksel
+node portal/uji-kepala.js            # statik: blok kepala laman seragam SAMA dalam sepuluh modul (tools/kepala-seragam.js.txt)
+node guruku/uji-rangka.js [repo]     # Guruku: kepala laman, bar tab, favicon (juga uji-3k.js, uji-pdf.js); dari akar: node tests/guruku/… _migrasi/HadirKUSESS
 npm run api | npm run ui | npm test  # semua app + portal
 
 firebase deploy --only hosting --project mykusess
@@ -292,7 +313,13 @@ tanpa PC: ujian → `clasp push` + `clasp deploy -i` (ID daripada `public/<app>/
 jika kod dalam editor Apps Script tiada dalam sejarah git (pilihan `paksa`). Rahsia `CLASPRC_JSON` dan `FIREBASE_SERVICE_ACCOUNT`.
 Pembantu boleh memulakannya dengan `gh api -X POST repos/g-03355699-tech/mykusess/actions/workflows/deploy.yml/dispatches -f ref=main
 -f 'inputs[apps]=erelief'` — tetapi hanya selepas pengguna meluluskan deploy itu.
-Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Setiap `uji-ui.js` memuat `tests/pelindung.js`
+**Sebelum `clasp push -f`**: `clasp pull` ke `tests/out/clasp-semak/<app>` dan bandingkan dengan `git show HEAD:apps-script/<app>/<App>.gs`; push hanya jika sama
+(atau bezanya hanya perubahan pembantu sendiri). Selepas `firebase deploy`, CDN mungkin masih menghidang versi lama beberapa saat: semak semula sebelum
+menyimpulkan deploy gagal.
+**Menyunting fail**: hampir semua fail teks dalam salinan kerja ini berakhiran CRLF (`public/**`, `apps-script/**`, `tests/**`, `*.md`). Baca sebagai LF, sunting
+dengan penggantian tepat (gagal jika teks lama tidak dijumpai tepat sekali), tulis semula sebagai CRLF; jangan tulis LF ke fail yang asalnya CRLF.
+Ujian UI mengambil ±1 minit; jalankan dengan had masa yang cukup. Jangan jalankan beberapa ujian pelayar serentak: `waitForFunction` boleh tamat masa
+(kegagalan palsu `uji-rangka` pada 9 Dis 2026). Setiap `uji-ui.js` memuat `tests/pelindung.js`
 (Edge 158+ dengan playwright-core 1.49: `TargetClosedError` dalaman semasa muat turun diabaikan).
 
 ## Aliran kerja selepas setiap perubahan
@@ -889,7 +916,7 @@ Portal → Admin → Statistik (admin sahaja). Dua sumber yang berasingan; butir
 - Pautan angka rasmi: `STATISTIK_CFG.konsol` (`console.firebase.google.com/project/mykusess/usage`; belum disahkan oleh pengguna bahawa
   ia membuka halaman yang betul).
 
-## Kelasku: peraturan semasa (v3.1, dikemas kini hingga v3.18.0)
+## Kelasku: peraturan semasa (v3.1, dikemas kini hingga v3.20.0)
 - **Skrip pusat, satu ruang bagi setiap guru**: `sediaRuang` mencipta folder `Kelasku MyKUSESS/<nama guru>` dan satu Sheet
   dalam Drive akaun deploy, dikongsi (Editor, tanpa emel notis) kepada emel peribadi guru itu sahaja. Daftar dalam Script
   Properties (`KL_AKAR`, `KL_R_<id>`, `KL_E_<emel>`). **Semua bacaan dan tulisan rekod mesti melalui `ss_()`** (Sheet guru
@@ -899,6 +926,17 @@ Portal → Admin → Statistik (admin sahaja). Dua sumber yang berasingan; butir
   padanya). Pembantu `sh_`, `baca_`, `tulisBaris_` dan seumpamanya disalin daripada Kelasku lama.
 - **Kiraan yuran** ada di dua tempat dan mesti sama: `kadar_ / hari_ / caj_ / ditaja_` (`Kelasku.gs`) dan
   `kadar / bilHari / caj / ditaja` (`public/kelasku/index.html`). Antara muka yang mengira; pelayan menyimpan rekod.
+- **Surat / MC (v3.20.0)**: dua pintu ke borang yang sama (`#modalSurat`, `bukaSurat(id, kp)`): (1) butiran murid daripada senarai tab Yuran
+  (`bukaMurid` → segmen `#muSegmen`: **Yuran lalai**, Surat / MC pilihan dengan bilangan surat murid itu → `#btnMuSurat`), (2) tab Surat →
+  `#btnTambahSurat` → pilih murid. `bukaMurid(kp, idBuka, kekalTab)`: tanpa `kekalTab` bahagian kembali ke Yuran; `simpanSurat` / `padamSurat`
+  memanggilnya dengan `true` supaya guru kekal di senarai surat murid itu. Murid yang sudah ditentukan (kp diberi, atau rekod sedia ada):
+  `#suSiapa` (nama · kelas) dipaparkan dan `#suMuridKotak` disorok, tetapi `<select id="suMurid">` KEKAL dalam DOM (nilai borang dan ujian
+  membacanya). Susunan borang mengikut tangkapan skrin Kelasku lama yang diberi pengguna: tarikh → jenis (cip) → kotak muat naik → Catatan /
+  mesej ibu bapa → "Simpan surat". Semua lampiran masuk melalui `terimaFailSurat` (Pilih / ambil, `tampalSurat`, `jatuhSurat`, pendengar
+  `paste` yang hanya bertindak apabila `#modalSurat` ialah popup teratas dan papan klip membawa FAIL: teks yang ditampal ke Catatan tidak
+  disentuh). OCR (`bacaSuratAuto`) hanya untuk rekod baharu dan surat pertama; Catatan diisi **hanya jika kosong** (`sebab · klinik · perkara ·
+  Tempat: … · Anjuran: …`), tarikh dan jenis hanya jika guru belum mengubahnya (`SU.tarikhDiubah`, `SU.jenisDiubah`). Butang dalam arkib:
+  `#btnMuSurat` disorok oleh `body.mod-arkib`. Empat jenis surat (`JENIS_SURAT`) mesti sama dengan nilai `jenis` yang dipulangkan `huraiSurat_`.
 - **Kepala laman seragam (portal 1.75.0)**: butang kepala setiap modul mengikut susunan ← · rumah · muat semula · log keluar, dengan maksud yang sama.
   Blok JS "Kepala laman seragam MyKUSESS" mesti SAMA dalam setiap modul: sunting `tools/kepala-seragam.js.txt`, salin ke semua modul, dan jalankan
   `node tests/portal/uji-kepala.js`. Modul baharu: letak `#btnKepalaKembali` (tersorok) sebagai butang pertama `.kanan-h`, ikon `anakKiri`, CSS

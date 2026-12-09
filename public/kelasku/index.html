@@ -1470,8 +1470,8 @@ async function sediaRuang(btn) {
 /* ---------- Hantar MOEIS (dipindahkan daripada Guruku, v3.19.0) ----------
  * Laporan kehadiran bulanan setiap kelas (PDF daripada MOEIS) dihantar ke folder Google Drive sekolah (pelayan: statusMoeis, hantarMoeis).
  * Semua guru dalam senarai guru boleh menghantar bagi mana-mana kelas dan melihat status semua kelas, termasuk guru yang belum ada
- * rekod Kelasku (butang pada skrin Sediakan Kelasku). Status dibaca terus daripada folder Drive, jadi laporan yang pernah dihantar
- * melalui Guruku turut bertanda hijau. Satu kelas dihantar sekali bagi satu bulan; kotak hijau hanya memaparkan butiran fail. */
+ * rekod Kelasku (butang pada skrin Sediakan Kelasku). Status dibaca terus daripada folder Drive: laporan yang dimuat naik terus ke
+ * folder kelas (nama bebas; pelayan mengenal bulan daripada nama fail) atau dihantar melalui Guruku turut bertanda hijau. Satu kelas dihantar sekali bagi satu bulan; kotak hijau hanya memaparkan butiran fail. */
 const MO = { senarai: [], tahun: 0, bulan: 0, data: null, memuat: false, ralat: '', dari: 'vApp', giliran: 0, kelas: null, fail: null, sibuk: false };
 const MO_MAKS = 10 * 1024 * 1024;
 function kosongMoeis() {
@@ -3009,7 +3009,7 @@ function lukisPanduan() {
       <li>Seorang murid juga boleh diisytihar di <b>Butiran murid</b>. Di kedua-dua tempat, medan nama penaja mencadangkan nama yang sudah digunakan: pilih daripada cadangan supaya ejaannya sama. <b>Buang penaja daripada murid yang ditanda</b> membatalkan pengisytiharan; rekod bayaran yang sudah ada tidak dipadam.</li></ul>`),
     bhg('muatNaik', 'Hantar MOEIS (laporan kehadiran bulanan)', `<p>Tab <b>MOEIS</b> menggantikan tab Hantar MOEIS dalam Guruku. Semua guru boleh menghantar laporan bagi mana-mana kelas, termasuk guru yang bukan guru kelas (butang <b>Hantar MOEIS</b> pada skrin Sediakan Kelasku).</p>
       <ol><li>Muat turun laporan kehadiran bulanan kelas daripada MOEIS sebagai PDF.</li><li>Tab <b>MOEIS</b>: pilih bulan (‹ ›). Pada 1 hingga 10 hb, bulan lepas dipilih secara automatik.</li><li>Tekan kotak kelas yang bertanda <b>Belum</b>, pilih fail PDF itu (had 10 MB), kemudian tekan <b>Hantar ke Drive</b>.</li></ol>
-      <ul><li>Kotak <b>hijau</b> = sudah dihantar; tekan untuk melihat nama fail, penghantar dan tarikh. Laporan yang pernah dihantar melalui Guruku turut bertanda hijau.</li>
+      <ul><li>Kotak <b>hijau</b> = sudah dihantar; tekan untuk melihat nama fail, penghantar dan tarikh. Laporan yang dimuat naik terus ke folder kelas dalam Drive, atau dihantar melalui Guruku, turut bertanda hijau: bulan dikenal pasti daripada nama fail (cth. <b>NOVEMBER.pdf</b>, <b>BULAN 11.pdf</b>, <b>11 NOV 2026 kehadiran.pdf</b>). Fail yang namanya tiada bulan tidak dikira.</li>
       <li>Satu kelas dihantar sekali bagi satu bulan. Jika tersilap fail, minta admin MyKUSESS membuang fail itu dalam folder Drive, kemudian hantar semula.</li>
       <li>Fail disimpan dalam folder Google Drive sekolah sebagai <b>TINGKATAN n › folder kelas › T3 BERLIAN - NOVEMBER 2026.pdf</b>. Kotak bergaris jingga ialah kelas anda.</li>
       <li>Status disemak daripada folder Drive dan disegarkan setiap 10 minit; tekan <b>Muat semula</b> untuk menyemak sekarang.</li></ul>`),

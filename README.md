@@ -281,8 +281,9 @@ guru kelas itu boleh mendaftar kelasnya; guru lain hanya melihat senarai kelas y
 membayar. Sheet itu mesti dikongsi (Viewer) kepada akaun yang men-deploy skrip Kelasku.
 
 **Hantar MOEIS (v3.19.0)**: fail disimpan sebagai `{folder MOEIS} / TINGKATAN n / {n}{KELAS}… / T{n} {KELAS} - {BULAN} {TAHUN}.pdf`, sama
-seperti tab Hantar MOEIS dalam Guruku, dan status dibaca terus daripada folder Drive itu (tiada Sheet), jadi laporan yang dihantar
-melalui Guruku turut dikira. Folder lalai `KL_MOEIS_FOLDER`; admin boleh menukarnya (Admin → Tetapan → Folder MOEIS). Akaun yang
+seperti tab Hantar MOEIS dalam Guruku, dan status dibaca terus daripada folder Drive itu (tiada Sheet). Laporan yang dimuat naik terus
+ke folder kelas dengan nama bebas (`NOVEMBER.pdf`, `BULAN 11.pdf`, `11 NOV 2026 …`) atau dihantar melalui Guruku turut dikira: bulan
+dikenal pasti daripada nama fail (v3.19.1). Folder lalai `KL_MOEIS_FOLDER`; admin boleh menukarnya (Admin → Tetapan → Folder MOEIS). Akaun yang
 men-deploy skrip Kelasku mesti menjadi Editor folder itu. Semakan tanpa log masuk: `GET {apiUrl}?semak=moeis` memulangkan
 `{baca, tulis, tingkatan, kelas}` (bilangan folder sahaja).
 

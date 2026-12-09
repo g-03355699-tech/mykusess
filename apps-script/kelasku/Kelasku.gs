@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.19.0';
+const VERSI = '3.19.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -1451,8 +1451,9 @@ function simpanTetapanAdmin(d) {
  * SAMA dengan Guruku (HantarMoeis.gs), jadi laporan yang pernah dihantar melalui Guruku terus dikira sudah dihantar.
  *   - Semua guru dalam UsersGuru boleh menghantar dan melihat status SEMUA kelas, termasuk guru yang bukan guru kelas (keputusan
  *     pengguna): wajibGuru_() sahaja, BUKAN akses_(), jadi guru tanpa ruang Kelasku pun boleh.
- *   - Status dibaca TERUS daripada folder Drive (tiada tab / Sheet): fail PDF di bawah folder kelas yang namanya, tanpa simbol, bermula
- *     dengan T{n}{KELAS}{BULAN}{TAHUN}. Senarai folder dicache 6 jam, status sebulan 10 minit; kedua-duanya dikemas kini selepas hantar.
+ *   - Status dibaca TERUS daripada folder Drive (tiada tab / Sheet): satu kelas sudah dihantar jika FOLDER KELASnya mengandungi fail bagi
+ *     bulan itu. Bulan dikenal pasti daripada nama fail (moeisHurai_), kerana guru juga memuat naik terus ke Drive dengan nama bebas
+ *     ("NOVEMBER.pdf", "BULAN 11.pdf", "11 NOV 2026 …"). Senarai folder dicache 6 jam, senarai fail 10 minit; dikemas kini selepas hantar.
  *   - Satu kelas dihantar SEKALI bagi satu bulan: penghantaran kedua ditolak. Fail yang tersilap dibuang terus dalam folder Drive.
  * Folder induk: KL_MOEIS_FOLDER, atau folder yang ditetapkan admin (tab Admin → Tetapan → Folder MOEIS; KL_ADMIN.moeisFolder).
  */
@@ -1461,7 +1462,7 @@ const KL_MOEIS_MAKS_MB = 10;
 const KL_MOEIS_BULAN = ['JANUARI', 'FEBRUARI', 'MAC', 'APRIL', 'MEI', 'JUN', 'JULAI', 'OGOS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DISEMBER'];
 const KL_MIME_FOLDER = 'application/vnd.google-apps.folder';
 const KL_MOEIS_CACHE_FOLDER = 21600;     // saat: senarai folder tingkatan dan kelas
-const KL_MOEIS_CACHE_STATUS = 600;       // saat: status satu bulan
+const KL_MOEIS_CACHE_STATUS = 600;       // saat: senarai fail setiap folder kelas (semua bulan)
 
 /** Nama untuk dipadankan: huruf besar dan nombor sahaja ("1 BERLIAN - Pn. Aminah" → "1BERLIANPNAMINAH"), seperti Guruku. */
 function kunciMoeis_(s) { return String(s == null ? '' : s).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
@@ -1471,7 +1472,6 @@ function idFolderDrive_(v) {
   return m ? m[1] : '';
 }
 function moeisFolderId_() { return idFolderDrive_(tetapanAdminMentah_().moeisFolder) || KL_MOEIS_FOLDER; }
-function moeisKunciCache_(tahun, bulan) { return 'kl_moeis_s1_' + moeisFolderId_() + '_' + tahun + '_' + bulan; }
 
 /** Kelas daripada APDM untuk MOEIS: [{nama: '1 BERLIAN', n: 1, k: 'BERLIAN', kunci: '1BERLIAN'}]; kurungan seperti "(DLP)" dibuang. */
 function moeisKelas_() {
@@ -1494,28 +1494,41 @@ function moeisBulan_(d) {
   return { tahun, bulan };
 }
 
-/** Semua hasil Drive.Files.list bagi pertanyaan `q` (Shared Drive disokong). */
-function moeisSenarai_(q, medan) {
-  const out = [];
-  let token = '';
-  do {
-    const o = { q, fields: 'nextPageToken, files(' + medan + ')', pageSize: 1000, supportsAllDrives: true, includeItemsFromAllDrives: true };
-    if (token) o.pageToken = token;
-    const r = Drive.Files.list(o);
-    (r.files || []).forEach(f => out.push(f));
-    token = r.nextPageToken || '';
-  } while (token && out.length < 5000);
+/**
+ * Anak setiap folder dalam `ids` → [[fail, …], …] mengikut susunan ids. SATU pertanyaan bagi SATU folder, semuanya dihantar serentak
+ * (UrlFetchApp.fetchAll ke Drive REST v3; Shared Drive disokong). JANGAN gabungkan beberapa `'x' in parents` dengan OR dalam satu
+ * pertanyaan: Drive memulangkan hasil yang TIDAK LENGKAP tanpa ralat (disahkan pada folder sebenar, 9 Dis 2026: 2 daripada 25 folder
+ * kelas dan 0 daripada 36 fail, sedangkan pertanyaan satu folder demi satu memulangkan semuanya).
+ */
+function moeisIsi_(ids, syarat, medan) {
+  const out = ids.map(() => []);
+  if (!ids.length) return out;
+  const token = ScriptApp.getOAuthToken();
+  const url = (id, halaman) => 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent("'" + id + "' in parents and " + syarat) +
+    '&fields=' + encodeURIComponent('nextPageToken,files(' + medan + ')') + '&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true' +
+    (halaman ? '&pageToken=' + encodeURIComponent(halaman) : '');
+  let baki = ids.map((id, i) => ({ i, id, halaman: '' }));
+  for (let pusingan = 0; baki.length && pusingan < 10; pusingan++) {
+    const jawapan = UrlFetchApp.fetchAll(baki.map(b => ({ url: url(b.id, b.halaman), headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true })));
+    const lagi = [];
+    jawapan.forEach((r, k) => {
+      if (r.getResponseCode() !== 200) throw new Error('Folder Drive MOEIS tidak dapat dibaca buat masa ini (HTTP ' + r.getResponseCode() + '). Cuba lagi sebentar.');
+      const j = JSON.parse(r.getContentText());
+      (j.files || []).forEach(x => out[baki[k].i].push(x));
+      if (j.nextPageToken) lagi.push({ i: baki[k].i, id: baki[k].id, halaman: j.nextPageToken });
+    });
+    baki = lagi;
+  }
   return out;
 }
-function moeisDalam_(ids) { return '(' + ids.map(id => "'" + id + "' in parents").join(' or ') + ')'; }
 
 /**
  * Folder MOEIS: {id, nama, tulis, ting: [{id, nama}], sub: [{id, nama, induk}]}. ting = subfolder "TINGKATAN n" dalam folder induk;
  * sub = folder kelas di bawahnya. Dicache 6 jam; segar = baca semula sekarang. Melontar ralat jika folder induk tidak dapat dibuka
- * oleh akaun deploy (Drive.Files.list sendiri hanya memulangkan senarai kosong bagi folder tanpa akses, jadi folder itu dibuka dahulu).
+ * oleh akaun deploy (senarai Drive sendiri hanya kosong bagi folder tanpa akses, jadi folder itu dibuka dahulu).
  */
 function moeisFolder_(segar) {
-  const induk = moeisFolderId_(), cache = CacheService.getScriptCache(), kunci = 'kl_moeis_f1_' + induk;
+  const induk = moeisFolderId_(), cache = CacheService.getScriptCache(), kunci = 'kl_moeis_f2_' + induk;
   if (!segar) {
     const s = cache.get(kunci);
     if (s) { try { return JSON.parse(s); } catch (e) {} }
@@ -1524,10 +1537,12 @@ function moeisFolder_(segar) {
   try { meta = Drive.Files.get(induk, { fields: 'id,name,mimeType,trashed,capabilities(canAddChildren)', supportsAllDrives: true }); }
   catch (e) { throw new Error('Folder Drive MOEIS tidak dapat dibuka oleh pelayan Kelasku. Maklumkan admin MyKUSESS.'); }
   if (!meta || meta.mimeType !== KL_MIME_FOLDER || meta.trashed) throw new Error('Folder Drive MOEIS tidak dijumpai (bukan folder, atau sudah dibuang). Maklumkan admin MyKUSESS.');
-  const anak = ids => moeisSenarai_(moeisDalam_(ids) + " and mimeType = '" + KL_MIME_FOLDER + "' and trashed = false", 'id,name,parents')
-    .sort((x, y) => (String(x.name) < String(y.name) ? -1 : 1));
-  const ting = anak([induk]).filter(f => /^TINGKATAN\d/.test(kunciMoeis_(f.name))).slice(0, 20).map(f => ({ id: f.id, nama: f.name }));
-  const sub = ting.length ? anak(ting.map(t => t.id)).map(f => ({ id: f.id, nama: f.name, induk: (f.parents || [])[0] || '' })) : [];
+  const folder = "mimeType = '" + KL_MIME_FOLDER + "' and trashed = false", ikutNama = (x, y) => (String(x.nama) < String(y.nama) ? -1 : 1);
+  const ting = moeisIsi_([induk], folder, 'id,name')[0].filter(x => /^TINGKATAN\d/.test(kunciMoeis_(x.name))).slice(0, 20).map(x => ({ id: x.id, nama: String(x.name) })).sort(ikutNama);
+  const sub = [];
+  moeisIsi_(ting.map(t => t.id), folder, 'id,name').forEach((senarai, i) => {
+    senarai.map(x => ({ id: x.id, nama: String(x.name), induk: ting[i].id })).sort(ikutNama).forEach(x => sub.push(x));
+  });
   const out = { id: induk, nama: meta.name || '', tulis: !(meta.capabilities && meta.capabilities.canAddChildren === false), ting, sub };
   try { cache.put(kunci, JSON.stringify(out), KL_MOEIS_CACHE_FOLDER); } catch (e) {}
   return out;
@@ -1543,41 +1558,110 @@ function moeisSemak_(segar) {
   }
 }
 
+/* Bulan dikenal pasti daripada NAMA FAIL. Guru juga memuat naik laporan terus ke folder kelas dengan nama bebas ("NOVEMBER.pdf",
+ * "11 NOV 2026 kehadiran_kelas_sebulan.pdf", "BULAN 11.pdf", "kehadiran_kelas_2B bln 11.pdf", "nov.pdf", "11 NOVEMBER.pdf" …), jadi nama
+ * gaya Guruku ("T3 BERLIAN - NOVEMBER 2026.pdf") hanyalah satu daripada bentuknya. Kelas ditentukan oleh FOLDER, bukan nama fail. */
+const KL_MOEIS_KATA = [['JANUARI', 'JAN', 'JANUARY'], ['FEBRUARI', 'FEB', 'FEBRUARY'], ['MAC', 'MARCH', 'MAR'], ['APRIL', 'APR'], ['MEI', 'MAY'], ['JUN', 'JUNE'],
+  ['JULAI', 'JUL', 'JULY'], ['OGOS', 'OGO', 'AUGUST', 'AUG'], ['SEPTEMBER', 'SEPT', 'SEP'], ['OKTOBER', 'OKT', 'OCTOBER', 'OCT'], ['NOVEMBER', 'NOV'], ['DISEMBER', 'DIS', 'DECEMBER', 'DEC']];
+const KL_MOEIS_KELONGGARAN = 3 * 86400000;     // ms: fail tanpa tahun yang dicipta beberapa hari sebelum bulan itu bermula masih dikira
+/**
+ * Bulan dan tahun yang dinyatakan oleh nama fail → {bulan: [1..12, …], tahun: yyyy | 0}.
+ *   1. perkataan bulan (Melayu, singkatan atau Inggeris) sebagai perkataan penuh: "kehadiran_kelas_MAC", "December2026Kehadiran", "5M DIS";
+ *   2. jika tiada: "BULAN 11" / "bln 11" / "bulan6";
+ *   3. jika tiada: nombor di pangkal nama, hanya apabila jelas ia bulan ("03 kehadiran", "10 laporan", "3. kehadiran", "11"); nombor satu
+ *      digit yang lain ("1 DELIMA …") ialah tingkatan, bukan bulan.
+ * Tahun hanya daripada empat digit (20xx); "26" tidak ditafsir sebagai tahun.
+ */
+function moeisHurai_(nama) {
+  const asas = String(nama == null ? '' : nama).toUpperCase().replace(/\.[A-Z0-9]{2,5}$/, '');
+  const kata = asas.replace(/([A-Z])(\d)/g, '$1 $2').replace(/(\d)([A-Z])/g, '$1 $2').split(/[^A-Z0-9]+/).filter(Boolean);
+  const bulan = [], tambah = b => { if (bulan.indexOf(b) < 0) bulan.push(b); };
+  let tahun = 0;
+  kata.forEach(k => {
+    if (/^20\d\d$/.test(k)) tahun = Number(k);
+    KL_MOEIS_KATA.forEach((senarai, i) => { if (senarai.indexOf(k) >= 0) tambah(i + 1); });
+  });
+  if (!bulan.length) {
+    kata.forEach((k, i) => { if ((k === 'BULAN' || k === 'BLN') && /^(0?[1-9]|1[0-2])$/.test(kata[i + 1] || '')) tambah(Number(kata[i + 1])); });
+  }
+  if (!bulan.length) {
+    const m = /^\s*(0[1-9]|1[0-2])(?!\d)/.exec(asas) || /^\s*([1-9])\s*[.)]/.exec(asas) || /^\s*([1-9]|1[0-2])\s*$/.exec(asas);
+    if (m) tambah(Number(m[1]));
+  }
+  return { bulan, tahun };
+}
+/**
+ * Adakah fail itu laporan bagi {tahun, bulan}? Nama dengan tahun: tahun itu mesti sama. Nama tanpa tahun ("NOVEMBER.pdf"): fail itu
+ * milik bulan tersebut yang paling hampir SEBELUM ia dicipta, iaitu dicipta dalam tempoh setahun dari permulaan bulan itu (supaya
+ * "NOVEMBER.pdf" tahun ini tidak dikira sebagai November tahun depan jika folder yang sama terus digunakan).
+ */
+function moeisPadan_(nama, dicipta, tahun, bulan) {
+  const h = moeisHurai_(nama);
+  if (h.bulan.indexOf(bulan) < 0) return false;
+  if (h.tahun) return h.tahun === tahun;
+  const t = new Date(dicipta).getTime();
+  if (isNaN(t)) return true;
+  return t >= Date.UTC(tahun, bulan - 1, 1) - KL_MOEIS_KELONGGARAN && t < Date.UTC(tahun + 1, bulan - 1, 1) - KL_MOEIS_KELONGGARAN;
+}
+/** Nama penghantar: daripada keterangan fail ("Dihantar melalui … oleh NAMA (emel) pada …"), selainnya nama pemilik fail dalam Drive. */
+function moeisOleh_(x) {
+  const m = /oleh\s+(.+?)\s+\(/.exec(String(x.description || ''));
+  return ruang_(m ? m[1] : ((x.owners || [])[0] || {}).displayName || '').slice(0, 80);
+}
+
+/**
+ * Semua fail dalam setiap folder kelas: {masa 'HH:mm', fail: {idFolderKelas: [{i (id), n (nama), c (createdTime), o (penghantar)}]}}.
+ * Satu bacaan meliputi semua bulan, jadi menukar bulan tidak membaca Drive semula. Dicache 10 minit, satu kunci bagi satu folder
+ * tingkatan (had CacheService 100 KB setiap kunci); segar = baca semula sekarang.
+ */
+function moeisData_(f, segar) {
+  const cache = CacheService.getScriptCache(), kunci = f.ting.map(t => 'kl_moeis_d1_' + t.id), out = { masa: masaKini_().slice(11, 16), fail: {} };
+  if (!segar && kunci.length) {
+    const ada = cache.getAll(kunci);
+    if (kunci.every(k => ada[k])) {
+      try {
+        kunci.forEach((k, i) => { const d = JSON.parse(ada[k]); if (!i) out.masa = d.masa; Object.keys(d.f).forEach(id => { out.fail[id] = d.f[id]; }); });
+        return out;
+      } catch (e) { out.fail = {}; }
+    }
+  }
+  const isi = moeisIsi_(f.sub.map(s => s.id), "mimeType != '" + KL_MIME_FOLDER + "' and trashed = false", 'id,name,createdTime,description,owners(displayName)');
+  const simpan = {};
+  f.ting.forEach(t => { simpan['kl_moeis_d1_' + t.id] = { masa: out.masa, f: {} }; });
+  f.sub.forEach((s, i) => {
+    out.fail[s.id] = isi[i].map(x => ({ i: x.id, n: String(x.name || ''), c: x.createdTime || '', o: moeisOleh_(x) }));
+    if (simpan['kl_moeis_d1_' + s.induk]) simpan['kl_moeis_d1_' + s.induk].f[s.id] = out.fail[s.id];
+  });
+  Object.keys(simpan).forEach(k => { try { cache.put(k, JSON.stringify(simpan[k]), KL_MOEIS_CACHE_STATUS); } catch (e) {} });
+  return out;
+}
+
 /**
  * Status penghantaran satu bulan:
  *   {tahun, bulan, namaBulan, folder (pautan), kelas: [{nama, n, hantar: null | {nama (fail), url, pada 'yyyy-MM-dd HH:mm', oleh, bil}}],
  *    sudah, jumlah, dikira 'HH:mm'}
- * `oleh` dihurai daripada keterangan fail ("Dihantar melalui … oleh NAMA (emel) pada …"); fail yang dimuat naik terus ke Drive tiada nama.
+ * Satu kelas sudah dihantar jika folder kelasnya (nama tanpa simbol bermula dengan {n}{KELAS}, cth "1BERLIAN-…") mengandungi fail bagi
+ * bulan itu (moeisPadan_); fail terbaharu dipaparkan dan `bil` = bilangan fail bulan itu.
  */
 function moeisStatus_(tahun, bulan, segar) {
-  const cache = CacheService.getScriptCache(), kunci = moeisKunciCache_(tahun, bulan);
-  if (!segar) {
-    const s = cache.get(kunci);
-    if (s) { try { return JSON.parse(s); } catch (e) {} }
-  }
-  const kelas = moeisKelas_(), f = moeisFolder_(segar), ids = f.sub.map(x => x.id), fail = [];
-  // laporan bulan itu tidak mungkin dicipta sebelum bulan itu bermula (sehari kelonggaran untuk zon waktu)
-  const sejak = new Date(Date.UTC(tahun, bulan - 1, 1) - 86400000).toISOString().slice(0, 19);
-  for (let i = 0; i < ids.length; i += 25) {
-    moeisSenarai_(moeisDalam_(ids.slice(i, i + 25)) + " and mimeType = 'application/pdf' and trashed = false and createdTime > '" + sejak + "'",
-      'id,name,createdTime,description,webViewLink').forEach(x => fail.push({ x, k: kunciMoeis_(x.name) }));
-  }
-  const ekor = KL_MOEIS_BULAN[bulan - 1] + tahun;
-  const out = { tahun, bulan, namaBulan: KL_MOEIS_BULAN[bulan - 1], folder: pautanFolder_(f.id), sudah: 0, jumlah: kelas.length, dikira: masaKini_().slice(11, 16),
+  const kelas = moeisKelas_(), f = moeisFolder_(segar), d = moeisData_(f, segar), kunciFolder = f.sub.map(s => kunciMoeis_(s.nama));
+  const out = { tahun, bulan, namaBulan: KL_MOEIS_BULAN[bulan - 1], folder: pautanFolder_(f.id), sudah: 0, jumlah: kelas.length, dikira: d.masa,
     kelas: kelas.map(c => {
-      const awalan = 'T' + c.kunci + ekor;
-      const padan = fail.filter(y => y.k.indexOf(awalan) === 0).sort((a, b) => (String(a.x.createdTime) < String(b.x.createdTime) ? 1 : -1));
-      return { nama: c.nama, n: c.n, hantar: padan.length ? moeisButir_(padan[0].x, padan.length) : null };
+      const padan = [];
+      f.sub.forEach((s, i) => {
+        if (kunciFolder[i].indexOf(c.kunci) !== 0) return;
+        (d.fail[s.id] || []).forEach(x => { if (moeisPadan_(x.n, x.c, tahun, bulan)) padan.push(x); });
+      });
+      padan.sort((a, b) => (String(a.c) < String(b.c) ? 1 : -1));
+      return { nama: c.nama, n: c.n, hantar: padan.length ? moeisButir_(padan[0], padan.length) : null };
     }) };
   out.sudah = out.kelas.filter(c => c.hantar).length;
-  try { cache.put(kunci, JSON.stringify(out), KL_MOEIS_CACHE_STATUS); } catch (e) {}
   return out;
 }
 function moeisButir_(x, bil) {
-  const m = /oleh\s+(.+?)\s+\(/.exec(String(x.description || ''));
   let pada = '';
-  try { pada = Utilities.formatDate(new Date(x.createdTime), KL_TZ, 'yyyy-MM-dd HH:mm'); } catch (e) {}
-  return { nama: String(x.name || ''), url: x.webViewLink || pautanFail_(x.id), pada, oleh: m ? ruang_(m[1]).slice(0, 80) : '', bil };
+  try { pada = Utilities.formatDate(new Date(x.c), KL_TZ, 'yyyy-MM-dd HH:mm'); } catch (e) {}
+  return { nama: x.n, url: pautanFail_(x.i), pada, oleh: x.o || '', bil };
 }
 
 /** API: status penghantaran MOEIS bagi {tahun, bulan}; segar = baca semula folder Drive sekarang. Mana-mana guru dalam UsersGuru. */
@@ -1626,15 +1710,15 @@ function hantarMoeis(d) {
       fTing = moeisAnak_(induk, 'TINGKATAN ' + c.n, 'TINGKATAN ' + c.n);
       fKelas = moeisAnak_(fTing, c.kunci, c.kunci);
     } catch (e) { throw new Error('Folder kelas dalam Drive MOEIS tidak dapat disediakan (pelayan Kelasku tiada kebenaran menulis). Maklumkan admin MyKUSESS.'); }
-    // sudah dihantar (melalui Kelasku atau Guruku)? Satu kelas, satu laporan bagi satu bulan
-    const awalan = 'T' + c.kunci + bulanNama + b.tahun, it = fKelas.getFiles();
+    // sudah dihantar (melalui Kelasku atau Guruku, atau dimuat naik terus ke Drive)? Satu kelas, satu laporan bagi satu bulan
+    const kunciData = 'kl_moeis_d1_' + fTing.getId(), it = fKelas.getFiles();
     while (it.hasNext()) {
       const x = it.next();
-      if (x.isTrashed() || kunciMoeis_(x.getName()).indexOf(awalan) !== 0) continue;
+      if (x.isTrashed() || !moeisPadan_(x.getName(), x.getDateCreated().getTime(), b.tahun, b.bulan)) continue;
       const m = /oleh\s+(.+?)\s+\(/.exec(String(x.getDescription() || ''));
-      cache.remove(moeisKunciCache_(b.tahun, b.bulan));
+      cache.remove(kunciData);     // status yang dicache sudah lapuk
       throw new Error('SUDAH_DIHANTAR: Laporan ' + c.nama + ' bagi ' + bulanNama + ' ' + b.tahun + ' sudah dihantar' + (m ? ' oleh ' + ruang_(m[1]) : '') +
-        '. Jika fail itu tersilap, minta admin MyKUSESS membuangnya dalam folder Drive, kemudian hantar semula.');
+        ' (fail "' + x.getName() + '"). Jika fail itu tersilap, minta admin MyKUSESS membuangnya dalam folder Drive, kemudian hantar semula.');
     }
     const asas = 'T' + c.n + ' ' + c.k + ' - ' + bulanNama + ' ' + b.tahun;
     namaFail = asas + '.pdf';
@@ -1645,18 +1729,24 @@ function hantarMoeis(d) {
     try { fail.setDescription('Dihantar melalui Kelasku oleh ' + saya.nama + ' (' + saya.emel + ') pada ' + pada); } catch (e) {}
     // folder kelas baharu dicipta: senarai folder yang dicache sudah lapuk
     let peta = null;
-    try { peta = JSON.parse(cache.get('kl_moeis_f1_' + induk.getId()) || 'null'); } catch (e) {}
+    try { peta = JSON.parse(cache.get('kl_moeis_f2_' + induk.getId()) || 'null'); } catch (e) {}
     const lapuk = !peta || !peta.sub.some(x => x.id === fKelas.getId());
     let status;
     try { status = moeisStatus_(b.tahun, b.bulan, lapuk); }
     catch (e) { status = { tahun: b.tahun, bulan: b.bulan, namaBulan: bulanNama, folder: pautanFolder_(induk.getId()), sudah: 0, jumlah: 0, dikira: pada.slice(11), kelas: moeisKelas_().map(x => ({ nama: x.nama, n: x.n, hantar: null })) }; }
-    // senarai Drive mungkin belum membawa fail yang baru dicipta: kelas ini ditanda terus
+    // senarai Drive mungkin belum membawa fail yang baru dicipta: ia dimasukkan ke dalam data yang dicache dan kelas ini ditanda terus
+    try {
+      const d = JSON.parse(cache.get(kunciData) || 'null');
+      if (d && !(d.f[fKelas.getId()] || []).some(x => x.i === fail.getId())) {
+        (d.f[fKelas.getId()] = d.f[fKelas.getId()] || []).push({ i: fail.getId(), n: namaFail, c: new Date().toISOString(), o: saya.nama });
+        cache.put(kunciData, JSON.stringify(d), KL_MOEIS_CACHE_STATUS);
+      }
+    } catch (e) {}
     status.kelas.forEach(x => {
       if (x.nama === c.nama) x.hantar = { nama: namaFail, url: fail.getUrl(), pada, oleh: saya.nama, bil: Math.max(1, x.hantar ? x.hantar.bil : 0) };
     });
     status.jumlah = status.kelas.length;
     status.sudah = status.kelas.filter(x => x.hantar).length;
-    try { cache.put(moeisKunciCache_(b.tahun, b.bulan), JSON.stringify(status), KL_MOEIS_CACHE_STATUS); } catch (e) {}
     return { fail: { nama: namaFail, url: fail.getUrl(), laluan: fTing.getName() + ' \u203a ' + fKelas.getName() + ' \u203a ' + namaFail }, status };
   } finally {
     lock.releaseLock();

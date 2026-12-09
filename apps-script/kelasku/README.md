@@ -95,15 +95,27 @@ folder Google Drive sekolah dengan susunan dan nama fail yang SAMA seperti Guruk
 - **Kelas** daripada `kelasApdm_()` selepas `kunciKelas_` (`1 BERLIAN (DLP)` → `1 BERLIAN`). Folder dipadankan seperti Guruku
   (`moeisAnak_`): nama tanpa simbol (`kunciMoeis_`) sama tepat, atau yang pertama bermula dengan awalan (`TINGKATAN1`, `1BERLIAN`);
   dicipta jika tiada.
-- **Status dibaca terus daripada Drive** (`moeisStatus_`; tiada tab atau Sheet): `Drive.Files.list` (perkhidmatan lanjutan v3, dengan
-  `supportsAllDrives`) menyenaraikan folder `TINGKATAN n` dan folder kelas di bawahnya (`moeisFolder_`, cache 6 jam), kemudian semua PDF
-  dalam folder kelas yang dicipta sejak bulan itu bermula. Kelas dikira sudah dihantar jika ada fail yang namanya, tanpa simbol, bermula
-  dengan `T{n}{KELAS}{BULAN}{TAHUN}`; yang terbaharu dipaparkan (`bil` = bilangan salinan). Nama penghantar dihurai daripada keterangan
-  fail (`Dihantar melalui … oleh NAMA (emel) pada …`); emel tidak dihantar ke antara muka. Status sebulan dicache 10 minit;
-  `statusMoeis({segar: true})` membaca semula sekarang.
+- **Status dibaca terus daripada Drive** (`moeisStatus_`; tiada tab atau Sheet). `moeisFolder_` menyenaraikan folder `TINGKATAN n` dan
+  folder kelas di bawahnya (cache 6 jam `kl_moeis_f2_<id>`); `moeisData_` menyenaraikan SEMUA fail setiap folder kelas (cache 10 minit,
+  satu kunci `kl_moeis_d1_<idTingkatan>` bagi satu folder tingkatan), jadi satu bacaan meliputi semua bulan. Satu kelas sudah dihantar
+  jika folder kelasnya (nama tanpa simbol bermula dengan `{n}{KELAS}`, cth. `1BERLIAN-HUSNA`) mengandungi fail bagi bulan itu.
+- **Bulan dikenal pasti daripada nama fail** (`moeisHurai_`, v3.19.1), kerana guru juga memuat naik terus ke Drive dengan nama bebas:
+  (1) perkataan bulan penuh / singkatan / Inggeris sebagai perkataan penuh (`NOVEMBER`, `NOV`, `DIS`, `DEC`, `MAC`, `MARCH`, `JULY` …;
+  sempadan huruf-nombor dipisahkan: `December2026Kehadiran`, `bulan6`, `5M`); (2) jika tiada, `BULAN 11` / `BLN 11`; (3) jika tiada,
+  nombor di pangkal nama apabila jelas ia bulan (`03 …`, `10 …`, `3. …`, `11.pdf`); `1 DELIMA …` ialah tingkatan, bukan bulan. Tahun hanya
+  daripada empat digit. `moeisPadan_`: nama bertahun mesti sama tahun; nama tanpa tahun dikira bagi bulan itu yang paling hampir sebelum
+  fail dicipta (dicipta dalam setahun dari permulaan bulan, kelonggaran 3 hari). Diuji dengan 300 nama fail sebenar folder sekolah
+  (299 dikenali; yang satu lagi bukan laporan). Apa-apa jenis fail dikira, bukan PDF sahaja.
+- **JANGAN gabungkan beberapa `'x' in parents` dengan OR** dalam satu pertanyaan Drive: hasilnya TIDAK LENGKAP tanpa ralat (disahkan pada
+  folder sebenar: 2 daripada 25 folder kelas, 0 daripada 36 fail). `moeisIsi_` menghantar satu pertanyaan bagi satu folder, serentak,
+  dengan `UrlFetchApp.fetchAll` ke Drive REST v3 (`supportsAllDrives`, token `ScriptApp.getOAuthToken()`). Mock ujian melontar ralat jika
+  pertanyaan mengandungi lebih daripada satu `in parents`.
+- Fail terbaharu bagi bulan itu dipaparkan (`bil` = bilangan fail). Nama penghantar (`moeisOleh_`): daripada keterangan fail
+  (`Dihantar melalui … oleh NAMA (emel) pada …`), selainnya nama pemilik fail dalam Drive; emel tidak dihantar ke antara muka.
+  `statusMoeis({segar: true})` membaca semula folder dan fail sekarang.
 - **`hantarMoeis({kelas, tahun, bulan, b64})`**: PDF sahaja (bait `%PDF`), had 10 MB, bulan akan datang ditolak, kunci skrip 30 saat.
-  **Satu kelas sekali sebulan**: jika folder kelas sudah ada fail bulan itu, penghantaran ditolak (`SUDAH_DIHANTAR`, dengan nama
-  penghantar). Fail yang tersilap dibuang dalam Drive, kemudian dihantar semula. Jawapan membawa `status` bulan itu dengan kelas tersebut
+  **Satu kelas sekali sebulan**: jika folder kelas sudah ada fail bulan itu (apa-apa nama, `moeisPadan_`), penghantaran ditolak
+  (`SUDAH_DIHANTAR`, dengan nama penghantar dan nama fail). Fail yang tersilap dibuang dalam Drive, kemudian dihantar semula. Jawapan membawa `status` bulan itu dengan kelas tersebut
   sudah bertanda (senarai Drive mungkin belum membawa fail yang baru dicipta).
 - **Semakan**: `doGet ?semak=moeis` → `{baca, tulis, tingkatan, kelas}` tanpa log masuk (bilangan folder sahaja; tiada nama, ID atau
   fail); `tetapanAdmin().moeis` (kad Folder MOEIS) dan `kelaskuUji().moeis` membawa butiran penuh.

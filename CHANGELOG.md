@@ -1,5 +1,15 @@
 # Log Perubahan MyKUSESS
 
+## 1.74.1 — 9 Dis 2026
+**Kelasku 3.19.1: Hantar MOEIS mengenali fail yang sudah ada dalam folder Drive**
+- **Pembetulan**: semua kelas bertanda "Belum" walaupun folder kelas sudah mengandungi laporan. Dua punca:
+  - Fail yang dimuat naik terus ke Drive bernama bebas (`NOVEMBER.pdf`, `BULAN 11.pdf`, `11 NOV 2026 kehadiran_kelas_sebulan.pdf`, `nov.pdf`), tetapi hanya nama gaya Guruku (`T3 BERLIAN - NOVEMBER 2026.pdf`) yang dikenali. Kini **bulan dikenal pasti daripada nama fail**: nama bulan penuh, singkatan atau bahasa Inggeris, `BULAN 11` / `bln 11`, atau nombor bulan di pangkal nama. Kelas ditentukan oleh folder kelas
+  - Pelayan hanya melihat 2 daripada 25 folder kelas kerana Google Drive memulangkan hasil tidak lengkap apabila beberapa folder ditanya dalam satu pertanyaan. Kini satu pertanyaan bagi satu folder, dihantar serentak
+- Nama tanpa tahun (`NOVEMBER.pdf`) dikira bagi November yang paling hampir sebelum fail itu dicipta; nama dengan tahun (`… 2026`) mesti sama tahunnya
+- Kotak hijau menunjukkan nama pemilik fail dalam Drive apabila fail itu dimuat naik terus
+- Kelas yang sudah ada fail bagi bulan itu (apa-apa nama) tidak boleh menghantar lagi; folder kelas sedia ada (cth. `1BERLIAN-HUSNA`) terus digunakan
+- Satu bacaan Drive kini meliputi semua bulan, jadi menukar bulan tidak perlu menunggu
+
 ## 1.74.0 — 9 Dis 2026
 **Kelasku 3.19.0: Hantar MOEIS dipindahkan daripada Guruku**
 - **Tab MOEIS** dalam Kelasku: guru menghantar laporan kehadiran bulanan kelas (PDF daripada MOEIS, had 10 MB) ke folder Google Drive sekolah. Pilih bulan (‹ ›; bulan lepas dipilih secara automatik pada 1 hingga 10 hb), tekan kotak kelas yang belum dihantar, pilih fail, Hantar

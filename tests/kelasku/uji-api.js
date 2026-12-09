@@ -1603,11 +1603,11 @@ console.log('\n== Hantar MOEIS (dipindahkan daripada Guruku) ==');
     tolak(() => hantar({ kelas: '', b64: PDF_UJI }), /tiada dalam senarai kelas APDM/);
     assert.strictEqual(p.drive.fail.size, bil);
   });
-  uji('status: salinan "(2)" dikira, tahun lain / bukan PDF / fail dibuang tidak dikira; senarai Drive berhalaman dibaca habis', () => {
+  uji('status: salinan "(2)" dikira, tahun lain / fail dibuang / folder di luar TINGKATAN n tidak dikira; senarai Drive berhalaman dibaca habis', () => {
     const p = moeis({ 'TINGKATAN 3': {
       '3 INTAN': [{ nama: 'T3 INTAN - NOVEMBER 2026.pdf', pada: '2026-12-01 08:00:00' }, { nama: 'T3 INTAN - NOVEMBER 2026 (2).pdf', huraian: GURUKU, pada: '2026-12-03 08:00:00' },
         { nama: 'T3 INTAN - NOVEMBER 2025.pdf', pada: '2026-12-01 08:00:00' }],
-      '3BERLIAN': [{ nama: 'T3 BERLIAN - NOVEMBER 2026.docx', jenis: 'application/msword', pada: '2026-12-01 08:00:00' }, { nama: 'T3 BERLIAN - NOVEMBER 2026.pdf', pada: '2026-12-01 08:00:00' }] },
+      '3BERLIAN': [{ nama: 'T3 BERLIAN - NOVEMBER 2026.pdf', pada: '2026-12-01 08:00:00' }, { nama: 'Senarai pertandingan.docx', jenis: 'application/msword', pada: '2026-12-01 08:00:00' }] },
       'LAIN-LAIN': { '4BERLIAN': [{ nama: 'T4 BERLIAN - NOVEMBER 2026.pdf', pada: '2026-12-01 08:00:00' }] } });
     [...p.drive.fail.values()].find((x) => x.nama === 'T3 BERLIAN - NOVEMBER 2026.pdf').setTrashed(true);
     p.saizHalaman = 1;
@@ -1615,17 +1615,51 @@ console.log('\n== Hantar MOEIS (dipindahkan daripada Guruku) ==');
     sama(ringkas(s), [['3 BERLIAN', null], ['3 INTAN', 'T3 INTAN - NOVEMBER 2026 (2).pdf'], ['4 BERLIAN', null]]);     // folder di luar "TINGKATAN n" tidak dibaca
     sama([s.kelas[1].hantar.bil, s.kelas[1].hantar.oleh, s.sudah], [2, 'AMINAH BINTI ALI', 1]);
   });
-  uji('status dicache: bulan yang sama tidak membaca Drive semula; Muat semula (segar) membaca semula', () => {
+  uji('nama fail bebas (dimuat naik terus ke Drive): bulan dikenal pasti daripada nama; kelas ditentukan oleh folder', () => {
+    const hurai = (n) => JSON.parse(p0.nilai('JSON.stringify(moeisHurai_(' + JSON.stringify(n) + '))'));
+    const p0 = moeis();
+    // bentuk nama sebenar dalam folder sekolah (9 Dis 2026)
+    [['NOVEMBER.pdf', [11], 0], ['nov.pdf', [11], 0], ['11 NOV 2026 kehadiran_kelas_sebulan.pdf', [11], 2026], ['BULAN 11.pdf', [11], 0], ['BULAN 1.pdf', [1], 0],
+      ['kehadiran_kelas_2B bln 11.pdf', [11], 0], ['kehadiran_kelas2B_bulan6.pdf', [6], 0], ['11 5M NOV.pdf', [11], 0], ['1 5M  JAN.pdf', [1], 0],
+      ['11. RUMUSAN KEHADIRAN 1 NILAM NOVEMBER.pdf', [11], 0], ['5. RUMUSAN KEHADIRAN 1 NILAM MEI', [5], 0], ['RUMUSAN KEHADIRAN I DELIMA JULAI 2026.pdf', [7], 2026],
+      ['RUMUSAN KEHADIRAN MURID 1 DELIMA 2026 DISEMBER.pdf', [12], 2026], ['Analisis Kehadiran Murid NOV 26.pdf', [11], 0], ['Analisis Kehadiran sept.26.pdf', [9], 0],
+      ['12. 2 December2026Kehadiran Murid.pdf', [12], 2026], ['9.kehadiran_kelas_September.pdf_reload=693396614.pdf', [9], 0], ['3.kehadiran_kelas_sebulan(Mac).pdf', [3], 0],
+      ['08 AUGUST.pdf', [8], 0], ['03 MARCH.pdf', [3], 0], ['05 MAY.pdf', [5], 0], ['kehadiran_kelas_JULY.pdf', [7], 0], ['Analisis Kehadiran Murid APRIL 4 BERLIAN.pdf', [4], 0],
+      ['DISEMBER 1.pdf', [12], 0], ['Copy of MAC.pdf', [3], 0], ['T3 BERLIAN - OGOS 2026.pdf', [8], 2026], ['T3 BERLIAN - NOVEMBER 2026 (2).pdf', [11], 2026],
+      // tanpa perkataan bulan: hanya nombor yang jelas bulan
+      ['03 kehadiran_kelas_sebulan.pdf', [3], 0], ['10 laporan.pdf', [10], 0], ['3. kehadiran.pdf', [3], 0], ['11.pdf', [11], 0],
+      ['1 DELIMA kehadiran.pdf', [], 0], ['kehadiran 5 NILAM.pdf', [], 0], ['PIC Senarai_Pertandingan_Kelab_STEM.docx', [], 0], ['kehadiran_kelas_sebulan.pdf', [], 0],
+    ].forEach((x) => sama([x[0], hurai(x[0])], [x[0], { bulan: x[1], tahun: x[2] }]));
+
+    const p = moeis({ 'TINGKATAN 3': {
+      '3BERLIAN-CIKGU AMINAH': [{ nama: 'NOVEMBER.pdf', pemilik: 'Aminah Ali', pada: '2026-12-02 08:00:00' }, { nama: 'OKTOBER.pdf', pada: '2026-11-03 08:00:00' }],
+      '3INTAN-CIKGU SITI': [{ nama: '11 NOV 2025 kehadiran_kelas_sebulan.pdf', pada: '2026-12-02 08:00:00' }, { nama: 'BULAN 11.pdf', pada: '2025-12-02 08:00:00' },
+        { nama: 'Senarai pertandingan.docx', jenis: 'application/msword', pada: '2026-12-02 08:00:00' }] },
+      'TINGKATAN 4': { '4BERLIAN-CIKGU ROS': [{ nama: 'kehadiran_kelas_4B bln 11.pdf', pada: '2026-12-05 09:30:00' }, { nama: 'nov.pdf', pemilik: 'Ros', pada: '2026-12-06 09:30:00' }] } });
+    const s = p.panggil(tB, 'statusMoeis', NOV);
+    // 3 INTAN: fail bertahun 2025, dan "BULAN 11.pdf" yang dicipta setahun lebih awal, bukan laporan November 2026
+    sama(ringkas(s), [['3 BERLIAN', 'NOVEMBER.pdf'], ['3 INTAN', null], ['4 BERLIAN', 'nov.pdf']]);
+    sama([s.kelas[0].hantar.oleh, s.kelas[0].hantar.pada, s.kelas[0].hantar.bil, s.kelas[2].hantar.oleh, s.kelas[2].hantar.bil], ['Aminah Ali', '2026-12-02 08:00', 1, 'Ros', 2]);
+    const lepas = p.panggil(tB, 'statusMoeis', { tahun: 2025, bulan: 11 });     // kedua-dua fail 3 INTAN itu ialah laporan November 2025
+    sama([ringkas(lepas), lepas.kelas[1].hantar.bil], [[['3 BERLIAN', null], ['3 INTAN', '11 NOV 2025 kehadiran_kelas_sebulan.pdf'], ['4 BERLIAN', null]], 2]);
+    sama(ringkas(p.panggil(tB, 'statusMoeis', { tahun: 2026, bulan: 10 })), [['3 BERLIAN', 'OKTOBER.pdf'], ['3 INTAN', null], ['4 BERLIAN', null]]);
+    // kelas yang sudah ada fail bernama bebas bagi bulan itu tidak boleh menghantar lagi; folder sedia ada (bernama guru) diguna, tiada folder baharu
+    tolak(() => p.panggil(tB, 'hantarMoeis', Object.assign({ kelas: '3 BERLIAN', b64: PDF_UJI }, NOV)), /Laporan 3 BERLIAN bagi NOVEMBER 2026 sudah dihantar \(fail "NOVEMBER\.pdf"\)/);
+    const r = p.panggil(tB, 'hantarMoeis', Object.assign({ kelas: '3 INTAN', b64: PDF_UJI }, NOV));
+    sama([r.fail.laluan, r.status.sudah], ['TINGKATAN 3 \u203a 3INTAN-CIKGU SITI \u203a T3 INTAN - NOVEMBER 2026.pdf', 3]);
+    assert.strictEqual([...p.drive.folder.values()].filter((x) => x.indukId).length, 5, 'tiada folder baharu dicipta');
+    sama(ringkas(p.panggil(tA, 'statusMoeis', NOV))[1], ['3 INTAN', 'T3 INTAN - NOVEMBER 2026.pdf']);
+  });
+  uji('satu bacaan Drive meliputi semua bulan: bulan lain dan guru lain dijawab daripada cache; Muat semula (segar) membaca semula', () => {
     const p = moeis();
     p.panggil(tA, 'statusMoeis', NOV);
-    const bil = p.stat.driveList;
-    assert.ok(bil >= 3 && bil <= 4, 'bilangan panggilan Drive kali pertama: ' + bil);
+    const bil = p.stat.driveList;     // satu pertanyaan bagi satu folder: folder induk + 1 folder tingkatan + 1 folder kelas
+    assert.strictEqual(bil, 3);
     p.panggil(tB, 'statusMoeis', NOV);
+    assert.strictEqual(p.panggil(tB, 'statusMoeis', { tahun: 2026, bulan: 10 }).sudah, 1);
     assert.strictEqual(p.stat.driveList, bil);
-    p.panggil(tB, 'statusMoeis', { tahun: 2026, bulan: 10 });     // bulan lain: senarai folder daripada cache, satu senarai fail sahaja
-    assert.strictEqual(p.stat.driveList, bil + 1);
     p.panggil(tB, 'statusMoeis', Object.assign({ segar: true }, NOV));
-    assert.strictEqual(p.stat.driveList, bil + 1 + 3);
+    assert.strictEqual(p.stat.driveList, bil + 3);
   });
   uji('folder tidak dapat dibuka atau hanya boleh dilihat oleh akaun deploy: ralat yang jelas, tiada fail disimpan', () => {
     const p = baharu();
@@ -1639,7 +1673,7 @@ console.log('\n== Hantar MOEIS (dipindahkan daripada Guruku) ==');
     tolak(() => q.panggil(tA, 'hantarMoeis', Object.assign({ kelas: '4 BERLIAN', b64: PDF_UJI }, NOV)), /Folder kelas dalam Drive MOEIS tidak dapat disediakan/);
     tolak(() => q.panggil(tA, 'hantarMoeis', Object.assign({ kelas: '3 BERLIAN', b64: PDF_UJI }, { tahun: 2026, bulan: 12 })), /Fail tidak dapat disimpan dalam folder Drive MOEIS/);
     q.senaraiGagal = true;
-    tolak(() => q.panggil(tA, 'statusMoeis', Object.assign({ segar: true }, NOV)), /drive\.files\.list failed/);
+    tolak(() => q.panggil(tA, 'statusMoeis', Object.assign({ segar: true }, NOV)), /Folder Drive MOEIS tidak dapat dibaca buat masa ini \(HTTP 500\)/);
   });
   uji('admin: folder MOEIS boleh ditukar (pautan atau ID) selepas disahkan boleh ditulis; kosong = folder terbina', () => {
     const p = moeis();

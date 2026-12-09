@@ -71,16 +71,20 @@ function muatPelayan(opts) {
             a.stat.driveList = (a.stat.driveList || 0) + 1;
             if (a.p.senaraiGagal) throw new Error('API call to drive.files.list failed');
             const q = String(o.q || ''), ids = [...q.matchAll(/'([^']+)' in parents/g)].map((m) => m[1]);
+            // Drive sebenar memulangkan hasil TIDAK LENGKAP apabila beberapa `in parents` digabungkan dengan OR (disahkan 9 Dis 2026)
+            if (ids.length > 1) throw new Error('UJIAN: jangan gabungkan beberapa "in parents" dalam satu pertanyaan Drive');
             const mahuFolder = /mimeType = 'application\/vnd\.google-apps\.folder'/.test(q), mahuPdf = /mimeType = 'application\/pdf'/.test(q);
+            const mahuFail = /mimeType != 'application\/vnd\.google-apps\.folder'/.test(q);     // semua fail (apa-apa jenis), tanpa folder
             const sejak = (/createdTime > '([^']+)'/.exec(q) || [])[1];
             const files = [];
             ids.forEach((id) => {
               const f = a.drive.folder.get(id);
               if (!f || f.tiadaAkses) return;
               if (mahuFolder) (f.sub || []).forEach((s) => { const x = a.drive.folder.get(s); files.push({ id: x.id, name: x.nama, parents: [id] }); });
-              if (mahuPdf) [...a.drive.fail.values()].filter((x) => x.folder === id && !x.dibuang && x.jenis === 'application/pdf')
+              if (mahuPdf || mahuFail) [...a.drive.fail.values()].filter((x) => x.folder === id && !x.dibuang && (mahuFail || x.jenis === 'application/pdf'))
                 .filter((x) => !sejak || new Date(x.dicipta).toISOString().slice(0, 19) > sejak)
-                .forEach((x) => files.push({ id: x.id, name: x.nama, createdTime: new Date(x.dicipta).toISOString(), description: x.huraian || undefined, webViewLink: 'https://drive.google.com/file/d/' + x.id + '/view' }));
+                .forEach((x) => files.push({ id: x.id, name: x.nama, createdTime: new Date(x.dicipta).toISOString(), description: x.huraian || undefined,
+                  owners: x.pemilikNama ? [{ displayName: x.pemilikNama }] : undefined, webViewLink: 'https://drive.google.com/file/d/' + x.id + '/view' }));
             });
             const saiz = a.p.saizHalaman || 1000, mula = Number(o.pageToken || 0);
             return { files: files.slice(mula, mula + saiz), nextPageToken: mula + saiz < files.length ? String(mula + saiz) : undefined };
@@ -112,6 +116,18 @@ function muatPelayan(opts) {
             if (o && o.sendNotificationEmail === false) f.tanpaNotis.push(res.emailAddress);
           },
         },
+      };
+      // Drive REST v3 files.list (Hantar MOEIS: satu pertanyaan bagi satu folder, dihantar serentak dengan fetchAll)
+      const ambilAsal = sandbox.UrlFetchApp.fetch;
+      sandbox.UrlFetchApp.fetch = (url, o) => {
+        if (!a.p.rest && /^https:\/\/www\.googleapis\.com\/drive\/v3\/files\?/.test(url) && /includeItemsFromAllDrives=true/.test(url)) {
+          const jawab = (kod, badan) => ({ getResponseCode: () => kod, getContentText: () => JSON.stringify(badan) });
+          if (!o || !o.headers || o.headers.Authorization !== 'Bearer token-oauth-uji') return jawab(401, { error: { message: 'tiada token' } });
+          if (a.p.senaraiGagal) return jawab(500, { error: { message: 'Internal Error' } });
+          const u = new URL(url);
+          return jawab(200, sandbox.Drive.Files.list({ q: u.searchParams.get('q'), pageToken: u.searchParams.get('pageToken') || undefined }));
+        }
+        return ambilAsal.call(sandbox.UrlFetchApp, url, o);
       };
       sandbox.PropertiesService = { getScriptProperties: () => ({
         getProperty: (k) => (a.props.has(k) ? a.props.get(k) : null),
@@ -160,7 +176,7 @@ function isiMentor(p, baris) {
   return ss;
 }
 
-/** Folder Drive Hantar MOEIS. susun = {'TINGKATAN 3': {'3BERLIAN-PN AMINAH': [{nama, huraian, pada: 'yyyy-MM-dd HH:mm:ss' (waktu Malaysia)}]}}.
+/** Folder Drive Hantar MOEIS. susun = {'TINGKATAN 3': {'3BERLIAN-PN AMINAH': [{nama, huraian, pemilik, jenis, pada: 'yyyy-MM-dd HH:mm:ss' (waktu Malaysia)}]}}.
  *  Tanpanya folder itu "tidak dapat dibuka", seperti akaun deploy yang tiada akses. */
 const ID_MOEIS = '1tgG0ccmrOzKEzlnp4eIqrYHJsLO_5kNg';
 function isiMoeis(p, susun, id) {
@@ -172,6 +188,7 @@ function isiMoeis(p, susun, id) {
       susun[t][k].forEach((x) => {
         const fail = fK.createFile(p.sandbox.Utilities.newBlob(p.sandbox.Utilities.base64Decode(asas.PDF_UJI), x.jenis || 'application/pdf', x.nama));
         if (x.huraian) fail.setDescription(x.huraian);
+        if (x.pemilik) fail.pemilikNama = x.pemilik;     // nama pemilik fail dalam Drive (fail yang dimuat naik terus)
         if (x.pada) fail.dicipta = p.sel(x.pada).getTime();
       });
     });

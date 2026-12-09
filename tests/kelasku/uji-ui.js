@@ -1506,7 +1506,9 @@ async function uji(nama, fn) {
     const KINI = new Date('2026-12-09T03:00:00Z'), ID_MOEIS = '1tgG0ccmrOzKEzlnp4eIqrYHJsLO_5kNg';
     p.jam = '2026-12-09 11:00:00';
     const induk = isiMoeis(p, { 'TINGKATAN 3': { '3BERLIAN-PN AMINAH': [
-      { nama: 'T3 BERLIAN - NOVEMBER 2026.pdf', huraian: 'Dihantar melalui Guruku oleh AMINAH BINTI ALI (aminah@kusess.edu.my) pada 1/12/2026, 9:00:00 PG', pada: '2026-12-01 09:00:00' }] } });
+      { nama: 'T3 BERLIAN - NOVEMBER 2026.pdf', huraian: 'Dihantar melalui Guruku oleh AMINAH BINTI ALI (aminah@kusess.edu.my) pada 1/12/2026, 9:00:00 PG', pada: '2026-12-01 09:00:00' }] },
+      // dimuat naik terus ke Drive oleh guru kelas, dengan nama bebas dan folder bernama guru
+      'TINGKATAN 5': { '5NILAM-CIKGU DAVID': [{ nama: 'BULAN 11.pdf', pemilik: 'David Lim', pada: '2026-12-02 08:00:00' }, { nama: 'BULAN 10.pdf', pemilik: 'David Lim', pada: '2026-11-02 08:00:00' }] } });
     const buka = async (emel, lebar) => {
       const g = await konteks({ viewport: { width: lebar, height: 800 }, isMobile: true, hasTouch: true });
       await g.page.clock.setFixedTime(KINI);
@@ -1522,7 +1524,7 @@ async function uji(nama, fn) {
     const PDF = { name: 'Laporan Kehadiran Nov.pdf', mimeType: 'application/pdf', buffer: Buffer.from(PDF_UJI, 'base64') };
     const r = await buka('g-33333333@moe-dl.edu.my', 360);     // Rohana: bukan guru kelas, belum ada rekod Kelasku
 
-    await uji('guru tanpa rekod Kelasku (360 px): butang Hantar MOEIS pada skrin Sediakan; bulan lalai = bulan lepas; status semua kelas, laporan Guruku bertanda hijau', async () => {
+    await uji('guru tanpa rekod Kelasku (360 px): butang Hantar MOEIS pada skrin Sediakan; bulan lalai = bulan lepas; status semua kelas, laporan Guruku dan fail bernama bebas yang dimuat naik terus ke Drive bertanda hijau', async () => {
       await r.page.waitForSelector('#vSedia:not(.tersembunyi)');
       await r.page.click('#btnSdMoeis');
       await r.page.waitForSelector('#vMoeis:not(.tersembunyi)');
@@ -1531,9 +1533,9 @@ async function uji(nama, fn) {
       assert.deepStrictEqual(await r.page.locator('#moBulan option').evaluateAll((o) => [o.length, o[0].text, o[11].text]), [12, 'Disember 2026', 'Januari 2026']);
       const k = await kotak(r.page);
       assert.ok(k.length >= 4, JSON.stringify(k));
-      assert.deepStrictEqual(k.filter((x) => x[1]), [['3 BERLIAN', true, '1 Dis · AMINAH']]);
+      assert.deepStrictEqual(k.filter((x) => x[1]), [['3 BERLIAN', true, '1 Dis · AMINAH'], ['5 NILAM', true, '2 Dis · David']]);
       assert.ok(k.filter((x) => !x[1]).every((x) => x[2] === 'Belum · tekan'));
-      assert.ok(new RegExp('^1 / ' + k.length + ' kelas sudah dihantar bagi November 2026').test((await teks(r.page, '#moKira')).trim()), await teks(r.page, '#moKira'));
+      assert.ok(new RegExp('^2 / ' + k.length + ' kelas sudah dihantar bagi November 2026').test((await teks(r.page, '#moKira')).trim()), await teks(r.page, '#moKira'));
       assert.ok(/Tingkatan 3/.test(await teks(r.page, '#moSenarai')) && /Tingkatan 5/.test(await teks(r.page, '#moSenarai')));
       assert.strictEqual(await r.page.locator('#moFolder').getAttribute('href'), 'https://drive.google.com/drive/folders/' + ID_MOEIS);
       assert.strictEqual(await r.page.locator('#moSenarai .mo-st.saya').count(), 0);
@@ -1574,11 +1576,11 @@ async function uji(nama, fn) {
       await r.page.waitForFunction(() => /berjaya dihantar/.test(document.getElementById('mesej').textContent));
       assert.ok(/Laporan 3 INTAN bagi November 2026 berjaya dihantar ke Google Drive/.test(await teks(r.page, '#mesej')));
       assert.strictEqual(await nampak(r.page, '#modalMoeis'), false);
-      assert.deepStrictEqual((await kotak(r.page)).filter((x) => x[1]), [['3 BERLIAN', true, '1 Dis · AMINAH'], ['3 INTAN', true, '9 Dis · CHE']]);
+      assert.deepStrictEqual((await kotak(r.page)).filter((x) => x[1]), [['3 BERLIAN', true, '1 Dis · AMINAH'], ['3 INTAN', true, '9 Dis · CHE'], ['5 NILAM', true, '2 Dis · David']]);
       const f = failMoeis().find((x) => x.nama === 'T3 INTAN - NOVEMBER 2026.pdf');
       assert.ok(f && f.jenis === 'application/pdf' && /^Dihantar melalui Kelasku oleh CHE ROHANA BINTI DAUD \(g-33333333@moe-dl\.edu\.my\) pada 2026-12-09 11:00$/.test(f.huraian), f && f.huraian);
       assert.strictEqual(p.drive.folder.get(f.folder).nama, '3INTAN');
-      assert.ok(/^2 \/ /.test((await teks(r.page, '#moKira')).trim()));
+      assert.ok(/^3 \/ /.test((await teks(r.page, '#moKira')).trim()));
       await tangkap(r.page, 'kelasku-43-moeis-selepas', true);
     });
     await uji('nav bulan ‹ ›: Disember dimuat (tiada yang dihantar), › dimatikan pada bulan semasa; Kembali ke skrin Sediakan', async () => {
@@ -1607,10 +1609,15 @@ async function uji(nama, fn) {
       const milik = await g.page.evaluate(() => D.ruang.kelas);
       assert.deepStrictEqual(await g.page.locator('#moSenarai .mo-st.saya').evaluateAll((b) => b.map((x) => x.dataset.kelas)), milik.map((x) => x.replace(/\s*\(.*\)/, '')).sort());
       assert.ok(milik.length && /kelas anda/.test(await teks(g.page, '#moSaya')));
-      assert.deepStrictEqual((await kotak(g.page)).filter((x) => x[1]).map((x) => x[0]), ['3 BERLIAN', '3 INTAN']);
+      assert.deepStrictEqual((await kotak(g.page)).filter((x) => x[1]).map((x) => x[0]), ['3 BERLIAN', '3 INTAN', '5 NILAM']);
       await g.page.click('#moSenarai .mo-st[data-kelas="3 INTAN"]');
       await g.page.waitForSelector('#modalMoeis:not(.tersembunyi) #mhButir');
       assert.ok(/CHE ROHANA BINTI DAUD/.test(await teks(g.page, '#mhButir')));
+      await tutup(g.page, 'modalMoeis');
+      // fail bernama bebas: butiran menunjukkan nama fail sebenar dan pemiliknya; tiada borang hantar
+      await g.page.click('#moSenarai .mo-st[data-kelas="5 NILAM"]');
+      await g.page.waitForSelector('#modalMoeis:not(.tersembunyi) #mhButir');
+      assert.ok(/BULAN 11\.pdf/.test(await teks(g.page, '#mhButir')) && /David Lim/.test(await teks(g.page, '#mhButir')) && await g.page.locator('#btnMoHantar').count() === 0);
       await tutup(g.page, 'modalMoeis');
     });
     await uji('dua guru menghantar kelas yang sama: yang kedua ditolak dengan nama penghantar pertama, borang ditutup dan status dimuat semula', async () => {
@@ -1659,7 +1666,7 @@ async function uji(nama, fn) {
       await m.page.evaluate(() => { bukaAdmin(document.getElementById('vSedia').classList.contains('tersembunyi') ? 'vApp' : 'vSedia'); tukarBahagian('tetapan'); });
       await m.page.waitForSelector('#adMoeis');
       const kad = (await teks(m.page, '#adMoeis')).replace(/\s+/g, ' ');
-      assert.ok(/folder asal/.test(kad) && /LAPORAN MOEIS/.test(kad) && /Boleh ditulis/.test(kad) && /2 folder tingkatan · 3 folder kelas/.test(kad) && /pelayan@kusess\.edu\.my/.test(kad), kad);
+      assert.ok(/folder asal/.test(kad) && /LAPORAN MOEIS/.test(kad) && /Boleh ditulis/.test(kad) && /3 folder tingkatan · 4 folder kelas/.test(kad) && /pelayan@kusess\.edu\.my/.test(kad), kad);
       assert.strictEqual(await m.page.inputValue('#adMoeisPautan'), 'https://drive.google.com/drive/folders/' + ID_MOEIS);
       await m.page.locator('#adMoeis').scrollIntoViewIfNeeded();
       await tangkap(m.page, 'kelasku-46-moeis-admin');

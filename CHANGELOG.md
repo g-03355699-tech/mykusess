@@ -1,5 +1,16 @@
 # Log Perubahan MyKUSESS
 
+## 1.74.0 — 9 Dis 2026
+**Kelasku 3.19.0: Hantar MOEIS dipindahkan daripada Guruku**
+- **Tab MOEIS** dalam Kelasku: guru menghantar laporan kehadiran bulanan kelas (PDF daripada MOEIS, had 10 MB) ke folder Google Drive sekolah. Pilih bulan (‹ ›; bulan lepas dipilih secara automatik pada 1 hingga 10 hb), tekan kotak kelas yang belum dihantar, pilih fail, Hantar
+- **Semua guru boleh menghantar** bagi mana-mana kelas dan melihat status semua kelas, termasuk guru yang bukan guru kelas: butang **Hantar MOEIS** juga ada pada skrin Sediakan Kelasku
+- Fail disimpan dengan susunan yang sama seperti Guruku: `TINGKATAN n › folder kelas › T3 BERLIAN - NOVEMBER 2026.pdf`. Folder yang belum ada dicipta sendiri
+- **Status dibaca terus daripada folder Drive**, jadi laporan yang pernah dihantar melalui Guruku terus bertanda hijau. Kotak hijau memaparkan nama fail, penghantar dan tarikh, dengan pautan ke fail itu
+- Satu kelas dihantar sekali bagi satu bulan: penghantaran kedua ditolak oleh pelayan dengan nama penghantar pertama. Fail yang tersilap dibuang dalam folder Drive, kemudian dihantar semula
+- **Admin → Tetapan → Folder MOEIS**: menunjukkan sama ada folder itu boleh dibaca dan ditulis oleh akaun pelayan Kelasku, dan membolehkan folder ditukar (pautan folder Drive)
+- Tab Hantar MOEIS dalam Guruku belum dibuang; ia dibuang dalam keluaran Guruku berasingan selepas tab baharu ini disahkan dengan folder sebenar
+- Panduan dalam Kelasku dan halaman Panduan portal dikemas kini
+
 ## 1.73.1 — 9 Dis 2026
 **Kelasku 3.18.1: kunci guru kelas hanya bagi tahun senarai itu (2027)**
 - Senarai guru kelas dalam tab MENTOR ialah senarai bagi **satu tahun persekolahan** (lalai **2027**; admin boleh menukarnya dalam kad Guru kelas)

@@ -1,7 +1,7 @@
 /* Ujian API Kelasku (apps-script/kelasku/Kelasku.gs) dalam Node dengan Google tiruan.
  * Guna: node tests/kelasku/uji-api.js */
 const assert = require('assert');
-const { muatPelayan, isiInduk, isiLama, isiMentor, ID_MENTOR, tokenUji, JPG_UJI, PDF_UJI, EMEL_PELAYAN } = require('./mock-gas');
+const { muatPelayan, isiInduk, isiLama, isiMentor, isiMoeis, ID_MENTOR, ID_MOEIS, tokenUji, JPG_UJI, PDF_UJI, EMEL_PELAYAN } = require('./mock-gas');
 
 let lulus = 0; const gagalList = [];
 function uji(nama, fn) {
@@ -1504,6 +1504,175 @@ console.log('\n== Guru bertanda TPS (telah pindah sekolah): tidak boleh log masu
     const p = sedia();
     namakan(p, 'BADRUL BIN HASSAN', 'LATPSAH BIN HASSAN');
     assert.strictEqual(p.panggil(tB, 'muatAwal').saya.nama, 'LATPSAH BIN HASSAN');
+  });
+}
+
+console.log('\n== Hantar MOEIS (dipindahkan daripada Guruku) ==');
+{
+  const NOV = { tahun: 2026, bulan: 11 };
+  const GURUKU = 'Dihantar melalui Guruku oleh AMINAH BINTI ALI (aminah@kusess.edu.my) pada 1/12/2026, 9:00:00 PG';
+  /** Pelayan pada 9 Dis 2026 dengan folder MOEIS: 3 BERLIAN sudah dihantar melalui Guruku bagi November; Oktober dihantar terus ke Drive. */
+  const moeis = (susun) => {
+    const p = baharu();
+    p.jam = '2026-12-09 10:00:00';
+    p.induk = isiMoeis(p, susun || { 'TINGKATAN 3': { '3BERLIAN-PN AMINAH': [
+      { nama: 'T3 BERLIAN - NOVEMBER 2026.pdf', huraian: GURUKU, pada: '2026-12-01 09:00:00' },
+      { nama: 'T3 BERLIAN - OKTOBER 2026.pdf', pada: '2026-11-02 08:00:00' }] } });
+    return p;
+  };
+  const ringkas = (s) => s.kelas.map((k) => [k.nama, k.hantar ? k.hantar.nama : null]);
+  const failDalam = (p, ...laluan) => {
+    let f = p.induk;
+    laluan.forEach((n) => { f = [...p.drive.folder.values()].find((x) => x.indukId === f.id && x.nama === n); assert.ok(f, 'folder ' + n + ' tiada'); });
+    return [...p.drive.fail.values()].filter((x) => x.folder === f.id && !x.dibuang);
+  };
+
+  uji('semua guru melihat status semua kelas, termasuk guru tanpa ruang Kelasku; laporan yang dihantar melalui Guruku dikira', () => {
+    const p = moeis();
+    const s = p.panggil(tB, 'statusMoeis', NOV);     // Badrul: bukan guru kelas, belum ada ruang
+    sama([s.tahun, s.bulan, s.namaBulan, s.sudah, s.jumlah, s.folder, s.dikira],
+      [2026, 11, 'NOVEMBER', 1, 3, 'https://drive.google.com/drive/folders/' + ID_MOEIS, '10:00']);
+    sama(ringkas(s), [['3 BERLIAN', 'T3 BERLIAN - NOVEMBER 2026.pdf'], ['3 INTAN', null], ['4 BERLIAN', null]]);
+    sama([s.kelas[0].n, s.kelas[0].hantar.oleh, s.kelas[0].hantar.pada, s.kelas[0].hantar.bil], [3, 'AMINAH BINTI ALI', '2026-12-01 09:00', 1]);
+    assert.ok(/^https:\/\/drive\.google\.com\/file\/d\//.test(s.kelas[0].hantar.url));
+    assert.ok(!/@/.test(JSON.stringify(s)), 'emel penghantar tidak dihantar ke antara muka');
+    assert.strictEqual(p.props.has('KL_E_' + BADRUL), false, 'tiada ruang dicipta');
+    // fail yang dimuat naik terus ke Drive: dikira, tanpa nama penghantar
+    const okt = p.panggil(tA, 'statusMoeis', { tahun: 2026, bulan: 10 });
+    sama([okt.sudah, okt.kelas[0].hantar.oleh, okt.kelas[0].hantar.pada], [1, '', '2026-11-02 08:00']);
+  });
+  uji('tanpa log masuk, akaun luar dan bulan tidak sah ditolak', () => {
+    const p = moeis();
+    tolak(() => p.panggil('', 'statusMoeis', NOV), /SESI_TAMAT/);
+    tolak(() => p.panggil(tokenUji('g-99999999@moe-dl.edu.my'), 'statusMoeis', NOV), /TIADA_AKSES/);
+    tolak(() => p.panggil(tokenUji('g-99999999@moe-dl.edu.my'), 'hantarMoeis', Object.assign({ kelas: '3 INTAN', b64: PDF_UJI }, NOV)), /TIADA_AKSES/);
+    tolak(() => p.panggil(tA, 'statusMoeis', { tahun: 2026, bulan: 13 }), /Bulan laporan tidak sah/);
+    tolak(() => p.panggil(tA, 'statusMoeis', {}), /Bulan laporan tidak sah/);
+    tolak(() => p.panggil(tA, 'statusMoeis', { tahun: 2027, bulan: 1 }), /JANUARI 2027 belum bermula/);
+    tolak(() => p.panggil(tA, 'hantarMoeis', { kelas: '3 INTAN', tahun: 2027, bulan: 1, b64: PDF_UJI }), /belum bermula/);
+    assert.ok(p.panggil(tA, 'statusMoeis', { tahun: 2026, bulan: 12 }), 'bulan semasa dibenarkan');
+    ['moeisStatus_', 'moeisFolder_', 'moeisSemak_', 'moeisAnak_', 'moeisKelas_'].forEach((f) => tolak(() => p.panggil(tAdmin, f), /Fungsi tidak dikenali/));
+  });
+  uji('guru bukan guru kelas menghantar: folder kelas dicipta, nama fail dan keterangan seperti Guruku, status terus dikemas kini', () => {
+    const p = moeis();
+    assert.strictEqual(p.panggil(tB, 'statusMoeis', NOV).sudah, 1);     // status dicache dahulu
+    const r = p.panggil(tB, 'hantarMoeis', Object.assign({ kelas: '3 intan', b64: PDF_UJI }, NOV));
+    sama([r.fail.nama, r.fail.laluan], ['T3 INTAN - NOVEMBER 2026.pdf', 'TINGKATAN 3 \u203a 3INTAN \u203a T3 INTAN - NOVEMBER 2026.pdf']);
+    sama([r.status.sudah, r.status.jumlah], [2, 3]);
+    sama(r.status.kelas[1].hantar, { nama: 'T3 INTAN - NOVEMBER 2026.pdf', url: r.fail.url, pada: '2026-12-09 10:00', oleh: 'BADRUL BIN HASSAN', bil: 1 });
+    const f = failDalam(p, 'TINGKATAN 3', '3INTAN');
+    sama([f.length, f[0].nama, f[0].jenis, f[0].huraian], [1, 'T3 INTAN - NOVEMBER 2026.pdf', 'application/pdf',
+      'Dihantar melalui Kelasku oleh BADRUL BIN HASSAN (' + BADRUL + ') pada 2026-12-09 10:00']);
+    assert.strictEqual(Buffer.from(Uint8Array.from(f[0].bait.map((x) => x & 255))).toString('base64'), PDF_UJI);
+    assert.strictEqual([...p.drive.folder.values()].filter((x) => x.indukId === p.induk.id).length, 1, 'TINGKATAN 3 sedia ada diguna semula');
+    // guru lain melihatnya: daripada cache, dan apabila folder Drive dibaca semula
+    sama(ringkas(p.panggil(tA, 'statusMoeis', NOV))[1], ['3 INTAN', 'T3 INTAN - NOVEMBER 2026.pdf']);
+    const segar = p.panggil(tA, 'statusMoeis', Object.assign({ segar: true }, NOV));
+    sama([segar.sudah, segar.kelas[1].hantar.oleh, segar.kelas[1].hantar.pada], [2, 'BADRUL BIN HASSAN', '2026-12-09 10:00']);
+  });
+  uji('satu kelas sekali sebulan: penghantaran kedua ditolak (termasuk laporan yang dihantar melalui Guruku); bulan lain dibenarkan', () => {
+    const p = moeis();
+    const hantar = (kelas, bulan) => p.panggil(tA, 'hantarMoeis', { kelas, tahun: 2026, bulan, b64: PDF_UJI });
+    tolak(() => hantar('3 BERLIAN', 11), /Laporan 3 BERLIAN bagi NOVEMBER 2026 sudah dihantar oleh AMINAH BINTI ALI/);
+    tolak(() => hantar('3 BERLIAN (DLP)', 11), /sudah dihantar/);     // kurungan pada nama kelas diabaikan
+    hantar('3 INTAN', 11);
+    tolak(() => p.panggil(tB, 'hantarMoeis', Object.assign({ kelas: '3 INTAN', b64: PDF_UJI }, NOV)), /sudah dihantar oleh AMINAH BINTI ALI/);
+    assert.strictEqual(failDalam(p, 'TINGKATAN 3', '3INTAN').length, 1);
+    const dis = hantar('3 BERLIAN', 12);     // folder kelas sedia ada (nama berawalan 3BERLIAN) diguna
+    sama([dis.fail.laluan, dis.status.sudah], ['TINGKATAN 3 \u203a 3BERLIAN-PN AMINAH \u203a T3 BERLIAN - DISEMBER 2026.pdf', 1]);
+    // fail dibuang dalam Drive oleh admin: kelas itu boleh menghantar semula
+    failDalam(p, 'TINGKATAN 3', '3INTAN')[0].setTrashed(true);
+    assert.strictEqual(p.panggil(tA, 'statusMoeis', Object.assign({ segar: true }, NOV)).kelas[1].hantar, null);
+    assert.strictEqual(hantar('3 INTAN', 11).fail.nama, 'T3 INTAN - NOVEMBER 2026.pdf');
+  });
+  uji('tingkatan dan kelas yang belum ada foldernya: kedua-dua folder dicipta', () => {
+    const p = moeis();
+    const r = p.panggil(tA, 'hantarMoeis', Object.assign({ kelas: '4 BERLIAN', b64: PDF_UJI }, NOV));
+    sama([r.fail.laluan, r.status.sudah], ['TINGKATAN 4 \u203a 4BERLIAN \u203a T4 BERLIAN - NOVEMBER 2026.pdf', 2]);
+    sama(ringkas(p.panggil(tB, 'statusMoeis', Object.assign({ segar: true }, NOV))),
+      [['3 BERLIAN', 'T3 BERLIAN - NOVEMBER 2026.pdf'], ['3 INTAN', null], ['4 BERLIAN', 'T4 BERLIAN - NOVEMBER 2026.pdf']]);
+  });
+  uji('fail bukan PDF, kosong, terlalu besar atau kelas luar APDM ditolak; tiada fail disimpan', () => {
+    const p = moeis();
+    const bil = p.drive.fail.size, hantar = (d) => p.panggil(tA, 'hantarMoeis', Object.assign({ kelas: '3 INTAN' }, NOV, d));
+    tolak(() => hantar({ b64: JPG_UJI }), /Fail mesti PDF/);
+    tolak(() => hantar({ b64: '' }), /Pilih fail PDF laporan dahulu/);
+    tolak(() => hantar({}), /Pilih fail PDF laporan dahulu/);
+    tolak(() => hantar({ b64: 'A'.repeat(14 * 1024 * 1024) }), /Fail melebihi 10 MB/);
+    tolak(() => hantar({ kelas: '9 ZAMRUD', b64: PDF_UJI }), /Kelas 9 ZAMRUD tiada dalam senarai kelas APDM/);
+    tolak(() => hantar({ kelas: '', b64: PDF_UJI }), /tiada dalam senarai kelas APDM/);
+    assert.strictEqual(p.drive.fail.size, bil);
+  });
+  uji('status: salinan "(2)" dikira, tahun lain / bukan PDF / fail dibuang tidak dikira; senarai Drive berhalaman dibaca habis', () => {
+    const p = moeis({ 'TINGKATAN 3': {
+      '3 INTAN': [{ nama: 'T3 INTAN - NOVEMBER 2026.pdf', pada: '2026-12-01 08:00:00' }, { nama: 'T3 INTAN - NOVEMBER 2026 (2).pdf', huraian: GURUKU, pada: '2026-12-03 08:00:00' },
+        { nama: 'T3 INTAN - NOVEMBER 2025.pdf', pada: '2026-12-01 08:00:00' }],
+      '3BERLIAN': [{ nama: 'T3 BERLIAN - NOVEMBER 2026.docx', jenis: 'application/msword', pada: '2026-12-01 08:00:00' }, { nama: 'T3 BERLIAN - NOVEMBER 2026.pdf', pada: '2026-12-01 08:00:00' }] },
+      'LAIN-LAIN': { '4BERLIAN': [{ nama: 'T4 BERLIAN - NOVEMBER 2026.pdf', pada: '2026-12-01 08:00:00' }] } });
+    [...p.drive.fail.values()].find((x) => x.nama === 'T3 BERLIAN - NOVEMBER 2026.pdf').setTrashed(true);
+    p.saizHalaman = 1;
+    const s = p.panggil(tA, 'statusMoeis', NOV);
+    sama(ringkas(s), [['3 BERLIAN', null], ['3 INTAN', 'T3 INTAN - NOVEMBER 2026 (2).pdf'], ['4 BERLIAN', null]]);     // folder di luar "TINGKATAN n" tidak dibaca
+    sama([s.kelas[1].hantar.bil, s.kelas[1].hantar.oleh, s.sudah], [2, 'AMINAH BINTI ALI', 1]);
+  });
+  uji('status dicache: bulan yang sama tidak membaca Drive semula; Muat semula (segar) membaca semula', () => {
+    const p = moeis();
+    p.panggil(tA, 'statusMoeis', NOV);
+    const bil = p.stat.driveList;
+    assert.ok(bil >= 3 && bil <= 4, 'bilangan panggilan Drive kali pertama: ' + bil);
+    p.panggil(tB, 'statusMoeis', NOV);
+    assert.strictEqual(p.stat.driveList, bil);
+    p.panggil(tB, 'statusMoeis', { tahun: 2026, bulan: 10 });     // bulan lain: senarai folder daripada cache, satu senarai fail sahaja
+    assert.strictEqual(p.stat.driveList, bil + 1);
+    p.panggil(tB, 'statusMoeis', Object.assign({ segar: true }, NOV));
+    assert.strictEqual(p.stat.driveList, bil + 1 + 3);
+  });
+  uji('folder tidak dapat dibuka atau hanya boleh dilihat oleh akaun deploy: ralat yang jelas, tiada fail disimpan', () => {
+    const p = baharu();
+    p.jam = '2026-12-09 10:00:00';
+    tolak(() => p.panggil(tA, 'statusMoeis', NOV), /Folder Drive MOEIS tidak dapat dibuka oleh pelayan Kelasku/);
+    tolak(() => p.panggil(tA, 'hantarMoeis', Object.assign({ kelas: '3 INTAN', b64: PDF_UJI }, NOV)), /Folder Drive MOEIS tidak dapat dibuka oleh pelayan Kelasku/);
+    const q = moeis();
+    q.induk.bacaSahaja = true;
+    [...q.drive.folder.values()].filter((x) => x.indukId).forEach((x) => { x.bacaSahaja = true; });
+    assert.strictEqual(q.panggil(tA, 'statusMoeis', NOV).sudah, 1, 'status tetap terbaca');
+    tolak(() => q.panggil(tA, 'hantarMoeis', Object.assign({ kelas: '4 BERLIAN', b64: PDF_UJI }, NOV)), /Folder kelas dalam Drive MOEIS tidak dapat disediakan/);
+    tolak(() => q.panggil(tA, 'hantarMoeis', Object.assign({ kelas: '3 BERLIAN', b64: PDF_UJI }, { tahun: 2026, bulan: 12 })), /Fail tidak dapat disimpan dalam folder Drive MOEIS/);
+    q.senaraiGagal = true;
+    tolak(() => q.panggil(tA, 'statusMoeis', Object.assign({ segar: true }, NOV)), /drive\.files\.list failed/);
+  });
+  uji('admin: folder MOEIS boleh ditukar (pautan atau ID) selepas disahkan boleh ditulis; kosong = folder terbina', () => {
+    const p = moeis();
+    const t = p.panggil(tAdmin, 'tetapanAdmin');
+    sama(t.moeis, { id: ID_MOEIS, pautan: 'https://drive.google.com/drive/folders/' + ID_MOEIS, lalai: true, emelPelayan: EMEL_PELAYAN,
+      baca: true, tulis: true, nama: 'LAPORAN MOEIS', tingkatan: 1, kelas: 1, ralat: '' });
+    const ID2 = '1AbCdEfGhIjKlMnOpQrStUvWxYz_0123-45';
+    tolak(() => p.panggil(tA, 'simpanTetapanAdmin', { moeisFolder: ID2 }), /Hanya admin MyKUSESS/);
+    tolak(() => p.panggil(tAdmin, 'simpanTetapanAdmin', { moeisFolder: 'folder saya' }), /Pautan folder Drive tidak dikenali/);
+    tolak(() => p.panggil(tAdmin, 'simpanTetapanAdmin', { moeisFolder: ID2 }), new RegExp('tidak dapat dibuka oleh akaun pelayan Kelasku \\(' + EMEL_PELAYAN.replace('.', '\\.') + '\\)'));
+    const baharu2 = isiMoeis(p, {}, ID2);
+    baharu2.bacaSahaja = true;
+    tolak(() => p.panggil(tAdmin, 'simpanTetapanAdmin', { moeisFolder: ID2 }), /hanya boleh melihat folder itu/);
+    baharu2.bacaSahaja = false;
+    const t2 = p.panggil(tAdmin, 'simpanTetapanAdmin', { moeisFolder: 'https://drive.google.com/drive/folders/' + ID2 + '?usp=sharing' });
+    sama([t2.moeis.id, t2.moeis.lalai, t2.moeis.baca, t2.moeis.tingkatan], [ID2, false, true, 0]);
+    const s = p.panggil(tA, 'statusMoeis', NOV);
+    sama([s.sudah, s.folder], [0, 'https://drive.google.com/drive/folders/' + ID2]);
+    p.induk = baharu2;
+    p.panggil(tA, 'hantarMoeis', Object.assign({ kelas: '3 BERLIAN', b64: PDF_UJI }, NOV));
+    assert.strictEqual(failDalam(p, 'TINGKATAN 3', '3BERLIAN').length, 1);
+    // tetapan lain tidak mengubah folder; kosong mengembalikan folder terbina
+    assert.strictEqual(p.panggil(tAdmin, 'simpanTetapanAdmin', { kunciGuru: false }).moeis.id, ID2);
+    const t3 = p.panggil(tAdmin, 'simpanTetapanAdmin', { moeisFolder: '' });
+    sama([t3.moeis.id, t3.moeis.lalai], [ID_MOEIS, true]);
+    assert.strictEqual(p.panggil(tA, 'statusMoeis', NOV).sudah, 1);
+  });
+  uji('doGet ?semak=moeis: hanya boleh baca / tulis dan bilangan folder (tiada nama, ID atau fail)', () => {
+    const p = moeis();
+    sama(JSON.parse(p.doGet({ semak: 'moeis' }).teks).moeis, { baca: true, tulis: true, tingkatan: 1, kelas: 1 });
+    assert.strictEqual(JSON.parse(p.doGet().teks).moeis, undefined);
+    const q = baharu();
+    sama(JSON.parse(q.doGet({ semak: 'moeis' }).teks).moeis, { baca: false, tulis: false, tingkatan: 0, kelas: 0 });
   });
 }
 

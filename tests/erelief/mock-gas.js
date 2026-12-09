@@ -160,6 +160,8 @@ function muatPelayan(opts) {
           getBlob: () => ({ getBytes: () => fail.bait, getName: () => fail.nama, getContentType: () => fail.jenis }),
           getParents() { let i = 0; return { hasNext: () => i < 1, next: () => { i++; return drive.folder.get(fail.folder); } }; },
           setTrashed(v) { if (fail.terkunci) throw new Error('Access denied: DriveApp.'); fail.dibuang = !!v; return fail; },     // terkunci = fail milik akaun lain
+          isTrashed: () => fail.dibuang, getUrl: () => 'https://drive.google.com/file/d/' + fid + '/view',
+          setDescription(t) { fail.huraian = String(t); return fail; }, getDescription: () => fail.huraian || null,
         };
         drive.fail.set(fid, fail);
         return fail;

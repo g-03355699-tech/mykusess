@@ -265,6 +265,7 @@ kelulusan), tidak mengubah kiraan lewat atau hadir. Butiran: `apps-script/punchk
 | Yuran | Ringkasan kutipan dan tertunggak; **jumlah dibayar mengikut jenis yuran** (v3.14.0; yuran ikut kadar harian dipecahkan mengikut kadar: RM 3 × n murid, RM 1 × n murid); **Murid ditaja** (v3.16.0): isytihar murid yang ditaja secara pukal, kemudian rekod satu slip bayaran pukal penaja untuk ramai murid; senarai murid dengan status; rekod bayaran (satu resit → beberapa yuran, lampiran resit dibaca automatik), resit dan penyata PDF, peringatan baki (seorang atau pukal) dan pengesahan bayaran melalui WhatsApp |
 | Surat | Surat / MC ketidakhadiran mengikut bulan, dengan lampiran gambar atau PDF |
 | Murid | Senarai dan butiran murid (penjaga, pendapatan, penaja, kadar manual); segerak dari APDM. |
+| MOEIS | **Hantar MOEIS** (v3.19.0, dipindahkan daripada Guruku): laporan kehadiran bulanan setiap kelas (PDF) dihantar ke folder Google Drive sekolah; status semua kelas mengikut bulan. Semua guru boleh menghantar, termasuk guru tanpa rekod Kelasku (butang pada skrin Sediakan Kelasku) |
 | Panduan | Cara guna |
 | Tetapan | Kelas saya, rakan guru, jenis yuran, kadar dan arahan bayaran, ambilan, tahun baharu, Sampah, pautan Sheet dan folder |
 | Admin (admin MyKUSESS; guru yang dibenarkan admin melihat Laporan sahaja) | **Laporan** seluruh sekolah: yuran ikut kelas, ikut jenis yuran, kutipan dan tertunggak (RM; yuran ikut kadar harian dipecahkan mengikut kadar sejak v3.14.0), penggunaan Kelasku oleh guru; setiap satu boleh dicetak. Ringkasan sahaja: tiada nama murid, No. KP, resit atau surat. **Tetapan**: tahun persekolahan yang dibuka (kunci Mula tahun baharu), akses laporan, kadar dan jenis yuran permulaan untuk guru baharu, senarai ruang guru |
@@ -278,6 +279,12 @@ Lepaskan); rekod guru itu tidak dipadam.
 NAMA PENUH) dan dipadankan dengan `UsersGuru` melalui nama sahaja. Apabila admin menghidupkan kunci (Admin → Tetapan → Guru kelas), hanya
 guru kelas itu boleh mendaftar kelasnya; guru lain hanya melihat senarai kelas yang sudah ada guru kelas dan bilangan murid yang telah
 membayar. Sheet itu mesti dikongsi (Viewer) kepada akaun yang men-deploy skrip Kelasku.
+
+**Hantar MOEIS (v3.19.0)**: fail disimpan sebagai `{folder MOEIS} / TINGKATAN n / {n}{KELAS}… / T{n} {KELAS} - {BULAN} {TAHUN}.pdf`, sama
+seperti tab Hantar MOEIS dalam Guruku, dan status dibaca terus daripada folder Drive itu (tiada Sheet), jadi laporan yang dihantar
+melalui Guruku turut dikira. Folder lalai `KL_MOEIS_FOLDER`; admin boleh menukarnya (Admin → Tetapan → Folder MOEIS). Akaun yang
+men-deploy skrip Kelasku mesti menjadi Editor folder itu. Semakan tanpa log masuk: `GET {apiUrl}?semak=moeis` memulangkan
+`{baca, tulis, tingkatan, kelas}` (bilangan folder sahaja).
 
 Import rekod Kelasku lama (Apps Script) dibuang daripada antara muka dalam v3.9.1 (rekod yang sudah diimport kekal dalam Sheet
 guru). Struktur ruang, kiraan yuran, keselamatan dan cara pasang: `apps-script/kelasku/README.md`.

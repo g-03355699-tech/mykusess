@@ -83,6 +83,32 @@ setiap API tulis dan selepas suntingan terus dalam Sheet (apabila app dibuka sem
   ialah guru biasa dengan ruangnya sendiri.
 - Guru dalam **Akses laporan** (`KL_ADMIN.pelapor`) boleh memanggil `laporanYuran` sahaja.
 
+## Hantar MOEIS (v3.19.0)
+Dipindahkan daripada Guruku (`HantarMoeis.gs` dalam repo HadirKUSESS). Laporan kehadiran bulanan setiap kelas (PDF) disimpan dalam
+folder Google Drive sekolah dengan susunan dan nama fail yang SAMA seperti Guruku:
+`{folder induk} / TINGKATAN {n} / {n}{KELAS}… / "T{n} {KELAS} - {BULAN} {TAHUN}.pdf"`.
+- **Akses**: `statusMoeis` dan `hantarMoeis` hanya memanggil `wajibGuru_()` (BUKAN `akses_()`): mana-mana guru dalam `UsersGuru`, termasuk
+  guru tanpa ruang, boleh menghantar bagi mana-mana kelas dan melihat status semua kelas (keputusan pengguna, 9 Dis 2026). Kedua-duanya
+  tidak terikat pada arkib: antara muka menghantar `tahun: ''` (`FN_ADMIN`).
+- **Folder induk**: `KL_MOEIS_FOLDER`, atau `KL_ADMIN.moeisFolder` (`simpanTetapanAdmin({moeisFolder})`: pautan atau ID; disahkan boleh
+  ditulis oleh akaun deploy sebelum disimpan; `''` = folder terbina). Akaun deploy mesti **Editor** folder itu.
+- **Kelas** daripada `kelasApdm_()` selepas `kunciKelas_` (`1 BERLIAN (DLP)` → `1 BERLIAN`). Folder dipadankan seperti Guruku
+  (`moeisAnak_`): nama tanpa simbol (`kunciMoeis_`) sama tepat, atau yang pertama bermula dengan awalan (`TINGKATAN1`, `1BERLIAN`);
+  dicipta jika tiada.
+- **Status dibaca terus daripada Drive** (`moeisStatus_`; tiada tab atau Sheet): `Drive.Files.list` (perkhidmatan lanjutan v3, dengan
+  `supportsAllDrives`) menyenaraikan folder `TINGKATAN n` dan folder kelas di bawahnya (`moeisFolder_`, cache 6 jam), kemudian semua PDF
+  dalam folder kelas yang dicipta sejak bulan itu bermula. Kelas dikira sudah dihantar jika ada fail yang namanya, tanpa simbol, bermula
+  dengan `T{n}{KELAS}{BULAN}{TAHUN}`; yang terbaharu dipaparkan (`bil` = bilangan salinan). Nama penghantar dihurai daripada keterangan
+  fail (`Dihantar melalui … oleh NAMA (emel) pada …`); emel tidak dihantar ke antara muka. Status sebulan dicache 10 minit;
+  `statusMoeis({segar: true})` membaca semula sekarang.
+- **`hantarMoeis({kelas, tahun, bulan, b64})`**: PDF sahaja (bait `%PDF`), had 10 MB, bulan akan datang ditolak, kunci skrip 30 saat.
+  **Satu kelas sekali sebulan**: jika folder kelas sudah ada fail bulan itu, penghantaran ditolak (`SUDAH_DIHANTAR`, dengan nama
+  penghantar). Fail yang tersilap dibuang dalam Drive, kemudian dihantar semula. Jawapan membawa `status` bulan itu dengan kelas tersebut
+  sudah bertanda (senarai Drive mungkin belum membawa fail yang baru dicipta).
+- **Semakan**: `doGet ?semak=moeis` → `{baca, tulis, tingkatan, kelas}` tanpa log masuk (bilangan folder sahaja; tiada nama, ID atau
+  fail); `tetapanAdmin().moeis` (kad Folder MOEIS) dan `kelaskuUji().moeis` membawa butiran penuh.
+- Guruku sendiri menyimpan status dalam Firestore `hadirkusess` (`moeis/{tahun}_{bulan}_{classId}`); Kelasku tidak membaca atau menulisnya.
+
 ## Kunci guru kelas (v3.18.0)
 - **Sumber**: tab `MENTOR` dalam Sheet `KL_MENTOR_ID` (`16SfEroeC1PDWBjzB8cIC2za9R0SuaLZYJNdZJvTWzlg`, gid `1682467590`), fail yang
   BERLAINAN daripada Sheet KusessApp. Tajuk baris pertama: `KELAS | NAMA KELAS | GURU KELAS (short aSc) | NAMA PENUH`; hanya

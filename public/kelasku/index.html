@@ -88,9 +88,9 @@
     .tab-modul button { flex: 1; border: 0; background: none; border-radius: 10px; min-height: 44px; font-size: 13.5px; font-weight: 500; color: var(--kelabu);
       display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; }
     .tab-modul button.on { background: var(--utama); color: #fff; font-weight: 600; }
-    @media (max-width: 620px) {       /* 5–6 tab pada telefon: ikon di atas label */
+    @media (max-width: 620px) {       /* 6–7 tab pada telefon: ikon di atas label */
       .tab-modul { gap: 2px; padding: 5px; }
-      .tab-modul button { flex-direction: column; gap: 3px; font-size: 10.5px; min-height: 54px; padding: 6px 2px; line-height: 1.15; }
+      .tab-modul button { flex-direction: column; gap: 3px; font-size: 10.5px; min-height: 54px; padding: 6px 1px; line-height: 1.15; min-width: 0; }
     }
 
     /* panduan */
@@ -562,6 +562,29 @@
     .log-baris b { display: block; font-size: 12.5px; }
     .log-baris small { color: var(--kelabu); }
     @media (max-width: 599px) { body.ada-modal #mesej.ok, body.ada-modal #mesej.ralat { right: 66px !important; } }     /* mesej terapung tidak menutup butang tutup */
+    /* Hantar MOEIS: kotak kelas mengikut tingkatan (hijau = sudah dihantar) */
+    #vMoeis .nav-tempoh select { flex: 1; min-width: 0; font-weight: 600; text-align: center; text-align-last: center; }
+    .ikon-btn:disabled { opacity: .4; cursor: default; }
+    .mo-kira { margin: 8px 2px 12px; }
+    .mo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+    .mo-st { border: 1.5px solid var(--garis); background: #fff; color: var(--teks); border-radius: 12px; min-height: 60px; padding: 8px 4px; font: inherit; font-size: 13px; font-weight: 600;
+      line-height: 1.25; text-align: center; cursor: pointer; overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+    .mo-st:hover { background: var(--jubin); }
+    .mo-st small { display: block; font-size: 10.5px; font-weight: 500; color: var(--kelabu); }
+    .mo-st small .ik { width: 11px; height: 11px; vertical-align: -1px; margin-right: 2px; stroke-width: 3; }
+    .mo-st.ok { background: var(--hijau-lembut); border-color: #b5dbc1; color: var(--hijau); }
+    .mo-st.ok:hover { background: #d8eedf; }
+    .mo-st.ok small { color: var(--hijau); }
+    .mo-st.saya { box-shadow: 0 0 0 2px var(--aksen); border-color: var(--aksen); }
+    .mo-butir { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 12px 2px 4px; font-size: 13.5px; }
+    .mo-butir dt { color: var(--kelabu); }
+    .mo-butir dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+    #mhDest { margin: 10px 2px 0; overflow-wrap: anywhere; }
+    #modalMoeis .baris.lekat .btn { white-space: nowrap; font-size: 14px; gap: 6px; padding-left: 8px; padding-right: 8px; }
+    #modalMoeis .baris.lekat .btn:not(.sekunder) { flex: 1.6; }
+    #mhDest b { color: var(--teks); }
+    /* MOEIS tidak terikat pada arkib: borangnya kekal walaupun rekod tahun lama sedang dilihat */
+    body.mod-arkib #modalMoeis .zon-muat, body.mod-arkib #modalMoeis .baris.lekat .btn:not(.sekunder) { display: flex !important; }
     /* Arkib (rekod tahun lama): baca sahaja, jadi kawalan untuk merekod disorokkan */
     body.mod-arkib [onclick^="bukaBayar"], body.mod-arkib [onclick^="padamBayaran"], body.mod-arkib [onclick="bukaSurat()"], body.mod-arkib [onclick^="segerakMurid"],
     body.mod-arkib [onclick="bukaOrang()"], body.mod-arkib [onclick^="bukaTampal"], body.mod-arkib [onclick^="bukaPenyata"], body.mod-arkib #btnPukal, body.mod-arkib #btnPenaja, body.mod-arkib [data-ingat],
@@ -631,6 +654,7 @@
         <input type="text" id="sdKelasTeks" placeholder="cth. 3 BERLIAN" maxlength="40" autocomplete="off">
       </div>
       <button class="btn" id="btnSedia" onclick="sediaRuang(this)"><span data-ik="semak"></span>Sediakan Kelasku</button>
+      <button class="btn garis" id="btnSdMoeis" onclick="bukaMoeis('vSedia')"><span data-ik="muatNaik"></span>Hantar MOEIS (laporan kehadiran)</button>
       <button class="btn garis tersembunyi" id="btnSdAdmin" onclick="bukaAdmin('vSedia')"><span data-ik="carta"></span><span id="btnSdAdminTeks">Admin Kelasku</span></button>
       <div id="sdBerguru"></div>
     </section>
@@ -641,6 +665,7 @@
         <button data-tab="Yuran" class="on" onclick="tukarTab('Yuran')"><span data-ik="tag"></span>Yuran</button>
         <button data-tab="Surat" onclick="tukarTab('Surat')"><span data-ik="emel"></span>Surat</button>
         <button data-tab="Murid" onclick="tukarTab('Murid')"><span data-ik="kumpulan"></span>Murid</button>
+        <button id="tabBtnMoeis" onclick="bukaMoeis('vApp')"><span data-ik="muatNaik"></span>MOEIS</button>
         <button data-tab="Panduan" onclick="tukarTab('Panduan')"><span data-ik="buku"></span>Panduan</button>
         <button data-tab="Tetapan" onclick="tukarTab('Tetapan')"><span data-ik="tetapan"></span>Tetapan</button>
         <button id="tabBtnAdmin" class="tersembunyi" onclick="bukaAdmin('vApp')"><span data-ik="carta"></span><span id="tabBtnAdminTeks">Admin</span></button>
@@ -741,6 +766,27 @@
       </div>
       <div id="adTetapan" class="tersembunyi"></div>
     </div>
+
+    <!-- Hantar MOEIS (dipindahkan daripada Guruku): laporan kehadiran bulanan setiap kelas (PDF) dihantar ke folder Google Drive sekolah.
+         Semua guru boleh menghantar dan melihat status semua kelas, termasuk guru yang belum ada rekod Kelasku. -->
+    <div id="vMoeis" class="tersembunyi">
+      <section class="kad">
+        <h2>Hantar MOEIS <small>laporan kehadiran bulanan</small></h2>
+        <p class="kecil">Muat turun laporan kehadiran bulanan kelas daripada MOEIS (PDF). Pilih bulan, kemudian tekan kelas yang <b>belum</b> dihantar. Semua guru boleh menghantar bagi mana-mana kelas.</p>
+        <div class="nav-tempoh">
+          <button class="ikon-btn" id="moPrev" aria-label="Bulan sebelum" onclick="alihBulanMoeis(-1)"><span data-ik="kiri"></span></button>
+          <select id="moBulan" aria-label="Bulan laporan" onchange="tukarBulanMoeis(this.value)"></select>
+          <button class="ikon-btn" id="moNext" aria-label="Bulan selepas" onclick="alihBulanMoeis(1)"><span data-ik="kanan"></span></button>
+        </div>
+        <div id="moRingkas"></div>
+        <div class="lp-butang">
+          <button class="btn sekunder" id="btnMoKembali" onclick="tutupMoeis()"><span data-ik="kiri"></span>Kembali</button>
+          <button class="btn garis" id="btnMoSemula" onclick="muatMoeis(true)"><span data-ik="muatSemula"></span>Muat semula</button>
+          <a class="btn garis tersembunyi" id="moFolder" target="_blank" rel="noopener"><span data-ik="mata"></span>Folder Drive</a>
+        </div>
+      </section>
+      <section class="kad"><div id="moSenarai"></div></section>
+    </div>
   </main>
 
   <footer>Kelasku · <a href="/">MyKUSESS</a> · SM Sains Kuala Selangor</footer>
@@ -838,6 +884,16 @@
       <div class="tutup-apung"><button aria-label="Tutup" onclick="tutupModal('modalPukal')"><span data-ik="tutup"></span></button></div>
       <h3 id="pkTajuk">Peringatan pukal</h3>
       <div id="pkIsi"></div>
+    </div>
+  </div>
+
+  <!-- Hantar MOEIS: pilih PDF laporan satu kelas dan hantar; atau butiran laporan yang sudah dihantar -->
+  <div class="modal tersembunyi" id="modalMoeis">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="mhTajuk">
+      <div class="tutup-apung"><button aria-label="Tutup" onclick="tutupModal('modalMoeis')"><span data-ik="tutup"></span></button></div>
+      <h3 id="mhTajuk">Hantar laporan MOEIS</h3>
+      <input type="file" id="moFail" accept="application/pdf,.pdf" class="tersembunyi" onchange="pilihFailMoeis(this)">
+      <div id="mhIsi"></div>
     </div>
   </div>
 
@@ -1074,7 +1130,7 @@ async function denganButang(btn, kerja, teks) {
 /* ---------- Kelasku ---------- */
 /* Popup dan butang Kembali telefon: setiap popup yang dibuka menambah satu langkah sejarah, jadi butang Kembali (Android)
  * atau leret balik menutup popup teratas dan bukannya meninggalkan Kelasku. */
-const MODAL = ['modalSah', 'modalLampiran', 'modalCetak', 'modalLog', 'modalTampal', 'modalAmbilan', 'modalBayar', 'modalSurat', 'modalOrang', 'modalMurid', 'modalPukal', 'modalPenaja'];     // dari atas ke bawah
+const MODAL = ['modalSah', 'modalLampiran', 'modalCetak', 'modalLog', 'modalTampal', 'modalAmbilan', 'modalBayar', 'modalSurat', 'modalOrang', 'modalMurid', 'modalPukal', 'modalPenaja', 'modalMoeis'];     // dari atas ke bawah
 const terbuka = id => !$(id).classList.contains('tersembunyi');
 let abaiPop = 0, sedangPop = false, tolakTangguh = 0;
 function tolakSejarah() { try { history.pushState({ kelaskuModal: 1 }, ''); } catch (e) {} }
@@ -1109,7 +1165,7 @@ document.addEventListener('keydown', e => {
   if (buka === 'modalSah') $('sahBatal').click(); else if (buka) tutupModal(buka);
 });
 function paparan(id) {
-  ['vMuat', 'vMasuk', 'vTiada', 'vSedia', 'vApp', 'vAdmin'].forEach(v => $(v).classList.toggle('tersembunyi', v !== id));
+  ['vMuat', 'vMasuk', 'vTiada', 'vSedia', 'vApp', 'vAdmin', 'vMoeis'].forEach(v => $(v).classList.toggle('tersembunyi', v !== id));
   const masuk = !!(FB.auth && FB.auth.currentUser);
   $('btnKeluar').classList.toggle('tersembunyi', !masuk);
   $('btnSegar').classList.toggle('tersembunyi', id !== 'vApp');
@@ -1183,7 +1239,7 @@ function mulaAuth() {
     FB.sedia = true; FB.uid = uid;
     // akaun bertukar / log keluar: buang semua rekod daripada ingatan dan skrin
     D = null; AWAL = null; tabSemasa = 'Yuran'; TAHUN = ''; RUANG_ID = ruangTersimpan(uid);
-    kosongAdmin();
+    kosongAdmin(); kosongMoeis();
     ['ySenarai', 'sSenarai', 'mSenarai', 'tIsi', 'muIsi', 'oIsi', 'lIsi', 'bItem', 'suFail'].forEach(id => { $(id).innerHTML = ''; });
     MODAL.forEach(tutupModal);
     mula();
@@ -1411,11 +1467,158 @@ async function sediaRuang(btn) {
   }, 'Mencipta Sheet dan folder…');
 }
 
+/* ---------- Hantar MOEIS (dipindahkan daripada Guruku, v3.19.0) ----------
+ * Laporan kehadiran bulanan setiap kelas (PDF daripada MOEIS) dihantar ke folder Google Drive sekolah (pelayan: statusMoeis, hantarMoeis).
+ * Semua guru dalam senarai guru boleh menghantar bagi mana-mana kelas dan melihat status semua kelas, termasuk guru yang belum ada
+ * rekod Kelasku (butang pada skrin Sediakan Kelasku). Status dibaca terus daripada folder Drive, jadi laporan yang pernah dihantar
+ * melalui Guruku turut bertanda hijau. Satu kelas dihantar sekali bagi satu bulan; kotak hijau hanya memaparkan butiran fail. */
+const MO = { senarai: [], tahun: 0, bulan: 0, data: null, memuat: false, ralat: '', dari: 'vApp', giliran: 0, kelas: null, fail: null, sibuk: false };
+const MO_MAKS = 10 * 1024 * 1024;
+function kosongMoeis() {
+  MO.giliran++; MO.senarai = []; MO.data = null; MO.memuat = false; MO.ralat = ''; MO.kelas = null; MO.fail = null; MO.sibuk = false;
+  ['moSenarai', 'moRingkas', 'mhIsi'].forEach(id => { $(id).innerHTML = ''; });
+}
+/** 12 bulan terakhir, terbaharu dahulu. Lalai: bulan lepas pada 1 hingga 10 hb (laporan biasanya dihantar awal bulan), selainnya bulan ini. */
+function sediaBulanMoeis() {
+  const hari = hariIni(), y = +hari.slice(0, 4), m = +hari.slice(5, 7), lalai = +hari.slice(8, 10) <= 10 ? 1 : 0;
+  MO.senarai = Array.from({ length: 12 }, (x, i) => { const d = new Date(Date.UTC(y, m - 1 - i, 1)); return { tahun: d.getUTCFullYear(), bulan: d.getUTCMonth() + 1 }; });
+  MO.tahun = MO.senarai[lalai].tahun; MO.bulan = MO.senarai[lalai].bulan;
+}
+const moIndeks = () => MO.senarai.findIndex(b => b.tahun === MO.tahun && b.bulan === MO.bulan);
+const moLabel = () => BULAN[MO.bulan - 1] + ' ' + MO.tahun;
+const moKunci = k => ruang(String(k == null ? '' : k).toUpperCase().replace(/\([^)]*\)/g, ' '));
+function bukaMoeis(dari) {
+  MO.dari = dari || 'vApp';
+  if (!MO.senarai.length) sediaBulanMoeis();
+  paparan('vMoeis');
+  window.scrollTo(0, 0);
+  lukisMoeis();
+  if (!MO.data && !MO.memuat) muatMoeis(false);
+}
+function tutupMoeis() { paparan(MO.dari === 'vSedia' || !D ? 'vSedia' : 'vApp'); window.scrollTo(0, 0); }
+function tukarBulanMoeis(v) {
+  const [tahun, bulan] = String(v).split('-').map(Number);
+  if (!MO.senarai.some(b => b.tahun === tahun && b.bulan === bulan)) return;
+  MO.tahun = tahun; MO.bulan = bulan; MO.data = null;
+  muatMoeis(false);
+}
+/** n = 1: bulan selepas (senarai disusun terbaharu dahulu, jadi ke atas senarai); n = -1: bulan sebelum. */
+function alihBulanMoeis(n) { const b = MO.senarai[moIndeks() - n]; if (b) tukarBulanMoeis(b.tahun + '-' + b.bulan); }
+/** Muat status bulan yang dipilih. segar = pelayan membaca semula folder Drive sekarang (tanpa menunggu cache 10 minit). */
+async function muatMoeis(segar) {
+  const giliran = ++MO.giliran, tahun = MO.tahun, bulan = MO.bulan;
+  MO.memuat = true; MO.ralat = ''; lukisMoeis();
+  try { const d = await run('statusMoeis', { tahun, bulan, segar: !!segar }); if (giliran !== MO.giliran) return; MO.data = d; }
+  catch (e) { if (giliran !== MO.giliran) return; MO.data = null; MO.ralat = e.message; }
+  MO.memuat = false; lukisMoeis();
+}
+function lukisMoeis() {
+  const i = moIndeks(), d = MO.data && MO.data.tahun === MO.tahun && MO.data.bulan === MO.bulan ? MO.data : null;
+  $('moBulan').innerHTML = MO.senarai.map(b => `<option value="${b.tahun}-${b.bulan}"${b.tahun === MO.tahun && b.bulan === MO.bulan ? ' selected' : ''}>${BULAN[b.bulan - 1]} ${b.tahun}</option>`).join('');
+  $('moPrev').disabled = i >= MO.senarai.length - 1; $('moNext').disabled = i <= 0;
+  $('btnMoSemula').disabled = MO.memuat;
+  $('moFolder').classList.toggle('tersembunyi', !(d && d.folder));
+  if (d && d.folder) $('moFolder').href = d.folder;
+  if (!d) {
+    $('moRingkas').innerHTML = '<div style="height:12px"></div>';
+    $('moSenarai').innerHTML = MO.ralat
+      ? `<div class="banner lewat" id="moRalat" style="margin-top:0">${ik('amaran')}<div>${esc(MO.ralat)}<br><button class="btn kecil-b" style="margin-top:8px" onclick="muatMoeis(true)">${ik('muatSemula')}Cuba lagi</button></div></div>`
+      : `<div class="muat"><div class="putar"></div>Menyemak folder Drive bagi ${esc(moLabel())}…</div>`;
+    return;
+  }
+  const saya = {}, ting = {};
+  ((D && D.ruang && D.ruang.kelas) || []).forEach(k => { saya[moKunci(k)] = 1; });
+  d.kelas.forEach(k => { (ting[k.n] = ting[k.n] || []).push(k); });
+  $('moRingkas').innerHTML = `<div class="bar" role="img" aria-label="${d.sudah} daripada ${d.jumlah} kelas sudah dihantar"><i style="width:${d.jumlah ? d.sudah / d.jumlah * 100 : 0}%"></i></div>
+    <p class="kecil mo-kira" id="moKira"><b>${d.sudah} / ${d.jumlah}</b> kelas sudah dihantar bagi ${esc(moLabel())}${d.dikira ? ' · disemak ' + esc(d.dikira) : ''}</p>`;
+  $('moSenarai').innerHTML = (Object.keys(ting).sort().map(n => `<div class="kump-tajuk" style="padding-top:${n === Object.keys(ting).sort()[0] ? 0 : 12}px">Tingkatan ${esc(n)} <span class="bil">${ting[n].filter(k => k.hantar).length}/${ting[n].length}</span></div>
+    <div class="mo-grid">${ting[n].map(k => {
+      const x = k.hantar, milik = saya[k.nama] ? ' saya' : '';
+      const bila = x && x.pada ? +x.pada.slice(8, 10) + ' ' + BLN[+x.pada.slice(5, 7) - 1] : '';
+      return x
+        ? `<button type="button" class="mo-st ok${milik}" data-kelas="${esc(k.nama)}" onclick="bukaKelasMoeis(this.dataset.kelas)" aria-label="${esc(k.nama)}: sudah dihantar${bila ? ' pada ' + bila : ''}. Tekan untuk butiran.">${esc(k.nama)}<small>${ik('semak')}${esc([bila, String(x.oleh || '').split(' ')[0]].filter(Boolean).join(' · ') || 'Sudah')}</small></button>`
+        : `<button type="button" class="mo-st${milik}" data-kelas="${esc(k.nama)}" onclick="bukaKelasMoeis(this.dataset.kelas)" aria-label="${esc(k.nama)}: belum dihantar. Tekan untuk menghantar.">${esc(k.nama)}<small>Belum · tekan</small></button>`;
+    }).join('')}</div>`).join('') || '<div class="kosong">Tiada kelas dalam senarai APDM.</div>') +
+    (d.kelas.some(k => saya[k.nama]) ? '<p class="kecil" id="moSaya" style="margin:12px 2px 0">Kotak bergaris jingga ialah kelas anda.</p>' : '');
+}
+/** Kotak kelas ditekan: belum dihantar = borang hantar; sudah dihantar = butiran fail sahaja. */
+function bukaKelasMoeis(nama) {
+  const k = MO.data && MO.data.kelas.find(x => x.nama === nama);
+  if (!k) return;
+  MO.kelas = k; MO.fail = null;
+  lukisPopMoeis();
+  bukaModal('modalMoeis');
+}
+function lukisPopMoeis() {
+  const k = MO.kelas, x = k.hantar;
+  $('mhTajuk').textContent = (x ? 'Laporan MOEIS · ' : 'Hantar laporan MOEIS · ') + k.nama;
+  if (x) {
+    $('mhIsi').innerHTML = `<div class="kotak-salin"><code>${esc(moLabel())}</code><span class="cip selesai">Sudah dihantar</span></div>
+      <dl class="mo-butir" id="mhButir"><dt>Fail</dt><dd>${esc(x.nama)}</dd><dt>Dihantar oleh</dt><dd>${x.oleh ? esc(x.oleh) : 'Tidak direkod (dimuat naik terus ke Drive)'}</dd>
+        ${x.pada ? `<dt>Tarikh</dt><dd>${esc(masaPapar(x.pada))}</dd>` : ''}${x.bil > 1 ? `<dt>Salinan</dt><dd>${x.bil} fail dalam folder; yang terbaharu dipaparkan</dd>` : ''}</dl>
+      <p class="kecil" style="margin:8px 2px 0">Tersilap fail? Minta admin MyKUSESS membuang fail itu dalam folder Drive. Selepas itu kelas ini boleh menghantar semula.</p>
+      <div class="baris lekat"><button class="btn sekunder" onclick="tutupModal('modalMoeis')">Tutup</button><a class="btn" id="mhBuka" href="${esc(x.url)}" target="_blank" rel="noopener">${ik('mata')}Buka fail</a></div>`;
+    return;
+  }
+  const kelas = k.nama.replace(/^\d\s+/, ''), f = MO.fail;
+  $('mhIsi').innerHTML = `<div class="kotak-salin"><code>${esc(moLabel())}</code><span class="cip belum">Belum dihantar</span></div>
+    ${f ? `<div class="fail-dipilih" id="mhFail" style="margin-top:10px">${ik('pdf')}<span class="nf">${esc(f.name)}<small style="display:block">${Math.max(1, Math.round(f.size / 1024)).toLocaleString('en-MY')} KB · PDF</small></span>
+        <button class="ikon-btn" aria-label="Tukar fail" onclick="$('moFail').click()">${ik('tukar')}</button><button class="ikon-btn" aria-label="Buang fail" onclick="MO.fail = null; lukisPopMoeis()">${ik('tutup')}</button></div>`
+      : `<div class="zon-muat" id="mhZon" style="margin-top:10px" ondragover="event.preventDefault(); this.classList.add('seret')" ondragleave="this.classList.remove('seret')" ondrop="jatuhFailMoeis(event)">
+        ${ik('pdf')}<b>Laporan kehadiran ${esc(k.nama)} (PDF)</b>
+        <span>Fail PDF yang dimuat turun daripada MOEIS, had 10 MB. Boleh juga seret fail ke kotak ini.</span>
+        <div class="baris"><button class="btn" id="btnMoPilih" onclick="$('moFail').click()">${ik('muatNaik')}Pilih fail PDF</button></div></div>`}
+    <p class="kecil" id="mhDest">Akan disimpan dalam Google Drive sebagai:<br><b>TINGKATAN ${k.n} › ${esc(k.n + kelas.replace(/[^A-Z0-9]/g, ''))} › T${k.n} ${esc(kelas)} - ${BULAN[MO.bulan - 1].toUpperCase()} ${MO.tahun}.pdf</b></p>
+    <div class="baris lekat"><button class="btn sekunder" onclick="tutupModal('modalMoeis')">Batal</button><button class="btn" id="btnMoHantar"${f ? '' : ' disabled'} onclick="hantarMoeis(this)">${ik('hantar')}Hantar ke Drive</button></div>`;
+}
+function terimaFailMoeis(fail) {
+  if (!fail || !MO.kelas || MO.sibuk) return;
+  if (fail.type !== 'application/pdf' && !/\.pdf$/i.test(fail.name)) return mesej('Pilih fail PDF (laporan kehadiran yang dimuat turun daripada MOEIS).', 'ralat');
+  if (!fail.size) return mesej('Fail itu kosong.', 'ralat');
+  if (fail.size > MO_MAKS) return mesej('Fail melebihi 10 MB.', 'ralat');
+  MO.fail = fail; lukisPopMoeis();
+}
+function pilihFailMoeis(inp) { const fail = inp.files && inp.files[0]; inp.value = ''; terimaFailMoeis(fail); }
+function jatuhFailMoeis(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('seret');
+  terimaFailMoeis(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
+}
+/** Hantar PDF kelas yang dipilih. Popup yang ditutup semasa menghantar tidak membatalkan penghantaran. */
+async function hantarMoeis(btn) {
+  const k = MO.kelas, fail = MO.fail, tahun = MO.tahun, bulan = MO.bulan, label = moLabel(), uid = FB.uid;
+  if (!k || !fail || MO.sibuk) return;
+  const asal = btn.innerHTML, samaBulan = () => uid === FB.uid && MO.tahun === tahun && MO.bulan === bulan;
+  MO.sibuk = true; btn.disabled = true;
+  btn.innerHTML = '<span class="putar kecil putih"></span><span>Menghantar…</span>';
+  try {
+    const b64 = await new Promise((selesai, gagal) => {
+      const fr = new FileReader();
+      fr.onload = () => selesai(String(fr.result).split(',')[1] || '');
+      fr.onerror = () => gagal(new Error('Fail tidak dapat dibaca. Pilih semula fail itu.'));
+      fr.readAsDataURL(fail);
+    });
+    const r = await run('hantarMoeis', { kelas: k.nama, tahun, bulan, b64 });
+    if (uid !== FB.uid) return;     // akaun bertukar semasa menghantar
+    if (samaBulan()) { MO.giliran++; MO.memuat = false; MO.ralat = ''; MO.data = r.status; }
+    MO.fail = null;
+    if (terbuka('modalMoeis') && MO.kelas === k) tutupModal('modalMoeis');
+    lukisMoeis();
+    mesej('Laporan ' + k.nama + ' bagi ' + label + ' berjaya dihantar ke Google Drive.');
+  } catch (e) {
+    mesej(e.message, 'ralat');
+    // sudah dihantar oleh guru lain sementara itu: tutup borang dan tunjuk status terkini
+    if (/sudah dihantar/i.test(e.message) && samaBulan()) { if (terbuka('modalMoeis') && MO.kelas === k) tutupModal('modalMoeis'); muatMoeis(true); }
+  } finally {
+    MO.sibuk = false; btn.disabled = false; btn.innerHTML = asal;
+  }
+}
+
 /* ---------- Tab Admin: laporan semua kelas dan tetapan admin ----------
  * Laporan merentas semua guru (pelayan: laporanYuran) ialah agregat sahaja: bilangan murid mengikut status, jumlah kutipan dan
  * tertunggak, dan penggunaan. Tiada nama murid, No. KP, resit atau surat. Admin MyKUSESS melihat Laporan dan Tetapan; guru yang
  * dibenarkan admin (Tetapan → Akses laporan) melihat Laporan sahaja. Pelayan yang menguatkuasakan; butang di sini hanya disorok. */
-const FN_ADMIN = { laporanYuran: 1, tetapanAdmin: 1, simpanTetapanAdmin: 1, senaraiRuang: 1, lepasKelas: 1 };
+const FN_ADMIN = { laporanYuran: 1, tetapanAdmin: 1, simpanTetapanAdmin: 1, senaraiRuang: 1, lepasKelas: 1, statusMoeis: 1, hantarMoeis: 1 };     // MOEIS juga tidak terikat pada arkib
 const LP = { data: null, memuat: false, baki: 0, ralat: '', jenis: 'kelas', susun: {}, dari: 'vApp', giliran: 0 };
 const AD = { bahagian: 'laporan', t: null, memuat: false, ralat: '' };
 let YL = [];             // salinan jenis yuran permulaan yang sedang diedit (Tetapan admin)
@@ -1759,6 +1962,19 @@ function lukisTetapanAdmin() {
       <button class="btn sekunder" id="btnAdMuatGuru" onclick="muatSemulaGuruKelas(this)">${ik('muatSemula')}Muat semula daripada tab MENTOR</button>
       <button class="btn" id="btnAdGuruKelas" onclick="simpanGuruKelas(this)">${ik('semak')}Simpan kunci</button>
     </section>
+    <section class="kad" id="adMoeis"><h2>Folder MOEIS <small>${t.moeis.lalai ? 'folder asal' : 'ditetapkan admin'}</small></h2>
+      <p class="kecil">Laporan kehadiran bulanan yang dihantar guru melalui <b>MOEIS</b> disimpan dalam folder Google Drive ini, di bawah <b>TINGKATAN n › folder kelas</b>. Status penghantaran dibaca terus daripada folder itu. Akaun pelayan Kelasku${t.moeis.emelPelayan ? ' (<b>' + esc(t.moeis.emelPelayan) + '</b>)' : ''} mesti menjadi <b>Editor</b> folder itu.</p>
+      ${!t.moeis.baca ? `<div class="banner lewat" id="adMoeisRalat">${ik('amaran')}<div><b>Folder ini tidak dapat dibuka oleh akaun pelayan Kelasku.</b> Kongsikan folder itu kepada akaun tersebut sebagai Editor, kemudian tekan Semak. Selagi itu guru tidak boleh menghantar laporan.</div></div>`
+        : !t.moeis.tulis ? `<div class="banner lewat" id="adMoeisRalat">${ik('amaran')}<div><b>Akaun pelayan Kelasku hanya boleh melihat folder ini.</b> Jadikan akaun tersebut Editor, kemudian tekan Semak. Selagi itu guru tidak boleh menghantar laporan.</div></div>`
+        : `<div class="kotak-salin" id="adMoeisStatus"><code>${esc(t.moeis.nama || 'Folder Drive')}</code><span class="cip selesai">Boleh ditulis</span></div>
+          <p class="kecil" style="margin:6px 2px 0">${t.moeis.tingkatan} folder tingkatan · ${t.moeis.kelas} folder kelas. Folder yang belum ada dicipta sendiri apabila guru menghantar.</p>`}
+      <label class="tajuk" for="adMoeisPautan">Pautan folder Google Drive</label>
+      <input type="text" id="adMoeisPautan" inputmode="url" autocomplete="off" value="${esc(t.moeis.pautan)}" placeholder="https://drive.google.com/drive/folders/…">
+      <div class="baris"><a class="btn garis" id="adMoeisBuka" href="${esc(t.moeis.pautan)}" target="_blank" rel="noopener">${ik('mata')}Buka folder</a>
+        <button class="btn sekunder" id="btnAdMoeisSemak" onclick="semakMoeisAdmin(this)">${ik('muatSemula')}Semak</button></div>
+      <button class="btn" id="btnAdMoeis" onclick="simpanMoeisAdmin(this)">${ik('semak')}Simpan folder</button>
+      ${t.moeis.lalai ? '' : `<button class="btn sekunder" id="btnAdMoeisAsal" onclick="simpanMoeisAdmin(this, true)">Guna semula folder asal</button>`}
+    </section>
     <section class="kad" id="adAkses"><h2>Akses laporan <small>${t.pelapor.length} orang</small></h2>
       <p class="kecil">Guru di sini (cth. pengetua, penolong kanan) boleh membuka tab <b>Laporan</b> dan melihat laporan semua kelas. Mereka tidak boleh mengubah tetapan admin atau membuka rekod guru lain.</p>
       <div id="adPelapor">${t.pelapor.map(x => `<div class="bayar-kad"><div class="atas"><span>${esc(x.nama || x.emel)}</span></div><div class="kecil">${esc(x.emel)}${x.nama ? '' : ' · tiada lagi dalam senarai guru'}</div>
@@ -1790,6 +2006,20 @@ function lukisTetapanAdmin() {
 /** Simpan sebahagian tetapan admin; jawapan pelayan (tetapan penuh) diterima terus. */
 async function simpanAdmin(btn, d, ok) {
   await denganButang(btn, async () => { terimaTetapanAdmin(await run('simpanTetapanAdmin', d)); lukisTetapanAdmin(); mesej(ok); }, 'Menyimpan…');
+}
+/** Folder MOEIS: simpan pautan baharu (pelayan mengesahkan folder itu boleh ditulis), atau kembali kepada folder asal. */
+async function simpanMoeisAdmin(btn, asal) {
+  const pautan = asal ? '' : $('adMoeisPautan').value.trim();
+  if (!asal && !pautan) return mesej('Tampal pautan folder Google Drive itu dahulu.', 'ralat');
+  await simpanAdmin(btn, { moeisFolder: pautan }, asal ? 'Folder MOEIS dikembalikan kepada folder asal.' : 'Folder MOEIS disimpan.');
+  MO.data = null;     // status dibaca semula daripada folder yang baharu
+}
+async function semakMoeisAdmin(btn) {
+  await denganButang(btn, async () => {
+    terimaTetapanAdmin(await run('tetapanAdmin', true)); lukisTetapanAdmin();
+    const m = AD.t.moeis;
+    mesej(!m.baca ? 'Folder MOEIS tidak dapat dibuka oleh akaun pelayan Kelasku.' : !m.tulis ? 'Folder MOEIS hanya boleh dilihat oleh akaun pelayan Kelasku.' : 'Folder MOEIS boleh dibaca dan ditulis.', m.baca && m.tulis ? '' : 'ralat');
+  }, 'Menyemak…');
 }
 /** Baca semula tab MENTOR sekarang (tanpa menunggu cache 10 minit). */
 async function muatSemulaGuruKelas(btn) {
@@ -2777,6 +3007,12 @@ function lukisPanduan() {
       <li>Jika penjaga sudah membayar sebahagian yuran yang ditaja, penaja hanya menampung bakinya.</li>
       <li><b>Menunggu bayaran penaja</b> di tab Yuran menunjukkan jumlah yang belum diterima daripada penaja; ia tidak dikira dalam Tertunggak.</li>
       <li>Seorang murid juga boleh diisytihar di <b>Butiran murid</b>. Di kedua-dua tempat, medan nama penaja mencadangkan nama yang sudah digunakan: pilih daripada cadangan supaya ejaannya sama. <b>Buang penaja daripada murid yang ditanda</b> membatalkan pengisytiharan; rekod bayaran yang sudah ada tidak dipadam.</li></ul>`),
+    bhg('muatNaik', 'Hantar MOEIS (laporan kehadiran bulanan)', `<p>Tab <b>MOEIS</b> menggantikan tab Hantar MOEIS dalam Guruku. Semua guru boleh menghantar laporan bagi mana-mana kelas, termasuk guru yang bukan guru kelas (butang <b>Hantar MOEIS</b> pada skrin Sediakan Kelasku).</p>
+      <ol><li>Muat turun laporan kehadiran bulanan kelas daripada MOEIS sebagai PDF.</li><li>Tab <b>MOEIS</b>: pilih bulan (‹ ›). Pada 1 hingga 10 hb, bulan lepas dipilih secara automatik.</li><li>Tekan kotak kelas yang bertanda <b>Belum</b>, pilih fail PDF itu (had 10 MB), kemudian tekan <b>Hantar ke Drive</b>.</li></ol>
+      <ul><li>Kotak <b>hijau</b> = sudah dihantar; tekan untuk melihat nama fail, penghantar dan tarikh. Laporan yang pernah dihantar melalui Guruku turut bertanda hijau.</li>
+      <li>Satu kelas dihantar sekali bagi satu bulan. Jika tersilap fail, minta admin MyKUSESS membuang fail itu dalam folder Drive, kemudian hantar semula.</li>
+      <li>Fail disimpan dalam folder Google Drive sekolah sebagai <b>TINGKATAN n › folder kelas › T3 BERLIAN - NOVEMBER 2026.pdf</b>. Kotak bergaris jingga ialah kelas anda.</li>
+      <li>Status disemak daripada folder Drive dan disegarkan setiap 10 minit; tekan <b>Muat semula</b> untuk menyemak sekarang.</li></ul>`),
     bhg('whatsapp', 'Peringatan baki melalui WhatsApp', `<p>Dalam butiran murid yang masih berbaki, tekan <b>Peringatan baki</b>. WhatsApp dibuka dengan mesej yang sudah ditaip (baki setiap yuran, akaun bayaran dan arahan bayaran daripada Tetapan). Semak mesej itu sebelum menghantar.</p>`),
     bhg('kamera', 'Baca resit automatik, resit dan penyata PDF', `<p>Apabila gambar atau PDF resit dilampirkan, Kelasku cuba membaca jumlah, tarikh, no. rujukan dan bank, lalu mengisi medan yang masih kosong. <b>Semak dahulu sebelum simpan</b>; bacaan automatik boleh tersilap.</p>
       <p>Butang <b>Cetak</b> pada setiap bayaran memaparkan <b>pratonton resit penerimaan</b> bersama lampiran resit pembayaran; dari situ tekan <b>Cetak</b> atau <b>Muat turun PDF</b>. <b>Penyata PDF untuk ibu bapa</b> (dalam butiran murid) dijana atas permintaan. Pada telefon, tekan <b>Kongsi</b> untuk menghantar PDF terus melalui WhatsApp.</p>`),

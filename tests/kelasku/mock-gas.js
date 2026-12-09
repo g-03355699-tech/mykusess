@@ -23,7 +23,8 @@ function muatPelayan(opts) {
       const lengkapFolder = (f, indukId) => Object.assign(f, {
         indukId, sub: [], editor: [], tanpaNotis: [],
         getUrl: () => 'https://drive.google.com/drive/folders/' + f.id,
-        createFolder(nama) { const anak = lengkapFolder(a.buatFolder(idBaru('folder'), nama), f.id); f.sub.push(anak.id); return anak; },
+        createFolder(nama) { if (f.bacaSahaja) throw new Error('Access denied: DriveApp.'); const anak = lengkapFolder(a.buatFolder(idBaru('folder'), nama), f.id); f.sub.push(anak.id); return anak; },
+        createFile: ((cipta) => (blob) => { if (f.bacaSahaja) throw new Error('Access denied: DriveApp.'); return cipta(blob); })(f.createFile),     // bacaSahaja = akaun deploy hanya Viewer
         getFoldersByName(nama) { const j = f.sub.map((s) => a.drive.folder.get(s)).filter((x) => x.nama === nama); let i = 0; return { hasNext: () => i < j.length, next: () => j[i++] }; },
         getParents() { const j = f.indukId ? [a.drive.folder.get(f.indukId)] : []; let i = 0; return { hasNext: () => i < j.length, next: () => j[i++] }; },
         removeEditor(emel) { f.editor.splice(0, f.editor.length, ...f.editor.filter((x) => x !== emel)); return f; },
@@ -38,6 +39,7 @@ function muatPelayan(opts) {
         a.drive.fail.set(id, fail);
         return fail;
       };
+      a.folderPenuh = (id, nama) => lengkapFolder(a.buatFolder(id, nama), null);     // folder Drive dengan ID tertentu (cth folder MOEIS sekolah)
       a.daftarBuku = (nama, id) => { const ss = lengkapSs(a.buatSpreadsheet(nama), id || idBaru('buku')); buku.set(ss.getId(), ss); failSs(ss.getId()); return ss; };
       lengkapSs(a.ssGuru, ID_INDUK);
       sandbox.SpreadsheetApp.openById = (id) => {
@@ -57,7 +59,32 @@ function muatPelayan(opts) {
       sandbox.Session = { getEffectiveUser: () => ({ getEmail: () => EMEL_PELAYAN }) };
       sandbox.Drive = {
         Files: {
-          get: (id) => ({ id }),
+          // folder: metadata sebenar (nama, jenis, kebenaran menulis); folder tanpa akses dan folder MOEIS yang tiada = ralat seperti Drive
+          get(id) {
+            const f = a.drive.folder.get(id);
+            if ((f && f.tiadaAkses) || (!f && id === ID_MOEIS)) throw new Error('File not found: ' + id);
+            return f ? { id, name: f.nama, mimeType: 'application/vnd.google-apps.folder', trashed: false, capabilities: { canAddChildren: !f.bacaSahaja } } : { id };
+          },
+          // files.list tiruan: `'<id>' in parents` (boleh berbilang, OR), mimeType folder / PDF, createdTime > '…'. Folder tanpa akses = senarai kosong.
+          // a.p.saizHalaman: pecahkan hasil kepada halaman (nextPageToken)
+          list(o) {
+            a.stat.driveList = (a.stat.driveList || 0) + 1;
+            if (a.p.senaraiGagal) throw new Error('API call to drive.files.list failed');
+            const q = String(o.q || ''), ids = [...q.matchAll(/'([^']+)' in parents/g)].map((m) => m[1]);
+            const mahuFolder = /mimeType = 'application\/vnd\.google-apps\.folder'/.test(q), mahuPdf = /mimeType = 'application\/pdf'/.test(q);
+            const sejak = (/createdTime > '([^']+)'/.exec(q) || [])[1];
+            const files = [];
+            ids.forEach((id) => {
+              const f = a.drive.folder.get(id);
+              if (!f || f.tiadaAkses) return;
+              if (mahuFolder) (f.sub || []).forEach((s) => { const x = a.drive.folder.get(s); files.push({ id: x.id, name: x.nama, parents: [id] }); });
+              if (mahuPdf) [...a.drive.fail.values()].filter((x) => x.folder === id && !x.dibuang && x.jenis === 'application/pdf')
+                .filter((x) => !sejak || new Date(x.dicipta).toISOString().slice(0, 19) > sejak)
+                .forEach((x) => files.push({ id: x.id, name: x.nama, createdTime: new Date(x.dicipta).toISOString(), description: x.huraian || undefined, webViewLink: 'https://drive.google.com/file/d/' + x.id + '/view' }));
+            });
+            const saiz = a.p.saizHalaman || 1000, mula = Number(o.pageToken || 0);
+            return { files: files.slice(mula, mula + saiz), nextPageToken: mula + saiz < files.length ? String(mula + saiz) : undefined };
+          },
           // OCR tiruan: fail Doc sementara; teksnya ialah a.p.teksOcr
           create(meta, blob, o) {
             if (a.p.tiadaDriveLanjutan) throw new Error('Drive is not defined');
@@ -94,7 +121,7 @@ function muatPelayan(opts) {
       }) };
     },
   });
-  return Object.assign(p, { buku, daftarBuku: alat.daftarBuku, EMEL_PELAYAN });
+  return Object.assign(p, { buku, daftarBuku: alat.daftarBuku, folderPenuh: alat.folderPenuh, EMEL_PELAYAN });
 }
 
 /** Isi UsersGuru dan APDM. */
@@ -131,6 +158,26 @@ function isiMentor(p, baris) {
   sh.d = [['KELAS', 'NAMA KELAS', 'GURU KELAS (short aSc)', 'NAMA PENUH']].concat(baris);
   p.cache.clear();
   return ss;
+}
+
+/** Folder Drive Hantar MOEIS. susun = {'TINGKATAN 3': {'3BERLIAN-PN AMINAH': [{nama, huraian, pada: 'yyyy-MM-dd HH:mm:ss' (waktu Malaysia)}]}}.
+ *  Tanpanya folder itu "tidak dapat dibuka", seperti akaun deploy yang tiada akses. */
+const ID_MOEIS = '1tgG0ccmrOzKEzlnp4eIqrYHJsLO_5kNg';
+function isiMoeis(p, susun, id) {
+  const induk = p.folderPenuh(id || ID_MOEIS, 'LAPORAN MOEIS');
+  Object.keys(susun || {}).forEach((t) => {
+    const fT = induk.createFolder(t);
+    Object.keys(susun[t]).forEach((k) => {
+      const fK = fT.createFolder(k);
+      susun[t][k].forEach((x) => {
+        const fail = fK.createFile(p.sandbox.Utilities.newBlob(p.sandbox.Utilities.base64Decode(asas.PDF_UJI), x.jenis || 'application/pdf', x.nama));
+        if (x.huraian) fail.setDescription(x.huraian);
+        if (x.pada) fail.dicipta = p.sel(x.pada).getTime();
+      });
+    });
+  });
+  p.cache.clear();
+  return induk;
 }
 
 /** Sheet Kelasku lama (v2.3.2) milik seorang guru, dikongsi kepada akaun deploy. */
@@ -178,4 +225,4 @@ function isiLama(p, emelPemilik) {
   return ss;
 }
 
-module.exports = Object.assign({}, asas, { muatPelayan, isiInduk, isiLama, isiMentor, ID_INDUK, ID_MENTOR, EMEL_PELAYAN, KEPALA_APDM });
+module.exports = Object.assign({}, asas, { muatPelayan, isiInduk, isiLama, isiMentor, isiMoeis, ID_INDUK, ID_MENTOR, ID_MOEIS, EMEL_PELAYAN, KEPALA_APDM });

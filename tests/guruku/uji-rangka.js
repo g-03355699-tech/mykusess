@@ -86,7 +86,11 @@ const LAMAN = [['index.html', 'Portal Harian Guru · SM Sains Kuala Selangor', t
       const jangka = laman === 'index.html' ? [['MyKUSESS', 'https://mykusess.web.app/', 40, 40, true], ['Muat semula', 'butang', 40, 40, true], ['Log Keluar', 'butang', 40, 40, true]]
         : [['Dashboard', 'index.html', 40, 40, true], ['MyKUSESS', 'https://mykusess.web.app/', 40, 40, true], ['Muat semula', 'butang', 40, 40, true]].concat(masuk ? [['Log Keluar', 'butang', 40, 40, true]] : []);
       assert.deepStrictEqual([h.tajuk, h.versi, h.sub, h.pengguna, h.logo, h.kedudukan, h.butang, h.limpah], ['Guruku', VERSI, nama, masuk ? ADMIN.displayName : null, true, 'static', jangka, false], laman + ': ' + JSON.stringify(h));
-      assert.ok(h.tinggi <= 112, laman + ': tinggi kepala ' + h.tinggi);     // 360 px dengan empat butang: lencana versi turun ke baris sendiri
+      assert.ok(h.tinggi <= 112, laman + ': tinggi kepala ' + h.tinggi);
+      // favicon = logo kepala laman (topi graduasi + lencana emas) di atas latar merah marun
+      const ikon = await t.page.evaluate(() => { const f = decodeURIComponent(document.querySelector('link[rel="icon"]').getAttribute('href')), topi = document.querySelector('svg.logo-modul path').getAttribute('d');
+        return [document.querySelectorAll('link[rel="icon"]').length, f.includes('d="' + topi + '"'), /<rect[^>]*fill="#7b1e3a"/.test(f), /<circle[^>]*fill="#c9a24a"/.test(f)]; });
+      assert.deepStrictEqual(ikon, [1, true, true, true], laman + ': favicon ' + JSON.stringify(ikon));     // 360 px dengan empat butang: lencana versi turun ke baris sendiri
     }
     assert.deepStrictEqual(t.ralat, []);
   });

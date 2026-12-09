@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.75.1 — 9 Dis 2026
+**Guruku V1.58: ikon tab pelayar diselaraskan dengan logo**
+- Ikon tab pelayar (favicon) Guruku kini sama dengan logo kepala lamannya: topi graduasi putih dengan lencana emas bertanda semak di atas latar merah marun
+
 ## 1.75.0 — 9 Dis 2026
 **Butang kepala laman seragam pada semua modul**
 - Susunan dan maksud yang sama di setiap modul: **←** kembali ke paparan lalai modul, **rumah** kembali ke MyKUSESS, **muat semula**, **log keluar**

@@ -7,7 +7,7 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const { chromium } = require('playwright-core');
-const { muatPelayan, isiInduk, isiLama, PDF_UJI } = require('./mock-gas');
+const { muatPelayan, isiInduk, isiLama, isiMentor, PDF_UJI } = require('./mock-gas');
 const { FIREBASE_TIRUAN } = require('../sidia/pelayan');
 const { PDFDocument, StandardFonts } = require('pdf-lib');
 
@@ -1387,6 +1387,105 @@ async function uji(nama, fn) {
     assert.ok(/^24\s/.test(guna) && /daripada 62 guru/.test(guna) && /24\/25/.test(guna), guna);
     assert.deepStrictEqual(w.ralat, []);
     await w.ctx.close();
+  });
+  console.log('\n== Kunci guru kelas: senarai daripada tab MENTOR ==');
+  const ROHANA = 'g-33333333@moe-dl.edu.my', DAVID = 'g-44444444@moe-dl.edu.my';
+  // dua guru baharu tanpa rekod Kelasku, satu kelas APDM baharu (5 NILAM) dan tab MENTOR: DAVID = guru kelas 5 NILAM (DLP); ROHANA bukan guru kelas
+  p.ssGuru.sheets.UsersGuru.d.push([8, 'CHE ROHANA BINTI DAUD', ROHANA, '', ''], [9, 'DAVID LIM KOK WEI', DAVID, '', '']);
+  p.ssGuru.sheets.APDM.d.push([90, 'HARITH BIN OMAR', '090909109090', 'LELAKI', 'TINGKATAN LIMA', 'NILAM', 'BERSEKOLAH', 'OMAR', 'BAPA', '3000', '0161112222', '', '', '', ''],
+    [91, 'IMAN BINTI SALLEH', '090909109091', 'PEREMPUAN', 'TINGKATAN LIMA', 'NILAM', 'BERSEKOLAH', 'SALLEH', 'BAPA', '7000', '0161113333', '', '', '', '']);
+  isiMentor(p, [['5N', '5 NILAM (DLP)', 'DAVID', 'David Lim Kok Wei'], ['3B', '3 BERLIAN (DLP)', 'AMINAH', 'AMINAH BINTI ALI'], ['9X', '9 TIADA', 'ZUL', 'ZULKIFLI BIN RAHMAT']]);
+  const k = await konteks({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await uji('admin → Tetapan → Guru kelas: senarai daripada tab MENTOR dengan padanan nama; Simpan kunci meminta pengesahan dan menamakan kelas bermasalah', async () => {
+    await k.page.goto(asas + '/kelasku/');
+    await k.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    await logGoogle(k.page, ADMIN_DELIMA);
+    await k.page.waitForFunction(() => !document.getElementById('vApp').classList.contains('tersembunyi') || !document.getElementById('vSedia').classList.contains('tersembunyi'));
+    await k.page.evaluate(() => { bukaAdmin(document.getElementById('vSedia').classList.contains('tersembunyi') ? 'vApp' : 'vSedia'); tukarBahagian('tetapan'); });
+    await k.page.waitForSelector('#adGuruKelas');
+    assert.strictEqual(await k.page.isChecked('#adKunciGuru'), false);     // lalai: kunci mati
+    const baris = await k.page.locator('#adGuruSenarai .gk-baris').evaluateAll((b) => Object.fromEntries(b.map((x) => [x.dataset.kelas, x.querySelector('.gk-guru').innerText.replace(/\s+/g, ' ').trim()])));
+    assert.deepStrictEqual([baris['5 NILAM'], baris['9 TIADA']], ['David Lim Kok Wei sepadan', 'ZULKIFLI BIN RAHMAT nama tiada dalam senarai guru']);
+    assert.ok(/tiada dalam tab MENTOR tiada guru kelas/.test(baris['3 INTAN'] || baris['4 BERLIAN'] || ''), JSON.stringify(baris));     // kelas APDM tanpa baris MENTOR
+    assert.ok(/dibaca daripada tab MENTOR/.test(await teks(k.page, '#adGuruKelas')) && !(await nampak(k.page, '#adGuruRalat')));
+    await k.page.check('#adKunciGuru');
+    await k.page.click('#btnAdGuruKelas');
+    await k.page.waitForSelector('#modalSah:not(.tersembunyi)');
+    const sah = (await teks(k.page, '#sahIsi')).replace(/\s+/g, ' ');
+    assert.ok(/hanya guru kelas dalam tab MENTOR/.test(sah) && /kelas tiada guru kelas yang dikenal pasti/.test(sah) && /9 TIADA/.test(sah), sah);
+    await k.page.click('#sahOk');
+    await k.page.waitForFunction(() => /Pendaftaran kelas kini dikunci/.test(document.getElementById('mesej').textContent));
+    assert.strictEqual(JSON.parse(p.props.get('KL_ADMIN')).kunciGuru, true);
+    const lebar = await k.page.evaluate(() => [document.documentElement.scrollWidth, innerWidth, Math.round(document.getElementById('adGuruKelas').getBoundingClientRect().right)]);
+    assert.ok(lebar[0] <= lebar[1] && lebar[2] <= lebar[1], JSON.stringify(lebar));
+    await tangkap(k.page, 'kelasku-38-kunci-admin', true);
+  });
+  await uji('guru yang bukan guru kelas: amaran, tiada kelas untuk dipilih dan tiada butang Sediakan; hanya senarai kelas dengan bilangan murid (tiada RM, tiada nama murid); pelayan menolak', async () => {
+    const g = await konteks({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
+    await g.page.goto(asas + '/kelasku/');
+    await g.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    await logGoogle(g.page, ROHANA);
+    await g.page.waitForSelector('#vSedia:not(.tersembunyi) #sdBukanGuru');
+    assert.ok(/Anda tidak disenaraikan sebagai guru kelas/.test(await teks(g.page, '#sdBukanGuru')));
+    assert.deepStrictEqual([await nampak(g.page, '#btnSedia'), await nampak(g.page, '#sdKelas'), await nampak(g.page, '#sdLangkah'), await nampak(g.page, '#vApp')], [false, false, false, false]);
+    const senarai = g.page.locator('#sdBerguru details.lp-kelas');
+    assert.ok(await senarai.count() >= 1 && /Kelas yang sudah ada guru kelas/.test(await teks(g.page, '#sdBerguruTajuk')));
+    const pertama = g.page.locator('#sdBerguru details.lp-kelas:not(.tiada)').first();
+    assert.ok(/^\d+\/\d+$/.test((await pertama.locator('.kira b').innerText()).trim()) && /murid selesai/.test(await pertama.locator('.kira small').innerText()));
+    await pertama.locator('summary').click();
+    assert.ok(await pertama.locator('.isi .stat-yuran > div').count() >= 1);
+    const isi = await teks(g.page, '#sdBerguru');
+    ['RM', 'ADAM', 'BALQIS', 'CHONG', ADAM, '@'].forEach((x) => assert.ok(isi.indexOf(x) < 0, 'senarai mengandungi ' + x));
+    assert.ok(await g.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'tatal mendatar pada 360 px');
+    const tolakPelayan = await g.page.evaluate(() => run('sediaRuang', { kelas: ['5 NILAM'] }).then(() => 'DIBENARKAN', (e) => e.message));
+    assert.ok(/tidak disenaraikan sebagai guru kelas 5 NILAM/.test(tolakPelayan) && p.props.get('KL_E_' + ROHANA) === undefined, tolakPelayan);
+    await tangkap(g.page, 'kelasku-39-kunci-bukan-guru', true);
+    assert.deepStrictEqual(g.ralat, []);
+    await g.ctx.close();
+  });
+  await uji('guru kelas dalam tab MENTOR ("5 NILAM (DLP)", nama berhuruf kecil): hanya kelasnya dipaparkan dan sudah dipilih; Sediakan berjaya', async () => {
+    const g = await konteks({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await g.page.goto(asas + '/kelasku/');
+    await g.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    await logGoogle(g.page, DAVID);
+    await g.page.waitForSelector('#vSedia:not(.tersembunyi) #sdGuruKelas');
+    assert.ok(/Anda disenaraikan sebagai guru kelas 5 NILAM/.test((await teks(g.page, '#sdGuruKelas')).replace(/\s+/g, ' ')));
+    assert.deepStrictEqual(await g.page.locator('#sdKelas button').evaluateAll((b) => b.map((x) => [x.dataset.k, x.classList.contains('on')])), [['5 NILAM', true]]);
+    await tangkap(g.page, 'kelasku-40-kunci-guru-kelas', true);
+    await g.page.click('#btnSedia');
+    await g.page.waitForSelector('#vApp:not(.tersembunyi)');
+    assert.ok(/5 NILAM/.test(await teks(g.page, '#subTajuk')) && await g.page.locator('#ySenarai .org').count() === 2);
+    // Tukar kelas: kelas lain bertanda Dikunci dan tidak boleh dipilih
+    await g.page.click('.tab-modul button[data-tab="Tetapan"]');
+    await g.page.click('#tabTetapan button:has-text("Tukar kelas")');
+    await g.page.waitForSelector('#tKelasPilih button');
+    const butang = await g.page.locator('#tKelasPilih button').evaluateAll((b) => b.map((x) => [x.dataset.k || x.dataset.bukan || x.dataset.diambil, x.classList.contains('diambil')]));
+    assert.ok(butang.length >= 2 && butang.every((x) => x[0] === '5 NILAM' ? !x[1] : x[1]), JSON.stringify(butang));
+    assert.ok(/Dikunci/.test(await teks(g.page, '#notaBukan')));
+    assert.deepStrictEqual(g.ralat, []);
+    await g.ctx.close();
+  });
+  await uji('tab MENTOR tidak dapat dibaca semasa kunci hidup: admin melihat ralat dan akaun yang perlu diberi akses; guru melihat makluman, bukan senarai kelas; kunci dimatikan semula', async () => {
+    p.buku.get('16SfEroeC1PDWBjzB8cIC2za9R0SuaLZYJNdZJvTWzlg').tiadaAkses = true;
+    await k.page.click('#btnAdMuatGuru');
+    await k.page.waitForSelector('#adGuruRalat');
+    assert.ok(/Tab MENTOR tidak dapat dibaca/.test(await teks(k.page, '#adGuruRalat')) && /pelayan@kusess\.edu\.my/.test(await teks(k.page, '#adGuruRalat')) && /tiada guru boleh mendaftar kelas/.test(await teks(k.page, '#adGuruRalat')));
+    const g = await konteks({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await g.page.goto(asas + '/kelasku/');
+    await g.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    await logGoogle(g.page, ROHANA);
+    await g.page.waitForSelector('#vSedia:not(.tersembunyi) #sdRalatGuru');
+    assert.deepStrictEqual([await nampak(g.page, '#btnSedia'), await g.page.locator('#sdBukanGuru').count()], [false, 0]);
+    await g.ctx.close();
+    p.buku.get('16SfEroeC1PDWBjzB8cIC2za9R0SuaLZYJNdZJvTWzlg').tiadaAkses = false;
+    await k.page.click('#btnAdMuatGuru');
+    await k.page.waitForFunction(() => !document.getElementById('adGuruRalat'));
+    await k.page.uncheck('#adKunciGuru');
+    await k.page.click('#btnAdGuruKelas');
+    await k.page.waitForFunction(() => /Kunci pendaftaran kelas dimatikan/.test(document.getElementById('mesej').textContent));
+    assert.strictEqual(JSON.parse(p.props.get('KL_ADMIN')).kunciGuru, false);
+    assert.deepStrictEqual(k.ralat, []);
+    await k.ctx.close();
   });
   await uji('tiada ralat JavaScript', async () => { assert.deepStrictEqual(ralat.concat(d.ralat, a.ralat), []); });
 

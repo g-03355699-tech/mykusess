@@ -188,6 +188,16 @@
     .pilih-butang button.diambil { background: var(--jubin); border-style: dashed; color: var(--kelabu); cursor: not-allowed; }
     .pilih-butang button small.oleh { display: block; font-weight: 500; font-size: 11px; max-width: 170px; margin: 0 auto; overflow-wrap: anywhere; }
     .pilih-butang button.diambil small.oleh { color: var(--merah); }
+    /* kunci guru kelas (v3.18.0): senarai baca sahaja untuk guru yang bukan guru kelas, dan senarai tab MENTOR dalam tetapan admin */
+    .sd-berguru { margin-top: 18px; border-top: 1px solid #edf0f3; padding-top: 4px; }
+    .gk-baris { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 0; border-bottom: 1px solid #edf0f3; }
+    .gk-baris:last-of-type { border-bottom: 0; }
+    .gk-baris .nm { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 14px; font-weight: 600; }
+    .gk-baris .nm small { font-size: 11.5px; font-weight: 400; color: var(--kelabu); }
+    .gk-baris .gk-guru { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; overflow-wrap: anywhere; }
+    .gk-baris .gk-guru i { color: var(--kelabu); }
+    .suis-kunci { display: flex; align-items: flex-start; gap: 10px; background: var(--jubin); border-radius: 12px; padding: 12px; margin-top: 12px; font-size: 13.5px; line-height: 1.45; cursor: pointer; }
+    .suis-kunci input { width: 22px; height: 22px; flex: none; margin-top: 1px; accent-color: var(--utama); }
     .zon-fail { border: 1.5px dashed var(--garis); border-radius: 12px; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px;
       background: #fff; color: var(--kelabu); cursor: pointer; font-size: 13px; width: 100%; line-height: 1.3; text-align: left; }
     .zon-fail:hover { background: var(--jubin); }
@@ -608,11 +618,12 @@
     <section id="vSedia" class="kad tersembunyi">
       <h2>Sediakan Kelasku anda</h2>
       <p class="kecil" id="sdSiapa"></p>
-      <ol class="langkah">
+      <div id="sdKunci"></div>
+      <ol class="langkah" id="sdLangkah">
         <li>Pilih kelas yang anda menjadi guru kelas. Senarai murid diambil daripada APDM. Satu kelas hanya boleh direkod oleh seorang guru.</li>
         <li>Kelasku mencipta satu Google Sheet dan satu folder Google Drive khas untuk anda. Hanya anda yang boleh membukanya, dengan ID DELIMa atau emel @kusess.edu.my anda.</li>
       </ol>
-      <label class="tajuk">Kelas saya <span class="wajib">*</span></label>
+      <label class="tajuk" id="sdKelasTajuk">Kelas saya <span class="wajib">*</span></label>
       <div class="pilih-butang" id="sdKelas"></div>
       <div id="sdDiambil"></div>
       <div id="sdManual" class="tersembunyi">
@@ -621,6 +632,7 @@
       </div>
       <button class="btn" id="btnSedia" onclick="sediaRuang(this)"><span data-ik="semak"></span>Sediakan Kelasku</button>
       <button class="btn garis tersembunyi" id="btnSdAdmin" onclick="bukaAdmin('vSedia')"><span data-ik="carta"></span><span id="btnSdAdminTeks">Admin Kelasku</span></button>
+      <div id="sdBerguru"></div>
     </section>
 
     <!-- App -->
@@ -1338,6 +1350,8 @@ async function tulis(btn, teks, fn, ...arg) {
 function butangKelas(senarai, dipilih) {
   return senarai.map(k => {
     const on = dipilih.indexOf(k.nama) >= 0;
+    // kunci guru kelas: kelas yang tidak ditetapkan kepada guru ini tidak boleh dipilih
+    if (k.bukan && !on) return `<button type="button" class="diambil" data-bukan="${esc(k.nama)}" aria-disabled="true" onclick="kelasBukan(this)">${esc(k.nama)}<small class="oleh">Dikunci: bukan kelas anda</small></button>`;
     if (k.guru && !on) return `<button type="button" class="diambil" data-diambil="${esc(k.nama)}" data-guru="${esc(k.guru)}" aria-disabled="true" onclick="kelasDiambil(this)">${esc(k.nama)}<small class="oleh">Sudah diambil: ${esc(k.guru)}</small></button>`;
     return `<button type="button" data-k="${esc(k.nama)}" class="${on ? 'on' : ''}" aria-pressed="${on}" onclick="this.classList.toggle('on'); this.setAttribute('aria-pressed', this.classList.contains('on'))">${esc(k.nama)}<small style="display:block;font-weight:400;opacity:.75">${k.bil} murid</small>${k.guru ? `<small class="oleh">Juga direkod oleh ${esc(k.guru)}</small>` : ''}</button>`;
   }).join('');
@@ -1345,9 +1359,13 @@ function butangKelas(senarai, dipilih) {
 function kelasDiambil(btn) {
   mesej('Kelas ' + btn.dataset.diambil + ' sudah direkod dalam Kelasku oleh ' + btn.dataset.guru + '. Jika anda penolong guru kelas itu, minta beliau menambah anda di Tetapan → Rakan guru.', 'ralat');
 }
+function kelasBukan(btn) {
+  mesej('Kelas ' + btn.dataset.bukan + ' dikunci: anda tidak disenaraikan sebagai guru kelasnya. Jika anda guru kelas itu, hubungi admin MyKUSESS.', 'ralat');
+}
 /** Penjelasan di bawah senarai kelas apabila ada kelas yang sudah diambil guru lain. */
 function notaDiambil(senarai) {
-  return (senarai || []).some(k => k.guru) ? `<p class="kecil" style="margin:8px 2px 0">Kelas bertanda <b>Sudah diambil</b> sudah direkod oleh guru lain dan tidak boleh dipilih, supaya bayaran tidak direkod dua kali. Penolong guru kelas: minta guru kelas menambah anda di <b>Tetapan → Rakan guru</b>.</p>` : '';
+  return ((senarai || []).some(k => k.bukan) ? `<p class="kecil" id="notaBukan" style="margin:8px 2px 0">Kelas bertanda <b>Dikunci</b> hanya boleh dipilih oleh guru kelasnya (senarai guru kelas sekolah).</p>` : '') +
+    ((senarai || []).some(k => k.guru) ? `<p class="kecil" style="margin:8px 2px 0">Kelas bertanda <b>Sudah diambil</b> sudah direkod oleh guru lain dan tidak boleh dipilih, supaya bayaran tidak direkod dua kali. Penolong guru kelas: minta guru kelas menambah anda di <b>Tetapan → Rakan guru</b>.</p>` : '');
 }
 const kelasDipilih = id => [...$(id).querySelectorAll('button.on')].map(b => b.dataset.k);
 function lukisSedia() {
@@ -1355,11 +1373,33 @@ function lukisSedia() {
   $('btnSdAdmin').classList.toggle('tersembunyi', !AWAL.saya.pelapor);
   $('btnSdAdminTeks').textContent = AWAL.saya.admin ? 'Admin Kelasku (laporan dan tetapan)' : 'Laporan semua kelas';
   const ada = (AWAL.kelasApdm || []).length > 0;
-  $('sdKelas').innerHTML = butangKelas(AWAL.kelasApdm || [], []);
-  $('sdDiambil').innerHTML = notaDiambil(AWAL.kelasApdm);
-  $('sdKelas').classList.toggle('tersembunyi', !ada);
-  $('sdManual').classList.toggle('tersembunyi', ada);
+  // Kunci guru kelas (ditetapkan admin): guru kelas hanya melihat kelasnya sendiri; guru lain tidak boleh mendaftar apa-apa kelas
+  const kunci = !!AWAL.kunciGuru, milik = kunci ? (AWAL.kelasApdm || []).filter(k => !k.bukan) : (AWAL.kelasApdm || []), disekat = kunci && !milik.length;
+  $('sdKunci').innerHTML = !kunci ? '' : disekat
+    ? (AWAL.ralatGuruKelas
+      ? `<div class="banner lewat" id="sdRalatGuru" style="margin-top:0">${ik('amaran')}<div><b>Senarai guru kelas tidak dapat disemak buat masa ini.</b> Pendaftaran kelas dikunci kepada guru kelas, dan senarainya tidak terbaca. Cuba lagi sebentar atau hubungi admin MyKUSESS.</div></div>`
+      : `<div class="banner lewat" id="sdBukanGuru" style="margin-top:0">${ik('kunci')}<div><b>Anda tidak disenaraikan sebagai guru kelas.</b> Hanya guru kelas dalam senarai guru kelas sekolah boleh membuka rekod kelas dalam Kelasku. Jika anda guru kelas, hubungi admin MyKUSESS supaya senarai itu dikemas kini. Penolong guru kelas ditambah oleh guru kelas di <b>Tetapan → Rakan guru</b>.</div></div>`)
+    : `<div class="banner maklum" id="sdGuruKelas" style="margin-top:0">${ik('semak')}<div>Anda disenaraikan sebagai guru kelas <b>${esc(milik.map(k => k.nama).join(', '))}</b>.</div></div>`;
+  ['sdLangkah', 'sdKelasTajuk', 'btnSedia'].forEach(id => $(id).classList.toggle('tersembunyi', disekat));
+  $('sdKelas').innerHTML = butangKelas(milik, kunci && milik.length === 1 ? [milik[0].nama] : []);
+  $('sdDiambil').innerHTML = disekat ? '' : notaDiambil(milik);
+  $('sdKelas').classList.toggle('tersembunyi', !ada || disekat);
+  $('sdManual').classList.toggle('tersembunyi', ada || disekat);
+  $('sdBerguru').innerHTML = lukisKelasBerguru(AWAL.kelasBerguru || []);
   $('sdRalat').textContent = 'Senarai kelas APDM tidak dapat dibaca' + (AWAL.ralatApdm ? ' (' + AWAL.ralatApdm + ')' : '') + '. Taip nama kelas anda; murid boleh disegerak kemudian.';
+}
+/** Senarai baca sahaja untuk guru yang belum ada rekod sendiri: kelas yang sudah ada guru kelas dan BILANGAN murid yang telah membayar
+ *  (pelayan: ringkasKelasGuru_; tiada nama murid dan tiada RM). */
+function lukisKelasBerguru(s) {
+  if (!s.length) return '';
+  return `<div class="sd-berguru"><div class="kump-tajuk" id="sdBerguruTajuk">Kelas yang sudah ada guru kelas <span class="bil">${s.length}</span></div>
+    <p class="kecil" style="margin:0 2px 4px">Bilangan murid yang telah membayar yuran sahaja. Rekod, nama murid dan jumlah kutipan hanya boleh dibuka oleh guru kelas itu.</p>
+    ${s.map(b => b.murid == null
+      ? `<details class="lp-kelas tiada" data-kelas="${esc(b.kelas)}"><summary onclick="return false"><span class="nm"><b>${esc(b.kelas)}</b><small>${esc(b.guru)}</small></span><span class="kira"><span class="cip sorok">Belum dikira</span></span></summary></details>`
+      : `<details class="lp-kelas" data-kelas="${esc(b.kelas)}"><summary><span class="nm"><b>${esc(b.kelas)}</b><small>${esc(b.guru)}</small></span>
+        <span class="kira"><b>${b.selesai}/${b.murid}</b><small>murid selesai</small></span>
+        <div class="lp-jalur" role="img" aria-label="${b.selesai} daripada ${b.murid} murid selesai">${b.murid && b.selesai ? `<i class="j-selesai" style="width:${b.selesai / b.murid * 100}%"></i>` : ''}</div></summary>
+        <div class="isi"><div class="stat-yuran" style="margin-top:0">${lpStatYuran(b.yuran, b.murid)}</div><p class="kecil">x/y = murid yang yuran itu sudah selesai${b.masa ? ' · dikemas kini ' + lpMasa(b.masa) : ''}</p></div></details>`).join('')}</div>`;
 }
 async function sediaRuang(btn) {
   const kelas = (AWAL.kelasApdm || []).length ? kelasDipilih('sdKelas') : [ruang($('sdKelasTeks').value)].filter(Boolean);
@@ -1701,6 +1741,18 @@ function lukisTetapanAdmin() {
       ${bolehBuka ? `<button class="btn" id="btnAdBukaTahun" data-tahun="${depan}" onclick="bukaTahunAdmin(this)">${ik('kunci')}Buka tahun ${depan}</button>` : `<p class="kecil">Tahun ${depan} boleh dibuka mulai tahun kalendar ${t.tahun}.</p>`}
       ${bolehKunci ? `<button class="btn padam" id="btnAdKunciTahun" data-tahun="${t.tahun - 1}" onclick="kunciTahunAdmin(this)">${ik('muatSemula')}Kunci semula tahun ${t.tahun}</button>` : ''}
     </section>
+    <section class="kad" id="adGuruKelas"><h2>Guru kelas <small>${t.guruKelas.kelas.filter(k => k.padan).length}/${t.guruKelas.kelas.length} dikenal pasti</small></h2>
+      <p class="kecil">Senarai guru kelas dibaca daripada tab <b>MENTOR</b> (lajur NAMA KELAS dan NAMA PENUH) dan dipadankan dengan senarai guru melalui <b>nama</b>. Apabila kunci dihidupkan, <b>hanya guru kelas itu</b> boleh membuka (mendaftar) rekod kelasnya. Guru lain hanya melihat senarai kelas yang sudah ada guru kelas dan bilangan murid yang telah membayar. Rekod yang sudah wujud tidak dipadam atau dikunci.</p>
+      ${t.guruKelas.ralat ? `<div class="banner lewat" id="adGuruRalat">${ik('amaran')}<div><b>Tab MENTOR tidak dapat dibaca:</b> ${esc(t.guruKelas.ralat)}<br>Pastikan Sheet senarai guru kelas dikongsi (Viewer) kepada akaun Kelasku${t.guruKelas.emelPelayan ? ' <b>' + esc(t.guruKelas.emelPelayan) + '</b>' : ''}, kemudian tekan Muat semula.${t.guruKelas.kunci ? ' Selagi ia tidak terbaca, <b>tiada guru boleh mendaftar kelas</b>.' : ''}</div></div>` : ''}
+      <label class="suis-kunci" for="adKunciGuru"><input type="checkbox" id="adKunciGuru"${t.guruKelas.kunci ? ' checked' : ''}><span><b>Kunci pendaftaran kelas</b><br>Hanya guru kelas dalam tab MENTOR boleh memilih kelasnya di skrin Sediakan Kelasku, Tukar kelas dan Mula tahun baharu.</span></label>
+      <div id="adGuruSenarai">${t.guruKelas.kelas.map(k => `<div class="gk-baris" data-kelas="${esc(k.nama)}">
+        <span class="nm">${esc(k.nama)}<small>${k.bil} murid${k.direkod ? ' · direkod oleh ' + esc(k.direkod) : ' · belum ada rekod'}</small></span>
+        <span class="gk-guru">${k.guru ? esc(k.guru) : '<i>tiada dalam tab MENTOR</i>'} ${!k.guru ? '<span class="cip belum">tiada guru kelas</span>' : !k.padan ? '<span class="cip belum">nama tiada dalam senarai guru</span>' : k.beza ? '<span class="cip ganda">direkod oleh guru lain</span>' : '<span class="cip selesai">sepadan</span>'}</span></div>`).join('')
+        || '<div class="kosong">Tiada kelas untuk dipaparkan.</div>'}</div>
+      <p class="kecil" id="adGuruNota">Untuk menukar guru kelas, kemas kini tab MENTOR; perubahan sampai dalam masa 10 minit, atau terus selepas Muat semula. Nama dalam lajur NAMA PENUH mesti sama dengan nama guru dalam UsersGuru. Kelas bertanda merah tidak boleh didaftar oleh sesiapa semasa kunci hidup.</p>
+      <button class="btn sekunder" id="btnAdMuatGuru" onclick="muatSemulaGuruKelas(this)">${ik('muatSemula')}Muat semula daripada tab MENTOR</button>
+      <button class="btn" id="btnAdGuruKelas" onclick="simpanGuruKelas(this)">${ik('semak')}Simpan kunci</button>
+    </section>
     <section class="kad" id="adAkses"><h2>Akses laporan <small>${t.pelapor.length} orang</small></h2>
       <p class="kecil">Guru di sini (cth. pengetua, penolong kanan) boleh membuka tab <b>Laporan</b> dan melihat laporan semua kelas. Mereka tidak boleh mengubah tetapan admin atau membuka rekod guru lain.</p>
       <div id="adPelapor">${t.pelapor.map(x => `<div class="bayar-kad"><div class="atas"><span>${esc(x.nama || x.emel)}</span></div><div class="kecil">${esc(x.emel)}${x.nama ? '' : ' · tiada lagi dalam senarai guru'}</div>
@@ -1732,6 +1784,21 @@ function lukisTetapanAdmin() {
 /** Simpan sebahagian tetapan admin; jawapan pelayan (tetapan penuh) diterima terus. */
 async function simpanAdmin(btn, d, ok) {
   await denganButang(btn, async () => { terimaTetapanAdmin(await run('simpanTetapanAdmin', d)); lukisTetapanAdmin(); mesej(ok); }, 'Menyimpan…');
+}
+/** Baca semula tab MENTOR sekarang (tanpa menunggu cache 10 minit). */
+async function muatSemulaGuruKelas(btn) {
+  await denganButang(btn, async () => {
+    terimaTetapanAdmin(await run('tetapanAdmin', true)); lukisTetapanAdmin();
+    mesej(AD.t.guruKelas.ralat ? 'Tab MENTOR tidak dapat dibaca.' : 'Senarai guru kelas dimuat semula daripada tab MENTOR.', AD.t.guruKelas.ralat ? 'ralat' : '');
+  }, 'Memuat…');
+}
+async function simpanGuruKelas(btn) {
+  const kunci = $('adKunciGuru').checked, gk = AD.t.guruKelas, masalah = gk.kelas.filter(k => !k.padan);
+  if (kunci && !await sahkan({ tajuk: 'Kunci pendaftaran kelas?', ok: 'Kunci',
+    isi: `Selepas ini hanya guru kelas dalam tab MENTOR boleh membuka rekod kelasnya dalam Kelasku. Guru lain hanya melihat senarai kelas dan bilangan murid yang telah membayar.` +
+      (gk.ralat ? `<br><br><b>Tab MENTOR tidak dapat dibaca sekarang:</b> tiada guru boleh mendaftar kelas sehingga ia terbaca.` : '') +
+      (masalah.length ? `<br><br><b>${masalah.length} kelas tiada guru kelas yang dikenal pasti</b> (${esc(masalah.slice(0, 8).map(k => k.nama).join(', '))}${masalah.length > 8 ? ', …' : ''}): tiada sesiapa boleh mendaftar kelas itu sehingga tab MENTOR dibetulkan.` : '') })) return;
+  simpanAdmin(btn, { kunciGuru: kunci }, kunci ? 'Pendaftaran kelas kini dikunci kepada guru kelas dalam tab MENTOR.' : 'Kunci pendaftaran kelas dimatikan.');
 }
 async function bukaTahunAdmin(btn) {
   const tahun = btn.dataset.tahun;
@@ -2691,7 +2758,8 @@ function lukisPanduan() {
   $('pIsi').innerHTML = '<h2>Panduan Kelasku</h2>' + [
     bhg('buku', 'Apa itu Kelasku?', `<p>Kelasku ialah buku rekod guru kelas: kutipan yuran murid dan surat / MC ketidakhadiran. Setiap guru mempunyai Google Sheet dan folder Google Drive sendiri. Guru lain tidak boleh melihat rekod anda.</p>
       <p>Admin MyKUSESS, dan guru yang dibenarkannya (cth. pengetua), boleh melihat <b>laporan ringkas</b> setiap kelas: bilangan murid mengikut status yuran, jumlah kutipan dan tertunggak, dan penggunaan Kelasku. Laporan itu tidak mengandungi nama murid, No. KP, resit atau surat.</p>
-      <p>Anda boleh log masuk dengan ID DELIMa (@moe-dl.edu.my) atau emel @kusess.edu.my. Kedua-duanya membuka rekod yang sama.</p>`),
+      <p>Anda boleh log masuk dengan ID DELIMa (@moe-dl.edu.my) atau emel @kusess.edu.my. Kedua-duanya membuka rekod yang sama.</p>
+      <p><b>Guru kelas sahaja</b>: apabila admin menghidupkan kunci guru kelas, hanya guru kelas dalam senarai guru kelas sekolah boleh memilih kelasnya (Sediakan Kelasku, Tukar kelas, Mula tahun baharu); kelas lain bertanda <b>Dikunci</b>. Guru yang bukan guru kelas hanya melihat senarai kelas yang sudah ada guru kelas dan bilangan murid yang telah membayar, tanpa nama murid atau jumlah kutipan. Penolong guru kelas ditambah oleh guru kelas sebagai Rakan guru.</p>`),
     bhg('tag', 'Merekod bayaran yuran', `<ol><li>Tab <b>Yuran</b>: tekan nama murid.</li><li>Tekan <b>Rekod bayaran</b>. Muat naik resit: <b>Pilih / ambil</b>, <b>Tampal</b> (selepas menyalin gambar di WhatsApp), Ctrl+V, atau seret fail ke kotak itu. Resit dibaca secara automatik.</li><li>Semak tarikh dan jumlah dalam resit.</li><li>Tekan <b>Agih automatik</b>, tanda yuran yang dibayar (bakinya diisi sendiri), atau taip amaun bagi setiap yuran.</li><li>Lampirkan gambar resit (pilihan) dan tekan <b>Simpan</b>.</li><li>Tekan <b>Sahkan terima</b> untuk menghantar pengesahan kepada penjaga melalui WhatsApp.</li></ol>
       <p>Satu resit boleh dibahagi kepada beberapa yuran. Jika no. rujukan sudah pernah direkodkan, amaran dipaparkan supaya resit yang sama tidak direkod dua kali.</p>
       <p><b>Jumlah dibayar mengikut jenis yuran</b> (tab Yuran, di bawah bar kutipan) menunjukkan jumlah RM yang telah dibayar bagi setiap jenis yuran. Yuran ikut kadar harian (cth. YMA) dipecahkan mengikut kadar murid: <b>RM 3 × 15 murid = RM 10,640.00</b> bermaksud 15 murid berkadar RM 3 sehari telah membayar (penuh atau separa) sejumlah itu. Murid yang kadarnya ditetapkan sendiri mendapat baris kadarnya sendiri. Tekan tajuknya untuk melipat senarai itu.</p>`),
@@ -2733,7 +2801,7 @@ function lukisPanduan() {
       <li><b>Kutipan (RM)</b>: jumlah dikutip dan tertunggak bagi setiap kelas dan setiap jenis yuran. Yuran ikut kadar harian (cth. YMA) dipecahkan mengikut kadar: <b>RM 3 × n murid</b> dan <b>RM 1 × n murid</b>, iaitu jumlah yang telah dibayar oleh n murid pada kadar itu.</li>
       <li><b>Penggunaan</b>: bilangan guru yang telah menggunakan Kelasku, kelas yang ada rekod, guru yang aktif, resit dan surat yang direkod.</li>
       <li>Laporan dikemas kini setiap kali guru kelas membuka atau merekod dalam Kelasku. <b>Kira semula</b> membaca semua Google Sheet guru sekali lagi (baca sahaja) dan mungkin mengambil masa. <b>Cetak</b> menghasilkan jadual bagi laporan yang sedang dipaparkan.</li></ul>
-      ${D.saya.admin ? `<p><b>Tetapan</b> (admin sahaja):</p><ul><li><b>Tahun persekolahan</b>: guru hanya boleh memulakan tahun baharu selepas anda membukanya di sini. Kemas kini tab APDM dengan murid dan kelas tahun baharu dahulu, kemudian tekan <b>Buka tahun</b>.</li><li><b>Akses laporan</b>: benarkan guru lain (cth. pengetua, penolong kanan) melihat laporan. Mereka tidak boleh mengubah tetapan.</li>
+      ${D.saya.admin ? `<p><b>Tetapan</b> (admin sahaja):</p><ul><li><b>Tahun persekolahan</b>: guru hanya boleh memulakan tahun baharu selepas anda membukanya di sini. Kemas kini tab APDM dengan murid dan kelas tahun baharu dahulu, kemudian tekan <b>Buka tahun</b>.</li><li><b>Guru kelas</b>: senarai guru kelas dibaca daripada tab MENTOR (lajur NAMA KELAS dan NAMA PENUH) dan dipadankan dengan senarai guru melalui nama. Semak bahawa setiap kelas bertanda <b>sepadan</b>, kemudian tandakan <b>Kunci pendaftaran kelas</b> dan tekan Simpan kunci: selepas itu hanya guru kelas itu boleh mendaftar kelasnya. Kelas bertanda merah (tiada guru kelas, atau nama tiada dalam senarai guru) tidak boleh didaftar oleh sesiapa sehingga tab MENTOR dibetulkan; tekan <b>Muat semula daripada tab MENTOR</b> selepas mengubahnya. Rekod yang sudah wujud tidak dikunci: kelas yang direkod oleh guru lain ditanda, dan boleh dilepaskan di Ruang guru.</li><li><b>Akses laporan</b>: benarkan guru lain (cth. pengetua, penolong kanan) melihat laporan. Mereka tidak boleh mengubah tetapan.</li>
       <li><b>Kadar permulaan</b> dan <b>Jenis yuran permulaan</b>: nilai yang diberi kepada guru yang baru mula menggunakan Kelasku. Guru sedia ada tidak terjejas.</li>
       <li><b>Ruang guru</b>: senarai guru dengan pautan ke Google Sheet dan folder mereka. <b>Lepaskan</b> mengeluarkan satu kelas daripada rekod seorang guru (cth. tersalah pilih kelas) supaya guru kelas sebenar boleh memilihnya; rekod guru itu tidak dipadam.</li></ul>` : ''}`)] : []).join('');
 }

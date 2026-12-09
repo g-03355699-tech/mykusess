@@ -2,13 +2,14 @@
  * Antara muka sebenar (public/kelasku/index.html) + API sebenar (Kelasku.gs) di atas Google tiruan; fon Poppins sebenar.
  * Guna: node tests/kelasku/tangkap-laman.js [awalan nama fail, lalai kelasku-rupa] [lebar skrin, lalai 390]
  * Hasil: tests/out/<awalan>-yuran.png (tab Yuran guru), <awalan>-penaja-bayar.png dan <awalan>-penaja-isytihar.png (popup Murid ditaja),
- *        <awalan>-kutipan.png (Admin → Laporan → Kutipan (RM)). */
+ *        <awalan>-kutipan.png (Admin → Laporan → Kutipan (RM)); kunci guru kelas: <awalan>-kunci-admin.png (Admin → Tetapan → Guru kelas),
+ *        <awalan>-kunci-bukan-guru.png (guru yang bukan guru kelas), <awalan>-kunci-guru-kelas.png (guru kelas yang belum mula). */
 require('../pelindung');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const { chromium } = require('playwright-core');
-const { muatPelayan, tokenUji, KEPALA_APDM } = require('./mock-gas');
+const { muatPelayan, isiMentor, tokenUji, KEPALA_APDM } = require('./mock-gas');
 const { FIREBASE_TIRUAN } = require('../sidia/pelayan');
 
 const AKAR = path.join(__dirname, '..', '..', 'public');
@@ -18,6 +19,7 @@ const LEBAR = Number(process.argv[3]) || 390;
 fs.mkdirSync(OUT, { recursive: true });
 const JENIS = { '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const AMINAH = 'g-11111111@moe-dl.edu.my', BADRUL = 'g-22222222@moe-dl.edu.my', ADMIN = 'g-03355699@moe-dl.edu.my';
+const ROHANA = 'g-33333333@moe-dl.edu.my', DAVID = 'g-44444444@moe-dl.edu.my';     // bukan guru kelas; guru kelas 4 NILAM yang belum mula
 
 /* Nama rekaan; pendapatan isi rumah di bawah RM 5,000 = kadar harian RM 1, selainnya RM 3 */
 const LELAKI = ['ADAM', 'AIMAN', 'DANISH', 'FARIS', 'HAKIM', 'IRFAN', 'LUQMAN', 'NAUFAL', 'RAYYAN', 'SYAHMI', 'UMAR', 'ZARIF', 'HARITH', 'IMRAN'];
@@ -47,9 +49,14 @@ function kelasApdm(rawak, tingkatan, nama, bil, rendah, mulaKp) {
     [1, 'AMINAH BINTI ALI', AMINAH, 'aminah@kusess.edu.my', ''],
     [2, 'BADRUL BIN HASSAN', BADRUL, '', ''],
     [3, 'IBRAHIM BIN KADRI', ADMIN, 'ibrahim.kadri@kusess.edu.my', ''],
+    [4, 'CHE ROHANA BINTI DAUD', ROHANA, '', ''],
+    [5, 'DAVID LIM KOK WEI', DAVID, '', ''],
+    [6, 'FATIMAH BINTI OSMAN', 'g-55555555@moe-dl.edu.my', '', ''],
+    [7, 'GANESH A/L MURUGAN', 'g-66666666@moe-dl.edu.my', '', ''],
   ];
   p.ssGuru.insertSheet('APDM').d = [['SENARAI MURID APDM'], KEPALA_APDM]
-    .concat(kelasApdm(rawak, 'TINGKATAN TIGA', 'BERLIAN', 28, 9, 1), kelasApdm(rawak, 'TINGKATAN TIGA', 'INTAN', 26, 6, 2));
+    .concat(kelasApdm(rawak, 'TINGKATAN TIGA', 'BERLIAN', 28, 9, 1), kelasApdm(rawak, 'TINGKATAN TIGA', 'INTAN', 26, 6, 2),
+      kelasApdm(rawak, 'TINGKATAN EMPAT', 'NILAM', 24, 5, 3), kelasApdm(rawak, 'TINGKATAN LIMA', 'DELIMA', 22, 4, 4));
 
   /* Bayaran contoh: yuran makan (YMA) dibayar penuh / separa / belum; dua yuran PIBG kebanyakannya dibayar */
   function isiBayaran(token, kelas) {
@@ -169,6 +176,42 @@ function kelasApdm(rawak, tingkatan, nama, bil, rendah, mulaKp) {
   hasil.limpahan.kutipan = await limpah(a);
   hasil.kutipan = await a.locator('#lpWangYuran tr').evaluateAll((b) => b.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
   await a.screenshot({ path: path.join(OUT, AWALAN + '-kutipan.png'), fullPage: true });
+
+  /* 3. Kunci guru kelas: senarai daripada tab MENTOR (nama kelas dengan "(DLP)"; guru 5 DELIMA sengaja tiada dalam UsersGuru), admin menghidupkan kunci */
+  isiMentor(p, [['3B', '3 BERLIAN (DLP)', 'AMINAH', 'AMINAH BINTI ALI'], ['3I', '3 INTAN', 'BADRUL', 'BADRUL BIN HASSAN'],
+    ['4N', '4 NILAM (DLP)', 'DAVID', 'DAVID LIM KOK WEI'], ['5D', '5 DELIMA', 'ZUL', 'ZULKIFLI BIN RAHMAT']]);
+  await a.evaluate(() => tukarBahagian('tetapan'));
+  await a.waitForSelector('#adGuruKelas');
+  await a.click('#btnAdMuatGuru');
+  await a.waitForFunction(() => /dimuat semula daripada tab MENTOR/.test(document.getElementById('mesej').textContent));
+  await a.check('#adKunciGuru');
+  await a.click('#btnAdGuruKelas');
+  await a.waitForSelector('#modalSah:not(.tersembunyi)');
+  hasil.kunciSah = (await a.locator('#sahIsi').innerText()).replace(/\s+/g, ' ');
+  await a.click('#sahOk');
+  await a.waitForFunction(() => /Pendaftaran kelas kini dikunci/.test(document.getElementById('mesej').textContent));
+  hasil.kunciAdmin = await a.locator('#adGuruSenarai .gk-baris').evaluateAll((b) => b.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
+  await a.waitForTimeout(4200);     // mesej terapung hilang
+  await sedia(a);
+  hasil.limpahan.kunciAdmin = await limpah(a);
+  await a.locator('#adGuruKelas').screenshot({ path: path.join(OUT, AWALAN + '-kunci-admin.png') });
+
+  /* 3b. Guru yang bukan guru kelas: tidak boleh mendaftar; hanya senarai kelas dan bilangan murid yang telah membayar */
+  const b = await buka(ROHANA);
+  await b.waitForSelector('#vSedia:not(.tersembunyi) #sdBukanGuru');
+  await b.locator('#sdBerguru details.lp-kelas summary').first().click();
+  await sedia(b);
+  hasil.limpahan.bukanGuru = await limpah(b);
+  hasil.bukanGuru = { butangSedia: await b.locator('#btnSedia').isVisible(), kelas: await b.locator('#sdBerguru details.lp-kelas').evaluateAll((s) => s.map((x) => x.querySelector('summary').innerText.replace(/\s+/g, ' ').trim())) };
+  hasil.bukanGuru.pelayan = await b.evaluate(() => run('sediaRuang', { kelas: ['3 BERLIAN'] }).then(() => 'DIBENARKAN', (e) => e.message.slice(0, 90)));
+  await b.screenshot({ path: path.join(OUT, AWALAN + '-kunci-bukan-guru.png'), fullPage: true });
+
+  /* 3c. Guru kelas yang ditetapkan tetapi belum mula: hanya kelasnya sendiri */
+  const c = await buka(DAVID);
+  await c.waitForSelector('#vSedia:not(.tersembunyi) #sdGuruKelas');
+  await sedia(c);
+  hasil.guruKelas = await c.locator('#sdKelas button').evaluateAll((s) => s.map((x) => x.innerText.replace(/\s+/g, ' ').trim() + (x.classList.contains('on') ? ' [dipilih]' : '')));
+  await c.locator('#vSedia').screenshot({ path: path.join(OUT, AWALAN + '-kunci-guru-kelas.png') });
 
   console.log(JSON.stringify(hasil, null, 1));
   await browser.close(); pelayan.close();

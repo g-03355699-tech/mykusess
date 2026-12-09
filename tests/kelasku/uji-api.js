@@ -1,7 +1,7 @@
 /* Ujian API Kelasku (apps-script/kelasku/Kelasku.gs) dalam Node dengan Google tiruan.
  * Guna: node tests/kelasku/uji-api.js */
 const assert = require('assert');
-const { muatPelayan, isiInduk, isiLama, tokenUji, JPG_UJI, PDF_UJI, EMEL_PELAYAN } = require('./mock-gas');
+const { muatPelayan, isiInduk, isiLama, isiMentor, ID_MENTOR, tokenUji, JPG_UJI, PDF_UJI, EMEL_PELAYAN } = require('./mock-gas');
 
 let lulus = 0; const gagalList = [];
 function uji(nama, fn) {
@@ -344,6 +344,112 @@ console.log('\n== Murid ditaja: isytihar pukal dan bayaran pukal penaja (v3.16.0
     const badan = (fn, args) => JSON.stringify({ fn, args, idToken: tA, tahun: '2025' });
     assert.ok(/ARKIB/.test(JSON.parse(p.doPostMentah(badan('tetapkanPenaja', [{ penaja: 'Zakat', kp: [KP2] }]))).error));
     assert.ok(/ARKIB/.test(JSON.parse(p.doPostMentah(badan('simpanBayaranPenaja', [{ penaja: 'Zakat', tarikh: '2026-03-01', kp: [KP2] }]))).error));
+  });
+}
+
+console.log('\n== Kunci guru kelas: senarai daripada tab MENTOR, padanan nama (v3.18.0) ==');
+{
+  // APDM: 3 BERLIAN (3 murid), 3 INTAN (1), 4 BERLIAN (1). UsersGuru: AMINAH (dua emel), BADRUL, IBRAHIM (admin).
+  // Tab MENTOR: nama kelas boleh membawa "(DLP)"; nama guru ditulis dengan huruf, ruang dan tanda baca yang berlainan.
+  const MENTOR = [['3B', '3 BERLIAN (DLP)', 'AMINAH', 'aminah  binti ali'], ['3I', '3 INTAN', 'BADRUL', 'BADRUL BIN HASSAN.'], ['4B', '4 BERLIAN', 'ZUL', 'ZULKIFLI BIN RAHMAT']];
+  const kunci = (p, v) => p.panggil(tAdmin, 'simpanTetapanAdmin', { kunciGuru: v });
+  const kelasApdm = (d) => d.kelasApdm.map((k) => [k.nama, k.guru || '', k.bukan || 0]);
+  uji('kunci mati (lalai): pendaftaran seperti biasa; guru tanpa rekod melihat kelas yang sudah ada guru kelas, BILANGAN murid sahaja', () => {
+    const p = sedia();
+    isiMentor(p, MENTOR);
+    p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', rujukan: 'RUJ555', item: [{ kod: 'YMA', amaun: 278 }, { kod: 'PIBG_SUMB', amaun: 170 }, { kod: 'PIBG_KEC', amaun: 250 }] });
+    const d = p.panggil(tB, 'muatAwal');
+    sama([d.sedia, d.kunciGuru, d.ralatGuruKelas, kelasApdm(d)], [false, false, '', [['3 BERLIAN', 'AMINAH BINTI ALI', 0], ['3 INTAN', '', 0], ['4 BERLIAN', '', 0]]]);
+    sama(d.kelasBerguru, [{ kelas: '3 BERLIAN', guru: 'AMINAH BINTI ALI', murid: 3, selesai: 1, masa: '2026-03-02 10:00',
+      yuran: [{ nama: 'Yuran Makan Asrama (YMA)', siap: 1 }, { nama: 'Sumbangan PIBG', siap: 1 }, { nama: 'Kecemerlangan PIBG', siap: 1 }] }]);
+    const teks = JSON.stringify(d.kelasBerguru);
+    ['ADAM', 'BALQIS', KP1, 'RUJ555', '698', '278', 'bayar', 'baki', AMINAH, 'spreadsheets'].forEach((x) => assert.ok(teks.indexOf(x) < 0, 'kelasBerguru mengandungi ' + x));
+    sama(p.panggil(tB, 'sediaRuang', { kelas: ['4 BERLIAN'] }).ruang.kelas, ['4 BERLIAN']);     // kunci mati: mana-mana guru masih boleh mendaftar
+  });
+  uji('hanya admin menghidupkan kunci; kad admin: guru kelas setiap kelas daripada tab MENTOR, padanan nama, kelas tanpa padanan ditanda', () => {
+    const p = sedia();
+    isiMentor(p, MENTOR);
+    tolak(() => p.panggil(tA, 'simpanTetapanAdmin', { kunciGuru: true }), /^AKSES_DITOLAK/);
+    tolak(() => p.panggil(tB, 'tetapanAdmin', true), /^AKSES_DITOLAK/);
+    const g = kunci(p, true).guruKelas;
+    sama([g.kunci, g.ralat, g.emelPelayan], [true, '', EMEL_PELAYAN]);
+    sama(g.kelas, [
+      { nama: '3 BERLIAN', bil: 3, guru: 'aminah binti ali', padan: true, direkod: 'AMINAH BINTI ALI', beza: false },
+      { nama: '3 INTAN', bil: 1, guru: 'BADRUL BIN HASSAN.', padan: true, direkod: '', beza: false },
+      { nama: '4 BERLIAN', bil: 1, guru: 'ZULKIFLI BIN RAHMAT', padan: false, direkod: '', beza: false }]);
+    sama(kunci(p, false).guruKelas.kunci, false);
+  });
+  uji('kunci hidup: guru hanya boleh mendaftar kelas yang dia guru kelasnya; guru lain dan kelas tanpa padanan ditolak oleh pelayan', () => {
+    const p = sedia();
+    isiMentor(p, MENTOR);
+    kunci(p, true);
+    const d = p.panggil(tB, 'muatAwal');
+    sama([d.kunciGuru, d.ralatGuruKelas, kelasApdm(d)], [true, '', [['3 BERLIAN', 'AMINAH BINTI ALI', 1], ['3 INTAN', '', 0], ['4 BERLIAN', '', 1]]]);
+    tolak(() => p.panggil(tB, 'sediaRuang', { kelas: ['3 BERLIAN'] }), /^BUKAN_GURU_KELAS: Anda tidak disenaraikan sebagai guru kelas 3 BERLIAN/);
+    tolak(() => p.panggil(tB, 'sediaRuang', { kelas: ['4 BERLIAN'] }), /^BUKAN_GURU_KELAS/);     // gurunya tiada dalam UsersGuru: tiada sesiapa boleh mendaftar
+    tolak(() => p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN', '4 BERLIAN'] }), /^BUKAN_GURU_KELAS: Anda tidak disenaraikan sebagai guru kelas 4 BERLIAN/);
+    tolak(() => p.panggil(tAdmin, 'sediaRuang', { kelas: ['4 BERLIAN'] }), /^BUKAN_GURU_KELAS/);     // admin juga tertakluk kepada senarai
+    assert.strictEqual(p.props.get('KL_E_' + BADRUL), undefined);     // tiada ruang, Sheet atau folder dicipta oleh percubaan yang ditolak
+    sama(p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] }).ruang.kelas, ['3 INTAN']);
+    // emel kedua guru kelas (baris UsersGuru yang sama) dikenali sebagai guru kelas yang sama
+    sama(p.panggil(tA2, 'senaraiKelas', '2026').kelas.map((k) => [k.nama, k.bukan || 0]), [['3 BERLIAN', 0], ['3 INTAN', 1], ['4 BERLIAN', 1]]);
+  });
+  uji('rekod sedia ada tidak dikunci: guru yang sudah mendaftar kelas lain masih membuka rekodnya dan boleh mengekalkannya; kelas BAHARU mesti kelasnya; admin nampak "direkod oleh guru lain"', () => {
+    const p = sedia();
+    p.panggil(tB, 'sediaRuang', { kelas: ['4 BERLIAN'] });     // sebelum kunci: Badrul terlanjur mendaftar 4 BERLIAN
+    isiMentor(p, [['3B', '3 BERLIAN', 'AMINAH', 'AMINAH BINTI ALI'], ['3I', '3 INTAN', 'BADRUL', 'BADRUL BIN HASSAN'], ['4B', '4 BERLIAN', 'AMINAH', 'AMINAH BINTI ALI']]);
+    const g = kunci(p, true).guruKelas;
+    sama(g.kelas.map((k) => [k.nama, k.padan, k.direkod, k.beza]), [['3 BERLIAN', true, 'AMINAH BINTI ALI', false], ['3 INTAN', true, '', false], ['4 BERLIAN', true, 'BADRUL BIN HASSAN', true]]);
+    const d = p.panggil(tB, 'muatAwal');
+    sama([d.sedia, d.ruang.kelas, d.murid.length], [true, ['4 BERLIAN'], 1]);
+    sama(p.panggil(tB, 'tukarKelas', ['4 BERLIAN']).ruang.kelas, ['4 BERLIAN']);     // kelas sedia ada dikekalkan
+    tolak(() => p.panggil(tA, 'tukarKelas', ['3 BERLIAN', '3 INTAN']), /^BUKAN_GURU_KELAS: Anda tidak disenaraikan sebagai guru kelas 3 INTAN/);
+    sama(p.panggil(tB, 'tukarKelas', ['4 BERLIAN', '3 INTAN']).ruang.kelas, ['4 BERLIAN', '3 INTAN']);     // 3 INTAN memang kelasnya
+    // Tahun baharu: kelas tahun baharu mesti kelasnya menurut tab MENTOR (tiada kelas "dikekalkan")
+    p.panggil(tAdmin, 'simpanTetapanAdmin', { tahun: '2027' });
+    const ssLama = ruang(p, BADRUL).ss;
+    tolak(() => p.panggil(tB, 'mulaTahunBaharu', { tahun: '2027', kelas: ['4 BERLIAN'] }), /^BUKAN_GURU_KELAS/);
+    sama([ruang(p, BADRUL).ss, p.panggil(tB, 'senaraiKelas', '2027').kelas.map((k) => [k.nama, k.bukan || 0])], [ssLama, [['3 BERLIAN', 1], ['3 INTAN', 0], ['4 BERLIAN', 1]]]);
+  });
+  uji('tab MENTOR tidak dapat dibaca atau tanpa lajur yang diperlukan semasa kunci hidup: tiada sesiapa boleh mendaftar, dengan ralat yang jelas kepada admin', () => {
+    const p = sedia();
+    kunci(p, true);     // Sheet senarai guru kelas belum dikongsi kepada akaun deploy
+    const d = p.panggil(tB, 'muatAwal');
+    assert.ok(d.kunciGuru && /permission/.test(d.ralatGuruKelas) && d.kelasApdm.every((k) => k.bukan === 1), JSON.stringify([d.ralatGuruKelas, d.kelasApdm]));
+    tolak(() => p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] }), /^BUKAN_GURU_KELAS/);
+    assert.ok(/permission/.test(p.panggil(tAdmin, 'tetapanAdmin', true).guruKelas.ralat));
+    isiMentor(p, MENTOR);
+    p.buku.get(ID_MENTOR).sheets.MENTOR.d[0] = ['KELAS', 'KELAS PENUH', 'GURU', 'NAMA'];     // tajuk lajur ditukar
+    assert.ok(/Lajur "NAMA KELAS" dan "NAMA PENUH" tidak dijumpai/.test(p.panggil(tAdmin, 'tetapanAdmin', true).guruKelas.ralat));
+    tolak(() => p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] }), /^BUKAN_GURU_KELAS/);
+    isiMentor(p, MENTOR);
+    sama(p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] }).ruang.kelas, ['3 INTAN']);
+  });
+  uji('padanan nama sahaja: dua guru bernama sama atau guru bertanda TPS = tiada padanan; perubahan tab MENTOR sampai selepas Muat semula', () => {
+    const p = sedia();
+    isiMentor(p, MENTOR);
+    kunci(p, true);
+    p.ssGuru.sheets.UsersGuru.d.push([4, 'Badrul bin Hassan', 'g-77777777@moe-dl.edu.my', '', '']); p.cache.clear();     // dua guru dengan nama yang sama
+    sama(p.panggil(tAdmin, 'tetapanAdmin').guruKelas.kelas.map((k) => [k.nama, k.padan]), [['3 BERLIAN', true], ['3 INTAN', false], ['4 BERLIAN', false]]);
+    tolak(() => p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN'] }), /^BUKAN_GURU_KELAS/);
+    p.ssGuru.sheets.UsersGuru.d.pop(); p.cache.clear();
+    sama(p.panggil(tAdmin, 'tetapanAdmin').guruKelas.kelas[1].padan, true);     // tab MENTOR dibaca dan disimpan dalam cache
+    // guru kelas 4 BERLIAN ditukar dalam tab MENTOR: masih nilai lama (cache 10 minit) sehingga admin menekan Muat semula
+    p.buku.get(ID_MENTOR).sheets.MENTOR.d[3][3] = 'BADRUL BIN HASSAN';
+    sama(p.panggil(tAdmin, 'tetapanAdmin').guruKelas.kelas[2].padan, false);
+    sama(p.panggil(tAdmin, 'tetapanAdmin', true).guruKelas.kelas.map((k) => [k.nama, k.guru, k.padan])[2], ['4 BERLIAN', 'BADRUL BIN HASSAN', true]);
+    sama(p.panggil(tB, 'sediaRuang', { kelas: ['3 INTAN', '4 BERLIAN'] }).ruang.kelas, ['3 INTAN', '4 BERLIAN']);
+    // guru bertanda TPS: bukan lagi guru kelas (dan memang tidak boleh log masuk)
+    const q = sedia();
+    isiMentor(q, MENTOR);
+    q.ssGuru.sheets.UsersGuru.d[2][1] = 'BADRUL BIN HASSAN (TPS)'; q.cache.clear();
+    sama(kunci(q, true).guruKelas.kelas[1].padan, false);
+  });
+  uji('fungsi dalaman kunci guru kelas tidak boleh dipanggil; kelasBerguru tidak menyenaraikan ruang guru yang sudah tiada', () => {
+    const p = sedia();
+    ['mentor_', 'guruKelasPeta_', 'kelasGuru_', 'wajibGuruKelas_', 'ringkasKelasGuru_', 'guruKelasKlien_', 'kunciGuru_'].forEach((f) => tolak(() => p.panggil(tA, f), /Fungsi tidak dikenali/));
+    p.ssGuru.sheets.UsersGuru.d.splice(1, 1); p.cache.clear();     // Aminah dibuang daripada UsersGuru
+    sama(p.panggil(tB, 'muatAwal').kelasBerguru, []);
   });
 }
 

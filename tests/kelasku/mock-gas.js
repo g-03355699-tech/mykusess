@@ -122,6 +122,17 @@ function isiInduk(p) {
   return p;
 }
 
+/** Sheet senarai guru kelas (tab MENTOR; fail berasingan daripada KusessApp). baris = [[KELAS, NAMA KELAS, GURU KELAS (short aSc), NAMA PENUH], …].
+ *  Hanya ujian kunci guru kelas yang memanggilnya: tanpanya Sheet itu "tidak dapat dibuka", seperti akaun deploy yang tiada akses. */
+const ID_MENTOR = '16SfEroeC1PDWBjzB8cIC2za9R0SuaLZYJNdZJvTWzlg';
+function isiMentor(p, baris) {
+  const ss = p.buku.get(ID_MENTOR) || p.daftarBuku('MENTOR KUSESS', ID_MENTOR);
+  const sh = ss.sheets.MENTOR || ss.insertSheet('MENTOR', 1682467590);
+  sh.d = [['KELAS', 'NAMA KELAS', 'GURU KELAS (short aSc)', 'NAMA PENUH']].concat(baris);
+  p.cache.clear();
+  return ss;
+}
+
 /** Sheet Kelasku lama (v2.3.2) milik seorang guru, dikongsi kepada akaun deploy. */
 function isiLama(p, emelPemilik) {
   const ss = p.daftarBuku('Kelasku — SMS Kuala Selangor', 'lama-' + 'x'.repeat(30));
@@ -167,4 +178,4 @@ function isiLama(p, emelPemilik) {
   return ss;
 }
 
-module.exports = Object.assign({}, asas, { muatPelayan, isiInduk, isiLama, ID_INDUK, EMEL_PELAYAN, KEPALA_APDM });
+module.exports = Object.assign({}, asas, { muatPelayan, isiInduk, isiLama, isiMentor, ID_INDUK, ID_MENTOR, EMEL_PELAYAN, KEPALA_APDM });

@@ -14,13 +14,17 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.17.0';
+const VERSI = '3.18.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
 const KL_GURU_TAB = 'UsersGuru';
 const KL_GURU_TAB_GID = 92582127;
 const KL_APDM_TAB = 'APDM';
+// Senarai guru kelas (kunci guru kelas, v3.18.0): Sheet BERASINGAN daripada KusessApp. Tajuk baris 1: KELAS | NAMA KELAS | GURU KELAS (short aSc) | NAMA PENUH
+const KL_MENTOR_ID = '16SfEroeC1PDWBjzB8cIC2za9R0SuaLZYJNdZJvTWzlg';
+const KL_MENTOR_TAB = 'MENTOR';
+const KL_MENTOR_TAB_GID = 1682467590;
 const KL_ADMIN_EMEL = ['ibrahim.kadri@kusess.edu.my'];
 const KL_TAHUN_MULA = 2026;                   // tahun persekolahan yang dibuka selagi admin belum menetapkannya (tab Admin → Tahun persekolahan)
 const KL_FIREBASE_PROJECT = 'mykusess';
@@ -743,6 +747,108 @@ function tandaDiambil_(senarai, tahun, kecualiId) {
   return senarai.map(k => d[normKelas_(k.nama)] ? { nama: k.nama, bil: k.bil, guru: d[normKelas_(k.nama)] } : k);
 }
 
+/* ---------- Kunci guru kelas (v3.18.0) ----------
+ * Guru kelas setiap kelas dibaca daripada tab MENTOR (Sheet KL_MENTOR_ID; diselenggara oleh sekolah): lajur NAMA KELAS dan NAMA PENUH.
+ * Guru dipadankan dengan UsersGuru melalui NAMA SAHAJA (keputusan pengguna, 9 Dis 2026): tiada emel dalam tab itu. Admin menghidupkan
+ * kunci (KL_ADMIN.kunciGuru). Apabila kunci hidup, hanya guru kelas itu boleh mendaftar kelasnya: sediaRuang, tukarKelas (kelas yang
+ * BAHARU ditambah) dan mulaTahunBaharu. Guru lain hanya melihat senarai kelas yang sudah ada guru kelas dengan BILANGAN murid yang
+ * telah membayar (ringkasKelasGuru_: tiada nama murid, tiada RM). Ruang yang sudah wujud tidak dikunci atau dipadam oleh kunci ini.
+ * Tab MENTOR tidak dapat dibaca semasa kunci hidup = tiada sesiapa boleh mendaftar (selamat secara lalai). */
+function kunciGuru_() { return !!tetapanAdminMentah_().kunciGuru; }
+/** Nama kelas untuk padanan: huruf besar, tanpa catatan dalam kurungan ("1 BERLIAN (DLP)" → "1 BERLIAN"). */
+function kunciKelas_(k) { return normKelas_(String(k == null ? '' : k).replace(/\([^)]*\)/g, ' ')); }
+/** Nama orang untuk padanan: huruf besar, tanda baca dibuang ("A/L" → "A L", "MOHD." → "MOHD"). */
+function kunciNama_(n) { return String(n == null ? '' : n).toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); }
+/** Tab MENTOR: {baris: [{kelas (seperti ditulis), nama (NAMA PENUH)}], ralat}. Cache 10 minit; `segar` = baca semula sekarang. */
+function mentor_(segar) {
+  const cache = CacheService.getScriptCache(), kunci = 'kl_mentor_v1';
+  if (!segar) { const simpan = cache.get(kunci); if (simpan) { try { return JSON.parse(simpan); } catch (e) {} } }
+  const out = { baris: [], ralat: '' };
+  try {
+    const ss = SpreadsheetApp.openById(KL_MENTOR_ID);
+    let sh = ss.getSheetByName(KL_MENTOR_TAB);
+    if (!sh) sh = ss.getSheets().find(x => x.getSheetId() === KL_MENTOR_TAB_GID) || null;
+    if (!sh) throw new Error('Tab "' + KL_MENTOR_TAB + '" tidak dijumpai dalam Sheet senarai guru kelas.');
+    const v = sh.getDataRange().getDisplayValues();
+    let kepala = -1, lajurKelas = -1, lajurNama = -1;
+    for (let i = 0; i < Math.min(10, v.length) && kepala < 0; i++) {
+      const t = v[i].map(x => kunciNama_(x));
+      const a = t.indexOf('NAMA KELAS'), b = t.indexOf('NAMA PENUH');
+      if (a >= 0 && b >= 0) { kepala = i; lajurKelas = a; lajurNama = b; }
+    }
+    if (kepala < 0) throw new Error('Lajur "NAMA KELAS" dan "NAMA PENUH" tidak dijumpai dalam tab ' + KL_MENTOR_TAB + '.');
+    for (let r = kepala + 1; r < v.length; r++) {
+      const kelas = ruang_(v[r][lajurKelas]), nama = ruang_(v[r][lajurNama]);
+      if (kunciKelas_(kelas)) out.baris.push({ kelas, nama });
+    }
+  } catch (err) {
+    out.ralat = String((err && err.message) || err);
+  }
+  try { cache.put(kunci, JSON.stringify(out), out.ralat ? 60 : 600); } catch (e) {}
+  return out;
+}
+/**
+ * Guru kelas setiap kelas: {peta: {KELAS (kunciKelas_): {kelas, nama, indeks}}, ralat}. indeks = baris guru itu dalam guru_() yang NAMANYA
+ * sama (kunciNama_; guru bertanda TPS tidak dikira), atau -1 jika tiada padanan atau lebih daripada seorang guru bernama sama.
+ */
+function guruKelasPeta_(segar) {
+  const m = mentor_(segar), g = guru_(), ikutNama = {}, peta = {};
+  g.nama.forEach((n, i) => { if (tps_(n)) return; const k = kunciNama_(n); ikutNama[k] = k in ikutNama ? -1 : i; });
+  m.baris.forEach(b => {
+    const k = kunciKelas_(b.kelas), n = kunciNama_(b.nama);
+    if (!peta[k]) peta[k] = { kelas: b.kelas, nama: b.nama, indeks: n && n in ikutNama ? ikutNama[n] : -1 };
+  });
+  return { peta, ralat: m.ralat };
+}
+/** Kelas yang guru ini menjadi guru kelasnya menurut tab MENTOR: {KELAS (kunciKelas_): 1}. */
+function kelasGuru_(saya) {
+  const peta = guruKelasPeta_().peta, out = {};
+  if (saya.guru) Object.keys(peta).forEach(k => { if (peta[k].indeks === saya.guru.indeks) out[k] = 1; });
+  return out;
+}
+/** Tolak (BUKAN_GURU_KELAS) jika kunci hidup dan ada kelas dalam `kelas` yang guru kelasnya (tab MENTOR) bukan guru ini. `kekal` = kelas yang
+ *  sudah ada dalam ruangnya (Tukar kelas): ia boleh dikekalkan, supaya kunci tidak mengunci guru daripada rekod sedia adanya. */
+function wajibGuruKelas_(saya, kelas, kekal) {
+  if (!kunciGuru_()) return;
+  const milik = kelasGuru_(saya), tetap = {};
+  (kekal || []).forEach(k => { tetap[kunciKelas_(k)] = 1; });
+  const bukan = kelas.filter(k => !milik[kunciKelas_(k)] && !tetap[kunciKelas_(k)]);
+  if (!bukan.length) return;
+  throw new Error('BUKAN_GURU_KELAS: Anda tidak disenaraikan sebagai guru kelas ' + bukan.join(', ') + '. Hanya guru kelas dalam senarai guru kelas sekolah' +
+    ' boleh membuka rekod kelas. Jika anda guru kelas itu, hubungi admin MyKUSESS. Penolong guru kelas ditambah oleh guru kelas di Tetapan → Rakan guru.');
+}
+/** Tanda `bukan: 1` pada kelas yang tidak boleh dipilih guru ini kerana kunci guru kelas (kelas dalam `kekal` dikecualikan). */
+function tandaBukan_(senarai, saya, kekal) {
+  if (!kunciGuru_()) return senarai;
+  const milik = kelasGuru_(saya), tetap = {};
+  (kekal || []).forEach(k => { tetap[kunciKelas_(k)] = 1; });
+  return senarai.map(k => milik[kunciKelas_(k.nama)] || tetap[kunciKelas_(k.nama)] ? k : Object.assign({}, k, { bukan: 1 }));
+}
+/**
+ * Senarai kelas yang sudah ada guru kelas (ada ruang Kelasku), untuk guru yang BUKAN guru kelas: BILANGAN sahaja.
+ *   [{kelas, guru (nama), murid, selesai (murid tanpa baki penjaga), yuran: [{nama, siap}], masa}]
+ * Daripada ringkasan KL_L_ yang sudah disimpan (tiada Sheet dibuka); murid = null jika ringkasan kelas itu belum ada.
+ * Tiada nama murid, No. KP, RM, emel guru atau pautan. Ruang yang pemiliknya bukan lagi guru sekolah ini tidak disenaraikan.
+ */
+function ringkasKelasGuru_() {
+  const semua = harta_().getProperties(), g = guru_(), out = [];
+  Object.keys(semua).forEach(k => {
+    if (k.indexOf('KL_R_') !== 0) return;
+    let r = null, L = null;
+    try { r = JSON.parse(semua[k]); } catch (e) {}
+    if (!r || !r.id || !Array.isArray(r.kelas) || !r.kelas.length) return;
+    if (!g.ralat && !(r.emel || []).some(e => guruIkutEmel_(g, e) || adminTetap_(e))) return;
+    try { L = JSON.parse(semua['KL_L_' + r.id] || 'null'); } catch (e) {}
+    if (!L || L.ss !== r.ss || !Array.isArray(L.baris)) L = null;
+    r.kelas.forEach(n => {
+      const b = L ? L.baris.find(x => normKelas_(x.kelas) === normKelas_(n)) : null;
+      out.push({ kelas: n, guru: r.nama, murid: b ? b.murid : null, selesai: b ? (b.selesai || 0) + (b.taja || 0) : 0,
+        yuran: b ? (b.yuran || []).map(y => ({ nama: y.nama, siap: y.siap || 0 })) : [], masa: L ? (L.masa || '') : '' });
+    });
+  });
+  return out.sort((a, b) => String(a.kelas).localeCompare(String(b.kelas)) || String(a.guru).localeCompare(String(b.guru)));
+}
+
 /** Tolak (KELAS_DIAMBIL) jika mana-mana kelas dalam `kelas` sudah direkod oleh ruang lain. `kekal` = kelas yang sudah ada dalam ruang
  *  guru ini (Tukar kelas): ia boleh dikekalkan walaupun bertindih, supaya pertindihan lama tidak mengunci guru itu. */
 function wajibKelasBebas_(kelas, tahun, kecualiId, kekal) {
@@ -895,7 +1001,9 @@ function muatAwal() {
   saya.pemilik = !!r && r === p.sendiri; saya.ruangSemua = p.semua;
   if (!r) {
     const a = kelasApdm_();
-    return { versi: VERSI, sedia: false, saya: sayaKlien_(saya), emelPelayan: emelPelayan_(), kelasApdm: tandaDiambil_(a.kelas, tahunDibuka_(), ''), ralatApdm: a.ralat };
+    // kunciGuru: hanya guru kelas yang ditetapkan admin boleh mendaftar; kelasBerguru = senarai baca sahaja (bilangan murid) untuk guru lain
+    return { versi: VERSI, sedia: false, saya: sayaKlien_(saya), emelPelayan: emelPelayan_(), kelasApdm: tandaBukan_(tandaDiambil_(a.kelas, tahunDibuka_(), ''), saya, []), ralatApdm: a.ralat,
+      kunciGuru: kunciGuru_(), ralatGuruKelas: kunciGuru_() ? guruKelasPeta_().ralat : '', kelasBerguru: ringkasKelasGuru_() };
   }
   RUANG_ = r;
   pilihArkib_(r);
@@ -914,6 +1022,7 @@ function sediaRuang(d) {
     let r = ruangSaya_(saya), hasil = null, amaran = '';
     if (!r) {
       const kelas = kelasSah_(d && d.kelas);
+      wajibGuruKelas_(saya, kelas, []);     // kunci guru kelas: hanya guru yang ditetapkan admin
       wajibKelasBebas_(kelas, tahunDibuka_(), '', []);     // dalam kunci skrip: dua guru yang menekan serentak tidak boleh sama-sama lulus
       const folder = folderAkar_().createFolder(String(saya.nama).replace(/[\\/:*?"<>|]/g, ' ').slice(0, 80));
       const ss = SpreadsheetApp.create('Kelasku — ' + saya.nama);
@@ -965,6 +1074,7 @@ function tukarKelas(senarai) {
   lock.waitLock(25000);
   try {
     const kelas = kelasSah_(senarai), asal = RUANG_.kelas.join(', ');
+    wajibGuruKelas_(g, kelas, RUANG_.kelas);
     wajibKelasBebas_(kelas, tetapan_().tahun, RUANG_.id, RUANG_.kelas);
     RUANG_.kelas = kelas; delete RUANG_.dilepas;
     tulisRuang_(RUANG_);
@@ -988,7 +1098,9 @@ function tukarKelas(senarai) {
 function senaraiKelas(tahun) {
   const saya = wajibGuru_(), a = kelasApdm_(), sendiri = ruangSaya_(saya);
   const th = /^20\d\d$/.test(String(tahun)) ? Number(tahun) : tahunDibuka_();
-  return { kelas: tandaDiambil_(a.kelas, th, sendiri ? sendiri.id : ''), ralat: a.ralat };
+  // Tukar kelas (tahun ruang itu) boleh mengekalkan kelas sedia ada; Tahun baharu tidak
+  const kekal = sendiri && String(th) === String(tahunRuang_(sendiri, harta_().getProperties()) || th) ? sendiri.kelas : [];
+  return { kelas: tandaBukan_(tandaDiambil_(a.kelas, th, sendiri ? sendiri.id : ''), saya, kekal), ralat: a.ralat, kunciGuru: kunciGuru_() };
 }
 
 /** Admin MyKUSESS: senarai semua ruang guru (untuk sokongan). */
@@ -1192,12 +1304,12 @@ function laporanYuran(sejak) {
 }
 
 /** Tetapan admin untuk antara muka: {pelapor: [{emel, nama}], lalai: {...}, yuran: [...], yuranAsal: bool, masa, oleh}. Admin sahaja. */
-function tetapanAdmin() {
+function tetapanAdmin(segar) {     // segar = true: baca semula tab MENTOR sekarang (butang Muat semula dalam kad Guru kelas)
   const saya = wajibGuru_();
   if (!saya.admin) throw new Error('AKSES_DITOLAK: Hanya admin MyKUSESS.');
-  return tetapanAdminKlien_();
+  return tetapanAdminKlien_(segar === true);
 }
-function tetapanAdminKlien_() {
+function tetapanAdminKlien_(segar) {
   const t = tetapanAdminMentah_(), g = guru_(), tl = {}, a = t.lalai || {};
   TETAPAN_LALAI.forEach(r => { tl[r[0]] = r[1]; });
   [['HAD_PENDAPATAN', a.had], ['KADAR_RENDAH', a.kadarRendah], ['KADAR_BIASA', a.kadarBiasa], ['ARAHAN_BAYARAN', a.arahan]].forEach(x => { if (x[1] != null && x[1] !== '') tl[x[0]] = x[1]; });
@@ -1209,8 +1321,36 @@ function tetapanAdminKlien_() {
       : t.yuran.map(y => ({ kod: y.kod, nama: y.nama, amaunL: y.amaunL, amaunP: y.amaunP, ikutKadar: !!y.ikutKadar, hari: y.hari, aktif: !!y.aktif })),
     yuranAsal: asal,
     tahun: tahunDibuka_(), tahunMula: KL_TAHUN_MULA, tahunMaks: Number(masaKini_().slice(0, 4)) + 1,
+    guruKelas: guruKelasKlien_(t, g, segar),
     masa: t.masa || '', oleh: t.oleh || ''
   };
+}
+/**
+ * Guru kelas untuk tab Admin (baca sahaja; sumbernya tab MENTOR):
+ *   {kunci, ralat, emelPelayan, kelas: [{nama, bil (murid APDM), guru (NAMA PENUH dalam tab MENTOR), padan (ada dalam UsersGuru),
+ *    direkod (nama guru yang ruangnya sudah merekod kelas itu bagi tahun dibuka) | '', beza (direkod oleh guru lain)}]}
+ * Kelas APDM yang tiada dalam tab MENTOR disenaraikan dengan guru kosong; kelas tab MENTOR yang tiada dalam APDM dengan bil 0.
+ */
+function guruKelasKlien_(t, g, segar) {
+  const gk = guruKelasPeta_(segar), semua = harta_().getProperties(), direkod = {}, mahu = tahunDibuka_();
+  Object.keys(semua).forEach(k => {
+    if (k.indexOf('KL_R_') !== 0) return;
+    let r = null;
+    try { r = JSON.parse(semua[k]); } catch (e) {}
+    if (!r || !Array.isArray(r.kelas)) return;
+    const th = tahunRuang_(r, semua);
+    if (th && th !== mahu) return;
+    const x = (r.emel || []).map(e => guruIkutEmel_(g, e)).filter(Boolean)[0];
+    r.kelas.forEach(n => { const kk = kunciKelas_(n); if (kk && !direkod[kk]) direkod[kk] = { nama: r.nama, indeks: x ? x.indeks : -1 }; });
+  });
+  const kelas = {};
+  kelasApdm_().kelas.forEach(k => { kelas[kunciKelas_(k.nama)] = { nama: k.nama, bil: k.bil }; });
+  Object.keys(gk.peta).forEach(k => { if (!kelas[k]) kelas[k] = { nama: gk.peta[k].kelas, bil: 0 }; });
+  return { kunci: !!t.kunciGuru, ralat: gk.ralat, emelPelayan: emelPelayan_(), kelas: Object.keys(kelas).sort().map(k => {
+    const p = gk.peta[k], d = direkod[k];
+    return { nama: kelas[k].nama, bil: kelas[k].bil, guru: p ? p.nama : '', padan: !!p && p.indeks >= 0, direkod: d ? d.nama : '',
+      beza: !!d && !!p && p.indeks >= 0 && d.indeks !== p.indeks };
+  }) };
 }
 /**
  * Simpan tetapan admin. Hanya medan yang dihantar diubah:
@@ -1261,6 +1401,7 @@ function simpanTetapanAdmin(d) {
         return o;
       });
     }
+    if (d.kunciGuru != null) t.kunciGuru = !!d.kunciGuru;
     if (d.tahun != null && d.tahun !== '') {
       const n = Number(teks_(d.tahun)), maks = Number(masaKini_().slice(0, 4)) + 1;
       if (!/^20\d\d$/.test(teks_(d.tahun)) || n < KL_TAHUN_MULA || n > maks) throw new Error('Tahun persekolahan mesti antara ' + KL_TAHUN_MULA + ' dan ' + maks + '.');
@@ -2228,6 +2369,7 @@ function mulaTahunBaharu(d) {
     if (Number(tahun) <= Number(t.tahun)) throw new Error('Tahun baharu mesti selepas ' + t.tahun + '.');
     if (Number(tahun) > tahunDibuka_()) throw new Error('TAHUN_DIKUNCI: Admin MyKUSESS belum membuka tahun ' + tahun + '. Senarai murid APDM perlu dikemas kini dahulu; cuba lagi selepas admin membukanya.');
     const kelas = kelasSah_(d && d.kelas);
+    wajibGuruKelas_(g, kelas, []);
     wajibKelasBebas_(kelas, tahun, r.id, []);     // kelas tahun baharu yang sudah direkod oleh guru lain bagi tahun itu
     const baru = SpreadsheetApp.create('Kelasku ' + tahun + ' — ' + r.nama);
     try { baru.setSpreadsheetTimeZone(KL_TZ); } catch (e) {}
@@ -3140,6 +3282,10 @@ function kelaskuUji() {
   const out = { versi: VERSI, akaun: emelPelayan_(), guru: g.nama.length, ralatGuru: g.ralat, folderAkar: pautanFolder_(akar.getId()),
     kelasApdm: kelas.map(k => k.nama + ' (' + k.bil + ')').join(', '), ralatApdm: ralat, drive,
     ruang: Object.keys(harta_().getProperties()).filter(k => k.indexOf('KL_R_') === 0).length };
+  // kunci guru kelas: tab MENTOR terbaca? berapa kelas, dan nama guru kelas yang TIADA padanan dalam UsersGuru
+  const gk = guruKelasPeta_(true), kk = Object.keys(gk.peta);
+  out.mentor = { ralat: gk.ralat, kelas: kk.length, padan: kk.filter(k => gk.peta[k].indeks >= 0).length,
+    tiadaPadanan: kk.filter(k => gk.peta[k].indeks < 0).map(k => gk.peta[k].kelas + ': ' + (gk.peta[k].nama || '(kosong)')), kunci: kunciGuru_() };
   console.log(JSON.stringify(out, null, 2));
   return out;
 }

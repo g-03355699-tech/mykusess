@@ -1,5 +1,16 @@
 # Log Perubahan MyKUSESS
 
+## 1.73.0 — 9 Dis 2026
+**Kelasku 3.18.0: kunci guru kelas (senarai daripada tab MENTOR)**
+- **Admin → Tetapan → Guru kelas**: senarai guru kelas setiap kelas dibaca daripada tab MENTOR (lajur NAMA KELAS dan NAMA PENUH) dan dipadankan dengan senarai guru melalui nama; setiap kelas ditanda sepadan, nama tiada dalam senarai guru, tiada guru kelas, atau direkod oleh guru lain
+- **Kunci pendaftaran kelas** (dihidupkan oleh admin; lalai mati): hanya guru kelas itu boleh memilih kelasnya di skrin Sediakan Kelasku, Tukar kelas dan Mula tahun baharu; dikuatkuasakan di pelayan
+- **Guru yang bukan guru kelas** melihat amaran dan tidak boleh mendaftar apa-apa kelas; mereka hanya melihat senarai kelas yang sudah ada guru kelas dengan bilangan murid yang telah membayar (keseluruhan dan setiap jenis yuran), tanpa nama murid atau jumlah RM
+- Guru kelas hanya melihat kelasnya sendiri, sudah terpilih; nama kelas seperti `1 BERLIAN (DLP)` dalam tab MENTOR dipadankan dengan `1 BERLIAN`
+- Rekod yang sudah wujud tidak dikunci atau dipadam; admin boleh melepaskan kelas yang direkod oleh guru lain di Ruang guru
+- Senarai kelas dan bilangan murid itu juga dipaparkan kepada guru yang belum ada rekod sendiri walaupun kunci mati
+- Jika tab MENTOR tidak dapat dibaca semasa kunci hidup, tiada guru boleh mendaftar kelas; kad Guru kelas memaparkan sebabnya dan akaun yang perlu diberi akses
+- Panduan dalam Kelasku dan halaman Panduan portal dikemas kini
+
 ## 1.72.0 — 9 Dis 2026
 **Kelasku 3.17.0: borang Rekod bayaran disusun semula**
 - **Kotak muat naik resit** yang lebih besar di atas borang, dengan butang **Pilih / ambil** dan **Tampal**; gambar resit yang disalin di WhatsApp boleh ditampal dengan butang itu atau Ctrl+V, dan fail boleh diseret ke kotak itu. Resit masih dibaca secara automatik

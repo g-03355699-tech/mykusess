@@ -274,6 +274,11 @@ pelayan; penolong guru kelas ditambah sebagai Rakan guru. Laporan admin memberi 
 daripada seorang guru. Admin boleh melepaskan kelas daripada rekod seorang guru (v3.13.0: Admin → Tetapan → Ruang guru →
 Lepaskan); rekod guru itu tidak dipadam.
 
+**Kunci guru kelas (v3.18.0)**: senarai guru kelas dibaca daripada tab `MENTOR` (Sheet berasingan, `KL_MENTOR_ID`; lajur NAMA KELAS dan
+NAMA PENUH) dan dipadankan dengan `UsersGuru` melalui nama sahaja. Apabila admin menghidupkan kunci (Admin → Tetapan → Guru kelas), hanya
+guru kelas itu boleh mendaftar kelasnya; guru lain hanya melihat senarai kelas yang sudah ada guru kelas dan bilangan murid yang telah
+membayar. Sheet itu mesti dikongsi (Viewer) kepada akaun yang men-deploy skrip Kelasku.
+
 Import rekod Kelasku lama (Apps Script) dibuang daripada antara muka dalam v3.9.1 (rekod yang sudah diimport kekal dalam Sheet
 guru). Struktur ruang, kiraan yuran, keselamatan dan cara pasang: `apps-script/kelasku/README.md`.
 Versi Kelasku: `KELASKU_CFG.versi` (`public/kelasku/config.js`) dan `VERSI` (`Kelasku.gs`).

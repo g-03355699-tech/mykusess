@@ -83,6 +83,25 @@ setiap API tulis dan selepas suntingan terus dalam Sheet (apabila app dibuka sem
   ialah guru biasa dengan ruangnya sendiri.
 - Guru dalam **Akses laporan** (`KL_ADMIN.pelapor`) boleh memanggil `laporanYuran` sahaja.
 
+## Kunci guru kelas (v3.18.0)
+- **Sumber**: tab `MENTOR` dalam Sheet `KL_MENTOR_ID` (`16SfEroeC1PDWBjzB8cIC2za9R0SuaLZYJNdZJvTWzlg`, gid `1682467590`), fail yang
+  BERLAINAN daripada Sheet KusessApp. Tajuk baris pertama: `KELAS | NAMA KELAS | GURU KELAS (short aSc) | NAMA PENUH`; hanya
+  **NAMA KELAS** dan **NAMA PENUH** dibaca (baris tajuk dicari dalam 10 baris pertama). Sheet itu mesti dikongsi (Viewer) kepada
+  akaun yang men-deploy skrip; tiada skop OAuth baharu. `mentor_()` menyimpannya dalam cache 10 minit (`kl_mentor_v1`).
+- **Padanan nama sahaja** (keputusan pengguna, 9 Dis 2026): NAMA PENUH dipadankan dengan nama dalam `UsersGuru` selepas
+  `kunciNama_` (huruf besar, tanda baca dibuang). Tiada padanan, dua guru bernama sama, atau guru bertanda TPS = kelas itu tiada
+  guru kelas yang dikenal pasti. Nama kelas dipadankan selepas `kunciKelas_` (catatan dalam kurungan dibuang: `1 BERLIAN (DLP)` =
+  `1 BERLIAN`).
+- **Kunci** (`KL_ADMIN.kunciGuru`, lalai mati; `simpanTetapanAdmin({kunciGuru})`, admin sahaja). Apabila hidup,
+  `wajibGuruKelas_` menolak (`BUKAN_GURU_KELAS`) dalam `sediaRuang`, `tukarKelas` (kelas yang baharu ditambah; kelas sedia ada
+  boleh dikekalkan) dan `mulaTahunBaharu` bagi kelas yang guru kelasnya bukan pemanggil. Admin juga tertakluk. Tab MENTOR tidak
+  terbaca semasa kunci hidup = tiada sesiapa boleh mendaftar. **Ruang yang sudah wujud tidak dikunci atau dipadam.**
+- `muatAwal` (guru tanpa ruang) dan `senaraiKelas` menanda kelas yang tidak boleh dipilih dengan `bukan: 1` dan membawa `kunciGuru`
+  (+ `ralatGuruKelas`). `muatAwal` juga membawa `kelasBerguru` (`ringkasKelasGuru_`): kelas yang sudah ada ruang, nama guru, `murid`,
+  `selesai` dan `yuran: [{nama, siap}]`: **bilangan sahaja**, tiada RM, nama murid, No. KP atau emel (ada ujian API).
+- `tetapanAdmin(segar)` memulangkan `guruKelas: {kunci, ralat, emelPelayan, kelas: [{nama, bil, guru, padan, direkod, beza}]}`;
+  `segar = true` membaca tab MENTOR semula sekarang. `kelaskuUji` melog `mentor: {ralat, kelas, padan, tiadaPadanan}`.
+
 ## Tab Admin: laporan semua kelas (`laporanYuran`, v3.9.0)
 Untuk admin MyKUSESS dan guru dalam Akses laporan. Memulangkan **agregat** bagi setiap kelas setiap ruang:
 `{kini, sejak, tertunda, jumlahGuru, ruang: [{id, guru, kelas, rakan, dicipta, tahun, masa, aktif, guna: {resit, surat, akhir},

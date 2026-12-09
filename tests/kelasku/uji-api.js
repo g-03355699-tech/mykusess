@@ -352,7 +352,8 @@ console.log('\n== Kunci guru kelas: senarai daripada tab MENTOR, padanan nama (v
   // APDM: 3 BERLIAN (3 murid), 3 INTAN (1), 4 BERLIAN (1). UsersGuru: AMINAH (dua emel), BADRUL, IBRAHIM (admin).
   // Tab MENTOR: nama kelas boleh membawa "(DLP)"; nama guru ditulis dengan huruf, ruang dan tanda baca yang berlainan.
   const MENTOR = [['3B', '3 BERLIAN (DLP)', 'AMINAH', 'aminah  binti ali'], ['3I', '3 INTAN', 'BADRUL', 'BADRUL BIN HASSAN.'], ['4B', '4 BERLIAN', 'ZUL', 'ZULKIFLI BIN RAHMAT']];
-  const kunci = (p, v) => p.panggil(tAdmin, 'simpanTetapanAdmin', { kunciGuru: v });
+  // tahun senarai ditetapkan 2026 (tahun yang dibuka dalam ujian ini) supaya kunci berkuat kuasa; lalai sebenar ialah 2027 (ujian berasingan di bawah)
+  const kunci = (p, v) => p.panggil(tAdmin, 'simpanTetapanAdmin', { kunciGuru: v, tahunGuru: '2026' });
   const kelasApdm = (d) => d.kelasApdm.map((k) => [k.nama, k.guru || '', k.bukan || 0]);
   uji('kunci mati (lalai): pendaftaran seperti biasa; guru tanpa rekod melihat kelas yang sudah ada guru kelas, BILANGAN murid sahaja', () => {
     const p = sedia();
@@ -372,7 +373,7 @@ console.log('\n== Kunci guru kelas: senarai daripada tab MENTOR, padanan nama (v
     tolak(() => p.panggil(tA, 'simpanTetapanAdmin', { kunciGuru: true }), /^AKSES_DITOLAK/);
     tolak(() => p.panggil(tB, 'tetapanAdmin', true), /^AKSES_DITOLAK/);
     const g = kunci(p, true).guruKelas;
-    sama([g.kunci, g.ralat, g.emelPelayan], [true, '', EMEL_PELAYAN]);
+    sama([g.kunci, g.tahun, g.ralat, g.emelPelayan], [true, 2026, '', EMEL_PELAYAN]);
     sama(g.kelas, [
       { nama: '3 BERLIAN', bil: 3, guru: 'aminah binti ali', padan: true, direkod: 'AMINAH BINTI ALI', beza: false },
       { nama: '3 INTAN', bil: 1, guru: 'BADRUL BIN HASSAN.', padan: true, direkod: '', beza: false },
@@ -406,10 +407,36 @@ console.log('\n== Kunci guru kelas: senarai daripada tab MENTOR, padanan nama (v
     tolak(() => p.panggil(tA, 'tukarKelas', ['3 BERLIAN', '3 INTAN']), /^BUKAN_GURU_KELAS: Anda tidak disenaraikan sebagai guru kelas 3 INTAN/);
     sama(p.panggil(tB, 'tukarKelas', ['4 BERLIAN', '3 INTAN']).ruang.kelas, ['4 BERLIAN', '3 INTAN']);     // 3 INTAN memang kelasnya
     // Tahun baharu: kelas tahun baharu mesti kelasnya menurut tab MENTOR (tiada kelas "dikekalkan")
-    p.panggil(tAdmin, 'simpanTetapanAdmin', { tahun: '2027' });
+    p.panggil(tAdmin, 'simpanTetapanAdmin', { tahun: '2027', tahunGuru: '2027' });     // tab MENTOR kini senarai 2027
     const ssLama = ruang(p, BADRUL).ss;
     tolak(() => p.panggil(tB, 'mulaTahunBaharu', { tahun: '2027', kelas: ['4 BERLIAN'] }), /^BUKAN_GURU_KELAS/);
     sama([ruang(p, BADRUL).ss, p.panggil(tB, 'senaraiKelas', '2027').kelas.map((k) => [k.nama, k.bukan || 0])], [ssLama, [['3 BERLIAN', 1], ['3 INTAN', 0], ['4 BERLIAN', 1]]]);
+  });
+  uji('senarai tab MENTOR untuk SATU tahun persekolahan (lalai 2027): kunci hidup tidak menyentuh pendaftaran 2026; berkuat kuasa apabila 2027 dibuka dan dimulakan', () => {
+    const p = sedia();
+    isiMentor(p, MENTOR);
+    const g = p.panggil(tAdmin, 'simpanTetapanAdmin', { kunciGuru: true }).guruKelas;
+    sama([g.kunci, g.tahun, g.kelas.map((k) => [k.direkod, k.beza])], [true, 2027, [['', false], ['', false], ['', false]]]);     // rekod 2026 tidak dibandingkan dengan senarai 2027
+    // tahun yang dibuka masih 2026: tiada apa yang dikunci walaupun kunci hidup
+    const d = p.panggil(tB, 'muatAwal');
+    sama([d.kunciGuru, d.ralatGuruKelas, d.kelasApdm.some((k) => k.bukan)], [false, '', false]);
+    sama(p.panggil(tB, 'sediaRuang', { kelas: ['4 BERLIAN'] }).ruang.kelas, ['4 BERLIAN']);     // bukan kelasnya dalam senarai 2027, tetapi ini pendaftaran 2026
+    sama(p.panggil(tB, 'tukarKelas', ['4 BERLIAN', '3 INTAN']).ruang.kelas, ['4 BERLIAN', '3 INTAN']);
+    sama([p.panggil(tB, 'senaraiKelas', '2026').kunciGuru, p.panggil(tB, 'senaraiKelas', '2026').kelas.some((k) => k.bukan)], [false, false]);
+    // admin membuka 2027: Mula tahun 2027 dikunci kepada guru kelas 2027
+    p.panggil(tAdmin, 'simpanTetapanAdmin', { tahun: '2027' });
+    const s = p.panggil(tB, 'senaraiKelas', '2027');
+    sama([s.kunciGuru, s.kelas.map((k) => [k.nama, k.bukan || 0])], [true, [['3 BERLIAN', 1], ['3 INTAN', 0], ['4 BERLIAN', 1]]]);
+    tolak(() => p.panggil(tB, 'mulaTahunBaharu', { tahun: '2027', kelas: ['4 BERLIAN'] }), /^BUKAN_GURU_KELAS/);
+    sama(p.panggil(tB, 'mulaTahunBaharu', { tahun: '2027', kelas: ['3 INTAN'] }).tetapan.tahun, '2027');
+    // guru yang baru mula selepas 2027 dibuka mendaftar bagi 2027, jadi tertakluk kepada senarai
+    sama(p.panggil(tAdmin, 'muatAwal').kunciGuru, true);
+    tolak(() => p.panggil(tAdmin, 'sediaRuang', { kelas: ['4 BERLIAN'] }), /^BUKAN_GURU_KELAS/);
+    // rekod 2026 guru lain tidak dikunci: masih dibuka, dan Tukar kelas bagi rekod 2026 tidak tertakluk kepada senarai 2027
+    sama(p.panggil(tA, 'tukarKelas', ['3 BERLIAN', '4 BERLIAN']).ruang.kelas, ['3 BERLIAN', '4 BERLIAN']);
+    sama(p.panggil(tAdmin, 'tetapanAdmin').guruKelas.kelas.map((k) => [k.nama, k.direkod]), [['3 BERLIAN', ''], ['3 INTAN', 'BADRUL BIN HASSAN'], ['4 BERLIAN', '']]);     // hanya rekod 2027
+    tolak(() => p.panggil(tAdmin, 'simpanTetapanAdmin', { tahunGuru: '2030' }), /Tahun senarai guru kelas mesti antara 2026 dan 2027/);
+    tolak(() => p.panggil(tA, 'simpanTetapanAdmin', { tahunGuru: '2026' }), /^AKSES_DITOLAK/);
   });
   uji('tab MENTOR tidak dapat dibaca atau tanpa lajur yang diperlukan semasa kunci hidup: tiada sesiapa boleh mendaftar, dengan ralat yang jelas kepada admin', () => {
     const p = sedia();

@@ -180,6 +180,7 @@ function kelasApdm(rawak, tingkatan, nama, bil, rendah, mulaKp) {
   /* 3. Kunci guru kelas: senarai daripada tab MENTOR (nama kelas dengan "(DLP)"; guru 5 DELIMA sengaja tiada dalam UsersGuru), admin menghidupkan kunci */
   isiMentor(p, [['3B', '3 BERLIAN (DLP)', 'AMINAH', 'AMINAH BINTI ALI'], ['3I', '3 INTAN', 'BADRUL', 'BADRUL BIN HASSAN'],
     ['4N', '4 NILAM (DLP)', 'DAVID', 'DAVID LIM KOK WEI'], ['5D', '5 DELIMA', 'ZUL', 'ZULKIFLI BIN RAHMAT']]);
+  p.panggil(tokenUji(ADMIN), 'simpanTetapanAdmin', { tahun: '2027' });     // senarai tab MENTOR untuk 2027: kunci berkuat kuasa selepas 2027 dibuka
   await a.evaluate(() => tukarBahagian('tetapan'));
   await a.waitForSelector('#adGuruKelas');
   await a.click('#btnAdMuatGuru');
@@ -189,7 +190,7 @@ function kelasApdm(rawak, tingkatan, nama, bil, rendah, mulaKp) {
   await a.waitForSelector('#modalSah:not(.tersembunyi)');
   hasil.kunciSah = (await a.locator('#sahIsi').innerText()).replace(/\s+/g, ' ');
   await a.click('#sahOk');
-  await a.waitForFunction(() => /Pendaftaran kelas kini dikunci/.test(document.getElementById('mesej').textContent));
+  await a.waitForFunction(() => /Pendaftaran kelas 2027 kini dikunci/.test(document.getElementById('mesej').textContent));
   hasil.kunciAdmin = await a.locator('#adGuruSenarai .gk-baris').evaluateAll((b) => b.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
   await a.waitForTimeout(4200);     // mesej terapung hilang
   await sedia(a);

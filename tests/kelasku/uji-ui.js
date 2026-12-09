@@ -1408,14 +1408,27 @@ async function uji(nama, fn) {
     assert.deepStrictEqual([baris['5 NILAM'], baris['9 TIADA']], ['David Lim Kok Wei sepadan', 'ZULKIFLI BIN RAHMAT nama tiada dalam senarai guru']);
     assert.ok(/tiada dalam tab MENTOR tiada guru kelas/.test(baris['3 INTAN'] || baris['4 BERLIAN'] || ''), JSON.stringify(baris));     // kelas APDM tanpa baris MENTOR
     assert.ok(/dibaca daripada tab MENTOR/.test(await teks(k.page, '#adGuruKelas')) && !(await nampak(k.page, '#adGuruRalat')));
+    // senarai itu untuk satu tahun persekolahan (lalai 2027); di sini ditetapkan kepada tahun yang dibuka supaya kunci berkuat kuasa
+    const dibuka = await k.page.evaluate(() => String(AD.t.tahun)), lain = dibuka === '2027' ? '2026' : '2027';
+    assert.strictEqual(await k.page.inputValue('#adTahunGuru'), '2027');
+    await k.page.selectOption('#adTahunGuru', lain);
     await k.page.check('#adKunciGuru');
     await k.page.click('#btnAdGuruKelas');
     await k.page.waitForSelector('#modalSah:not(.tersembunyi)');
     const sah = (await teks(k.page, '#sahIsi')).replace(/\s+/g, ' ');
-    assert.ok(/hanya guru kelas dalam tab MENTOR/.test(sah) && /kelas tiada guru kelas yang dikenal pasti/.test(sah) && /9 TIADA/.test(sah), sah);
+    assert.ok(new RegExp('Bagi tahun persekolahan ' + lain).test(sah) && /hanya guru kelas dalam tab MENTOR/.test(sah) && /kelas tiada guru kelas yang dikenal pasti/.test(sah) && /9 TIADA/.test(sah), sah);
     await k.page.click('#sahOk');
-    await k.page.waitForFunction(() => /Pendaftaran kelas kini dikunci/.test(document.getElementById('mesej').textContent));
-    assert.strictEqual(JSON.parse(p.props.get('KL_ADMIN')).kunciGuru, true);
+    await k.page.waitForFunction(() => /Pendaftaran kelas \d{4} kini dikunci/.test(document.getElementById('mesej').textContent));
+    // tahun senarai lain daripada tahun yang dibuka: kunci hidup tetapi pendaftaran tahun yang dibuka TIDAK dikunci, dan admin dimaklumkan
+    assert.ok(new RegExp('pendaftaran ' + dibuka + ' (<b>)?tidak dikunci').test((await k.page.locator('#adKunciStatus').innerHTML()).replace(/\s+/g, ' ')), await teks(k.page, '#adKunciStatus'));
+    assert.strictEqual((await k.page.evaluate(() => run('muatAwal'))).kunciGuru || false, false);
+    await k.page.selectOption('#adTahunGuru', dibuka);
+    await k.page.click('#btnAdGuruKelas');
+    await k.page.waitForSelector('#modalSah:not(.tersembunyi)');
+    await k.page.click('#sahOk');
+    await k.page.waitForFunction((t) => new RegExp('Pendaftaran kelas ' + t + ' kini dikunci').test(document.getElementById('mesej').textContent), dibuka);
+    assert.ok(/sedang berkuat kuasa/.test(await teks(k.page, '#adKunciStatus')));
+    assert.deepStrictEqual([JSON.parse(p.props.get('KL_ADMIN')).kunciGuru, JSON.parse(p.props.get('KL_ADMIN')).tahunGuru], [true, dibuka]);
     const lebar = await k.page.evaluate(() => [document.documentElement.scrollWidth, innerWidth, Math.round(document.getElementById('adGuruKelas').getBoundingClientRect().right)]);
     assert.ok(lebar[0] <= lebar[1] && lebar[2] <= lebar[1], JSON.stringify(lebar));
     await tangkap(k.page, 'kelasku-38-kunci-admin', true);

@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.73.1 — 9 Dis 2026
+**Kelasku 3.18.1: kunci guru kelas hanya bagi tahun senarai itu (2027)**
+- Senarai guru kelas dalam tab MENTOR ialah senarai bagi **satu tahun persekolahan** (lalai **2027**; admin boleh menukarnya dalam kad Guru kelas)
+- **Kunci hanya berkuat kuasa bagi pendaftaran tahun itu**: selagi tahun yang dibuka ialah 2026, pendaftaran 2026 tidak dikunci walaupun kunci dihidupkan. Kunci berkuat kuasa apabila admin membuka 2027 dan guru menekan Mula tahun 2027, atau guru baharu mendaftar selepas itu
+- Kad Guru kelas menyatakan sama ada kunci sedang berkuat kuasa, dan membandingkan senarai itu dengan rekod tahun yang sama sahaja
+- Rekod sedia ada kekal tidak dikunci
+
 ## 1.73.0 — 9 Dis 2026
 **Kelasku 3.18.0: kunci guru kelas (senarai daripada tab MENTOR)**
 - **Admin → Tetapan → Guru kelas**: senarai guru kelas setiap kelas dibaca daripada tab MENTOR (lajur NAMA KELAS dan NAMA PENUH) dan dipadankan dengan senarai guru melalui nama; setiap kelas ditanda sepadan, nama tiada dalam senarai guru, tiada guru kelas, atau direkod oleh guru lain

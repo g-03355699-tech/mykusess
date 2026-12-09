@@ -92,14 +92,18 @@ setiap API tulis dan selepas suntingan terus dalam Sheet (apabila app dibuka sem
   `kunciNama_` (huruf besar, tanda baca dibuang). Tiada padanan, dua guru bernama sama, atau guru bertanda TPS = kelas itu tiada
   guru kelas yang dikenal pasti. Nama kelas dipadankan selepas `kunciKelas_` (catatan dalam kurungan dibuang: `1 BERLIAN (DLP)` =
   `1 BERLIAN`).
-- **Kunci** (`KL_ADMIN.kunciGuru`, lalai mati; `simpanTetapanAdmin({kunciGuru})`, admin sahaja). Apabila hidup,
+- **Senarai itu untuk satu tahun persekolahan** (v3.18.1): `tahunGuruKelas_()` = `KL_ADMIN.tahunGuru`, lalai `KL_MENTOR_TAHUN` (2027;
+  pengguna: senarai dalam Sheet itu untuk 2027). `kunciGuru_(tahun)` benar hanya jika kunci hidup DAN `tahun` = tahun senarai: pendaftaran
+  bagi tahun lain (cth. 2026 selagi 2027 belum dibuka) tidak dikunci. `simpanTetapanAdmin({tahunGuru})` menukarnya.
+- **Kunci** (`KL_ADMIN.kunciGuru`, lalai mati; `simpanTetapanAdmin({kunciGuru})`, admin sahaja). Apabila berkuat kuasa,
   `wajibGuruKelas_` menolak (`BUKAN_GURU_KELAS`) dalam `sediaRuang`, `tukarKelas` (kelas yang baharu ditambah; kelas sedia ada
   boleh dikekalkan) dan `mulaTahunBaharu` bagi kelas yang guru kelasnya bukan pemanggil. Admin juga tertakluk. Tab MENTOR tidak
   terbaca semasa kunci hidup = tiada sesiapa boleh mendaftar. **Ruang yang sudah wujud tidak dikunci atau dipadam.**
 - `muatAwal` (guru tanpa ruang) dan `senaraiKelas` menanda kelas yang tidak boleh dipilih dengan `bukan: 1` dan membawa `kunciGuru`
   (+ `ralatGuruKelas`). `muatAwal` juga membawa `kelasBerguru` (`ringkasKelasGuru_`): kelas yang sudah ada ruang, nama guru, `murid`,
   `selesai` dan `yuran: [{nama, siap}]`: **bilangan sahaja**, tiada RM, nama murid, No. KP atau emel (ada ujian API).
-- `tetapanAdmin(segar)` memulangkan `guruKelas: {kunci, ralat, emelPelayan, kelas: [{nama, bil, guru, padan, direkod, beza}]}`;
+- `tetapanAdmin(segar)` memulangkan `guruKelas: {kunci, tahun, ralat, emelPelayan, kelas: [{nama, bil, guru, padan, direkod, beza}]}`
+  (`direkod` / `beza` = rekod tahun senarai itu sahaja);
   `segar = true` membaca tab MENTOR semula sekarang. `kelaskuUji` melog `mentor: {ralat, kelas, padan, tiadaPadanan}`.
 
 ## Tab Admin: laporan semua kelas (`laporanYuran`, v3.9.0)

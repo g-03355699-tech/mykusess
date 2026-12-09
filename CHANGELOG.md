@@ -1,5 +1,14 @@
 # Log Perubahan MyKUSESS
 
+## 1.75.0 — 9 Dis 2026
+**Butang kepala laman seragam pada semua modul**
+- Susunan dan maksud yang sama di setiap modul: **←** kembali ke paparan lalai modul, **rumah** kembali ke MyKUSESS, **muat semula**, **log keluar**
+- **←** hanya kelihatan apabila anda bukan di paparan lalai (tab lain, atau paparan seperti Admin dan MOEIS); menekannya menutup paparan itu dan kembali ke tab pertama
+- **Muat semula**: anak panahnya berpusing selagi data sedang dimuat, dan butang itu kekal kelihatan sepanjang pemuatan
+- Modul: Kelasku, e-Relief, e-Booking, Wargaku, Jadualku, PdPcku, Punchku, PBDku, Takwimku, ID DELIMa dan Guruku (V1.57: butang muat semula ditambah pada semua halaman)
+- Kelasku: muat semula kini berfungsi di paparan MOEIS dan Admin tanpa meninggalkan paparan itu
+- Belum diseragamkan: SiDIA dan Wardenku (rangka kepala lamannya berlainan)
+
 ## 1.74.2 — 9 Dis 2026
 **Guruku V1.56: tab Hantar MOEIS dibuang**
 - Tab **Hantar MOEIS** dibuang daripada halaman Guru dalam Guruku: fungsi itu kini dalam **Kelasku → tab MOEIS** (sejak 1.74.0)

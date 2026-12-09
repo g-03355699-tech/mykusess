@@ -1010,7 +1010,7 @@ async function uji(nama, fn) {
     await a.page.click('#btnSdAdmin');
     await a.page.waitForSelector('#lpStat');
     await siap(a.page);
-    assert.deepStrictEqual([await nampak(a.page, '#vAdmin'), await nampak(a.page, '#vSedia'), await nampak(a.page, '#btnSegar'), await nampak(a.page, '#adBahagian'), await teks(a.page, '#adTajuk')], [true, false, false, true, 'Admin Kelasku']);
+    assert.deepStrictEqual([await nampak(a.page, '#vAdmin'), await nampak(a.page, '#vSedia'), await nampak(a.page, '#btnSegar'), await nampak(a.page, '#adBahagian'), await teks(a.page, '#adTajuk')], [true, false, true, true, 'Admin Kelasku']);     // muat semula kepala laman kini berfungsi dalam Admin juga
   });
   await uji('laporan Yuran ikut kelas: bilangan sepadan dengan rekod guru; tiada nama murid, No. KP atau emel guru', async () => {
     const kelas = await a.page.locator('#lpSenarai details.lp-kelas').evaluateAll((s) => s.map((x) => x.dataset.kelas));
@@ -1693,6 +1693,43 @@ async function uji(nama, fn) {
     await r.ctx.close();
     p.jam = null;
   }
+  console.log('\n== Kepala laman seragam: ← · rumah · muat semula · log keluar ==');
+  await uji('kepala laman (360 px): ← hanya apabila bukan di paparan lalai (tab lain, MOEIS, Admin) dan mengembalikan ke tab pertama; muat semula berpusing semasa memuat; susunan butang tetap', async () => {
+    const h = await konteks({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
+    await h.page.goto(asas + '/kelasku/');
+    await h.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    const butang = () => h.page.evaluate(() => [...document.querySelectorAll('header .kanan-h > *')].filter((b) => b.offsetParent).map((b) => b.getAttribute('aria-label')));
+    assert.deepStrictEqual(await butang(), ['Kembali ke MyKUSESS']);     // belum log masuk: rumah sahaja
+    await logGoogle(h.page, AMINAH);
+    await h.page.waitForSelector('#vApp:not(.tersembunyi)');
+    assert.deepStrictEqual(await butang(), ['Kembali ke MyKUSESS', 'Muat semula', 'Log keluar']);
+    const tabAwal = await h.page.evaluate(() => document.querySelector('.tab-modul button.on').dataset.tab);
+    await h.page.click('.tab-modul button[data-tab="Murid"]');
+    assert.deepStrictEqual(await butang(), ['Kembali ke paparan utama modul', 'Kembali ke MyKUSESS', 'Muat semula', 'Log keluar']);
+    const ukur = await h.page.evaluate(() => ({ limpah: document.documentElement.scrollWidth - innerWidth, saiz: [...document.querySelectorAll('header .kanan-h > *')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().width)),
+      kanan: Math.round(document.getElementById('btnKeluar').getBoundingClientRect().right), tajuk: document.querySelector('header h1').getBoundingClientRect().width > 40 }));
+    assert.ok(ukur.limpah <= 0 && ukur.saiz.every((x) => x >= 40) && ukur.kanan <= 360 && ukur.tajuk, JSON.stringify(ukur));
+    await tangkap(h.page, 'kelasku-47-kepala-empat-butang');
+    await h.page.click('#btnKepalaKembali');
+    assert.deepStrictEqual([await h.page.evaluate(() => document.querySelector('.tab-modul button.on').dataset.tab), await nampak(h.page, '#btnKepalaKembali'), await nampak(h.page, '#tabMurid')], [tabAwal, false, false]);
+    // paparan lain (MOEIS): ← menutupnya; muat semula memuat status MOEIS, bukan meninggalkan paparan itu
+    await h.page.click('#tabBtnMoeis');
+    await h.page.waitForFunction(() => !MO.memuat && (!!MO.data || !!MO.ralat));
+    assert.deepStrictEqual(await butang(), ['Kembali ke paparan utama modul', 'Kembali ke MyKUSESS', 'Muat semula', 'Log keluar']);
+    const semasaMoeis = await h.page.evaluate(() => { const p = kepalaSegar(), pusing = document.getElementById('btnSegar').classList.contains('pusing'); return Promise.resolve(p).then(() => [pusing, document.getElementById('btnSegar').classList.contains('pusing'), !document.getElementById('vMoeis').classList.contains('tersembunyi')]); });
+    assert.deepStrictEqual(semasaMoeis, [true, false, true]);
+    await h.page.click('#btnKepalaKembali');
+    assert.deepStrictEqual([await nampak(h.page, '#vApp'), await nampak(h.page, '#vMoeis'), await nampak(h.page, '#btnKepalaKembali')], [true, false, false]);
+    // muat semula di paparan utama: anak panah berpusing dan butang kekal kelihatan sepanjang pemuatan
+    const semasa = await h.page.evaluate(() => { const p = kepalaSegar(), b = document.getElementById('btnSegar'); const awal = [b.classList.contains('pusing'), !b.classList.contains('tersembunyi'), b.getAttribute('aria-busy')]; return Promise.resolve(p).then(() => [awal, b.classList.contains('pusing'), b.getAttribute('aria-busy')]); });
+    assert.deepStrictEqual(semasa, [[true, true, 'true'], false, 'false']);
+    await h.page.waitForSelector('#vApp:not(.tersembunyi)');
+    await h.page.click('#btnKeluar');
+    await h.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    assert.deepStrictEqual(await butang(), ['Kembali ke MyKUSESS']);
+    assert.deepStrictEqual(h.ralat, []);
+    await h.ctx.close();
+  });
   await uji('tiada ralat JavaScript', async () => { assert.deepStrictEqual(ralat.concat(d.ralat, a.ralat), []); });
 
   await browser.close();

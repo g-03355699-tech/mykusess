@@ -111,7 +111,8 @@ const halMurid = (nama, kp) => ['PELAPORAN PENTAKSIRAN BILIK DARJAH 2026', 'NAMA
     assert.strictEqual(await page.getAttribute('#btnRumah', 'aria-label'), 'Kembali ke MyKUSESS');
     const k = await page.evaluate(() => {
       const b = document.getElementById('btnRumah').getBoundingClientRect();
-      return { pertama: document.querySelector('header .kanan-h').firstElementChild.id, ikon: !!document.querySelector('#btnRumah svg'),
+      // butang pertama yang KELIHATAN: ← (btnKepalaKembali) hanya muncul apabila pengguna bukan di paparan lalai
+      return { pertama: ([...document.querySelector('header .kanan-h').children].find((x) => x.offsetParent) || {}).id, ikon: !!document.querySelector('#btnRumah svg'),
         kiri: b.left, kanan: b.right, skrin: document.documentElement.clientWidth,
         limpah: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     });

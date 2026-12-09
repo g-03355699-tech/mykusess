@@ -44,6 +44,9 @@
     .btn-h { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.3); border-radius: 8px;
              height: 34px; min-width: 34px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0 6px; }
     .btn-h:hover { background: rgba(255,255,255,.24); }
+    .btn-h.pusing .ik { animation: putar .9s linear infinite; }     /* muat semula sedang berjalan */
+    @media (prefers-reduced-motion: reduce) { .btn-h.pusing .ik { animation-duration: 2.5s; } }
+    @media (max-width: 420px) { header .kanan-h { gap: 5px; } }     /* empat butang pada telefon */
 
     main { max-width: 640px; margin: 0 auto; padding: 12px; }
     .kad { background: var(--kad); border-radius: 16px; padding: 18px 16px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(10,60,56,.08); }
@@ -288,9 +291,10 @@
         <div class="sub" id="subTajuk">Laporan murid untuk ibu bapa</div>
       </div>
       <div class="kanan-h">
+        <button class="btn-h tersembunyi" id="btnKepalaKembali" title="Kembali ke paparan utama modul" aria-label="Kembali ke paparan utama modul" onclick="kepalaKembali()"><span data-ik="anakKiri"></span></button>
         <a class="btn-h" href="/" title="MyKUSESS" aria-label="Kembali ke MyKUSESS" id="btnRumah"><span data-ik="rumah"></span></a>
         <a class="btn-h" title="Panduan" href="https://g-03355699-tech.github.io/pbdku/" target="_blank" rel="noopener" id="btnPanduan"><span data-ik="buku"></span></a>
-        <button class="btn-h" title="Muat semula" onclick="mula()"><span data-ik="muatSemula"></span></button>
+        <button class="btn-h" id="btnSegar" title="Muat semula" aria-label="Muat semula" onclick="mula()"><span data-ik="muatSemula"></span></button>
         <button class="btn-h tersembunyi" id="btnKeluar" title="Log keluar / tukar akaun" aria-label="Log keluar atau tukar akaun" onclick="logKeluar()"><span data-ik="keluar"></span></button>
       </div>
     </div>
@@ -524,6 +528,7 @@
 /* PBDku (edisi Firebase) - kod app. Asal: App.html PBDku v1.0.7. */
 /* ---------- Ikon (set yang sama dengan Kelasku) ---------- */
 const IKON = {
+  anakKiri: '<path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/>',
   cari: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   tambah: '<path d="M12 5v14M5 12h14"/>',
   padam: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
@@ -1338,6 +1343,57 @@ function kongsiWa() {
   const teks = `Assalamualaikum dan salam sejahtera ibu bapa/penjaga,\n\nLaporan murid kini boleh dimuat turun melalui pautan berikut:\n${D.url}\n\nCara: buka pautan, log masuk menggunakan *akaun DELIMa anak* (…@moe-dl.edu.my), kemudian tekan *Muat turun*.\n\nPanduan: https://g-03355699-tech.github.io/pbdku/#ibubapa\n\nTerima kasih.\n- ${D.sekolah || ''}`;
   window.open('https://wa.me/?text=' + encodeURIComponent(teks), '_blank');
 }
+
+window.KEPALA_MODUL = { utama: ['vIbuBapa', 'vAdmin'], segarSentiasa: true };
+/* ---------- Kepala laman seragam MyKUSESS (v1.75.0) ----------
+ * Butang kepala yang sama dalam setiap modul, mengikut susunan ini:
+ *   ←            kembali ke paparan lalai modul; hanya kelihatan apabila pengguna berada di paparan lain (tab lain, atau paparan seperti Admin);
+ *   rumah        kembali ke MyKUSESS;
+ *   muat semula  memuat semula data; anak panahnya berpusing selagi data sedang dimuat;
+ *   log keluar.
+ * Blok ini SAMA dalam setiap modul (salin tanpa ubah). Kelainan modul dinyatakan dalam window.KEPALA_MODUL SEBELUM blok ini:
+ *   {utama: ['vApp'] (paparan lalai), tutup: {vX: fn} (cara menutup paparan lain), segar: {vX: fn} (muat semula paparan itu),
+ *    segarSentiasa: true (butang muat semula tidak disorok oleh blok ini)}. */
+(function () {
+  const M = window.KEPALA_MODUL || {}, UTAMA = M.utama || ['vApp'], AWAL = ['vMuat', 'vMasuk', 'vTiada', 'vRalat'];
+  const el = id => document.getElementById(id);
+  const semuaViu = () => [...document.querySelectorAll('main > [id]')].filter(x => /^v[A-Z]/.test(x.id));
+  const viu = () => { const v = semuaViu().find(x => !x.classList.contains('tersembunyi')); return v ? v.id : ''; };
+  const tabKini = () => { const b = document.querySelector('.tab-modul button.on[data-tab]'); return b ? b.dataset.tab : ''; };
+  let memuat = 0, tabLalai = '';
+  function kemas() {
+    const ada = semuaViu().length > 0, v = viu(), utama = !ada || UTAMA.indexOf(v) >= 0, awal = ada && (!v || AWAL.indexOf(v) >= 0);
+    if (v === 'vMasuk') tabLalai = '';
+    if (utama && !tabLalai) tabLalai = tabKini();
+    const lain = !awal && (!utama || (!!tabLalai && !!tabKini() && tabKini() !== tabLalai));
+    const k = el('btnKepalaKembali'), s = el('btnSegar');
+    if (k) k.classList.toggle('tersembunyi', !lain);
+    if (s) {
+      if (ada && !M.segarSentiasa) s.classList.toggle('tersembunyi', !v || v === 'vMasuk' || (v === 'vMuat' && !memuat));
+      s.classList.toggle('pusing', memuat > 0);
+      s.setAttribute('aria-busy', memuat > 0 ? 'true' : 'false');
+    }
+  }
+  /** Anak panah muat semula berpusing sehingga janji `p` selesai. */
+  function pusing(p) {
+    memuat++; kemas();
+    const tamat = () => { memuat = Math.max(0, memuat - 1); kemas(); };
+    Promise.resolve(p).then(tamat, tamat);
+    return p;
+  }
+  window.kepalaKembali = function () {
+    const v = viu();
+    if (v && UTAMA.indexOf(v) < 0) { const t = (M.tutup || {})[v]; if (t) t(); else if (typeof paparan === 'function') paparan(UTAMA[0]); }
+    if (tabLalai && tabKini() && tabKini() !== tabLalai && typeof tukarTab === 'function') tukarTab(tabLalai);
+    window.scrollTo(0, 0);
+    kemas();
+  };
+  window.kepalaSegar = function () { const f = (M.segar || {})[viu()]; return f ? pusing(f()) : mula(); };
+  if (typeof paparan === 'function') { const asal = paparan; paparan = function () { const r = asal.apply(this, arguments); kemas(); return r; }; }
+  if (typeof tukarTab === 'function') { const asal = tukarTab; tukarTab = function () { const r = asal.apply(this, arguments); kemas(); return r; }; }
+  if (typeof mula === 'function') { const asal = mula; mula = function () { return pusing(asal.apply(this, arguments)); }; }
+  kemas();
+})();
 
 pasangIkon();
 mulaAuth();

@@ -225,6 +225,17 @@ a.brand:active {
   flex-shrink: 0;
 }
 
+/* Muat semula: anak panah berpusing dari saat ditekan sehingga halaman dimuat semula (seragam dengan modul MyKUSESS lain) */
+.btn-h.pusing .ik-h {
+  animation: putar 0.9s linear infinite;
+}
+
+@media (max-width: 420px) {
+  .user-badge {
+    gap: 5px;
+  }
+}
+
 /* Telefon: butang header ikon sahaja */
 .btn-h .btn-label {
   display: none;

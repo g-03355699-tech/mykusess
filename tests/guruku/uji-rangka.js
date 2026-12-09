@@ -82,10 +82,11 @@ const LAMAN = [['index.html', 'Portal Harian Guru · SM Sains Kuala Selangor', t
     for (const [laman, nama, masuk] of LAMAN) {
       await buka(t.page, laman);
       const h = await kepala(t.page);
-      const jangka = laman === 'index.html' ? [['MyKUSESS', 'https://mykusess.web.app/', 40, 40, true], ['Log Keluar', 'butang', 40, 40, true]]
-        : [['Dashboard', 'index.html', 40, 40, true], ['MyKUSESS', 'https://mykusess.web.app/', 40, 40, true]].concat(masuk ? [['Log Keluar', 'butang', 40, 40, true]] : []);
+      // susunan seragam MyKUSESS: ← (tiada pada Dashboard, paparan lalai) · rumah · muat semula · log keluar
+      const jangka = laman === 'index.html' ? [['MyKUSESS', 'https://mykusess.web.app/', 40, 40, true], ['Muat semula', 'butang', 40, 40, true], ['Log Keluar', 'butang', 40, 40, true]]
+        : [['Dashboard', 'index.html', 40, 40, true], ['MyKUSESS', 'https://mykusess.web.app/', 40, 40, true], ['Muat semula', 'butang', 40, 40, true]].concat(masuk ? [['Log Keluar', 'butang', 40, 40, true]] : []);
       assert.deepStrictEqual([h.tajuk, h.versi, h.sub, h.pengguna, h.logo, h.kedudukan, h.butang, h.limpah], ['Guruku', VERSI, nama, masuk ? ADMIN.displayName : null, true, 'static', jangka, false], laman + ': ' + JSON.stringify(h));
-      assert.ok(h.tinggi <= 96, laman + ': tinggi kepala ' + h.tinggi);
+      assert.ok(h.tinggi <= 112, laman + ': tinggi kepala ' + h.tinggi);     // 360 px dengan empat butang: lencana versi turun ke baris sendiri
     }
     assert.deepStrictEqual(t.ralat, []);
   });
@@ -104,6 +105,14 @@ const LAMAN = [['index.html', 'Portal Harian Guru · SM Sains Kuala Selangor', t
     assert.deepStrictEqual(b.baris[0].concat(b.baris[1]), ['Kelas & Murid', 'Guru', 'Sebab', 'Sebab Klinik', 'Minggu', 'Laporan', 'WhatsApp', 'Kerosakan', 'e-Relief', 'Menu', 'Log']);
     await t.page.screenshot({ path: path.join(OUT, 'guruku-rangka-02-admin-telefon.png') });
     assert.ok(await t.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  });
+  await uji('butang muat semula: anak panah berpusing sebaik ditekan dan halaman dimuat semula', async () => {
+    await buka(t.page, 'guru.html');
+    await t.page.evaluate(() => { window.__belumMuatSemula = true; });
+    const [pusing] = await Promise.all([t.page.evaluate(() => { const b = document.getElementById('btn-segar'); b.click(); return [b.classList.contains('pusing'), getComputedStyle(b.querySelector('.ik-h')).animationName]; }), t.page.waitForNavigation()]);
+    assert.deepStrictEqual(pusing, [true, 'putar']);
+    await t.page.waitForSelector('#btn-segar');
+    assert.deepStrictEqual(await t.page.evaluate(() => [window.__belumMuatSemula, document.getElementById('btn-segar').classList.contains('pusing')]), [undefined, false]);
   });
   await uji('tab masih berfungsi: tekan tab di baris kedua membuka panelnya', async () => {
     await buka(t.page, 'guru.html');

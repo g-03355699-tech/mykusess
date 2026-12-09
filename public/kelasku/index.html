@@ -43,6 +43,9 @@
     .btn-h { width: 40px; height: 40px; border-radius: 11px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff;
       display: grid; place-items: center; cursor: pointer; text-decoration: none; }
     .btn-h:hover { background: rgba(255,255,255,.22); }
+    .btn-h.pusing .ik { animation: putar .9s linear infinite; }     /* muat semula sedang berjalan */
+    @media (prefers-reduced-motion: reduce) { .btn-h.pusing .ik { animation-duration: 2.5s; } }
+    @media (max-width: 420px) { header .kanan-h { gap: 5px; } }     /* empat butang pada telefon */
     .ik { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 
     main { max-width: 760px; margin: 0 auto; padding: 12px 12px 40px; }
@@ -606,8 +609,9 @@
         <div class="sub" id="subTajuk">Buku rekod guru kelas</div>
       </div>
       <div class="kanan-h">
+        <button class="btn-h tersembunyi" id="btnKepalaKembali" title="Kembali ke paparan utama modul" aria-label="Kembali ke paparan utama modul" onclick="kepalaKembali()"><span data-ik="anakKiri"></span></button>
         <a class="btn-h" href="/" title="MyKUSESS" aria-label="Kembali ke MyKUSESS"><span data-ik="rumah"></span></a>
-        <button class="btn-h tersembunyi" id="btnSegar" title="Muat semula" aria-label="Muat semula" onclick="mula()"><span data-ik="muatSemula"></span></button>
+        <button class="btn-h tersembunyi" id="btnSegar" title="Muat semula" aria-label="Muat semula" onclick="kepalaSegar()"><span data-ik="muatSemula"></span></button>
         <button class="btn-h tersembunyi" id="btnKeluar" title="Log keluar" aria-label="Log keluar" onclick="logKeluar()"><span data-ik="keluar"></span></button>
       </div>
     </div>
@@ -1040,6 +1044,7 @@
  * Tiada rekod disimpan dalam peranti (tiada localStorage); data hanya dalam ingatan halaman. */
 /* ---------- Ikon ---------- */
 const IKON = {
+  anakKiri: '<path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/>',
   cari: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   tetapan: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   muatSemula: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
@@ -3267,6 +3272,58 @@ async function lepasKelas(btn) {
     LP.data = null;                                    // laporan dimuat semula apabila bahagian Laporan dibuka
   }, 'Melepaskan…');
 }
+
+window.KEPALA_MODUL = { utama: ['vApp', 'vSedia'], tutup: { vAdmin: () => tutupAdmin(), vMoeis: () => tutupMoeis() },
+  segar: { vMoeis: () => muatMoeis(true), vAdmin: () => (AD.bahagian === 'tetapan' ? (AD.t = null, muatTetapanAdmin()) : muatLaporan(false)) } };
+/* ---------- Kepala laman seragam MyKUSESS (v1.75.0) ----------
+ * Butang kepala yang sama dalam setiap modul, mengikut susunan ini:
+ *   ←            kembali ke paparan lalai modul; hanya kelihatan apabila pengguna berada di paparan lain (tab lain, atau paparan seperti Admin);
+ *   rumah        kembali ke MyKUSESS;
+ *   muat semula  memuat semula data; anak panahnya berpusing selagi data sedang dimuat;
+ *   log keluar.
+ * Blok ini SAMA dalam setiap modul (salin tanpa ubah). Kelainan modul dinyatakan dalam window.KEPALA_MODUL SEBELUM blok ini:
+ *   {utama: ['vApp'] (paparan lalai), tutup: {vX: fn} (cara menutup paparan lain), segar: {vX: fn} (muat semula paparan itu),
+ *    segarSentiasa: true (butang muat semula tidak disorok oleh blok ini)}. */
+(function () {
+  const M = window.KEPALA_MODUL || {}, UTAMA = M.utama || ['vApp'], AWAL = ['vMuat', 'vMasuk', 'vTiada', 'vRalat'];
+  const el = id => document.getElementById(id);
+  const semuaViu = () => [...document.querySelectorAll('main > [id]')].filter(x => /^v[A-Z]/.test(x.id));
+  const viu = () => { const v = semuaViu().find(x => !x.classList.contains('tersembunyi')); return v ? v.id : ''; };
+  const tabKini = () => { const b = document.querySelector('.tab-modul button.on[data-tab]'); return b ? b.dataset.tab : ''; };
+  let memuat = 0, tabLalai = '';
+  function kemas() {
+    const ada = semuaViu().length > 0, v = viu(), utama = !ada || UTAMA.indexOf(v) >= 0, awal = ada && (!v || AWAL.indexOf(v) >= 0);
+    if (v === 'vMasuk') tabLalai = '';
+    if (utama && !tabLalai) tabLalai = tabKini();
+    const lain = !awal && (!utama || (!!tabLalai && !!tabKini() && tabKini() !== tabLalai));
+    const k = el('btnKepalaKembali'), s = el('btnSegar');
+    if (k) k.classList.toggle('tersembunyi', !lain);
+    if (s) {
+      if (ada && !M.segarSentiasa) s.classList.toggle('tersembunyi', !v || v === 'vMasuk' || (v === 'vMuat' && !memuat));
+      s.classList.toggle('pusing', memuat > 0);
+      s.setAttribute('aria-busy', memuat > 0 ? 'true' : 'false');
+    }
+  }
+  /** Anak panah muat semula berpusing sehingga janji `p` selesai. */
+  function pusing(p) {
+    memuat++; kemas();
+    const tamat = () => { memuat = Math.max(0, memuat - 1); kemas(); };
+    Promise.resolve(p).then(tamat, tamat);
+    return p;
+  }
+  window.kepalaKembali = function () {
+    const v = viu();
+    if (v && UTAMA.indexOf(v) < 0) { const t = (M.tutup || {})[v]; if (t) t(); else if (typeof paparan === 'function') paparan(UTAMA[0]); }
+    if (tabLalai && tabKini() && tabKini() !== tabLalai && typeof tukarTab === 'function') tukarTab(tabLalai);
+    window.scrollTo(0, 0);
+    kemas();
+  };
+  window.kepalaSegar = function () { const f = (M.segar || {})[viu()]; return f ? pusing(f()) : mula(); };
+  if (typeof paparan === 'function') { const asal = paparan; paparan = function () { const r = asal.apply(this, arguments); kemas(); return r; }; }
+  if (typeof tukarTab === 'function') { const asal = tukarTab; tukarTab = function () { const r = asal.apply(this, arguments); kemas(); return r; }; }
+  if (typeof mula === 'function') { const asal = mula; mula = function () { return pusing(asal.apply(this, arguments)); }; }
+  kemas();
+})();
 
 pasangIkon();
 mulaAuth();

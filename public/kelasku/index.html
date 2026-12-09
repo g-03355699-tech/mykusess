@@ -469,6 +469,15 @@
     .senarai-tanda .nm small { display: block; color: var(--kelabu); font-size: 11.5px; }
     .senarai-tanda b { flex: none; font-size: 13px; white-space: nowrap; }
     #modalPenaja .segmen { margin-top: 4px; }
+    /* Butiran murid: Yuran | Surat / MC; jenis surat sebagai cip; kotak muat naik surat */
+    #muSegmen { margin: 10px 0 2px; }
+    #muSegmen button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
+    #muSegmen button.on { background: var(--utama); color: #fff; }
+    #muSegmen .bil { background: var(--lencana); color: var(--teks); border-radius: 999px; font-size: 11.5px; font-weight: 600; padding: 1px 8px; }
+    .pilih-butang.cip-jenis button { flex: 0 1 auto; border-radius: 999px; min-height: 44px; padding: 6px 14px; }
+    #modalSurat .zon-muat .baris .btn { white-space: nowrap; font-size: 14px; gap: 6px; padding-left: 8px; padding-right: 8px; }
+    #modalSurat .baris.tambah-lagi { margin-top: 6px; }
+    #modalSurat .baris.tambah-lagi .btn { margin-top: 0; min-height: 44px; font-size: 13.5px; }
     .baris.dua-tindakan .btn { font-size: 13.5px; gap: 6px; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
     .lp-butir { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; }
     .lp-butir div { background: var(--jubin); border-radius: 12px; padding: 8px 10px; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
@@ -589,7 +598,7 @@
     /* MOEIS tidak terikat pada arkib: borangnya kekal walaupun rekod tahun lama sedang dilihat */
     body.mod-arkib #modalMoeis .zon-muat, body.mod-arkib #modalMoeis .baris.lekat .btn:not(.sekunder) { display: flex !important; }
     /* Arkib (rekod tahun lama): baca sahaja, jadi kawalan untuk merekod disorokkan */
-    body.mod-arkib [onclick^="bukaBayar"], body.mod-arkib [onclick^="padamBayaran"], body.mod-arkib [onclick="bukaSurat()"], body.mod-arkib [onclick^="segerakMurid"],
+    body.mod-arkib [onclick^="bukaBayar"], body.mod-arkib [onclick^="padamBayaran"], body.mod-arkib [onclick="bukaSurat()"], body.mod-arkib #btnMuSurat, body.mod-arkib [onclick^="segerakMurid"],
     body.mod-arkib [onclick="bukaOrang()"], body.mod-arkib [onclick^="bukaTampal"], body.mod-arkib [onclick^="bukaPenyata"], body.mod-arkib #btnPukal, body.mod-arkib #btnPenaja, body.mod-arkib [data-ingat],
     body.mod-arkib .modal .baris.lekat .btn:not(.sekunder), body.mod-arkib #btnPadamSurat, body.mod-arkib #btnPadamOrang, body.mod-arkib .zon-fail, body.mod-arkib .zon-muat, body.mod-arkib #suWa { display: none !important; }
     body.mod-arkib header { background: #4b5563; }
@@ -709,7 +718,7 @@
             <button class="ikon-btn" aria-label="Bulan selepas" onclick="alihBulan(1)"><span data-ik="kanan"></span></button>
           </div>
           <div class="stat3" id="sStat"></div>
-          <button class="btn" onclick="bukaSurat()"><span data-ik="tambah"></span>Rekod surat / MC</button>
+          <button class="btn" id="btnTambahSurat" onclick="bukaSurat()"><span data-ik="tambah"></span>Tambah surat / MC</button>
         </section>
         <section class="kad"><div id="sSenarai"></div></section>
       </div>
@@ -843,25 +852,28 @@
   <div class="modal tersembunyi" id="modalSurat">
     <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="suTajuk">
       <div class="tutup-apung"><button aria-label="Tutup" onclick="tutupModal('modalSurat')"><span data-ik="tutup"></span></button></div>
-      <h3 id="suTajuk">Rekod surat / MC</h3>
-      <label class="tajuk" for="suMurid">Murid <span class="wajib">*</span></label>
-      <select id="suMurid"></select>
+      <h3 id="suTajuk">Simpan Surat / MC</h3>
+      <p class="kecil tersembunyi" id="suSiapa" style="margin:2px 0 0"></p>
+      <div id="suMuridKotak">
+        <label class="tajuk" for="suMurid">Murid <span class="wajib">*</span></label>
+        <select id="suMurid"></select>
+      </div>
       <div class="grid2">
         <div><label class="tajuk" for="suMula">Tidak hadir dari <span class="wajib">*</span></label><input type="date" id="suMula" onchange="if (!$('suAkhir').value || $('suAkhir').value < this.value) $('suAkhir').value = this.value; if (SU) SU.tarikhDiubah = true"></div>
         <div><label class="tajuk" for="suAkhir">Hingga</label><input type="date" id="suAkhir" onchange="if (SU) SU.tarikhDiubah = true"></div>
       </div>
       <label class="tajuk">Jenis surat <span class="wajib">*</span></label>
-      <div class="pilih-butang dua" id="suJenis"></div>
-      <label class="tajuk" for="suCatatan">Catatan</label>
-      <textarea id="suCatatan" rows="2" maxlength="1000"></textarea>
-      <label class="tajuk">Lampiran (gambar atau PDF, maksimum 6)</label>
+      <div class="pilih-butang cip-jenis" id="suJenis"></div>
+      <label class="tajuk">Surat / eviden (gambar atau PDF)</label>
       <div id="suFail"></div>
       <p class="kecil" id="suOcr" role="status"></p>
+      <label class="tajuk" for="suCatatan">Catatan / mesej ibu bapa</label>
+      <textarea id="suCatatan" rows="3" maxlength="1000" placeholder="Tampal mesej WhatsApp ibu bapa, cth. Anak saya demam dan tidak dapat hadir hari ini."></textarea>
       <div class="baris-ws" id="suWa"></div>
       <input type="file" id="suPilih" accept="image/*,application/pdf" multiple class="tersembunyi" onchange="pilihFailSurat(this)">
       <div class="baris lekat">
         <button class="btn sekunder" onclick="tutupModal('modalSurat')">Batal</button>
-        <button class="btn" id="btnSimpanSurat" onclick="simpanSurat(this)"><span data-ik="semak"></span>Simpan</button>
+        <button class="btn" id="btnSimpanSurat" onclick="simpanSurat(this)"><span data-ik="semak"></span>Simpan surat</button>
       </div>
       <button class="btn sekunder tersembunyi" id="btnCetakSurat" onclick="cetakDokumen(this, 'suratCetak', 'suratPdf', SU.id, 'Pratonton surat / MC')"><span data-ik="cetak"></span>Cetak rekod surat</button>
       <button class="btn padam tersembunyi" id="btnPadamSurat" onclick="padamSurat(this)"><span data-ik="padam"></span>Padam rekod surat</button>
@@ -2298,14 +2310,31 @@ document.addEventListener('click', e => {
 });
 
 /** idBuka: bayaran yang kadnya dibuka terus (cth yang baru disimpan); kad lain dilipat dan dibuka dengan menekannya. */
-function bukaMurid(kp, idBuka) {
+let MU_TAB = 'yuran';     // bahagian butiran murid yang dipaparkan: 'yuran' (lalai) atau 'surat'
+/** Butiran murid (daripada senarai tab Yuran). kekalTab = kekalkan bahagian yang sedang dibuka (selepas menyimpan surat); selainnya Yuran. */
+function bukaMurid(kp, idBuka, kekalTab) {
   const m = D.ikutKp[kp];
   if (!m) return;
   kpSemasa = kp;
-  const h = kira(m), bayaran = kumpulBayaran(kp);
+  if (!kekalTab) MU_TAB = 'yuran';
+  const h = kira(m), bayaran = kumpulBayaran(kp), surat = D.surat.filter(x => x.kp === kp).sort((a, b) => b.mula.localeCompare(a.mula));
   $('muNama').textContent = m.nama;
   $('muIsi').innerHTML = `
     <p class="kecil">${esc(m.kelas)} · ${esc(m.kp)} <span class="cip ${h.status}">${LABEL_STATUS[h.status]}</span></p>
+    <div class="segmen" id="muSegmen" role="group" aria-label="Bahagian butiran murid">
+      <button type="button" data-b="yuran" onclick="tukarMuTab('yuran')">${ik('tag')}Yuran</button>
+      <button type="button" data-b="surat" onclick="tukarMuTab('surat')">${ik('emel')}Surat / MC <span class="bil">${surat.length}</span></button>
+    </div>
+    <div id="muSurat">
+      <button class="btn" id="btnMuSurat" onclick="bukaSurat('', kpSemasa)">${ik('tambah')}Tambah surat / MC</button>
+      <div class="tajuk-kecil">Surat / MC (${surat.length})</div>
+      ${surat.length ? surat.map(x => `
+        <button class="org" data-id="${esc(x.id)}" onclick="bukaSurat(this.dataset.id)">
+          <span class="nm"><b>${tarikhPendek(x.mula)}${x.akhir !== x.mula ? ' hingga ' + tarikhPendek(x.akhir) : ''}</b><small>${esc([x.jenis, x.catatan].filter(Boolean).join(' · '))}</small></span>
+          <span class="kanan"><b>${bezaHari(x.mula, x.akhir) + 1} hari</b>${x.fail.length ? x.fail.length + ' lampiran' : 'Tiada lampiran'}</span>
+        </button>`).join('') : '<div class="kosong">Belum ada surat / MC direkodkan bagi murid ini.</div>'}
+    </div>
+    <div id="muYuran">
     ${m.penaja ? `<div class="banner maklum">${ik('bintang')}<div>Penaja: <b>${esc(m.penaja)}</b>${m.ditaja.length ? ' (' + esc(m.ditaja.map(namaYuran).join(', ')) + ')' : ' (semua yuran)'}</div></div>` : ''}
     <table class="jadual-y"><thead><tr><th>Yuran</th><th>Caj</th><th>Bayar</th><th>Baki</th></tr></thead><tbody>
       ${h.baris.map(x => `<tr><td>${esc(x.y.nama)}${x.y.ikutKadar ? `<small>${rm(kadar(m))} × ${bilHari(m, x.y)} hari</small>` : ''}${x.taja ? `<small>Ditaja · ${x.bakiTaja > 0 ? 'menunggu penaja' : 'dibayar penaja'}</small>` : ''}</td><td>${rm(x.caj)}</td><td>${rm(x.bayar)}</td><td class="${x.baki > 0 ? 'hutang' : x.bakiTaja > 0 ? 'penaja' : ''}">${rm(x.taja ? x.bakiTaja : x.baki)}</td></tr>`).join('')}
@@ -2333,8 +2362,17 @@ function bukaMurid(kp, idBuka) {
         </div>
       </details>`).join('') : '<div class="kosong">Belum ada bayaran direkodkan.</div>'}
     <div class="baris"><button class="btn garis" onclick="bukaOrang('${esc(m.kp)}')">${ik('pengguna')}Butiran murid</button>
-      <button class="btn garis" data-kp="${esc(m.kp)}" onclick="bukaLog(this, this.dataset.kp)">${ik('jam')}Log</button></div>`;
+      <button class="btn garis" data-kp="${esc(m.kp)}" onclick="bukaLog(this, this.dataset.kp)">${ik('jam')}Log</button></div>
+    </div>`;
+  tukarMuTab(MU_TAB);
   bukaModal('modalMurid');
+}
+/** Butiran murid: bahagian Yuran (lalai) atau Surat / MC murid itu. */
+function tukarMuTab(b) {
+  MU_TAB = b === 'surat' ? 'surat' : 'yuran';
+  document.querySelectorAll('#muSegmen button').forEach(x => { x.classList.toggle('on', x.dataset.b === MU_TAB); x.setAttribute('aria-pressed', x.dataset.b === MU_TAB); });
+  $('muYuran').classList.toggle('tersembunyi', MU_TAB !== 'yuran');
+  $('muSurat').classList.toggle('tersembunyi', MU_TAB !== 'surat');
 }
 
 /* ---------- Lampiran: kecilkan gambar, papar ---------- */
@@ -2776,11 +2814,16 @@ let SU = null;     // {id, jenis, lama: [...], buang: [...], baharu: [...]}
 function bukaSurat(id, kp) {
   const x = id ? D.surat.find(s => s.id === id) : null;
   SU = { id: x ? x.id : '', jenis: x ? x.jenis : JENIS_SURAT[0], lama: x ? x.fail.slice() : [], buang: [], baharu: [] };
-  $('suTajuk').textContent = x ? 'Edit surat / MC' : 'Rekod surat / MC';
+  $('suTajuk').textContent = x ? 'Edit surat / MC' : 'Simpan Surat / MC';
   $('suMurid').innerHTML = '<option value="">Pilih murid</option>' + muridTapis().concat(x && D.ikutKp[x.kp] && muridTapis().indexOf(D.ikutKp[x.kp]) < 0 ? [D.ikutKp[x.kp]] : [])
     .map(m => `<option value="${esc(m.kp)}">${esc(m.nama)} (${esc(m.kelas)})</option>`).join('');
   $('suMurid').value = x ? x.kp : (kp || '');
   $('suMurid').disabled = !!x;
+  // murid sudah ditentukan (dibuka daripada butiran murid, atau rekod sedia ada): nama dan kelas dipaparkan, tiada senarai pilihan
+  const tetap = D.ikutKp[$('suMurid').value] || null;
+  $('suMuridKotak').classList.toggle('tersembunyi', !!tetap);
+  $('suSiapa').classList.toggle('tersembunyi', !tetap);
+  $('suSiapa').textContent = tetap ? tetap.nama + ' · ' + tetap.kelas : '';
   $('suMula').value = x ? x.mula : hariIni();
   $('suAkhir').value = x ? x.akhir : hariIni();
   $('suCatatan').value = x ? x.catatan : '';
@@ -2799,15 +2842,21 @@ function lukisJenisSurat() {
     `<button type="button" class="${j === SU.jenis ? 'on' : ''}" aria-pressed="${j === SU.jenis}" data-j="${esc(j)}" onclick="SU.jenis = this.dataset.j; SU.jenisDiubah = true; lukisJenisSurat()">${esc(j)}</button>`).join('');
 }
 function lukisFailSurat() {
-  const lama = SU.lama.filter(f => SU.buang.indexOf(f.id) < 0);
+  const lama = SU.lama.filter(f => SU.buang.indexOf(f.id) < 0), bil = lama.length + SU.baharu.length;
+  const seret = `ondragover="event.preventDefault(); this.classList.add('seret')" ondragleave="this.classList.remove('seret')" ondrop="jatuhSurat(event)"`;
   $('suFail').innerHTML = lama.map(f => kadFail(f,
       `<button class="ikon-btn" aria-label="Lihat lampiran" data-fail="${esc(f.id)}" data-url="${esc(f.url)}" data-nama="${esc(f.nama)}" onclick="lihatLampiran(this)">${ik('mata')}</button>` +
       `<button class="ikon-btn" aria-label="Buang lampiran" data-fail="${esc(f.id)}" onclick="SU.buang.push(this.dataset.fail); lukisFailSurat()">${ik('tutup')}</button>`)).join('') +
     SU.baharu.map((f, i) => kadFail(Object.assign({ baharu: true }, f), `<button class="ikon-btn" aria-label="Buang lampiran" onclick="SU.baharu.splice(${i}, 1); lukisFailSurat()">${ik('tutup')}</button>`)).join('') +
-    (lama.length + SU.baharu.length < 6 ? `<button class="zon-fail" style="margin-top:6px" onclick="$('suPilih').click()">${ik('kamera')}<span>Tambah gambar atau PDF surat</span></button>` : '');
+    // belum ada lampiran: kotak muat naik penuh; sudah ada: baris ringkas untuk menambah lagi (maksimum 6)
+    (!bil ? `<div class="zon-muat" id="suZon" ${seret}>
+        ${ik('muatNaik')}<b>Lampirkan surat sakit / surat sebab</b>
+        <span>Boleh lebih daripada satu fail. Salin gambar surat (WhatsApp: tekan lama → Salin), kemudian tekan <b>Tampal</b> atau <b>Ctrl+V</b>. Boleh juga seret fail ke sini. Tarikh dan catatan diisi secara automatik daripada surat.</span>
+        <div class="baris"><button class="btn" id="btnPilihSurat" onclick="$('suPilih').click()">${ik('kamera')}Pilih / ambil</button><button class="btn sekunder" id="btnTampalSurat" onclick="tampalSurat()">${ik('tampal')}Tampal</button></div></div>`
+      : bil < 6 ? `<div class="baris tambah-lagi" id="suZon" ${seret}><button class="btn garis" id="btnPilihSurat" onclick="$('suPilih').click()">${ik('kamera')}Tambah lagi</button><button class="btn sekunder" id="btnTampalSurat" onclick="tampalSurat()">${ik('tampal')}Tampal</button></div>` : '');
 }
-async function pilihFailSurat(inp) {
-  const senarai = [...(inp.files || [])]; inp.value = '';
+/** Lampiran baharu daripada mana-mana cara (Pilih / ambil, Tampal, Ctrl+V, seret): dikecilkan, dipaparkan, dan surat pertama dibaca (OCR). */
+async function terimaFailSurat(senarai) {
   try {
     for (const fail of senarai) {
       if (SU.lama.length - SU.buang.length + SU.baharu.length >= 6) throw new Error('Maksimum 6 lampiran bagi satu rekod.');
@@ -2817,6 +2866,39 @@ async function pilihFailSurat(inp) {
   lukisFailSurat();
   if (!SU.id && !SU.ocr && SU.baharu.length) bacaSuratAuto(SU.baharu[0]);     // rekod baharu: baca surat pertama secara automatik
 }
+function pilihFailSurat(inp) {
+  const senarai = [...(inp.files || [])]; inp.value = '';
+  return terimaFailSurat(senarai);
+}
+function jatuhSurat(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('seret');
+  const senarai = [...((e.dataTransfer && e.dataTransfer.files) || [])].filter(f => /^image\/|^application\/pdf$/.test(f.type));
+  if (senarai.length) terimaFailSurat(senarai); else mesej('Lampiran mesti gambar atau PDF.', 'ralat');
+}
+/** Butang Tampal: gambar (atau PDF) surat daripada papan klip. Pelayar yang tidak membenarkannya: guru menekan Ctrl+V atau memilih fail. */
+async function tampalSurat() {
+  let item;
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.read) throw new Error('tiada');
+    item = await navigator.clipboard.read();
+  } catch (e) { return mesej('Papan klip tidak dapat dibaca di pelayar ini. Tekan Ctrl+V, atau guna Pilih / ambil.', 'ralat'); }
+  for (const it of item) {
+    const jenis = it.types.find(t => /^image\//.test(t) || t === 'application/pdf');
+    if (!jenis) continue;
+    const blob = await it.getType(jenis);
+    return terimaFailSurat([new File([blob], 'surat-tampal.' + (jenis === 'application/pdf' ? 'pdf' : jenis.split('/')[1].replace('jpeg', 'jpg')), { type: jenis })]);
+  }
+  mesej('Tiada gambar dalam papan klip. Salin gambar surat dahulu (WhatsApp: tekan lama gambar → Salin).', 'ralat');
+}
+/* Ctrl+V semasa borang surat terbuka: gambar atau PDF menjadi lampiran (teks biasa, cth mesej ibu bapa, ditampal seperti biasa ke dalam Catatan) */
+document.addEventListener('paste', e => {
+  if (!SU || !terbuka('modalSurat') || MODAL.find(terbuka) !== 'modalSurat') return;
+  const senarai = [...((e.clipboardData && e.clipboardData.files) || [])].filter(f => /^image\/|^application\/pdf$/.test(f.type));
+  if (!senarai.length) return;
+  e.preventDefault();
+  terimaFailSurat(senarai);
+});
 /** Baca surat / MC secara automatik (OCR di pelayan): tarikh tidak hadir, jenis surat dan catatan. Guru menyemak sebelum simpan. */
 async function bacaSuratAuto(f) {
   const sesi = SU, gagal = 'Surat tidak dapat dibaca secara automatik. Isi borang secara manual.';
@@ -2836,8 +2918,8 @@ async function bacaSuratAuto(f) {
     if (isi.jenis && JENIS_SURAT.indexOf(isi.jenis) >= 0 && !SU.jenisDiubah) {
       SU.jenis = isi.jenis; lukisJenisSurat(); tandaOcr($('suJenis').querySelector('button.on')); diisi.push('jenis surat');
     }
-    const catatan = [isi.klinik, isi.sebab].filter(Boolean).join(' · ');
-    if (catatan && !$('suCatatan').value.trim()) { $('suCatatan').value = catatan.slice(0, 300); tandaOcr($('suCatatan')); diisi.push('catatan'); }
+    const catatan = [isi.sebab, isi.klinik, isi.perkara, isi.tempat && 'Tempat: ' + isi.tempat, isi.penganjur && 'Anjuran: ' + isi.penganjur].filter(Boolean).join(' · ');
+    if (catatan && !$('suCatatan').value.trim()) { $('suCatatan').value = catatan.slice(0, 400); tandaOcr($('suCatatan')); diisi.push('catatan'); }
     const nama = isi.namaPadan === 'tidak' ? ' Nama murid yang dipilih tidak dijumpai dalam surat ini; pastikan murid betul.' : '';
     if (diisi.length) $('suOcr').innerHTML = '<span class="petunjuk-ocr"></span>Dibaca daripada surat: ' + esc(diisi.join(', ')) + '. Medan berwarna diisi secara automatik; semak sebelum simpan.' + (nama ? '<b>' + nama + '</b>' : '');
     else $('suOcr').textContent = 'Tiada maklumat dapat dibaca daripada surat ini.' + nama;
@@ -2854,11 +2936,12 @@ async function simpanSurat(btn) {
   BULAN_S = mula.slice(0, 7);
   const baharu = !SU.id;
   tutupModal('modalSurat'); lukis();
+  if (terbuka('modalMurid') && kpSemasa) bukaMurid(kpSemasa, '', true);
   mesej('Rekod surat disimpan.' + (baharu && senaraiTel(D.ikutKp[kp] || {}).length ? ' Buka rekod itu untuk memaklumkan penjaga melalui WhatsApp.' : ''));
 }
 async function padamSurat(btn) {
   if (!await sahkan({ tajuk: 'Padam rekod surat ini?', isi: 'Rekod dibuang daripada senarai. Fail lampiran kekal dalam folder Google Drive anda.', ok: 'Padam', bahaya: true })) return;
-  if (await tulis(btn, 'Memadam…', 'padamSurat', SU.id)) { tutupModal('modalSurat'); mesej('Rekod surat dipadam.'); }
+  if (await tulis(btn, 'Memadam…', 'padamSurat', SU.id)) { tutupModal('modalSurat'); if (terbuka('modalMurid') && kpSemasa) bukaMurid(kpSemasa, '', true); mesej('Rekod surat dipadam.'); }
 }
 
 /* ---------- Tab Murid ---------- */
@@ -3022,7 +3105,7 @@ function lukisPanduan() {
     bhg('kamera', 'Baca resit automatik, resit dan penyata PDF', `<p>Apabila gambar atau PDF resit dilampirkan, Kelasku cuba membaca jumlah, tarikh, no. rujukan dan bank, lalu mengisi medan yang masih kosong. <b>Semak dahulu sebelum simpan</b>; bacaan automatik boleh tersilap.</p>
       <p>Butang <b>Cetak</b> pada setiap bayaran memaparkan <b>pratonton resit penerimaan</b> bersama lampiran resit pembayaran; dari situ tekan <b>Cetak</b> atau <b>Muat turun PDF</b>. <b>Penyata PDF untuk ibu bapa</b> (dalam butiran murid) dijana atas permintaan. Pada telefon, tekan <b>Kongsi</b> untuk menghantar PDF terus melalui WhatsApp.</p>`),
     bhg('hantar', 'Peringatan pukal', `<p>Tab <b>Yuran</b> → <b>Peringatan pukal</b> menyenaraikan semua murid yang masih berbaki. Tekan butang WhatsApp setiap murid satu demi satu; murid yang sudah ditekan ditanda <b>Dihantar</b> dan dilangkau untuk 3 hari berikutnya (boleh diubah).</p>`),
-    bhg('emel', 'Merekod surat / MC', `<ol><li>Tab <b>Surat</b>: tekan <b>Rekod surat / MC</b>.</li><li>Pilih murid, tarikh tidak hadir dan jenis surat.</li><li>Lampirkan gambar atau PDF surat (maksimum 6) dan tekan <b>Simpan</b>.</li></ol><p>Ringkasan di atas menunjukkan bilangan surat, murid dan hari tidak hadir bagi bulan yang dipilih.</p>`),
+    bhg('emel', 'Merekod surat / MC', `<p>Surat sakit / MC, surat ibu bapa, surat rasmi / pertandingan dan lain-lain boleh direkod dengan dua cara:</p><ol><li><b>Daripada senarai nama</b>: tab <b>Yuran</b> → tekan nama murid → <b>Surat / MC</b> → <b>Tambah surat / MC</b>. Surat murid itu yang sudah direkod disenaraikan di situ.</li><li><b>Daripada tab Surat</b>: tekan <b>Tambah surat / MC</b>, kemudian pilih murid.</li></ol><p>Dalam borang: lampirkan gambar atau PDF surat (<b>Pilih / ambil</b>, <b>Tampal</b> selepas menyalin gambar di WhatsApp, Ctrl+V, atau seret fail; maksimum 6). Surat pertama dibaca secara automatik: <b>tarikh</b>, <b>jenis surat</b> dan <b>catatan</b> (sebab sakit, klinik, atau perkara dan tempat program) diisi sendiri dan ditanda berwarna. Semak, betulkan jika perlu, kemudian tekan <b>Simpan surat</b>. Mesej WhatsApp ibu bapa boleh ditampal ke dalam Catatan.</p><p>Ringkasan di atas menunjukkan bilangan surat, murid dan hari tidak hadir bagi bulan yang dipilih.</p>`),
     bhg('kumpulan', 'Senarai murid dan APDM', `<p>Senarai murid diambil daripada APDM mengikut kelas anda. Tekan <b>Segerak dari APDM</b> di tab Murid untuk memasukkan murid baharu. Maklumat yang sudah anda betulkan tidak ditimpa, dan tiada murid dipadam secara automatik.</p>`),
     bhg('pengguna', 'Rakan guru, ambilan dan tahun baharu', `<ul><li><b>Rakan guru</b> (Tetapan): tambah emel penolong guru kelas supaya dia boleh merekod untuk kelas yang sama. Satu kelas hanya boleh direkod oleh seorang guru kelas: kelas yang sudah diambil ditanda <b>Sudah diambil</b> dalam senarai kelas dan tidak boleh dipilih oleh guru lain.</li>
       <li><b>Ambilan</b> (Tetapan): bilangan hari berbeza bagi murid yang mendaftar lewat; pilih ambilan murid di Butiran murid.</li>

@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.19.1';
+const VERSI = '3.20.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -3051,6 +3051,21 @@ function huraiSurat_(teks, namaMurid) {
   // --- Sebab (surat ibu bapa / diagnosis)
   m = rata.match(/(?:suffering\s+from|diagnosed\s+(?:with|as)|treatment\s+for|(?:men)?gh?idap(?:i)?|didapati\s+(?:men)?gh?idap(?:i)?|diagnosis|diagnos[ae]|penyakit|keadaan|kerana|disebabkan|atas\s*sebab|sebab|reason)\s*:?\s*([^.\n]{3,90})/i);
   if (m) out.sebab = m[1].replace(/\s+(?:dan|and)\s+(?:tidak|tak)\b.*$/i, '').replace(/\s+I\s+consider\b.*$/i, '').replace(/[\s,;:]+$/, '').trim();
+
+  // --- Surat rasmi / pertandingan: perkara (tajuk surat), tempat dan penganjur → Catatan (maklumat tambahan)
+  if (out.jenis !== 'Surat sakit / MC') {
+    const medan = (corak) => { const x = baris.map(b => corak.exec(b)).filter(Boolean)[0]; return x ? x[1].replace(/[\s.,;:]+$/, '').trim() : ''; };
+    out.perkara = medan(/^(?:perkara|per|tajuk|subject|re)\s*[:\-]\s*(.{6,140})$/i);
+    if (!out.perkara && out.jenis === 'Surat rasmi / pertandingan') {
+      // tanpa "Perkara:": tajuk surat rasmi biasanya satu baris HURUF BESAR yang menamakan program itu
+      const tajuk = baris.filter(b => b.length >= 15 && b.length <= 140 && b === b.toUpperCase() &&
+        /(PERTANDINGAN|KEJOHANAN|PERKHEMAHAN|LAWATAN|PROGRAM|KURSUS|BENGKEL|KARNIVAL|SUKAN|LATIHAN|PELEPASAN|PENYERTAAN|JEMPUTAN)/.test(b))[0];
+      if (tajuk) out.perkara = tajuk.replace(/[\s.,;:]+$/, '').trim();
+    }
+    out.tempat = medan(/^(?:tempat|lokasi|venue)\s*[:\-]\s*(.{3,100})$/i);
+    out.penganjur = medan(/^(?:anjuran|penganjur|dianjurkan\s+oleh)\s*[:\-]?\s*(.{3,100})$/i);
+    ['perkara', 'tempat', 'penganjur'].forEach(k => { if (!out[k]) delete out[k]; });
+  }
 
   // --- Semak nama murid dalam surat
   if (namaMurid) {

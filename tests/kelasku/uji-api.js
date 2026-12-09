@@ -1230,6 +1230,22 @@ console.log('\n== Baca surat (OCR), murid pukal, telefon pukal ==');
     sama(p.panggil(tA, 'bacaSurat', { b64: JPG_UJI }, KP2).ok, false);
     p.tiadaDriveLanjutan = false;
   });
+  uji('baca surat rasmi / pertandingan dan surat ibu bapa: perkara, tempat, penganjur dan sebab untuk Catatan; surat sakit tidak membawa perkara', () => {
+    p.teksOcr = 'PEJABAT PENDIDIKAN DAERAH KUALA SELANGOR\nRuj. Kami: PPDKS.600-1/2 (14)\nTarikh: 20 Februari 2026\nPerkara: Kejohanan Olahraga MSSD Kuala Selangor 2026.\nDengan hormatnya murid berikut dipilih mewakili sekolah:\nADAM BIN ZAKI\nTarikh : 10/03/2026 hingga 12/03/2026\nTempat : Stadium Kuala Selangor\nAnjuran: Majlis Sukan Sekolah Daerah';
+    let r = p.panggil(tA, 'bacaSurat', { b64: JPG_UJI, mime: 'image/jpeg' }, KP1);
+    sama([r.ok, r.isi.jenis, r.isi.mula, r.isi.akhir, r.isi.perkara, r.isi.tempat, r.isi.penganjur, r.isi.namaPadan],
+      [true, 'Surat rasmi / pertandingan', '2026-03-10', '2026-03-12', 'Kejohanan Olahraga MSSD Kuala Selangor 2026', 'Stadium Kuala Selangor', 'Majlis Sukan Sekolah Daerah', 'ya']);
+    // tanpa "Perkara:": tajuk HURUF BESAR surat rasmi
+    p.teksOcr = 'SMK CONTOH\n5 Mac 2026\nPELEPASAN MURID MENYERTAI PERTANDINGAN ROBOTIK PERINGKAT NEGERI\nMurid dilepaskan pada 15/03/2026.\nLokasi: Dewan Besar UPM';
+    r = p.panggil(tA, 'bacaSurat', { b64: JPG_UJI }, KP1);
+    sama([r.isi.jenis, r.isi.perkara, r.isi.tempat, r.isi.penganjur], ['Surat rasmi / pertandingan', 'PELEPASAN MURID MENYERTAI PERTANDINGAN ROBOTIK PERINGKAT NEGERI', 'Dewan Besar UPM', null]);
+    p.teksOcr = 'Kepada Guru Kelas,\nAnak saya Adam bin Zaki tidak dapat hadir pada 09/03/2026 kerana menghadiri kenduri keluarga di kampung.\nSekian, terima kasih.\nBapa';
+    r = p.panggil(tA, 'bacaSurat', { b64: JPG_UJI }, KP1);
+    sama([r.isi.jenis, r.isi.mula, /kenduri keluarga/.test(r.isi.sebab || ''), r.isi.perkara], ['Surat ibu bapa', '2026-03-09', true, null]);
+    p.teksOcr = 'KLINIK KESIHATAN KUALA SELANGOR\nSIJIL CUTI SAKIT\nPerkara: Cuti sakit murid\nCuti sakit 1 hari pada 03/03/2026\nTempat: Bilik rawatan 2';
+    r = p.panggil(tA, 'bacaSurat', { b64: JPG_UJI }, KP1);
+    sama([r.isi.jenis, r.isi.perkara, r.isi.tempat], ['Surat sakit / MC', null, null]);
+  });
   uji('tambah murid pukal: tampal dari Sheets (tab) atau koma; pendua dan No KP tidak sah dilangkau', () => {
     const teks = 'Bil\tNama\tNo KP\tJantina\n1\thana binti idris\t100909-10-9999\tP\tMERAH\tY\tT\t2000\t1500\n2\tIman Bin Ali\t101010101010\tL\n3\tADAM BIN ZAKI\t' + KP1 + '\tL\n4\tKP PENDEK\t12345\n\nJoko Bin Wi, 100111101112, L';
     const d = p.panggil(tA, 'tambahMuridPukal', '3 berlian', teks);

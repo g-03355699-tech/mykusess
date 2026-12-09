@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.76.0 — 9 Dis 2026
+**Kelasku 3.20.0: dua cara merekod surat / MC, dan borang surat baharu**
+- **Cara 1, daripada senarai nama**: tab Yuran → tekan nama murid → bahagian baharu **Surat / MC** (di sebelah Yuran, dengan bilangan surat murid itu) → **Tambah surat / MC**. Surat murid itu yang sudah direkod disenaraikan di situ
+- **Cara 2, daripada tab Surat**: **Tambah surat / MC** → pilih murid (seperti dahulu; butangnya dinamakan semula)
+- **Borang disusun semula**: tarikh tidak hadir, jenis surat (surat sakit / MC, surat ibu bapa, surat rasmi / pertandingan, lain-lain), kotak muat naik surat dengan **Pilih / ambil** dan **Tampal** (juga Ctrl+V dan seret fail; boleh lebih daripada satu fail), kemudian **Catatan / mesej ibu bapa**
+- **Bacaan automatik (OCR)**: tarikh dan jenis surat diisi sendiri seperti dahulu; catatan kini turut diisi dengan sebab sakit dan klinik, atau **perkara, tempat dan penganjur** bagi surat rasmi / pertandingan. Medan yang diisi automatik ditanda berwarna untuk disemak
+- Apabila murid sudah ditentukan, nama dan kelasnya dipaparkan di atas borang tanpa senarai pilihan
+
 ## 1.75.1 — 9 Dis 2026
 **Guruku V1.58: ikon tab pelayar diselaraskan dengan logo**
 - Ikon tab pelayar (favicon) Guruku kini sama dengan logo kepala lamannya: topi graduasi putih dengan lencana emas bertanda semak di atas latar merah marun

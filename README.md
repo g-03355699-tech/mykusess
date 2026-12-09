@@ -263,7 +263,7 @@ kelulusan), tidak mengubah kiraan lewat atau hadir. Butiran: `apps-script/punchk
 | Tab | Kegunaan |
 |---|---|
 | Yuran | Ringkasan kutipan dan tertunggak; **jumlah dibayar mengikut jenis yuran** (v3.14.0; yuran ikut kadar harian dipecahkan mengikut kadar: RM 3 × n murid, RM 1 × n murid); **Murid ditaja** (v3.16.0): isytihar murid yang ditaja secara pukal, kemudian rekod satu slip bayaran pukal penaja untuk ramai murid; senarai murid dengan status; rekod bayaran (satu resit → beberapa yuran, lampiran resit dibaca automatik), resit dan penyata PDF, peringatan baki (seorang atau pukal) dan pengesahan bayaran melalui WhatsApp |
-| Surat | Surat / MC ketidakhadiran mengikut bulan, dengan lampiran gambar atau PDF |
+| Surat | Surat / MC ketidakhadiran mengikut bulan, dengan lampiran gambar atau PDF. Dua cara merekod (v3.20.0): butiran murid di tab Yuran → **Surat / MC** → Tambah, atau tab Surat → **Tambah surat / MC** → pilih murid. OCR mengisi tarikh, jenis dan catatan (sebab, klinik, atau perkara / tempat / penganjur surat rasmi) |
 | Murid | Senarai dan butiran murid (penjaga, pendapatan, penaja, kadar manual); segerak dari APDM. |
 | MOEIS | **Hantar MOEIS** (v3.19.0, dipindahkan daripada Guruku): laporan kehadiran bulanan setiap kelas (PDF) dihantar ke folder Google Drive sekolah; status semua kelas mengikut bulan. Semua guru boleh menghantar, termasuk guru tanpa rekod Kelasku (butang pada skrin Sediakan Kelasku) |
 | Panduan | Cara guna |

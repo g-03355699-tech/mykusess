@@ -285,7 +285,7 @@ async function uji(nama, fn) {
   await uji('rekod surat dengan lampiran PDF', async () => {
     await page.click('.tab-modul button[data-tab="Surat"]');
     assert.ok(/^[A-Z][a-z]+ 20\d\d/.test(await teks(page, '#sBulan')));     // bulan semasa peranti
-    await page.click('#tabSurat button:has-text("Rekod surat / MC")');
+    await page.click('#btnTambahSurat');
     await page.click('#btnSimpanSurat');
     await page.waitForSelector('#mesej.ralat');
     await xBolehTekan(page, 'modalSurat');
@@ -322,6 +322,58 @@ async function uji(nama, fn) {
     await page.click('#btnPadamSurat');
     await page.click('#sahOk');
     await page.waitForSelector('#sSenarai .kosong');
+  });
+
+  await uji('dua cara merekod surat: (1) senarai nama tab Yuran → Surat / MC → Tambah (murid sudah ditentukan; Ctrl+V melampirkan gambar; OCR mengisi tarikh, jenis dan catatan); (2) tab Surat → Tambah surat / MC → pilih murid', async () => {
+    const ocrAsal = p.teksOcr;
+    p.teksOcr = 'PEJABAT PENDIDIKAN DAERAH KUALA SELANGOR\nPerkara: Kejohanan Olahraga MSSD Kuala Selangor 2026.\nMurid: ADAM BIN ZAKI\nTarikh : 10/03/2026 hingga 12/03/2026\nTempat : Stadium Kuala Selangor';
+    await page.click('.tab-modul button[data-tab="Yuran"]');
+    await page.click('#ySenarai .org[data-kp="' + ADAM + '"]');
+    await page.waitForSelector('#modalMurid:not(.tersembunyi)');
+    // lalai: bahagian Yuran; Surat / MC ialah pilihan dengan bilangan surat murid itu
+    assert.deepStrictEqual([await page.locator('#muSegmen button.on').getAttribute('data-b'), await nampak(page, '#muYuran'), await nampak(page, '#muSurat'), (await teks(page, '#muSegmen button[data-b="surat"]')).replace(/\s+/g, ' ').trim()], ['yuran', true, false, 'Surat / MC 0']);
+    await page.click('#muSegmen button[data-b="surat"]');
+    assert.deepStrictEqual([await nampak(page, '#muYuran'), await nampak(page, '#muSurat'), /Belum ada surat/.test(await teks(page, '#muSurat'))], [false, true, true]);
+    await tangkap(page, 'kelasku-48-murid-surat');
+    await page.click('#btnMuSurat');
+    await page.waitForSelector('#modalSurat:not(.tersembunyi)');
+    assert.deepStrictEqual([await teks(page, '#suTajuk'), await teks(page, '#suSiapa'), await nampak(page, '#suMuridKotak'), await page.inputValue('#suMurid')], ['Simpan Surat / MC', 'ADAM BIN ZAKI · 3 BERLIAN', false, ADAM]);
+    // susunan gambar 1: tarikh → jenis → kotak muat naik (Pilih / ambil, Tampal) → catatan → Simpan surat
+    const susun = await page.evaluate(() => { const y = (s) => document.querySelector(s).getBoundingClientRect().top; return [y('#suMula') < y('#suJenis'), y('#suJenis') < y('#suZon'), y('#suZon') < y('#suCatatan'), document.getElementById('suZon').classList.contains('zon-muat'),
+      !!document.getElementById('btnPilihSurat'), !!document.getElementById('btnTampalSurat'), document.getElementById('btnSimpanSurat').textContent.trim(), [...document.querySelectorAll('#suJenis button')].map((b) => b.textContent.trim()),
+      document.querySelector('#modalSurat .kotak').scrollWidth <= document.querySelector('#modalSurat .kotak').clientWidth + 1]; });
+    assert.deepStrictEqual(susun, [true, true, true, true, true, true, 'Simpan surat', ['Surat sakit / MC', 'Surat ibu bapa', 'Surat rasmi / pertandingan', 'Lain-lain'], true]);
+    await tangkap(page, 'kelasku-49-borang-surat');
+    // Ctrl+V: gambar surat dari papan klip menjadi lampiran dan dibaca
+    await page.evaluate((b64) => { const dt = new DataTransfer(); dt.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], 'surat.png', { type: 'image/png' }));
+      document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true })); }, PNG.toString('base64'));
+    await page.waitForFunction(() => /Dibaca daripada surat/.test(document.getElementById('suOcr').textContent));
+    assert.deepStrictEqual([await page.inputValue('#suMula'), await page.inputValue('#suAkhir'), (await teks(page, '#suJenis button.on')).trim()], ['2026-03-10', '2026-03-12', 'Surat rasmi / pertandingan']);
+    const catatan = await page.inputValue('#suCatatan');
+    assert.ok(/Kejohanan Olahraga MSSD Kuala Selangor 2026/.test(catatan) && /Tempat: Stadium Kuala Selangor/.test(catatan), catatan);
+    assert.deepStrictEqual([await page.locator('#suFail .fail-dipilih').count(), await page.locator('#suZon.tambah-lagi').count(), await page.locator('#suZon.zon-muat').count()], [1, 1, 0]);
+    await tangkap(page, 'kelasku-50-borang-surat-ocr');
+    await page.click('#btnSimpanSurat');
+    await page.waitForFunction(() => /Rekod surat disimpan/.test(document.getElementById('mesej').textContent));
+    // kembali ke butiran murid, masih di bahagian Surat / MC, dengan rekod baharu itu
+    assert.deepStrictEqual([await nampak(page, '#modalSurat'), await nampak(page, '#modalMurid'), await nampak(page, '#muSurat'), await page.locator('#muSurat .org').count(), (await teks(page, '#muSegmen button[data-b="surat"]')).replace(/\s+/g, ' ').trim()], [false, true, true, 1, 'Surat / MC 1']);
+    assert.ok(/10 Mac 2026 hingga 12 Mac 2026/.test(await teks(page, '#muSurat .org')) && /3 hari/.test(await teks(page, '#muSurat .org')) && /1 lampiran/.test(await teks(page, '#muSurat .org')));
+    await tutup(page, 'modalMurid');
+    // cara 2: tab Surat → Tambah surat / MC → pilih murid; rekod cara 1 turut tersenarai di sini
+    await page.click('.tab-modul button[data-tab="Surat"]');
+    assert.ok(/ADAM BIN ZAKI/.test(await teks(page, '#sSenarai')));
+    await page.click('#btnTambahSurat');
+    await page.waitForSelector('#modalSurat:not(.tersembunyi)');
+    assert.deepStrictEqual([await nampak(page, '#suMuridKotak'), await nampak(page, '#suSiapa'), await page.inputValue('#suMurid'), await page.locator('#suZon.zon-muat').count()], [true, false, '', 1]);
+    await tutup(page, 'modalSurat');
+    // buang rekod ujian ini supaya ujian seterusnya bermula dengan senarai kosong
+    await page.click('#sSenarai .org');
+    await page.waitForSelector('#modalSurat:not(.tersembunyi)');
+    assert.deepStrictEqual([await teks(page, '#suTajuk'), await teks(page, '#suSiapa'), await nampak(page, '#suMuridKotak')], ['Edit surat / MC', 'ADAM BIN ZAKI · 3 BERLIAN', false]);
+    await page.click('#btnPadamSurat');
+    await page.click('#sahOk');
+    await page.waitForSelector('#sSenarai .kosong');
+    p.teksOcr = ocrAsal;
   });
 
   console.log('\n== Murid ==');
@@ -685,7 +737,7 @@ async function uji(nama, fn) {
     hal.drawText('SIJIL CUTI SAKIT', { x: 30, y: 150, size: 18, font: await dok.embedFont(StandardFonts.Helvetica) });
     const pdfSebenar = Buffer.from(await dok.save());
     await page.click('.tab-modul button[data-tab="Surat"]');
-    await page.click('#tabSurat button:has-text("Rekod surat / MC")');
+    await page.click('#btnTambahSurat');
     await page.selectOption('#suMurid', BALQIS);
     await page.setInputFiles('#suPilih', [{ name: 'mc.png', mimeType: 'image/png', buffer: PNG }, { name: 'mc.pdf', mimeType: 'application/pdf', buffer: pdfSebenar }]);
     await page.waitForFunction(() => /Dibaca daripada surat/.test(document.getElementById('suOcr').textContent));
@@ -760,7 +812,7 @@ async function uji(nama, fn) {
     const wa = await page.locator('#suWa a.btn-ws').evaluateAll((a) => a.map((x) => x.textContent.trim() + '|' + decodeURIComponent(x.href)));
     assert.ok(wa.length >= 1 && /^Maklum terima · Bapa\|https:\/\/wa\.me\/60/.test(wa[0]) && /Surat sakit \/ MC bagi \*BALQIS BINTI AZMAN\*/.test(wa[0]) && /3 Mac 2026 hingga 4 Mac 2026 telah diterima dan disimpan/.test(wa[0]), wa[0]);
     await tutup(page, 'modalSurat');
-    await page.click('#tabSurat button:has-text("Rekod surat / MC")');
+    await page.click('#btnTambahSurat');
     assert.strictEqual(await page.locator('#suWa a').count(), 0);     // rekod baharu belum ada apa-apa untuk dimaklumkan
     await tutup(page, 'modalSurat');
   });

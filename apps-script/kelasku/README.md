@@ -83,6 +83,13 @@ setiap API tulis dan selepas suntingan terus dalam Sheet (apabila app dibuka sem
   ialah guru biasa dengan ruangnya sendiri.
 - Guru dalam **Akses laporan** (`KL_ADMIN.pelapor`) boleh memanggil `laporanYuran` sahaja.
 
+## Surat / MC: bacaan automatik (v3.20.0)
+`bacaSurat(fail, kp)` → `{ok, isi}`; `huraiSurat_` memulangkan `mula`, `akhir`, `hari`, `jenis` (salah satu daripada empat jenis surat),
+`klinik`, `sebab`, `namaPadan`, dan sejak v3.20.0 bagi surat yang BUKAN surat sakit: `perkara` (baris `Perkara:` / `Tajuk:`, atau tajuk
+HURUF BESAR surat rasmi yang menamakan program), `tempat` (`Tempat:` / `Lokasi:` / `Venue:`) dan `penganjur` (`Anjuran:` / `Penganjur:`).
+Antara muka menggabungkannya ke dalam Catatan (`sebab · klinik · perkara · Tempat: … · Anjuran: …`) hanya jika Catatan masih kosong.
+Tiada perubahan pada `simpanSurat` atau bentuk rekod.
+
 ## Hantar MOEIS (v3.19.0)
 Dipindahkan daripada Guruku (`HantarMoeis.gs` dalam repo HadirKUSESS). Laporan kehadiran bulanan setiap kelas (PDF) disimpan dalam
 folder Google Drive sekolah dengan susunan dan nama fail yang SAMA seperti Guruku:

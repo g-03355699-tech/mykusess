@@ -1,5 +1,18 @@
 # Log Perubahan MyKUSESS
 
+## 1.71.0 — 9 Dis 2026
+**Kelasku 3.16.0: Murid ditaja, isytihar pukal dan bayaran pukal penaja**
+- **Butang baharu "Murid ditaja"** di tab Yuran, supaya penajaan diurus tanpa membuka butiran setiap murid, mengikut aliran kerja guru
+- **1. Isytihar murid**: taip nama penaja, pilih yuran yang ditaja dan tanda ramai murid sekali gus. Pada peringkat ini bayar = RM 0 dan baki = caj; yuran itu tidak dituntut daripada penjaga dan murid ditanda Ditaja
+- **2. Rekod bayaran penaja**: apabila slip bayaran pukal bank diterima, pilih penaja, lampirkan slip sekali, dan rekod untuk semua murid dalam slip itu; jumlah dipaparkan untuk dipadankan dengan slip. Setiap yuran yang ditaja ditanda dibayar penuh (bayar = caj, baki = 0)
+- Slip untuk sebahagian murid atau sebahagian yuran sahaja: buang tanda murid atau yuran yang tiada dalam slip itu
+- Setiap murid mendapat rekod bayaran sendiri (kaedah Tajaan) dengan no. rujukan dan slip yang sama; slip itu kekal selagi ada rekod yang merujuknya
+- **Menunggu bayaran penaja** dipaparkan di tab Yuran (jumlah dan bilangan murid), berasingan daripada Tertunggak
+- Butiran yuran murid yang ditaja kini menunjukkan baki penaja (bukan lagi "–") dan jumlah caj penuh
+- **Bayaran automatik semasa Simpan (v3.15.0) dibuang**: mengisytihar murid tidak lagi merekod bayaran. Rekod yang sempat dicipta oleh v3.15.0 tidak dipadam; padamkannya dalam butiran yuran murid jika penaja belum membayar
+- Status **Ditaja** = penjaga tiada baki tetapi penaja belum membayar penuh (sama dengan "Menunggu penaja" dalam tab Ringkasan)
+- Panduan dalam Kelasku (bahagian baharu "Murid yang ditaja") dan halaman Panduan portal dikemas kini
+
 ## 1.70.0 — 9 Dis 2026
 **Kelasku 3.15.0: yuran murid yang ditaja direkod terus sebagai dibayar atas nama penaja**
 - **Butiran murid**: selepas nama penaja diisi dan yuran yang ditaja dipilih, menekan **Simpan** merekod setiap yuran itu sebagai **dibayar penuh atas nama penaja** (satu rekod bayaran, kaedah Tajaan, tarikh hari itu); tiada pilihan yuran = semua yuran aktif

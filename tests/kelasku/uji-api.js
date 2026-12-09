@@ -241,63 +241,109 @@ console.log('\n== Surat / MC ==');
   });
 }
 
-console.log('\n== Bayaran penaja automatik (v3.15.0) ==');
+console.log('\n== Murid ditaja: isytihar pukal dan bayaran pukal penaja (v3.16.0) ==');
 {
+  // 3 BERLIAN: ADAM (kadar RM 1), BALQIS (kadar RM 3), CHONG (kadar RM 1). Yuran aktif: YMA, Sumbangan PIBG 170, Kecemerlangan PIBG 250.
   const p = sedia(), KP3 = '100303103333';
-  const murid = (kp) => p.panggil(tA, 'muatAwal').murid.find((x) => x.kp === kp);
-  const bayaran = (kp) => p.panggil(tA, 'muatAwal').bayaran.filter((b) => b.kp === kp).map((b) => [b.kod, b.amaun]);
-  let idTaja;
-  uji('simpan murid yang ditaja: setiap yuran yang dipilih direkod dibayar penuh atas nama penaja (satu rekod, kaedah Tajaan, tarikh hari ini)', () => {
-    // BALQIS: kadar RM 3 → YMA 834; Sumbangan PIBG 170
-    const d = p.panggil(tA, 'simpanMurid', Object.assign({}, murid(KP2), { penaja: 'Yayasan Sarawak', ditaja: ['YMA', 'PIBG_SUMB'] }), KP2);
-    idTaja = d.tajaan.id;
-    sama([/^B\d{15}$/.test(idTaja), d.tajaan.bil, d.tajaan.jumlah, d.kpSimpan], [true, 2, 1004, KP2]);
-    sama(d.bayaran.filter((b) => b.kp === KP2).map((b) => [b.id === idTaja, b.kod, b.amaun, b.tarikh, b.kaedah, b.rujukan, b.catatan]), [
-      [true, 'YMA', 834, '2026-03-02', 'Tajaan', '', 'Bayaran automatik: ditaja oleh Yayasan Sarawak'],
-      [true, 'PIBG_SUMB', 170, '2026-03-02', 'Tajaan', '', 'Bayaran automatik: ditaja oleh Yayasan Sarawak']]);
-    const sh = buku(p, AMINAH).sheets.Bayaran, lajur = (n) => sh.d[0].indexOf(n);
-    sama(sh.d.slice(1).map((r) => [r[lajur('Nama')], r[lajur('Kelas')], r[lajur('Direkod Oleh')]]), [['BALQIS BINTI AZMAN', '3 BERLIAN', 'AMINAH BINTI ALI <' + AMINAH + '>'], ['BALQIS BINTI AZMAN', '3 BERLIAN', 'AMINAH BINTI ALI <' + AMINAH + '>']]);
+  const muat = () => p.panggil(tA, 'muatAwal');
+  const murid = (kp) => muat().murid.find((x) => x.kp === kp);
+  const bayaran = (kp) => muat().bayaran.filter((b) => b.kp === kp).map((b) => [b.kod, b.amaun]);
+  const failResit = () => [...p.drive.fail.values()].filter((f) => /^Penaja_/.test(f.nama || ''));
+  let slip, id;
+  uji('langkah 2, Butiran murid: mengisytihar penaja TIDAK merekod bayaran (bayar = 0, yuran menunggu penaja)', () => {
+    const d = p.panggil(tA, 'simpanMurid', Object.assign({}, murid(KP1), { penaja: 'Zakat', ditaja: [] }), KP1);
+    sama(['tajaan' in d, d.bayaran.length, d.murid.find((x) => x.kp === KP1).penaja], [false, 0, 'Zakat']);
+    const b = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0];
+    sama([b.taja, b.belum, b.bayar, b.baki], [1, 2, 0, 1952]);     // ADAM ditaja (menunggu penaja); 698 miliknya tidak dituntut daripada penjaga
   });
-  uji('menyimpan semula tidak menggandakan bayaran; yuran lain yang tidak ditaja tidak disentuh', () => {
-    const d = p.panggil(tA, 'simpanMurid', Object.assign({}, murid(KP2), { tel: '0139998888' }), KP2);
-    sama(['tajaan' in d, bayaran(KP2)], [false, [['YMA', 834], ['PIBG_SUMB', 170]]]);
+  uji('langkah 2, pukal: tetapkanPenaja mengisytihar ramai murid sekali gus; hanya Penaja dan Yuran Ditaja berubah; kod tidak sah dan pendua dibuang', () => {
+    const asal = murid(KP2);
+    const d = p.panggil(tA, 'tetapkanPenaja', { penaja: ' Yayasan Sarawak ', ditaja: ['yma', 'PIBG_SUMB', 'TAKWUJUD', 'YMA'], kp: [KP2, KP3, '999999999999'] });
+    sama([d.bilPenaja, d.bayaran.length], [2, 0]);
+    sama([KP2, KP3].map((k) => { const m = d.murid.find((x) => x.kp === k); return [m.penaja, m.ditaja]; }), [['Yayasan Sarawak', ['YMA', 'PIBG_SUMB']], ['Yayasan Sarawak', ['YMA', 'PIBG_SUMB']]]);
+    sama(Object.assign({}, d.murid.find((x) => x.kp === KP2), { penaja: '', ditaja: [] }), Object.assign({}, asal, { penaja: '', ditaja: [] }));
+    sama(d.murid.find((x) => x.kp === KP1).penaja, 'Zakat');     // murid yang tidak ditanda tidak disentuh
+    const log = p.panggil(tA, 'bacaLog', KP2)[0];
+    sama([log.tindakan, log.butiran], ['UBAH_MURID', 'Penaja: - → Yayasan Sarawak; Yuran Ditaja: - → YMA,PIBG_SUMB']);
+    sama(p.panggil(tA, 'tetapkanPenaja', { penaja: 'Yayasan Sarawak', ditaja: ['YMA', 'PIBG_SUMB'], kp: [KP2, KP3] }).bilPenaja, 0);     // tiada perubahan, tiada tulisan
+    tolak(() => p.panggil(tA, 'tetapkanPenaja', { penaja: 'X', kp: [] }), /Tanda sekurang-kurangnya seorang murid/);
   });
-  uji('resit bercetak dan log menamakan penaja', () => {
-    const html = p.panggil(tA, 'resitCetak', idTaja).html;
-    assert.ok(/<b>Yayasan Sarawak<\/b> \(penaja\) bagi pihak murid/.test(html) && /1,004\.00/.test(html), html.slice(0, 400));
-    const log = p.panggil(tA, 'bacaLog', KP2).find((x) => x.tindakan === 'TAMBAH_BAYARAN');
-    assert.ok(log && log.butiran.indexOf(idTaja + ' · automatik, penaja Yayasan Sarawak · YMA RM834.00, PIBG_SUMB RM170.00') === 0, JSON.stringify(log));
+  uji('langkah 4: jumlah yang tidak sepadan dengan paparan ditolak; penaja tanpa baki ditolak; tiada apa ditulis dan tiada fail disimpan', () => {
+    tolak(() => p.panggil(tA, 'simpanBayaranPenaja', { penaja: 'Yayasan Sarawak', tarikh: '2026-03-01', kp: [KP2, KP3], jumlah: 1000, resit: { b64: JPG_UJI } }), /Jumlah bayaran penaja telah berubah \(kini RM 1452\.00\)/);
+    tolak(() => p.panggil(tA, 'simpanBayaranPenaja', { penaja: 'Penaja Lain', tarikh: '2026-03-01', kp: [KP2, KP3] }), /Tiada baki penaja untuk direkod/);
+    tolak(() => p.panggil(tA, 'simpanBayaranPenaja', { penaja: '', tarikh: '2026-03-01', kp: [KP2] }), /Pilih penaja/);
+    tolak(() => p.panggil(tA, 'simpanBayaranPenaja', { penaja: 'Yayasan Sarawak', tarikh: '1 Mac', kp: [KP2] }), /Tarikh bayaran tidak sah/);
+    sama([muat().bayaran.length, failResit().length], [0, 0]);
   });
-  uji('tiada pilihan yuran = semua yuran AKTIF; yuran tidak aktif (Dobi) tidak direkod walaupun dipilih', () => {
-    const d = p.panggil(tA, 'simpanMurid', Object.assign({}, murid(KP1), { penaja: 'Zakat', ditaja: [] }), KP1);     // ADAM: kadar RM 1
-    sama([d.tajaan.bil, d.tajaan.jumlah, bayaran(KP1)], [3, 698, [['YMA', 278], ['PIBG_SUMB', 170], ['PIBG_KEC', 250]]]);
-    const d2 = p.panggil(tA, 'simpanMurid', Object.assign({}, murid(KP3), { penaja: 'Zakat', ditaja: ['DOBI'] }), KP3);
-    sama(['tajaan' in d2, bayaran(KP3)], [false, []]);
+  uji('langkah 4: satu slip pukal untuk ramai murid: setiap yuran yang ditaja dibayar penuh (bayar = caj, baki = 0); satu rekod setiap murid; rujukan dan slip dikongsi', () => {
+    // BALQIS: YMA 834 + Sumbangan 170 = 1004. CHONG: YMA 278 + Sumbangan 170 = 448. ADAM (penaja Zakat) ditanda tetapi bukan murid penaja ini.
+    const d = p.panggil(tA, 'simpanBayaranPenaja', { penaja: 'yayasan sarawak', tarikh: '2026-03-01', rujukan: 'SLIP-YS-01', bank: 'BIMB', kp: [KP1, KP2, KP3], jumlah: 1452, resit: { b64: JPG_UJI } });
+    id = d.penajaBayar.id;
+    sama([d.penajaBayar.bil, d.penajaBayar.jumlah, id.length, new Set(id).size], [2, 1452, 2, 2]);
+    const b = d.bayaran;
+    sama(b.map((x) => [x.kp, x.id === id[[KP2, KP3].indexOf(x.kp)], x.kod, x.amaun, x.tarikh, x.kaedah, x.rujukan, x.bank, x.catatan]), [
+      [KP2, true, 'YMA', 834, '2026-03-01', 'Tajaan', 'SLIP-YS-01', 'BIMB', 'Bayaran pukal penaja: yayasan sarawak'],
+      [KP2, true, 'PIBG_SUMB', 170, '2026-03-01', 'Tajaan', 'SLIP-YS-01', 'BIMB', 'Bayaran pukal penaja: yayasan sarawak'],
+      [KP3, true, 'YMA', 278, '2026-03-01', 'Tajaan', 'SLIP-YS-01', 'BIMB', 'Bayaran pukal penaja: yayasan sarawak'],
+      [KP3, true, 'PIBG_SUMB', 170, '2026-03-01', 'Tajaan', 'SLIP-YS-01', 'BIMB', 'Bayaran pukal penaja: yayasan sarawak']]);
+    slip = b[0].resitId;
+    sama([new Set(b.map((x) => x.resitId)).size, failResit().length, failResit()[0].id, p.drive.fail.get(slip).folder !== undefined], [1, 1, slip, true]);     // slip disimpan SEKALI
+    sama(p.panggil(tA, 'lihatLampiran', slip).url, 'data:image/jpeg;base64,' + JPG_UJI);
+    // laporan: yuran yang ditaja kini dibayar penuh; Kecemerlangan PIBG (tidak ditaja) masih dituntut daripada penjaga → separa
+    const L = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0];
+    sama([L.selesai, L.taja, L.separa, L.belum, L.bayar, L.baki], [0, 1, 2, 0, 1452, 500]);
+    sama(L.yuran.map((y) => [y.kod, y.siap, y.taja, y.bayar]), [['YMA', 3, 1, 1112], ['PIBG_SUMB', 3, 1, 340], ['PIBG_KEC', 1, 1, 0]]);
   });
-  uji('bayaran sedia ada dikira: penaja hanya menampung baki; caj yang naik kemudian ditampung apabila disimpan semula', () => {
-    p.panggil(tA, 'simpanBayaran', { kp: KP3, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 100 }] });     // CHONG: kadar RM 1 → YMA 278
-    const d = p.panggil(tA, 'simpanMurid', Object.assign({}, murid(KP3), { penaja: 'Zakat', ditaja: ['YMA'] }), KP3);
-    sama([d.tajaan.bil, d.tajaan.jumlah, bayaran(KP3)], [1, 178, [['YMA', 100], ['YMA', 178]]]);
-    const d2 = p.panggil(tA, 'simpanMurid', Object.assign({}, murid(KP3), { kadarManual: 2 }), KP3);     // caj YMA kini 2 × 278 = 556
-    sama([d2.tajaan.jumlah, bayaran(KP3)], [278, [['YMA', 100], ['YMA', 178], ['YMA', 278]]]);
+  uji('merekod semula slip yang sama tidak menggandakan bayaran: tiada lagi baki penaja', () => {
+    tolak(() => p.panggil(tA, 'simpanBayaranPenaja', { penaja: 'Yayasan Sarawak', tarikh: '2026-03-01', rujukan: 'SLIP-YS-01', kp: [KP2, KP3] }), /Tiada baki penaja untuk direkod/);
+    sama(muat().bayaran.length, 4);
   });
-  uji('penaja dibuang kemudian: rekod bayaran penaja TIDAK dipadam sendiri; guru memadamnya ke Sampah dan boleh memulihkannya', () => {
-    const d = p.panggil(tA, 'simpanMurid', Object.assign({}, murid(KP2), { penaja: '', ditaja: [] }), KP2);
-    sama(['tajaan' in d, bayaran(KP2)], [false, [['YMA', 834], ['PIBG_SUMB', 170]]]);
-    p.panggil(tA, 'padamBayaran', idTaja);
-    sama(bayaran(KP2), []);
-    p.panggil(tA, 'pulihBayaran', idTaja);
-    sama(bayaran(KP2), [['YMA', 834], ['PIBG_SUMB', 170]]);
+  uji('resit bercetak menamakan penaja; log setiap murid mencatat bayaran pukal penaja', () => {
+    const html = p.panggil(tA, 'resitCetak', id[0]).html;
+    assert.ok(/<b>Yayasan Sarawak<\/b> \(penaja\) bagi pihak murid/.test(html) && /1,004\.00/.test(html) && /SLIP-YS-01/.test(html), html.slice(0, 500));
+    const log = p.panggil(tA, 'bacaLog', KP3).find((x) => x.tindakan === 'TAMBAH_BAYARAN');
+    assert.ok(log && log.butiran.indexOf(id[1] + ' · bayaran pukal penaja yayasan sarawak · YMA RM278.00, PIBG_SUMB RM170.00 · 2026-03-01 · Ruj SLIP-YS-01 · ada resit') === 0, JSON.stringify(log));
   });
-  uji('murid baharu yang ditambah bersama penaja turut direkod; murid tanpa penaja tidak', () => {
-    const d = p.panggil(tA, 'simpanMurid', { kp: '100909109999', nama: 'hana binti idris', kelas: '3 BERLIAN', jantina: 'P', penaja: 'Baitulmal', ditaja: ['PIBG_KEC'] });
-    sama([d.tajaan.bil, d.tajaan.jumlah, bayaran('100909109999')], [1, 250, [['PIBG_KEC', 250]]]);
-    const d2 = p.panggil(tA, 'simpanMurid', { kp: '100808108888', nama: 'IMAN BIN JALAL', kelas: '3 BERLIAN', jantina: 'L', ditaja: ['YMA'] });
-    sama(['tajaan' in d2, bayaran('100808108888')], [false, []]);
+  uji('yuran tertentu sahaja (kod); bayaran penjaga yang sudah ada ditolak daripada baki penaja; slip seterusnya menampung bakinya', () => {
+    p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-02-20', item: [{ kod: 'YMA', amaun: 100 }] });     // ADAM (Zakat, semua yuran): penjaga sudah membayar 100
+    const d = p.panggil(tA, 'simpanBayaranPenaja', { penaja: 'Zakat', tarikh: '2026-03-02', kp: [KP1], kod: ['yma'], jumlah: 178, catatan: 'Slip Mac' });
+    sama([d.penajaBayar.jumlah, bayaran(KP1), d.bayaran.find((x) => x.id === d.penajaBayar.id[0]).catatan], [178, [['YMA', 100], ['YMA', 178]], 'Slip Mac']);
+    const d2 = p.panggil(tA, 'simpanBayaranPenaja', { penaja: 'Zakat', tarikh: '2026-03-09', kp: [KP1] });
+    sama([d2.penajaBayar.jumlah, bayaran(KP1).slice(2)], [420, [['PIBG_SUMB', 170], ['PIBG_KEC', 250]]]);
+    sama(p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0].selesai, 1);     // ADAM: semua yuran dibayar (penjaga 100 + penaja) → selesai
   });
-  uji('fungsi dalaman bayarTajaan_ tidak boleh dipanggil; guru lain tidak boleh menyimpan murid ruang ini', () => {
-    tolak(() => p.panggil(tA, 'bayarTajaan_', KP1), /Fungsi tidak dikenali/);
-    tolak(() => p.panggil(tB, 'simpanMurid', Object.assign({}, murid(KP3), { penaja: 'Zakat', ditaja: [] }), KP3), /PERLU_SEDIA/);
+  uji('slip yang dikongsi tidak dibuang apabila rekod seorang murid diedit atau dipadam kekal; dibuang hanya apabila tiada rekod lain merujuknya', () => {
+    p.panggil(tA, 'simpanBayaran', { id: id[1], kp: KP3, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 278 }, { kod: 'PIBG_SUMB', amaun: 170 }], kaedah: 'Tajaan', buangResit: true });     // CHONG: buang lampiran
+    sama([muat().bayaran.find((b) => b.id === id[1]).resitId, p.drive.fail.get(slip).dibuang], ['', false]);
+    p.panggil(tA, 'simpanBayaran', { id: id[1], kp: KP3, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 278 }, { kod: 'PIBG_SUMB', amaun: 170 }], kaedah: 'Tajaan', resit: { b64: JPG_UJI } });
+    const sendiri = muat().bayaran.find((b) => b.id === id[1]).resitId;
+    assert.ok(sendiri && sendiri !== slip);
+    // lampiran sendiri CHONG diganti: fail lamanya (tidak dikongsi) dibuang seperti biasa
+    p.panggil(tA, 'simpanBayaran', { id: id[1], kp: KP3, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 278 }, { kod: 'PIBG_SUMB', amaun: 170 }], kaedah: 'Tajaan', resit: { b64: JPG_UJI } });
+    sama([p.drive.fail.get(sendiri).dibuang, p.drive.fail.get(slip).dibuang], [true, false]);
+    p.panggil(tA, 'padamBayaran', id[0]);
+    p.panggil(tA, 'padamKekalBayaran', id[0]);     // rekod terakhir yang merujuk slip itu
+    sama([p.drive.fail.get(slip).dibuang, bayaran(KP2)], [true, []]);
+  });
+  uji('buang penaja secara pukal (penaja kosong): yuran dituntut semula daripada penjaga; rekod bayaran tidak dipadam', () => {
+    const d = p.panggil(tA, 'tetapkanPenaja', { penaja: '', ditaja: ['YMA'], kp: [KP1, KP3] });
+    sama([d.bilPenaja, [KP1, KP3].map((k) => { const m = d.murid.find((x) => x.kp === k); return [m.penaja, m.ditaja]; }), bayaran(KP3)],
+      [2, [['', []], ['', []]], [['YMA', 278], ['PIBG_SUMB', 170]]]);
+  });
+  uji('ramai murid dalam saat yang sama: setiap murid mendapat ID bayaran sendiri', () => {
+    const q = sedia(), kp = [];
+    for (let i = 0; i < 60; i++) { kp.push(String(110101100000 + i)); q.panggil(tA, 'simpanMurid', { kp: kp[i], nama: 'MURID ' + i, kelas: '3 BERLIAN', jantina: 'L' }); }
+    sama(q.panggil(tA, 'tetapkanPenaja', { penaja: 'Baitulmal', ditaja: ['PIBG_SUMB'], kp }).bilPenaja, 60);
+    const d = q.panggil(tA, 'simpanBayaranPenaja', { penaja: 'Baitulmal', tarikh: '2026-03-02', kp, jumlah: 60 * 170 });
+    sama([d.penajaBayar.bil, d.penajaBayar.jumlah, new Set(d.penajaBayar.id).size, new Set(d.bayaran.map((b) => b.id)).size, d.bayaran.length], [60, 10200, 60, 60, 60]);
+  });
+  uji('akses: fungsi dalaman tidak boleh dipanggil; guru tanpa ruang ditolak; arkib baca sahaja', () => {
+    tolak(() => p.panggil(tA, 'resitDikongsi_', slip, ''), /Fungsi tidak dikenali/);
+    tolak(() => p.panggil(tB, 'tetapkanPenaja', { penaja: 'Zakat', kp: [KP2] }), /PERLU_SEDIA/);
+    tolak(() => p.panggil(tB, 'simpanBayaranPenaja', { penaja: 'Zakat', tarikh: '2026-03-01', kp: [KP2] }), /PERLU_SEDIA/);
+    const badan = (fn, args) => JSON.stringify({ fn, args, idToken: tA, tahun: '2025' });
+    assert.ok(/ARKIB/.test(JSON.parse(p.doPostMentah(badan('tetapkanPenaja', [{ penaja: 'Zakat', kp: [KP2] }]))).error));
+    assert.ok(/ARKIB/.test(JSON.parse(p.doPostMentah(badan('simpanBayaranPenaja', [{ penaja: 'Zakat', tarikh: '2026-03-01', kp: [KP2] }]))).error));
   });
 }
 
@@ -477,21 +523,12 @@ console.log('\n== Laporan yuran semua kelas (admin MyKUSESS) ==');
     p.panggil(tA, 'simpanBayaran', { kp: KP2, tarikh: '2026-03-02', item: [{ kod: 'YMA', amaun: 500 }] });
     const m = p.panggil(tA, 'muatAwal').murid.find((x) => x.kp === KP3);
     const d = p.panggil(tA, 'simpanMurid', Object.assign({}, m, { penaja: 'Zakat', ditaja: ['YMA'] }), m.kp);
-    // v3.15.0: menyimpan murid yang ditaja merekod YMA CHONG (278) sebagai dibayar penuh atas nama penaja → yuran itu selesai, murid separa
-    const b0 = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0];
-    sama([b0.murid, b0.selesai, b0.taja, b0.separa, b0.belum, b0.bayar, b0.baki], [3, 0, 0, 3, 0, 1126, 1524]);
-    sama(b0.yuran[0], { kod: 'YMA', nama: 'Yuran Makan Asrama (YMA)', siap: 2, taja: 0, separa: 1, belum: 0, bayar: 1056, baki: 334,
-      kadar: [{ k: 3, murid: 1, bil: 1, bayar: 500 }, { k: 1, murid: 2, bil: 2, bayar: 556 }] });
-    const ikut0 = {};
-    d.bayaran.forEach((x) => { ikut0[x.kp] = (ikut0[x.kp] || 0) + x.amaun; });
-    assert.strictEqual(b0.bayar, d.murid.reduce((s, x) => s + (ikut0[x.kp] || 0), 0));
-    // guru memadam rekod penaja itu (cth penaja belum membayar): yuran kembali "ditaja", tidak dituntut daripada penjaga
-    p.panggil(tA, 'padamBayaran', d.tajaan.id);
+    // CHONG diisytihar ditaja (YMA): tiada bayaran direkod; YMA-nya tidak dituntut daripada penjaga dan menunggu penaja
     const b = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0];
     sama([b.murid, b.selesai, b.taja, b.separa, b.belum, b.bayar, b.baki], [3, 0, 0, 2, 1, 848, 1524]);
     sama(b.yuran, [
       { kod: 'YMA', nama: 'Yuran Makan Asrama (YMA)', siap: 2, taja: 1, separa: 1, belum: 0, bayar: 778, baki: 334,
-        kadar: [{ k: 3, murid: 1, bil: 1, bayar: 500 }, { k: 1, murid: 2, bil: 1, bayar: 278 }] },     // CHONG (RM 1) ditaja dan belum membayar: dikira dalam murid, bukan bil
+        kadar: [{ k: 3, murid: 1, bil: 1, bayar: 500 }, { k: 1, murid: 2, bil: 1, bayar: 278 }] },     // CHONG (RM 1) ditaja, penaja belum membayar: dikira dalam murid, bukan bil
       { kod: 'PIBG_SUMB', nama: 'Sumbangan PIBG', siap: 0, taja: 0, separa: 1, belum: 2, bayar: 70, baki: 440 },
       { kod: 'PIBG_KEC', nama: 'Kecemerlangan PIBG', siap: 0, taja: 0, separa: 0, belum: 3, bayar: 0, baki: 750 }]);
     // jumlah kelas = jumlah yang dikira oleh antara muka guru daripada data yang sama
@@ -499,6 +536,12 @@ console.log('\n== Laporan yuran semua kelas (admin MyKUSESS) ==');
     d2.bayaran.forEach((x) => { ikut[x.kp] = (ikut[x.kp] || 0) + x.amaun; });
     assert.strictEqual(b.bayar, d2.murid.reduce((s, x) => s + (ikut[x.kp] || 0), 0));
     b.yuran.forEach((y) => assert.strictEqual(y.siap + y.separa + y.belum, b.murid));
+    // slip penaja diterima dan direkod: YMA CHONG (278) dibayar penuh → masuk jumlah dikutip dan pecahan kadar RM 1
+    p.panggil(tA, 'simpanBayaranPenaja', { penaja: 'Zakat', tarikh: '2026-03-02', kp: [KP3] });
+    const b1 = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0];
+    sama([b1.murid, b1.selesai, b1.taja, b1.separa, b1.belum, b1.bayar, b1.baki], [3, 0, 0, 3, 0, 1126, 1524]);
+    sama(b1.yuran[0], { kod: 'YMA', nama: 'Yuran Makan Asrama (YMA)', siap: 2, taja: 0, separa: 1, belum: 0, bayar: 1056, baki: 334,
+      kadar: [{ k: 3, murid: 1, bil: 1, bayar: 500 }, { k: 1, murid: 2, bil: 2, bayar: 556 }] });
   });
   uji('yuran ikut kadar harian (yuran makan) dipecahkan mengikut kadar murid: RM 3, RM 1 dan kadar manual; yuran lain tanpa pecahan', () => {
     const p = dua();
@@ -544,7 +587,7 @@ console.log('\n== Laporan yuran semua kelas (admin MyKUSESS) ==');
     lama.baris = [{ kelas: '3 BERLIAN', murid: 99, selesai: 99, taja: 0, separa: 0, belum: 0, yuran: [] }];
     p.props.set(kunci, JSON.stringify(lama));
     const b = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0];
-    sama([b.murid, b.belum, b.baki, JSON.parse(p.props.get(kunci)).v], [3, 3, 2650, 4]);
+    sama([b.murid, b.belum, b.baki, JSON.parse(p.props.get(kunci)).v], [3, 3, 2650, 5]);
   });
   uji('ringkasan v2 (v3.13, tanpa pecahan kadar) dikira semula daripada Sheet apabila laporan dibuka', () => {
     const p = dua(), kunci = 'KL_L_' + ruang(p, AMINAH).id, lama = JSON.parse(p.props.get(kunci));
@@ -552,7 +595,7 @@ console.log('\n== Laporan yuran semua kelas (admin MyKUSESS) ==');
     lama.baris[0].yuran.forEach((y) => { delete y.kadar; });
     p.props.set(kunci, JSON.stringify(lama));
     const y = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0].yuran[0];
-    sama([y.kadar.map((q) => [q.k, q.murid]), JSON.parse(p.props.get(kunci)).v], [[[3, 1], [1, 2]], 4]);
+    sama([y.kadar.map((q) => [q.k, q.murid]), JSON.parse(p.props.get(kunci)).v], [[[3, 1], [1, 2]], 5]);
   });
   uji('admin dikenali melalui ID DELIMa pada baris UsersGuru yang sama; guru lain tidak', () => {
     const p = dua();
@@ -567,19 +610,23 @@ console.log('\n== Laporan yuran semua kelas (admin MyKUSESS) ==');
     p.panggil(tA, 'simpanBayaran', { kp: KP1, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 278 }, { kod: 'PIBG_SUMB', amaun: 170 }, { kod: 'PIBG_KEC', amaun: 250 }] });
     p.panggil(tA, 'simpanBayaran', { kp: KP2, tarikh: '2026-03-01', item: [{ kod: 'YMA', amaun: 834 }] });
     const m = p.panggil(tA, 'muatAwal').murid.find((x) => x.kp === KP3);
-    // v3.15.0: semua yuran CHONG direkod dibayar penuh atas nama penaja → selesai (bukan lagi "ditaja")
-    const d1 = p.panggil(tA, 'simpanMurid', Object.assign({}, m, { penaja: 'Zakat', ditaja: [] }), m.kp);
-    const b0 = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0];
-    sama([b0.murid, b0.selesai, b0.separa, b0.taja, b0.belum, b0.yuran.map((y) => [y.siap, y.taja])], [3, 2, 1, 0, 0, [[3, 0], [2, 0], [2, 0]]]);
-    // tanpa rekod penaja (dipadam oleh guru): semua yuran ditaja dan belum dibayar → ditaja
-    p.panggil(tA, 'padamBayaran', d1.tajaan.id);
+    // semua yuran CHONG ditaja dan penaja belum membayar → ditaja (menunggu penaja)
+    p.panggil(tA, 'simpanMurid', Object.assign({}, m, { penaja: 'Zakat', ditaja: [] }), m.kp);
     const b = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0];
     sama([b.murid, b.selesai, b.separa, b.taja, b.belum], [3, 1, 1, 1, 0]);
     sama(b.yuran.map((y) => [y.kod, y.siap]), [['YMA', 3], ['PIBG_SUMB', 2], ['PIBG_KEC', 2]]);
-    // penaja untuk YMA sahaja: YMA direkod dibayar oleh penaja; yuran lain masih dituntut dan belum dibayar → separa
+    // penaja untuk YMA sahaja: yuran lain masih dituntut dan belum dibayar → belum
     p.panggil(tA, 'simpanMurid', Object.assign({}, m, { penaja: 'Zakat', ditaja: ['YMA'] }), m.kp);
     const b2 = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0];
-    sama([b2.selesai, b2.separa, b2.taja, b2.belum, b2.yuran.map((y) => y.siap)], [1, 2, 0, 0, [3, 1, 1]]);
+    sama([b2.selesai, b2.separa, b2.taja, b2.belum, b2.yuran.map((y) => y.siap)], [1, 1, 0, 1, [3, 1, 1]]);
+    // penjaga melunaskan yuran yang dituntut daripadanya, penaja belum membayar YMA → ditaja (v3.16.0; sama dengan "Menunggu penaja")
+    p.panggil(tA, 'simpanBayaran', { kp: m.kp, tarikh: '2026-03-03', item: [{ kod: 'PIBG_SUMB', amaun: 170 }, { kod: 'PIBG_KEC', amaun: 250 }] });
+    const b3 = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0];
+    sama([b3.selesai, b3.separa, b3.taja, b3.belum, b3.yuran.map((y) => [y.siap, y.taja])], [1, 1, 1, 0, [[3, 1], [2, 0], [2, 0]]]);
+    // bayaran pukal penaja direkod → selesai
+    p.panggil(tA, 'simpanBayaranPenaja', { penaja: 'Zakat', tarikh: '2026-03-04', kp: [m.kp] });
+    const b4 = p.panggil(tAdmin, 'laporanYuran').ruang[0].baris[0];
+    sama([b4.selesai, b4.separa, b4.taja, b4.belum, b4.yuran.map((y) => [y.siap, y.taja])], [2, 1, 0, 0, [[3, 0], [2, 0], [2, 0]]]);
   });
   uji('ringkasan dikemas kini apabila guru merekod: laporan admin tidak membuka Google Sheet mana-mana guru', () => {
     const p = dua();
@@ -963,14 +1010,14 @@ console.log('\n== Tab Ringkasan ==');
     p.panggil(tA, 'pulihBayaran', id);
     sama(baris('ADAM BIN ZAKI').slice(-4), [0, 0, 0, 'Selesai']);
   });
-  uji('penaja: bayaran penaja direkod automatik; tanpa rekod itu baki dipindahkan ke Baki Penaja dan status Menunggu penaja', () => {
+  uji('penaja: baki dipindahkan ke Baki Penaja dan status Menunggu penaja; bayaran pukal penaja → Selesai', () => {
     const m = p.panggil(tA, 'muatAwal').murid.find((x) => x.kp === '100303103333');
-    const d = p.panggil(tA, 'simpanMurid', Object.assign({}, m, { penaja: 'Zakat', ditaja: ['YMA'] }), m.kp);
-    sama(baris('CHONG WEI').slice(4, 8).concat(baris('CHONG WEI').slice(-4)), ['Zakat', 278, 278, '2026-03-02', 420, 420, 0, 'Separa']);     // YMA dibayar oleh penaja
-    p.panggil(tA, 'padamBayaran', d.tajaan.id);     // penaja belum membayar: guru memadam rekod automatik itu
+    p.panggil(tA, 'tetapkanPenaja', { penaja: 'Zakat', ditaja: ['YMA'], kp: [m.kp] });
     sama(baris('CHONG WEI').slice(4, 5).concat(baris('CHONG WEI').slice(-4)), ['Zakat', 698, 420, 278, 'Belum bayar']);
     p.panggil(tA, 'simpanBayaran', { kp: m.kp, tarikh: '2026-03-02', item: [{ kod: 'PIBG_SUMB', amaun: 170 }, { kod: 'PIBG_KEC', amaun: 250 }] });
     sama(baris('CHONG WEI').slice(-4), [278, 0, 278, 'Menunggu penaja']);
+    p.panggil(tA, 'simpanBayaranPenaja', { penaja: 'Zakat', tarikh: '2026-03-06', kp: [m.kp] });
+    sama(baris('CHONG WEI').slice(5, 8).concat(baris('CHONG WEI').slice(-4)), [278, 278, '2026-03-06', 0, 0, 0, 'Selesai']);
   });
   uji('jenis yuran berubah: lajur dibina semula; kadar berubah: caj dikira semula', () => {
     const y = p.panggil(tA, 'muatAwal').yuran;

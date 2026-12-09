@@ -1,7 +1,8 @@
 /* Tangkapan skrin Kelasku dengan data contoh yang realistik (dua kelas, bayaran bercampur) untuk pratonton reka bentuk.
  * Antara muka sebenar (public/kelasku/index.html) + API sebenar (Kelasku.gs) di atas Google tiruan; fon Poppins sebenar.
  * Guna: node tests/kelasku/tangkap-laman.js [awalan nama fail, lalai kelasku-rupa] [lebar skrin, lalai 390]
- * Hasil: tests/out/<awalan>-yuran.png (tab Yuran guru), <awalan>-kutipan.png (Admin → Laporan → Kutipan (RM)). */
+ * Hasil: tests/out/<awalan>-yuran.png (tab Yuran guru), <awalan>-penaja-bayar.png dan <awalan>-penaja-isytihar.png (popup Murid ditaja),
+ *        <awalan>-kutipan.png (Admin → Laporan → Kutipan (RM)). */
 require('../pelindung');
 const fs = require('fs');
 const http = require('http');
@@ -64,6 +65,13 @@ function kelasApdm(rawak, tingkatan, nama, bil, rendah, mulaKp) {
     });
   }
   isiBayaran(tokenUji(AMINAH), '3 BERLIAN');
+  /* Murid yang ditaja: enam murid 3 BERLIAN yang yuran makannya belum selesai diisytihar ditaja (YMA), menunggu slip bayaran penaja */
+  {
+    const d = p.panggil(tokenUji(AMINAH), 'muatAwal'), yma = {};
+    d.bayaran.forEach((b) => { if (b.kod === 'YMA') yma[b.kp] = (yma[b.kp] || 0) + b.amaun; });
+    const belum = d.murid.filter((m) => (yma[m.kp] || 0) < ((Number(m.pendBapa) || 0) + (Number(m.pendIbu) || 0) < d.tetapan.had ? d.tetapan.kadarRendah : d.tetapan.kadarBiasa) * 278);
+    p.panggil(tokenUji(AMINAH), 'tetapkanPenaja', { penaja: 'Zakat Selangor', ditaja: ['YMA'], kp: belum.slice(0, 6).map((m) => m.kp) });
+  }
   isiBayaran(tokenUji(BADRUL), '3 INTAN');
 
   const pelayan = http.createServer((req, res) => {
@@ -115,6 +123,26 @@ function kelasApdm(rawak, tingkatan, nama, bil, rendah, mulaKp) {
   hasil.yuran = await g.locator('#yKutipJadual tr').evaluateAll((b) => b.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
   await g.screenshot({ path: path.join(OUT, AWALAN + '-yuran.png') });
   await g.locator('#tabYuran .kad').first().screenshot({ path: path.join(OUT, AWALAN + '-yuran-kad.png') });
+
+  /* 1b. Popup Murid ditaja: langkah 2 (rekod bayaran pukal penaja), kemudian langkah 1 (isytihar murid) */
+  await g.setViewportSize({ width: LEBAR, height: 1500 });     // popup menatal di dalam dirinya: skrin tinggi supaya seluruh borang kelihatan
+  await g.click('#btnPenaja');
+  await g.waitForSelector('#modalPenaja:not(.tersembunyi) #pbSenarai label');
+  await g.fill('#pbRujukan', 'IBG2602180045');
+  await g.fill('#pbBank', 'Bank Islam');
+  await sedia(g);
+  hasil.limpahan.penajaBayar = await limpah(g);
+  hasil.penajaBayar = [await g.locator('#pbPenaja option').allInnerTexts(), await g.locator('#pbJumlah').innerText()];
+  await g.locator('#modalPenaja .kotak').screenshot({ path: path.join(OUT, AWALAN + '-penaja-bayar.png') });
+  await g.setViewportSize({ width: LEBAR, height: 1000 });
+  await g.click('#pnSegmen button[data-b="isytihar"]');
+  await g.fill('#pnNama', 'Yayasan Selangor');
+  await g.click('#pnDitaja button[data-k="YMA"]');
+  for (const i of [1, 4, 7]) await g.locator('#pnSenarai input').nth(i).check();
+  await sedia(g);
+  hasil.limpahan.penajaIsytihar = await limpah(g);
+  await g.locator('#modalPenaja .kotak').evaluate((k) => { k.scrollTop = 0; });
+  await g.locator('#modalPenaja .kotak').screenshot({ path: path.join(OUT, AWALAN + '-penaja-isytihar.png') });
 
   /* 2. Admin: Laporan → Kutipan (RM), kelas pertama dibuka */
   const a = await buka(ADMIN);

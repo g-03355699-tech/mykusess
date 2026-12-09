@@ -445,6 +445,18 @@
     details.kutip summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--kelabu); border-bottom: 2px solid var(--kelabu); transform: rotate(45deg); transition: transform .15s; }
     details.kutip[open] summary::after { transform: rotate(-135deg); }
     details.kutip .lp-wang { margin-top: 0; }
+    /* murid ditaja: baki yang menunggu bayaran penaja, dan senarai bertanda dalam popup Murid ditaja */
+    .tunggu-penaja { display: flex; align-items: center; gap: 8px; background: var(--aksen-lembut); color: var(--aksen-teks); border-radius: 12px; padding: 9px 12px; font-size: 13px; margin-top: 10px; }
+    .tunggu-penaja b { margin-left: auto; white-space: nowrap; }
+    .jadual-y td.penaja { color: var(--aksen-teks); font-weight: 600; }
+    .senarai-tanda label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 7px 0; border-bottom: 1px solid var(--lencana); font-size: 13.5px; cursor: pointer; }
+    .senarai-tanda label:last-child { border-bottom: 0; }
+    .senarai-tanda input { width: 20px; height: 20px; flex: none; accent-color: var(--utama); }
+    .senarai-tanda .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .senarai-tanda .nm small { display: block; color: var(--kelabu); font-size: 11.5px; }
+    .senarai-tanda b { flex: none; font-size: 13px; white-space: nowrap; }
+    #modalPenaja .segmen { margin-top: 4px; }
+    .baris.dua-tindakan .btn { font-size: 13.5px; gap: 6px; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
     .lp-butir { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; }
     .lp-butir div { background: var(--jubin); border-radius: 12px; padding: 8px 10px; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
     .lp-butir span { display: block; font-size: 11px; font-weight: 400; color: var(--kelabu); margin-bottom: 1px; }
@@ -519,7 +531,7 @@
     @media (max-width: 599px) { body.ada-modal #mesej.ok, body.ada-modal #mesej.ralat { right: 66px !important; } }     /* mesej terapung tidak menutup butang tutup */
     /* Arkib (rekod tahun lama): baca sahaja, jadi kawalan untuk merekod disorokkan */
     body.mod-arkib [onclick^="bukaBayar"], body.mod-arkib [onclick^="padamBayaran"], body.mod-arkib [onclick="bukaSurat()"], body.mod-arkib [onclick^="segerakMurid"],
-    body.mod-arkib [onclick="bukaOrang()"], body.mod-arkib [onclick^="bukaTampal"], body.mod-arkib [onclick^="bukaPenyata"], body.mod-arkib #btnPukal, body.mod-arkib [data-ingat],
+    body.mod-arkib [onclick="bukaOrang()"], body.mod-arkib [onclick^="bukaTampal"], body.mod-arkib [onclick^="bukaPenyata"], body.mod-arkib #btnPukal, body.mod-arkib #btnPenaja, body.mod-arkib [data-ingat],
     body.mod-arkib .modal .baris.lekat .btn:not(.sekunder), body.mod-arkib #btnPadamSurat, body.mod-arkib #btnPadamOrang, body.mod-arkib .zon-fail, body.mod-arkib #suWa { display: none !important; }
     body.mod-arkib header { background: #4b5563; }
     body.ada-modal #mesej.ok, body.ada-modal #mesej.ralat { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 1000; margin: 0 auto; max-width: 540px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
@@ -612,7 +624,11 @@
             <summary>Jumlah dibayar mengikut jenis yuran</summary>
             <table class="lp-wang" id="yKutipJadual"></table>
           </details>
-          <button class="btn sekunder" id="btnPukal" onclick="bukaPukal()"><span data-ik="whatsapp"></span>Peringatan pukal</button>
+          <div class="tunggu-penaja tersembunyi" id="yPenaja"></div>
+          <div class="baris dua-tindakan">
+            <button class="btn sekunder" id="btnPukal" onclick="bukaPukal()"><span data-ik="whatsapp"></span>Peringatan pukal</button>
+            <button class="btn sekunder" id="btnPenaja" onclick="bukaPenaja()"><span data-ik="bintang"></span>Murid ditaja</button>
+          </div>
         </section>
         <section class="kad">
           <div class="medan"><span data-ik="cari"></span><input type="search" id="yCari" placeholder="Cari nama murid atau No. KP" oninput="lukisYuran()" autocomplete="off"></div>
@@ -785,6 +801,63 @@
       <div class="tutup-apung"><button aria-label="Tutup" onclick="tutupModal('modalPukal')"><span data-ik="tutup"></span></button></div>
       <h3 id="pkTajuk">Peringatan pukal</h3>
       <div id="pkIsi"></div>
+    </div>
+  </div>
+
+  <!-- Murid ditaja: isytihar pukal, kemudian rekod bayaran pukal penaja (satu slip untuk ramai murid) -->
+  <div class="modal tersembunyi" id="modalPenaja">
+    <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="pnTajuk">
+      <div class="tutup-apung"><button aria-label="Tutup" onclick="tutupModal('modalPenaja')"><span data-ik="tutup"></span></button></div>
+      <h3 id="pnTajuk">Murid ditaja</h3>
+      <div class="segmen" id="pnSegmen">
+        <button data-b="isytihar" onclick="tukarPenaja('isytihar')">1. Isytihar murid</button>
+        <button data-b="bayar" onclick="tukarPenaja('bayar')">2. Bayaran penaja</button>
+      </div>
+      <div id="pnIsytihar">
+        <p class="kecil" style="margin:10px 2px 0">Tanda murid yang menerima penajaan. Yuran yang ditaja tidak dituntut daripada penjaga dan menunggu bayaran penaja; tiada bayaran direkod pada langkah ini.</p>
+        <label class="tajuk" for="pnNama">Nama penaja <span class="wajib">*</span></label>
+        <input type="text" id="pnNama" maxlength="80" list="pnNamaAda" placeholder="cth. Zakat Selangor" autocomplete="off">
+        <datalist id="pnNamaAda"></datalist>
+        <label class="tajuk">Yuran yang ditaja (tiada pilihan = semua yuran)</label>
+        <div class="pilih-butang" id="pnDitaja"></div>
+        <div class="tajuk-kecil">Murid</div>
+        <div class="baris"><button class="btn garis" onclick="tandaPenaja('pnSenarai', true)">Tanda semua</button><button class="btn garis" onclick="tandaPenaja('pnSenarai', false)">Buang semua tanda</button></div>
+        <div class="senarai-tanda" id="pnSenarai" style="margin-top:8px"></div>
+        <button class="btn garis" id="btnBuangPenaja" onclick="buangPenajaPukal(this)"><span data-ik="padam"></span>Buang penaja daripada murid yang ditanda</button>
+        <div class="baris lekat">
+          <button class="btn sekunder" onclick="tutupModal('modalPenaja')">Batal</button>
+          <button class="btn" id="btnIsytiharPenaja" onclick="isytiharPenaja(this)"><span data-ik="semak"></span>Isytihar</button>
+        </div>
+      </div>
+      <div id="pnBayar" class="tersembunyi">
+        <div class="kosong tersembunyi" id="pbKosong"></div>
+        <div id="pbBorang">
+          <p class="kecil" style="margin:10px 2px 0">Apabila slip bayaran pukal penaja diterima, rekod sekali untuk semua murid dalam slip itu. Setiap yuran yang ditaja ditanda dibayar penuh atas nama penaja.</p>
+          <label class="tajuk" for="pbPenaja">Penaja</label>
+          <select id="pbPenaja" onchange="PN.kecuali = {}; PN.kod = null; lukisBayarPenaja()"></select>
+          <label class="tajuk">Yuran dalam bayaran ini</label>
+          <div class="pilih-butang" id="pbYuran"></div>
+          <label class="tajuk">Slip bayaran (gambar atau PDF) <span style="font-weight:400;color:var(--kelabu)">· satu slip untuk semua murid</span></label>
+          <div id="pbResit"></div>
+          <input type="file" id="pbFail" accept="image/*,application/pdf" class="tersembunyi" onchange="pilihSlipPenaja(this)">
+          <div class="grid2">
+            <div><label class="tajuk" for="pbTarikh">Tarikh bayar <span class="wajib">*</span></label><input type="date" id="pbTarikh"></div>
+            <div><label class="tajuk" for="pbRujukan">No. rujukan</label><input type="text" id="pbRujukan" maxlength="80" autocomplete="off"></div>
+          </div>
+          <div class="grid2">
+            <div><label class="tajuk" for="pbBank">Bank</label><input type="text" id="pbBank" maxlength="40" autocomplete="off"></div>
+            <div><label class="tajuk" for="pbCatatan">Catatan</label><input type="text" id="pbCatatan" maxlength="300" autocomplete="off"></div>
+          </div>
+          <div class="tajuk-kecil">Murid dalam slip ini</div>
+          <div class="baris"><button class="btn garis" onclick="tandaPenaja('pbSenarai', true)">Tanda semua</button><button class="btn garis" onclick="tandaPenaja('pbSenarai', false)">Buang semua tanda</button></div>
+          <div class="senarai-tanda" id="pbSenarai" style="margin-top:8px"></div>
+          <p class="kecil" id="pbJumlah" role="status" style="text-align:right;font-weight:600;font-size:14px;color:var(--teks);margin:10px 2px 0"></p>
+          <div class="baris lekat">
+            <button class="btn sekunder" onclick="tutupModal('modalPenaja')">Batal</button>
+            <button class="btn" id="btnSimpanPenaja" onclick="simpanBayaranPenaja(this)"><span data-ik="semak"></span>Rekod bayaran</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -962,7 +1035,7 @@ async function denganButang(btn, kerja, teks) {
 /* ---------- Kelasku ---------- */
 /* Popup dan butang Kembali telefon: setiap popup yang dibuka menambah satu langkah sejarah, jadi butang Kembali (Android)
  * atau leret balik menutup popup teratas dan bukannya meninggalkan Kelasku. */
-const MODAL = ['modalSah', 'modalLampiran', 'modalCetak', 'modalLog', 'modalTampal', 'modalAmbilan', 'modalBayar', 'modalSurat', 'modalOrang', 'modalMurid', 'modalPukal'];     // dari atas ke bawah
+const MODAL = ['modalSah', 'modalLampiran', 'modalCetak', 'modalLog', 'modalTampal', 'modalAmbilan', 'modalBayar', 'modalSurat', 'modalOrang', 'modalMurid', 'modalPukal', 'modalPenaja'];     // dari atas ke bawah
 const terbuka = id => !$(id).classList.contains('tersembunyi');
 let abaiPop = 0, sedangPop = false, tolakTangguh = 0;
 function tolakSejarah() { try { history.pushState({ kelaskuModal: 1 }, ''); } catch (e) {} }
@@ -1118,18 +1191,22 @@ function indeks() {
   D.kelasAda = [...new Set(D.murid.map(m => m.kelas))].sort();
   if (KELAS && D.kelasAda.indexOf(KELAS) < 0) KELAS = '';
 }
-/** Kedudukan yuran seorang murid: {baris: [{y, caj, bayar, baki, taja}], caj, bayar, baki, status}. Yuran yang ditaja tidak dituntut daripada penjaga. */
+/** Kedudukan yuran seorang murid: {baris: [{y, caj, bayar, baki, bakiTaja, taja}], caj, cajSemua, bayar, baki, bakiTaja, status}.
+ *  Yuran yang ditaja tidak dituntut daripada penjaga: baki = yang dituntut daripada penjaga, bakiTaja = yang menunggu bayaran penaja.
+ *  caj = caj yang dituntut daripada penjaga; cajSemua = termasuk yuran yang ditaja. Sama dengan kira_ dan ringkasYuran_ di pelayan. */
 function kira(m) {
   const bayar = {};
   (D.bayarIkutKp[m.kp] || []).forEach(b => { bayar[b.kod] = r2((bayar[b.kod] || 0) + b.amaun); });
   const baris = D.yuran.filter(y => y.aktif || bayar[y.kod]).map(y => {
     const c = caj(m, y), b = bayar[y.kod] || 0, taja = ditaja(m, y.kod);
-    return { y, caj: c, bayar: b, taja, baki: taja ? 0 : Math.max(0, r2(c - b)) };
+    const kurang = Math.max(0, r2(c - b));
+    return { y, caj: c, bayar: b, taja, baki: taja ? 0 : kurang, bakiTaja: taja ? kurang : 0 };
   });
   const tuntut = baris.filter(x => !x.taja);
-  const h = { baris, caj: r2(tuntut.reduce((s, x) => s + x.caj, 0)), bayar: r2(baris.reduce((s, x) => s + x.bayar, 0)), baki: r2(baris.reduce((s, x) => s + x.baki, 0)) };
-  // ditaja = semua yuran ditaja dan penaja belum membayar penuh; yuran ditaja yang sudah dibayar penuh (rekod bayaran penaja) = selesai
-  h.status = baris.length && !tuntut.length && baris.some(x => x.bayar < x.caj) ? 'taja' : h.baki <= 0 ? 'selesai' : h.bayar > 0 ? 'separa' : 'belum';
+  const h = { baris, caj: r2(tuntut.reduce((s, x) => s + x.caj, 0)), cajSemua: r2(baris.reduce((s, x) => s + x.caj, 0)), bayar: r2(baris.reduce((s, x) => s + x.bayar, 0)),
+    baki: r2(baris.reduce((s, x) => s + x.baki, 0)), bakiTaja: r2(baris.reduce((s, x) => s + x.bakiTaja, 0)) };
+  // ditaja = penjaga tiada baki tetapi penaja belum membayar penuh (menunggu penaja); selesai = tiada baki penjaga dan tiada baki penaja
+  h.status = h.baki <= 0 ? (h.bakiTaja > 0 ? 'taja' : 'selesai') : h.bayar > 0 ? 'separa' : 'belum';
   return h;
 }
 const LABEL_STATUS = { belum: 'Belum bayar', separa: 'Separa', selesai: 'Selesai', taja: 'Ditaja' };
@@ -1705,6 +1782,10 @@ function lukisYuran() {
     return `<div class="${siap === bil.semua && bil.semua ? 'penuh' : ''}" data-kod="${esc(y.kod)}" title="${esc(y.nama)}: ${siap} daripada ${bil.semua} murid selesai"><b>${siap}/${bil.semua}</b><span>${esc(y.nama)}</span></div>`;
   }).join('');
   $('yBar').style.width = (jum.caj > 0 ? Math.min(100, Math.round((jum.caj - jum.baki) / jum.caj * 100)) : 0) + '%';
+  // baki yang menunggu bayaran penaja (tidak dikira dalam Tertunggak, yang dituntut daripada penjaga)
+  const tunggu = semua.filter(x => x.h.bakiTaja > 0);
+  $('yPenaja').classList.toggle('tersembunyi', !tunggu.length);
+  $('yPenaja').innerHTML = tunggu.length ? `${ik('bintang')}<span>Menunggu bayaran penaja · ${tunggu.length} murid</span><b>${rm(tunggu.reduce((s, x) => s + x.h.bakiTaja, 0))}</b>` : '';
   // jumlah RM yang telah dibayar bagi setiap jenis yuran; yuran ikut kadar harian dipecahkan mengikut kadar (RM 3 / RM 1)
   const kutip = kutipanYuran(semua);
   $('yKutip').classList.toggle('tersembunyi', !kutip.length);
@@ -1719,8 +1800,129 @@ function lukisYuran() {
     <button class="org" data-kp="${esc(x.m.kp)}" onclick="bukaMurid(this.dataset.kp)">
       <span class="no">${i + 1}</span>
       <span class="nm"><b>${esc(x.m.nama)}</b><small>${esc(x.m.kelas)}${x.m.penaja ? ' · Penaja: ' + esc(x.m.penaja) : ''}</small></span>
-      <span class="kanan"><b>${x.h.baki > 0 ? rm(x.h.baki) : rm(x.h.bayar)}</b><span class="cip ${x.h.status}">${LABEL_STATUS[x.h.status]}</span></span>
+      <span class="kanan"><b>${x.h.baki > 0 ? rm(x.h.baki) : x.h.bakiTaja > 0 ? rm(x.h.bakiTaja) : rm(x.h.bayar)}</b><span class="cip ${x.h.status}">${LABEL_STATUS[x.h.status]}</span></span>
     </button>`).join('') : `<div class="kosong">${D.murid.length ? 'Tiada murid yang sepadan.' : 'Belum ada murid. Buka tab Murid dan tekan Segerak dari APDM.'}</div>`;
+}
+
+/* ---------- Murid ditaja: isytihar pukal dan bayaran pukal penaja ----------
+ * Aliran kerja guru: (1) isytihar murid yang ditaja (bayar = 0, baki penaja = caj); (2) apabila slip bayaran pukal penaja diterima,
+ * rekod sekali untuk semua murid dalam slip itu (bayar = caj, baki = 0). Pelayan: tetapkanPenaja, simpanBayaranPenaja. */
+let PN = { bahagian: 'isytihar', slip: null, kecuali: {}, kod: null };     // kecuali: murid yang tandanya dibuang; kod: yuran dipilih (null = semua)
+const samaPenaja = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+/** Nama penaja yang sedang dipakai (ejaan pertama bagi setiap nama, tanpa mengira huruf besar / kecil). */
+function penajaAda() {
+  const s = [];
+  D.murid.forEach(m => { if (m.penaja && !s.some(x => samaPenaja(x, m.penaja))) s.push(m.penaja); });
+  return s.sort((a, b) => a.localeCompare(b));
+}
+/** Murid penaja itu yang masih ada baki penaja: [{m, item: [{kod, amaun}], jumlah}]; kod diberi = yuran itu sahaja. */
+function bakiPenaja(penaja, kod) {
+  return D.murid.filter(m => samaPenaja(m.penaja, penaja)).map(m => {
+    const item = kira(m).baris.filter(x => x.bakiTaja > 0 && (!kod || kod.indexOf(x.y.kod) >= 0)).map(x => ({ kod: x.y.kod, amaun: x.bakiTaja }));
+    return { m, item, jumlah: r2(item.reduce((s, x) => s + x.amaun, 0)) };
+  }).filter(x => x.item.length);
+}
+function bukaPenaja(bahagian) {
+  PN = { bahagian: bahagian || (D.murid.some(m => kira(m).bakiTaja > 0) ? 'bayar' : 'isytihar'), slip: null, kecuali: {}, kod: null };
+  $('pnNama').value = ''; $('pbRujukan').value = ''; $('pbBank').value = ''; $('pbCatatan').value = ''; $('pbTarikh').value = hariIni();
+  $('pbPenaja').innerHTML = '';
+  lukisPenaja();
+  bukaModal('modalPenaja');
+}
+function tukarPenaja(b) { PN.bahagian = b; lukisPenaja(); }
+function tandaPenaja(id, v) { $(id).querySelectorAll('input').forEach(i => { i.checked = v; }); if (id === 'pbSenarai') kiraJumlahPenaja(); }
+function lukisPenaja() {
+  document.querySelectorAll('#pnSegmen button').forEach(b => b.classList.toggle('on', b.dataset.b === PN.bahagian));
+  $('pnIsytihar').classList.toggle('tersembunyi', PN.bahagian !== 'isytihar');
+  $('pnBayar').classList.toggle('tersembunyi', PN.bahagian !== 'bayar');
+  if (PN.bahagian === 'isytihar') lukisIsytiharPenaja(); else lukisBayarPenaja();
+}
+function lukisIsytiharPenaja() {
+  const bertanda = {};
+  $('pnSenarai').querySelectorAll('input:checked').forEach(i => { bertanda[i.value] = 1; });
+  $('pnNamaAda').innerHTML = penajaAda().map(n => `<option value="${esc(n)}"></option>`).join('');
+  if (!$('pnDitaja').children.length) $('pnDitaja').innerHTML = D.yuran.filter(y => y.aktif).map(y =>
+    `<button type="button" data-k="${esc(y.kod)}" aria-pressed="false" onclick="this.classList.toggle('on'); this.setAttribute('aria-pressed', this.classList.contains('on'))">${esc(y.nama)}</button>`).join('');
+  $('pnSenarai').innerHTML = muridTapis().map(m => `<label><input type="checkbox" value="${esc(m.kp)}"${bertanda[m.kp] ? ' checked' : ''}><span class="nm">${esc(m.nama)}<small>${esc(m.kelas)} · ${m.penaja
+    ? 'ditaja: ' + esc(m.penaja) + (m.ditaja.length ? ' (' + esc(m.ditaja.map(namaYuran).join(', ')) + ')' : ' (semua yuran)') : 'tiada penaja'}</small></span></label>`).join('') || '<div class="kosong">Tiada murid.</div>';
+}
+const kpBertanda = id => [...$(id).querySelectorAll('input:checked')].map(i => i.value);
+async function isytiharPenaja(btn) {
+  const penaja = ruang($('pnNama').value), kp = kpBertanda('pnSenarai');
+  if (!penaja) return mesej('Isi nama penaja.', 'ralat');
+  if (!kp.length) return mesej('Tanda sekurang-kurangnya seorang murid.', 'ralat');
+  const lain = kp.map(k => D.ikutKp[k]).filter(m => m && m.penaja && !samaPenaja(m.penaja, penaja));
+  if (lain.length && !await sahkan({ tajuk: 'Tukar penaja?', isi: `<b>${lain.length} murid</b> yang ditanda sudah ada penaja lain (${esc([...new Set(lain.map(m => m.penaja))].join(', '))}). Tukar kepada <b>${esc(penaja)}</b>?`, ok: 'Tukar' })) return;
+  const d = await tulis(btn, 'Menyimpan…', 'tetapkanPenaja', { penaja, ditaja: kelasDipilih('pnDitaja'), kp });
+  if (!d) return;
+  tandaPenaja('pnSenarai', false);
+  lukisPenaja();
+  mesej(d.bilPenaja ? `${d.bilPenaja} murid diisytihar ditaja oleh ${penaja}. Rekod bayarannya di sini apabila slip penaja diterima.` : 'Tiada perubahan: murid yang ditanda sudah diisytihar begitu.');
+}
+async function buangPenajaPukal(btn) {
+  const kp = kpBertanda('pnSenarai').filter(k => D.ikutKp[k] && D.ikutKp[k].penaja);
+  if (!kp.length) return mesej('Tanda murid yang penajanya hendak dibuang.', 'ralat');
+  if (!await sahkan({ tajuk: 'Buang penaja?', isi: `Penaja dibuang daripada <b>${kp.length} murid</b>. Yuran mereka dituntut semula daripada penjaga. Rekod bayaran yang sudah ada tidak dipadam.`, ok: 'Buang penaja', bahaya: true })) return;
+  const d = await tulis(btn, 'Membuang…', 'tetapkanPenaja', { penaja: '', ditaja: [], kp });
+  if (!d) return;
+  tandaPenaja('pnSenarai', false);
+  lukisPenaja();
+  mesej(`Penaja dibuang daripada ${d.bilPenaja} murid.`);
+}
+function lukisBayarPenaja() {
+  const semua = penajaAda().map(n => ({ n, s: bakiPenaja(n) })).filter(x => x.s.length);
+  $('pbKosong').classList.toggle('tersembunyi', !!semua.length);
+  $('pbBorang').classList.toggle('tersembunyi', !semua.length);
+  if (!semua.length) {
+    $('pbKosong').innerHTML = penajaAda().length ? 'Tiada baki penaja: semua bayaran penaja sudah direkod.' : 'Belum ada murid yang ditaja.<br>Isytihar murid dahulu dalam <b>1. Isytihar murid</b>.';
+    return;
+  }
+  const pilih = $('pbPenaja'), dipilih = semua.find(x => samaPenaja(x.n, pilih.value)) || semua[0];
+  pilih.innerHTML = semua.map(x => `<option value="${esc(x.n)}"${x === dipilih ? ' selected' : ''}>${esc(x.n)} · ${x.s.length} murid · ${rm(x.s.reduce((j, y) => j + y.jumlah, 0))}</option>`).join('');
+  const kodAda = D.yuran.filter(y => dipilih.s.some(x => x.item.some(i => i.kod === y.kod)));
+  if (PN.kod) PN.kod = PN.kod.filter(k => kodAda.some(y => y.kod === k));
+  const hidup = k => !PN.kod || PN.kod.indexOf(k) >= 0;
+  $('pbYuran').innerHTML = kodAda.map(y => `<button type="button" data-k="${esc(y.kod)}" class="${hidup(y.kod) ? 'on' : ''}" aria-pressed="${hidup(y.kod)}" onclick="pilihYuranPenaja(this)">${esc(y.nama)}</button>`).join('');
+  const senarai = bakiPenaja(dipilih.n, PN.kod || null);
+  $('pbSenarai').innerHTML = senarai.map(x => `<label><input type="checkbox" value="${esc(x.m.kp)}" data-jumlah="${x.jumlah}"${PN.kecuali[x.m.kp] ? '' : ' checked'} onchange="PN.kecuali[this.value] = !this.checked; kiraJumlahPenaja()"><span class="nm">${esc(x.m.nama)}<small>${esc(x.m.kelas)} · ${esc(x.item.map(i => namaYuran(i.kod) + ' ' + rm(i.amaun)).join(' · '))}</small></span><b>${rm(x.jumlah)}</b></label>`).join('')
+    || '<div class="kosong">Pilih sekurang-kurangnya satu yuran.</div>';
+  $('pbResit').innerHTML = PN.slip
+    ? kadFail(Object.assign({ baharu: true }, PN.slip), `<button class="ikon-btn" aria-label="Buang slip" onclick="PN.slip = null; lukisBayarPenaja()">${ik('tutup')}</button>`)
+    : `<button class="zon-fail" onclick="$('pbFail').click()">${ik('kamera')}<span>Ambil gambar atau pilih fail slip</span></button>`;
+  kiraJumlahPenaja();
+}
+function pilihYuranPenaja(btn) {
+  btn.classList.toggle('on');
+  PN.kod = kelasDipilih('pbYuran');
+  lukisBayarPenaja();
+}
+function kiraJumlahPenaja() {
+  const tanda = [...$('pbSenarai').querySelectorAll('input:checked')], jumlah = r2(tanda.reduce((s, i) => s + Number(i.dataset.jumlah), 0));
+  $('pbSenarai').querySelectorAll('input').forEach(i => { PN.kecuali[i.value] = !i.checked; });
+  $('pbJumlah').textContent = `Jumlah ${rm(jumlah)} · ${tanda.length} murid`;
+  return { kp: tanda.map(i => i.value), jumlah };
+}
+async function pilihSlipPenaja(inp) {
+  const fail = inp.files && inp.files[0]; inp.value = '';
+  if (!fail) return;
+  try { PN.slip = await bacaFail(fail); lukisBayarPenaja(); } catch (e) { mesej(e.message, 'ralat'); }
+}
+async function simpanBayaranPenaja(btn) {
+  const penaja = $('pbPenaja').value, tarikh = $('pbTarikh').value, rujukan = ruang($('pbRujukan').value), pilihan = kiraJumlahPenaja();
+  if (!tarikh) return mesej('Isi tarikh bayar.', 'ralat');
+  if (tarikh > hariIni()) return mesej('Tarikh bayar tidak boleh selepas hari ini.', 'ralat');
+  if (!pilihan.kp.length) return mesej('Tanda sekurang-kurangnya seorang murid.', 'ralat');
+  const kembar = rujukan && D.bayaran.find(b => b.rujukan && b.rujukan.toLowerCase() === rujukan.toLowerCase());
+  const ya = await sahkan({ tajuk: 'Rekod bayaran penaja?', ok: 'Rekod', isi: `<b>${rm(pilihan.jumlah)}</b> daripada <b>${esc(penaja)}</b> direkod untuk <b>${pilihan.kp.length} murid</b>. Pastikan jumlah ini sama dengan jumlah pada slip.` +
+    (kembar ? `<br><br>No. rujukan <b>${esc(rujukan)}</b> sudah direkodkan pada ${tarikhPendek(kembar.tarikh)}.` : '') + (PN.slip ? '' : '<br><br>Tiada slip dilampirkan.') });
+  if (!ya) return;
+  const d = await tulis(btn, 'Merekod…', 'simpanBayaranPenaja', { penaja, tarikh, rujukan, bank: ruang($('pbBank').value), catatan: ruang($('pbCatatan').value),
+    kp: pilihan.kp, kod: PN.kod || [], jumlah: pilihan.jumlah, resit: PN.slip ? { b64: PN.slip.b64 } : null });
+  if (!d) return;
+  PN.slip = null; PN.kecuali = {}; PN.kod = null;
+  $('pbRujukan').value = ''; $('pbBank').value = ''; $('pbCatatan').value = '';
+  if (D.murid.some(m => kira(m).bakiTaja > 0)) lukisPenaja(); else tutupModal('modalPenaja');
+  mesej(`Bayaran penaja ${rm(d.penajaBayar.jumlah)} direkod untuk ${d.penajaBayar.bil} murid.`);
 }
 
 /* ---------- Butiran yuran murid ---------- */
@@ -1771,9 +1973,10 @@ function bukaMurid(kp, idBuka) {
     <p class="kecil">${esc(m.kelas)} · ${esc(m.kp)} <span class="cip ${h.status}">${LABEL_STATUS[h.status]}</span></p>
     ${m.penaja ? `<div class="banner maklum">${ik('bintang')}<div>Penaja: <b>${esc(m.penaja)}</b>${m.ditaja.length ? ' (' + esc(m.ditaja.map(namaYuran).join(', ')) + ')' : ' (semua yuran)'}</div></div>` : ''}
     <table class="jadual-y"><thead><tr><th>Yuran</th><th>Caj</th><th>Bayar</th><th>Baki</th></tr></thead><tbody>
-      ${h.baris.map(x => `<tr><td>${esc(x.y.nama)}${x.y.ikutKadar ? `<small>${rm(kadar(m))} × ${bilHari(m, x.y)} hari</small>` : ''}${x.taja ? '<small>Ditaja</small>' : ''}</td><td>${rm(x.caj)}</td><td>${rm(x.bayar)}</td><td class="${x.baki > 0 ? 'hutang' : ''}">${x.taja ? '–' : rm(x.baki)}</td></tr>`).join('')}
-      <tr class="jumlah"><td>Jumlah</td><td>${rm(h.caj)}</td><td>${rm(h.bayar)}</td><td class="${h.baki > 0 ? 'hutang' : ''}">${rm(h.baki)}</td></tr>
+      ${h.baris.map(x => `<tr><td>${esc(x.y.nama)}${x.y.ikutKadar ? `<small>${rm(kadar(m))} × ${bilHari(m, x.y)} hari</small>` : ''}${x.taja ? `<small>Ditaja · ${x.bakiTaja > 0 ? 'menunggu penaja' : 'dibayar penaja'}</small>` : ''}</td><td>${rm(x.caj)}</td><td>${rm(x.bayar)}</td><td class="${x.baki > 0 ? 'hutang' : x.bakiTaja > 0 ? 'penaja' : ''}">${rm(x.taja ? x.bakiTaja : x.baki)}</td></tr>`).join('')}
+      <tr class="jumlah"><td>Jumlah</td><td>${rm(h.cajSemua)}</td><td>${rm(h.bayar)}</td><td class="${h.baki > 0 ? 'hutang' : h.bakiTaja > 0 ? 'penaja' : ''}">${rm(h.baki + h.bakiTaja)}</td></tr>
     </tbody></table>
+    ${h.bakiTaja > 0 ? `<p class="kecil" id="muBakiPenaja" style="margin:6px 2px 0">Baki penjaga <b>${rm(h.baki)}</b> · menunggu penaja <b>${rm(h.bakiTaja)}</b>. Rekod bayaran penaja di tab Yuran → <b>Murid ditaja</b>.</p>` : ''}
     <button class="btn" onclick="bukaBayar()">${ik('tambah')}Rekod bayaran</button>
     ${h.baki > 0 ? `<div class="baris-ws">${butangWa(m, teksPeringatan(m), 'Peringatan baki', h.baki) || '<span class="kecil">Tiada no. telefon penjaga untuk WhatsApp. Isi di Butiran murid.</span>'}</div><p class="kecil" style="text-align:center">${esc(teksIngat(m))}</p>` : ''}
     <button class="btn sekunder" data-kp="${esc(m.kp)}" onclick="janaPdf(this, 'penyataPdf', this.dataset.kp)">${ik('pdf')}Penyata PDF untuk ibu bapa</button>
@@ -2076,7 +2279,7 @@ function bukaBayar(id) {
   if (g) g.item.forEach(x => { lama[x.kod] = x.amaun; });
   $('bItem').innerHTML = h.baris.map(x => {
     const baki = r2(x.baki + (lama[x.y.kod] || 0));     // semasa mengedit, amaun rekod ini dikira semula sebagai baki
-    return `<div class="amaun-baris"><label for="bA_${esc(x.y.kod)}">${esc(x.y.nama)}<small>${x.taja ? 'Ditaja' : 'Baki ' + rm(Math.min(baki, x.caj))}</small></label>
+    return `<div class="amaun-baris"><label for="bA_${esc(x.y.kod)}">${esc(x.y.nama)}<small>${x.taja ? 'Ditaja' + (x.bakiTaja > 0 ? ' · baki penaja ' + rm(x.bakiTaja) : '') : 'Baki ' + rm(Math.min(baki, x.caj))}</small></label>
       <input type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" id="bA_${esc(x.y.kod)}" data-kod="${esc(x.y.kod)}" data-baki="${x.taja ? 0 : Math.min(baki, x.caj)}" value="${lama[x.y.kod] ? lama[x.y.kod].toFixed(2) : ''}" oninput="jumlahItem()"></div>`;
   }).join('');
   $('bOcr').textContent = ''; buangTandaOcr();
@@ -2383,7 +2586,7 @@ function bukaOrang(kp) {
     ${medanTeks('oPenaja', 'Penaja (kosongkan jika tiada)', x.penaja, 'maxlength="80" placeholder="cth. Zakat, Baitulmal"')}
     <label class="tajuk">Yuran yang ditaja (tiada pilihan = semua yuran)</label>
     <div class="pilih-butang" id="oDitaja">${D.yuran.map(y => `<button type="button" data-k="${esc(y.kod)}" class="${x.ditaja.indexOf(y.kod) >= 0 ? 'on' : ''}" aria-pressed="${x.ditaja.indexOf(y.kod) >= 0}" onclick="this.classList.toggle('on'); this.setAttribute('aria-pressed', this.classList.contains('on'))">${esc(y.nama)}</button>`).join('')}</div>
-      <p class="kecil" id="oNotaTaja" style="margin:6px 2px 0">Apabila disimpan, yuran yang ditaja direkod terus sebagai <b>dibayar penuh</b> atas nama penaja (kaedah Tajaan). Rekod bayaran itu boleh dilihat dan dipadam dalam butiran yuran murid.</p>
+      <p class="kecil" id="oNotaTaja" style="margin:6px 2px 0">Yuran yang ditaja tidak dituntut daripada penjaga dan <b>menunggu bayaran penaja</b>. Apabila slip penaja diterima, rekod bayarannya di tab Yuran → <b>Murid ditaja</b>. Ramai murid boleh diisytihar sekali gus di situ juga.</p>
     <div class="tajuk-kecil">Lain-lain</div>
     <div class="grid2">${pilihYT('oSuntikan', 'Kebenaran suntikan', x.suntikan)}${pilihYT('oPhoto', 'Kebenaran gambar', x.photo)}</div>
     ${medanTeks('oCatatan', 'Catatan', x.catatan, 'maxlength="300"')}`;
@@ -2404,8 +2607,8 @@ async function simpanOrang(btn) {
   const d = await tulis(btn, 'Menyimpan…', 'simpanMurid', m, kpEdit || '');
   if (!d) return;
   tutupModal('modalOrang');
-  if (!$('modalMurid').classList.contains('tersembunyi')) bukaMurid(d.kpSimpan, d.tajaan ? d.tajaan.id : '');
-  mesej(d.tajaan ? `Butiran murid disimpan. Bayaran penaja ${rm(d.tajaan.jumlah)} direkod automatik (${d.tajaan.bil} yuran).` : 'Butiran murid disimpan.');
+  if (!$('modalMurid').classList.contains('tersembunyi')) bukaMurid(d.kpSimpan);
+  mesej('Butiran murid disimpan.');
 }
 async function padamOrang(btn) {
   const m = D.ikutKp[kpEdit];
@@ -2423,7 +2626,14 @@ function lukisPanduan() {
     bhg('tag', 'Merekod bayaran yuran', `<ol><li>Tab <b>Yuran</b>: tekan nama murid.</li><li>Tekan <b>Rekod bayaran</b>, isi tarikh dan jumlah resit.</li><li>Tekan <b>Agih automatik ikut baki</b>, atau taip amaun bagi setiap yuran.</li><li>Lampirkan gambar resit (pilihan) dan tekan <b>Simpan</b>.</li><li>Tekan <b>Sahkan terima</b> untuk menghantar pengesahan kepada penjaga melalui WhatsApp.</li></ol>
       <p>Satu resit boleh dibahagi kepada beberapa yuran. Jika no. rujukan sudah pernah direkodkan, amaran dipaparkan supaya resit yang sama tidak direkod dua kali.</p>
       <p><b>Jumlah dibayar mengikut jenis yuran</b> (tab Yuran, di bawah bar kutipan) menunjukkan jumlah RM yang telah dibayar bagi setiap jenis yuran. Yuran ikut kadar harian (cth. YMA) dipecahkan mengikut kadar murid: <b>RM 3 × 15 murid = RM 10,640.00</b> bermaksud 15 murid berkadar RM 3 sehari telah membayar (penuh atau separa) sejumlah itu. Murid yang kadarnya ditetapkan sendiri mendapat baris kadarnya sendiri. Tekan tajuknya untuk melipat senarai itu.</p>`),
-    bhg('carta', 'Bagaimana caj yuran dikira?', `<ul><li><b>Yuran tetap</b> (cth. PIBG): amaun lelaki atau perempuan seperti dalam Tetapan.</li><li><b>Yuran ikut kadar harian</b> (cth. YMA): kadar harian × bilangan hari. Kadar rendah digunakan jika jumlah pendapatan bapa dan ibu kurang daripada had pendapatan; selainnya kadar biasa.</li><li>Kadar atau bilangan hari boleh ditetapkan sendiri bagi seorang murid di <b>Butiran murid</b>.</li><li><b>Penaja</b>: di <b>Butiran murid</b>, isi nama penaja dan pilih yuran yang ditaja (tiada pilihan = semua yuran). Apabila <b>Simpan</b> ditekan, setiap yuran yang ditaja direkod terus sebagai <b>dibayar penuh atas nama penaja</b> (kaedah Tajaan): amaunnya masuk jumlah Dikutip dan murid dikira selesai bagi yuran itu. Jika penjaga sudah membayar sebahagian, penaja hanya menampung bakinya; menyimpan semula tidak menggandakan bayaran.</li><li>Rekod bayaran penaja itu ialah rekod biasa dalam butiran yuran murid: resitnya boleh dicetak dan ia boleh dipadam. Jika penaja atau pilihan yuran dibuang kemudian, rekod itu <b>tidak dipadam sendiri</b>; padamkannya jika tidak lagi betul. Yuran yang ditaja tetapi tiada rekod bayarannya tidak dituntut daripada penjaga dan murid ditanda <b>Ditaja</b>.</li></ul>`),
+    bhg('carta', 'Bagaimana caj yuran dikira?', `<ul><li><b>Yuran tetap</b> (cth. PIBG): amaun lelaki atau perempuan seperti dalam Tetapan.</li><li><b>Yuran ikut kadar harian</b> (cth. YMA): kadar harian × bilangan hari. Kadar rendah digunakan jika jumlah pendapatan bapa dan ibu kurang daripada had pendapatan; selainnya kadar biasa.</li><li>Kadar atau bilangan hari boleh ditetapkan sendiri bagi seorang murid di <b>Butiran murid</b>.</li><li><b>Penaja</b>: yuran yang ditaja tidak dituntut daripada penjaga; ia menunggu bayaran penaja. Lihat <b>Murid yang ditaja</b> di bawah.</li></ul>`),
+    bhg('bintang', 'Murid yang ditaja', `<p>Tab <b>Yuran</b> → <b>Murid ditaja</b> mengurus penajaan tanpa membuka butiran setiap murid.</p>
+      <ol><li><b>Isytihar murid</b>: apabila senarai murid yang ditaja diterima, taip nama penaja, pilih yuran yang ditaja (tiada pilihan = semua yuran) dan tanda murid-muridnya, kemudian tekan <b>Isytihar</b>. Pada peringkat ini bayar = RM 0 dan baki = caj; yuran itu tidak dituntut daripada penjaga dan murid ditanda <b>Ditaja</b>.</li>
+      <li><b>Bayaran penaja</b>: apabila slip bayaran pukal bank diterima, pilih penaja, lampirkan slip (sekali sahaja), isi tarikh dan no. rujukan, dan pastikan <b>Jumlah</b> di bawah sama dengan jumlah pada slip. Buang tanda murid atau yuran yang tiada dalam slip itu. Tekan <b>Rekod bayaran</b>: setiap yuran yang ditaja ditanda dibayar penuh (bayar = caj, baki = 0).</li></ol>
+      <ul><li>Setiap murid mendapat rekod bayarannya sendiri (kaedah Tajaan) dengan no. rujukan dan slip yang sama, jadi resit, penyata dan Sampah berfungsi seperti bayaran biasa.</li>
+      <li>Jika penjaga sudah membayar sebahagian yuran yang ditaja, penaja hanya menampung bakinya.</li>
+      <li><b>Menunggu bayaran penaja</b> di tab Yuran menunjukkan jumlah yang belum diterima daripada penaja; ia tidak dikira dalam Tertunggak.</li>
+      <li>Seorang murid juga boleh diisytihar di <b>Butiran murid</b>. <b>Buang penaja daripada murid yang ditanda</b> membatalkan pengisytiharan; rekod bayaran yang sudah ada tidak dipadam.</li></ul>`),
     bhg('whatsapp', 'Peringatan baki melalui WhatsApp', `<p>Dalam butiran murid yang masih berbaki, tekan <b>Peringatan baki</b>. WhatsApp dibuka dengan mesej yang sudah ditaip (baki setiap yuran, akaun bayaran dan arahan bayaran daripada Tetapan). Semak mesej itu sebelum menghantar.</p>`),
     bhg('kamera', 'Baca resit automatik, resit dan penyata PDF', `<p>Apabila gambar atau PDF resit dilampirkan, Kelasku cuba membaca jumlah, tarikh, no. rujukan dan bank, lalu mengisi medan yang masih kosong. <b>Semak dahulu sebelum simpan</b>; bacaan automatik boleh tersilap.</p>
       <p>Butang <b>Cetak</b> pada setiap bayaran memaparkan <b>pratonton resit penerimaan</b> bersama lampiran resit pembayaran; dari situ tekan <b>Cetak</b> atau <b>Muat turun PDF</b>. <b>Penyata PDF untuk ibu bapa</b> (dalam butiran murid) dijana atas permintaan. Pada telefon, tekan <b>Kongsi</b> untuk menghantar PDF terus melalui WhatsApp.</p>`),

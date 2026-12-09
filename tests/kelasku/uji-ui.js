@@ -301,7 +301,7 @@ async function uji(nama, fn) {
   });
 
   console.log('\n== Murid ==');
-  await uji('butiran murid: tetapkan penaja → semua yuran direkod dibayar atas nama penaja, murid Selesai', async () => {
+  await uji('butiran murid: isytihar penaja → murid Ditaja, tiada bayaran direkod; baki penaja = caj dan tidak dituntut daripada penjaga', async () => {
     await page.click('.tab-modul button[data-tab="Murid"]');
     assert.strictEqual(await page.locator('#mSenarai .org').count(), 3);
     await page.click('#mSenarai .org[data-kp="' + CHONG + '"]');
@@ -309,37 +309,138 @@ async function uji(nama, fn) {
     assert.strictEqual(await page.inputValue('#oNamaBapa'), 'CHONG AH');
     await xBolehTekan(page, 'modalOrang');
     await page.fill('#oPenaja', 'Zakat');
-    assert.ok(/direkod terus sebagai dibayar penuh atas nama penaja/.test(await teks(page, '#oNotaTaja')));
+    assert.ok(/menunggu bayaran penaja/.test(await teks(page, '#oNotaTaja')) && /Murid ditaja/.test(await teks(page, '#oNotaTaja')));
     await tangkap(page, 'kelasku-08-murid-borang', true);
     const sebelum = buku(AMINAH).sheets.Bayaran.d.length;
     await page.click('#btnSimpanOrang');
     await page.waitForSelector('#modalOrang.tersembunyi', { state: 'attached' });
-    // tiada pilihan yuran = semua yuran aktif: YMA 278 + Sumbangan PIBG 170 + Kecemerlangan PIBG 250, satu rekod bayaran
-    assert.ok(/Bayaran penaja RM 698\.00 direkod automatik \(3 yuran\)/.test(await teks(page, '#mesej')), await teks(page, '#mesej'));
-    const sh = buku(AMINAH).sheets.Bayaran, lajur = (n) => sh.d[0].indexOf(n), baharu = sh.d.slice(sebelum);
-    assert.deepStrictEqual(baharu.map((r) => [r[lajur('Kod Yuran')], r[lajur('Amaun')], r[lajur('Kaedah')], r[lajur('Catatan')]]),
-      [['YMA', 278, 'Tajaan', 'Bayaran automatik: ditaja oleh Zakat'], ['PIBG_SUMB', 170, 'Tajaan', 'Bayaran automatik: ditaja oleh Zakat'], ['PIBG_KEC', 250, 'Tajaan', 'Bayaran automatik: ditaja oleh Zakat']]);
-    assert.strictEqual(new Set(baharu.map((r) => r[lajur('ID')])).size, 1);
+    assert.ok(/^Butiran murid disimpan\.$/.test((await teks(page, '#mesej')).trim()), await teks(page, '#mesej'));
+    assert.strictEqual(buku(AMINAH).sheets.Bayaran.d.length, sebelum);     // mengisytihar tidak merekod bayaran
     await page.click('.tab-modul button[data-tab="Yuran"]');
-    assert.ok(/Ditaja \(0\)/.test(await teks(page, '#yTapis')) && /Selesai \(1\)/.test(await teks(page, '#yTapis')), await teks(page, '#yTapis'));
-    const stat = await teks(page, '#yStat');
-    assert.ok(/RM 1,198\.00\s*Dikutip/.test(stat) && /RM 1,452\.00\s*Tertunggak/.test(stat), stat);
-    // jumlah dibayar mengikut jenis yuran: bayaran penaja dikira (CHONG, kadar RM 1)
-    assert.strictEqual((await teks(page, '#yKutipJadual tr[data-kadar="1"]')).replace(/\s+/g, ' ').trim(), 'RM 1 × 2 murid = RM 556.00');
-    // butiran yuran murid: kad bayaran penaja, yuran bertanda Ditaja dan tiada baki; menyimpan semula tidak menggandakan
+    assert.ok(/Ditaja \(1\)/.test(await teks(page, '#yTapis')));
+    assert.ok(/RM 500\.00\s*Dikutip/.test(await teks(page, '#yStat')) && /RM 1,452\.00\s*Tertunggak/.test(await teks(page, '#yStat')), await teks(page, '#yStat'));
+    assert.strictEqual((await teks(page, '#yPenaja')).replace(/\s+/g, ' ').trim(), 'Menunggu bayaran penaja · 1 murid RM 698.00');
+    assert.ok(/RM 698\.00\s*Ditaja/.test(await teks(page, '#ySenarai .org[data-kp="' + CHONG + '"] .kanan')));
+    // butiran yuran murid: bayar = 0, baki = caj (menunggu penaja); tiada butang peringatan kepada penjaga
     await page.click('#ySenarai .org[data-kp="' + CHONG + '"]');
     await page.waitForSelector('#modalMurid:not(.tersembunyi)');
-    const butiran = await teks(page, '#muIsi');
-    assert.ok(/Penaja: Zakat \(semua yuran\)/.test(butiran) && /Tajaan/.test(butiran) && /RM 698\.00/.test(butiran) && /Selesai/.test(butiran), butiran.slice(0, 600));
-    assert.strictEqual(await page.locator('#muIsi .bayar-kad').count(), 1);
+    assert.deepStrictEqual(await page.locator('#muIsi .jadual-y tbody tr').evaluateAll((b) => b.map((x) => [...x.cells].slice(1).map((c) => c.textContent.trim()))),
+      [['RM 278.00', 'RM 0.00', 'RM 278.00'], ['RM 170.00', 'RM 0.00', 'RM 170.00'], ['RM 250.00', 'RM 0.00', 'RM 250.00'], ['RM 698.00', 'RM 0.00', 'RM 698.00']]);
+    assert.ok(/Ditaja · menunggu penaja/.test(await teks(page, '#muIsi .jadual-y')));
+    assert.ok(/Baki penjaga RM 0\.00 · menunggu penaja RM 698\.00/.test((await teks(page, '#muBakiPenaja')).replace(/\s+/g, ' ')));
+    assert.strictEqual(await page.locator('#muIsi a[data-ingat]').count(), 0);
     await tangkap(page, 'kelasku-08b-murid-ditaja', true);
-    await page.evaluate((kp) => bukaOrang(kp), CHONG);
-    await page.waitForSelector('#modalOrang:not(.tersembunyi)');
-    await page.click('#btnSimpanOrang');
-    await page.waitForSelector('#modalOrang.tersembunyi', { state: 'attached' });
-    assert.ok(/^Butiran murid disimpan\.$/.test((await teks(page, '#mesej')).trim()), await teks(page, '#mesej'));
-    assert.strictEqual(buku(AMINAH).sheets.Bayaran.d.length, sebelum + 3);
     await tutup(page, 'modalMurid');
+  });
+  await uji('Murid ditaja → Isytihar murid: ramai murid diisytihar sekali gus tanpa membuka butiran murid; nama wajib; tukar penaja disahkan', async () => {
+    await page.click('#btnPenaja');
+    await page.waitForSelector('#modalPenaja:not(.tersembunyi)');
+    await xBolehTekan(page, 'modalPenaja');
+    // sudah ada baki penaja (CHONG) → popup dibuka terus pada langkah 2; langkah 1 dibuka dengan menekan segmennya
+    assert.deepStrictEqual([await nampak(page, '#pnBayar'), await nampak(page, '#pnIsytihar')], [true, false]);
+    await page.click('#pnSegmen button[data-b="isytihar"]');
+    assert.deepStrictEqual(await page.locator('#pnSenarai label').evaluateAll((l) => l.map((x) => x.querySelector('small').textContent.replace(/^.*· /, ''))), ['tiada penaja', 'tiada penaja', 'ditaja: Zakat (semua yuran)']);
+    assert.deepStrictEqual(await page.locator('#pnDitaja button').evaluateAll((b) => b.map((x) => x.dataset.k)), ['YMA', 'PIBG_SUMB', 'PIBG_KEC']);     // yuran aktif sahaja
+    await page.click('#btnIsytiharPenaja');
+    await page.waitForSelector('#mesej.ralat');
+    assert.ok(/Isi nama penaja/.test(await teks(page, '#mesej')));
+    await page.fill('#pnNama', 'Yayasan Sarawak');
+    await page.click('#btnIsytiharPenaja');
+    assert.ok(/Tanda sekurang-kurangnya seorang murid/.test(await teks(page, '#mesej')));
+    // CHONG sudah ada penaja lain: pengesahan diminta; Batal = tiada perubahan
+    await page.check('#pnSenarai input[value="' + CHONG + '"]');
+    await page.click('#btnIsytiharPenaja');
+    await page.waitForSelector('#modalSah:not(.tersembunyi)');
+    assert.ok(/1 murid yang ditanda sudah ada penaja lain \(Zakat\)/.test(await teks(page, '#sahIsi')));
+    await page.click('#sahBatal');
+    assert.strictEqual(await page.evaluate((kp) => D.ikutKp[kp].penaja, CHONG), 'Zakat');
+    await page.uncheck('#pnSenarai input[value="' + CHONG + '"]');
+    await page.check('#pnSenarai input[value="' + BALQIS + '"]');
+    await page.click('#pnDitaja button[data-k="YMA"]');
+    await tangkap(page, 'kelasku-08c-penaja-isytihar', true);
+    const bayaran = buku(AMINAH).sheets.Bayaran.d.length;
+    await page.click('#btnIsytiharPenaja');
+    await page.waitForFunction(() => /1 murid diisytihar ditaja oleh Yayasan Sarawak/.test(document.getElementById('mesej').textContent));
+    const sh = buku(AMINAH).sheets.Murid, lajur = (n) => sh.d[0].indexOf(n), b = sh.d.find((r) => String(r[lajur('No KP')]) === BALQIS);
+    assert.deepStrictEqual([b[lajur('Penaja')], b[lajur('Yuran Ditaja')], buku(AMINAH).sheets.Bayaran.d.length], ['Yayasan Sarawak', 'YMA', bayaran]);
+    assert.ok(/ditaja: Yayasan Sarawak \(Yuran Makan Asrama \(YMA\)\)/.test(await teks(page, '#pnSenarai')) && await page.locator('#pnSenarai input:checked').count() === 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'tatal mendatar');
+  });
+  await uji('Murid ditaja → Rekod bayaran penaja: satu slip untuk semua murid penaja itu; jumlah dipadankan; setiap yuran yang ditaja dibayar penuh', async () => {
+    await page.click('#pnSegmen button[data-b="bayar"]');
+    assert.deepStrictEqual(await page.locator('#pbPenaja option').allInnerTexts(), ['Yayasan Sarawak · 1 murid · RM 834.00', 'Zakat · 1 murid · RM 698.00']);
+    await page.selectOption('#pbPenaja', 'Zakat');
+    assert.deepStrictEqual(await page.locator('#pbYuran button').evaluateAll((b) => b.map((x) => x.dataset.k + (x.classList.contains('on') ? ' on' : ''))), ['YMA on', 'PIBG_SUMB on', 'PIBG_KEC on']);
+    assert.strictEqual((await teks(page, '#pbSenarai')).replace(/\s+/g, ' ').trim(), 'CHONG WEI 3 BERLIAN · Yuran Makan Asrama (YMA) RM 278.00 · Sumbangan PIBG RM 170.00 · Kecemerlangan PIBG RM 250.00 RM 698.00');
+    assert.strictEqual(await teks(page, '#pbJumlah'), 'Jumlah RM 698.00 · 1 murid');
+    // slip untuk sebahagian yuran sahaja: buang satu yuran → jumlah berubah; tanda murid dibuang → RM 0.00
+    await page.click('#pbYuran button[data-k="PIBG_KEC"]');
+    assert.strictEqual(await teks(page, '#pbJumlah'), 'Jumlah RM 448.00 · 1 murid');
+    await page.click('#pbYuran button[data-k="PIBG_KEC"]');
+    await page.uncheck('#pbSenarai input[value="' + CHONG + '"]');
+    assert.strictEqual(await teks(page, '#pbJumlah'), 'Jumlah RM 0.00 · 0 murid');
+    await page.click('#btnSimpanPenaja');
+    await page.waitForSelector('#mesej.ralat');
+    assert.ok(/Tanda sekurang-kurangnya seorang murid/.test(await teks(page, '#mesej')));
+    await page.check('#pbSenarai input[value="' + CHONG + '"]');
+    await page.setInputFiles('#pbFail', { name: 'slip-zakat.png', mimeType: 'image/png', buffer: PNG });
+    await page.waitForSelector('#pbResit .fail-dipilih');
+    await page.fill('#pbRujukan', 'SLIP-ZKT-1');
+    await page.fill('#pbBank', 'BIMB');
+    await tangkap(page, 'kelasku-08d-penaja-bayar', true);
+    assert.ok(await page.evaluate(() => { const k = document.getElementById('btnSimpanPenaja').getBoundingClientRect(); return k.top >= 0 && k.bottom <= innerHeight; }), 'butang Rekod bayaran mesti dalam skrin');
+    const sebelum = buku(AMINAH).sheets.Bayaran.d.length;
+    await page.click('#btnSimpanPenaja');
+    await page.waitForSelector('#modalSah:not(.tersembunyi)');
+    assert.ok(/RM 698\.00 daripada Zakat direkod untuk 1 murid/.test((await teks(page, '#sahIsi')).replace(/\s+/g, ' ')));
+    await page.click('#sahOk');
+    await page.waitForFunction(() => /Bayaran penaja RM 698\.00 direkod untuk 1 murid/.test(document.getElementById('mesej').textContent));
+    const sh = buku(AMINAH).sheets.Bayaran, lajur = (n) => sh.d[0].indexOf(n), baharu = sh.d.slice(sebelum);
+    assert.deepStrictEqual(baharu.map((r) => [r[lajur('Nama')], r[lajur('Kod Yuran')], r[lajur('Amaun')], r[lajur('Kaedah')], r[lajur('No Rujukan')], r[lajur('Bank')], r[lajur('Catatan')]]), [
+      ['CHONG WEI', 'YMA', 278, 'Tajaan', 'SLIP-ZKT-1', 'BIMB', 'Bayaran pukal penaja: Zakat'],
+      ['CHONG WEI', 'PIBG_SUMB', 170, 'Tajaan', 'SLIP-ZKT-1', 'BIMB', 'Bayaran pukal penaja: Zakat'],
+      ['CHONG WEI', 'PIBG_KEC', 250, 'Tajaan', 'SLIP-ZKT-1', 'BIMB', 'Bayaran pukal penaja: Zakat']]);
+    assert.ok(baharu[0][lajur('Resit ID')] && new Set(baharu.map((r) => r[lajur('Resit ID')])).size === 1 && new Set(baharu.map((r) => r[lajur('ID')])).size === 1);
+    // popup kekal terbuka kerana penaja lain masih berbaki; Zakat tidak lagi disenaraikan dan borang dikosongkan
+    assert.deepStrictEqual([await page.locator('#pbPenaja option').allInnerTexts(), await page.inputValue('#pbRujukan'), await page.locator('#pbResit .fail-dipilih').count()], [['Yayasan Sarawak · 1 murid · RM 834.00'], '', 0]);
+    await tutup(page, 'modalPenaja');
+    // tab Yuran: bayar = caj, baki = 0 → CHONG selesai; amaun masuk Dikutip dan pecahan kadar RM 1
+    const tapis = await teks(page, '#yTapis'), stat = await teks(page, '#yStat');
+    assert.ok(/Ditaja \(0\)/.test(tapis) && /Selesai \(1\)/.test(tapis), tapis);
+    assert.ok(/RM 1,198\.00\s*Dikutip/.test(stat), stat);
+    assert.strictEqual((await teks(page, '#yKutipJadual tr[data-kadar="1"]')).replace(/\s+/g, ' ').trim(), 'RM 1 × 2 murid = RM 556.00');
+    assert.strictEqual((await teks(page, '#yPenaja')).replace(/\s+/g, ' ').trim(), 'Menunggu bayaran penaja · 1 murid RM 834.00');
+    await page.click('#ySenarai .org[data-kp="' + CHONG + '"]');
+    await page.waitForSelector('#modalMurid:not(.tersembunyi)');
+    const butiran = (await teks(page, '#muIsi')).replace(/\s+/g, ' ');
+    assert.ok(/Selesai/.test(butiran) && /Ditaja · dibayar penaja/.test(butiran) && /Tajaan · BIMB · Ruj SLIP-ZKT-1 · Bayaran pukal penaja: Zakat/.test(butiran), butiran.slice(0, 700));
+    assert.deepStrictEqual(await page.locator('#muIsi .jadual-y tr.jumlah td').evaluateAll((c) => c.slice(1).map((x) => x.textContent.trim())), ['RM 698.00', 'RM 698.00', 'RM 0.00']);
+    assert.strictEqual(await page.locator('#muBakiPenaja').count(), 0);
+    await page.click('#muIsi .bayar-kad summary');
+    await page.click('#muIsi .bayar-kad button[aria-label="Lihat resit"]');     // slip pukal dilampirkan pada rekod murid
+    await page.waitForSelector('#modalLampiran:not(.tersembunyi) #lIsi img');
+    await tutup(page, 'modalLampiran');
+    await tutup(page, 'modalMurid');
+  });
+  await uji('Murid ditaja → buang penaja daripada murid yang ditanda (pukal), dengan pengesahan', async () => {
+    await page.click('#btnPenaja');
+    await page.waitForSelector('#modalPenaja:not(.tersembunyi)');
+    await page.click('#pnSegmen button[data-b="isytihar"]');
+    await page.click('#btnBuangPenaja');
+    await page.waitForSelector('#mesej.ralat');
+    assert.ok(/Tanda murid yang penajanya hendak dibuang/.test(await teks(page, '#mesej')));
+    await page.check('#pnSenarai input[value="' + BALQIS + '"]');
+    await page.click('#btnBuangPenaja');
+    await page.waitForSelector('#modalSah:not(.tersembunyi)');
+    assert.ok(/Penaja dibuang daripada 1 murid/.test(await teks(page, '#sahIsi')));
+    await page.click('#sahOk');
+    await page.waitForFunction(() => /Penaja dibuang daripada 1 murid/.test(document.getElementById('mesej').textContent));
+    assert.strictEqual(await page.evaluate((kp) => D.ikutKp[kp].penaja, BALQIS), '');
+    // tiada lagi baki penaja: langkah 2 memaparkan makluman, bukan borang
+    await page.click('#pnSegmen button[data-b="bayar"]');
+    assert.deepStrictEqual([await nampak(page, '#pbBorang'), /semua bayaran penaja sudah direkod/.test(await teks(page, '#pbKosong'))], [false, true]);
+    await tutup(page, 'modalPenaja');
+    assert.strictEqual(await nampak(page, '#yPenaja'), false);
   });
   await uji('tambah murid manual: No. KP disahkan', async () => {
     await page.click('.tab-modul button[data-tab="Murid"]');

@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.15.0';
+const VERSI = '3.16.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -100,7 +100,7 @@ const KL_API = { statistik, muatAwal, sediaRuang, segerakMurid, tukarKelas, simp
   semakLama, importLama, senaraiRuang, lepasKelas, senaraiKelas, laporanYuran, tetapanAdmin, simpanTetapanAdmin,
   tambahRakan, buangRakan, simpanAmbilan, tandaPeringatan, mulaTahunBaharu, bacaResit, penyataPdf, resitPdf, resitCetak,
   suratCetak, suratPdf, padamKekalBayaran, bacaLog, bacaSurat, tambahMuridPukal, importTelefon, tetapkanAmbilan,
-  bacaFailMurid, importMuridFail, janaPenyata, batalPenyata };
+  bacaFailMurid, importMuridFail, janaPenyata, batalPenyata, tetapkanPenaja, simpanBayaranPenaja };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -1046,14 +1046,14 @@ function lepasKelas(idRuang, kelas) {
 
 const KL_MASA_LAPORAN = 20000;        // ms: satu panggilan laporanYuran berhenti mengira ruang baharu selepas tempoh ini (antara muka menyambung)
 const KL_LAPORAN_SEGAR = 3600000;     // ms: ringkasan yang tidak berubah ditulis semula paling kerap sekali sejam (cap masa "dikira")
-const KL_VERSI_LAPORAN = 4;           // bentuk ringkasan KL_L_: ringkasan versi lain dikira semula daripada Sheet (3: pecahan `kadar`; 4: yuran ditaja yang sudah dibayar penuh = selesai)
-const KL_KAEDAH_TAJAAN = 'Tajaan';    // kaedah bayaran penaja automatik (bayarTajaan_); htmlResit_ menamakan penaja bagi kaedah ini
+const KL_VERSI_LAPORAN = 5;           // bentuk ringkasan KL_L_: ringkasan versi lain dikira semula daripada Sheet (3: pecahan `kadar`; 4, 5: maksud `taja` = menunggu bayaran penaja)
+const KL_KAEDAH_TAJAAN = 'Tajaan';    // kaedah bayaran pukal penaja (simpanBayaranPenaja); htmlResit_ menamakan penaja bagi kaedah ini
 
 /**
  * Ringkasan yuran bagi setiap kelas dalam satu ruang:
  *   [{kelas, murid, selesai, taja, separa, belum, bayar, baki, yuran: [{kod, nama, siap, taja, separa, belum, bayar, baki}]}]
- * Formula dan status sama dengan tab Yuran guru (kira_ / kira di antara muka): selesai = tiada baki; taja = semua yuran ditaja dan
- * penaja belum membayar penuh (sejak v3.15.0 yuran ditaja yang sudah dibayar penuh, cth oleh bayarTajaan_, dikira selesai);
+ * Formula dan status sama dengan tab Yuran guru (kira_ / kira di antara muka): selesai = tiada baki penjaga dan tiada baki penaja;
+ * taja = tiada baki penjaga tetapi masih menunggu bayaran penaja (v3.16.0; sama dengan "Menunggu penaja" dalam tab Ringkasan);
  * separa = ada bayaran tetapi masih berbaki; belum = belum ada bayaran. bayar = jumlah dikutip (RM), baki = jumlah tertunggak (RM).
  * Bagi setiap jenis yuran aktif: siap = murid yang yuran itu sudah selesai (dibayar penuh, ditaja atau tiada caj), seperti kotak x/y
  * dalam tab Yuran; taja = antaranya yang ditaja; separa / belum = murid yang masih berbaki; bayar / baki dalam RM.
@@ -1068,15 +1068,15 @@ function ringkasYuran_(t, yuran, murid, bayaran) {
     const nama = normKelas_(m.kelas) || '(TIADA KELAS)';
     const k = kelas[nama] = kelas[nama] || { kelas: nama, murid: 0, selesai: 0, taja: 0, separa: 0, belum: 0, bayar: 0, baki: 0,
       yuran: aktif.map(y => Object.assign({ kod: y.kod, nama: y.nama, siap: 0, taja: 0, separa: 0, belum: 0, bayar: 0, baki: 0 }, y.ikutKadar ? { kadar: [] } : {})) };
-    const h = kira_(m, yuran, t, ikutKp[m.kp] || []), tuntut = h.baris.filter(x => !x.taja);
+    const h = kira_(m, yuran, t, ikutKp[m.kp] || []);
     k.murid++;
-    k[h.baris.length && !tuntut.length && h.baris.some(x => x.bayar < x.caj) ? 'taja' : h.baki <= 0 ? 'selesai' : h.bayar > 0 ? 'separa' : 'belum']++;
+    k[h.baki <= 0 ? (h.bakiTaja > 0 ? 'taja' : 'selesai') : h.bayar > 0 ? 'separa' : 'belum']++;
     k.bayar = r2_(k.bayar + h.bayar); k.baki = r2_(k.baki + h.baki);
     aktif.forEach((y, i) => {
       const b = h.baris.find(x => x.y.kod === y.kod), s = k.yuran[i];
       if (!b) { s.siap++; return; }
       s.bayar = r2_(s.bayar + b.bayar); s.baki = r2_(s.baki + b.baki);
-      if (b.taja && b.bayar < b.caj) { s.siap++; s.taja++; } else if (b.baki <= 0) s.siap++; else if (b.bayar > 0) s.separa++; else s.belum++;
+      if (b.bakiTaja > 0) { s.siap++; s.taja++; } else if (b.baki <= 0) s.siap++; else if (b.bayar > 0) s.separa++; else s.belum++;
       if (!s.kadar) return;
       const q = r2_(kadar_(m, t));
       let g = s.kadar.find(x => x.k === q);
@@ -1429,10 +1429,10 @@ function simpanBayaran(d) {
     if (d.resit && d.resit.b64) {
       const cop = Utilities.formatDate(new Date(), KL_TZ, 'yyyyMMdd_HHmmss');
       const f = simpanFail_('Resit', (m.kelas ? m.kelas + '_' : '') + m.nama + '_' + cop, d.resit.b64);
-      if (resitId) buangFail_(resitId);
+      if (resitId && !resitDikongsi_(resitId, d.id)) buangFail_(resitId);     // slip pukal penaja yang masih dipakai rekod murid lain dikekalkan
       resitId = f.id; resitUrl = f.url;
     } else if (d.buangResit && resitId) {
-      buangFail_(resitId);
+      if (!resitDikongsi_(resitId, d.id)) buangFail_(resitId);
       resitId = ''; resitUrl = '';
     }
     const id = lama.length ? teks_(d.id) : idBaru_('B');
@@ -1603,12 +1603,10 @@ function simpanMurid(m, kpAsal) {
         tulisBaris_(db, SH_BAYARAN, r.baris, [barisBaru_(db, { 'No KP': kp, 'Nama': nama, 'Kelas': kelas }, r.r)]);
       });
     }
-    const tajaan = bayarTajaan_(g, kp);     // murid yang ditaja: yuran yang ditaja direkod terus sebagai dibayar penuh atas nama penaja
     SpreadsheetApp.flush();
     const amaran = row ? kemasPenyataSenyap_(g, kp) : '';
     const out = muat_(g);
     out.kpSimpan = kp;
-    if (tajaan) out.tajaan = tajaan;
     if (amaran) out.amaran = amaran;
     return out;
   } finally {
@@ -1616,29 +1614,131 @@ function simpanMurid(m, kpAsal) {
   }
 }
 
+/* ---------- Murid yang ditaja (v3.16.0): isytihar pukal, kemudian rekod bayaran pukal penaja ----------
+ * Aliran kerja guru (ditetapkan pengguna, 9 Dis 2026): (1) guru menerima senarai murid yang ditaja; (2) guru mengisytiharkan mereka
+ * (tetapkanPenaja, atau Butiran murid): yuran yang ditaja tidak dituntut daripada penjaga, bayar = 0 dan baki penaja = caj; (3) guru
+ * menerima slip bayaran pukal bank daripada penaja; (4) guru merekodnya sekali (simpanBayaranPenaja): bayar = caj, baki = 0.
+ * Mengisytihar TIDAK merekod apa-apa bayaran (bayaran automatik v3.15.0 dibuang dalam v3.16.0). */
+
 /**
- * Bayaran penaja automatik (v3.15.0; permintaan pengguna): apabila butiran murid yang ada penaja disimpan, setiap yuran AKTIF yang
- * ditaja (ditaja_) dan belum dibayar penuh mendapat rekod bayaran bagi bakinya (caj - sudah dibayar), jadi yuran itu terus selesai dan
- * amaunnya masuk jumlah Dikutip. Satu rekod (satu ID, seperti satu resit) dengan satu baris bagi setiap yuran; kaedah `Tajaan`
- * (resit bercetak menamakan penaja: htmlResit_), tarikh hari ini. Rekod biasa: boleh diedit, dipadam ke Sampah dan dipulihkan.
- * Tiada yang ditulis jika semua yuran yang ditaja sudah dibayar penuh (menyimpan semula tidak menggandakan bayaran). Rekod ini TIDAK
- * dipadam apabila penaja atau pilihan yuran dibuang kemudian: guru memadamnya sendiri. Dipanggil dalam kunci skrip simpanMurid.
- * → {id, bil (yuran), jumlah (RM)} atau null.
+ * Isytihar murid yang ditaja secara pukal. d = {penaja, ditaja: [kod yuran] (kosong = semua yuran), kp: [No. KP]}.
+ * penaja kosong = buang penaja daripada murid itu. Hanya medan Penaja dan Yuran Ditaja yang diubah; tiada bayaran direkod atau dipadam.
  */
-function bayarTajaan_(g, kp) {
-  const cm = cariMurid_(kp);
-  if (!cm || !cm.m.penaja) return null;
-  const m = cm.m, h = kira_(m, bacaYuran_().filter(y => y.aktif), tetapan_(), bayaranMurid_(kp));
-  const item = h.baris.filter(x => x.taja && r2_(x.caj - x.bayar) > 0).map(x => ({ kod: x.y.kod, amaun: r2_(x.caj - x.bayar) }));
-  if (!item.length) return null;
-  const db = baca_(SH_BAYARAN), id = idBaru_('B'), masa = new Date(), hari = masaKini_().slice(0, 10);
-  tambahBaris_(db, SH_BAYARAN, item.map(x => barisBaru_(db, {
-    'ID': id, 'No KP': m.kp, 'Nama': m.nama, 'Kelas': m.kelas, 'Kod Yuran': x.kod, 'Amaun': x.amaun,
-    'Tarikh Bayar': keTarikh_(hari), 'No Rujukan': '', 'Kaedah': KL_KAEDAH_TAJAAN, 'Bank': '', 'Resit ID': '', 'Resit URL': '',
-    'Catatan': ('Bayaran automatik: ditaja oleh ' + m.penaja).slice(0, 300), 'Direkod Oleh': oleh_(g), 'Masa Rekod': masa
-  })));
-  log_(g, 'TAMBAH_BAYARAN', m, id + ' · automatik, penaja ' + m.penaja + ' · ' + ringkasBayaran_(item.map(x => ({ kod: x.kod, amaun: x.amaun, tarikh: hari }))));
-  return { id, bil: item.length, jumlah: r2_(item.reduce((s, x) => s + x.amaun, 0)) };
+function tetapkanPenaja(d) {
+  const g = akses_();
+  d = d || {};
+  const penaja = teks_(d.penaja).slice(0, 80), sah = {};
+  bacaYuran_().forEach(y => { sah[y.kod] = 1; });
+  const ditaja = !penaja ? [] : (Array.isArray(d.ditaja) ? d.ditaja : []).map(k => teks_(k).toUpperCase()).filter((k, i, s) => sah[k] && s.indexOf(k) === i);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const dm = baca_(SH_MURID), mahu = {}, penyata = [];
+    (Array.isArray(d.kp) ? d.kp : []).slice(0, 500).forEach(k => { mahu[kp_(k)] = 1; });
+    if (!Object.keys(mahu).length) throw new Error('Tanda sekurang-kurangnya seorang murid.');
+    let bil = 0;
+    dm.rows.forEach(r => {
+      const kp = kp_(n_(dm, r, 'No KP'));
+      if (!mahu[kp]) return;
+      const lama = teks_(n_(dm, r, 'Penaja')), lamaDitaja = senaraiKod_(n_(dm, r, 'Yuran Ditaja')).join(',');
+      if (lama === penaja && lamaDitaja === ditaja.join(',')) return;
+      tulisBaris_(dm, SH_MURID, r.baris, [barisBaru_(dm, { 'Penaja': penaja, 'Yuran Ditaja': ditaja.join(',') }, r.r)]);
+      log_(g, 'UBAH_MURID', { kp, nama: teks_(n_(dm, r, 'Nama')) }, 'Penaja: ' + (lama || '-') + ' → ' + (penaja || '-') +
+        '; Yuran Ditaja: ' + (lamaDitaja || '-') + ' → ' + (ditaja.join(',') || '-'));
+      bil++;
+      if (teks_(n_(dm, r, 'Penyata ID'))) penyata.push(kp);
+    });
+    SpreadsheetApp.flush();
+    const amaran = penyata.map(kp => kemasPenyataSenyap_(g, kp)).filter(Boolean);
+    const out = muat_(g);
+    out.bilPenaja = bil;
+    if (amaran.length) out.amaran = amaran.slice(0, 3).join(' ');
+    return out;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Rekod satu bayaran pukal penaja (satu slip bank) untuk ramai murid sekali gus.
+ * d = {penaja, tarikh: 'yyyy-MM-dd', rujukan, bank, catatan, kp: [No. KP murid dalam slip itu], kod: [kod yuran] (kosong = semua yuran
+ *      yang ditaja), jumlah (pilihan: jumlah yang dipaparkan kepada guru), resit: {b64} (slip, disimpan SEKALI)}
+ * Bagi setiap murid itu yang penajanya `penaja`: setiap yuran yang ditaja dan masih berbaki mendapat baris bayaran bagi baki
+ * penajanya (bakiTaja = caj - sudah dibayar), jadi bayar = caj dan baki = 0. Satu rekod (ID sendiri) bagi setiap murid, supaya resit,
+ * penyata, Sampah dan log berfungsi seperti bayaran biasa; semuanya berkongsi No. rujukan dan fail slip yang sama (resitDikongsi_).
+ * Kaedah `Tajaan` (htmlResit_ menamakan penaja). Murid tanpa baki penaja dilangkau; tiada langsung = ralat, tiada apa ditulis.
+ * `jumlah` diberi dan tidak sama dengan kiraan pelayan (rekod berubah sejak dipaparkan) = ditolak, supaya amaun yang direkod sentiasa
+ * amaun yang guru padankan dengan slip. → muat_() + penajaBayar: {bil (murid), jumlah (RM), id: [...]}
+ */
+function simpanBayaranPenaja(d) {
+  const g = akses_();
+  d = d || {};
+  const penaja = teks_(d.penaja);
+  if (!penaja) throw new Error('Pilih penaja.');
+  const tarikh = keTarikh_(d.tarikh);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const t = tetapan_(), yuran = bacaYuran_(), dm = baca_(SH_MURID), db = baca_(SH_BAYARAN);
+    const mahu = {}, kodMahu = {}, ikutKp = {}, idAda = {};
+    (Array.isArray(d.kp) ? d.kp : []).slice(0, 500).forEach(k => { mahu[kp_(k)] = 1; });
+    const kod = (Array.isArray(d.kod) ? d.kod : []).map(k => teks_(k).toUpperCase()).filter(Boolean);
+    kod.forEach(k => { kodMahu[k] = 1; });
+    db.rows.forEach(r => {
+      const b = bayaranDariBaris_(db, r);
+      idAda[b.id] = 1;
+      if (!b.dipadam) (ikutKp[b.kp] = ikutKp[b.kp] || []).push(b);
+    });
+    const senarai = [];
+    dm.rows.forEach(r => {
+      const m = muridDariBaris_(dm, r);
+      if (!m.kp || !mahu[m.kp] || kecil_(m.penaja) !== kecil_(penaja)) return;
+      const item = kira_(m, yuran, t, ikutKp[m.kp] || []).baris.filter(x => x.bakiTaja > 0 && (!kod.length || kodMahu[x.y.kod]))
+        .map(x => ({ kod: x.y.kod, amaun: x.bakiTaja }));
+      if (item.length) senarai.push({ m, item });
+    });
+    if (!senarai.length) throw new Error('Tiada baki penaja untuk direkod bagi murid yang ditanda.');
+    const jumlah = r2_(senarai.reduce((s, x) => s + x.item.reduce((j, i) => j + i.amaun, 0), 0));
+    if (d.jumlah != null && d.jumlah !== '' && Math.abs(r2_(d.jumlah) - jumlah) > 0.005)
+      throw new Error('Jumlah bayaran penaja telah berubah (kini RM ' + jumlah.toFixed(2) + '). Muat semula dan semak senarai murid sebelum merekod.');
+
+    let resitId = '', resitUrl = '';
+    if (d.resit && d.resit.b64) {
+      const f = simpanFail_('Resit', 'Penaja_' + penaja + '_' + Utilities.formatDate(new Date(), KL_TZ, 'yyyyMMdd_HHmmss'), d.resit.b64);
+      resitId = f.id; resitUrl = f.url;
+    }
+    const idUnik = () => { let id; do { id = idBaru_('B'); } while (idAda[id]); idAda[id] = 1; return id; };     // ramai murid dalam saat yang sama
+    const masa = new Date(), rujukan = teks_(d.rujukan).slice(0, 80), bank = teks_(d.bank).slice(0, 40);
+    const catatan = (teks_(d.catatan) || 'Bayaran pukal penaja: ' + penaja).slice(0, 300), data = [], id = [];
+    senarai.forEach(x => {
+      const idMurid = idUnik();
+      id.push(idMurid);
+      x.item.forEach(i => data.push(barisBaru_(db, {
+        'ID': idMurid, 'No KP': x.m.kp, 'Nama': x.m.nama, 'Kelas': x.m.kelas, 'Kod Yuran': i.kod, 'Amaun': i.amaun,
+        'Tarikh Bayar': tarikh, 'No Rujukan': rujukan, 'Kaedah': KL_KAEDAH_TAJAAN, 'Bank': bank, 'Resit ID': resitId, 'Resit URL': resitUrl,
+        'Catatan': catatan, 'Direkod Oleh': oleh_(g), 'Masa Rekod': masa
+      })));
+    });
+    tambahBaris_(db, SH_BAYARAN, data);
+    senarai.forEach((x, i) => log_(g, 'TAMBAH_BAYARAN', x.m, id[i] + ' · bayaran pukal penaja ' + penaja + ' · ' +
+      ringkasBayaran_(x.item.map(y => ({ kod: y.kod, amaun: y.amaun, tarikh: d.tarikh, rujukan, resitId })))));
+    SpreadsheetApp.flush();
+    const amaran = senarai.filter(x => x.m.penyataId).map(x => kemasPenyataSenyap_(g, x.m.kp)).filter(Boolean);
+    const out = muat_(g);
+    out.penajaBayar = { bil: senarai.length, jumlah, id };
+    if (amaran.length) out.amaran = amaran.slice(0, 3).join(' ');
+    return out;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Benar jika lampiran resit itu masih dirujuk oleh rekod bayaran LAIN (slip pukal penaja dikongsi oleh rekod beberapa murid),
+ *  termasuk rekod dalam Sampah: fail seperti itu tidak boleh dibuang apabila satu daripada rekodnya diedit atau dipadam kekal. */
+function resitDikongsi_(resitId, idBayaran) {
+  if (!resitId) return false;
+  const db = baca_(SH_BAYARAN);
+  return db.rows.some(r => teks_(n_(db, r, 'Resit ID')) === resitId && teks_(n_(db, r, 'ID')) !== teks_(idBayaran));
 }
 
 /** Padam murid. Murid yang ada rekod bayaran atau surat (termasuk dalam Sampah) tidak boleh dipadam. */
@@ -2644,16 +2744,19 @@ function importTelefon(teks) {
 /* ============================ Penyata dan resit PDF ============================ */
 /* PDF dijana atas permintaan dan dipulangkan kepada guru (muat turun / kongsi). Tiada fail atau pautan awam dicipta. */
 
-/** Kedudukan yuran seorang murid (formula sama dengan antara muka): {baris: [{y, caj, bayar, taja, baki}], caj, bayar, baki}. */
+/** Kedudukan yuran seorang murid (formula sama dengan antara muka): {baris: [{y, caj, bayar, taja, baki, bakiTaja}], caj, bayar, baki, bakiTaja}.
+ *  baki = yang dituntut daripada penjaga (yuran ditaja: 0); bakiTaja = yang menunggu bayaran penaja (yuran ditaja: caj - bayar). */
 function kira_(m, yuran, t, bayaran) {
   const bayar = {};
   bayaran.forEach(b => { bayar[b.kod] = r2_((bayar[b.kod] || 0) + b.amaun); });
   const baris = yuran.filter(y => y.aktif || bayar[y.kod]).map(y => {
     const c = caj_(m, y, t), b = bayar[y.kod] || 0, taja = ditaja_(m, y.kod);
-    return { y, caj: c, bayar: b, taja, baki: taja ? 0 : Math.max(0, r2_(c - b)) };
+    const kurang = Math.max(0, r2_(c - b));
+    return { y, caj: c, bayar: b, taja, baki: taja ? 0 : kurang, bakiTaja: taja ? kurang : 0 };
   });
   return { baris, caj: r2_(baris.filter(x => !x.taja).reduce((s, x) => s + x.caj, 0)),
-    bayar: r2_(baris.reduce((s, x) => s + x.bayar, 0)), baki: r2_(baris.reduce((s, x) => s + x.baki, 0)) };
+    bayar: r2_(baris.reduce((s, x) => s + x.bayar, 0)), baki: r2_(baris.reduce((s, x) => s + x.baki, 0)),
+    bakiTaja: r2_(baris.reduce((s, x) => s + x.bakiTaja, 0)) };
 }
 function bayaranMurid_(kp) {
   const db = baca_(SH_BAYARAN);
@@ -2967,7 +3070,7 @@ function padamKekalBayaran(id) {
     const b = rows.map(r => bayaranDariBaris_(db, r));
     log_(g, 'PADAM_KEKAL_BAYARAN', { kp: b[0].kp, nama: teks_(n_(db, rows[0], 'Nama')) }, teks_(id) + ' · ' + ringkasBayaran_(b));
     padamBaris_(db.s, rows.map(r => r.baris));
-    if (b[0].resitId) buangFail_(b[0].resitId);
+    if (b[0].resitId && !resitDikongsi_(b[0].resitId, id)) buangFail_(b[0].resitId);
     SpreadsheetApp.flush();
     return muat_(g);
   } finally {

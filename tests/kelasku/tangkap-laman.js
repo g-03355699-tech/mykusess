@@ -124,6 +124,19 @@ function kelasApdm(rawak, tingkatan, nama, bil, rendah, mulaKp) {
   await g.screenshot({ path: path.join(OUT, AWALAN + '-yuran.png') });
   await g.locator('#tabYuran .kad').first().screenshot({ path: path.join(OUT, AWALAN + '-yuran-kad.png') });
 
+  /* 1a. Popup Rekod bayaran (murid pertama yang masih berbaki) */
+  await g.click('#yTapis button[data-tapis="separa"]');
+  await g.locator('#ySenarai .org').first().click();
+  await g.waitForSelector('#modalMurid:not(.tersembunyi)');
+  await g.setViewportSize({ width: LEBAR, height: 1500 });
+  await g.click('#muIsi button:has-text("Rekod bayaran")');
+  await g.waitForSelector('#modalBayar:not(.tersembunyi) #bZon');
+  await sedia(g);
+  hasil.limpahan.rekodBayaran = await limpah(g);
+  await g.locator('#modalBayar .kotak').screenshot({ path: path.join(OUT, AWALAN + '-rekod-bayaran.png') });
+  await g.evaluate(() => { tutupModal('modalBayar'); tutupModal('modalMurid'); TAPIS = 'semua'; lukisYuran(); });
+  await g.setViewportSize({ width: LEBAR, height: 844 });
+
   /* 1b. Popup Murid ditaja: langkah 2 (rekod bayaran pukal penaja), kemudian langkah 1 (isytihar murid) */
   await g.setViewportSize({ width: LEBAR, height: 1500 });     // popup menatal di dalam dirinya: skrin tinggi supaya seluruh borang kelihatan
   await g.click('#btnPenaja');

@@ -157,9 +157,33 @@ async function uji(nama, fn) {
     await xBolehTekan(page, 'modalBayar');     // walaupun mesej ralat terapung sedang dipaparkan
     // bar Batal / Simpan sentiasa dalam skrin tanpa menatal
     assert.ok(await page.evaluate(() => { const k = document.getElementById('btnSimpanBayar').getBoundingClientRect(); return k.top >= 0 && k.bottom <= innerHeight; }));
+    // susun atur borang (v3.17.0): zon muat naik resit dengan Pilih / ambil dan Tampal; rujukan selebar borang; Kaedah dan Bank sebaris; Catatan di bawah agihan
+    assert.deepStrictEqual(await page.locator('#bZon .btn').allInnerTexts(), ['Pilih / ambil', 'Tampal']);
+    assert.ok(/Muat naik gambar atau PDF resit/.test(await teks(page, '#bZon')) && /Ctrl\+V/.test(await teks(page, '#bZon')));
+    const atas = await page.evaluate(() => ['bResit', 'bTarikh', 'bRujukan', 'bKaedah', 'bItem', 'bCatatan'].map((id) => Math.round(document.getElementById(id).getBoundingClientRect().top)));
+    assert.deepStrictEqual(atas, atas.slice().sort((x, y) => x - y), 'susunan medan: ' + atas.join(','));
+    const lebar = await page.evaluate(() => ['bRujukan', 'bKaedah', 'bBank', 'bTarikh'].map((id) => Math.round(document.getElementById(id).getBoundingClientRect().width)));
+    assert.ok(lebar[0] > lebar[1] * 1.8 && Math.abs(lebar[1] - lebar[2]) <= 2 && await page.evaluate(() => document.getElementById('bCatatan').tagName) === 'TEXTAREA', lebar.join(','));
+    assert.deepStrictEqual([await page.getAttribute('#bRujukan', 'placeholder'), await page.getAttribute('#bBank', 'placeholder'), (await teks(page, '#btnSimpanBayar')).trim()], ['cth. MBB 9320XXXX', 'cth. Maybank', 'Simpan bayaran']);
+    // agihan kepada yuran: kotak tanda, baki setiap yuran, medan berawalan RM
+    assert.deepStrictEqual(await page.locator('#bItem .agih-baris').evaluateAll((b) => b.map((x) => [x.querySelector('input[type=checkbox]').checked, x.querySelector('label').innerText.replace(/\s+/g, ' ').trim(), x.querySelector('.medan-rm span').textContent])),
+      [[false, 'Yuran Makan Asrama (YMA) Baki RM 278.00', 'RM'], [false, 'Sumbangan PIBG Baki RM 170.00', 'RM'], [false, 'Kecemerlangan PIBG Baki RM 250.00', 'RM']]);
+    // tanda yuran → bakinya diisi; buang tanda → dikosongkan; menaip amaun menanda kotaknya
+    await page.check('#bS_PIBG_SUMB');
+    assert.deepStrictEqual([await page.inputValue('#bA_PIBG_SUMB'), await teks(page, '#bJumlahItem')], ['170.00', 'Jumlah diagih: RM 170.00']);
+    await page.uncheck('#bS_PIBG_SUMB');
+    assert.deepStrictEqual([await page.inputValue('#bA_PIBG_SUMB'), await teks(page, '#bJumlahItem')], ['', 'Jumlah diagih: RM 0.00']);
+    await page.fill('#bA_YMA', '50');
+    assert.strictEqual(await page.isChecked('#bS_YMA'), true);
+    await page.fill('#bA_YMA', '');
+    assert.strictEqual(await page.isChecked('#bS_YMA'), false);
+    await page.click('#btnAgihAuto');
+    await page.waitForFunction(() => /Isi jumlah dalam resit dahulu/.test(document.getElementById('mesej').textContent));
     await page.fill('#bJumlah', '500');
-    await page.click('button:has-text("Agih automatik ikut baki")');
+    await page.click('#btnAgihAuto');
     assert.deepStrictEqual([await page.inputValue('#bA_YMA'), await page.inputValue('#bA_PIBG_SUMB'), await page.inputValue('#bA_PIBG_KEC')], ['278.00', '170.00', '52.00']);
+    assert.deepStrictEqual(await page.locator('#bItem input[type=checkbox]').evaluateAll((k) => k.map((x) => x.checked)), [true, true, true]);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'tatal mendatar');
     await page.fill('#bRujukan', 'RUJ1');
     await page.setInputFiles('#bFail', { name: 'resit.png', mimeType: 'image/png', buffer: PNG });
     await page.waitForSelector('#bResit .fail-dipilih');
@@ -553,11 +577,22 @@ async function uji(nama, fn) {
     await page.click('#yKelas button[data-kelas="3 INTAN"]');
     await page.click('#ySenarai .org');
     await page.click('#muIsi button:has-text("Rekod bayaran")');
-    await page.setInputFiles('#bFail', { name: 'resit.png', mimeType: 'image/png', buffer: PNG });
+    // Tampal: papan klip tanpa gambar (atau tidak dibenarkan) → mesej, borang tidak berubah
+    await page.click('#btnTampalResit');
+    await page.waitForSelector('#mesej.ralat');
+    assert.ok(/papan klip/i.test(await teks(page, '#mesej')) && await page.locator('#bZon').count() === 1, await teks(page, '#mesej'));
+    // seret fail ke zon muat naik: sama seperti Pilih / ambil (resit dibaca secara automatik)
+    await page.evaluate((b64) => {
+      const bait = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), dt = new DataTransfer();
+      dt.items.add(new File([bait], 'resit-seret.png', { type: 'image/png' }));
+      document.getElementById('bZon').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }, PNG.toString('base64'));
+    await page.waitForSelector('#bResit .fail-dipilih');
     await page.waitForFunction(() => /Dibaca daripada resit/.test(document.getElementById('bOcr').textContent));
     assert.deepStrictEqual([await page.inputValue('#bJumlah'), await page.inputValue('#bTarikh'), await page.inputValue('#bBank')], ['448.00', '2026-03-01', 'Maybank']);
     assert.ok(/1234567890/.test(await page.inputValue('#bRujukan')));
     assert.ok(/Jumlah diagih: RM 448\.00/.test(await teks(page, '#bJumlahItem')));
+    assert.strictEqual(await page.isChecked('#bS_YMA'), true);     // yuran yang diagih daripada resit bertanda
     // medan yang diisi daripada resit berwarna; warna hilang apabila guru mengubah medan itu
     assert.deepStrictEqual(await page.locator('#modalBayar .dari-ocr').evaluateAll((e) => e.map((x) => x.id).sort()), ['bA_YMA', 'bBank', 'bJumlah', 'bKaedah', 'bRujukan', 'bTarikh']);
     assert.notStrictEqual(await page.locator('#bBank').evaluate((e) => getComputedStyle(e).backgroundColor), await page.locator('#bCatatan').evaluate((e) => getComputedStyle(e).backgroundColor));

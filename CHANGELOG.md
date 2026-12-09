@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.72.0 — 9 Dis 2026
+**Kelasku 3.17.0: borang Rekod bayaran disusun semula**
+- **Kotak muat naik resit** yang lebih besar di atas borang, dengan butang **Pilih / ambil** dan **Tampal**; gambar resit yang disalin di WhatsApp boleh ditampal dengan butang itu atau Ctrl+V, dan fail boleh diseret ke kotak itu. Resit masih dibaca secara automatik
+- Susunan medan: Tarikh bayar dan Jumlah dalam resit; No. rujukan / resit selebar borang; Kaedah dan Bank sebaris; Catatan sebagai kotak teks di bawah
+- **Agihan kepada yuran**: setiap yuran ada kotak tanda. Tanda yuran untuk mengisi bakinya; buang tanda untuk mengosongkannya. Baki setiap yuran dan akaun bayarannya (bank dan empat digit terakhir) dipaparkan di bawah nama yuran
+- Medan amaun berawalan **RM**; butang **Agih automatik** di sebelah tajuk agihan; butang simpan bernama **Simpan bayaran**
+- Cara merekod, kiraan dan data yang disimpan tidak berubah
+
 ## 1.71.1 — 9 Dis 2026
 **Kelasku 3.16.1: cadangan nama penaja dalam Butiran murid**
 - Medan **Penaja** dalam Butiran murid kini mencadangkan nama penaja yang sudah digunakan, sama seperti popup Murid ditaja, supaya ejaan penaja yang sama tidak berbeza

@@ -488,6 +488,29 @@
     details.bayar-kad .butang .btn.ikon-sahaja { width: 38px; min-width: 38px; padding: 0; justify-content: center; overflow: hidden; }
     details.bayar-kad .butang .btn.ikon-sahaja:disabled > span:not(.putar) { display: none; }
     .amaun-baris { display: grid; grid-template-columns: 1fr 120px; gap: 8px; align-items: center; margin-top: 6px; font-size: 13px; }
+    /* borang Rekod bayaran (v3.17.0): zon muat naik resit, medan berawalan RM, agihan kepada yuran dengan kotak tanda */
+    .zon-muat { border: 1.5px dashed var(--garis); border-radius: 14px; background: var(--jubin); padding: 16px 14px 14px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .zon-muat.seret { border-color: var(--utama); background: var(--lencana); }
+    .zon-muat > .ik { width: 30px; height: 30px; color: var(--utama); }
+    .zon-muat > b { font-size: 14px; }
+    .zon-muat > span { font-size: 12px; color: var(--kelabu); line-height: 1.5; }
+    .zon-muat > span b { color: var(--teks); }
+    .zon-muat .baris { width: 100%; margin-top: 6px; }
+    .zon-muat .baris .btn { margin-top: 0; }
+    .zon-muat .baris .btn, #modalBayar .baris.lekat .btn { white-space: nowrap; font-size: 14px; gap: 6px; padding-left: 8px; padding-right: 8px; }
+    #modalBayar .baris.lekat .btn:not(.sekunder) { flex: 1.6; }
+    .medan-rm { position: relative; }
+    .medan-rm > span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 600; color: var(--kelabu); pointer-events: none; }
+    .medan-rm > input[type=number] { padding-left: 44px; }
+    .agih-kepala { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }
+    .agih-kepala label.tajuk { margin: 0; }
+    .agih-kepala .btn { width: auto; margin-top: 0; min-height: 40px; padding: 6px 14px; font-size: 13px; }
+    .agih-baris { display: grid; grid-template-columns: auto minmax(0, 1fr) 128px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--lencana); font-size: 13.5px; }
+    .agih-baris:last-child { border-bottom: 0; }
+    .agih-baris input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--utama); }
+    .agih-baris label { min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+    .agih-baris label small { display: block; color: var(--kelabu); font-size: 11.5px; }
+    .agih-baris .medan-rm > input[type=number] { text-align: right; padding-left: 40px; }
     .amaun-baris small { display: block; color: var(--kelabu); font-size: 11.5px; }
     .amaun-baris input { text-align: right; }
     /* Medan yang diisi daripada bacaan resit (OCR): berwarna sehingga guru mengubahnya sendiri */
@@ -532,7 +555,7 @@
     /* Arkib (rekod tahun lama): baca sahaja, jadi kawalan untuk merekod disorokkan */
     body.mod-arkib [onclick^="bukaBayar"], body.mod-arkib [onclick^="padamBayaran"], body.mod-arkib [onclick="bukaSurat()"], body.mod-arkib [onclick^="segerakMurid"],
     body.mod-arkib [onclick="bukaOrang()"], body.mod-arkib [onclick^="bukaTampal"], body.mod-arkib [onclick^="bukaPenyata"], body.mod-arkib #btnPukal, body.mod-arkib #btnPenaja, body.mod-arkib [data-ingat],
-    body.mod-arkib .modal .baris.lekat .btn:not(.sekunder), body.mod-arkib #btnPadamSurat, body.mod-arkib #btnPadamOrang, body.mod-arkib .zon-fail, body.mod-arkib #suWa { display: none !important; }
+    body.mod-arkib .modal .baris.lekat .btn:not(.sekunder), body.mod-arkib #btnPadamSurat, body.mod-arkib #btnPadamOrang, body.mod-arkib .zon-fail, body.mod-arkib .zon-muat, body.mod-arkib #suWa { display: none !important; }
     body.mod-arkib header { background: #4b5563; }
     body.ada-modal #mesej.ok, body.ada-modal #mesej.ralat { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 1000; margin: 0 auto; max-width: 540px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
   </style>
@@ -725,29 +748,31 @@
       <div class="tutup-apung"><button aria-label="Tutup" onclick="tutupModal('modalBayar')"><span data-ik="tutup"></span></button></div>
       <h3 id="bTajuk">Rekod bayaran</h3>
       <p class="kecil" id="bMurid"></p>
-      <label class="tajuk">Resit (gambar atau PDF) <span style="font-weight:400;color:var(--kelabu)">· dibaca secara automatik</span></label>
+      <label class="tajuk">Resit bayaran (dari WhatsApp ibu bapa)</label>
       <div id="bResit"></div>
       <p class="kecil" id="bOcr" role="status"></p>
       <input type="file" id="bFail" accept="image/*,application/pdf" class="tersembunyi" onchange="pilihResit(this)">
       <div class="grid2">
         <div><label class="tajuk" for="bTarikh">Tarikh bayar <span class="wajib">*</span></label><input type="date" id="bTarikh" onchange="if (BY) BY.tarikhDiubah = true"></div>
-        <div><label class="tajuk" for="bJumlah">Jumlah resit (RM)</label><input type="number" id="bJumlah" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div>
+        <div><label class="tajuk" for="bJumlah">Jumlah dalam resit</label><div class="medan-rm"><span>RM</span><input type="number" id="bJumlah" inputmode="decimal" min="0" step="0.01" placeholder="0.00" oninput="jumlahItem()"></div></div>
       </div>
-      <button class="btn sekunder" onclick="agihAuto()"><span data-ik="tukar"></span>Agih automatik ikut baki</button>
-      <div class="tajuk-kecil">Amaun bagi setiap yuran</div>
+      <label class="tajuk" for="bRujukan">No. rujukan / resit</label>
+      <input type="text" id="bRujukan" maxlength="80" autocomplete="off" placeholder="cth. MBB 9320XXXX">
+      <div class="grid2">
+        <div><label class="tajuk" for="bKaedah">Kaedah</label><select id="bKaedah"></select></div>
+        <div><label class="tajuk" for="bBank">Bank</label><input type="text" id="bBank" maxlength="40" autocomplete="off" placeholder="cth. Maybank"></div>
+      </div>
+      <div class="agih-kepala">
+        <label class="tajuk">Agihan kepada yuran</label>
+        <button class="btn sekunder" id="btnAgihAuto" onclick="agihAuto()">Agih automatik</button>
+      </div>
       <div id="bItem"></div>
       <p class="kecil" id="bJumlahItem" style="text-align:right;font-weight:600"></p>
-      <div class="grid2">
-        <div><label class="tajuk" for="bRujukan">No. rujukan</label><input type="text" id="bRujukan" maxlength="80" autocomplete="off"></div>
-        <div><label class="tajuk" for="bKaedah">Kaedah</label><select id="bKaedah"></select></div>
-      </div>
-      <div class="grid2">
-        <div><label class="tajuk" for="bBank">Bank</label><input type="text" id="bBank" maxlength="40" autocomplete="off"></div>
-        <div><label class="tajuk" for="bCatatan">Catatan</label><input type="text" id="bCatatan" maxlength="300" autocomplete="off"></div>
-      </div>
+      <label class="tajuk" for="bCatatan">Catatan</label>
+      <textarea id="bCatatan" rows="2" maxlength="300" placeholder="cth. Adik bayar (Uthman 1B), bayaran ansuran ke-2"></textarea>
       <div class="baris lekat">
         <button class="btn sekunder" onclick="tutupModal('modalBayar')">Batal</button>
-        <button class="btn" id="btnSimpanBayar" onclick="simpanBayaran(this)"><span data-ik="semak"></span>Simpan</button>
+        <button class="btn" id="btnSimpanBayar" onclick="simpanBayaran(this)"><span data-ik="semak"></span>Simpan bayaran</button>
       </div>
     </div>
   </div>
@@ -971,6 +996,8 @@ const IKON = {
   buku: '<path d="M2 5h7a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H2zM22 5h-7a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H22z"/>',
   cetak: '<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/>',
   naik: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+  muatNaik: '<path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M5 20h14"/>',
+  tampal: '<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 3h6v4H9z"/><path d="M9 12h6M9 16h4"/>',
   tag: '<path d="M3 12V3h9l9 9-9 9z"/><path d="M7.5 7.5h.01"/>',
   kalendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   jam: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -2194,7 +2221,7 @@ document.addEventListener('paste', async e => {
   const fail = [...((e.clipboardData && e.clipboardData.files) || [])].find(f => /^image\/|^application\/pdf$/.test(f.type));
   if (!fail) return;
   e.preventDefault();
-  try { BY.resitBaru = await bacaFail(fail); BY.buangResit = false; lukisResit(); bacaResitAuto(); } catch (err) { mesej(err.message, 'ralat'); }
+  terimaResit(fail);
 });
 
 /* ---------- Peringatan pukal ---------- */
@@ -2279,23 +2306,37 @@ function bukaBayar(id) {
   if (g) g.item.forEach(x => { lama[x.kod] = x.amaun; });
   $('bItem').innerHTML = h.baris.map(x => {
     const baki = r2(x.baki + (lama[x.y.kod] || 0));     // semasa mengedit, amaun rekod ini dikira semula sebagai baki
-    return `<div class="amaun-baris"><label for="bA_${esc(x.y.kod)}">${esc(x.y.nama)}<small>${x.taja ? 'Ditaja' + (x.bakiTaja > 0 ? ' · baki penaja ' + rm(x.bakiTaja) : '') : 'Baki ' + rm(Math.min(baki, x.caj))}</small></label>
-      <input type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" id="bA_${esc(x.y.kod)}" data-kod="${esc(x.y.kod)}" data-baki="${x.taja ? 0 : Math.min(baki, x.caj)}" value="${lama[x.y.kod] ? lama[x.y.kod].toFixed(2) : ''}" oninput="jumlahItem()"></div>`;
+    const perlu = x.taja ? 0 : Math.min(baki, x.caj), akaun = String(x.y.akaun || '').replace(/\s+/g, '');
+    const nota = (x.taja ? 'Ditaja' + (x.bakiTaja > 0 ? ' · baki penaja ' + rm(x.bakiTaja) : '') : perlu > 0 ? 'Baki ' + rm(perlu) : 'Tiada baki') +
+      (akaun ? ' · ' + (x.y.bank ? x.y.bank + ' ' : '') + '…' + akaun.slice(-4) : '');     // akaun bayaran yuran itu: bank dan empat digit terakhir
+    return `<div class="agih-baris"><input type="checkbox" id="bS_${esc(x.y.kod)}" data-semak="${esc(x.y.kod)}" aria-label="Bayar ${esc(x.y.nama)}" onchange="semakYuran(this)">
+      <label for="bS_${esc(x.y.kod)}">${esc(x.y.nama)}<small>${esc(nota)}</small></label>
+      <div class="medan-rm"><span>RM</span><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" id="bA_${esc(x.y.kod)}" aria-label="Amaun ${esc(x.y.nama)}" data-kod="${esc(x.y.kod)}" data-baki="${perlu}" value="${lama[x.y.kod] ? lama[x.y.kod].toFixed(2) : ''}" oninput="jumlahItem()"></div></div>`;
   }).join('');
   $('bOcr').textContent = ''; buangTandaOcr();
   lukisResit(); jumlahItem();
   bukaModal('modalBayar');
 }
-const itemBayar = () => [...$('bItem').querySelectorAll('input')].map(i => ({ kod: i.dataset.kod, amaun: r2(i.value) })).filter(x => x.amaun > 0);
+/** Medan amaun setiap yuran (bukan kotak tandanya). */
+const medanAmaun = () => [...$('bItem').querySelectorAll('input[data-kod]')];
+const itemBayar = () => medanAmaun().map(i => ({ kod: i.dataset.kod, amaun: r2(i.value) })).filter(x => x.amaun > 0);
+/** Kotak tanda yuran: ditanda = isi baki yuran itu (tiada baki: guru menaip amaunnya); tanda dibuang = amaun dikosongkan. */
+function semakYuran(kotak) {
+  const i = $('bA_' + kotak.dataset.semak), perlu = Number(i.dataset.baki) || 0;
+  if (!kotak.checked) i.value = '';
+  else if (!(r2(i.value) > 0)) { if (perlu > 0) i.value = perlu.toFixed(2); else { i.focus(); return; } }
+  jumlahItem();
+}
 function jumlahItem() {
+  medanAmaun().forEach(i => { const k = $('bS_' + i.dataset.kod); if (k) k.checked = r2(i.value) > 0; });     // kotak tanda mengikut amaun
   const j = r2(itemBayar().reduce((s, x) => s + x.amaun, 0)), resit = r2($('bJumlah').value);
   $('bJumlahItem').textContent = 'Jumlah diagih: ' + rm(j) + (resit > 0 && Math.abs(resit - j) > 0.004 ? ' (resit ' + rm(resit) + ', beza ' + rm(Math.abs(resit - j)) + ')' : '');
 }
 /** Agih jumlah resit kepada yuran mengikut susunan sehingga baki setiap yuran penuh; lebihan masuk ke yuran terakhir yang berbaki. */
 function agihAuto(kodHad) {
   let baki = r2($('bJumlah').value);
-  if (!(baki > 0)) return mesejModal('modalBayar', 'Isi jumlah resit dahulu.');
-  const semuaMedan = [...$('bItem').querySelectorAll('input')], had = Array.isArray(kodHad) ? semuaMedan.filter(i => kodHad.indexOf(i.dataset.kod) >= 0) : [];
+  if (!(baki > 0)) return mesejModal('modalBayar', 'Isi jumlah dalam resit dahulu.');
+  const semuaMedan = medanAmaun(), had = Array.isArray(kodHad) ? semuaMedan.filter(i => kodHad.indexOf(i.dataset.kod) >= 0) : [];
   const medan = had.length ? had : semuaMedan;     // kodHad: yuran yang akaunnya dikesan dalam resit
   if (had.length) semuaMedan.forEach(i => { i.value = ''; });
   let akhir = null;
@@ -2319,14 +2360,41 @@ function lukisResit() {
     ? kadFail(BY.resitBaru ? Object.assign({ baharu: true }, f) : { nama: 'Resit sedia ada', mime: 'image/jpeg' },
         (BY.resitBaru ? '' : `<button class="ikon-btn" aria-label="Lihat resit" data-fail="${esc(f.id)}" data-url="${esc(f.url)}" onclick="lihatLampiran(this)">${ik('mata')}</button>`) +
         `<button class="ikon-btn" aria-label="Buang resit" onclick="buangResit()">${ik('tutup')}</button>`)
-    : `<button class="zon-fail" onclick="$('bFail').click()">${ik('kamera')}<span>Ambil gambar atau pilih fail resit</span></button>`;
+    : `<div class="zon-muat" id="bZon" ondragover="event.preventDefault(); this.classList.add('seret')" ondragleave="this.classList.remove('seret')" ondrop="jatuhResit(event)">
+        ${ik('muatNaik')}<b>Muat naik gambar atau PDF resit</b>
+        <span>Salin gambar resit (WhatsApp: tekan lama gambar → Salin), kemudian tekan <b>Tampal</b> atau <b>Ctrl+V</b>. Boleh juga seret fail ke kotak ini. Resit dibaca secara automatik.</span>
+        <div class="baris"><button class="btn" id="btnPilihResit" onclick="$('bFail').click()">${ik('kamera')}Pilih / ambil</button><button class="btn sekunder" id="btnTampalResit" onclick="tampalResit()">${ik('tampal')}Tampal</button></div></div>`;
 }
 function buangResit() { if (BY.resitBaru) BY.resitBaru = null; else BY.buangResit = true; lukisResit(); }
-async function pilihResit(inp) {
-  const fail = inp.files && inp.files[0]; inp.value = '';
-  if (!fail) return;
-  try { BY.resitBaru = await bacaFail(fail); lukisResit(); } catch (e) { return mesejModal('modalBayar', e.message); }
+/** Resit baharu daripada mana-mana cara (Pilih / ambil, Tampal, Ctrl+V, seret): dikecilkan, dipaparkan, kemudian dibaca (OCR). */
+async function terimaResit(fail) {
+  try { BY.resitBaru = await bacaFail(fail); BY.buangResit = false; lukisResit(); } catch (e) { return mesejModal('modalBayar', e.message); }
   bacaResitAuto();
+}
+function pilihResit(inp) {
+  const fail = inp.files && inp.files[0]; inp.value = '';
+  if (fail) return terimaResit(fail);
+}
+/** Butang Tampal: baca gambar (atau PDF) daripada papan klip. Pelayar yang tidak membenarkannya: guru menekan Ctrl+V atau memilih fail. */
+async function tampalResit() {
+  let item;
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.read) throw new Error('tiada');
+    item = await navigator.clipboard.read();
+  } catch (e) { return mesej('Papan klip tidak dapat dibaca di pelayar ini. Tekan Ctrl+V, atau guna Pilih / ambil.', 'ralat'); }
+  for (const it of item) {
+    const jenis = it.types.find(t => /^image\//.test(t) || t === 'application/pdf');
+    if (!jenis) continue;
+    const blob = await it.getType(jenis);
+    return terimaResit(new File([blob], 'resit-tampal.' + (jenis === 'application/pdf' ? 'pdf' : jenis.split('/')[1].replace('jpeg', 'jpg')), { type: jenis }));
+  }
+  mesej('Tiada gambar dalam papan klip. Salin gambar resit dahulu (WhatsApp: tekan lama gambar → Salin).', 'ralat');
+}
+function jatuhResit(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('seret');
+  const fail = [...((e.dataTransfer && e.dataTransfer.files) || [])].find(f => /^image\/|^application\/pdf$/.test(f.type));
+  if (fail) terimaResit(fail); else mesej('Lampiran mesti gambar atau PDF.', 'ralat');
 }
 const tandaOcr = el => { if (el) el.classList.add('dari-ocr'); };
 const buangTandaOcr = (id = 'modalBayar') => document.querySelectorAll('#' + id + ' .dari-ocr').forEach(el => el.classList.remove('dari-ocr'));
@@ -2350,7 +2418,7 @@ async function bacaResitAuto() {
     if (isi.kaedah && KAEDAH.indexOf(isi.kaedah) >= 0 && !BY.id) { $('bKaedah').value = isi.kaedah; tandaOcr($('bKaedah')); }
     if (!itemBayar().length && r2($('bJumlah').value) > 0) {
       agihAuto(isi.yuranAkaun);
-      $('bItem').querySelectorAll('input').forEach(i => { if (r2(i.value) > 0) tandaOcr(i); });     // amaun yang diagih daripada jumlah resit
+      medanAmaun().forEach(i => { if (r2(i.value) > 0) tandaOcr(i); });     // amaun yang diagih daripada jumlah resit
     }
     jumlahItem();
     if (diisi.length) $('bOcr').innerHTML = '<span class="petunjuk-ocr"></span>Dibaca daripada resit: ' + esc(diisi.join(', ')) + '. Medan berwarna diisi secara automatik; semak sebelum simpan.';
@@ -2624,7 +2692,7 @@ function lukisPanduan() {
     bhg('buku', 'Apa itu Kelasku?', `<p>Kelasku ialah buku rekod guru kelas: kutipan yuran murid dan surat / MC ketidakhadiran. Setiap guru mempunyai Google Sheet dan folder Google Drive sendiri. Guru lain tidak boleh melihat rekod anda.</p>
       <p>Admin MyKUSESS, dan guru yang dibenarkannya (cth. pengetua), boleh melihat <b>laporan ringkas</b> setiap kelas: bilangan murid mengikut status yuran, jumlah kutipan dan tertunggak, dan penggunaan Kelasku. Laporan itu tidak mengandungi nama murid, No. KP, resit atau surat.</p>
       <p>Anda boleh log masuk dengan ID DELIMa (@moe-dl.edu.my) atau emel @kusess.edu.my. Kedua-duanya membuka rekod yang sama.</p>`),
-    bhg('tag', 'Merekod bayaran yuran', `<ol><li>Tab <b>Yuran</b>: tekan nama murid.</li><li>Tekan <b>Rekod bayaran</b>, isi tarikh dan jumlah resit.</li><li>Tekan <b>Agih automatik ikut baki</b>, atau taip amaun bagi setiap yuran.</li><li>Lampirkan gambar resit (pilihan) dan tekan <b>Simpan</b>.</li><li>Tekan <b>Sahkan terima</b> untuk menghantar pengesahan kepada penjaga melalui WhatsApp.</li></ol>
+    bhg('tag', 'Merekod bayaran yuran', `<ol><li>Tab <b>Yuran</b>: tekan nama murid.</li><li>Tekan <b>Rekod bayaran</b>. Muat naik resit: <b>Pilih / ambil</b>, <b>Tampal</b> (selepas menyalin gambar di WhatsApp), Ctrl+V, atau seret fail ke kotak itu. Resit dibaca secara automatik.</li><li>Semak tarikh dan jumlah dalam resit.</li><li>Tekan <b>Agih automatik</b>, tanda yuran yang dibayar (bakinya diisi sendiri), atau taip amaun bagi setiap yuran.</li><li>Lampirkan gambar resit (pilihan) dan tekan <b>Simpan</b>.</li><li>Tekan <b>Sahkan terima</b> untuk menghantar pengesahan kepada penjaga melalui WhatsApp.</li></ol>
       <p>Satu resit boleh dibahagi kepada beberapa yuran. Jika no. rujukan sudah pernah direkodkan, amaran dipaparkan supaya resit yang sama tidak direkod dua kali.</p>
       <p><b>Jumlah dibayar mengikut jenis yuran</b> (tab Yuran, di bawah bar kutipan) menunjukkan jumlah RM yang telah dibayar bagi setiap jenis yuran. Yuran ikut kadar harian (cth. YMA) dipecahkan mengikut kadar murid: <b>RM 3 × 15 murid = RM 10,640.00</b> bermaksud 15 murid berkadar RM 3 sehari telah membayar (penuh atau separa) sejumlah itu. Murid yang kadarnya ditetapkan sendiri mendapat baris kadarnya sendiri. Tekan tajuknya untuk melipat senarai itu.</p>`),
     bhg('carta', 'Bagaimana caj yuran dikira?', `<ul><li><b>Yuran tetap</b> (cth. PIBG): amaun lelaki atau perempuan seperti dalam Tetapan.</li><li><b>Yuran ikut kadar harian</b> (cth. YMA): kadar harian × bilangan hari. Kadar rendah digunakan jika jumlah pendapatan bapa dan ibu kurang daripada had pendapatan; selainnya kadar biasa.</li><li>Kadar atau bilangan hari boleh ditetapkan sendiri bagi seorang murid di <b>Butiran murid</b>.</li><li><b>Penaja</b>: yuran yang ditaja tidak dituntut daripada penjaga; ia menunggu bayaran penaja. Lihat <b>Murid yang ditaja</b> di bawah.</li></ul>`),

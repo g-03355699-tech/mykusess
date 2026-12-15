@@ -169,6 +169,28 @@ Dalam senarai murid sesuatu kelas, butang **Eksport** menjana fail **CSV**, **Ex
   berbeza. jsPDF dan fon Inter dimuat daripada `/erelief/vendor/` hanya apabila PDF pertama dijana; tanpa fail fon, Helvetica dipakai.
 - Struktur sebenar tab Users belum disahkan: `wargaUji` melogkan baris "Eksport senarai kelas" (lajur yang dikesan bagi setiap medan).
 
+## Eksport senarai guru (v1.6.0)
+Butang **Eksport** di atas senarai tab Guru menjana **CSV**, **Excel (.xlsx)** atau **PDF**. **Tiada fungsi API baharu**: fail dijana dalam
+pelayar daripada jawapan `muatAwal` / `guru` yang sudah ada dalam ingatan (`G.data`), iaitu hanya lajur (`lajurPapar_`) dan guru
+(`penyorok_`) yang pelayan hantar kepada pemanggil. Kebenaran kekal dikuatkuasakan oleh `senaraiGuru_`; skrip hanya berubah pada `VERSI`.
+
+- **Lajur** (`lajurGuru`): nama dahulu (sentiasa disertakan), kemudian lajur lain mengikut susunan Sheet. Lajur gambar (peranan `gambar`:
+  nama fail sahaja) tidak ditawarkan. Lalai yang ditanda: peranan `nama`, `sub` (jawatan), `emel`, dan lajur telefon guru (`wsGuru`).
+  Lajur **Admin sahaja** hanya sampai kepada admin; ia ditawarkan bertanda "admin sahaja" dan TIDAK ditanda secara lalai.
+  Pilihan (`EKSPORT.pilih`) disimpan dalam ingatan halaman sahaja dan dibuang oleh `kosongkanData()`.
+- **Baris**: guru yang sedang disenaraikan oleh `lukisGuru` (selepas carian; bagi admin, termasuk guru yang disorok hanya jika
+  "Papar guru yang disorok" dihidupkan), mengikut susunan baris Sheet. Nama fail: `Senarai-Guru.<jenis>`, atau `Senarai-Guru-<carian>.<jenis>`.
+- **CSV / Excel**: penjana yang sama dengan senarai kelas (`csvKelas`, `xlsxKelas`). Nombor telefon kekal teks dalam Excel; dalam CSV,
+  Microsoft Excel sendiri membuang sifar di depan nombor apabila fail dibuka (gunakan fail Excel jika itu penting).
+- **PDF** (`lukisSenaraiGuru` → `lukisSenaraiPdf`, pelukis yang sama dengan `lukisSenaraiKelas`): lebar lajur = kandungan terpanjang
+  (had 240 pt bagi nama, 170 pt bagi lajur lain; tidak lebih sempit daripada tajuknya), baki lebar dibahagi mengikut nisbah. A4 menegak
+  jika muat, selainnya A4 melintang; jika masih tidak muat lajur dikecilkan hingga minimum (nama 110 pt, lain 46 pt) dan teks bersambung
+  ke baris seterusnya (`potong` memecah perkataan panjang seperti emel selepas `@ . - _ /`). Melebihi itu: ralat "Terlalu banyak lajur"
+  dipaparkan dalam popup (`e.kekal`), yang kekal terbuka. Waktu pada kaki halaman = `kiniAnggar()` (waktu pelayan semasa app dibuka +
+  masa berlalu).
+- Belum disahkan dengan tab UsersGuru sebenar: lajur mana yang dikesan sebagai jawatan, emel dan telefon (lalai yang ditanda) bergantung
+  pada tajuk lajur sebenar; `wargaUji` melogkan lajur dan peranan tab UsersGuru.
+
 ## Fungsi API
 `muatAwal` (membawa senarai guru), `guru`, `murid`, `eksportKelas(tingkatan, kelas)`, `butiran(jenis, id)`, `apdm(id)`,
 `gambar(jenis, [id…], 'kecil' | 'besar')`, `simpan`, `tambah`, `padam`, `simpanGambar(jenis, id, {data})`, `simpanTetapan`,

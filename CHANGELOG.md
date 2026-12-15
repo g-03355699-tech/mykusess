@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.77.0 — 15 Dis 2026
+**Wargaku 1.6.0: eksport senarai guru**
+- Tab **Guru**: butang **Eksport** di atas senarai guru menyimpan senarai itu sebagai **CSV**, **Excel (.xlsx)** atau **PDF**, seperti eksport senarai kelas
+- **Pilih lajur**: tandakan lajur yang mahu disertakan. Lalai: nama, jawatan, emel dan nombor telefon; lajur lain dalam rekod guru boleh ditanda. Pilihan diingat sehingga modul dimuat semula
+- **Ikut senarai**: fail mengandungi guru yang sedang disenaraikan, mengikut susunan yang sama. Taip dalam kotak carian dahulu untuk mengeksport sebahagian guru sahaja
+- **PDF**: reka bentuk yang sama dengan PDF senarai kelas; lebar lajur mengikut kandungan, dan kertas bertukar kepada A4 melintang apabila lajurnya banyak. Jika terlalu banyak lajur ditanda untuk satu halaman, popup menyatakannya dan Excel atau CSV boleh digunakan
+- **Kerahsiaan tidak berubah**: fail hanya mengandungi lajur dan guru yang memang dipaparkan kepada pengguna itu. Lajur **Admin sahaja** (cth kata laluan) dan guru yang disorok tidak sampai kepada guru; bagi admin, lajur itu ditawarkan bertanda "admin sahaja" dan tidak ditanda secara lalai
+
 ## 1.76.0 — 9 Dis 2026
 **Kelasku 3.20.0: dua cara merekod surat / MC, dan borang surat baharu**
 - **Cara 1, daripada senarai nama**: tab Yuran → tekan nama murid → bahagian baharu **Surat / MC** (di sebelah Yuran, dengan bilangan surat murid itu) → **Tambah surat / MC**. Surat murid itu yang sudah direkod disenaraikan di situ

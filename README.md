@@ -139,7 +139,7 @@ Mengandungi maklumat sulit dan peribadi: hanya guru dalam tab `UsersGuru` meneri
 
 | Tab | Kegunaan |
 |---|---|
-| Guru | Senarai guru daripada `UsersGuru` mengikut susunan baris Sheet, carian, tekan nama → maklumat penuh, gambar dan butang **WhatsApp** |
+| Guru | Senarai guru daripada `UsersGuru` mengikut susunan baris Sheet, carian, tekan nama → maklumat penuh, gambar dan butang **WhatsApp**; butang **Eksport** (CSV, Excel, PDF) |
 | Murid | Senarai tingkatan → tekan untuk kelas → tekan kelas untuk senarai murid bergambar. Tekan murid → maklumat `Users`, gambar lebih besar dengan **kod QR IDmykusess** di sebelahnya, dan butang **WhatsApp Penjaga 1 / 2**; butang **APDM** mengembangkan butiran daripada tab `APDM`. Carian merentas tingkatan |
 | Panduan | Cara guna dan peringatan kerahsiaan |
 | Admin | Admin sahaja: lajur yang dipaparkan kepada guru, peranan lajur, folder gambar |
@@ -152,7 +152,9 @@ Mengandungi maklumat sulit dan peribadi: hanya guru dalam tab `UsersGuru` meneri
 Lajur pautan imej kod QR (`QRcodeImgLink`, `QRmykusess`) tidak dipaparkan kepada sesiapa; kod QR dijana dalam pelayar
 daripada `IDmykusess`. Rekod yang dipadam disalin ke tab `Wargaku Dipadam`. Tab `APDM` dibaca sahaja. Tiada data disimpan
 dalam peranti, kecuali fail yang guru eksport sendiri: butang **Eksport** dalam senarai kelas menyimpan nama, tahap/tingkatan, kelas,
-jantina, rumah sukan dan emel murid kelas itu sebagai CSV, Excel atau PDF (lajur **Admin sahaja** tidak dieksport kepada guru).
+jantina, rumah sukan dan emel murid kelas itu sebagai CSV, Excel atau PDF (lajur **Admin sahaja** tidak dieksport kepada guru), dan butang
+**Eksport** di atas senarai guru menyimpan guru yang sedang disenaraikan dengan lajur yang ditanda (lalai: nama, jawatan, emel, telefon;
+dijana dalam pelayar daripada senarai yang sudah dihantar kepada pengguna itu, jadi lajur **Admin sahaja** tidak sampai kepada guru).
 `UsersGuru` juga senarai log masuk modul lain, jadi perubahan padanya mengubah akses guru.
 
 Lajur, padanan gambar dan APDM, serta cara pasang: `apps-script/warga/README.md`.

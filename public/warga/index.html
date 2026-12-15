@@ -310,6 +310,13 @@
     .kepala-senarai .tj b { display: block; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
     .kepala-senarai .tj small { font-size: 12px; color: var(--kelabu); }
 .kepala-senarai .btn { min-height: 44px; flex-shrink: 0; }
+/* Popup eksport senarai guru: pilihan lajur */
+.ek-lajur { margin-top: 12px; border: 1px solid var(--garis); border-radius: 12px; padding: 8px 12px 4px; }
+.ek-lajur > b { display: block; font-size: 12.5px; font-weight: 600; }
+.ek-lajur .semak-lajur { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.ek-lajur .semak input:disabled { opacity: .6; }
+.ek-lajur .semak .cip.sorok { margin-left: 0; }
+.nota.ek-ralat { color: var(--merah); font-weight: 500; }
     /* butiran orang */
     .kepala-org { text-align: center; padding-bottom: 4px; }
     .kepala-org h3 { margin: 12px 0 2px; font-size: 17.5px; }
@@ -524,15 +531,17 @@
     </div>
   </div>
 
-  <!-- Modal eksport senarai kelas (CSV, Excel, PDF) -->
+  <!-- Modal eksport senarai kelas / senarai guru (CSV, Excel, PDF) -->
   <div class="modal tersembunyi" id="modalEksport" onclick="if (event.target === this) tutupModal('modalEksport')">
     <div class="kotak" role="dialog" aria-modal="true" aria-labelledby="ekTajuk">
       <h3 id="ekTajuk">Eksport senarai kelas</h3>
       <div class="kecil" id="ekKelas" style="margin-top:4px"></div>
+      <div class="ek-lajur tersembunyi" id="ekLajurKotak"><b>Lajur dalam fail</b><div class="semak-lajur" id="ekLajur"></div></div>
       <button class="btn garis" type="button" id="ekCsv" onclick="eksport('csv', this)"><span data-ik="senarai"></span>CSV (.csv)</button>
       <button class="btn garis" type="button" id="ekXlsx" onclick="eksport('xlsx', this)"><span data-ik="jadual"></span>Excel (.xlsx)</button>
       <button class="btn garis" type="button" id="ekPdf" onclick="eksport('pdf', this)"><span data-ik="pdf"></span>PDF</button>
-      <div class="nota">Medan: nama, tahap/tingkatan, kelas, jantina, rumah sukan dan emel. <b>Sulit</b>: simpan dan kongsi fail ini untuk urusan rasmi sekolah sahaja.</div>
+      <div class="nota ek-ralat tersembunyi" id="ekRalat" role="alert"></div>
+      <div class="nota" id="ekNota"></div>
       <button class="btn sekunder" type="button" onclick="tutupModal('modalEksport')">Tutup</button>
     </div>
   </div>
@@ -723,13 +732,14 @@ function mulaAuth() {
     // akaun bertukar / log keluar: buang semua data sulit daripada ingatan dan skrin
     D = null; T = null; kosongkanData(); tabSemasa = 'Guru';
     ['gSenarai', 'mSenarai', 'oIsi', 'oApdm', 'bMedan', 'oQr', 'oWs', 'oGambar'].forEach(id => { $(id).innerHTML = ''; });
-    ['modalOrang', 'modalBorang', 'modalSah'].forEach(tutupModal);
+    ['modalOrang', 'modalBorang', 'modalSah', 'modalEksport', 'modalFail'].forEach(tutupModal);
     mula();
   });
 }
 
 /* ---------- Mula ---------- */
 let D = null;              // jawapan muatAwal
+let MASA_AWAL = 0;         // jam peranti (ms) semasa jawapan muatAwal diterima: D.kini + masa berlalu = anggaran waktu pelayan
 let T = null;              // tetapan (penuh untuk admin; ringkas untuk guru)
 let tabSemasa = 'Guru';
 const G = { data: null };                                   // {tajuk, peranan, rekod}
@@ -743,7 +753,7 @@ function kosongkanData() {
   G.data = null; M.data = null; M.buka = {}; M.pandang = null; M.ralat = '';
   Object.keys(BUTIRAN).forEach(k => delete BUTIRAN[k]);
   FOTO.kecil = {}; FOTO.besar = {}; FOTO.barisan = [];
-  EKSPORT.kunci = ''; EKSPORT.data = null; lupakanFail();
+  EKSPORT.kunci = ''; EKSPORT.data = null; EKSPORT.guru = null; EKSPORT.pilih = null; lupakanFail();
 }
 
 async function mula(segar) {
@@ -753,6 +763,7 @@ async function mula(segar) {
   paparan('vMuat');
   try {
     D = await run('muatAwal', segar === true);     // segar: butang Muat semula (admin → pelayan membaca semula senarai guru)
+    MASA_AWAL = Date.now();
   } catch (e) {
     if (!FB.auth.currentUser) return;                    // sesi tamat: onAuthStateChanged akan memaparkan log masuk
     return tunjukTiada({ sebab: 'RALAT', ralat: e.message, emel: FB.auth.currentUser.email });
@@ -972,8 +983,13 @@ function lukisGuru() {
   $('btnPaparSorok').textContent = SOROK.papar ? 'Sembunyikan guru yang disorok (' + disorok.length + ')' : 'Papar ' + disorok.length + ' guru yang disorok';
   $('btnPaparSorok').setAttribute('aria-pressed', SOROK.papar);
   if (!rekod.length) { el.innerHTML = `<div class="kosong">${q ? 'Tiada padanan untuk carian ini.' : 'Tiada guru dalam senarai.'}</div>`; return; }
-  el.innerHTML = rekod.map(r => `<button type="button" class="org${r.sorok ? ' disorok' : ''}" data-id="${esc(r.id)}">${htmlAv('guru', r.id)}<span class="nm">${esc(namaId(r.id))}${r.sorok ? '<span class="cip sorok" title="Tidak dipaparkan kepada guru lain">disorok</span>' : ''}<small>${esc(subGuru(r))}</small></span>${ik('kanan')}</button>`).join('');
+  // kepala senarai: butang Eksport menyimpan guru yang sedang disenaraikan (selepas carian), mengikut susunan yang sama
+  el.innerHTML = `<div class="kepala-senarai"><div class="tj"><b id="gTajuk">${q ? 'Carian: ' + esc(ruang($('gCari').value)) : 'Senarai guru'}</b>` +
+    `<small>${q ? rekod.length + ' daripada ' + semua.length + ' guru dijumpai' : rekod.length + ' guru'}</small></div>` +
+    `<button type="button" class="btn garis kecil-b" id="btnEksportGuru" title="Eksport senarai guru ini (CSV, Excel atau PDF)">${ik('muatTurun')}Eksport</button></div>` +
+    rekod.map(r => `<button type="button" class="org${r.sorok ? ' disorok' : ''}" data-id="${esc(r.id)}">${htmlAv('guru', r.id)}<span class="nm">${esc(namaId(r.id))}${r.sorok ? '<span class="cip sorok" title="Tidak dipaparkan kepada guru lain">disorok</span>' : ''}<small>${esc(subGuru(r))}</small></span>${ik('kanan')}</button>`).join('');
   el.querySelectorAll('.org').forEach(b => { b.onclick = () => bukaGuru(b.dataset.id); });
+  $('btnEksportGuru').onclick = () => bukaEksportGuru(rekod, q ? ruang($('gCari').value) : '');
   pasangGambar(el);
 }
 function bukaGuru(id) {
@@ -1304,15 +1320,25 @@ async function muatSemulaData(jenis) {
   else { M.data = null; await muatMurid(); }
 }
 
-/* ======================= EKSPORT SENARAI KELAS (CSV, Excel, PDF) =======================
- * Butang Eksport dalam paparan kelas. Medan: nama, tahap/tingkatan, kelas, jantina, rumah sukan, emel (pelayan: eksportKelas, yang hanya
- * menghantar lajur yang boleh dilihat oleh pengguna). Ketiga-tiga fail dijana dalam pelayar; data disimpan dalam ingatan sahaja. */
-const EKSPORT = { kunci: '', data: null, t: '', k: '' };
+/* ======================= EKSPORT (CSV, Excel, PDF): senarai kelas dan senarai guru =======================
+ * Senarai kelas: butang Eksport dalam paparan kelas. Medan: nama, tahap/tingkatan, kelas, jantina, rumah sukan, emel (pelayan: eksportKelas,
+ * yang hanya menghantar lajur yang boleh dilihat oleh pengguna).
+ * Senarai guru: butang Eksport di atas senarai tab Guru. Fail dijana daripada G.data yang sudah ada dalam ingatan, iaitu HANYA lajur dan guru
+ * yang pelayan hantar kepada pengguna ini (lajur "Admin sahaja" dan guru yang disorok tidak sampai kepada guru), jadi tiada panggilan
+ * pelayan dan tiada kebenaran baharu. Pengguna memilih lajur; guru yang dieksport = yang sedang disenaraikan (selepas carian), mengikut
+ * susunan senarai (baris Google Sheet). Lajur gambar (nama fail sahaja) tidak ditawarkan.
+ * Ketiga-tiga fail dijana dalam pelayar; data disimpan dalam ingatan sahaja. */
+const EKSPORT = { mod: 'kelas', kunci: '', data: null, t: '', k: '', guru: null, pilih: null };
+const NOTA_EKSPORT = '<b>Sulit</b>: simpan dan kongsi fail ini untuk urusan rasmi sekolah sahaja.';
 function bukaEksport() {
   const d = M.data, p = M.pandang;
   if (!d || !p || p === 'semua') return;
+  EKSPORT.mod = 'kelas';
   EKSPORT.t = d.tingkatan[p.t]; EKSPORT.k = d.kelas[p.k];
+  $('ekTajuk').textContent = 'Eksport senarai kelas';
   $('ekKelas').textContent = EKSPORT.t + ' ' + EKSPORT.k + ' · ' + d.baris.filter(b => b[1] === p.t && b[2] === p.k).length + ' murid';
+  $('ekLajurKotak').classList.add('tersembunyi'); $('ekRalat').classList.add('tersembunyi');
+  $('ekNota').innerHTML = 'Medan: nama, tahap/tingkatan, kelas, jantina, rumah sukan dan emel. ' + NOTA_EKSPORT;
   bukaModal('modalEksport');
 }
 async function dataEksport() {
@@ -1331,23 +1357,73 @@ function amaranEksport(d) {
   if (d.disorok.length) a.push('Tanpa lajur ' + d.disorok.join(', ') + ': hanya untuk admin.');
   return a.join(' ');
 }
+
+/* ---------- Senarai guru ---------- */
+/**
+ * Lajur senarai guru yang boleh dieksport: nama dahulu, kemudian lajur lain mengikut susunan Google Sheet. → [{i, tajuk, sorok, kunci}]
+ * kunci: nama | sub (jawatan) | emel | tel (telefon guru itu sendiri) | lain. Lajur gambar dibuang.
+ */
+function lajurGuru() {
+  const d = G.data, p = d.peranan || {}, sama = (t, x) => !!x && kunciTeks(t) === kunciTeks(x);
+  return d.tajuk.map((t, i) => ({ i, tajuk: t.tajuk, sorok: !!t.sorok,
+    kunci: sama(t.tajuk, p.nama) ? 'nama' : sama(t.tajuk, p.gambar) ? 'gambar' : sama(t.tajuk, p.sub) ? 'sub' : sama(t.tajuk, p.emel) ? 'emel' : wsGuru(t.tajuk) ? 'tel' : 'lain' }))
+    .filter(l => l.kunci !== 'gambar').sort((a, b) => (b.kunci === 'nama') - (a.kunci === 'nama'));
+}
+/** rekod = guru yang sedang disenaraikan (lukisGuru); carian = teks carian yang menapisnya ('' jika tiada). */
+function bukaEksportGuru(rekod, carian) {
+  if (!G.data || !rekod.length) return;
+  EKSPORT.mod = 'guru';
+  EKSPORT.guru = { rekod, carian: carian || '' };
+  const lajur = lajurGuru();
+  // lalai: nama, jawatan, emel dan telefon. Lajur lain, dan lajur yang hanya dihantar kepada admin, perlu ditanda sendiri
+  if (!EKSPORT.pilih) { EKSPORT.pilih = {}; lajur.forEach(l => { EKSPORT.pilih[kunciTeks(l.tajuk)] = l.kunci !== 'lain' && !l.sorok; }); }
+  $('ekTajuk').textContent = 'Eksport senarai guru';
+  $('ekKelas').textContent = rekod.length + ' guru' + (carian ? ' · carian: ' + carian : '');
+  $('ekLajur').innerHTML = lajur.map((l, n) => `<label class="semak"><input type="checkbox" data-n="${n}"${l.kunci === 'nama' ? ' checked disabled' : EKSPORT.pilih[kunciTeks(l.tajuk)] ? ' checked' : ''}>` +
+    `<span>${esc(l.tajuk)}${l.sorok ? ' <span class="cip sorok" title="Tidak dihantar kepada guru">admin sahaja</span>' : ''}</span></label>`).join('');
+  $('ekLajur').querySelectorAll('input').forEach(c => { c.onchange = () => { EKSPORT.pilih[kunciTeks(lajur[+c.dataset.n].tajuk)] = c.checked; $('ekRalat').classList.add('tersembunyi'); }; });
+  $('ekLajurKotak').classList.remove('tersembunyi'); $('ekRalat').classList.add('tersembunyi');
+  $('ekNota').innerHTML = 'Tandakan lajur yang mahu disertakan. Guru disenaraikan mengikut susunan dalam tab Guru. ' + NOTA_EKSPORT;
+  bukaModal('modalEksport');
+}
+/** Anggaran waktu pelayan sekarang ('yyyy-MM-dd HH:mm'): D.kini (waktu Malaysia semasa app dibuka) + masa yang berlalu sejak itu. */
+function kiniAnggar() {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(?::(\d{2}))?/.exec((D && D.kini) || '');
+  if (!m) return '';
+  const t = new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) + (MASA_AWAL ? Date.now() - MASA_AWAL : 0)), dua = n => ('0' + n).slice(-2);
+  return t.getUTCFullYear() + '-' + dua(t.getUTCMonth() + 1) + '-' + dua(t.getUTCDate()) + ' ' + dua(t.getUTCHours()) + ':' + dua(t.getUTCMinutes());
+}
+/** Data fail senarai guru, bentuk yang sama dengan jawapan eksportKelas: {lajur: [{kunci, tajuk}], rekod: [[nilai ikut lajur]…], carian, kini}. */
+function dataEksportGuru() {
+  const e = EKSPORT.guru;
+  if (!G.data || !e || !e.rekod.length) throw new Error('Senarai guru sudah berubah. Tekan Eksport sekali lagi.');
+  const lajur = lajurGuru().filter(l => l.kunci === 'nama' || (EKSPORT.pilih || {})[kunciTeks(l.tajuk)]);
+  if (!lajur.length || lajur[0].kunci !== 'nama') lajur.unshift({ i: -1, tajuk: 'Nama', kunci: 'nama' });     // lajur nama tidak dihantar: nama daripada id rekod
+  return { lajur: lajur.map(l => ({ kunci: l.kunci, tajuk: l.tajuk })), rekod: e.rekod.map(r => lajur.map(l => (l.i < 0 ? namaId(r.id) : ruang(r.n[l.i])))),
+    carian: e.carian, kini: kiniAnggar() };
+}
+
 const namaFail = s => String(s || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 async function eksport(jenis, btn) {
-  const semua = [...document.querySelectorAll('#modalEksport .btn')], asal = btn.innerHTML;
+  const semua = [...document.querySelectorAll('#modalEksport .btn')], asal = btn.innerHTML, guru = EKSPORT.mod === 'guru';
   semua.forEach(b => { b.disabled = true; });
   btn.innerHTML = '<span class="putar kecil"></span><span>Menyediakan fail…</span>';
+  $('ekRalat').classList.add('tersembunyi');
   try {
-    const d = await dataEksport();
+    const d = guru ? dataEksportGuru() : await dataEksport(), label = guru ? 'Senarai guru' : EKSPORT.t + ' ' + EKSPORT.k;
     let blob;
     if (jenis === 'csv') blob = new Blob([csvKelas(d)], { type: 'text/csv;charset=utf-8' });
-    else if (jenis === 'xlsx') blob = new Blob([xlsxKelas(d, EKSPORT.t + ' ' + EKSPORT.k)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    else if (jenis === 'xlsx') blob = new Blob([xlsxKelas(d, label)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     else {
       const [JsPDF, fon] = await Promise.all([muatJsPdf(), muatFonInter()]);
-      blob = lukisSenaraiKelas(JsPDF, fon, d).output('blob');
+      blob = (guru ? lukisSenaraiGuru(JsPDF, fon, d) : lukisSenaraiKelas(JsPDF, fon, d)).output('blob');
     }
     tutupModal('modalEksport');
-    serahFail(blob, 'Senarai-Murid-' + namaFail(EKSPORT.t + ' ' + EKSPORT.k) + '.' + jenis, amaranEksport(d));
+    const ekor = guru ? namaFail(d.carian) : namaFail(label);
+    serahFail(blob, (guru ? 'Senarai-Guru' + (ekor ? '-' + ekor : '') : 'Senarai-Murid-' + ekor) + '.' + jenis, guru ? '' : amaranEksport(d));
   } catch (e) {
+    // e.kekal: pilihan dalam popup perlu diubah (cth terlalu banyak lajur untuk PDF): popup kekal terbuka dan sebabnya dipaparkan di dalamnya
+    if (e.kekal) { $('ekRalat').textContent = e.message; $('ekRalat').classList.remove('tersembunyi'); return; }
     tutupModal('modalEksport');
     if (e.tiadaAkses) return mula();
     mesej(e.message, 'ralat');
@@ -1545,9 +1621,18 @@ function kesInter(s) {
 /** Jantina sebagai L / P ('' jika tidak dikenali), untuk kiraan dalam kepala PDF. */
 const kodJantina = v => (/^(l|lelaki|male|m)$/i.test(ruang(v)) ? 'L' : /^(p|perempuan|female|f|wanita)$/i.test(ruang(v)) ? 'P' : '');
 
-/** Lukis PDF senarai murid satu kelas. d = jawapan `eksportKelas`; fon = hasil muatFonInter (atau null → Helvetica). */
-function lukisSenaraiKelas(JsPDF, fon, d) {
-  const doc = new JsPDF({ unit: 'pt', format: 'a4', compress: true });
+/** PDF senarai murid satu kelas. d = jawapan `eksportKelas`; fon = hasil muatFonInter (atau null → Helvetica). */
+const lukisSenaraiKelas = (JsPDF, fon, d) => lukisSenaraiPdf(JsPDF, fon, d, {});
+/** PDF senarai guru. d = hasil dataEksportGuru (lajur pilihan pengguna); lebar lajur dikira daripada kandungan. */
+const lukisSenaraiGuru = (JsPDF, fon, d) => lukisSenaraiPdf(JsPDF, fon, d, { guru: true });
+/**
+ * Lukis PDF senarai (reka bentuk PDF Jadual Ganti). Tanpa o.guru: senarai murid satu kelas, lajur tetap (SPEK), A4 menegak.
+ * o.guru: senarai guru dengan lajur bebas. A4 menegak jika semua lajur muat pada lebar kandungannya; selainnya fungsi ini memanggil dirinya
+ * semula dengan o.melintang. Jika masih tidak muat, lajur dikecilkan (teks bersambung ke baris seterusnya) hingga had minimum; melebihi
+ * itu → ralat `kekal` (popup eksport kekal terbuka supaya pengguna mengurangkan lajur).
+ */
+function lukisSenaraiPdf(JsPDF, fon, d, o) {
+  const doc = new JsPDF({ unit: 'pt', format: 'a4', orientation: o.melintang ? 'landscape' : 'portrait', compress: true });
   let inter = false;
   if (fon) {
     try { Object.keys(FON_INTER).forEach(b => { doc.addFileToVFS(FON_INTER[b], fon[b]); doc.addFont(FON_INTER[b], 'Inter-' + b, 'normal'); }); inter = true; } catch (e) { inter = false; }
@@ -1773,21 +1858,77 @@ function lukisSenaraiKelas(JsPDF, fon, d) {
   };
   /* </enjin-pdf-inter> */
 
-  const sekolah = D.sekolah || 'SM Sains Kuala Selangor', kelas = ruang(d.tingkatan + ' ' + d.kelas);
-  doc.setProperties({ title: 'Senarai murid ' + kelas, author: sekolah, creator: 'Wargaku MyKUSESS ' + (D.versi || WARGA_CFG.versi) });
+  const sekolah = D.sekolah || 'SM Sains Kuala Selangor', kelas = o.guru ? '' : ruang(d.tingkatan + ' ' + d.kelas);
+  // teks yang berbeza antara dua senarai: tajuk besar, baris di bawahnya, label kotak angka, tajuk dokumen
+  const N = o.guru ? { tajuk: 'Senarai Guru', sub: d.carian ? 'Carian: ' + d.carian : '', unit: 'GURU', dok: 'Senarai guru' }
+    : { tajuk: 'Senarai Murid', sub: kelas, unit: 'MURID', dok: 'Senarai murid ' + kelas };
   const iJantina = d.lajur.findIndex(l => l.kunci === 'jantina');
-  const bilJ = k => (iJantina < 0 ? 0 : d.rekod.filter(r => kodJantina(r[iJantina]) === k).length);
+  const bilJ = k => (o.guru || iJantina < 0 ? 0 : d.rekod.filter(r => kodJantina(r[iJantina]) === k).length);
 
-  /* ----- kepala: sekolah, tajuk, kelas; kotak angka di kanan (murid; lelaki dan perempuan jika lajur jantina dikenali) ----- */
+  /* ----- lajur jadual (jarak dalam sel 5 pt kiri dan kanan: 10 pt antara bekas teks dua lajur bersebelahan) ----- */
+  const GAYA = { berat: 'Regular', saiz: 7.5 };
+  const BIL = { kunci: 'bil', tajuk: 'BIL', w: 16, i: -1, gaya: { berat: 'Regular', saiz: 7.5, warna: W.kelabu } };
+  let lajur;
+  if (o.guru) {
+    // senarai guru: lebar setiap lajur = lebar kandungannya yang paling panjang (dihadkan), kemudian baki lebar halaman dibahagi mengikut nisbah
+    const gayaGuru = { nama: { berat: 'Bold', saiz: 8 }, emel: { berat: 'Regular', saiz: 7.5, warna: W.kelabu } };
+    lajur = [BIL].concat(d.lajur.map((l, i) => ({ kunci: l.kunci, i, tajuk: l.tajuk.toUpperCase(), gaya: gayaGuru[l.kunci] || GAYA })));
+    const isi = lajur.slice(1), jum = k => isi.reduce((j, l) => j + l[k], 0);
+    isi.forEach(l => {
+      // tajuk lajur ditulis sebaris (tidak bersambung), jadi tiada lajur yang lebih sempit daripada tajuknya
+      const wTajuk = lebar(l.tajuk, 'Bold', 6.5, 0.8) + 1, wIsi = d.rekod.reduce((m, r) => Math.max(m, lebar(ruang(r[l.i]), l.gaya.berat, l.gaya.saiz)), 0) + 1;
+      l.mahu = Math.max(wTajuk, Math.min(wIsi, l.kunci === 'nama' ? 240 : 170));
+      l.min = Math.max(wTajuk, Math.min(l.mahu, l.kunci === 'nama' ? 110 : 46));
+    });
+    const ada = KANAN - KIRI - 10 - BIL.w - 10 * isi.length;
+    if (jum('mahu') > ada && !o.melintang) return lukisSenaraiPdf(JsPDF, fon, d, Object.assign({}, o, { melintang: true }));
+    if (jum('min') > ada) throw Object.assign(new Error('Terlalu banyak lajur untuk dimuatkan dalam PDF. Kurangkan lajur yang ditanda, atau gunakan Excel atau CSV.'), { kekal: true });
+    const beza = ada - jum('mahu'), boleh = jum('mahu') - jum('min');
+    isi.forEach(l => { l.w = beza >= 0 ? l.mahu + beza * l.mahu / jum('mahu') : l.mahu + beza * (l.mahu - l.min) / boleh; });
+  } else {
+    // senarai kelas: lajur tetap bagi medan pendek, lajur nama mengambil baki lebar
+    const SPEK = {
+      nama: { tajuk: 'NAMA', gaya: { berat: 'Bold', saiz: 8 } }, tingkatan: { tajuk: 'TGKT', w: 34, gaya: GAYA }, kelas: { tajuk: 'KELAS', w: 46, gaya: { berat: 'SemiBold', saiz: 7.5 } },
+      jantina: { tajuk: 'JANTINA', w: 44, gaya: GAYA }, rumah: { tajuk: 'RUMAH', w: 50, gaya: GAYA }, emel: { tajuk: 'EMEL', w: 100, gaya: { berat: 'Regular', saiz: 7.5, warna: W.kelabu } }
+    };
+    lajur = [BIL].concat(d.lajur.map((l, i) => Object.assign({ kunci: l.kunci, i, tajuk: l.tajuk.toUpperCase(), w: 50, gaya: GAYA }, SPEK[l.kunci])));
+    const iNama = lajur.findIndex(l => l.kunci === 'nama');
+    lajur[iNama].w = KANAN - KIRI - 10 - lajur.reduce((j, l, n) => j + (n === iNama ? 0 : l.w), 0) - 10 * (lajur.length - 1);
+  }
+  let xl = KIRI + 5;
+  lajur.forEach(l => { l.x = xl; xl += l.w + 10; });
+  /** Senarai guru: perkataan yang lebih lebar daripada lajurnya (cth emel dalam lajur yang dikecilkan) dipecahkan, sebaik-baiknya selepas
+   *  @ . - _ /, supaya tidak melimpah ke lajur sebelah. Setiap keping (kecuali yang terakhir) hampir memenuhi lajur, jadi dua keping tidak
+   *  bercantum semula pada satu baris. */
+  const potong = (s, w, gaya) => ruang(s).split(' ').map(kata => {
+    if (lebar(kata, gaya.berat, gaya.saiz) <= w + 0.01) return kata;
+    const glif = glifTeks(bahagianTeks(kata, gaya)), keping = [];
+    let mula = 0, lb = 0, baik = -1;
+    glif.forEach((g, i) => {
+      if (lb + g.maju > w && i > mula) {
+        const p = baik > mula ? baik : i;
+        keping.push(glif.slice(mula, p));
+        lb = glif.slice(p, i).reduce((j, x) => j + x.maju, 0); mula = p; baik = -1;
+      }
+      lb += g.maju;
+      if ('@.-_/'.indexOf(g.c) >= 0) baik = i + 1;
+    });
+    keping.push(glif.slice(mula));
+    return keping.map(k => k.map(g => g.c).join('')).join(' ');
+  }).join(' ');
+
+  doc.setProperties({ title: N.dok, author: sekolah, creator: 'Wargaku MyKUSESS ' + (D.versi || WARGA_CFG.versi) });
+
+  /* ----- kepala: sekolah, tajuk, kelas / carian; kotak angka di kanan (bilangan; lelaki dan perempuan jika lajur jantina dikenali) ----- */
   jalurAtas();
   teks(sekolah.toUpperCase(), KIRI, y + NAIK * 7.5, { berat: 'SemiBold', saiz: 7.5, warna: W.utama, jarak: 1.2 });
   let ya = y + TB * 7.5 + 2;
-  teks('Senarai Murid', KIRI, ya + NAIK * 22, { berat: 'Bold', saiz: 22 });
+  teks(N.tajuk, KIRI, ya + NAIK * 22, { berat: 'Bold', saiz: 22 });
   ya += TB * 22 + 1;
-  teks(kelas, KIRI, ya + NAIK * 12, { berat: 'Medium', saiz: 12, warna: W.kelabu });
-  const bawahKepala = ya + TB * 12;
+  if (N.sub) teks(N.sub, KIRI, ya + NAIK * 12, { berat: 'Medium', saiz: 12, warna: W.kelabu });
+  const bawahKepala = ya + (N.sub ? TB * 12 : 0);
   const tinggiKotak = 0.75 + 4 + TB * 15 + 1 + TB * 6.5 + 4 + 0.75;
-  const kotakAngka = [[String(d.rekod.length), 'MURID', W.teks]].concat(bilJ('L') + bilJ('P') ? [[String(bilJ('L')), 'LELAKI', W.teks], [String(bilJ('P')), 'PEREMPUAN', W.aksen]] : []);
+  const kotakAngka = [[String(d.rekod.length), N.unit, W.teks]].concat(bilJ('L') + bilJ('P') ? [[String(bilJ('L')), 'LELAKI', W.teks], [String(bilJ('P')), 'PEREMPUAN', W.aksen]] : []);
   let xk = KANAN;
   kotakAngka.slice().reverse().forEach(k => {
     const w = Math.max(lebar(k[1], 'Medium', 6.5), lebar(k[0], 'Bold', 15), 30) + 17.5, x = xk - w, atas = bawahKepala - tinggiKotak;
@@ -1798,24 +1939,12 @@ function lukisSenaraiKelas(JsPDF, fon, d) {
   });
   y = bawahKepala;
 
-  /* ----- jadual: lajur tetap bagi medan pendek, lajur nama mengambil baki lebar; nama panjang bersambung ke baris seterusnya ----- */
-  const GAYA = { berat: 'Regular', saiz: 7.5 };
-  const SPEK = {
-    nama: { tajuk: 'NAMA', gaya: { berat: 'Bold', saiz: 8 } }, tingkatan: { tajuk: 'TGKT', w: 34, gaya: GAYA }, kelas: { tajuk: 'KELAS', w: 46, gaya: { berat: 'SemiBold', saiz: 7.5 } },
-    jantina: { tajuk: 'JANTINA', w: 44, gaya: GAYA }, rumah: { tajuk: 'RUMAH', w: 50, gaya: GAYA }, emel: { tajuk: 'EMEL', w: 100, gaya: { berat: 'Regular', saiz: 7.5, warna: W.kelabu } }
-  };
-  const lajur = [{ kunci: 'bil', tajuk: 'BIL', w: 16, i: -1, gaya: { berat: 'Regular', saiz: 7.5, warna: W.kelabu } }]
-    .concat(d.lajur.map((l, i) => Object.assign({ kunci: l.kunci, i, tajuk: l.tajuk.toUpperCase(), w: 50, gaya: GAYA }, SPEK[l.kunci])));
-  // jarak dalam sel 5 pt kiri dan kanan (10 pt antara bekas teks dua lajur bersebelahan)
-  const iNama = lajur.findIndex(l => l.kunci === 'nama');
-  lajur[iNama].w = KANAN - KIRI - 10 - lajur.reduce((j, l, n) => j + (n === iNama ? 0 : l.w), 0) - 10 * (lajur.length - 1);
-  let xl = KIRI + 5;
-  lajur.forEach(l => { l.x = xl; xl += l.w + 10; });
+  /* ----- jadual: teks yang panjang bersambung ke baris seterusnya; kepala jadual diulang pada setiap halaman ----- */
   const kepala = () => kepalaJadual(lajur.map(l => [l.x, l.tajuk, l.w]));
-  tajukBahagian('SENARAI MURID');
+  tajukBahagian(N.tajuk.toUpperCase());
   kepala();
   d.rekod.forEach((r, n) => {
-    const sel = lajur.map(l => pecah(l.i < 0 ? String(n + 1) : r[l.i], l.w, l.gaya));
+    const sel = lajur.map(l => pecah(l.i < 0 ? String(n + 1) : o.guru ? potong(r[l.i], l.w, l.gaya) : r[l.i], l.w, l.gaya));
     const dalam = Math.max(13.5, sel.reduce((m, s, k) => Math.max(m, s.length * TB * lajur[k].gaya.saiz), 0) + 4);
     if (y + dalam + 0.75 > BAWAH && y > ATAS) { halamanBaharu(); kepala(); }
     const tengah = y + dalam / 2;
@@ -1858,7 +1987,8 @@ function lukisPanduan() {
       <li>Tiada maklumat disimpan dalam telefon atau komputer anda; semuanya dibaca semula setiap kali modul dibuka. Kecuali fail yang anda <b>eksport</b> sendiri: simpan di tempat yang selamat dan padam apabila tidak diperlukan lagi.</li></ul>`) +
     bhg('kumpulan', 'Tab Guru', `
       <p>Senarai semua guru, mengikut susunan dalam rekod sekolah. Taip dalam kotak carian untuk mencari nama, jawatan atau emel.</p>
-      <p>Tekan nama guru untuk melihat maklumat penuh dan gambar. Tekan butang <b>WhatsApp</b> di bawah nama untuk terus membuka perbualan WhatsApp dengan guru itu (ucapan salam dan nama anda sudah sedia ditaip; ubah atau sambung sebelum menghantar), atau tekan alamat emel atau nombor telefon untuk menghubunginya.</p>`) +
+      <p>Tekan nama guru untuk melihat maklumat penuh dan gambar. Tekan butang <b>WhatsApp</b> di bawah nama untuk terus membuka perbualan WhatsApp dengan guru itu (ucapan salam dan nama anda sudah sedia ditaip; ubah atau sambung sebelum menghantar), atau tekan alamat emel atau nombor telefon untuk menghubunginya.</p>
+      <p><b>Eksport</b>: tekan butang <b>Eksport</b> di atas senarai guru, tandakan lajur yang mahu disertakan (lalai: nama, jawatan, emel dan nombor telefon) dan pilih <b>CSV</b>, <b>Excel</b> atau <b>PDF</b>. Fail mengandungi guru yang sedang disenaraikan, mengikut susunan yang sama: taip dalam kotak carian dahulu jika hanya sebahagian guru diperlukan. PDF bertukar kepada kertas melintang apabila lajurnya banyak. Fail ini sulit: gunakannya untuk urusan rasmi sekolah sahaja.</p>`) +
     bhg('topi', 'Tab Murid', `
       <ol><li>Senarai tingkatan dipaparkan dengan bilangan murid. Tekan satu tingkatan untuk melihat kelasnya.</li>
       <li>Tekan kelas untuk senarai murid kelas itu, dengan gambar kecil di sebelah kiri nama.</li>

@@ -476,7 +476,7 @@ async function uji(nama, fn) {
     const teks = hasil.teks[0];
     ['SM SAINS KUALA SELANGOR', 'Senarai Murid', 'T1 BERLIAN', '2 MURID', '1 LELAKI', '1 PEREMPUAN', 'SENARAI MURID', 'BIL NAMA TGKT KELAS JANTINA RUMAH EMEL',
       '1 AHMAD BIN ALI T1 BERLIAN LELAKI MERAH m-1000001@moe-dl.edu.my', '2 SITI AISYAH BINTI OMAR T1 BERLIAN PEREMPUAN BIRU m-1000002@moe-dl.edu.my',
-      'Wargaku MyKUSESS v1.5.0 · SM Sains Kuala Selangor', 'Sulit · Dijana 29 Nov 2026, 10:00 PG', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
+      'Wargaku MyKUSESS v1.6.0 · SM Sains Kuala Selangor', 'Sulit · Dijana 29 Nov 2026, 10:00 PG', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
     assert.ok(!/MK00|130101|1111/.test(teks) && hasil.dalamHalaman, JSON.stringify(hasil.luar));
   });
   await uji('PDF kelas besar (40 murid, nama panjang): nama bersambung ke baris kedua, kepala jadual diulang pada halaman kedua, tiada teks terkeluar dari halaman', async () => {
@@ -524,10 +524,151 @@ async function uji(nama, fn) {
     await g.page.click('#btnSegar');
     await g.page.waitForSelector('#mSenarai .tkt[data-t]');
   });
+  /* ---------------- Eksport senarai guru ---------------- */
+  console.log('\n== Eksport senarai guru: CSV, Excel, PDF ==');
+  const lajurDitawar = (page) => page.$$eval('#ekLajur label', (x) => x.map((l) => l.textContent.trim() + (l.querySelector('input').checked ? ' [x]' : ' [ ]') + (l.querySelector('input').disabled ? ' tetap' : '')));
+  const tandaLajur = (page, tajuk, ya) => page.locator('#ekLajur label', { hasText: tajuk }).locator('input').setChecked(ya);
+  const BARIS_GURU = [['Nama', 'Emel', 'Jawatan', 'No Telefon'],
+    ['NOR HAMIDAH BINTI AHMAD', 'g-10000001@moe-dl.edu.my', 'Guru Fizik', '0123456701'], ['HAZLIZA BINTI ABD HALIM', 'Hazliza@kusess.edu.my', 'Guru Sains Komputer', '0123456702'],
+    ['SALIZA BINTI ABDUL GHANI', 'g-10000003@moe-dl.edu.my', 'PK HEM', ''], ['CIKGU TANPA EMEL', '', 'Guru', ''],
+    ['IBRAHIM BIN KADRI', 'g-10000006@moe-dl.edu.my, ibrahim.kadri@kusess.edu.my', 'GPICT', '0193002591']];
+  const csvGuru = (baris) => baris.map((r) => r.map((v) => '"' + v + '"').join(',')).join('\r\n') + '\r\n';
+
+  await uji('butang Eksport di atas senarai guru; popup: lajur lalai nama, jawatan, emel dan telefon; lajur gambar dan lajur sulit tidak ditawarkan kepada guru', async () => {
+    await g.page.click('.tab-modul [data-tab="Guru"]');
+    await g.page.waitForSelector('#gSenarai .org');
+    assert.ok(await nampak(g.page, '#btnEksportGuru'));
+    assert.deepStrictEqual(await g.page.$eval('#gSenarai .kepala-senarai .tj', (el) => [el.querySelector('b').textContent, el.querySelector('small').textContent]), ['Senarai guru', '5 guru']);
+    await tangkap(g.page, 'warga-45-guru-butang-eksport');
+    panggilan.length = 0;
+    await g.page.click('#btnEksportGuru');
+    await g.page.waitForSelector('#modalEksport:not(.tersembunyi)');
+    assert.deepStrictEqual([await g.page.textContent('#ekTajuk'), await g.page.textContent('#ekKelas')], ['Eksport senarai guru', '5 guru']);
+    assert.deepStrictEqual(await lajurDitawar(g.page), ['Nama [x] tetap', 'ID [ ]', 'Emel [x]', 'Jawatan [x]', 'No Telefon [x]']);
+    assert.deepStrictEqual(await g.page.$$eval('#modalEksport .btn.garis', (x) => x.map((b) => b.textContent.trim())), ['CSV (.csv)', 'Excel (.xlsx)', 'PDF']);
+    assert.ok(/Tandakan lajur/.test(await g.page.textContent('#ekNota')) && !(await nampak(g.page, '#ekRalat')));
+    await tangkap(g.page, 'warga-46-popup-eksport-guru');
+    await g.page.keyboard.press('Escape');
+    assert.ok(!(await nampak(g.page, '#modalEksport')));
+  });
+  await uji('CSV senarai guru: lajur lalai, susunan baris Google Sheet (bukan abjad), tiada lajur lain; dijana dalam pelayar tanpa panggilan pelayan', async () => {
+    await g.page.click('#btnEksportGuru');
+    const f = await muatTurun(g.page, '#ekCsv');
+    assert.strictEqual(f.nama, 'Senarai-Guru.csv');
+    const bait = fs.readFileSync(f.laluan);
+    assert.deepStrictEqual([...bait.slice(0, 3)], [0xEF, 0xBB, 0xBF]);
+    assert.strictEqual(bait.slice(3).toString('utf8'), csvGuru(BARIS_GURU));
+    await tungguMesej(g.page, 'Fail disimpan: Senarai-Guru.csv');
+    assert.ok(!(await nampak(g.page, '#modalEksport')) && !(await nampak(g.page, '#modalFail')), 'komputer: muat turun terus');
+    assert.ok(!/G00\d|rahsia|Password|UsersGuru_Images/.test(bait.toString('utf8')), 'ID (tidak ditanda), kata laluan dan lajur gambar tidak boleh ada dalam fail');
+    // `gambar` = lakaran senarai yang dimuat apabila baris kelihatan (bukan sebahagian daripada eksport)
+    assert.deepStrictEqual(panggilan.filter((x) => x !== 'gambar'), [], 'tiada panggilan pelayan: fail dijana daripada senarai yang sudah dihantar kepada pengguna ini');
+  });
+  await uji('Excel senarai guru: lajur tambahan yang ditanda disertakan dan pilihan itu diingat; popup senarai kelas kembali kepada asal', async () => {
+    await g.page.click('#btnEksportGuru');
+    await tandaLajur(g.page, 'ID', true);
+    const f = await muatTurun(g.page, '#ekXlsx');
+    assert.strictEqual(f.nama, 'Senarai-Guru.xlsx');
+    const z = bacaZip(fs.readFileSync(f.laluan));
+    assert.ok(/<sheet name="Senarai guru" sheetId="1" r:id="rId1"\/>/.test(z['xl/workbook.xml']));
+    const ID = ['ID', 'G001', 'G002', 'G003', 'G005', 'G006'];
+    assert.deepStrictEqual(selHelaian(z['xl/worksheets/sheet1.xml']), BARIS_GURU.map((r, i) => [r[0], ID[i]].concat(r.slice(1))));
+    assert.ok(!/<f>|t="n"/.test(z['xl/worksheets/sheet1.xml']), 'nombor telefon kekal teks (sifar di depan tidak hilang)');
+    await g.page.click('#btnEksportGuru');
+    assert.deepStrictEqual(await lajurDitawar(g.page), ['Nama [x] tetap', 'ID [x]', 'Emel [x]', 'Jawatan [x]', 'No Telefon [x]'], 'pilihan lajur diingat');
+    await tandaLajur(g.page, 'ID', false);
+    await g.page.keyboard.press('Escape');
+    // popup yang sama dipakai oleh senarai kelas: tanpa pilihan lajur, dengan teks asalnya
+    await g.page.click('.tab-modul [data-tab="Murid"]');
+    await keKelas(g.page, 'T1', 'BERLIAN');
+    await g.page.click('#btnEksport');
+    assert.deepStrictEqual([await g.page.textContent('#ekTajuk'), await nampak(g.page, '#ekLajurKotak'), /^Medan: nama, tahap\/tingkatan/.test(await g.page.textContent('#ekNota'))], ['Eksport senarai kelas', false, true]);
+    await g.page.keyboard.press('Escape');
+    await g.page.click('.tab-modul [data-tab="Guru"]');
+    assert.deepStrictEqual(panggilan.filter((x) => x !== 'gambar'), []);
+  });
+  await uji('PDF senarai guru: A4 menegak, fon Inter, kepala dengan bilangan guru, jadual mengikut lajur yang ditanda, kaki halaman', async () => {
+    await g.page.click('#btnEksportGuru');
+    const f = await muatTurun(g.page, '#ekPdf');
+    assert.strictEqual(f.nama, 'Senarai-Guru.pdf');
+    const mentah = fs.readFileSync(f.laluan).toString('latin1');
+    ['Regular', 'Medium', 'SemiBold', 'Bold'].forEach((b) => assert.ok(mentah.includes('/BaseFont /Inter-' + b), 'Inter-' + b + ' tidak dibenamkan'));
+    assert.ok(/\/MediaBox \[0 0 595\.\d+ 841\.\d+\]/.test(mentah), 'A4 menegak apabila lajur muat');
+    const hasil = await lakarPdf(f.laluan, 'warga-47-pdf-senarai-guru');
+    assert.strictEqual(hasil.halaman, 1);
+    const teks = hasil.teks[0];
+    ['SM SAINS KUALA SELANGOR', 'Senarai Guru', '5 GURU', 'SENARAI GURU', 'BIL NAMA EMEL JAWATAN NO TELEFON',
+      '1 NOR HAMIDAH BINTI AHMAD g-10000001@moe-dl.edu.my Guru Fizik 0123456701', '2 HAZLIZA BINTI ABD HALIM Hazliza@kusess.edu.my Guru Sains Komputer 0123456702',
+      '4 CIKGU TANPA EMEL Guru', '5 IBRAHIM BIN KADRI g-10000006@moe-dl.edu.my, ibrahim.kadri@kusess.edu.my GPICT 0193002591',
+      'Wargaku MyKUSESS v1.6.0 · SM Sains Kuala Selangor', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
+    assert.ok(/Sulit·Dijana29Nov2026,10:0\dPG/.test(teks.replace(/\s+/g, '')), 'waktu dijana (waktu pelayan + masa berlalu): ' + teks.slice(-200));
+    assert.ok(!/G00\d|rahsia|LELAKI|MURID/.test(teks) && hasil.dalamHalaman, JSON.stringify(hasil.luar));
+  });
+  await uji('carian dahulu → hanya guru yang disenaraikan dieksport, nama fail membawa carian; tiada padanan → tiada butang Eksport', async () => {
+    await g.page.fill('#gCari', 'Guru');
+    assert.deepStrictEqual(await g.page.$eval('#gSenarai .kepala-senarai .tj', (el) => [el.querySelector('b').textContent, el.querySelector('small').textContent]), ['Carian: Guru', '3 daripada 5 guru dijumpai']);
+    await g.page.click('#btnEksportGuru');
+    assert.strictEqual(await g.page.textContent('#ekKelas'), '3 guru · carian: Guru');
+    const f = await muatTurun(g.page, '#ekCsv');
+    assert.strictEqual(f.nama, 'Senarai-Guru-Guru.csv');
+    assert.strictEqual(fs.readFileSync(f.laluan).slice(3).toString('utf8'), csvGuru([BARIS_GURU[0], BARIS_GURU[1], BARIS_GURU[2], BARIS_GURU[4]]));
+    await g.page.click('#btnEksportGuru');
+    const p = await muatTurun(g.page, '#ekPdf');
+    const hasil = await lakarPdf(p.laluan, 'warga-48-pdf-guru-carian');
+    assert.ok(adaTeks(hasil.teks[0], 'Carian: Guru') && adaTeks(hasil.teks[0], '3 GURU') && !/SALIZA|IBRAHIM/.test(hasil.teks[0]), hasil.teks[0]);
+    await g.page.fill('#gCari', 'zzz');
+    assert.strictEqual(await g.page.locator('#btnEksportGuru').count(), 0);
+    await g.page.fill('#gCari', '');
+    assert.ok(await nampak(g.page, '#btnEksportGuru'));
+  });
+  await uji('senarai panjang dengan banyak lajur: PDF bertukar kepada A4 melintang, kepala jadual diulang, emel panjang dipecah dalam lajurnya; terlalu banyak lajur → popup kekal dengan sebabnya, Excel tetap boleh', async () => {
+    const d = tab('UsersGuru').d, asal = d.map((b) => b.slice());
+    const tambah = ['Gred', 'Opsyen', 'Alamat', 'Tarikh Lantikan'], lebih = ['Catatan 1', 'Catatan 2', 'Catatan 3', 'Catatan 4', 'Catatan 5', 'Catatan 6', 'Catatan 7', 'Catatan 8', 'Catatan 9'];
+    const nama = ['MUHAMMAD AQIL DANISH BIN MOHD FIRDAUS', 'NUR AISYAH HUMAIRA BINTI ABDUL RAHMAN', 'TENGKU PUTERI NUR ALEESYA DAMIA BINTI TENGKU MOHD ZULKIFLI', 'LEE WEI JIE', "ASMA' BINTI MOHD SHAZWAN"];
+    d[0].push(...tambah.concat(lebih).map(() => '')); d[1].push(...tambah, ...lebih);
+    for (let i = 2; i < d.length; i++) d[i].push('DG44', 'Sains', 'Kuala Selangor', '01/01/2015', ...lebih.map((x, k) => 'catatan ' + (k + 1) + ' guru ini'));
+    for (let i = 0; i < 45; i++) {
+      d.push(['G1' + ('0' + i).slice(-2), nama[i % nama.length] + ' ' + (i + 1), 'guru.nama.yang.sangat.panjang.' + (i + 1) + '@kusess.edu.my, g-200000' + ('0' + i).slice(-2) + '@moe-dl.edu.my', 'Guru Bahasa Melayu dan Penyelaras Tingkatan ' + (i % 5 + 1),
+        '019-300 ' + (1000 + i) + ' / 012-345 ' + (6000 + i), '', 'rahsia', 'DG' + (41 + i % 4 * 3), ['Fizik', 'Pendidikan Jasmani dan Kesihatan', 'Matematik Tambahan'][i % 3], 'No ' + (i + 1) + ', Jalan Melawati ' + (i % 9 + 1) + ', Taman Bendahara, 45000 Kuala Selangor, Selangor',
+        '0' + (i % 9 + 1) + '/0' + (i % 9 + 1) + '/20' + (10 + i % 15)].concat(lebih.map((x, k) => 'catatan ' + (k + 1) + ' bagi guru ke-' + (i + 1))));
+    }
+    try {
+      await g.page.click('#btnSegar');
+      await g.page.waitForSelector('#gSenarai .org');
+      assert.strictEqual(await g.page.textContent('#gBil'), '50 guru');
+      await g.page.click('#btnEksportGuru');
+      for (const x of tambah) await tandaLajur(g.page, x, true);
+      const f = await muatTurun(g.page, '#ekPdf');
+      const mentah = fs.readFileSync(f.laluan).toString('latin1');
+      assert.ok(/\/MediaBox \[0 0 841\.\d+ 595\.\d+\]/.test(mentah) && !/\/MediaBox \[0 0 595\./.test(mentah), 'A4 melintang apabila lajur tidak muat menegak');
+      const hasil = await lakarPdf(f.laluan, 'warga-49-pdf-guru-melintang');
+      assert.ok(hasil.halaman >= 2, 'halaman: ' + hasil.halaman);
+      hasil.teks.forEach((x, i) => assert.ok(adaTeks(x, 'BIL NAMA EMEL JAWATAN NO TELEFON GRED OPSYEN ALAMAT TARIKH LANTIKAN') && adaTeks(x, 'Halaman ' + (i + 1) + ' daripada ' + hasil.halaman), 'halaman ' + (i + 1) + ': ' + x.slice(0, 200)));
+      assert.ok(adaTeks(hasil.teks[0], '50 GURU') && adaTeks(hasil.teks[hasil.halaman - 1], "50 ASMA' BINTI MOHD SHAZWAN 45"), hasil.teks[hasil.halaman - 1].slice(-300));
+      assert.ok(hasil.dalamHalaman, 'teks terkeluar dari halaman: ' + JSON.stringify(hasil.luar.slice(0, 5)));
+      // 13 lajur lagi: tidak muat walaupun melintang → popup kekal terbuka dengan sebabnya; Excel menerima semua lajur
+      await g.page.click('#btnEksportGuru');
+      await tandaLajur(g.page, 'ID', true);
+      for (const x of lebih) await tandaLajur(g.page, x, true);
+      await g.page.click('#ekPdf');
+      await g.page.waitForSelector('#ekRalat:not(.tersembunyi)');
+      assert.ok(/Terlalu banyak lajur/.test(await g.page.textContent('#ekRalat')) && (await nampak(g.page, '#modalEksport')));
+      assert.ok(await g.page.$$eval('#modalEksport .btn', (x) => x.every((b) => !b.disabled)), 'butang boleh ditekan semula');
+      await tangkap(g.page, 'warga-50-popup-eksport-terlalu-banyak-lajur');
+      const x = await muatTurun(g.page, '#ekXlsx');
+      const sel = selHelaian(bacaZip(fs.readFileSync(x.laluan))['xl/worksheets/sheet1.xml']);
+      assert.deepStrictEqual([sel.length, sel[0].length, sel[0].slice(0, 3)], [51, 18, ['Nama', 'ID', 'Emel']]);
+      assert.ok(!sel[0].includes('Gambar') && !sel[0].includes('Password'));
+    } finally { d.length = 0; asal.forEach((b) => d.push(b)); }
+    await g.page.click('#btnSegar');
+    await g.page.waitForSelector('#gSenarai .org');
+    assert.strictEqual(await g.page.textContent('#gBil'), '5 guru');
+  });
   await uji('Panduan guru (tanpa bahagian admin); tiada data disimpan dalam peranti; log keluar mengosongkan skrin', async () => {
     await g.page.click('.tab-modul [data-tab="Panduan"]');
     const pd = await g.page.textContent('#panduanIsi');
     assert.ok(/Panduan Wargaku/.test(pd) && /Kerahsiaan/.test(pd) && /APDM/.test(pd) && !/Untuk admin MyKUSESS/.test(pd));
+    assert.ok(/butang Eksport di atas senarai guru/.test(pd) && /Eksport di sebelah nama kelas/.test(pd), 'panduan menerangkan kedua-dua eksport');
     await tangkap(g.page, 'warga-10-panduan', true);
     const simpanan = await g.page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)) + JSON.stringify(Object.assign({}, sessionStorage)));
     assert.ok(!/AHMAD|HAMIDAH|BERLIAN|130101/.test(simpanan), simpanan);
@@ -550,6 +691,23 @@ async function uji(nama, fn) {
     assert.deepStrictEqual(await g.page.$$eval('#oWs a.btn-ws', (x) => x.map((a) => a.textContent)), ['WhatsApp']);
     assert.ok(await nampak(g.page, '#btnPadam'));
     await tangkap(g.page, 'warga-11-admin-guru');
+  });
+  await uji('admin: popup eksport senarai guru menawarkan lajur sulit bertanda "admin sahaja", tidak ditanda secara lalai; fail tanpanya kecuali ditanda', async () => {
+    await g.page.keyboard.press('Escape');
+    await g.page.click('#btnEksportGuru');
+    assert.deepStrictEqual(await lajurDitawar(g.page), ['Nama [x] tetap', 'ID [ ]', 'Emel [x]', 'Jawatan [x]', 'No Telefon [x]', 'Password admin sahaja [ ]']);
+    await tangkap(g.page, 'warga-51-admin-popup-eksport-guru');
+    const f = await muatTurun(g.page, '#ekCsv');
+    assert.ok(!/rahsia|Password/.test(fs.readFileSync(f.laluan).toString('utf8')));
+    await g.page.click('#btnEksportGuru');
+    await tandaLajur(g.page, 'Password', true);
+    const s = await muatTurun(g.page, '#ekCsv');
+    assert.strictEqual(fs.readFileSync(s.laluan).slice(3).toString('utf8').split('\r\n')[1], '"NOR HAMIDAH BINTI AHMAD","g-10000001@moe-dl.edu.my","Guru Fizik","0123456701","rahsia1"');
+    await g.page.click('#btnEksportGuru');
+    await tandaLajur(g.page, 'Password', false);
+    await g.page.keyboard.press('Escape');
+    await g.page.click(org('#gSenarai', '3|NOR HAMIDAH BINTI AHMAD'));
+    await g.page.waitForSelector('#btnUbah');
   });
   await uji('admin ubah guru: hanya medan yang diubah ditulis ke UsersGuru', async () => {
     await g.page.click('#btnUbah');
@@ -894,6 +1052,26 @@ async function uji(nama, fn) {
     assert.deepStrictEqual(await t.page.evaluate(() => [!!EKSPORT.data, !!failSedia]), [true, true]);
     await keluar(t.page);
     assert.deepStrictEqual(await t.page.evaluate(() => [!!EKSPORT.data, !!failSedia]), [false, false]);
+  });
+  await uji('telefon: butang Eksport senarai guru muat dalam kepala senarai; pilihan lajur ≥ 44 px tanpa limpah; fail sedia; pilihan dibuang selepas log keluar', async () => {
+    await logGoogle(t.page, HAMIDAH);
+    await t.page.waitForSelector('#gSenarai .org');
+    const kepala = await t.page.evaluate(() => { const b = document.getElementById('btnEksportGuru').getBoundingClientRect(), k = document.querySelector('#gSenarai .kepala-senarai').getBoundingClientRect();
+      return [b.height >= 44, b.right <= k.right + 0.5, document.getElementById('gTajuk').getBoundingClientRect().right <= b.left]; });
+    assert.deepStrictEqual(kepala, [true, true, true]);
+    assert.strictEqual(await tiadaLimpah(t.page), true);
+    await t.page.click('#btnEksportGuru');
+    await t.page.waitForSelector('#modalEksport:not(.tersembunyi)');
+    assert.ok(await t.page.$$eval('#ekLajur label, #modalEksport .btn', (x) => x.every((b) => b.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().right <= b.closest('.kotak').getBoundingClientRect().right + 0.5)));
+    assert.ok(await t.page.$eval('#modalEksport .kotak', (k) => k.scrollWidth <= k.clientWidth + 1 && k.getBoundingClientRect().bottom <= window.innerHeight + 1));
+    await tangkap(t.page, 'warga-52-telefon-popup-eksport-guru');
+    await t.page.click('#ekPdf');
+    await t.page.waitForSelector('#modalFail:not(.tersembunyi)');
+    assert.ok(/^Senarai-Guru\.pdf · \d+ KB$/.test(await t.page.textContent('#failNama')) && (await nampak(t.page, '#failBuka')) && !(await nampak(t.page, '#failAmaran')));
+    assert.deepStrictEqual(await t.page.evaluate(() => [!!EKSPORT.guru, !!EKSPORT.pilih, !!failSedia]), [true, true, true]);
+    await t.page.click('#modalFail .btn.sekunder');
+    await keluar(t.page);
+    assert.deepStrictEqual(await t.page.evaluate(() => [!!EKSPORT.guru, !!EKSPORT.pilih, !!failSedia]), [false, false, false]);
   });
   await uji('telefon (admin): pautan "Papar guru yang disorok" dan kad Guru yang disorok muat tanpa limpah; sasaran sentuh ≥ 44 px', async () => {
     await logGoogle(t.page, ADMIN);

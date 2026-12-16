@@ -1242,6 +1242,12 @@ Portal → Admin → Statistik (admin sahaja). Dua sumber yang berasingan; butir
   dengan telefon sebenar, dan menguji jejari / ketepatan GPS di dalam bangunan. Panggilan pelayan-ke-pelayan ke API Takwimku dan e-Relief
   (`UrlFetchApp` POST → ubah hala Apps Script) belum pernah dijalankan di Apps Script sebenar.
 
+## Pembentangan (`pembentangan/`, 16 Dis 2026)
+Slaid pembentangan MyKUSESS (49 slaid, PDF + PowerPoint bergambar) diminta pengguna: fon Fredoka + Poppins, tema portal. Tidak dihoskan.
+Teks dalam `pembentangan/kandungan.py`, susunan dalam `bina.py`; cara jana semula dalam `pembentangan/README.md`. Keputusan pengguna: nota
+"lokasi boleh dipalsukan" dibuang daripada slaid Punchku (jangan tambah semula dalam pembentangan). Angka dalam slaid (21 jubin, 13 modul,
+800+ ujian, 165 keluaran) ialah keadaan v1.77.0: kemas kini jika pembentangan dijana semula untuk versi lain.
+
 ## Gaya kod
 - Ikut gaya fail sedia ada: nama BM ringkas, fungsi pembantu `.gs` berakhir dengan `_`, tiada pustaka baharu tanpa sebab.
 - Tema: portal merah / biru logo SMSKS, SiDIA `#B7791F`, PBDku indigo `#4338CA`, e-Relief slate `#334155` + aksen ambar,

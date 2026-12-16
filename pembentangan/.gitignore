@@ -1,0 +1,4 @@
+# alat penjana PowerPoint (npm install pptxgenjs) dan cache ikon tangkapan skrin: dijana semula, tidak dijejak
+.alat/
+ikon-cache/
+__pycache__/

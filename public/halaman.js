@@ -6,6 +6,17 @@
   let u = {}; try { u = JSON.parse(localStorage.getItem('mk_umum') || '{}'); } catch (e) {}
   const h1 = u.headerBaris1 ?? PORTAL.headerBaris1, h2 = u.headerBaris2 ?? PORTAL.headerBaris2;
   const aktif = document.body.dataset.halaman;
+  // Bahasa arahan (v1.82): panduan.html (BM) dan panduan-en.html (Inggeris). Pilihan dikongsi dengan portal (localStorage.mk_bahasa).
+  const halEn = document.body.dataset.bahasa === 'en';
+  let bhs = 'ms'; try { bhs = localStorage.getItem('mk_bahasa') === 'en' ? 'en' : 'ms'; } catch (e) {}
+  if (aktif === 'panduan' && !halEn && bhs === 'en') { location.replace('panduan-en.html' + location.hash); return; }
+  const hrefPanduan = () => ((halEn || bhs === 'en') ? 'panduan-en.html' : 'panduan.html');
+  window.tukarBahasaHal = (b) => {
+    try { localStorage.setItem('mk_bahasa', b); } catch (e) {}
+    if ((b === 'en') !== halEn) location.href = (b === 'en' ? 'panduan-en.html' : 'panduan.html') + location.hash;
+  };
+  const suis = aktif !== 'panduan' ? '' : `<div class="bhs-suis" id="bhsSuis" role="group" aria-label="Bahasa arahan / Instruction language">${[['ms', 'BM'], ['en', 'EN']].map(([k, l]) =>
+    `<button type="button" data-b="${k}" class="${(k === 'en') === halEn ? 'on' : ''}" aria-pressed="${(k === 'en') === halEn}" onclick="tukarBahasaHal('${k}')">${l}</button>`).join('')}</div>`;
 
   document.body.insertAdjacentHTML('afterbegin', `
     <header class="top-bar">
@@ -17,17 +28,18 @@
           <span class="brand-sub">${h1 || ''}</span><span class="brand-sub brand-sub2">${h2 || ''}</span>
         </span>
       </a>
+      ${suis}
     </header>`);
   const wrap = document.querySelector('.wrap');
   wrap.insertAdjacentHTML('afterbegin', `
     <a class="back-link" href="./" style="display:inline-block;text-decoration:none">‹ Kembali ke MyKUSESS</a>
     <nav class="hal-nav">
       ${[['pengenalan', 'Pengenalan', 'info-circle'], ['panduan', 'Panduan', 'book-2'], ['privasi', 'Privasi & Terma', 'shield-lock']].map(([k, l, i]) =>
-        `<a href="${k}.html" class="${aktif === k ? 'active' : ''}">${ic(i, aktif === k ? '#ffffff' : '#6F6262')} ${l}</a>`).join('')}
+        `<a href="${k === 'panduan' ? hrefPanduan() : k + '.html'}" class="${aktif === k ? 'active' : ''}">${ic(i, aktif === k ? '#ffffff' : '#6F6262')} ${l}</a>`).join('')}
     </nav>`);
   document.body.insertAdjacentHTML('beforeend', `
     <footer class="app-footer">
-      <p class="footer-links"><a href="pengenalan.html">Pengenalan</a> · <a href="panduan.html">Panduan</a> · <a href="privasi.html">Privasi & Terma</a></p>
+      <p class="footer-links"><a href="pengenalan.html">Pengenalan</a> · <a href="${hrefPanduan()}">Panduan</a> · <a href="privasi.html">Privasi & Terma</a></p>
       <p>© ${new Date().getFullYear()} SM Sains Kuala Selangor · Cikgu Ibrahim bin Kadri</p>
       <p>Versi ${PORTAL.versi} · ${PORTAL.tarikhVersi}</p>
     </footer>`);

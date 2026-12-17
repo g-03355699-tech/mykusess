@@ -1026,7 +1026,7 @@ async function uji(nama, fn) {
     const ukur = await r.page.evaluate(() => {
       const b = document.getElementById('btnSegar').getBoundingClientRect(), k = document.querySelector('.top-bar .brand-text').getBoundingClientRect();
       return { label: document.getElementById('btnSegar').getAttribute('aria-label'), saiz: b.width >= 40 && b.height >= 40, dalam: b.right <= window.innerWidth - 10 && b.left >= k.right,
-        teks: k.width >= 150, lebar: document.documentElement.scrollWidth <= window.innerWidth + 1, versi: document.getElementById('appVersion').textContent };
+        teks: k.width >= 120, lebar: document.documentElement.scrollWidth <= window.innerWidth + 1, versi: document.getElementById('appVersion').textContent };
     });
     assert.deepStrictEqual(ukur, { label: 'Muat semula', saiz: true, dalam: true, teks: true, lebar: true, versi: 'v' + PORTAL_VERSI });
     await tangkap(r.page, 'portal-29-butang-muat-semula');
@@ -1442,6 +1442,85 @@ async function uji(nama, fn) {
       assert.deepStrictEqual(n.ralat, []);
     });
     await n.ctx.close();
+  }
+
+  /* ---------------- Bahasa arahan BM / EN (v1.82) ---------------- */
+  console.log('\n== Bahasa arahan BM / EN ==');
+  {
+    const k = await konteks({ viewport: { width: 420, height: 900 } });
+    const EN_LALAI = JSON.parse(JSON.stringify(vm.runInNewContext(fs.readFileSync(path.join(AKAR, 'config.js'), 'utf8') + '\n;({ a: APPS_LALAI, P: PORTAL })')));
+    const kelasku = EN_LALAI.a.find((a) => a.id === 'kelasku');
+    await uji('lalai BM; butang EN: penerangan jubin, kad sambutan dan ringkasan dalam bahasa Inggeris, butang dan nama jubin kekal BM; pilihan diingat', async () => {
+      await buka(k.page, jubin());
+      assert.deepStrictEqual(await k.page.$$eval('#bhsSuis button', (x) => x.map((b) => [b.textContent, b.classList.contains('on')])), [['BM', true], ['EN', false]]);
+      assert.ok((await k.page.textContent('.landing-head')).includes('Tekan jubin'));
+      await k.page.click('#bhsSuis button[data-b="en"]');
+      assert.strictEqual(await k.page.evaluate(() => [document.documentElement.lang, localStorage.getItem('mk_bahasa')].join()), 'en,en');
+      const sambut = await k.page.textContent('.landing-head');
+      assert.ok(/^\s*Good (morning|afternoon|evening)/.test(sambut) && sambut.includes('Tap a tile to see what the app does'), sambut);
+      assert.deepStrictEqual(await namaJubin(k.page).then((n) => n.includes('Kelasku')), true);
+      await tekanJubin(k.page, 'Kelasku');
+      await k.page.waitForSelector('.pw-kad .pw-penerangan');
+      const p = await k.page.evaluate(() => ({ r: document.querySelector('.pw-kad .pw-ringkas').textContent, t: document.querySelector('.pw-kad .pw-penerangan').textContent,
+        c: [...document.querySelectorAll('.pw-kad .pw-chips span')].map((s) => s.textContent), m: document.querySelector('.pw-kad .btn-masuk').textContent.trim(),
+        j: document.querySelector('.pw-kad .pw-terus').textContent.trim(), lang: document.querySelector('.pw-kad .pw-penerangan').getAttribute('lang') }));
+      assert.deepStrictEqual(p, { r: kelasku.ringkas_en, t: kelasku.penerangan_en, c: ['Class teachers'], m: 'Masuk Kelasku', j: 'Jangan paparkan penerangan ini lagi', lang: 'en' });
+      await tangkap(k.page, 'portal-42-en-popup');
+      await k.page.keyboard.press('Escape');
+      assert.ok((await k.page.textContent('.tab-btn:first-child')).includes('Utama'), 'tab kekal BM');
+      await k.page.reload();
+      await k.page.waitForSelector('.role-card');
+      assert.ok((await k.page.textContent('.landing-head')).includes('Tap a tile'), 'EN diingat selepas muat semula');
+    });
+    await uji('tab Panduan dalam bahasa Inggeris (id sama), pautan ke panduan-en.html; BM kembali kepada teks asal', async () => {
+      await k.page.click('.tab-btn:has-text("Panduan")');
+      await k.page.waitForSelector('#pdHero');
+      const u = await k.page.evaluate(() => ({ h: document.querySelector('#pdHero h2').textContent, s: document.getElementById('pdSejarah').textContent.slice(0, 30),
+        l: document.getElementById('pdAplikasi').getAttribute('href'), f: document.querySelector('footer a[data-panduan]').getAttribute('href'), b: document.querySelectorAll('.pd-lompat button').length }));
+      assert.deepStrictEqual(u, { h: 'MyKUSESS Guide', s: 'Before MyKUSESS, KUSESS used K', l: 'panduan-en.html', f: 'panduan-en.html', b: 4 });
+      await tangkap(k.page, 'portal-43-en-panduan');
+      await k.page.click('#bhsSuis button[data-b="ms"]');
+      await k.page.waitForSelector('#pdHero');
+      assert.deepStrictEqual([await k.page.textContent('#pdHero h2'), await k.page.getAttribute('#pdAplikasi', 'href'), await k.page.getAttribute('footer a[data-panduan]', 'href')], ['Panduan MyKUSESS', 'panduan.html', 'panduan.html']);
+    });
+    await uji('panduan aplikasi: panduan.html melencong ke panduan-en.html jika EN dipilih; suis BM / EN pada halaman itu; bilangan bahagian sama', async () => {
+      await k.page.evaluate(() => localStorage.setItem('mk_bahasa', 'en'));
+      await k.page.goto(asas + '/panduan.html#guru');
+      await k.page.waitForURL(/panduan-en\.html#guru$/);
+      await k.page.waitForSelector('#tabPeranan button.active');
+      const en = await k.page.evaluate(() => ({ tab: [...document.querySelectorAll('#tabPeranan button')].map((b) => b.textContent.trim()), aktif: document.querySelector('#tabPeranan button.active').dataset.p,
+        acc: document.querySelectorAll('details.acc').length, lang: document.documentElement.lang, lebar: document.documentElement.scrollWidth <= innerWidth + 1 }));
+      assert.deepStrictEqual(en, { tab: ['General', 'Parents', 'Students', 'Teachers'], aktif: 'guru', acc: 34, lang: 'en', lebar: true });
+      await tangkap(k.page, 'portal-44-panduan-en');
+      await k.page.click('#bhsSuis button[data-b="ms"]');
+      await k.page.waitForURL(/\/panduan\.html#guru$/);
+      await k.page.waitForSelector('#tabPeranan button.active');
+      assert.deepStrictEqual([await k.page.evaluate(() => document.querySelectorAll('details.acc').length), await k.page.evaluate(() => localStorage.getItem('mk_bahasa'))], [34, 'ms']);
+    });
+    await uji('admin → Jubin: medan Inggeris (petunjuk = lalai) disimpan dan dipaparkan dengan butang EN; telefon 360 px tanpa limpah', async () => {
+      await buka(k.page, jubin(), ADMIN);
+      await k.page.waitForFunction(() => { const b = document.getElementById('akaunBar'); return !!b && b.dataset.kump === 'guru' && b.dataset.status === 'sah'; });
+      await keAdmin(k.page);
+      await k.page.click('#adminIsi .adm-row[data-id="takwimku"] button[title="Edit"]');
+      await k.page.waitForSelector('#jPeneranganEn');
+      assert.strictEqual(await k.page.getAttribute('#jPeneranganEn', 'placeholder'), EN_LALAI.a.find((a) => a.id === 'takwimku').penerangan_en);
+      await k.page.fill('#jPeneranganEn', 'The official school calendar (custom English text).');
+      await k.page.click('.pw-kad button.primary:has-text("Simpan")');
+      await tungguToast(k.page, 'Jubin disimpan.');
+      assert.strictEqual((await fsApps(k.page)).takwimku.penerangan_en, 'The official school calendar (custom English text).');
+      await k.page.click('.tab-btn:has-text("Utama")');
+      await k.page.click('#bhsSuis button[data-b="en"]');
+      await tekanJubin(k.page, 'Takwimku');
+      await k.page.waitForSelector('.pw-kad .pw-penerangan');
+      assert.strictEqual(await k.page.textContent('.pw-kad .pw-penerangan'), 'The official school calendar (custom English text).');
+      await k.page.keyboard.press('Escape');
+      await k.page.setViewportSize({ width: 360, height: 740 });
+      assert.ok(await k.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.getElementById('bhsSuis').getBoundingClientRect().right <= innerWidth));
+      await tangkap(k.page, 'portal-45-en-telefon');
+      await k.page.click('#bhsSuis button[data-b="ms"]');
+      assert.deepStrictEqual(k.ralat, []);
+    });
+    await k.ctx.close();
   }
 
   /* ---------------- Kategori jubin (v1.80) ---------------- */

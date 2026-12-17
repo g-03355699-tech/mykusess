@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.82.0 — 17 Dis 2026
+**Portal: arahan dan penerangan dalam bahasa Inggeris (BM / EN)**
+- Butang **BM / EN** di kepala laman portal (pada telefon, satu butang padat). Pilihan diingat pada peranti; lalai BM
+- Dalam mod EN, hanya **arahan dan penerangan** bertukar ke bahasa Inggeris: penerangan dan ringkasan jubin dalam popup, kad sambutan, penjelasan bar akaun, tab **Panduan** portal dan halaman **panduan setiap aplikasi** (`panduan-en.html`). Butang, tab, menu, nama jubin dan data kekal dalam BM; arahan menyebut nama butang BM dengan maksudnya
+- Teks Inggeris disediakan untuk semua jubin lalai dan aplikasi luar. **Admin → Jubin**: medan Ringkasan, Penerangan dan Pengguna dalam bahasa Inggeris (kosong = teks Inggeris lalai). **Admin → Umum**: tajuk dan teks kad sambutan dalam bahasa Inggeris
+- Modul (Kelasku, e-Relief dan lain-lain) tidak berubah
+
 ## 1.81.0 — 17 Dis 2026
 **Portal: kategori diurus terus dari Admin**
 - Segmen baharu **Admin → Kategori**: tambah kategori (nama, label pendek untuk telefon, ikon), namakan semula, susun naik / turun dan padam

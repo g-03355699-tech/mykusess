@@ -34,6 +34,7 @@
       <span class="brand-sub brand-sub2" id="hdr2"></span>
     </span>
   </button>
+  <div class="bhs-suis" id="bhsSuis" role="group" aria-label="Bahasa arahan / Instruction language" title="Bahasa arahan dan penerangan / Language of instructions"><button type="button" data-b="ms" onclick="tukarBahasa('ms')">BM</button><button type="button" data-b="en" onclick="tukarBahasa('en')">EN</button></div>
   <button type="button" class="hdr-btn" id="btnSegar" onclick="muatSemula()" aria-label="Muat semula" title="Muat semula">
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
   </button>
@@ -45,7 +46,7 @@
 </div>
 
 <footer class="app-footer">
-  <p class="footer-links"><a href="pengenalan.html">Pengenalan</a> · <a href="panduan.html">Panduan aplikasi</a> · <a href="privasi.html">Privasi & Terma</a></p>
+  <p class="footer-links"><a href="pengenalan.html">Pengenalan</a> · <a href="panduan.html" data-panduan>Panduan aplikasi</a> · <a href="privasi.html">Privasi & Terma</a></p>
   <p>© <span id="tahun"></span> SM Sains Kuala Selangor · Cikgu Ibrahim bin Kadri</p>
   <p id="versiFooter"></p>
   <p>Ada masalah? <a id="hubungi" href="#" target="_blank" rel="noopener">Hubungi kami</a></p>
@@ -71,7 +72,36 @@ function popup(html, cls = ''){
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupPopup(); });
 
+/* ======================= BAHASA ARAHAN (v1.82, permintaan pengguna) =======================
+ * Hanya ARAHAN dan PENERANGAN ada versi Inggeris: penerangan jubin (popup, ringkasan), kad sambutan, penjelasan bar akaun, tab Panduan dan halaman
+ * panduan aplikasi (panduan-en.html). Butang, tab, label dan data kekal dalam BM. Pilihan pada peranti: localStorage.mk_bahasa ('ms' | 'en'), lalai BM.
+ * Teks Inggeris jubin: medan `ringkas_en` / `penerangan_en` / `pengguna_en` (Admin → Jubin), selainnya lalai dalam config.js; tiada = teks BM. */
+let BAHASA = (() => { try { return localStorage.getItem('mk_bahasa') === 'en' ? 'en' : 'ms'; } catch (e) { return 'ms'; } })();
+const enAktif = () => BAHASA === 'en';
+const L = (ms, en) => (enAktif() ? en : ms);
+/** Medan teks jubin dalam bahasa arahan semasa: medan `<medan>_en` jubin, lalai Inggeris (APPS_LALAI / PENERANGAN_LAIN), atau teks BM. */
+function teksJubin(a, medan){
+  if (!a) return '';
+  if (!enAktif()) return a[medan] || '';
+  if (a[medan + '_en']) return a[medan + '_en'];
+  const l = APPS_LALAI.find(x => x.id === a.id) || PENERANGAN_LAIN[a.id] || {};
+  return l[medan + '_en'] || a[medan] || '';
+}
+/** Teks Inggeris lalai satu jubin (config.js), untuk petunjuk dalam borang Admin. */
+const enLalai = (id, medan) => ((APPS_LALAI.find(x => x.id === id) || PENERANGAN_LAIN[id] || {})[medan + '_en'] || '');
+const hrefPanduan = () => (enAktif() ? 'panduan-en.html' : 'panduan.html');
+function lukisBahasa(){
+  document.documentElement.lang = enAktif() ? 'en' : 'ms';
+  document.querySelectorAll('#bhsSuis button').forEach(b => { const on = b.dataset.b === BAHASA; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  document.querySelectorAll('a[data-panduan]').forEach(a => { a.href = hrefPanduan(); });
+}
+function tukarBahasa(b){
+  BAHASA = b === 'en' ? 'en' : 'ms';
+  try { localStorage.setItem('mk_bahasa', BAHASA); } catch (e) {}
+  lukisBahasa(); tutupPopup(); render();
+}
 document.getElementById('appVersion').textContent = 'v' + PORTAL.versi;
+lukisBahasa();
 function isiHeader(){
   const u = state && state.umum || {};
   document.getElementById('hdr1').textContent = u.headerBaris1 ?? PORTAL.headerBaris1;
@@ -255,15 +285,15 @@ function kadAkaun(){
   if (isAdmin() && P.sebagai) return bar('pratonton', 'eye', '#8a5a00', 'Pratonton: ' + esc(KUMP_NAMA[P.sebagai]), 'Beginilah halaman utama bagi kumpulan ini. Hanya anda yang melihat pratonton ini.',
     `<button class="ghost" id="btnTamatPratonton" onclick="lihatSebagai('')">Tamat</button>`);
   if (!user) return state.apps.some(a => a.aktif !== false && !lihatJubin(a).includes('awam'))
-    ? bar('', 'lock', '#1B3A9E', 'Guru, staf dan murid', 'Log masuk dengan ID DELIMa atau emel @kusess.edu.my untuk melihat semua aplikasi anda.',
+    ? bar('', 'lock', '#1B3A9E', 'Guru, staf dan murid', L('Log masuk dengan ID DELIMa atau emel @kusess.edu.my untuk melihat semua aplikasi anda.', 'Teachers, staff and students: sign in with your DELIMa ID or @kusess.edu.my email to see all your apps.'),
       `<button class="primary" id="btnLogMasukUtama" onclick="logMasuk()">Log masuk</button>`) : '';
   const emel = esc(user.email || '');
   if (P.status === 'semak') return bar('', 'loader-2', '#6F6262', 'Menyemak akaun…', emel, keluar);
-  if (P.status === 'gagal') return bar('', 'alert-triangle', '#B7791F', 'Akaun tidak dapat disemak', 'Senarai sekolah tidak dapat dicapai buat masa ini, jadi hanya aplikasi umum dipaparkan.',
+  if (P.status === 'gagal') return bar('', 'alert-triangle', '#B7791F', 'Akaun tidak dapat disemak', L('Senarai sekolah tidak dapat dicapai buat masa ini, jadi hanya aplikasi umum dipaparkan.', 'The school list cannot be reached right now, so only public apps are shown.'),
     `<button class="ghost" id="btnSemakLagi" onclick="semakPeranan(true)">Cuba lagi</button>`);
-  if (P.kump === 'lain') return bar('', 'user-question', '#B7791F', emel, P.sebab === 'PINDAH' ? 'Akaun ini bertanda TPS (telah pindah sekolah) dalam senarai sekolah.'
-    : P.sebab === 'DOMAIN' ? 'Ini emel peribadi. Aplikasi guru, staf dan murid hanya dipaparkan apabila anda log masuk dengan ID DELIMa atau emel @kusess.edu.my anda.'
-    : 'Akaun ini tiada dalam senarai murid atau guru ' + esc(PORTAL.sekolah) + '. Guna ID DELIMa atau emel @kusess.edu.my anda.', keluar);
+  if (P.kump === 'lain') return bar('', 'user-question', '#B7791F', emel, P.sebab === 'PINDAH' ? L('Akaun ini bertanda TPS (telah pindah sekolah) dalam senarai sekolah.', 'This account is marked TPS (transferred to another school) in the school list.')
+    : P.sebab === 'DOMAIN' ? L('Ini emel peribadi. Aplikasi guru, staf dan murid hanya dipaparkan apabila anda log masuk dengan ID DELIMa atau emel @kusess.edu.my anda.', 'This is a personal email. Apps for teachers, staff and students are only shown when you sign in with your DELIMa ID or @kusess.edu.my email.')
+    : L('Akaun ini tiada dalam senarai murid atau guru ' + esc(PORTAL.sekolah) + '. Guna ID DELIMa atau emel @kusess.edu.my anda.', 'This account is not in the student or teacher list of ' + esc(PORTAL.sekolah) + '. Use your DELIMa ID or @kusess.edu.my email.'), keluar);
   return bar('', P.kump === 'guru' ? 'user-check' : 'school', '#166534', esc(P.nama || user.displayName || user.email), esc(KUMP_NAMA[P.kump]) + ' · ' + emel, keluar);
 }
 /** Halaman yang jubinnya tidak dipaparkan kepada kumpulan ini. */
@@ -314,7 +344,99 @@ function render(){
  * Tab Panduan (v1.67.0, permintaan pengguna): mengapa portal ini diwujudkan, panduan penggunaan portal, pembangun dan soalan lazim.
  * Teks statik dalam bahasa formal. Panduan setiap aplikasi kekal dalam panduan.html (dipautkan dari sini). Fakta tentang pembangun datang
  * daripada pengguna (PORTAL.pembangun; solo; masa yang lama): jangan tambah dakwaan baharu tentang dirinya tanpa bertanya. */
+/* Tab Panduan dalam bahasa Inggeris (v1.82): kandungan yang sama dengan renderPanduan, struktur dan id yang sama. Label butang yang disebut kekal BM
+ * (cth Masuk, Log masuk) kerana antara muka kekal BM. Apabila renderPanduan diubah, kemas kini fungsi ini juga. */
+function renderPanduanEn(){
+  const acc = (ikon, warna, tajuk, isi, buka) => `<details class="acc"${buka ? ' open' : ''}><summary><span class="acc-icon" style="--w:${warna}"><img src="${icUrl(ikon, warna)}" alt=""></span>${tajuk}</summary><div class="acc-isi">${isi}</div></details>`;
+  const s = esc(PORTAL.sekolah), pb = PORTAL.pembangun || {};
+  $app.innerHTML = `
+    <section class="hal-hero" id="pdHero" lang="en">
+      <h2>MyKUSESS Guide</h2>
+      <p>One portal for every digital service at ${s}. This page explains why the portal was created, how to use it, who is behind it, and answers to frequently asked questions.</p>
+    </section>
+    <nav class="pd-lompat" aria-label="Guide contents">
+      ${[['pdKenapa', 'Purpose'], ['pdGuna', 'How to use'], ['pdPembangun', 'Developer'], ['pdFaq', 'FAQ']].map(([id, l]) => `<button class="chip-btn" onclick="document.getElementById('${id}').scrollIntoView({ behavior: 'smooth', block: 'start' })">${l}</button>`).join('')}
+    </nav>
+
+    <div lang="en">
+    <div class="section-title" id="pdKenapa"><h3>Why MyKUSESS was created</h3></div>
+    <div class="prosa">
+      <p id="pdSejarah">Before MyKUSESS, KUSESS used <b>KusessAppV2</b>, which ran in prototype mode for almost eight years. Throughout that time it helped the KUSESS community a great deal, especially teachers.</p>
+      <p>During that period, every school system also had its own link, sign-in method and look. Teachers had to keep many links, while parents and students had to search for where each matter could be handled. MyKUSESS was developed to end that complexity.</p>
+      <ul class="pd-sebab">
+        <li><b>Carrying out the school administration's vision.</b> The portal was created at the direction of the school administrators, in line with efforts to digitalise school management and the delivery of school information.</li>
+        <li><b>Lightening teachers' workload.</b> Daily tasks such as attendance, relief teaching, room bookings and class records can be completed in a few taps on a phone, reducing paper forms and repetitive work.</li>
+        <li><b>A one-stop centre.</b> All school applications are gathered under one address, <b>mykusess.web.app</b>. Only one link to remember.</li>
+        <li><b>Built specifically for KUSESS.</b> Every module is designed 100% around the needs, workflows and culture of ${s}. It is not generic software that has been adapted, but was built from scratch for this school.</li>
+        <li><b>One shared source of information.</b> The modules refer to the same school lists of teachers and students, so the information shown is consistent from one application to another.</li>
+        <li><b>Bringing the school closer to parents and students.</b> The school calendar, PBD reports, outing and overnight leave applications and card replacements can be handled from home, at any time.</li>
+        <li><b>Official announcements arrive quickly.</b> School announcements are posted in the Info tab and can be shown as a pop-up when the portal is opened.</li>
+        <li><b>Mobile friendly.</b> The portal is designed for phone screens first and can be installed on the home screen like a normal app, without downloading from an app store.</li>
+        <li><b>Access by role.</b> Visitors, students, teachers and staff see only the applications relevant to them, and applications that require sign-in check their own users.</li>
+        <li><b>Always growing.</b> New modules are added and existing modules are improved from time to time, according to the school's needs.</li>
+      </ul>
+    </div>
+
+    <div class="section-title" id="pdGuna"><h3>How to use the portal</h3></div>
+    ${acc('login-2', '#1B3A9E', 'Step 1: Sign in (teachers, staff and students)', `
+      <ol><li>On the <b>Utama</b> (home) page, tap the <b>Log masuk</b> (sign in) button.</li>
+      <li>Choose your <b>DELIMa ID</b> (…@moe-dl.edu.my) or <b>@kusess.edu.my</b> email.</li>
+      <li>Your name and group (teacher / staff or student) are shown, and your application tiles appear.</li></ol>
+      <ul><li>You only need to sign in <b>once</b> on each device; the portal remembers it.</li>
+      <li><b>Parents and visitors do not need to sign in.</b> Public applications are always shown.</li>
+      <li>Personal emails (for example Gmail) do not show teacher or student applications. Use your official account.</li>
+      <li>On a shared phone, tap <b>Log keluar</b> (sign out) when you are done.</li></ul>`, true)}
+    ${acc('layout-grid', '#B3122E', 'Step 2: Opening an application from a tile', `
+      <ol><li>Tap any <b>tile</b>. A pop-up shows what the application does and who uses it.</li>
+      <li>Tap the <b>Masuk</b> (enter) button to open the application.</li></ol>
+      <ul><li>Tick <b>Jangan paparkan penerangan ini lagi</b> (do not show this description again) if you want that tile to open directly in future. The <b>(i)</b> button in the corner of the tile shows the description again.</li>
+      <li>A tile that shows the <b>number of applications</b> under its name is a group of applications: tap it to see the list.</li>
+      <li>The <b>BARU</b> (new) badge marks a recently added application.</li>
+      <li>Choose a <b>category</b> above the tiles (for example <b>Pengurusan Sekolah</b>, school management) to show only the applications in that category; <b>Semua</b> (all) shows every application. Your choice is remembered on that device.</li>
+      <li>The <b>BM / EN</b> button at the top switches the language of instructions and descriptions. Buttons and menus remain in Malay.</li></ul>`)}
+    ${acc('speakerphone', '#E07B00', 'Info tab: school announcements', `
+      <ul><li>The <b>Info</b> tab is the school's official notice board. The latest announcements are shown at the top.</li>
+      <li>A <b>yellow dot</b> on the Info tab means there are announcements you have not read.</li>
+      <li>Very important announcements are shown as a <b>pop-up</b> as soon as the portal opens.</li></ul>`)}
+    ${acc('share', '#1da851', 'Kongsi tab: share MyKUSESS', `
+      <p>Tap <b>Kongsi</b> (share) to send the MyKUSESS link via WhatsApp, with a ready-made message for parents or teachers. Ideal for class WhatsApp groups.</p>`)}
+    ${acc('device-mobile-plus', '#0D9488', 'Install MyKUSESS on your phone’s home screen', `
+      <p><b>Android (Chrome)</b>: tap the <b>Pasang</b> (install) button on the Utama page, or the <b>⋮</b> menu → <b>Add to Home screen</b>.</p>
+      <p><b>iPhone / iPad (Safari)</b>: tap the <b>Share</b> button (the square with an upward arrow) → <b>Add to Home Screen</b> → <b>Add</b>.</p>
+      <p>Once installed, MyKUSESS opens like a normal app, without the browser's address bar.</p>`)}
+    ${acc('refresh', '#6F6262', 'Refreshing and returning to the portal', `
+      <ul><li>Tap the <b>refresh</b> button (circular arrow) in the top right corner to get the latest version and announcements.</li>
+      <li>The portal also refreshes itself when it is reopened after a long time unused.</li>
+      <li>From inside an application, tap the <b>home</b> icon or the <b>MyKUSESS</b> link to return to the portal.</li></ul>`)}
+    <a class="pd-pautan" id="pdAplikasi" href="${hrefPanduan()}"><img src="${icUrl('book-2', '#1B3A9E')}" alt=""><span><b>Guide to each application</b><small>Detailed steps for Kelasku, e-Relief, Punchku, PdPcku, Jadualku and others, according to your role.</small></span><img class="arah" src="${icUrl('chevron-right', '#9A8A8A')}" alt=""></a>
+
+    <div class="section-title" id="pdPembangun"><h3>Developer</h3></div>
+    <div class="prosa pd-pembangun">
+      <div class="pd-orang"><span class="pd-avatar"><img src="${icUrl('user-code', '#B3122E')}" alt=""></span><span><b id="pdNama">${esc(pb.nama || '')}</b><small>${esc(pb.jawatan || '')}</small></span></div>
+      <p>MyKUSESS was developed entirely by a member of ${s} itself, <b>single-handedly</b>: from interface design, programming and databases to testing, maintenance and the writing of this guide.</p>
+      <p>Its development <b>took a long time</b>. Each module was built one by one, tested and refined repeatedly before being used by the school community.</p>
+      <ul><li><b>Built within the school, for the school.</b> No outside vendor is involved, so every new school need can be turned directly into a feature of this portal.</li>
+      <li><b>Technology</b>: Firebase (hosting and Google sign-in), Google Apps Script, Google Sheets and Google Drive.</li>
+      <li><b>Continuously maintained.</b> The version number at the top of the portal shows the latest update.</li></ul>
+      <p class="kotak">Suggestions for improvement and problem reports are very welcome. Your feedback is what makes MyKUSESS better for everyone. <a href="${esc(PORTAL.hubungi)}" target="_blank" rel="noopener">Contact the developer</a>.</p>
+    </div>
+
+    <div class="section-title" id="pdFaq"><h3>Frequently asked questions</h3></div>
+    ${acc('help-circle', '#6F6262', 'Why do I only see a few tiles?', `<p>Without signing in, only public applications are shown. Teachers, staff and students need to tap <b>Log masuk</b> on the Utama page to see all their applications.</p>`)}
+    ${acc('help-circle', '#6F6262', 'Which account should I use?', `<p>Use your <b>DELIMa ID</b> (…@moe-dl.edu.my) or the <b>@kusess.edu.my</b> email registered in the school records. Personal emails are not accepted as teacher or student accounts.</p>`)}
+    ${acc('help-circle', '#6F6262', 'I have signed in, but teacher or student applications are still not shown.', `<p>Check the email shown on the account bar on the Utama page. If it is a personal email, sign out and sign in again with your DELIMa ID or @kusess.edu.my email. If your official account is still not recognised, it may not yet be registered in the school list: please contact the developer.</p>`)}
+    ${acc('help-circle', '#6F6262', 'Does MyKUSESS store my password?', `<p>No. Sign-in is handled entirely by Google. MyKUSESS only receives the account's name and email from Google as confirmation, and never sees or stores your password. More details are in the <a href="privasi.html">Privacy Policy &amp; Terms</a> (in Malay).</p>`)}
+    ${acc('help-circle', '#6F6262', 'Do parents need to sign in?', `<p>No. Applications for parents and the public are shown without signing in. Some applications ask for student details (for example the student's DELIMa ID) within the application itself.</p>`)}
+    ${acc('help-circle', '#6F6262', 'Does MyKUSESS need to be downloaded or paid for?', `<p>No. MyKUSESS opens directly in the browser and can be installed on the home screen without an app store. Using the portal is free of charge. Payment only applies to certain matters stated in the relevant application, for example replacing a MyKUSESS card.</p>`)}
+    ${acc('help-circle', '#6F6262', 'The display looks old or has not been updated.', `<p>Tap the <b>refresh</b> button in the top right corner. If it is still the same, close MyKUSESS completely and open it again.</p>`)}
+    ${acc('help-circle', '#6F6262', 'The tile description pop-up no longer appears.', `<p>You previously ticked <b>Jangan paparkan penerangan ini lagi</b> for that tile. Tap the <b>(i)</b> button in the corner of the tile to see its description, and untick it if you want the pop-up to appear again.</p>`)}
+    ${acc('help-circle', '#6F6262', 'An application cannot be opened or shows an error.', `<p>Make sure your internet connection is stable, then tap the refresh button and try again. If the problem continues, take a screenshot of the error and send it to the developer.</p>`)}
+    ${acc('help-circle', '#6F6262', 'How do I give a suggestion or report a problem?', `<p>Tap <a href="${esc(PORTAL.hubungi)}" target="_blank" rel="noopener">Contact the developer</a> (WhatsApp), or the <b>Hubungi kami</b> (contact us) link at the bottom of the portal. State the application involved and include a screenshot if possible.</p>`)}
+    </div>
+    <p class="pd-kaki"><a href="pengenalan.html">Pengenalan</a> · <a href="${hrefPanduan()}">Guide to each application</a> · <a href="privasi.html">Privasi &amp; Terma</a></p>`;
+}
 function renderPanduan(){
+  if (enAktif()) return renderPanduanEn();
   const acc = (ikon, warna, tajuk, isi, buka) => `<details class="acc"${buka ? ' open' : ''}><summary><span class="acc-icon" style="--w:${warna}"><img src="${icUrl(ikon, warna)}" alt=""></span>${tajuk}</summary><div class="acc-isi">${isi}</div></details>`;
   const s = esc(PORTAL.sekolah), pb = PORTAL.pembangun || {};
   $app.innerHTML = `
@@ -359,7 +481,8 @@ function renderPanduan(){
       <ul><li>Tandakan <b>Jangan paparkan penerangan ini lagi</b> jika anda mahu jubin itu terus dibuka pada masa akan datang. Butang <b>(i)</b> di penjuru jubin memaparkan penerangan semula.</li>
       <li>Jubin yang menunjukkan <b>bilangan aplikasi</b> di bawah namanya ialah himpunan beberapa aplikasi: tekan untuk melihat senarainya.</li>
       <li>Lencana <b>BARU</b> menandakan aplikasi yang baru ditambah.</li>
-      <li>Pilih <b>kategori</b> di atas jubin (<b>Pengurusan Sekolah</b>, <b>Kurikulum</b>, <b>Kokurikulum</b> atau <b>Hal Ehwal Murid</b>) untuk memaparkan aplikasi kategori itu sahaja; <b>Semua</b> memaparkan semua aplikasi. Pilihan anda diingat pada peranti itu.</li></ul>`)}
+      <li>Pilih <b>kategori</b> di atas jubin (<b>Pengurusan Sekolah</b>, <b>Kurikulum</b>, <b>Kokurikulum</b> atau <b>Hal Ehwal Murid</b>) untuk memaparkan aplikasi kategori itu sahaja; <b>Semua</b> memaparkan semua aplikasi. Pilihan anda diingat pada peranti itu.</li>
+      <li>Butang <b>BM / EN</b> di bahagian atas menukar bahasa arahan dan penerangan kepada bahasa Inggeris. Butang dan menu kekal dalam BM.</li></ul>`)}
     ${acc('speakerphone', '#E07B00', 'Tab Info: makluman sekolah', `
       <ul><li>Tab <b>Info</b> ialah papan kenyataan rasmi sekolah. Makluman terbaharu dipaparkan di atas.</li>
       <li><b>Titik kuning</b> pada tab Info bermaksud ada makluman yang belum anda baca.</li>
@@ -374,7 +497,7 @@ function renderPanduan(){
       <ul><li>Tekan butang <b>muat semula</b> (anak panah bulat) di penjuru atas kanan untuk mendapatkan versi dan makluman terkini.</li>
       <li>Portal juga memuat semula dirinya apabila dibuka kembali selepas lama tidak digunakan.</li>
       <li>Dari dalam sesuatu aplikasi, tekan ikon <b>rumah</b> atau pautan <b>MyKUSESS</b> untuk kembali ke portal.</li></ul>`)}
-    <a class="pd-pautan" id="pdAplikasi" href="panduan.html"><img src="${icUrl('book-2', '#1B3A9E')}" alt=""><span><b>Panduan setiap aplikasi</b><small>Langkah terperinci bagi Kelasku, e-Relief, Punchku, PdPcku, Jadualku dan lain-lain, mengikut peranan anda.</small></span><img class="arah" src="${icUrl('chevron-right', '#9A8A8A')}" alt=""></a>
+    <a class="pd-pautan" id="pdAplikasi" href="${hrefPanduan()}"><img src="${icUrl('book-2', '#1B3A9E')}" alt=""><span><b>Panduan setiap aplikasi</b><small>Langkah terperinci bagi Kelasku, e-Relief, Punchku, PdPcku, Jadualku dan lain-lain, mengikut peranan anda.</small></span><img class="arah" src="${icUrl('chevron-right', '#9A8A8A')}" alt=""></a>
 
     <div class="section-title" id="pdPembangun"><h3>Pembangun</h3></div>
     <div class="prosa pd-pembangun">
@@ -402,7 +525,11 @@ function renderPanduan(){
 }
 
 /* ======================= UTAMA ======================= */
-function salam(){ const j = new Date().getHours(); return j < 12 ? 'Selamat pagi' : j < 14 ? 'Selamat tengah hari' : j < 19 ? 'Selamat petang' : 'Selamat malam'; }
+function salam(){ const j = new Date().getHours(); return enAktif() ? (j < 12 ? 'Good morning' : j < 19 ? 'Good afternoon' : 'Good evening')
+  : j < 12 ? 'Selamat pagi' : j < 14 ? 'Selamat tengah hari' : j < 19 ? 'Selamat petang' : 'Selamat malam'; }
+/** Kad sambutan dalam bahasa Inggeris: teks Inggeris admin (Admin → Umum), selainnya lalai PORTAL. */
+function sambutNilaiEn(){ const u = state.umum || {}, b = sambutNilai();
+  return { ...b, tajuk: u.sambutTajuk_en || PORTAL.sambutTajuk_en || b.tajuk, teks: u.sambutTeks_en || PORTAL.sambutTeks_en || b.teks }; }
 /* ---- Kategori jubin (v1.80; diurus admin sejak v1.81, permintaan pengguna) ----
  * Senarai kategori = settings/umum.kategori [{id, nama, pendek, ikon}] (Admin → Kategori); belum disimpan = KATEGORI_JUBIN (config.js). Medan jubin
  * `kategori: [id]` (Admin → Jubin, atau Admin → Kategori → Jubin), selainnya KATEGORI_LALAI. Satu jubin boleh berada dalam beberapa kategori. Id kategori
@@ -443,13 +570,13 @@ function renderUtama(){
     <nav class="role-grid" aria-label="Aplikasi">
       ${apps.map(a => { const sub = a.kumpulan ? subJubin(a.id) : []; return `
         <div class="role-sel">${terusJubin(a) ? `<button type="button" class="role-info" aria-label="Penerangan ${esc(a.nama)}" title="Penerangan" onclick="bukaJubin('${esc(a.id)}')"><img src="${icUrl('info-circle', '#6F6262')}" alt=""></button>` : ''}
-        <button class="role-card" style="--w:${esc(a.warna || '#B3122E')}" onclick="tekanJubin('${esc(a.id)}')" title="${esc(a.ringkas)}"${terusJubin(a) ? ' data-terus="1"' : ''}>
+        <button class="role-card" style="--w:${esc(a.warna || '#B3122E')}" onclick="tekanJubin('${esc(a.id)}')" title="${esc(teksJubin(a, 'ringkas'))}"${terusJubin(a) ? ' data-terus="1"' : ''}>
           ${notisJubin(a, sub) ? `<span class="role-notis" title="${notisJubin(a, sub)} menunggu tindakan admin">${notisJubin(a, sub)}</span>`
             : a.baru || sub.some(s => s.baru) ? '<span class="role-baru">BARU</span>' : ''}
           ${a.kumpulan ? `<img class="role-lipat" src="${icUrl('layout-grid', a.warna)}" alt="">` : ''}
           <span class="role-icon"><img src="${icUrl(a.ikon || 'apps', a.warna)}" alt=""></span>
           <span class="role-name">${esc(a.nama)}</span>
-          ${a.ringkas && !a.kumpulan ? `<span class="role-ringkas">${esc(a.ringkas)}</span>` : ''}
+          ${a.ringkas && !a.kumpulan ? `<span class="role-ringkas">${esc(teksJubin(a, 'ringkas'))}</span>` : ''}
           ${a.kumpulan ? `<span class="role-bil">${sub.length} aplikasi</span>` : ''}
         </button></div>`; }).join('') || `<div class="empty" style="grid-column:1/-1">${kat === 'semua' ? 'Tiada aplikasi.' : 'Belum ada aplikasi dalam kategori ini.'}</div>`}
     </nav>
@@ -486,7 +613,7 @@ const tebal = t => linkify(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 function sambutNilai(){ const u = state.umum || {};
   return { papar: u.sambutPapar !== false, tajuk: u.sambutTajuk ?? PORTAL.sambutTajuk, teks: u.sambutTeks ?? PORTAL.sambutTeks, ikon: u.sambutIkon || PORTAL.sambutIkon }; }
 function kadSambut(v){
-  v = v || sambutNilai(); if (!v.papar) return '';
+  v = v || (enAktif() ? sambutNilaiEn() : sambutNilai()); if (!v.papar) return '';
   return `<div class="landing-head">
       <span class="lh-icon"><img src="${icUrl(v.ikon || 'hand-click', '#B7791F')}" alt=""></span>
       <p>${v.tajuk ? `<strong>${esc(v.tajuk.replace(/\{salam\}/g, salam()))}</strong>` : ''}${tebal(v.teks || '')}</p>
@@ -529,13 +656,13 @@ function bukaJubin(id, dari){
   if (a.kumpulan) { bukaKumpulan(a); return; }
   const induk = dari ? state.apps.find(x => x.id === dari && x.kumpulan) : null;
   const w = a.warna || '#B3122E';
-  const chips = String(a.pengguna || '').split(',').map(s => s.trim()).filter(Boolean);
+  const chips = String(teksJubin(a, 'pengguna')).split(',').map(s => s.trim()).filter(Boolean);
   const b = popup(`
     ${induk ? `<button type="button" class="pw-balik" onclick="bukaJubin('${esc(induk.id)}')"><img src="${icUrl('chevron-left', '#6F6262')}" alt=""><span>${esc(induk.nama)}</span></button>` : ''}
     <div class="pw-ikon" style="--w:${esc(w)}"><img src="${icUrl(a.ikon || 'apps', w)}" alt=""></div>
     <div class="pw-nama">${esc(a.nama)}</div>
-    ${a.ringkas ? `<div class="pw-ringkas">${esc(a.ringkas)}</div>` : ''}
-    ${a.penerangan ? `<div class="pw-penerangan">${linkify(a.penerangan)}</div>` : '<div style="height:12px"></div>'}
+    ${a.ringkas ? `<div class="pw-ringkas">${esc(teksJubin(a, 'ringkas'))}</div>` : ''}
+    ${a.penerangan ? `<div class="pw-penerangan"${enAktif() ? ' lang="en"' : ''}>${linkify(teksJubin(a, 'penerangan'))}</div>` : '<div style="height:12px"></div>'}
     ${chips.length ? `<div class="pw-chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
     ${a.nota ? `<div class="pw-nota">⚠️ ${esc(a.nota)}</div>` : ''}
     ${pautanList(a).length
@@ -558,7 +685,7 @@ function bukaKumpulan(a){
   const b = popup(`
     <div class="pw-ikon" style="--w:${esc(w)}"><img src="${icUrl(a.ikon || 'apps', w)}" alt=""></div>
     <div class="pw-nama">${esc(a.nama)}</div>
-    <div class="pw-ringkas">${esc(a.ringkas || sub.length + ' aplikasi')}</div>
+    <div class="pw-ringkas">${esc(teksJubin(a, 'ringkas') || sub.length + L(' aplikasi', ' apps'))}</div>
     <div class="sub-list">${sub.map(s => barisSub(s, a.id)).join('') || '<div class="empty">Tiada aplikasi.</div>'}</div>`);
   b.querySelector('.pw-kad').style.setProperty('--w', w);
   b.querySelectorAll('a.sub-masuk[target]').forEach(m => m.addEventListener('click', () => setTimeout(tutupPopup, 400)));
@@ -572,7 +699,7 @@ function barisSub(s, induk){
   const w = s.warna || '#B3122E', terus = !!s.url && !pautanList(s).length, info = `bukaJubin('${esc(s.id)}','${esc(induk)}')`;
   const isi = `<span class="role-icon"><img src="${icUrl(s.ikon || 'apps', w)}" alt=""></span>
       <span class="sub-teks"><span class="sub-nama">${esc(s.nama)}${notisJubin(s, []) ? ` <span class="role-notis">${notisJubin(s, [])}</span>` : s.baru ? ' <span class="role-baru">BARU</span>' : ''}</span>
-        ${s.ringkas ? `<span class="sub-ringkas">${esc(s.ringkas)}</span>` : ''}${s.nota ? `<span class="sub-nota">⚠️ ${esc(s.nota)}</span>` : ''}</span>`;
+        ${s.ringkas ? `<span class="sub-ringkas">${esc(teksJubin(s, 'ringkas'))}</span>` : ''}${s.nota ? `<span class="sub-nota">⚠️ ${esc(s.nota)}</span>` : ''}</span>`;
   return `<div class="sub-item" style="--w:${esc(w)}" data-id="${esc(s.id)}">
     ${terus ? `<a class="sub-masuk" ${atributMasuk(s)}>${isi}</a>` : `<button type="button" class="sub-masuk" onclick="${info}">${isi}</button>`}
     <button type="button" class="sub-info" aria-label="Penerangan ${esc(s.nama)}" title="Penerangan" onclick="${info}"><img src="${icUrl('info-circle', '#6F6262')}" alt=""></button>
@@ -729,7 +856,10 @@ function adminUmum(el){
       <div class="field"><label>Tajuk — <code>{salam}</code> = Selamat pagi / tengah hari / petang / malam</label><input type="text" id="sT" maxlength="80" value="${esc(sv.tajuk)}" oninput="sambutPra()"></div>
       <div class="field"><label>Teks — <code>**teks**</code> untuk huruf tebal</label><textarea id="sX" rows="3" oninput="sambutPra()">${esc(sv.teks)}</textarea></div>
       <div class="field"><label>Ikon Tabler <a href="https://tabler.io/icons" target="_blank" rel="noopener" style="color:var(--blue)">(cari)</a></label><input type="text" id="sI" value="${esc(sv.ikon)}" onchange="sambutPra()"></div>
-      <div class="btn-row"><button class="ghost" onclick="sT.value=PORTAL.sambutTajuk;sX.value=PORTAL.sambutTeks;sI.value=PORTAL.sambutIkon;sP.checked=true;sambutPra()">Teks lalai</button>
+      <div class="field"><label>Tajuk dalam bahasa Inggeris (butang EN) — <code>{salam}</code> = Good morning / afternoon / evening</label><input type="text" id="sTe" maxlength="80" value="${esc(u.sambutTajuk_en || '')}" placeholder="${esc(PORTAL.sambutTajuk_en || '')}"></div>
+      <div class="field"><label>Teks dalam bahasa Inggeris (butang EN)</label><textarea id="sXe" rows="3" placeholder="${esc(PORTAL.sambutTeks_en || '')}">${esc(u.sambutTeks_en || '')}</textarea>
+        <small class="hint-kecil">Kosongkan untuk memakai teks Inggeris lalai yang ditunjukkan dalam kotak.</small></div>
+      <div class="btn-row"><button class="ghost" onclick="sT.value=PORTAL.sambutTajuk;sX.value=PORTAL.sambutTeks;sI.value=PORTAL.sambutIkon;sTe.value='';sXe.value='';sP.checked=true;sambutPra()">Teks lalai</button>
         <button class="primary" onclick="simpanSambut()">Simpan</button></div>
     </div>`;
   sambutPra();
@@ -739,7 +869,8 @@ function sambutPra(){
   document.getElementById('sPra').innerHTML = v.papar ? kadSambut(v) : '<div class="empty" style="margin-bottom:10px">Kad sambutan disembunyikan.</div>';
 }
 async function simpanSambut(){
-  const d = { sambutPapar: sP.checked, sambutTajuk: sT.value.trim(), sambutTeks: sX.value.trim(), sambutIkon: sI.value.trim() || 'hand-click', updatedAt: Date.now() };
+  const d = { sambutPapar: sP.checked, sambutTajuk: sT.value.trim(), sambutTeks: sX.value.trim(), sambutIkon: sI.value.trim() || 'hand-click',
+    sambutTajuk_en: sTe.value.trim(), sambutTeks_en: sXe.value.trim(), updatedAt: Date.now() };
   await jalan(async () => { await db.collection('settings').doc('umum').set(d, { merge: true }); state.umum = { ...state.umum, ...d }; isiHeader(); }, 'Kad sambutan disimpan.');
 }
 async function simpanUmum(){
@@ -1086,9 +1217,13 @@ function borangJubin(id){
         <small style="font-size:.68rem;color:var(--muted)">Jika diisi, popup papar senarai butang ini (URL aplikasi di atas diabaikan).</small></div>
     </div>
     <div class="field"><label>Ringkasan (1 baris)</label><input type="text" id="jRingkas" value="${esc(a.ringkas)}"></div>
+    <div class="field"><label>Ringkasan dalam bahasa Inggeris (butang EN)</label><input type="text" id="jRingkasEn" value="${esc(a.ringkas_en || '')}" placeholder="${esc(enLalai(a.id, 'ringkas'))}"></div>
     <div class="j-app">
       <div class="field"><label>Penerangan fungsi (dalam popup)</label><textarea id="jPenerangan" rows="4">${esc(a.penerangan)}</textarea></div>
+      <div class="field"><label>Penerangan dalam bahasa Inggeris (butang EN)</label><textarea id="jPeneranganEn" rows="4" placeholder="${esc(enLalai(a.id, 'penerangan'))}">${esc(a.penerangan_en || '')}</textarea>
+        <small class="hint-kecil">Kosongkan untuk memakai teks Inggeris lalai (ditunjukkan dalam kotak, jika ada). Tanpa teks Inggeris, teks BM dipaparkan.</small></div>
       <div class="field"><label>Pengguna (pisah dengan koma)</label><input type="text" id="jPengguna" value="${esc(a.pengguna)}" placeholder="Guru, Ibu Bapa, Murid"></div>
+      <div class="field"><label>Pengguna dalam bahasa Inggeris</label><input type="text" id="jPenggunaEn" value="${esc(a.pengguna_en || '')}" placeholder="${esc(enLalai(a.id, 'pengguna') || 'Teachers, Parents, Students')}"></div>
       <div class="field"><label>Nota amaran (pilihan)</label><input type="text" id="jNota" value="${esc(a.nota)}"></div>
       ${kump.length ? `<div class="field"><label>Dalam jubin utama (pilihan)</label><select id="jInduk"><option value="">Tiada (papar di halaman utama)</option>
         ${kump.map(k => `<option value="${esc(k.id)}" ${a.induk === k.id ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></div>` : ''}
@@ -1128,6 +1263,7 @@ async function simpanJubin(id){
   if (!lihat.length && document.getElementById('jAktif').checked) { showToast('Pilih sekurang-kurangnya satu kumpulan pengguna, atau buang tanda "Papar jubin ini".'); return; }
   const kategori = [...document.querySelectorAll('.jKategori:checked')].map(e => e.value);
   const d = { lihat, kategori, nama: v('jNama'), url: v('jUrl'), ringkas: v('jRingkas'), penerangan: v('jPenerangan'), pengguna: v('jPengguna'),
+    ringkas_en: v('jRingkasEn'), penerangan_en: v('jPeneranganEn'), pengguna_en: v('jPenggunaEn'),
     nota: v('jNota'), pautan: teksKePautan(document.getElementById('jPautan').value), ikon: v('jIkon') || 'apps', warna: v('jWarna') || '#B3122E',
     aktif: document.getElementById('jAktif').checked, baru: document.getElementById('jBaru').checked, kumpulan, induk: kumpulan ? '' : v('jInduk') };
   if (!id) d.susunan = state.apps.length + 1;
@@ -2025,7 +2161,8 @@ async function kemasSemuaPenerangan(){
   await jalan(async () => {
     const b = db.batch();
     senarai.forEach(a => {
-      const l = peneranganTerkini(a.id), d = { ringkas: l.ringkas, penerangan: l.penerangan, versiPenerangan: l.versiPenerangan };
+      // teks Inggeris dikosongkan supaya lalai Inggeris yang sepadan dengan penerangan baharu dipakai (v1.82)
+      const l = peneranganTerkini(a.id), d = { ringkas: l.ringkas, penerangan: l.penerangan, versiPenerangan: l.versiPenerangan, ringkas_en: '', penerangan_en: '' };
       if (namaJubinLama(a.id)) d.nama = l.nama;          // jenama yang ditukar (cth Warga → Wargaku)
       b.set(db.collection('apps').doc(a.id), d, { merge: true });
     });

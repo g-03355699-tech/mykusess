@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.78.0 — 17 Dis 2026
+**Portal: paparan desktop untuk skrin komputer**
+- Pada skrin selebar 1100 px ke atas, tab Utama, Info, Panduan, Kongsi dan Admin menjadi **bar sisi** di kiri (kekal kelihatan semasa menatal)
+- Kandungan lebih lebar (hingga 1480 px), kepala laman dan logo lebih besar dan sejajar dengan kandungan
+- Halaman Utama: kad sambutan menjadi **sepanduk merah**, jubin lebih besar (5 lajur pada skrin 1366 px) dengan **penerangan ringkas** setiap aplikasi dan kesan apabila tetikus dihalakan
+- Tab selain Utama dihadkan kepada 1000 px supaya teks dan borang mudah dibaca
+- Telefon dan tablet tidak berubah
+
 ## 1.77.0 — 15 Dis 2026
 **Wargaku 1.6.0: eksport senarai guru**
 - Tab **Guru**: butang **Eksport** di atas senarai guru menyimpan senarai itu sebagai **CSV**, **Excel (.xlsx)** atau **PDF**, seperti eksport senarai kelas

@@ -1444,6 +1444,45 @@ async function uji(nama, fn) {
     await n.ctx.close();
   }
 
+    /* ---------------- Paparan desktop (v1.78) ---------------- */
+  console.log('\n== Paparan desktop (skrin ≥ 1100 px) ==');
+  {
+    const k = await konteks({ viewport: { width: 1366, height: 800 } });
+    const susun = (page) => page.evaluate(() => {
+      const t = document.getElementById('tabs').getBoundingClientRect(), a = document.getElementById('app').getBoundingClientRect();
+      const b = [...document.querySelectorAll('.tab-btn')].map((x) => x.getBoundingClientRect());
+      const kad = [...document.querySelectorAll('.role-grid .role-card')].map((x) => x.getBoundingClientRect());
+      const r = document.querySelector('.role-ringkas');
+      return { sisi: t.right <= a.left, menegak: b.every((x, i) => !i || x.top >= b[i - 1].bottom - 1), lajur: new Set(kad.map((x) => Math.round(x.left))).size,
+        ringkas: !!r && getComputedStyle(r).display !== 'none', lebar: document.documentElement.scrollWidth <= innerWidth + 1,
+        sepanduk: getComputedStyle(document.querySelector('.landing-head')).backgroundImage.includes('gradient'), tab: document.body.dataset.tab };
+    });
+    await uji('komputer 1366 px: tab menjadi bar sisi menegak di kiri, jubin 5 lajur dengan penerangan ringkas, sepanduk sambutan, tiada limpah', async () => {
+      await buka(k.page, jubin());
+      assert.deepStrictEqual(await susun(k.page), { sisi: true, menegak: true, lajur: 5, ringkas: true, lebar: true, sepanduk: true, tab: 'utama' });
+      const pertama = await k.page.$eval('.role-sel:first-child .role-card', (c) => [c.querySelector('.role-name').textContent, c.querySelector('.role-ringkas').textContent]);
+      assert.strictEqual(pertama[1], LALAI.find((a) => a.nama === pertama[0]).ringkas);
+      await tangkap(k.page, 'portal-35-desktop-utama');
+    });
+    await uji('komputer: tab selain Utama dihadkan kepada 1000 px; tab yang aktif kekal ditanda dalam bar sisi', async () => {
+      await k.page.click('.tab-btn:has-text("Panduan")');
+      await k.page.waitForSelector('#pdHero');
+      const u = await k.page.evaluate(() => ({ tab: document.body.dataset.tab, lebar: Math.round(document.getElementById('app').getBoundingClientRect().width),
+        aktif: document.querySelector('.tab-btn.active').textContent.trim() }));
+      assert.deepStrictEqual(u, { tab: 'panduan', lebar: 1000, aktif: 'Panduan' });
+      await tangkap(k.page, 'portal-36-desktop-panduan');
+    });
+    await uji('telefon 420 px dan tablet 1000 px kekal seperti asal: tab mendatar di atas, tiada penerangan ringkas pada jubin', async () => {
+      for (const w of [420, 1000]) {
+        await k.page.setViewportSize({ width: w, height: 900 });
+        await buka(k.page, jubin());
+        const u = await susun(k.page);
+        assert.deepStrictEqual([u.sisi, u.ringkas, u.lebar, u.sepanduk], [false, false, true, false], 'lebar ' + w);
+      }
+    });
+    await k.ctx.close();
+  }
+
   await browser.close();
   pelayan.close();
   console.log('\n' + lulus + ' lulus, ' + gagalList.length + ' gagal · tangkapan skrin: tests/out/');

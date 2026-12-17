@@ -22,7 +22,7 @@
 <script src="config.js"></script>
 <script src="firebase-config.js"></script>
 </head>
-<body>
+<body class="portal">
 
 <header class="top-bar">
   <button class="brand" onclick="setTab('utama')" title="Halaman utama">
@@ -303,6 +303,7 @@ function setTab(t){
   render(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function render(){
+  document.body.dataset.tab = state.tab;          // paparan desktop: lebar kandungan mengikut tab (css/style.css)
   renderTabs();
   const sekat = halamanDisekat(); sekatLepas = !!sekat;
   if (sekat) return renderSekat(sekat);
@@ -417,6 +418,7 @@ function renderUtama(){
           ${a.kumpulan ? `<img class="role-lipat" src="${icUrl('layout-grid', a.warna)}" alt="">` : ''}
           <span class="role-icon"><img src="${icUrl(a.ikon || 'apps', a.warna)}" alt=""></span>
           <span class="role-name">${esc(a.nama)}</span>
+          ${a.ringkas && !a.kumpulan ? `<span class="role-ringkas">${esc(a.ringkas)}</span>` : ''}
           ${a.kumpulan ? `<span class="role-bil">${sub.length} aplikasi</span>` : ''}
         </button></div>`; }).join('') || '<div class="empty" style="grid-column:1/-1">Tiada aplikasi.</div>'}
     </nav>

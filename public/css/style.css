@@ -540,3 +540,58 @@ details.acc .acc-isi p{margin:0 0 6px;}
 .pd-kaki{text-align:center; font-size:0.74rem; margin:12px 0 0; color:var(--muted);}
 .pd-kaki a{color:var(--primary); font-weight:600; text-decoration:none;}
 #pdKenapa, #pdGuna, #pdPembangun, #pdFaq{scroll-margin-top:84px;}
+
+/* ---------- PAPARAN DESKTOP (v1.78, skrin ≥ 1100 px) ----------
+ * Portal (body.portal): bar sisi navigasi di kiri, kandungan lebih lebar, sepanduk sambutan dan jubin lebih besar dengan penerangan
+ * ringkas. Telefon dan tablet kekal seperti asal. Kepala laman diselaraskan dengan lebar kandungan pada semua halaman portal. */
+.role-ringkas{display:none;}
+@media (min-width:1100px){
+  .top-bar{padding:14px max(32px, calc((100vw - 1480px) / 2 + 32px));}
+  .brand{gap:14px;}
+  .brand-ikon, .brand-logo{width:50px; height:50px;}
+  .brand-text h1{font-size:1.32rem;}
+  .brand-sub{font-size:0.78rem;}
+  .hdr-btn{width:44px; height:44px;}
+
+  .portal .wrap{max-width:1480px; display:grid; grid-template-columns:240px minmax(0, 1fr); gap:28px; align-items:start; padding:28px 32px 40px;}
+  .portal .tabs{position:sticky; top:104px; display:flex; flex-direction:column; gap:4px; padding:10px; margin:0; border-radius:18px;}
+  .portal .tab-btn{flex-direction:row; justify-content:flex-start; gap:12px; min-height:50px; padding:10px 16px; font-size:0.95rem; border-radius:12px; text-align:left;}
+  .portal .tab-btn:not(.active):hover{background:var(--tile); color:var(--text);}
+  .portal .tab-btn .icon{width:22px; height:22px;}
+  .portal .tab-btn .dot{top:50%; right:16px; margin-top:-4px;}
+  .portal #app{min-width:0;}
+  .portal:not([data-tab="utama"]) #app{max-width:1000px;}
+
+  /* sepanduk sambutan */
+  .portal .landing-head{position:relative; overflow:hidden; gap:22px; padding:28px 32px; margin-bottom:16px; border-radius:22px; color:#fff;
+    background:linear-gradient(135deg, #C81433 0%, #B3122E 48%, #7A0C1F 100%); box-shadow:0 16px 34px -20px rgba(122,12,31,.7);}
+  .portal .landing-head::after{content:""; position:absolute; right:0; bottom:0; width:110px; height:110px; background:var(--accent); clip-path:polygon(100% 0, 100% 100%, 0 100%);}
+  .portal .landing-head::before{content:""; position:absolute; width:360px; height:360px; border-radius:50%; right:-90px; top:-200px; background:rgba(255,255,255,.07);}
+  .portal .lh-icon{width:68px; height:68px; border-radius:20px; background:#fff; position:relative; z-index:1;}
+  .portal .lh-icon img{width:38px; height:38px;}
+  .portal .landing-head p{position:relative; z-index:1; color:rgba(255,255,255,.92); font-size:1rem; padding-right:80px;}
+  .portal .landing-head p strong{color:#fff; font-size:1.55rem; line-height:1.3; margin-bottom:2px;}
+  .portal .landing-head p b, .portal .landing-head p a{color:#fff;}
+
+  .portal .akaun-bar{padding:12px 16px 12px 18px; gap:14px; margin-bottom:18px;}
+  .portal .akaun-bar b{font-size:0.95rem;}
+  .portal .akaun-bar small{font-size:0.8rem;}
+  .portal .akaun-bar button{min-height:42px; padding:8px 18px; font-size:0.86rem;}
+
+  /* jubin */
+  .portal .role-grid{grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:16px;}
+  .portal .role-card{padding:24px 16px 20px; gap:4px; border-radius:18px; transition:transform .15s ease, box-shadow .15s ease;}
+  .portal .role-card:hover{transform:translateY(-3px); box-shadow:0 14px 26px -14px rgba(80,20,20,.4);}
+  .portal .role-icon{width:64px; height:64px; border-radius:18px; margin-bottom:8px;}
+  .portal .role-icon img{width:36px; height:36px;}
+  .portal .role-name{font-size:1.02rem;}
+  .portal .role-ringkas{display:block; font-size:0.76rem; line-height:1.4; color:var(--muted); margin-top:2px;}
+  .portal .role-bil{font-size:0.72rem;}
+  .portal .role-baru{top:8px; right:8px; font-size:0.6rem; padding:2px 7px;}
+  .portal .role-lipat{top:10px; left:11px; width:18px; height:18px;}
+  .portal .role-info{width:40px; height:40px;}
+  .portal .role-info img{width:19px; height:19px;}
+
+  .portal .section-title h3{font-size:1.1rem;}
+  .app-footer{font-size:0.74rem;}
+}

@@ -1444,6 +1444,85 @@ async function uji(nama, fn) {
     await n.ctx.close();
   }
 
+  /* ---------------- Kategori jubin (v1.80) ---------------- */
+  console.log('\n== Kategori jubin di halaman Utama ==');
+  {
+    const k = await konteks({ viewport: { width: 1000, height: 900 } });
+    const KAT = JSON.parse(JSON.stringify(vm.runInNewContext(fs.readFileSync(path.join(AKAR, 'config.js'), 'utf8') + '\n;({ senarai: KATEGORI_JUBIN, lalai: KATEGORI_LALAI })')));
+    const dalam = (id) => [...LALAI.filter((a) => (KAT.lalai[a.id] || []).includes(id)).map((a) => a.nama)];
+    const susunN = (x) => [...x].sort();
+    const katBtn = (page) => page.$$eval('#katBar .kat-btn', (x) => x.map((b) => [b.dataset.kat, b.querySelector('.kat-nama').textContent, b.querySelector('.kat-bil').textContent, b.classList.contains('on')]));
+    await uji('bar kategori: Semua + empat kategori dengan bilangan jubin; lalai Semua memaparkan semua jubin', async () => {
+      await buka(k.page, jubin());
+      const b = await katBtn(k.page);
+      assert.deepStrictEqual(b.map((x) => x[1]), ['Semua', 'Pengurusan Sekolah', 'Pengurusan Kurikulum', 'Pengurusan Kokurikulum', 'Pengurusan Hal Ehwal Murid']);
+      assert.deepStrictEqual(b.map((x) => +x[2]), [LALAI.length].concat(KAT.senarai.map((c) => dalam(c.id).length)));
+      assert.deepStrictEqual([b[0][3], (await namaJubin(k.page)).length], [true, LALAI.length]);
+      assert.deepStrictEqual(susunN(dalam('sekolah')), susunN(['Punchku', 'Takwimku', 'e-Relief', 'e-Booking', 'Wargaku', 'ID DELIMa', 'Enrolmen']));
+      assert.deepStrictEqual(susunN(dalam('kurikulum')), susunN(['Guruku', 'PdPcku', 'Jadualku', 'PBDku']));
+      assert.deepStrictEqual(susunN(dalam('hem')), susunN(['Kelasku', 'Wardenku', 'SiDIA', 'Outing / PB', 'Ganti Kad']));
+    });
+    await uji('pilih kategori: hanya jubin kategori itu dipaparkan; kategori kosong memaparkan mesej; pilihan diingat selepas muat semula', async () => {
+      await k.page.click('#katBar .kat-btn[data-kat="kurikulum"]');
+      assert.deepStrictEqual(susunN(await namaJubin(k.page)), susunN(dalam('kurikulum')));
+      assert.strictEqual(await k.page.getAttribute('#katBar .kat-btn[data-kat="kurikulum"]', 'aria-pressed'), 'true');
+      await tangkap(k.page, 'portal-37-kategori-kurikulum');
+      await k.page.click('#katBar .kat-btn[data-kat="kokurikulum"]');
+      assert.deepStrictEqual([(await namaJubin(k.page)).length, await k.page.textContent('.role-grid .empty')], [0, 'Belum ada aplikasi dalam kategori ini.']);
+      await k.page.click('#katBar .kat-btn[data-kat="hem"]');
+      await k.page.reload();
+      await k.page.waitForSelector('.role-card');
+      assert.deepStrictEqual([await k.page.evaluate(() => localStorage.getItem('mk_kategori')), susunN(await namaJubin(k.page))], ['hem', susunN(dalam('hem'))]);
+      await k.page.click('#katBar .kat-btn[data-kat="semua"]');
+      assert.strictEqual((await namaJubin(k.page)).length, LALAI.length);
+    });
+    await uji('admin → Jubin: kategori lalai dalam senarai dan borang; satu jubin boleh dalam lebih daripada satu kategori; disimpan ke Firestore', async () => {
+      await buka(k.page, jubin(), ADMIN);
+      await k.page.waitForFunction(() => { const b = document.getElementById('akaunBar'); return !!b && b.dataset.kump === 'guru' && b.dataset.status === 'sah'; });
+      await keAdmin(k.page);
+      const ket = (id) => k.page.locator('#adminIsi .adm-row[data-id="' + id + '"] .kat-ket').innerText();
+      assert.deepStrictEqual([await ket('takwimku'), await ket('guruku'), await ket('hubungi')], ['Kategori: Sekolah', 'Kategori: Kurikulum', 'Kategori: tiada (Semua sahaja)']);
+      await k.page.click('#adminIsi .adm-row[data-id="takwimku"] button[title="Edit"]');
+      await k.page.waitForSelector('#jKategori');
+      const tanda = () => k.page.$$eval('.jKategori', (x) => x.filter((c) => c.checked).map((c) => c.value));
+      assert.deepStrictEqual(await tanda(), ['sekolah']);
+      await k.page.check('.jKategori[value="kokurikulum"]');
+      await k.page.locator('#jKategori').scrollIntoViewIfNeeded();
+      await tangkap(k.page, 'portal-38-kategori-borang');
+      await k.page.click('.pw-kad button.primary:has-text("Simpan")');
+      await tungguToast(k.page, 'Jubin disimpan.');
+      assert.deepStrictEqual([(await fsApps(k.page)).takwimku.kategori, await ket('takwimku'), 'kategori' in (await fsApps(k.page)).guruku], [['sekolah', 'kokurikulum'], 'Kategori: Sekolah, Kokurikulum', false]);
+      // jubin tanpa kategori: semua kotak dikosongkan → hanya dalam Semua
+      await k.page.click('#adminIsi .adm-row[data-id="pbdku"] button[title="Edit"]');
+      await k.page.waitForSelector('#jKategori');
+      await k.page.uncheck('.jKategori[value="kurikulum"]');
+      await k.page.click('.pw-kad button.primary:has-text("Simpan")');
+      await tungguToast(k.page, 'Jubin disimpan.');
+      assert.deepStrictEqual((await fsApps(k.page)).pbdku.kategori, []);
+      await k.page.click('.tab-btn:has-text("Utama")');
+      await k.page.click('#katBar .kat-btn[data-kat="kokurikulum"]');
+      assert.deepStrictEqual(await namaJubin(k.page), ['Takwimku']);
+      await k.page.click('#katBar .kat-btn[data-kat="sekolah"]');
+      assert.ok((await namaJubin(k.page)).includes('Takwimku'));
+      await k.page.click('#katBar .kat-btn[data-kat="kurikulum"]');
+      assert.ok(!(await namaJubin(k.page)).includes('PBDku'));
+      await k.page.click('#katBar .kat-btn[data-kat="semua"]');
+      assert.ok((await namaJubin(k.page)).includes('PBDku'));
+    });
+    await uji('telefon 360 px: label kategori pendek, bar berbalut tanpa tatal mendatar, sasaran sentuh >= 38 px', async () => {
+      await k.page.setViewportSize({ width: 360, height: 740 });
+      await buka(k.page, jubin());
+      const u = await k.page.evaluate(() => ({ lebar: document.documentElement.scrollWidth <= innerWidth + 1,
+        label: [...document.querySelectorAll('#katBar .kat-btn')].map((b) => getComputedStyle(b.querySelector('.kat-pendek')).display !== 'none' ? b.querySelector('.kat-pendek').textContent : 'PENUH'),
+        tinggi: [...document.querySelectorAll('#katBar .kat-btn')].every((b) => b.getBoundingClientRect().height >= 38),
+        dalam: [...document.querySelectorAll('#katBar .kat-btn')].every((b) => b.getBoundingClientRect().right <= innerWidth) }));
+      assert.deepStrictEqual(u, { lebar: true, label: ['Semua', 'Sekolah', 'Kurikulum', 'Kokurikulum', 'HEM'], tinggi: true, dalam: true });
+      await tangkap(k.page, 'portal-39-kategori-telefon');
+      assert.deepStrictEqual(k.ralat, []);
+    });
+    await k.ctx.close();
+  }
+
     /* ---------------- Paparan desktop (v1.78) ---------------- */
   console.log('\n== Paparan desktop (skrin ≥ 1100 px) ==');
   {

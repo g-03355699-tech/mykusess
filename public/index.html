@@ -358,7 +358,8 @@ function renderPanduan(){
       <li>Tekan butang <b>Masuk</b> untuk membuka aplikasi.</li></ol>
       <ul><li>Tandakan <b>Jangan paparkan penerangan ini lagi</b> jika anda mahu jubin itu terus dibuka pada masa akan datang. Butang <b>(i)</b> di penjuru jubin memaparkan penerangan semula.</li>
       <li>Jubin yang menunjukkan <b>bilangan aplikasi</b> di bawah namanya ialah himpunan beberapa aplikasi: tekan untuk melihat senarainya.</li>
-      <li>Lencana <b>BARU</b> menandakan aplikasi yang baru ditambah.</li></ul>`)}
+      <li>Lencana <b>BARU</b> menandakan aplikasi yang baru ditambah.</li>
+      <li>Pilih <b>kategori</b> di atas jubin (<b>Pengurusan Sekolah</b>, <b>Kurikulum</b>, <b>Kokurikulum</b> atau <b>Hal Ehwal Murid</b>) untuk memaparkan aplikasi kategori itu sahaja; <b>Semua</b> memaparkan semua aplikasi. Pilihan anda diingat pada peranti itu.</li></ul>`)}
     ${acc('speakerphone', '#E07B00', 'Tab Info: makluman sekolah', `
       <ul><li>Tab <b>Info</b> ialah papan kenyataan rasmi sekolah. Makluman terbaharu dipaparkan di atas.</li>
       <li><b>Titik kuning</b> pada tab Info bermaksud ada makluman yang belum anda baca.</li>
@@ -402,13 +403,41 @@ function renderPanduan(){
 
 /* ======================= UTAMA ======================= */
 function salam(){ const j = new Date().getHours(); return j < 12 ? 'Selamat pagi' : j < 14 ? 'Selamat tengah hari' : j < 19 ? 'Selamat petang' : 'Selamat malam'; }
+/* ---- Kategori jubin (v1.80, permintaan pengguna) ----
+ * KATEGORI_JUBIN (config.js) = senarai kategori; medan jubin `kategori: [id]` (Admin → Jubin), selainnya KATEGORI_LALAI. Satu jubin boleh berada dalam
+ * beberapa kategori. Pilihan pengguna disimpan pada peranti (localStorage.mk_kategori); "semua" memaparkan semua jubin. Kawalan paparan sahaja. */
+const kategoriJubin = a => Array.isArray(a.kategori) ? a.kategori : (KATEGORI_LALAI[a.id] || []);
+const KATEGORI_ID = KATEGORI_JUBIN.map(k => k.id);
+let kategoriPilih = (() => { try { return localStorage.getItem('mk_kategori') || 'semua'; } catch (e) { return 'semua'; } })();
+const kategoriSah = () => (KATEGORI_ID.includes(kategoriPilih) ? kategoriPilih : 'semua');
+function barKategori(semua, kat){
+  const butang = [{ id: 'semua', nama: 'Semua', pendek: 'Semua', ikon: 'layout-grid' }].concat(KATEGORI_JUBIN).map(k => {
+    const bil = k.id === 'semua' ? semua.length : semua.filter(a => kategoriJubin(a).includes(k.id)).length, on = k.id === kat;
+    return `<button type="button" class="kat-btn${on ? ' on' : ''}" data-kat="${esc(k.id)}" aria-pressed="${on}" title="${esc(k.nama)}" onclick="pilihKategori('${esc(k.id)}')">
+      <img src="${icUrl(k.ikon, on ? '#ffffff' : '#6F6262')}" alt=""><span class="kat-nama">${esc(k.nama)}</span><span class="kat-pendek">${esc(k.pendek || k.nama)}</span><span class="kat-bil">${bil}</span></button>`;
+  }).join('');
+  return `<nav class="kat-bar" id="katBar" aria-label="Kategori aplikasi">${butang}</nav>`;
+}
+function pilihKategori(k){
+  kategoriPilih = k;
+  try { localStorage.setItem('mk_kategori', k); } catch (e) {}
+  if (state.tab === 'utama') renderUtama();
+}
+/** Kategori jubin sebagai teks ringkas untuk senarai Admin. */
+function teksKategori(a){
+  const k = kategoriJubin(a);
+  return k.length ? 'Kategori: ' + KATEGORI_JUBIN.filter(x => k.includes(x.id)).map(x => x.pendek || x.nama).join(', ') : 'Kategori: tiada (Semua sahaja)';
+}
 function renderUtama(){
   // Sub-jubin tidak dipaparkan di sini (ia disenaraikan dalam popup jubin utamanya); jubin utama tanpa sub-jubin aktif disembunyikan
   // dan hanya jubin yang dipaparkan kepada kumpulan pengguna ini (tanpa log masuk / akaun lain / murid / guru)
-  const apps = sortApps(state.apps.filter(a => a.aktif !== false && !indukJubin(a) && bolehLihat(a) && (!a.kumpulan || subJubin(a.id).length)));
+  const semua = sortApps(state.apps.filter(a => a.aktif !== false && !indukJubin(a) && bolehLihat(a) && (!a.kumpulan || subJubin(a.id).length)));
+  // kategori yang dipilih pengguna (v1.80): "semua" = semua jubin; selainnya jubin yang kategorinya termasuk kategori itu
+  const kat = kategoriSah(), apps = kat === 'semua' ? semua : semua.filter(a => kategoriJubin(a).includes(kat));
   $app.innerHTML = `
     ${kadSambut()}
     ${kadAkaun()}
+    ${barKategori(semua, kat)}
     <nav class="role-grid" aria-label="Aplikasi">
       ${apps.map(a => { const sub = a.kumpulan ? subJubin(a.id) : []; return `
         <div class="role-sel">${terusJubin(a) ? `<button type="button" class="role-info" aria-label="Penerangan ${esc(a.nama)}" title="Penerangan" onclick="bukaJubin('${esc(a.id)}')"><img src="${icUrl('info-circle', '#6F6262')}" alt=""></button>` : ''}
@@ -420,7 +449,7 @@ function renderUtama(){
           <span class="role-name">${esc(a.nama)}</span>
           ${a.ringkas && !a.kumpulan ? `<span class="role-ringkas">${esc(a.ringkas)}</span>` : ''}
           ${a.kumpulan ? `<span class="role-bil">${sub.length} aplikasi</span>` : ''}
-        </button></div>`; }).join('') || '<div class="empty" style="grid-column:1/-1">Tiada aplikasi.</div>'}
+        </button></div>`; }).join('') || `<div class="empty" style="grid-column:1/-1">${kat === 'semua' ? 'Tiada aplikasi.' : 'Belum ada aplikasi dalam kategori ini.'}</div>`}
     </nav>
     <div class="pasang-bar" id="pasangBar" hidden>
       <span>📲 <span id="pasangTeks">Pasang MyKUSESS di skrin utama telefon.</span></span>
@@ -741,7 +770,7 @@ function adminJubin(el){
       return `
       <div class="adm-row ${a.aktif === false ? 'off' : ''} ${indukJubin(a) ? 'sub' : ''}" data-id="${esc(a.id)}">
         <span class="role-icon" style="--w:${esc(a.warna)}"><img src="${icUrl(a.ikon || 'apps', a.warna)}" alt=""></span>
-        <div class="nm">${esc(a.nama)}${a.aktif === false ? ' (tersembunyi)' : ''}<small>${ket}</small><small class="lihat-ket" data-lihat="${esc(lihatJubin(a).join(' '))}">${esc(teksLihat(a))}</small></div>
+        <div class="nm">${esc(a.nama)}${a.aktif === false ? ' (tersembunyi)' : ''}<small>${ket}</small><small class="lihat-ket" data-lihat="${esc(lihatJubin(a).join(' '))}">${esc(teksLihat(a))}</small><small class="kat-ket" data-kat="${esc(kategoriJubin(a).join(' '))}">${esc(teksKategori(a))}</small></div>
         <button class="mini" title="Naik" ${i === 0 ? 'disabled' : ''} onclick="alihJubin('${a.id}',-1)"><img src="${icUrl('chevron-up')}" alt=""></button>
         <button class="mini" title="Turun" ${i === adik.length - 1 ? 'disabled' : ''} onclick="alihJubin('${a.id}',1)"><img src="${icUrl('chevron-down')}" alt=""></button>
         <button class="mini" title="Edit" onclick="borangJubin('${a.id}')"><img src="${icUrl('pencil', '#1B3A9E')}" alt=""></button>
@@ -974,6 +1003,9 @@ function borangJubin(id){
     <div class="field"><label>Dipaparkan kepada</label>
       <div class="lihat-pilih" id="jLihat">${KUMPULAN_LIHAT.map(([k, l]) => `<label class="check"><input type="checkbox" class="jLihat" value="${k}" ${(id ? lihatJubin(a) : LIHAT_SEMUA).includes(k) ? 'checked' : ''}> ${l}</label>`).join('')}</div>
       <small class="hint-kecil">Tanpa log masuk = pelawat biasa. Akaun Google lain = log masuk tetapi tiada dalam senarai murid atau guru sekolah. Ini kawalan paparan sahaja: jubin yang disorok masih boleh dibuka melalui pautannya.</small></div>
+    <div class="field"><label>Kategori di halaman Utama</label>
+      <div class="lihat-pilih" id="jKategori">${KATEGORI_JUBIN.map(k => `<label class="check"><input type="checkbox" class="jKategori" value="${esc(k.id)}" ${kategoriJubin(a).includes(k.id) ? 'checked' : ''}> ${esc(k.nama)}</label>`).join('')}</div>
+      <small class="hint-kecil">Boleh pilih lebih daripada satu. Jubin tanpa kategori hanya dipaparkan dalam <b>Semua</b>. Sub-jubin mengikut jubin utamanya.</small></div>
     <label class="check"><input type="checkbox" id="jAktif" ${a.aktif !== false ? 'checked' : ''}> Papar jubin ini</label>
     <label class="check"><input type="checkbox" id="jBaru" ${a.baru ? 'checked' : ''}> Lencana "BARU"</label>
     <div class="btn-row" style="margin-top:6px">
@@ -996,7 +1028,8 @@ async function simpanJubin(id){
   const kumpulan = document.getElementById('jKumpulan').checked;
   const lihat = LIHAT_SEMUA.filter(k => document.querySelector('.jLihat[value="' + k + '"]')?.checked);
   if (!lihat.length && document.getElementById('jAktif').checked) { showToast('Pilih sekurang-kurangnya satu kumpulan pengguna, atau buang tanda "Papar jubin ini".'); return; }
-  const d = { lihat, nama: v('jNama'), url: v('jUrl'), ringkas: v('jRingkas'), penerangan: v('jPenerangan'), pengguna: v('jPengguna'),
+  const kategori = KATEGORI_ID.filter(k => document.querySelector('.jKategori[value="' + k + '"]')?.checked);
+  const d = { lihat, kategori, nama: v('jNama'), url: v('jUrl'), ringkas: v('jRingkas'), penerangan: v('jPenerangan'), pengguna: v('jPengguna'),
     nota: v('jNota'), pautan: teksKePautan(document.getElementById('jPautan').value), ikon: v('jIkon') || 'apps', warna: v('jWarna') || '#B3122E',
     aktif: document.getElementById('jAktif').checked, baru: document.getElementById('jBaru').checked, kumpulan, induk: kumpulan ? '' : v('jInduk') };
   if (!id) d.susunan = state.apps.length + 1;

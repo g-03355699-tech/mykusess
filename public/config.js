@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.79.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.80.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "17 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -60,6 +60,21 @@ const LIHAT_LALAI = {
 };
 // Jawapan `peranan` disimpan pada peranti: disemak semula selepas `segarJam`, dan tidak dipakai lagi selepas `luputHari` tanpa semakan.
 const PERANAN_CFG = { modul: "jadualku", segarJam: 12, luputHari: 30 };
+
+// Kategori jubin di halaman Utama (permintaan pengguna, 17 Dis 2026). Pengguna memilih kategori di atas jubin; "Semua" sentiasa ada dan memaparkan
+// semua jubin. Satu jubin boleh berada dalam beberapa kategori. Medan jubin `kategori: [id]` (Firestore apps) ditetapkan admin dalam Admin → Jubin;
+// jubin tanpa medan itu memakai KATEGORI_LALAI, dan jubin yang tiada dalam mana-mana kategori hanya dipaparkan dalam "Semua".
+const KATEGORI_JUBIN = [
+  { id: "sekolah", nama: "Pengurusan Sekolah", pendek: "Sekolah", ikon: "building-community" },
+  { id: "kurikulum", nama: "Pengurusan Kurikulum", pendek: "Kurikulum", ikon: "school" },
+  { id: "kokurikulum", nama: "Pengurusan Kokurikulum", pendek: "Kokurikulum", ikon: "ball-football" },
+  { id: "hem", nama: "Pengurusan Hal Ehwal Murid", pendek: "HEM", ikon: "users-group" },
+];
+const KATEGORI_LALAI = {
+  punchku: ["sekolah"], takwimku: ["sekolah"], erelief: ["sekolah"], ebooking: ["sekolah"], warga: ["sekolah"], delima: ["sekolah"], enrolmen: ["sekolah"],
+  guruku: ["kurikulum"], pdpcku: ["kurikulum"], jadualku: ["kurikulum"], pbdku: ["kurikulum"],
+  kelasku: ["hem"], wardenku: ["hem"], sidia: ["hem"], eouting: ["hem"], gantikad: ["hem"],
+};
 
 // ikon: nama ikon Tabler — cari di https://tabler.io/icons
 const APPS_LALAI = [

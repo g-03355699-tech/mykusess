@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.80.0 — 17 Dis 2026
+**Portal: kategori jubin di halaman Utama**
+- Bar kategori di atas jubin: **Semua**, **Pengurusan Sekolah**, **Pengurusan Kurikulum**, **Pengurusan Kokurikulum** dan **Pengurusan Hal Ehwal Murid**, dengan bilangan aplikasi setiap kategori. Pilih satu kategori untuk memaparkan jubin kategori itu sahaja; pilihan diingat pada peranti
+- Lalai: Sekolah = Punchku, Takwimku, e-Relief, e-Booking, Wargaku, ID DELIMa, Enrolmen; Kurikulum = Guruku, PdPcku, Jadualku, PBDku; Hal Ehwal Murid = Kelasku, Wardenku, SiDIA, Outing / PB, Ganti Kad; Kokurikulum belum ada aplikasi
+- **Admin → Jubin → Edit**: pilihan **Kategori di halaman Utama** (boleh lebih daripada satu kategori; jubin tanpa kategori hanya dalam Semua), dan kategori setiap jubin dipaparkan dalam senarai
+- Telefon: label pendek (Sekolah, Kurikulum, Kokurikulum, HEM) dalam dua baris, tanpa tatal mendatar
+
 ## 1.79.0 — 17 Dis 2026
 **Paparan desktop untuk semua modul**
 - Pada skrin selebar 1100 px ke atas, bar tab setiap modul menjadi **bar sisi** di kiri dan kandungan lebih lebar (hingga 1480 px), seperti portal 1.78.0

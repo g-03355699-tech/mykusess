@@ -35,7 +35,7 @@
     </span>
   </button>
   <div class="bhs-suis" id="bhsSuis" role="group" aria-label="Bahasa arahan / Instruction language" title="Bahasa arahan dan penerangan / Language of instructions"><button type="button" data-b="ms" onclick="tukarBahasa('ms')">BM</button><button type="button" data-b="en" onclick="tukarBahasa('en')">EN</button></div>
-  <button type="button" class="hdr-btn" id="btnSegar" onclick="muatSemula()" aria-label="Muat semula" title="Muat semula">
+  <button type="button" class="hdr-btn" id="btnSegar" onclick="muatSemula()" aria-label="Muat semula" title="Muat semula" data-en-label="Refresh">
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>
   </button>
 </header>
@@ -46,10 +46,10 @@
 </div>
 
 <footer class="app-footer">
-  <p class="footer-links"><a href="pengenalan.html">Pengenalan</a> · <a href="panduan.html" data-panduan>Panduan aplikasi</a> · <a href="privasi.html">Privasi & Terma</a></p>
+  <p class="footer-links"><a href="pengenalan.html" data-en="Introduction">Pengenalan</a> · <a href="panduan.html" data-panduan data-en="App guide">Panduan aplikasi</a> · <a href="privasi.html" data-en="Privacy & Terms">Privasi & Terma</a></p>
   <p>© <span id="tahun"></span> SM Sains Kuala Selangor · Cikgu Ibrahim bin Kadri</p>
   <p id="versiFooter"></p>
-  <p>Ada masalah? <a id="hubungi" href="#" target="_blank" rel="noopener">Hubungi kami</a></p>
+  <p><span data-en="Having a problem?">Ada masalah?</span> <a id="hubungi" href="#" target="_blank" rel="noopener" data-en="Contact us">Hubungi kami</a></p>
 </footer>
 <div class="toast" id="toast"></div>
 
@@ -66,16 +66,19 @@ function tutupPopup(){ document.querySelectorAll('.pw-latar').forEach(e => e.rem
 function popup(html, cls = ''){
   tutupPopup();
   const b = document.createElement('div'); b.className = 'pw-latar';
-  b.innerHTML = `<div class="pw-kad ${cls}" role="dialog" aria-modal="true"><button type="button" class="pw-x" aria-label="Tutup" onclick="tutupPopup()">×</button>${html}</div>`;
+  b.innerHTML = `<div class="pw-kad ${cls}" role="dialog" aria-modal="true"><button type="button" class="pw-x" aria-label="${L('Tutup', 'Close')}" onclick="tutupPopup()">×</button>${html}</div>`;
   b.addEventListener('click', e => { if (e.target === b) b.remove(); });
   document.body.appendChild(b); return b;
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupPopup(); });
 
 /* ======================= BAHASA ARAHAN (v1.82, permintaan pengguna) =======================
- * Hanya ARAHAN dan PENERANGAN ada versi Inggeris: penerangan jubin (popup, ringkasan), kad sambutan, penjelasan bar akaun, tab Panduan dan halaman
- * panduan aplikasi (panduan-en.html). Butang, tab, label dan data kekal dalam BM. Pilihan pada peranti: localStorage.mk_bahasa ('ms' | 'en'), lalai BM.
- * Teks Inggeris jubin: medan `ringkas_en` / `penerangan_en` / `pengguna_en` (Admin → Jubin), selainnya lalai dalam config.js; tiada = teks BM. */
+ * ARAHAN dan PENERANGAN ada versi Inggeris: penerangan jubin (popup, ringkasan), kad sambutan, penjelasan bar akaun, tab Panduan dan halaman
+ * panduan aplikasi (panduan-en.html). Sejak v1.83 (permintaan pengguna) BUTANG dan LABEL halaman Utama juga: tab, bar akaun, kategori, nama dan lencana
+ * jubin, popup jubin / kumpulan / Kongsi / pengumuman, tab Info, bar Pasang dan kaki laman (elemen statik: atribut data-en / data-en-label).
+ * Modul, Admin, borang Ganti Kad / Enrolmen / Hubungi dan data (makluman, nama kumpulan pautan) kekal BM. Pilihan pada peranti: localStorage.mk_bahasa
+ * ('ms' | 'en'), lalai BM. Teks Inggeris jubin: medan `nama_en` / `ringkas_en` / `penerangan_en` / `pengguna_en` (Admin → Jubin), selainnya lalai dalam
+ * config.js; tiada = teks BM. Nama jenama modul (Kelasku, Punchku …) tiada nama_en, jadi kekal. */
 let BAHASA = (() => { try { return localStorage.getItem('mk_bahasa') === 'en' ? 'en' : 'ms'; } catch (e) { return 'ms'; } })();
 const enAktif = () => BAHASA === 'en';
 const L = (ms, en) => (enAktif() ? en : ms);
@@ -85,6 +88,7 @@ function teksJubin(a, medan){
   if (!enAktif()) return a[medan] || '';
   if (a[medan + '_en']) return a[medan + '_en'];
   const l = APPS_LALAI.find(x => x.id === a.id) || PENERANGAN_LAIN[a.id] || {};
+  if (medan === 'nama' && l.nama && ![l.nama, ...(l.namaLama || [])].includes(a.nama)) return a.nama || '';      // admin menamakan semula jubin: nama Inggeris lalai tidak lagi sepadan
   return l[medan + '_en'] || a[medan] || '';
 }
 /** Teks Inggeris lalai satu jubin (config.js), untuk petunjuk dalam borang Admin. */
@@ -94,6 +98,12 @@ function lukisBahasa(){
   document.documentElement.lang = enAktif() ? 'en' : 'ms';
   document.querySelectorAll('#bhsSuis button').forEach(b => { const on = b.dataset.b === BAHASA; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   document.querySelectorAll('a[data-panduan]').forEach(a => { a.href = hrefPanduan(); });
+  // elemen statik (kepala, kaki): teks BM asal disimpan dalam data-ms pada kali pertama
+  document.querySelectorAll('[data-en]').forEach(e => { if (e.dataset.ms == null) e.dataset.ms = e.textContent; e.textContent = enAktif() ? e.dataset.en : e.dataset.ms; });
+  document.querySelectorAll('[data-en-label]').forEach(e => { if (e.dataset.msLabel == null) e.dataset.msLabel = e.getAttribute('aria-label') || '';
+    const t = enAktif() ? e.dataset.enLabel : e.dataset.msLabel; e.setAttribute('aria-label', t); e.title = t; });
+  const vf = document.getElementById('versiFooter');
+  if (vf) vf.textContent = `${L('Versi', 'Version')} ${PORTAL.versi} · ${PORTAL.tarikhVersi}`;
 }
 function tukarBahasa(b){
   BAHASA = b === 'en' ? 'en' : 'ms';
@@ -101,16 +111,15 @@ function tukarBahasa(b){
   lukisBahasa(); tutupPopup(); render();
 }
 document.getElementById('appVersion').textContent = 'v' + PORTAL.versi;
-lukisBahasa();
 function isiHeader(){
   const u = state && state.umum || {};
   document.getElementById('hdr1').textContent = u.headerBaris1 ?? PORTAL.headerBaris1;
   document.getElementById('hdr2').textContent = u.headerBaris2 ?? PORTAL.headerBaris2;
   try { localStorage.setItem('mk_umum', JSON.stringify(u)); } catch (e) {}
 }
-document.getElementById('versiFooter').textContent = `Versi ${PORTAL.versi} · ${PORTAL.tarikhVersi}`;
 document.getElementById('tahun').textContent = new Date().getFullYear();
 document.getElementById('hubungi').href = PORTAL.hubungi;
+lukisBahasa();
 
 /* ======================= FIREBASE ======================= */
 const fbSedia = FIREBASE_CONFIG.apiKey && !String(FIREBASE_CONFIG.apiKey).includes('GANTI_INI');
@@ -219,6 +228,8 @@ async function muatKongsi(){
  * Kumpulan disahkan oleh API Jadualku (`peranan`, dengan token log masuk) dan disimpan pada peranti (mk_peranan) supaya bukaan seterusnya
  * tidak menunggu. KAWALAN PAPARAN SAHAJA: jubin yang disorok masih boleh dibuka melalui pautannya; setiap modul menyemak aksesnya sendiri. */
 const KUMP_NAMA = Object.fromEntries(KUMPULAN_LIHAT);
+const KUMP_NAMA_EN = { awam: 'Not signed in', lain: 'Other Google account', murid: 'Student', guru: 'Teacher / staff' };
+const namaKump = k => (enAktif() && KUMP_NAMA_EN[k]) || KUMP_NAMA[k] || '';
 // status: 'tiada' (tanpa log masuk) | 'semak' (sedang disemak, tiada salinan) | 'sah' | 'gagal'. sebagai = pratonton admin ('' = paparan sebenar)
 const P = { kump: 'awam', nama: '', status: 'tiada', sebab: '', sebagai: '' };
 const lihatJubin = a => Array.isArray(a.lihat) ? a.lihat : LIHAT_LALAI[a.id] || (APPS_LALAI.some(x => x.id === a.id) ? ['guru'] : LIHAT_SEMUA);
@@ -272,7 +283,8 @@ async function semakPeranan(paksa){
 }
 /** Log keluar di halaman Utama. Sesi Firebase dikongsi dengan modul yang dihoskan dalam portal (asal yang sama), jadi pengguna diberitahu dahulu. */
 function logKeluar(){
-  if (confirm('Log keluar daripada MyKUSESS pada peranti ini?\n\nAnda juga akan log keluar daripada aplikasi di dalam MyKUSESS (cth. e-Relief, Kelasku, Punchku).')) auth.signOut();
+  if (confirm(L('Log keluar daripada MyKUSESS pada peranti ini?\n\nAnda juga akan log keluar daripada aplikasi di dalam MyKUSESS (cth. e-Relief, Kelasku, Punchku).',
+    'Sign out of MyKUSESS on this device?\n\nYou will also be signed out of the apps inside MyKUSESS (e.g. e-Relief, Kelasku, Punchku).'))) auth.signOut();
 }
 /** Admin: pratonton halaman utama sebagai satu kumpulan ('' = tamat). */
 function lihatSebagai(k){ P.sebagai = LIHAT_SEMUA.includes(k) ? k : ''; if (P.sebagai) setTab('utama'); else render(); }
@@ -281,46 +293,46 @@ function kadAkaun(){
   if (!auth) return '';
   const bar = (kelas, ikon, warna, tajuk, kecil, butang) => `<div class="akaun-bar ${kelas}" id="akaunBar" data-kump="${esc(kumpSemasa())}" data-status="${esc(P.status)}">
       <img src="${icUrl(ikon, warna)}" width="24" height="24" alt=""><span><b>${tajuk}</b>${kecil ? `<small>${kecil}</small>` : ''}</span>${butang}</div>`;
-  const keluar = '<button class="ghost" id="btnLogKeluarUtama" onclick="logKeluar()">Log keluar</button>';
+  const keluar = `<button class="ghost" id="btnLogKeluarUtama" onclick="logKeluar()">${L('Log keluar', 'Sign out')}</button>`;
   if (isAdmin() && P.sebagai) return bar('pratonton', 'eye', '#8a5a00', 'Pratonton: ' + esc(KUMP_NAMA[P.sebagai]), 'Beginilah halaman utama bagi kumpulan ini. Hanya anda yang melihat pratonton ini.',
     `<button class="ghost" id="btnTamatPratonton" onclick="lihatSebagai('')">Tamat</button>`);
   if (!user) return state.apps.some(a => a.aktif !== false && !lihatJubin(a).includes('awam'))
-    ? bar('', 'lock', '#1B3A9E', 'Guru, staf dan murid', L('Log masuk dengan ID DELIMa atau emel @kusess.edu.my untuk melihat semua aplikasi anda.', 'Teachers, staff and students: sign in with your DELIMa ID or @kusess.edu.my email to see all your apps.'),
-      `<button class="primary" id="btnLogMasukUtama" onclick="logMasuk()">Log masuk</button>`) : '';
+    ? bar('', 'lock', '#1B3A9E', L('Guru, staf dan murid', 'Teachers, staff and students'), L('Log masuk dengan ID DELIMa atau emel @kusess.edu.my untuk melihat semua aplikasi anda.', 'Teachers, staff and students: sign in with your DELIMa ID or @kusess.edu.my email to see all your apps.'),
+      `<button class="primary" id="btnLogMasukUtama" onclick="logMasuk()">${L('Log masuk', 'Sign in')}</button>`) : '';
   const emel = esc(user.email || '');
-  if (P.status === 'semak') return bar('', 'loader-2', '#6F6262', 'Menyemak akaun…', emel, keluar);
-  if (P.status === 'gagal') return bar('', 'alert-triangle', '#B7791F', 'Akaun tidak dapat disemak', L('Senarai sekolah tidak dapat dicapai buat masa ini, jadi hanya aplikasi umum dipaparkan.', 'The school list cannot be reached right now, so only public apps are shown.'),
-    `<button class="ghost" id="btnSemakLagi" onclick="semakPeranan(true)">Cuba lagi</button>`);
+  if (P.status === 'semak') return bar('', 'loader-2', '#6F6262', L('Menyemak akaun…', 'Checking account…'), emel, keluar);
+  if (P.status === 'gagal') return bar('', 'alert-triangle', '#B7791F', L('Akaun tidak dapat disemak', 'Account could not be checked'), L('Senarai sekolah tidak dapat dicapai buat masa ini, jadi hanya aplikasi umum dipaparkan.', 'The school list cannot be reached right now, so only public apps are shown.'),
+    `<button class="ghost" id="btnSemakLagi" onclick="semakPeranan(true)">${L('Cuba lagi', 'Try again')}</button>`);
   if (P.kump === 'lain') return bar('', 'user-question', '#B7791F', emel, P.sebab === 'PINDAH' ? L('Akaun ini bertanda TPS (telah pindah sekolah) dalam senarai sekolah.', 'This account is marked TPS (transferred to another school) in the school list.')
     : P.sebab === 'DOMAIN' ? L('Ini emel peribadi. Aplikasi guru, staf dan murid hanya dipaparkan apabila anda log masuk dengan ID DELIMa atau emel @kusess.edu.my anda.', 'This is a personal email. Apps for teachers, staff and students are only shown when you sign in with your DELIMa ID or @kusess.edu.my email.')
     : L('Akaun ini tiada dalam senarai murid atau guru ' + esc(PORTAL.sekolah) + '. Guna ID DELIMa atau emel @kusess.edu.my anda.', 'This account is not in the student or teacher list of ' + esc(PORTAL.sekolah) + '. Use your DELIMa ID or @kusess.edu.my email.'), keluar);
-  return bar('', P.kump === 'guru' ? 'user-check' : 'school', '#166534', esc(P.nama || user.displayName || user.email), esc(KUMP_NAMA[P.kump]) + ' · ' + emel, keluar);
+  return bar('', P.kump === 'guru' ? 'user-check' : 'school', '#166534', esc(P.nama || user.displayName || user.email), esc(namaKump(P.kump)) + ' · ' + emel, keluar);
 }
 /** Halaman yang jubinnya tidak dipaparkan kepada kumpulan ini. */
 function renderSekat(a){
-  const untuk = lihatJubin(a).filter(k => k !== 'awam').map(k => KUMP_NAMA[k].toLowerCase()).join(', ');
-  $app.innerHTML = `<div class="section-title"><h3>${esc(a.nama)}</h3></div>
+  const untuk = lihatJubin(a).filter(k => k !== 'awam').map(k => namaKump(k).toLowerCase()).join(', ');
+  $app.innerHTML = `<div class="section-title"><h3>${esc(teksJubin(a, 'nama'))}</h3></div>
     <div class="form-card" id="kadSekat" style="text-align:center">
-      <p style="font-size:.84rem;margin:0 0 6px"><b>Halaman ini memerlukan log masuk</b></p>
-      <p style="font-size:.78rem;color:var(--muted);margin:0 0 12px">${untuk ? 'Ia dipaparkan kepada: ' + esc(untuk) + '.' : 'Ia tidak dipaparkan buat masa ini.'}${user && P.status === 'semak' ? ' Akaun anda sedang disemak…' : ''}</p>
-      ${user ? (P.status === 'semak' ? '' : `<p style="font-size:.76rem;color:var(--muted);margin:0 0 12px">Akaun <b>${esc(user.email)}</b> bukan dalam kumpulan itu.</p><button class="ghost" onclick="logKeluar()">Log keluar</button>`)
-        : `<button class="primary" onclick="logMasuk()">${ic('brand-google', '#fff')} Log masuk dengan Google</button>`}
-      <p style="margin:12px 0 0"><button class="chip-btn" onclick="setTab('utama')">Kembali ke halaman utama</button></p>
+      <p style="font-size:.84rem;margin:0 0 6px"><b>${L('Halaman ini memerlukan log masuk', 'This page requires signing in')}</b></p>
+      <p style="font-size:.78rem;color:var(--muted);margin:0 0 12px">${untuk ? L('Ia dipaparkan kepada: ', 'It is shown to: ') + esc(untuk) + '.' : L('Ia tidak dipaparkan buat masa ini.', 'It is not shown at the moment.')}${user && P.status === 'semak' ? L(' Akaun anda sedang disemak…', ' Your account is being checked…') : ''}</p>
+      ${user ? (P.status === 'semak' ? '' : `<p style="font-size:.76rem;color:var(--muted);margin:0 0 12px">${L('Akaun', 'The account')} <b>${esc(user.email)}</b> ${L('bukan dalam kumpulan itu.', 'is not in that group.')}</p><button class="ghost" onclick="logKeluar()">${L('Log keluar', 'Sign out')}</button>`)
+        : `<button class="primary" onclick="logMasuk()">${ic('brand-google', '#fff')} ${L('Log masuk dengan Google', 'Sign in with Google')}</button>`}
+      <p style="margin:12px 0 0"><button class="chip-btn" onclick="setTab('utama')">${L('Kembali ke halaman utama', 'Back to the home page')}</button></p>
     </div>`;
 }
 
 /* ======================= TAB ======================= */
 const TABS = [
-  ['utama', 'Utama', 'layout-grid'],
-  ['info', 'Info', 'speakerphone'],
-  ['panduan', 'Panduan', 'book-2'],
-  ['kongsi', 'Kongsi', 'share'],
-  ['admin', 'Admin', 'settings'],
+  ['utama', 'Utama', 'layout-grid', 'Home'],
+  ['info', 'Info', 'speakerphone', 'Info'],
+  ['panduan', 'Panduan', 'book-2', 'Guide'],
+  ['kongsi', 'Kongsi', 'share', 'Share'],
+  ['admin', 'Admin', 'settings', 'Admin'],
 ];
 function renderTabs(){
-  document.getElementById('tabs').innerHTML = TABS.map(([k, l, i]) => `
+  document.getElementById('tabs').innerHTML = TABS.map(([k, l, i, en]) => `
     <button class="tab-btn ${state.tab === k ? 'active' : ''}" onclick="setTab('${k}')">
-      ${ic(i, state.tab === k ? '#ffffff' : '#6F6262')}<span>${l}</span>
+      ${ic(i, state.tab === k ? '#ffffff' : '#6F6262')}<span>${L(l, en)}</span>
       ${k === 'info' && state.infoBaru && state.tab !== 'info' ? '<i class="dot"></i>' : ''}
       ${k === 'admin' && state.kadBaru > 0 ? `<i class="bil">${state.kadBaru}</i>` : ''}
     </button>`).join('');
@@ -344,8 +356,8 @@ function render(){
  * Tab Panduan (v1.67.0, permintaan pengguna): mengapa portal ini diwujudkan, panduan penggunaan portal, pembangun dan soalan lazim.
  * Teks statik dalam bahasa formal. Panduan setiap aplikasi kekal dalam panduan.html (dipautkan dari sini). Fakta tentang pembangun datang
  * daripada pengguna (PORTAL.pembangun; solo; masa yang lama): jangan tambah dakwaan baharu tentang dirinya tanpa bertanya. */
-/* Tab Panduan dalam bahasa Inggeris (v1.82): kandungan yang sama dengan renderPanduan, struktur dan id yang sama. Label butang yang disebut kekal BM
- * (cth Masuk, Log masuk) kerana antara muka kekal BM. Apabila renderPanduan diubah, kemas kini fungsi ini juga. */
+/* Tab Panduan dalam bahasa Inggeris (v1.82): kandungan yang sama dengan renderPanduan, struktur dan id yang sama. Sejak v1.83 butang halaman Utama
+ * dalam EN, jadi label yang disebut ialah label EN (Open, Sign in, Share …). Apabila renderPanduan diubah, kemas kini fungsi ini juga. */
 function renderPanduanEn(){
   const acc = (ikon, warna, tajuk, isi, buka) => `<details class="acc"${buka ? ' open' : ''}><summary><span class="acc-icon" style="--w:${warna}"><img src="${icUrl(ikon, warna)}" alt=""></span>${tajuk}</summary><div class="acc-isi">${isi}</div></details>`;
   const s = esc(PORTAL.sekolah), pb = PORTAL.pembangun || {};
@@ -379,29 +391,29 @@ function renderPanduanEn(){
 
     <div class="section-title" id="pdGuna"><h3>How to use the portal</h3></div>
     ${acc('login-2', '#1B3A9E', 'Step 1: Sign in (teachers, staff and students)', `
-      <ol><li>On the <b>Utama</b> (home) page, tap the <b>Log masuk</b> (sign in) button.</li>
+      <ol><li>On the <b>Home</b> page, tap the <b>Sign in</b> button.</li>
       <li>Choose your <b>DELIMa ID</b> (…@moe-dl.edu.my) or <b>@kusess.edu.my</b> email.</li>
       <li>Your name and group (teacher / staff or student) are shown, and your application tiles appear.</li></ol>
       <ul><li>You only need to sign in <b>once</b> on each device; the portal remembers it.</li>
       <li><b>Parents and visitors do not need to sign in.</b> Public applications are always shown.</li>
       <li>Personal emails (for example Gmail) do not show teacher or student applications. Use your official account.</li>
-      <li>On a shared phone, tap <b>Log keluar</b> (sign out) when you are done.</li></ul>`, true)}
+      <li>On a shared phone, tap <b>Sign out</b> when you are done.</li></ul>`, true)}
     ${acc('layout-grid', '#B3122E', 'Step 2: Opening an application from a tile', `
       <ol><li>Tap any <b>tile</b>. A pop-up shows what the application does and who uses it.</li>
-      <li>Tap the <b>Masuk</b> (enter) button to open the application.</li></ol>
-      <ul><li>Tick <b>Jangan paparkan penerangan ini lagi</b> (do not show this description again) if you want that tile to open directly in future. The <b>(i)</b> button in the corner of the tile shows the description again.</li>
+      <li>Tap the <b>Open</b> button to open the application.</li></ol>
+      <ul><li>Tick <b>Don’t show this description again</b> if you want that tile to open directly in future. The <b>(i)</b> button in the corner of the tile shows the description again.</li>
       <li>A tile that shows the <b>number of applications</b> under its name is a group of applications: tap it to see the list.</li>
-      <li>The <b>BARU</b> (new) badge marks a recently added application.</li>
-      <li>Choose a <b>category</b> above the tiles (for example <b>Pengurusan Sekolah</b>, school management) to show only the applications in that category; <b>Semua</b> (all) shows every application. Your choice is remembered on that device.</li>
-      <li>The <b>BM / EN</b> button at the top switches the language of instructions and descriptions. Buttons and menus remain in Malay.</li></ul>`)}
+      <li>The <b>NEW</b> badge marks a recently added application.</li>
+      <li>Choose a <b>category</b> above the tiles (for example <b>School Management</b>) to show only the applications in that category; <b>All</b> shows every application. Your choice is remembered on that device.</li>
+      <li>The <b>BM / EN</b> button at the top switches the instructions, descriptions and the buttons on the Home page to English. Buttons and menus inside each application remain in Malay.</li></ul>`)}
     ${acc('speakerphone', '#E07B00', 'Info tab: school announcements', `
       <ul><li>The <b>Info</b> tab is the school's official notice board. The latest announcements are shown at the top.</li>
       <li>A <b>yellow dot</b> on the Info tab means there are announcements you have not read.</li>
       <li>Very important announcements are shown as a <b>pop-up</b> as soon as the portal opens.</li></ul>`)}
-    ${acc('share', '#1da851', 'Kongsi tab: share MyKUSESS', `
-      <p>Tap <b>Kongsi</b> (share) to send the MyKUSESS link via WhatsApp, with a ready-made message for parents or teachers. Ideal for class WhatsApp groups.</p>`)}
+    ${acc('share', '#1da851', 'Share tab: share MyKUSESS', `
+      <p>Tap <b>Share</b> to send the MyKUSESS link via WhatsApp, with a ready-made message (in Malay) for parents or teachers. Ideal for class WhatsApp groups.</p>`)}
     ${acc('device-mobile-plus', '#0D9488', 'Install MyKUSESS on your phone’s home screen', `
-      <p><b>Android (Chrome)</b>: tap the <b>Pasang</b> (install) button on the Utama page, or the <b>⋮</b> menu → <b>Add to Home screen</b>.</p>
+      <p><b>Android (Chrome)</b>: tap the <b>Install</b> button on the Home page, or the <b>⋮</b> menu → <b>Add to Home screen</b>.</p>
       <p><b>iPhone / iPad (Safari)</b>: tap the <b>Share</b> button (the square with an upward arrow) → <b>Add to Home Screen</b> → <b>Add</b>.</p>
       <p>Once installed, MyKUSESS opens like a normal app, without the browser's address bar.</p>`)}
     ${acc('refresh', '#6F6262', 'Refreshing and returning to the portal', `
@@ -422,18 +434,18 @@ function renderPanduanEn(){
     </div>
 
     <div class="section-title" id="pdFaq"><h3>Frequently asked questions</h3></div>
-    ${acc('help-circle', '#6F6262', 'Why do I only see a few tiles?', `<p>Without signing in, only public applications are shown. Teachers, staff and students need to tap <b>Log masuk</b> on the Utama page to see all their applications.</p>`)}
+    ${acc('help-circle', '#6F6262', 'Why do I only see a few tiles?', `<p>Without signing in, only public applications are shown. Teachers, staff and students need to tap <b>Sign in</b> on the Home page to see all their applications.</p>`)}
     ${acc('help-circle', '#6F6262', 'Which account should I use?', `<p>Use your <b>DELIMa ID</b> (…@moe-dl.edu.my) or the <b>@kusess.edu.my</b> email registered in the school records. Personal emails are not accepted as teacher or student accounts.</p>`)}
-    ${acc('help-circle', '#6F6262', 'I have signed in, but teacher or student applications are still not shown.', `<p>Check the email shown on the account bar on the Utama page. If it is a personal email, sign out and sign in again with your DELIMa ID or @kusess.edu.my email. If your official account is still not recognised, it may not yet be registered in the school list: please contact the developer.</p>`)}
+    ${acc('help-circle', '#6F6262', 'I have signed in, but teacher or student applications are still not shown.', `<p>Check the email shown on the account bar on the Home page. If it is a personal email, sign out and sign in again with your DELIMa ID or @kusess.edu.my email. If your official account is still not recognised, it may not yet be registered in the school list: please contact the developer.</p>`)}
     ${acc('help-circle', '#6F6262', 'Does MyKUSESS store my password?', `<p>No. Sign-in is handled entirely by Google. MyKUSESS only receives the account's name and email from Google as confirmation, and never sees or stores your password. More details are in the <a href="privasi.html">Privacy Policy &amp; Terms</a> (in Malay).</p>`)}
     ${acc('help-circle', '#6F6262', 'Do parents need to sign in?', `<p>No. Applications for parents and the public are shown without signing in. Some applications ask for student details (for example the student's DELIMa ID) within the application itself.</p>`)}
     ${acc('help-circle', '#6F6262', 'Does MyKUSESS need to be downloaded or paid for?', `<p>No. MyKUSESS opens directly in the browser and can be installed on the home screen without an app store. Using the portal is free of charge. Payment only applies to certain matters stated in the relevant application, for example replacing a MyKUSESS card.</p>`)}
     ${acc('help-circle', '#6F6262', 'The display looks old or has not been updated.', `<p>Tap the <b>refresh</b> button in the top right corner. If it is still the same, close MyKUSESS completely and open it again.</p>`)}
-    ${acc('help-circle', '#6F6262', 'The tile description pop-up no longer appears.', `<p>You previously ticked <b>Jangan paparkan penerangan ini lagi</b> for that tile. Tap the <b>(i)</b> button in the corner of the tile to see its description, and untick it if you want the pop-up to appear again.</p>`)}
+    ${acc('help-circle', '#6F6262', 'The tile description pop-up no longer appears.', `<p>You previously ticked <b>Don’t show this description again</b> for that tile. Tap the <b>(i)</b> button in the corner of the tile to see its description, and untick it if you want the pop-up to appear again.</p>`)}
     ${acc('help-circle', '#6F6262', 'An application cannot be opened or shows an error.', `<p>Make sure your internet connection is stable, then tap the refresh button and try again. If the problem continues, take a screenshot of the error and send it to the developer.</p>`)}
-    ${acc('help-circle', '#6F6262', 'How do I give a suggestion or report a problem?', `<p>Tap <a href="${esc(PORTAL.hubungi)}" target="_blank" rel="noopener">Contact the developer</a> (WhatsApp), or the <b>Hubungi kami</b> (contact us) link at the bottom of the portal. State the application involved and include a screenshot if possible.</p>`)}
+    ${acc('help-circle', '#6F6262', 'How do I give a suggestion or report a problem?', `<p>Tap <a href="${esc(PORTAL.hubungi)}" target="_blank" rel="noopener">Contact the developer</a> (WhatsApp), or the <b>Contact us</b> link at the bottom of the portal. State the application involved and include a screenshot if possible.</p>`)}
     </div>
-    <p class="pd-kaki"><a href="pengenalan.html">Pengenalan</a> · <a href="${hrefPanduan()}">Guide to each application</a> · <a href="privasi.html">Privasi &amp; Terma</a></p>`;
+    <p class="pd-kaki"><a href="pengenalan.html">Introduction</a> · <a href="${hrefPanduan()}">Guide to each application</a> · <a href="privasi.html">Privacy &amp; Terms</a></p>`;
 }
 function renderPanduan(){
   if (enAktif()) return renderPanduanEn();
@@ -482,7 +494,7 @@ function renderPanduan(){
       <li>Jubin yang menunjukkan <b>bilangan aplikasi</b> di bawah namanya ialah himpunan beberapa aplikasi: tekan untuk melihat senarainya.</li>
       <li>Lencana <b>BARU</b> menandakan aplikasi yang baru ditambah.</li>
       <li>Pilih <b>kategori</b> di atas jubin (<b>Pengurusan Sekolah</b>, <b>Kurikulum</b>, <b>Kokurikulum</b> atau <b>Hal Ehwal Murid</b>) untuk memaparkan aplikasi kategori itu sahaja; <b>Semua</b> memaparkan semua aplikasi. Pilihan anda diingat pada peranti itu.</li>
-      <li>Butang <b>BM / EN</b> di bahagian atas menukar bahasa arahan dan penerangan kepada bahasa Inggeris. Butang dan menu kekal dalam BM.</li></ul>`)}
+      <li>Butang <b>BM / EN</b> di bahagian atas menukar arahan, penerangan dan butang di halaman Utama kepada bahasa Inggeris. Butang dan menu di dalam setiap aplikasi kekal dalam BM.</li></ul>`)}
     ${acc('speakerphone', '#E07B00', 'Tab Info: makluman sekolah', `
       <ul><li>Tab <b>Info</b> ialah papan kenyataan rasmi sekolah. Makluman terbaharu dipaparkan di atas.</li>
       <li><b>Titik kuning</b> pada tab Info bermaksud ada makluman yang belum anda baca.</li>
@@ -538,14 +550,22 @@ const senaraiKategori = () => { const k = state.umum && state.umum.kategori; ret
 const kategoriJubin = a => Array.isArray(a.kategori) ? a.kategori : (KATEGORI_LALAI[a.id] || []);
 let kategoriPilih = (() => { try { return localStorage.getItem('mk_kategori') || 'semua'; } catch (e) { return 'semua'; } })();
 const kategoriSah = () => (senaraiKategori().some(k => k.id === kategoriPilih) ? kategoriPilih : 'semua');
+/** Label kategori dalam bahasa semasa: medan `nama_en` / `pendek_en` (Admin → Kategori), selainnya lalai KATEGORI_JUBIN jika nama BM belum diubah. */
+function labelKategori(k, medan){
+  if (!enAktif()) return k[medan] || '';
+  if (k[medan + '_en']) return k[medan + '_en'];
+  const l = KATEGORI_JUBIN.find(x => x.id === k.id);
+  return (l && l.nama === k.nama && l[medan + '_en']) || k[medan] || '';
+}
 function barKategori(semua, kat){
   if (!senaraiKategori().length) return '';                   // tiada kategori: bar tidak dipaparkan
-  const butang = [{ id: 'semua', nama: 'Semua', pendek: 'Semua', ikon: 'layout-grid' }].concat(senaraiKategori()).map(k => {
+  const butang = [{ id: 'semua', nama: 'Semua', pendek: 'Semua', nama_en: 'All', pendek_en: 'All', ikon: 'layout-grid' }].concat(senaraiKategori()).map(k => {
     const bil = k.id === 'semua' ? semua.length : semua.filter(a => kategoriJubin(a).includes(k.id)).length, on = k.id === kat;
-    return `<button type="button" class="kat-btn${on ? ' on' : ''}" data-kat="${esc(k.id)}" aria-pressed="${on}" title="${esc(k.nama)}" onclick="pilihKategori('${esc(k.id)}')">
-      <img src="${icUrl(k.ikon || 'folder', on ? '#ffffff' : '#6F6262')}" alt=""><span class="kat-nama">${esc(k.nama)}</span><span class="kat-pendek">${esc(k.pendek || k.nama)}</span><span class="kat-bil">${bil}</span></button>`;
+    const nama = labelKategori(k, 'nama'), pendek = labelKategori(k, 'pendek') || nama;
+    return `<button type="button" class="kat-btn${on ? ' on' : ''}" data-kat="${esc(k.id)}" aria-pressed="${on}" title="${esc(nama)}" onclick="pilihKategori('${esc(k.id)}')">
+      <img src="${icUrl(k.ikon || 'folder', on ? '#ffffff' : '#6F6262')}" alt=""><span class="kat-nama">${esc(nama)}</span><span class="kat-pendek">${esc(pendek)}</span><span class="kat-bil">${bil}</span></button>`;
   }).join('');
-  return `<nav class="kat-bar" id="katBar" aria-label="Kategori aplikasi">${butang}</nav>`;
+  return `<nav class="kat-bar" id="katBar" aria-label="${L('Kategori aplikasi', 'App categories')}">${butang}</nav>`;
 }
 function pilihKategori(k){
   kategoriPilih = k;
@@ -567,22 +587,22 @@ function renderUtama(){
     ${kadSambut()}
     ${kadAkaun()}
     ${barKategori(semua, kat)}
-    <nav class="role-grid" aria-label="Aplikasi">
-      ${apps.map(a => { const sub = a.kumpulan ? subJubin(a.id) : []; return `
-        <div class="role-sel">${terusJubin(a) ? `<button type="button" class="role-info" aria-label="Penerangan ${esc(a.nama)}" title="Penerangan" onclick="bukaJubin('${esc(a.id)}')"><img src="${icUrl('info-circle', '#6F6262')}" alt=""></button>` : ''}
+    <nav class="role-grid" aria-label="${L('Aplikasi', 'Apps')}">
+      ${apps.map(a => { const sub = a.kumpulan ? subJubin(a.id) : [], nama = teksJubin(a, 'nama'); return `
+        <div class="role-sel">${terusJubin(a) ? `<button type="button" class="role-info" aria-label="${L('Penerangan', 'Description')} ${esc(nama)}" title="${L('Penerangan', 'Description')}" onclick="bukaJubin('${esc(a.id)}')"><img src="${icUrl('info-circle', '#6F6262')}" alt=""></button>` : ''}
         <button class="role-card" style="--w:${esc(a.warna || '#B3122E')}" onclick="tekanJubin('${esc(a.id)}')" title="${esc(teksJubin(a, 'ringkas'))}"${terusJubin(a) ? ' data-terus="1"' : ''}>
-          ${notisJubin(a, sub) ? `<span class="role-notis" title="${notisJubin(a, sub)} menunggu tindakan admin">${notisJubin(a, sub)}</span>`
-            : a.baru || sub.some(s => s.baru) ? '<span class="role-baru">BARU</span>' : ''}
+          ${notisJubin(a, sub) ? `<span class="role-notis" title="${notisJubin(a, sub)} ${L('menunggu tindakan admin', 'awaiting admin action')}">${notisJubin(a, sub)}</span>`
+            : a.baru || sub.some(s => s.baru) ? `<span class="role-baru">${L('BARU', 'NEW')}</span>` : ''}
           ${a.kumpulan ? `<img class="role-lipat" src="${icUrl('layout-grid', a.warna)}" alt="">` : ''}
           <span class="role-icon"><img src="${icUrl(a.ikon || 'apps', a.warna)}" alt=""></span>
-          <span class="role-name">${esc(a.nama)}</span>
+          <span class="role-name">${esc(nama)}</span>
           ${a.ringkas && !a.kumpulan ? `<span class="role-ringkas">${esc(teksJubin(a, 'ringkas'))}</span>` : ''}
-          ${a.kumpulan ? `<span class="role-bil">${sub.length} aplikasi</span>` : ''}
-        </button></div>`; }).join('') || `<div class="empty" style="grid-column:1/-1">${kat === 'semua' ? 'Tiada aplikasi.' : 'Belum ada aplikasi dalam kategori ini.'}</div>`}
+          ${a.kumpulan ? `<span class="role-bil">${sub.length} ${L('aplikasi', sub.length === 1 ? 'app' : 'apps')}</span>` : ''}
+        </button></div>`; }).join('') || `<div class="empty" style="grid-column:1/-1">${kat === 'semua' ? L('Tiada aplikasi.', 'No apps.') : L('Belum ada aplikasi dalam kategori ini.', 'No apps in this category yet.')}</div>`}
     </nav>
     <div class="pasang-bar" id="pasangBar" hidden>
-      <span>📲 <span id="pasangTeks">Pasang MyKUSESS di skrin utama telefon.</span></span>
-      <button class="primary" id="btnPasang">Pasang</button>
+      <span>📲 <span id="pasangTeks">${L('Pasang MyKUSESS di skrin utama telefon.', 'Install MyKUSESS on your phone’s home screen.')}</span></span>
+      <button class="primary" id="btnPasang">${L('Pasang', 'Install')}</button>
     </div>`;
   tunjukPasang();
 }
@@ -634,8 +654,10 @@ function setTerus(id, ya){
   const a = state.apps.find(x => x.id === id), t = terusSimpanan();
   if (!a) return;
   if (ya) t[id] = tandaTerus(a); else delete t[id];
-  try { localStorage.setItem('mk_terus', JSON.stringify(t)); } catch (e) { showToast('Pilihan tidak dapat disimpan pada peranti ini.'); return; }
-  showToast(ya ? 'Lain kali, ' + a.nama + ' terus dibuka. Tekan (i) pada jubin untuk melihat penerangan.' : 'Penerangan ' + a.nama + ' akan dipaparkan semula.');
+  try { localStorage.setItem('mk_terus', JSON.stringify(t)); } catch (e) { showToast(L('Pilihan tidak dapat disimpan pada peranti ini.', 'The choice could not be saved on this device.')); return; }
+  const nama = teksJubin(a, 'nama');
+  showToast(ya ? L('Lain kali, ' + nama + ' terus dibuka. Tekan (i) pada jubin untuk melihat penerangan.', 'Next time, ' + nama + ' opens directly. Tap (i) on the tile to see the description.')
+    : L('Penerangan ' + nama + ' akan dipaparkan semula.', 'The description of ' + nama + ' will be shown again.'));
   if (state.tab === 'utama') renderUtama();          // butang (i) pada jubin (popup kekal terbuka)
 }
 /** Terus masuk ke destinasi jubin: '#tab' = halaman dalam portal, pautan dalaman = tab yang sama, selainnya tab baharu. */
@@ -658,9 +680,9 @@ function bukaJubin(id, dari){
   const w = a.warna || '#B3122E';
   const chips = String(teksJubin(a, 'pengguna')).split(',').map(s => s.trim()).filter(Boolean);
   const b = popup(`
-    ${induk ? `<button type="button" class="pw-balik" onclick="bukaJubin('${esc(induk.id)}')"><img src="${icUrl('chevron-left', '#6F6262')}" alt=""><span>${esc(induk.nama)}</span></button>` : ''}
+    ${induk ? `<button type="button" class="pw-balik" onclick="bukaJubin('${esc(induk.id)}')"><img src="${icUrl('chevron-left', '#6F6262')}" alt=""><span>${esc(teksJubin(induk, 'nama'))}</span></button>` : ''}
     <div class="pw-ikon" style="--w:${esc(w)}"><img src="${icUrl(a.ikon || 'apps', w)}" alt=""></div>
-    <div class="pw-nama">${esc(a.nama)}</div>
+    <div class="pw-nama">${esc(teksJubin(a, 'nama'))}</div>
     ${a.ringkas ? `<div class="pw-ringkas">${esc(teksJubin(a, 'ringkas'))}</div>` : ''}
     ${a.penerangan ? `<div class="pw-penerangan"${enAktif() ? ' lang="en"' : ''}>${linkify(teksJubin(a, 'penerangan'))}</div>` : '<div style="height:12px"></div>'}
     ${chips.length ? `<div class="pw-chips">${chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
@@ -669,11 +691,11 @@ function bukaJubin(id, dari){
       ? `<div class="pautan-list">${pautanList(a).map(p => `<a class="btn-pautan" href="${esc(p.url)}" target="_blank" rel="noopener">
           <img src="${icUrl(ikonPautan(p.url), w)}" alt=""><span>${esc(p.label)}</span><img class="arah" src="${icUrl('chevron-right', '#9A8A8A')}" alt=""></a>`).join('')}</div>`
       : String(a.url || '').startsWith('#')
-      ? `<a class="btn-masuk" style="--w:${esc(w)}" href="${esc(a.url)}" onclick="event.preventDefault();tutupPopup();setTab('${esc(a.url.slice(1))}')">Masuk <img src="${icUrl('arrow-right', '#ffffff')}" alt=""></a>`
+      ? `<a class="btn-masuk" style="--w:${esc(w)}" href="${esc(a.url)}" onclick="event.preventDefault();tutupPopup();setTab('${esc(a.url.slice(1))}')">${L('Masuk', 'Open')} <img src="${icUrl('arrow-right', '#ffffff')}" alt=""></a>`
       : a.url
-      ? `<a class="btn-masuk" style="--w:${esc(w)}" href="${esc(a.url)}" ${pautanDalaman(a.url) ? '' : 'target="_blank" rel="noopener"'}>Masuk ${esc(a.nama)} <img src="${icUrl('arrow-right', '#ffffff')}" alt=""></a>`
-      : `<div class="empty">Pautan aplikasi ini belum ditetapkan.</div>`}
-    ${bolehTerus(a) && !induk ? `<label class="pw-terus"><input type="checkbox" id="pwTerus" ${terusJubin(a) ? 'checked' : ''} onchange="setTerus('${esc(a.id)}', this.checked)"> Jangan paparkan penerangan ini lagi</label>` : ''}
+      ? `<a class="btn-masuk" style="--w:${esc(w)}" href="${esc(a.url)}" ${pautanDalaman(a.url) ? '' : 'target="_blank" rel="noopener"'}>${L('Masuk', 'Open')} ${esc(teksJubin(a, 'nama'))} <img src="${icUrl('arrow-right', '#ffffff')}" alt=""></a>`
+      : `<div class="empty">${L('Pautan aplikasi ini belum ditetapkan.', 'The link for this app has not been set yet.')}</div>`}
+    ${bolehTerus(a) && !induk ? `<label class="pw-terus"><input type="checkbox" id="pwTerus" ${terusJubin(a) ? 'checked' : ''} onchange="setTerus('${esc(a.id)}', this.checked)"> ${L('Jangan paparkan penerangan ini lagi', 'Don’t show this description again')}</label>` : ''}
   `, 'jubin');     // kelas jubin: butang Masuk sentiasa kelihatan; penerangan yang terlalu panjang bergulung dalam kotaknya sendiri
   b.querySelector('.pw-kad').style.setProperty('--w', w);
   b.querySelectorAll('.btn-masuk[target],.btn-pautan').forEach(m => m.addEventListener('click', () => setTimeout(tutupPopup, 400)));
@@ -684,9 +706,9 @@ function bukaKumpulan(a){
   const w = a.warna || '#B3122E', sub = subJubin(a.id);
   const b = popup(`
     <div class="pw-ikon" style="--w:${esc(w)}"><img src="${icUrl(a.ikon || 'apps', w)}" alt=""></div>
-    <div class="pw-nama">${esc(a.nama)}</div>
+    <div class="pw-nama">${esc(teksJubin(a, 'nama'))}</div>
     <div class="pw-ringkas">${esc(teksJubin(a, 'ringkas') || sub.length + L(' aplikasi', ' apps'))}</div>
-    <div class="sub-list">${sub.map(s => barisSub(s, a.id)).join('') || '<div class="empty">Tiada aplikasi.</div>'}</div>`);
+    <div class="sub-list">${sub.map(s => barisSub(s, a.id)).join('') || `<div class="empty">${L('Tiada aplikasi.', 'No apps.')}</div>`}</div>`);
   b.querySelector('.pw-kad').style.setProperty('--w', w);
   b.querySelectorAll('a.sub-masuk[target]').forEach(m => m.addEventListener('click', () => setTimeout(tutupPopup, 400)));
 }
@@ -698,11 +720,11 @@ const atributMasuk = a => String(a.url).startsWith('#')
 function barisSub(s, induk){
   const w = s.warna || '#B3122E', terus = !!s.url && !pautanList(s).length, info = `bukaJubin('${esc(s.id)}','${esc(induk)}')`;
   const isi = `<span class="role-icon"><img src="${icUrl(s.ikon || 'apps', w)}" alt=""></span>
-      <span class="sub-teks"><span class="sub-nama">${esc(s.nama)}${notisJubin(s, []) ? ` <span class="role-notis">${notisJubin(s, [])}</span>` : s.baru ? ' <span class="role-baru">BARU</span>' : ''}</span>
+      <span class="sub-teks"><span class="sub-nama">${esc(teksJubin(s, 'nama'))}${notisJubin(s, []) ? ` <span class="role-notis">${notisJubin(s, [])}</span>` : s.baru ? ` <span class="role-baru">${L('BARU', 'NEW')}</span>` : ''}</span>
         ${s.ringkas ? `<span class="sub-ringkas">${esc(teksJubin(s, 'ringkas'))}</span>` : ''}${s.nota ? `<span class="sub-nota">⚠️ ${esc(s.nota)}</span>` : ''}</span>`;
   return `<div class="sub-item" style="--w:${esc(w)}" data-id="${esc(s.id)}">
     ${terus ? `<a class="sub-masuk" ${atributMasuk(s)}>${isi}</a>` : `<button type="button" class="sub-masuk" onclick="${info}">${isi}</button>`}
-    <button type="button" class="sub-info" aria-label="Penerangan ${esc(s.nama)}" title="Penerangan" onclick="${info}"><img src="${icUrl('info-circle', '#6F6262')}" alt=""></button>
+    <button type="button" class="sub-info" aria-label="${L('Penerangan', 'Description')} ${esc(teksJubin(s, 'nama'))}" title="${L('Penerangan', 'Description')}" onclick="${info}"><img src="${icUrl('info-circle', '#6F6262')}" alt=""></button>
   </div>`;
 }
 
@@ -718,13 +740,13 @@ const teksKePautan = t => t.split('\n').map(l => l.trim()).filter(Boolean).map(l
 }).filter(p => /^https?:\/\//i.test(p.url));
 
 /* ======================= INFO ======================= */
-const fmtTarikh = ms => ms ? new Date(ms).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const fmtTarikh = ms => ms ? new Date(ms).toLocaleDateString(L('ms-MY', 'en-GB'), { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 function renderInfo(){
-  if (!db) { $app.innerHTML = `<div class="section-title"><h3>Papan Informasi</h3></div><div class="empty">Papan informasi belum disediakan.<br><small>(Admin: lengkapkan firebase-config.js)</small></div>`; return; }
-  if (!state.infoDimuat) { $app.innerHTML = `<div class="empty">Memuatkan makluman…</div>`; muatInfo().then(render); return; }
+  if (!db) { $app.innerHTML = `<div class="section-title"><h3>${L('Papan Informasi', 'Notice Board')}</h3></div><div class="empty">${L('Papan informasi belum disediakan.', 'The notice board has not been set up yet.')}<br><small>(Admin: lengkapkan firebase-config.js)</small></div>`; return; }
+  if (!state.infoDimuat) { $app.innerHTML = `<div class="empty">${L('Memuatkan makluman…', 'Loading announcements…')}</div>`; muatInfo().then(render); return; }
   $app.innerHTML = `
-    <div class="section-title"><h3>Papan Informasi & Makluman</h3><button class="chip-btn" onclick="state.infoDimuat=false;render()">Muat semula</button></div>
-    ${state.info.length ? state.info.map(m => kadInfo(m)).join('') : '<div class="empty">Tiada makluman buat masa ini.</div>'}`;     // map(kadInfo) menghantar indeks sebagai `admin`: butang admin muncul pada kad kedua dan seterusnya
+    <div class="section-title"><h3>${L('Papan Informasi & Makluman', 'Notice Board & Announcements')}</h3><button class="chip-btn" onclick="state.infoDimuat=false;render()">${L('Muat semula', 'Refresh')}</button></div>
+    ${state.info.length ? state.info.map(m => kadInfo(m)).join('') : `<div class="empty">${L('Tiada makluman buat masa ini.', 'No announcements at the moment.')}</div>`}`;     // map(kadInfo) menghantar indeks sebagai `admin`: butang admin muncul pada kad kedua dan seterusnya
 }
 /* ---- Pop-up pengumuman (Admin → Info: "Paparkan sebagai pop-up") ----
  * Makluman bertanda `flash` dipaparkan sebagai pop-up sebaik sahaja portal dibuka, setiap kali dibuka, sehingga `flashHingga` (ms).
@@ -741,12 +763,12 @@ function paparFlash(){
   const saat = senarai.some(m => !(Number(m.flashSaat) > 0)) ? 0 : Math.max(...senarai.map(m => Number(m.flashSaat)));
   popup(`
     <div class="pw-ikon fl-ikon"><img src="${icUrl('speakerphone', '#B3122E')}" alt=""></div>
-    <div class="fl-label">Pengumuman penting</div>
+    <div class="fl-label">${L('Pengumuman penting', 'Important announcement')}</div>
     ${senarai.map((m, i) => `${i ? '<hr class="fl-garis">' : ''}
       <div class="pw-nama fl-tajuk">${esc(m.tajuk)}</div>
       <div class="pw-ringkas">${fmtTarikh(m.diubah || m.tarikh)}</div>
       ${m.isi ? `<div class="pw-penerangan">${linkify(m.isi)}</div>` : '<div style="height:12px"></div>'}`).join('')}
-    <button type="button" class="primary fl-tutup" id="flTutup" onclick="tutupPopup()">Tutup${saat ? ` <span id="flBaki">(${saat})</span>` : ''}</button>
+    <button type="button" class="primary fl-tutup" id="flTutup" onclick="tutupPopup()">${L('Tutup', 'Close')}${saat ? ` <span id="flBaki">(${saat})</span>` : ''}</button>
     ${saat ? `<div class="fl-bar" aria-hidden="true"><i style="animation-duration:${saat}s"></i></div>` : ''}`, 'jubin flash');
   clearInterval(flashPemasa);
   if (!saat) return;
@@ -759,9 +781,9 @@ function paparFlash(){
 }
 function kadInfo(m, admin){
   return `<article class="info-card ${m.penting ? 'penting' : ''}">
-    ${m.penting ? '<span class="tag-penting">Penting</span>' : ''}${admin && m.flash ? `<span class="tag-flash ${flashAktif(m) ? '' : 'tamat'}">${flashAktif(m) ? 'Pop-up hingga ' + esc(fmtMasa(m.flashHingga)) : 'Pop-up tamat ' + esc(fmtMasa(m.flashHingga))}</span>` : ''}
+    ${m.penting ? `<span class="tag-penting">${L('Penting', 'Important')}</span>` : ''}${admin && m.flash ? `<span class="tag-flash ${flashAktif(m) ? '' : 'tamat'}">${flashAktif(m) ? 'Pop-up hingga ' + esc(fmtMasa(m.flashHingga)) : 'Pop-up tamat ' + esc(fmtMasa(m.flashHingga))}</span>` : ''}
     <div class="info-head"><h4>${esc(m.tajuk)}</h4>${admin ? `<span class="info-aksi"><button class="mini" title="Ubah" aria-label="Ubah makluman" onclick="ubahInfo('${m.id}')"><img src="${icUrl('pencil', '#1B3A9E')}" alt=""></button><button class="mini" title="Padam" aria-label="Padam makluman" onclick="padamInfo('${m.id}')"><img src="${icUrl('trash', '#B3122E')}" alt=""></button></span>` : ''}</div>
-    <div class="info-tarikh">${fmtTarikh(m.tarikh)}${m.diubah ? ' · dikemas kini ' + fmtTarikh(m.diubah) : ''}</div>
+    <div class="info-tarikh">${fmtTarikh(m.tarikh)}${m.diubah ? L(' · dikemas kini ', ' · updated ') + fmtTarikh(m.diubah) : ''}</div>
     ${m.isi ? `<div class="info-isi">${linkify(m.isi)}</div>` : ''}
   </article>`;
 }
@@ -771,11 +793,11 @@ const teksKongsi = j => (String(state.kongsi?.[j] || '').trim() || KONGSI_LALAI[
 async function bukaKongsi(){
   const b = popup(`
     <div class="pw-ikon wa"><img src="${icUrl('share', '#ffffff')}" alt=""></div>
-    <div class="pw-nama">Kongsi MyKUSESS</div>
-    <p class="kongsi-nota">Pilih penerima. WhatsApp akan dibuka dengan mesej penerangan — pilih kenalan / kumpulan, kemudian hantar.</p>
-    <a class="kongsi-btn" id="kIbu" target="_blank" rel="noopener" href="#"><img src="${icUrl('brand-whatsapp', '#ffffff')}" alt=""><span><b>Kongsi kepada Ibu Bapa</b><small>Share with parents</small></span></a>
-    <a class="kongsi-btn" id="kGuru" target="_blank" rel="noopener" href="#"><img src="${icUrl('brand-whatsapp', '#ffffff')}" alt=""><span><b>Kongsi kepada Guru</b><small>Share with teachers</small></span></a>
-    <button class="ghost salin-btn" onclick="salinPautan()">${ic('copy')} Salin pautan ${esc(PORTAL.url.replace('https://', ''))}</button>`);
+    <div class="pw-nama">${L('Kongsi MyKUSESS', 'Share MyKUSESS')}</div>
+    <p class="kongsi-nota">${L('Pilih penerima. WhatsApp akan dibuka dengan mesej penerangan — pilih kenalan / kumpulan, kemudian hantar.', 'Choose the recipients. WhatsApp opens with a ready-made message (in Malay) — choose a contact / group, then send.')}</p>
+    <a class="kongsi-btn" id="kIbu" target="_blank" rel="noopener" href="#"><img src="${icUrl('brand-whatsapp', '#ffffff')}" alt=""><span><b>${L('Kongsi kepada Ibu Bapa', 'Share with parents')}</b><small>${L('Share with parents', 'Kongsi kepada Ibu Bapa')}</small></span></a>
+    <a class="kongsi-btn" id="kGuru" target="_blank" rel="noopener" href="#"><img src="${icUrl('brand-whatsapp', '#ffffff')}" alt=""><span><b>${L('Kongsi kepada Guru', 'Share with teachers')}</b><small>${L('Share with teachers', 'Kongsi kepada Guru')}</small></span></a>
+    <button class="ghost salin-btn" onclick="salinPautan()">${ic('copy')} ${L('Salin pautan', 'Copy link')} ${esc(PORTAL.url.replace('https://', ''))}</button>`);
   const set = () => {
     b.querySelector('#kIbu').href = 'https://wa.me/?text=' + encodeURIComponent(teksKongsi('ibubapa'));
     b.querySelector('#kGuru').href = 'https://wa.me/?text=' + encodeURIComponent(teksKongsi('guru'));
@@ -784,8 +806,8 @@ async function bukaKongsi(){
   if (db && !state.kongsiDimuat) { await muatKongsi(); state.kongsiDimuat = true; set(); }
 }
 async function salinPautan(){
-  try { await navigator.clipboard.writeText(PORTAL.url); showToast('Pautan disalin.'); }
-  catch (e) { prompt('Salin pautan ini:', PORTAL.url); }
+  try { await navigator.clipboard.writeText(PORTAL.url); showToast(L('Pautan disalin.', 'Link copied.')); }
+  catch (e) { prompt(L('Salin pautan ini:', 'Copy this link:'), PORTAL.url); }
 }
 
 /* ======================= ADMIN ======================= */
@@ -930,8 +952,10 @@ function adminKategori(el){
         <button class="mini" title="Edit" onclick="borangKategori('${esc(c.id)}')"><img src="${icUrl('pencil', '#1B3A9E')}" alt=""></button>
       </div>`).join('') || '<div class="empty">Tiada kategori. Bar kategori tidak dipaparkan di halaman Utama.</div>'}`;
 }
+/** Label Inggeris lalai satu kategori (KATEGORI_JUBIN, jika id dan nama BM sepadan), untuk petunjuk dalam borang Admin. */
+const enKategoriLalai = (c, medan) => { const l = KATEGORI_JUBIN.find(x => x.id === c.id); return l && l.nama === c.nama ? l[medan + '_en'] || '' : ''; };
 async function simpanSenaraiKategori(senarai, mesej){
-  const d = { kategori: senarai.map(c => ({ id: c.id, nama: c.nama, pendek: c.pendek || '', ikon: c.ikon || '' })), updatedAt: Date.now() };
+  const d = { kategori: senarai.map(c => ({ id: c.id, nama: c.nama, pendek: c.pendek || '', ikon: c.ikon || '', nama_en: c.nama_en || '', pendek_en: c.pendek_en || '' })), updatedAt: Date.now() };
   await jalan(async () => {
     await db.collection('settings').doc('umum').set(d, { merge: true });
     state.umum = { ...state.umum, ...d }; isiHeader(); tutupPopup(); render();
@@ -944,11 +968,15 @@ function borangKategori(id){
     <div class="field"><label>Nama kategori</label><input type="text" id="kNama" maxlength="60" value="${esc(c.nama)}" placeholder="cth: Pengurusan Kokurikulum"></div>
     <div class="field"><label>Label pendek (telefon)</label><input type="text" id="kPendek" maxlength="20" value="${esc(c.pendek)}" placeholder="cth: Kokurikulum"></div>
     <div class="grid2">
+      <div class="field"><label>Nama dalam bahasa Inggeris (butang EN)</label><input type="text" id="kNamaEn" maxlength="60" value="${esc(c.nama_en || '')}" placeholder="${esc(enKategoriLalai(c, 'nama') || 'cth: Co-curriculum Management')}"></div>
+      <div class="field"><label>Label pendek EN</label><input type="text" id="kPendekEn" maxlength="20" value="${esc(c.pendek_en || '')}" placeholder="${esc(enKategoriLalai(c, 'pendek') || 'cth: Co-curriculum')}"></div>
+    </div>
+    <div class="grid2">
       <div class="field"><label>Ikon Tabler <a href="https://tabler.io/icons" target="_blank" rel="noopener" style="color:var(--blue)">(cari)</a></label>
         <input type="text" id="kIkon" value="${esc(c.ikon)}" oninput="document.getElementById('kPrev').src='${ICON_BASE}'+(this.value||'folder')+'.svg?color=%23B3122E'"></div>
       <div style="display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px"><img id="kPrev" src="${icUrl(c.ikon || 'folder', '#B3122E')}" width="34" alt=""></div>
     </div>
-    <small class="hint-kecil">Label pendek dipaparkan pada telefon; jika kosong, nama penuh dipakai.</small>
+    <small class="hint-kecil">Label pendek dipaparkan pada telefon; jika kosong, nama penuh dipakai. Nama Inggeris kosong = teks lalai dalam kotak (jika ada), selainnya nama BM.</small>
     <div class="btn-row" style="margin-top:10px">
       ${id ? `<button class="danger" onclick="padamKategori('${esc(id)}')">Padam</button>` : ''}
       <button class="primary" onclick="simpanKategori(${id ? `'${esc(id)}'` : 'null'})">Simpan</button>
@@ -957,11 +985,12 @@ function borangKategori(id){
 async function simpanKategori(id){
   const v = k => document.getElementById(k).value.trim().replace(/\s+/g, ' ');
   const nama = v('kNama'), pendek = v('kPendek'), ikon = v('kIkon').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'folder';
+  const nama_en = v('kNamaEn'), pendek_en = v('kPendekEn');
   if (!nama) { showToast('Isi nama kategori.'); return; }
   const k = senaraiKategori().slice();
   if (k.some(x => x.id !== id && x.nama.toLowerCase() === nama.toLowerCase())) { showToast('Nama kategori itu sudah ada.'); return; }
-  if (id) k[k.findIndex(x => x.id === id)] = { id, nama, pendek, ikon };
-  else k.push({ id: 'k' + Date.now().toString(36), nama, pendek, ikon });        // id baharu yang unik: tiada jubin lama yang tersilap masuk
+  if (id) k[k.findIndex(x => x.id === id)] = { id, nama, pendek, ikon, nama_en, pendek_en };
+  else k.push({ id: 'k' + Date.now().toString(36), nama, pendek, ikon, nama_en, pendek_en });        // id baharu yang unik: tiada jubin lama yang tersilap masuk
   await simpanSenaraiKategori(k, id ? 'Kategori disimpan.' : 'Kategori ditambah.');
 }
 async function alihKategori(id, arah){
@@ -1203,6 +1232,7 @@ function borangJubin(id){
       <div class="field"><label>Nama</label><input type="text" id="jNama" value="${esc(a.nama)}"></div>
       <div class="field"><label>ID (huruf kecil)</label><input type="text" id="jId" value="${esc(a.id)}" ${id ? 'disabled' : ''} placeholder="cth: kelasku"></div>
     </div>
+    <div class="field"><label>Nama dalam bahasa Inggeris (butang EN, pilihan)</label><input type="text" id="jNamaEn" value="${esc(a.nama_en || '')}" placeholder="${esc(enLalai(a.id, 'nama') || 'Kosong = nama di atas (cth. nama jenama modul)')}"></div>
     <label class="check"><input type="checkbox" id="jKumpulan" ${a.kumpulan ? 'checked' : ''} onchange="jenisJubin()"> Jubin utama (kumpulan): membuka senarai sub-jubin</label>
     <div class="j-kump">
       <div class="field"><label>Sub-jubin dalam jubin utama ini</label>
@@ -1263,7 +1293,7 @@ async function simpanJubin(id){
   if (!lihat.length && document.getElementById('jAktif').checked) { showToast('Pilih sekurang-kurangnya satu kumpulan pengguna, atau buang tanda "Papar jubin ini".'); return; }
   const kategori = [...document.querySelectorAll('.jKategori:checked')].map(e => e.value);
   const d = { lihat, kategori, nama: v('jNama'), url: v('jUrl'), ringkas: v('jRingkas'), penerangan: v('jPenerangan'), pengguna: v('jPengguna'),
-    ringkas_en: v('jRingkasEn'), penerangan_en: v('jPeneranganEn'), pengguna_en: v('jPenggunaEn'),
+    nama_en: v('jNamaEn'), ringkas_en: v('jRingkasEn'), penerangan_en: v('jPeneranganEn'), pengguna_en: v('jPenggunaEn'),
     nota: v('jNota'), pautan: teksKePautan(document.getElementById('jPautan').value), ikon: v('jIkon') || 'apps', warna: v('jWarna') || '#B3122E',
     aktif: document.getElementById('jAktif').checked, baru: document.getElementById('jBaru').checked, kumpulan, induk: kumpulan ? '' : v('jInduk') };
   if (!id) d.susunan = state.apps.length + 1;
@@ -1369,7 +1399,7 @@ function renderKad(){
     return;
   }
   $app.innerHTML = `
-    <button class="back-link" onclick="setTab('utama')">‹ Kembali ke Utama</button>
+    <button class="back-link" onclick="setTab('utama')">${L('‹ Kembali ke Utama', '‹ Back to Home')}</button>
     <div class="landing-head">
       <span class="lh-icon" style="background:#FFF1E0"><img src="${icUrl('id-badge-2', '#E07B00')}" alt=""></span>
       <p><strong>Permohonan Ganti Kad MyKUSESS</strong>Bayaran penggantian kad: <b>RM${yuran}</b>.</p>
@@ -1627,7 +1657,7 @@ function donut(bahagian, saiz = 120, tebal = 18){
 function renderEnrolmen(){
   if (!state.kadCfgDimuat || !state.enrCfgDimuat) { $app.innerHTML = '<div class="empty">Memuatkan…</div>'; Promise.all([muatKadCfg(), muatEnrCfg()]).then(render); return; }
   const cfg = enrCfg(), adm = isAdmin();
-  const atas = `<button class="back-link" onclick="setTab('utama')">‹ Kembali ke Utama</button>`;
+  const atas = `<button class="back-link" onclick="setTab('utama')">${L('‹ Kembali ke Utama', '‹ Back to Home')}</button>`;
   if (!cfg.papar && !adm) { $app.innerHTML = atas + '<div class="empty">Paparan enrolmen ditutup buat sementara.</div>'; return; }
   if (!kadApi()) { $app.innerHTML = atas + '<div class="empty">Data enrolmen belum disambung oleh admin.</div>'; return; }
   if (!state.enrData && !state.enrRalat) { $app.innerHTML = atas + '<div class="empty">Memuatkan data enrolmen…</div>'; muatEnrData().then(render); return; }
@@ -2235,7 +2265,7 @@ function renderHubungi(){
   const biasa = items.filter(i => i.jenis !== 'peta' && !JENIS_HUB[i.jenis]?.sosial);
   const sosial = items.filter(i => JENIS_HUB[i.jenis]?.sosial);
   $app.innerHTML = `
-    <button class="back-link" onclick="setTab('utama')">‹ Kembali ke Utama</button>
+    <button class="back-link" onclick="setTab('utama')">${L('‹ Kembali ke Utama', '‹ Back to Home')}</button>
     <section class="hub-hero">
       <img src="assets/logo-bulat-128.png" alt="">
       <div><b>${esc(c.nama)}</b>${c.singkatan ? `<span class="hub-sing">${esc(c.singkatan)}</span>` : ''}${c.moto ? `<small>${esc(c.moto)}</small>` : ''}</div>
@@ -2325,7 +2355,7 @@ function tunjukPasang(){
     document.getElementById('btnPasang').onclick = async () => { tangguh.prompt(); await tangguh.userChoice; tangguh = null; bar.hidden = true; };
   } else if (iOS) {
     bar.hidden = false; document.getElementById('btnPasang').hidden = true;
-    document.getElementById('pasangTeks').textContent = 'iPhone: tekan butang Kongsi ⬆️ kemudian "Add to Home Screen".';
+    document.getElementById('pasangTeks').textContent = L('iPhone: tekan butang Kongsi ⬆️ kemudian "Add to Home Screen".', 'iPhone: tap the Share button ⬆️ then "Add to Home Screen".');
   }
 }
 

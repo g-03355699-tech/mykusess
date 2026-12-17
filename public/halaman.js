@@ -11,6 +11,7 @@
   let bhs = 'ms'; try { bhs = localStorage.getItem('mk_bahasa') === 'en' ? 'en' : 'ms'; } catch (e) {}
   if (aktif === 'panduan' && !halEn && bhs === 'en') { location.replace('panduan-en.html' + location.hash); return; }
   const hrefPanduan = () => ((halEn || bhs === 'en') ? 'panduan-en.html' : 'panduan.html');
+  const T = (ms, en) => (halEn ? en : ms);          // label kerangka (pautan kembali, nav, kaki) pada panduan-en.html (v1.83)
   window.tukarBahasaHal = (b) => {
     try { localStorage.setItem('mk_bahasa', b); } catch (e) {}
     if ((b === 'en') !== halEn) location.href = (b === 'en' ? 'panduan-en.html' : 'panduan.html') + location.hash;
@@ -32,16 +33,16 @@
     </header>`);
   const wrap = document.querySelector('.wrap');
   wrap.insertAdjacentHTML('afterbegin', `
-    <a class="back-link" href="./" style="display:inline-block;text-decoration:none">‹ Kembali ke MyKUSESS</a>
+    <a class="back-link" href="./" style="display:inline-block;text-decoration:none">${T('‹ Kembali ke MyKUSESS', '‹ Back to MyKUSESS')}</a>
     <nav class="hal-nav">
-      ${[['pengenalan', 'Pengenalan', 'info-circle'], ['panduan', 'Panduan', 'book-2'], ['privasi', 'Privasi & Terma', 'shield-lock']].map(([k, l, i]) =>
+      ${[['pengenalan', T('Pengenalan', 'Introduction'), 'info-circle'], ['panduan', T('Panduan', 'Guide'), 'book-2'], ['privasi', T('Privasi & Terma', 'Privacy & Terms'), 'shield-lock']].map(([k, l, i]) =>
         `<a href="${k === 'panduan' ? hrefPanduan() : k + '.html'}" class="${aktif === k ? 'active' : ''}">${ic(i, aktif === k ? '#ffffff' : '#6F6262')} ${l}</a>`).join('')}
     </nav>`);
   document.body.insertAdjacentHTML('beforeend', `
     <footer class="app-footer">
-      <p class="footer-links"><a href="pengenalan.html">Pengenalan</a> · <a href="${hrefPanduan()}">Panduan</a> · <a href="privasi.html">Privasi & Terma</a></p>
+      <p class="footer-links"><a href="pengenalan.html">${T('Pengenalan', 'Introduction')}</a> · <a href="${hrefPanduan()}">${T('Panduan', 'Guide')}</a> · <a href="privasi.html">${T('Privasi & Terma', 'Privacy & Terms')}</a></p>
       <p>© ${new Date().getFullYear()} SM Sains Kuala Selangor · Cikgu Ibrahim bin Kadri</p>
-      <p>Versi ${PORTAL.versi} · ${PORTAL.tarikhVersi}</p>
+      <p>${T('Versi', 'Version')} ${PORTAL.versi} · ${PORTAL.tarikhVersi}</p>
     </footer>`);
   // Lukis ikon Tabler daripada atribut data-ic="nama|#warna"
   document.querySelectorAll('[data-ic]').forEach(el => { const [n, c] = el.dataset.ic.split('|'); el.innerHTML = `<img src="${icUrl(n, c)}" alt="">`; });

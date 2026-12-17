@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.82.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.83.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "17 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -15,7 +15,7 @@ const PORTAL = {
   // Kad sambutan di halaman Utama (Admin → Umum). {salam} = Selamat pagi/tengah hari/petang/malam ikut waktu; **teks** = tebal
   sambutTajuk: "{salam} 👋",
   sambutTajuk_en: "{salam} 👋",
-  sambutTeks_en: "Tap a tile to see what the app does, then tap **Masuk** to open it.",
+  sambutTeks_en: "Tap a tile to see what the app does, then tap **Open** to open it.",
   sambutTeks: "Tekan jubin untuk lihat fungsi aplikasi, kemudian tekan **Masuk**.",
   sambutIkon: "hand-click",
   url: "https://mykusess.web.app",
@@ -67,11 +67,12 @@ const PERANAN_CFG = { modul: "jadualku", segarJam: 12, luputHari: 30 };
 // (disimpan dalam Firestore settings/umum.kategori, yang mengatasi senarai ini). Pengguna memilih kategori di atas jubin; "Semua" sentiasa ada dan memaparkan
 // semua jubin. Satu jubin boleh berada dalam beberapa kategori. Medan jubin `kategori: [id]` (Firestore apps) ditetapkan admin dalam Admin → Jubin;
 // jubin tanpa medan itu memakai KATEGORI_LALAI, dan jubin yang tiada dalam mana-mana kategori hanya dipaparkan dalam "Semua".
+// nama_en / pendek_en: label butang EN (v1.83); kategori yang disimpan admin tanpa medan itu memakai nilai di sini selagi nama BM-nya tidak diubah.
 const KATEGORI_JUBIN = [
-  { id: "sekolah", nama: "Pengurusan Sekolah", pendek: "Sekolah", ikon: "building-community" },
-  { id: "kurikulum", nama: "Pengurusan Kurikulum", pendek: "Kurikulum", ikon: "school" },
-  { id: "kokurikulum", nama: "Pengurusan Kokurikulum", pendek: "Kokurikulum", ikon: "ball-football" },
-  { id: "hem", nama: "Pengurusan Hal Ehwal Murid", pendek: "HEM", ikon: "users-group" },
+  { id: "sekolah", nama: "Pengurusan Sekolah", pendek: "Sekolah", ikon: "building-community", nama_en: "School Management", pendek_en: "School" },
+  { id: "kurikulum", nama: "Pengurusan Kurikulum", pendek: "Kurikulum", ikon: "school", nama_en: "Curriculum Management", pendek_en: "Curriculum" },
+  { id: "kokurikulum", nama: "Pengurusan Kokurikulum", pendek: "Kokurikulum", ikon: "ball-football", nama_en: "Co-curriculum Management", pendek_en: "Co-curriculum" },
+  { id: "hem", nama: "Pengurusan Hal Ehwal Murid", pendek: "HEM", ikon: "users-group", nama_en: "Student Affairs Management", pendek_en: "Student Affairs" },
 ];
 const KATEGORI_LALAI = {
   punchku: ["sekolah"], takwimku: ["sekolah"], erelief: ["sekolah"], ebooking: ["sekolah"], warga: ["sekolah"], delima: ["sekolah"], enrolmen: ["sekolah"],
@@ -189,7 +190,7 @@ const APPS_LALAI = [
     id: "gantikad", nama: "Ganti Kad", ikon: "id-badge-2", warna: "#E07B00",
     ringkas: "Permohonan penggantian kad MyKUSESS",
     penerangan: "Mohon kad MyKUSESS baharu jika kad hilang atau rosak: masukkan ID DELIMa murid, isi maklumat pemohon, bayar RM10 dan muat naik resit.\n\nPemohon dimaklumkan apabila kad siap. Tiada log masuk diperlukan.",
-    ringkas_en: "Replacement MyKUSESS card application", pengguna_en: "Students, Parents",
+    ringkas_en: "Replacement MyKUSESS card application", pengguna_en: "Students, Parents", nama_en: "Card Replacement",
     penerangan_en: "Apply for a new MyKUSESS card if the card is lost or damaged: enter the student's DELIMa ID, fill in the applicant's details, pay RM10 and upload the receipt.\n\nThe applicant is notified when the card is ready. No sign-in needed.",
     versiPenerangan: 2,
     pengguna: "Murid, Ibu Bapa", url: "#kad", nota: "", susunan: 11, aktif: true, baru: true,
@@ -198,7 +199,7 @@ const APPS_LALAI = [
     id: "enrolmen", nama: "Enrolmen", ikon: "chart-pie", warna: "#1B3A9E",
     ringkas: "Infografik enrolmen murid",
     penerangan: "Statistik terkini murid SM Sains Kuala Selangor: jumlah murid, jantina, asrama, DLP, dan taburan mengikut tingkatan serta kelas. Butang PDF menyimpan infografik ini sebagai satu halaman PDF.\n\nSumber data: APDM. Tiada log masuk diperlukan.",
-    ringkas_en: "Student enrolment infographic", pengguna_en: "Everyone",
+    ringkas_en: "Student enrolment infographic", pengguna_en: "Everyone", nama_en: "Enrolment",
     penerangan_en: "The latest student figures for SM Sains Kuala Selangor: total students, gender, hostel, DLP, and the breakdown by form and class. The PDF button saves this infographic as a single PDF page.\n\nData source: APDM.",
     versiPenerangan: 1,
     pengguna: "Semua", url: "#enrolmen", nota: "", susunan: 12, aktif: true, baru: true,
@@ -207,7 +208,7 @@ const APPS_LALAI = [
     id: "hubungi", nama: "Hubungi Kami", ikon: "address-book", warna: "#0D9488",
     ringkas: "Alamat, peta, telefon & media sosial sekolah",
     penerangan: "Maklumat perhubungan SM Sains Kuala Selangor: alamat, peta lokasi (Google Maps / Waze), e-mel, laman web, telefon, faks dan media sosial rasmi sekolah. Tekan nombor telefon untuk terus mendail. Tiada log masuk diperlukan.",
-    ringkas_en: "School address, map, phone & social media", pengguna_en: "Everyone",
+    ringkas_en: "School address, map, phone & social media", pengguna_en: "Everyone", nama_en: "Contact Us",
     penerangan_en: "Contact details for SM Sains Kuala Selangor: address, location map (Google Maps / Waze), email, website, telephone, fax and the school's official social media. Tap a phone number to call it directly. No sign-in needed.",
     versiPenerangan: 1,
     pengguna: "Semua", url: "#hubungi", nota: "", susunan: 13, aktif: true, baru: true,
@@ -229,7 +230,7 @@ const APPS_LALAI = [
     id: "eouting", nama: "Outing / PB", namaLama: ["e-Outing"], ikon: "door-exit", warna: "#0E5A8A",      // dinamakan semula oleh pengguna (3 Dis 2026); header halaman: "Outing dan Pulang Bermalam"
     ringkas: "Permohonan outing & pulang bermalam",
     penerangan: "Outing dan pulang bermalam untuk murid asrama dan ibu bapa: mohon kebenaran, maklumkan warden jika lewat kembali, semak rekod keluar masuk, jadual dan peraturan.\n\nMurid: imbas kad MyKUSESS atau log masuk ID DELIMa. Ibu bapa: akaun Google. Rekod: ID DELIMa murid.",
-    ringkas_en: "Outing & overnight leave applications", pengguna_en: "Students, Parents",
+    ringkas_en: "Outing & overnight leave applications", pengguna_en: "Students, Parents", nama_en: "Outing / Overnight",
     penerangan_en: "Outings and overnight leave for hostel students and their parents: apply for permission, inform the wardens of a late return, and check exit and entry records, the schedule and the rules.\n\nStudents: scan the MyKUSESS card or sign in with a DELIMa ID. Parents: any Google account. Records: the student's DELIMa ID.",
     versiPenerangan: 4,
     pengguna: "Murid, Ibu Bapa", url: "wardenku/?buka=permohonan", nota: "", susunan: 15, aktif: true, baru: true,
@@ -265,7 +266,7 @@ const PENERANGAN_LAIN = {
   extapp: {
     ringkas: "Aplikasi dan laman lain di luar MyKUSESS",
     penerangan: "Pautan ke aplikasi dan laman lain yang digunakan oleh warga SM Sains Kuala Selangor tetapi tidak dihoskan dalam MyKUSESS. Setiap satunya mempunyai log masuk sendiri.",
-    ringkas_en: "Other apps and sites outside MyKUSESS",
+    ringkas_en: "Other apps and sites outside MyKUSESS", nama_en: "External Apps",
     penerangan_en: "Links to other apps and websites used by the SM Sains Kuala Selangor community but not hosted in MyKUSESS. Each has its own sign-in.",
     versiPenerangan: 1,
   },

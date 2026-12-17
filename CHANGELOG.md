@@ -1,5 +1,13 @@
 # Log Perubahan MyKUSESS
 
+## 1.83.0 — 17 Dis 2026
+**Portal: butang halaman Utama juga dalam bahasa Inggeris (mod EN)**
+- Dalam mod EN, butang dan label halaman Utama kini bahasa Inggeris: tab (Home, Info, Guide, Share), bar akaun (Sign in, Sign out, Try again, kumpulan pengguna), bar kategori (All, School Management …), lencana NEW, bilangan "apps", butang **Open** dalam popup jubin, "Don’t show this description again", popup Kongsi (Share with parents / teachers, Copy link), tab Info, pop-up pengumuman (Close), bar Pasang (Install) dan kaki laman (Introduction, App guide, Privacy & Terms, Contact us)
+- Nama jubin portal yang bukan nama jenama ada nama Inggeris: Ganti Kad → Card Replacement, Hubungi Kami → Contact Us, Enrolmen → Enrolment, Outing / PB → Outing / Overnight, Aplikasi luar → External Apps. Nama modul (Kelasku, Punchku, e-Relief …) kekal
+- **Admin → Jubin**: medan "Nama dalam bahasa Inggeris". **Admin → Kategori**: nama dan label pendek dalam bahasa Inggeris (kosong = lalai, jika nama BM belum diubah)
+- Tab Panduan EN dan `panduan-en.html` kini menyebut label butang Inggeris halaman Utama; pautan kembali, menu dan kaki `panduan-en.html` dalam bahasa Inggeris
+- Butang di dalam modul, Admin dan borang Ganti Kad / Enrolmen / Hubungi kekal BM (kecuali pautan "‹ Back to Home")
+
 ## 1.82.0 — 17 Dis 2026
 **Portal: arahan dan penerangan dalam bahasa Inggeris (BM / EN)**
 - Butang **BM / EN** di kepala laman portal (pada telefon, satu butang padat). Pilihan diingat pada peranti; lalai BM

@@ -1450,30 +1450,50 @@ async function uji(nama, fn) {
     const k = await konteks({ viewport: { width: 420, height: 900 } });
     const EN_LALAI = JSON.parse(JSON.stringify(vm.runInNewContext(fs.readFileSync(path.join(AKAR, 'config.js'), 'utf8') + '\n;({ a: APPS_LALAI, P: PORTAL })')));
     const kelasku = EN_LALAI.a.find((a) => a.id === 'kelasku');
-    await uji('lalai BM; butang EN: penerangan jubin, kad sambutan dan ringkasan dalam bahasa Inggeris, butang dan nama jubin kekal BM; pilihan diingat', async () => {
+    const labelUtama = (page) => page.evaluate(() => ({ tab: [...document.querySelectorAll('.tab-btn span')].map((s) => s.textContent),
+      semua: document.querySelector('#katBar .kat-btn[data-kat="semua"] .kat-nama').textContent, hem: document.querySelector('#katBar .kat-btn[data-kat="hem"] .kat-nama').textContent,
+      kaki: [...document.querySelectorAll('.footer-links a')].map((a) => a.textContent),
+      hub: document.getElementById('hubungi').textContent, segar: document.getElementById('btnSegar').getAttribute('aria-label') }));
+    await uji('lalai BM; butang EN: penerangan, kad sambutan, butang dan label halaman Utama dalam bahasa Inggeris (nama jenama modul kekal); pilihan diingat', async () => {
       await buka(k.page, jubin());
       assert.deepStrictEqual(await k.page.$$eval('#bhsSuis button', (x) => x.map((b) => [b.textContent, b.classList.contains('on')])), [['BM', true], ['EN', false]]);
       assert.ok((await k.page.textContent('.landing-head')).includes('Tekan jubin'));
+      const BM = { tab: ['Utama', 'Info', 'Panduan', 'Kongsi', 'Admin'], semua: 'Semua', hem: 'Pengurusan Hal Ehwal Murid',
+        kaki: ['Pengenalan', 'Panduan aplikasi', 'Privasi & Terma'], hub: 'Hubungi kami', segar: 'Muat semula' };
+      const bm0 = await labelUtama(k.page);
+      assert.deepStrictEqual(bm0, BM, JSON.stringify(bm0));
       await k.page.click('#bhsSuis button[data-b="en"]');
+      assert.deepStrictEqual(await labelUtama(k.page), { tab: ['Home', 'Info', 'Guide', 'Share', 'Admin'], semua: 'All', hem: 'Student Affairs Management',
+        kaki: ['Introduction', 'App guide', 'Privacy & Terms'], hub: 'Contact us', segar: 'Refresh' });
+      const nama = await namaJubin(k.page);
+      assert.ok(nama.includes('Card Replacement') && nama.includes('Contact Us') && !nama.includes('Ganti Kad') && nama.includes('Takwimku'), nama.join());
+      assert.ok(!(await k.page.textContent('.role-grid')).includes('BARU'), 'lencana BARU -> NEW');
       assert.strictEqual(await k.page.evaluate(() => [document.documentElement.lang, localStorage.getItem('mk_bahasa')].join()), 'en,en');
       const sambut = await k.page.textContent('.landing-head');
       assert.ok(/^\s*Good (morning|afternoon|evening)/.test(sambut) && sambut.includes('Tap a tile to see what the app does'), sambut);
-      assert.deepStrictEqual(await namaJubin(k.page).then((n) => n.includes('Kelasku')), true);
       await tekanJubin(k.page, 'Kelasku');
       await k.page.waitForSelector('.pw-kad .pw-penerangan');
       const p = await k.page.evaluate(() => ({ r: document.querySelector('.pw-kad .pw-ringkas').textContent, t: document.querySelector('.pw-kad .pw-penerangan').textContent,
         c: [...document.querySelectorAll('.pw-kad .pw-chips span')].map((s) => s.textContent), m: document.querySelector('.pw-kad .btn-masuk').textContent.trim(),
         j: document.querySelector('.pw-kad .pw-terus').textContent.trim(), lang: document.querySelector('.pw-kad .pw-penerangan').getAttribute('lang') }));
-      assert.deepStrictEqual(p, { r: kelasku.ringkas_en, t: kelasku.penerangan_en, c: ['Class teachers'], m: 'Masuk Kelasku', j: 'Jangan paparkan penerangan ini lagi', lang: 'en' });
+      assert.deepStrictEqual(p, { r: kelasku.ringkas_en, t: kelasku.penerangan_en, c: ['Class teachers'], m: 'Open Kelasku', j: 'Don’t show this description again', lang: 'en' });
       await tangkap(k.page, 'portal-42-en-popup');
       await k.page.keyboard.press('Escape');
-      assert.ok((await k.page.textContent('.tab-btn:first-child')).includes('Utama'), 'tab kekal BM');
+      await tekanJubin(k.page, 'Card Replacement');
+      await k.page.waitForSelector('.pw-kad .btn-masuk');
+      assert.deepStrictEqual([await k.page.textContent('.pw-kad .pw-nama'), (await k.page.textContent('.pw-kad .btn-masuk')).trim()], ['Card Replacement', 'Open']);
+      await k.page.keyboard.press('Escape');
       await k.page.reload();
       await k.page.waitForSelector('.role-card');
       assert.ok((await k.page.textContent('.landing-head')).includes('Tap a tile'), 'EN diingat selepas muat semula');
+      assert.strictEqual((await labelUtama(k.page)).tab[0], 'Home');
+      await k.page.click('#bhsSuis button[data-b="ms"]');
+      assert.deepStrictEqual(await labelUtama(k.page), BM, 'BM dipulihkan');
+      assert.ok((await namaJubin(k.page)).includes('Ganti Kad'));
+      await k.page.click('#bhsSuis button[data-b="en"]');
     });
     await uji('tab Panduan dalam bahasa Inggeris (id sama), pautan ke panduan-en.html; BM kembali kepada teks asal', async () => {
-      await k.page.click('.tab-btn:has-text("Panduan")');
+      await k.page.click('.tab-btn:has-text("Guide")');
       await k.page.waitForSelector('#pdHero');
       const u = await k.page.evaluate(() => ({ h: document.querySelector('#pdHero h2').textContent, s: document.getElementById('pdSejarah').textContent.slice(0, 30),
         l: document.getElementById('pdAplikasi').getAttribute('href'), f: document.querySelector('footer a[data-panduan]').getAttribute('href'), b: document.querySelectorAll('.pd-lompat button').length }));
@@ -1510,6 +1530,7 @@ async function uji(nama, fn) {
       assert.strictEqual((await fsApps(k.page)).takwimku.penerangan_en, 'The official school calendar (custom English text).');
       await k.page.click('.tab-btn:has-text("Utama")');
       await k.page.click('#bhsSuis button[data-b="en"]');
+      assert.deepStrictEqual([await k.page.textContent('#btnLogKeluarUtama'), (await k.page.textContent('#akaunBar small')).startsWith('Teacher / staff')], ['Sign out', true]);
       await tekanJubin(k.page, 'Takwimku');
       await k.page.waitForSelector('.pw-kad .pw-penerangan');
       assert.strictEqual(await k.page.textContent('.pw-kad .pw-penerangan'), 'The official school calendar (custom English text).');

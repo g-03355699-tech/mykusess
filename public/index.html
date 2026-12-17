@@ -403,18 +403,20 @@ function renderPanduan(){
 
 /* ======================= UTAMA ======================= */
 function salam(){ const j = new Date().getHours(); return j < 12 ? 'Selamat pagi' : j < 14 ? 'Selamat tengah hari' : j < 19 ? 'Selamat petang' : 'Selamat malam'; }
-/* ---- Kategori jubin (v1.80, permintaan pengguna) ----
- * KATEGORI_JUBIN (config.js) = senarai kategori; medan jubin `kategori: [id]` (Admin → Jubin), selainnya KATEGORI_LALAI. Satu jubin boleh berada dalam
- * beberapa kategori. Pilihan pengguna disimpan pada peranti (localStorage.mk_kategori); "semua" memaparkan semua jubin. Kawalan paparan sahaja. */
+/* ---- Kategori jubin (v1.80; diurus admin sejak v1.81, permintaan pengguna) ----
+ * Senarai kategori = settings/umum.kategori [{id, nama, pendek, ikon}] (Admin → Kategori); belum disimpan = KATEGORI_JUBIN (config.js). Medan jubin
+ * `kategori: [id]` (Admin → Jubin, atau Admin → Kategori → Jubin), selainnya KATEGORI_LALAI. Satu jubin boleh berada dalam beberapa kategori. Id kategori
+ * yang sudah dipadam diabaikan. Pilihan pengguna disimpan pada peranti (localStorage.mk_kategori); "semua" memaparkan semua jubin. Kawalan paparan sahaja. */
+const senaraiKategori = () => { const k = state.umum && state.umum.kategori; return Array.isArray(k) ? k.filter(x => x && x.id && x.nama) : KATEGORI_JUBIN; };
 const kategoriJubin = a => Array.isArray(a.kategori) ? a.kategori : (KATEGORI_LALAI[a.id] || []);
-const KATEGORI_ID = KATEGORI_JUBIN.map(k => k.id);
 let kategoriPilih = (() => { try { return localStorage.getItem('mk_kategori') || 'semua'; } catch (e) { return 'semua'; } })();
-const kategoriSah = () => (KATEGORI_ID.includes(kategoriPilih) ? kategoriPilih : 'semua');
+const kategoriSah = () => (senaraiKategori().some(k => k.id === kategoriPilih) ? kategoriPilih : 'semua');
 function barKategori(semua, kat){
-  const butang = [{ id: 'semua', nama: 'Semua', pendek: 'Semua', ikon: 'layout-grid' }].concat(KATEGORI_JUBIN).map(k => {
+  if (!senaraiKategori().length) return '';                   // tiada kategori: bar tidak dipaparkan
+  const butang = [{ id: 'semua', nama: 'Semua', pendek: 'Semua', ikon: 'layout-grid' }].concat(senaraiKategori()).map(k => {
     const bil = k.id === 'semua' ? semua.length : semua.filter(a => kategoriJubin(a).includes(k.id)).length, on = k.id === kat;
     return `<button type="button" class="kat-btn${on ? ' on' : ''}" data-kat="${esc(k.id)}" aria-pressed="${on}" title="${esc(k.nama)}" onclick="pilihKategori('${esc(k.id)}')">
-      <img src="${icUrl(k.ikon, on ? '#ffffff' : '#6F6262')}" alt=""><span class="kat-nama">${esc(k.nama)}</span><span class="kat-pendek">${esc(k.pendek || k.nama)}</span><span class="kat-bil">${bil}</span></button>`;
+      <img src="${icUrl(k.ikon || 'folder', on ? '#ffffff' : '#6F6262')}" alt=""><span class="kat-nama">${esc(k.nama)}</span><span class="kat-pendek">${esc(k.pendek || k.nama)}</span><span class="kat-bil">${bil}</span></button>`;
   }).join('');
   return `<nav class="kat-bar" id="katBar" aria-label="Kategori aplikasi">${butang}</nav>`;
 }
@@ -425,8 +427,8 @@ function pilihKategori(k){
 }
 /** Kategori jubin sebagai teks ringkas untuk senarai Admin. */
 function teksKategori(a){
-  const k = kategoriJubin(a);
-  return k.length ? 'Kategori: ' + KATEGORI_JUBIN.filter(x => k.includes(x.id)).map(x => x.pendek || x.nama).join(', ') : 'Kategori: tiada (Semua sahaja)';
+  const k = kategoriJubin(a), ada = senaraiKategori().filter(x => k.includes(x.id));
+  return ada.length ? 'Kategori: ' + ada.map(x => x.pendek || x.nama).join(', ') : 'Kategori: tiada (Semua sahaja)';
 }
 function renderUtama(){
   // Sub-jubin tidak dipaparkan di sini (ia disenaraikan dalam popup jubin utamanya); jubin utama tanpa sub-jubin aktif disembunyikan
@@ -695,7 +697,7 @@ function renderAdmin(){
   }
   if (!state.infoDimuat) { muatInfo().then(render); }
   const seg = state.adminSeg || 'jubin';
-  const SEG = [['umum', 'Umum', 'adjustments'], ['jubin', 'Jubin', 'layout-grid'], ['info', 'Info', 'speakerphone'], ['kongsi', 'Kongsi', 'share'], ['kad', 'Permohonan Kad', 'id-badge-2'], ['enrolmen', 'Enrolmen', 'chart-pie'], ['hubungi', 'Hubungi', 'address-book'], ['statistik', 'Statistik', 'chart-bar']];
+  const SEG = [['umum', 'Umum', 'adjustments'], ['jubin', 'Jubin', 'layout-grid'], ['kategori', 'Kategori', 'category'], ['info', 'Info', 'speakerphone'], ['kongsi', 'Kongsi', 'share'], ['kad', 'Permohonan Kad', 'id-badge-2'], ['enrolmen', 'Enrolmen', 'chart-pie'], ['hubungi', 'Hubungi', 'address-book'], ['statistik', 'Statistik', 'chart-bar']];
   $app.innerHTML = `
     <div class="form-card admin-user">
       <img src="${icUrl('user-shield', '#B3122E')}" width="28" alt="">
@@ -705,7 +707,7 @@ function renderAdmin(){
     <nav class="seg-tabs">${SEG.map(([k, l, i]) => `<button class="${seg === k ? 'active' : ''}" onclick="state.adminSeg='${k}';render()">
       ${ic(i, seg === k ? '#ffffff' : '#6F6262')} ${l}${k === 'kad' && state.kadBaru > 0 ? ` <i class="bil">${state.kadBaru}</i>` : ''}</button>`).join('')}</nav>
     <div id="adminIsi"></div>`;
-  ({ umum: adminUmum, jubin: adminJubin, info: adminInfo, kongsi: adminKongsi, kad: adminKad, enrolmen: adminEnrolmen, hubungi: adminHubungi, statistik: adminStatistik }[seg])(document.getElementById('adminIsi'));
+  ({ umum: adminUmum, jubin: adminJubin, kategori: adminKategori, info: adminInfo, kongsi: adminKongsi, kad: adminKad, enrolmen: adminEnrolmen, hubungi: adminHubungi, statistik: adminStatistik }[seg])(document.getElementById('adminIsi'));
 }
 function adminUmum(el){
   const u = state.umum || {}, sv = sambutNilai();
@@ -777,6 +779,102 @@ function adminJubin(el){
       </div>`; }).join('')}
     <p class="note-line" style="margin-top:10px">URL bermula dengan <code>#</code> membuka halaman dalam MyKUSESS (cth. <code>#kad</code> = borang Ganti Kad).</p>
     <p class="note-line"><b>Jubin utama</b> mengumpulkan beberapa jubin di bawah satu jubin di halaman utama: tekan <b>+ Tambah</b>, tanda <b>Jubin utama</b> dan pilih sub-jubinnya. Sub-jubin dipaparkan di bawah jubin utamanya dalam senarai ini.</p>`;
+}
+/* ======================= ADMIN: KATEGORI (v1.81) =======================
+ * Senarai kategori halaman Utama disimpan dalam settings/umum.kategori (dokumen yang sama dengan teks header; dibaca umum, ditulis admin). Simpanan pertama
+ * menyalin senarai lalai (KATEGORI_JUBIN). Ahli setiap kategori ialah medan `kategori` setiap jubin: butang Jubin menulisnya untuk banyak jubin sekali gus. */
+const bilJubinKategori = id => state.apps.filter(a => !indukJubin(a) && kategoriJubin(a).includes(id)).length;
+function adminKategori(el){
+  const k = senaraiKategori();
+  el.innerHTML = `
+    <div class="section-title"><h3>Kategori halaman Utama</h3><button class="chip-btn" onclick="borangKategori()">+ Tambah kategori</button></div>
+    <p class="note-line">Pengguna memilih kategori di atas jubin halaman Utama, dan hanya jubin kategori itu dipaparkan. <b>Semua</b> sentiasa ada. Satu jubin boleh berada dalam beberapa kategori; jubin tanpa kategori hanya dipaparkan dalam Semua. ${Array.isArray((state.umum || {}).kategori) ? '' : 'Senarai di bawah ialah senarai lalai: ia disimpan apabila anda mengubahnya buat kali pertama.'}</p>
+    ${k.map((c, i) => `
+      <div class="adm-row kat-adm" data-id="${esc(c.id)}">
+        <span class="role-icon"><img src="${icUrl(c.ikon || 'folder', '#B3122E')}" alt=""></span>
+        <div class="nm">${esc(c.nama)}<small>Label telefon: ${esc(c.pendek || c.nama)} · <span class="kat-bil-adm">${bilJubinKategori(c.id)}</span> jubin</small></div>
+        <button class="mini" title="Naik" ${i === 0 ? 'disabled' : ''} onclick="alihKategori('${esc(c.id)}',-1)"><img src="${icUrl('chevron-up')}" alt=""></button>
+        <button class="mini" title="Turun" ${i === k.length - 1 ? 'disabled' : ''} onclick="alihKategori('${esc(c.id)}',1)"><img src="${icUrl('chevron-down')}" alt=""></button>
+        <button class="mini" title="Pilih jubin" onclick="jubinKategori('${esc(c.id)}')"><img src="${icUrl('layout-grid', '#166534')}" alt=""></button>
+        <button class="mini" title="Edit" onclick="borangKategori('${esc(c.id)}')"><img src="${icUrl('pencil', '#1B3A9E')}" alt=""></button>
+      </div>`).join('') || '<div class="empty">Tiada kategori. Bar kategori tidak dipaparkan di halaman Utama.</div>'}`;
+}
+async function simpanSenaraiKategori(senarai, mesej){
+  const d = { kategori: senarai.map(c => ({ id: c.id, nama: c.nama, pendek: c.pendek || '', ikon: c.ikon || '' })), updatedAt: Date.now() };
+  await jalan(async () => {
+    await db.collection('settings').doc('umum').set(d, { merge: true });
+    state.umum = { ...state.umum, ...d }; isiHeader(); tutupPopup(); render();
+  }, mesej);
+}
+function borangKategori(id){
+  const c = senaraiKategori().find(x => x.id === id) || { ikon: 'folder' };
+  popup(`
+    <div class="pw-nama" style="margin-bottom:12px">${id ? 'Edit' : 'Tambah'} Kategori</div>
+    <div class="field"><label>Nama kategori</label><input type="text" id="kNama" maxlength="60" value="${esc(c.nama)}" placeholder="cth: Pengurusan Kokurikulum"></div>
+    <div class="field"><label>Label pendek (telefon)</label><input type="text" id="kPendek" maxlength="20" value="${esc(c.pendek)}" placeholder="cth: Kokurikulum"></div>
+    <div class="grid2">
+      <div class="field"><label>Ikon Tabler <a href="https://tabler.io/icons" target="_blank" rel="noopener" style="color:var(--blue)">(cari)</a></label>
+        <input type="text" id="kIkon" value="${esc(c.ikon)}" oninput="document.getElementById('kPrev').src='${ICON_BASE}'+(this.value||'folder')+'.svg?color=%23B3122E'"></div>
+      <div style="display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px"><img id="kPrev" src="${icUrl(c.ikon || 'folder', '#B3122E')}" width="34" alt=""></div>
+    </div>
+    <small class="hint-kecil">Label pendek dipaparkan pada telefon; jika kosong, nama penuh dipakai.</small>
+    <div class="btn-row" style="margin-top:10px">
+      ${id ? `<button class="danger" onclick="padamKategori('${esc(id)}')">Padam</button>` : ''}
+      <button class="primary" onclick="simpanKategori(${id ? `'${esc(id)}'` : 'null'})">Simpan</button>
+    </div>`, 'lebar');
+}
+async function simpanKategori(id){
+  const v = k => document.getElementById(k).value.trim().replace(/\s+/g, ' ');
+  const nama = v('kNama'), pendek = v('kPendek'), ikon = v('kIkon').toLowerCase().replace(/[^a-z0-9-]/g, '') || 'folder';
+  if (!nama) { showToast('Isi nama kategori.'); return; }
+  const k = senaraiKategori().slice();
+  if (k.some(x => x.id !== id && x.nama.toLowerCase() === nama.toLowerCase())) { showToast('Nama kategori itu sudah ada.'); return; }
+  if (id) k[k.findIndex(x => x.id === id)] = { id, nama, pendek, ikon };
+  else k.push({ id: 'k' + Date.now().toString(36), nama, pendek, ikon });        // id baharu yang unik: tiada jubin lama yang tersilap masuk
+  await simpanSenaraiKategori(k, id ? 'Kategori disimpan.' : 'Kategori ditambah.');
+}
+async function alihKategori(id, arah){
+  const k = senaraiKategori().slice(), i = k.findIndex(x => x.id === id), j = i + arah;
+  if (i < 0 || j < 0 || j >= k.length) return;
+  [k[i], k[j]] = [k[j], k[i]];
+  await simpanSenaraiKategori(k, 'Susunan kategori disimpan.');
+}
+/** Padam kategori: jubin tidak dipadam; id itu dibuang daripada medan `kategori` jubin yang menyimpannya (jubin lalai tanpa medan itu mengabaikannya). */
+async function padamKategori(id){
+  const c = senaraiKategori().find(x => x.id === id);
+  if (!c || !confirm('Padam kategori "' + c.nama + '"? Jubin tidak dipadam: ia kekal dalam Semua dan kategori lain.')) return;
+  const k = senaraiKategori().filter(x => x.id !== id);
+  const ubah = state.apps.filter(a => Array.isArray(a.kategori) && a.kategori.includes(id));
+  await jalan(async () => {
+    const b = db.batch();
+    b.set(db.collection('settings').doc('umum'), { kategori: k, updatedAt: Date.now() }, { merge: true });
+    ubah.forEach(a => b.update(db.collection('apps').doc(a.id), { kategori: a.kategori.filter(x => x !== id) }));
+    await b.commit();
+    state.umum = { ...state.umum, kategori: k }; isiHeader(); tutupPopup(); await muatApps(); render();
+  }, 'Kategori dipadam.');
+}
+/** Pilih jubin bagi satu kategori: senarai semua jubin halaman Utama (bukan sub-jubin), yang ditanda = dalam kategori ini. */
+function jubinKategori(id){
+  const c = senaraiKategori().find(x => x.id === id);
+  if (!c) return;
+  if (state.sumberJubin !== 'firestore') { showToast('Salin jubin ke Firestore dahulu (Admin → Jubin).'); return; }
+  const apps = sortApps(state.apps.filter(a => !indukJubin(a)));
+  popup(`
+    <div class="pw-nama" style="margin-bottom:4px">Jubin dalam ${esc(c.nama)}</div>
+    <small class="hint-kecil">Tanda jubin yang dipaparkan dalam kategori ini. Kategori lain jubin itu tidak berubah.</small>
+    <div class="sub-pilih" id="kJubin" style="margin-top:10px">${apps.map(a => `<label class="check"><input type="checkbox" class="kJubin" value="${esc(a.id)}" ${kategoriJubin(a).includes(id) ? 'checked' : ''}> <span>${esc(a.nama)}${a.aktif === false ? ' <small>(tersembunyi)</small>' : ''}</span></label>`).join('')}</div>
+    <div class="btn-row" style="margin-top:10px"><button class="primary" onclick="simpanJubinKategori('${esc(id)}')">Simpan</button></div>`, 'lebar');
+}
+async function simpanJubinKategori(id){
+  const pilih = [...document.querySelectorAll('.kJubin:checked')].map(e => e.value);
+  // hanya jubin yang keahliannya berubah ditulis; kategori lain jubin itu dikekalkan (termasuk lalai yang belum disimpan)
+  const ubah = state.apps.filter(a => !indukJubin(a) && pilih.includes(a.id) !== kategoriJubin(a).includes(id));
+  if (!ubah.length) { tutupPopup(); return; }
+  await jalan(async () => {
+    const b = db.batch();
+    ubah.forEach(a => { const k = kategoriJubin(a).filter(x => x !== id); b.update(db.collection('apps').doc(a.id), { kategori: pilih.includes(a.id) ? k.concat(id) : k }); });
+    await b.commit(); tutupPopup(); await muatApps(); render();
+  }, 'Jubin kategori disimpan.');
 }
 /* ======================= ADMIN: STATISTIK =======================
  * Dua sumber, kedua-duanya untuk admin sahaja (token ID Firebase admin dihantar bersama setiap panggilan):
@@ -1004,8 +1102,8 @@ function borangJubin(id){
       <div class="lihat-pilih" id="jLihat">${KUMPULAN_LIHAT.map(([k, l]) => `<label class="check"><input type="checkbox" class="jLihat" value="${k}" ${(id ? lihatJubin(a) : LIHAT_SEMUA).includes(k) ? 'checked' : ''}> ${l}</label>`).join('')}</div>
       <small class="hint-kecil">Tanpa log masuk = pelawat biasa. Akaun Google lain = log masuk tetapi tiada dalam senarai murid atau guru sekolah. Ini kawalan paparan sahaja: jubin yang disorok masih boleh dibuka melalui pautannya.</small></div>
     <div class="field"><label>Kategori di halaman Utama</label>
-      <div class="lihat-pilih" id="jKategori">${KATEGORI_JUBIN.map(k => `<label class="check"><input type="checkbox" class="jKategori" value="${esc(k.id)}" ${kategoriJubin(a).includes(k.id) ? 'checked' : ''}> ${esc(k.nama)}</label>`).join('')}</div>
-      <small class="hint-kecil">Boleh pilih lebih daripada satu. Jubin tanpa kategori hanya dipaparkan dalam <b>Semua</b>. Sub-jubin mengikut jubin utamanya.</small></div>
+      <div class="lihat-pilih" id="jKategori">${senaraiKategori().map(k => `<label class="check"><input type="checkbox" class="jKategori" value="${esc(k.id)}" ${kategoriJubin(a).includes(k.id) ? 'checked' : ''}> ${esc(k.nama)}</label>`).join('')}</div>
+      <small class="hint-kecil">Boleh pilih lebih daripada satu. Jubin tanpa kategori hanya dipaparkan dalam <b>Semua</b>. Sub-jubin mengikut jubin utamanya. Senarai kategori diurus dalam <b>Admin → Kategori</b>.</small></div>
     <label class="check"><input type="checkbox" id="jAktif" ${a.aktif !== false ? 'checked' : ''}> Papar jubin ini</label>
     <label class="check"><input type="checkbox" id="jBaru" ${a.baru ? 'checked' : ''}> Lencana "BARU"</label>
     <div class="btn-row" style="margin-top:6px">
@@ -1028,7 +1126,7 @@ async function simpanJubin(id){
   const kumpulan = document.getElementById('jKumpulan').checked;
   const lihat = LIHAT_SEMUA.filter(k => document.querySelector('.jLihat[value="' + k + '"]')?.checked);
   if (!lihat.length && document.getElementById('jAktif').checked) { showToast('Pilih sekurang-kurangnya satu kumpulan pengguna, atau buang tanda "Papar jubin ini".'); return; }
-  const kategori = KATEGORI_ID.filter(k => document.querySelector('.jKategori[value="' + k + '"]')?.checked);
+  const kategori = [...document.querySelectorAll('.jKategori:checked')].map(e => e.value);
   const d = { lihat, kategori, nama: v('jNama'), url: v('jUrl'), ringkas: v('jRingkas'), penerangan: v('jPenerangan'), pengguna: v('jPengguna'),
     nota: v('jNota'), pautan: teksKePautan(document.getElementById('jPautan').value), ikon: v('jIkon') || 'apps', warna: v('jWarna') || '#B3122E',
     aktif: document.getElementById('jAktif').checked, baru: document.getElementById('jBaru').checked, kumpulan, induk: kumpulan ? '' : v('jInduk') };

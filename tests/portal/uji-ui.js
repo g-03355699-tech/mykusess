@@ -1509,6 +1509,72 @@ async function uji(nama, fn) {
       await k.page.click('#katBar .kat-btn[data-kat="semua"]');
       assert.ok((await namaJubin(k.page)).includes('PBDku'));
     });
+    await uji('admin → Kategori (v1.81): tambah, namakan semula, susun dan padam kategori; pilih jubin bagi satu kategori; disimpan dalam settings/umum', async () => {
+      const fs1 = () => k.page.evaluate(() => JSON.parse(localStorage.getItem('uji_fs')));
+      const senarai = () => k.page.$$eval('#adminIsi .kat-adm .nm', (x) => x.map((n) => n.childNodes[0].textContent.trim()));
+      await k.page.setViewportSize({ width: 1000, height: 900 });
+      await buka(k.page, jubin(), ADMIN);
+      await k.page.waitForFunction(() => { const b = document.getElementById('akaunBar'); return !!b && b.dataset.kump === 'guru' && b.dataset.status === 'sah'; });
+      await k.page.click('.tab-btn:has-text("Admin")');
+      await k.page.click('.seg-tabs button:has-text("Kategori")');
+      await k.page.waitForSelector('#adminIsi .kat-adm');
+      assert.deepStrictEqual(await senarai(k.page), ['Pengurusan Sekolah', 'Pengurusan Kurikulum', 'Pengurusan Kokurikulum', 'Pengurusan Hal Ehwal Murid']);
+      assert.strictEqual(await k.page.textContent('#adminIsi .kat-adm[data-id="kurikulum"] .kat-bil-adm'), '4');
+      assert.strictEqual(((await fs1()).settings || {}).umum, undefined, 'senarai lalai belum disimpan');
+      // tambah kategori baharu
+      await k.page.click('.chip-btn:has-text("+ Tambah kategori")');
+      await k.page.fill('#kNama', 'Pengurusan ICT');
+      await k.page.fill('#kPendek', 'ICT');
+      await k.page.fill('#kIkon', 'device-desktop');
+      await k.page.click('.pw-kad button.primary:has-text("Simpan")');
+      await tungguToast(k.page, 'Kategori ditambah.');
+      let kat = (await fs1()).settings.umum.kategori;
+      assert.deepStrictEqual(kat.map((x) => x.nama), ['Pengurusan Sekolah', 'Pengurusan Kurikulum', 'Pengurusan Kokurikulum', 'Pengurusan Hal Ehwal Murid', 'Pengurusan ICT']);
+      const ict = kat[4].id;
+      assert.ok(/^k[a-z0-9]+$/.test(ict) && kat[4].pendek === 'ICT' && kat[4].ikon === 'device-desktop', JSON.stringify(kat[4]));
+      // nama berulang ditolak
+      await k.page.click('.chip-btn:has-text("+ Tambah kategori")');
+      await k.page.fill('#kNama', 'pengurusan ict');
+      await k.page.click('.pw-kad button.primary:has-text("Simpan")');
+      await tungguToast(k.page, 'Nama kategori itu sudah ada.');
+      await k.page.keyboard.press('Escape');
+      // namakan semula Kokurikulum dan alih ICT ke atas
+      await k.page.click('#adminIsi .kat-adm[data-id="kokurikulum"] button[title="Edit"]');
+      await k.page.fill('#kNama', 'Kokurikulum & Sukan');
+      await k.page.click('.pw-kad button.primary:has-text("Simpan")');
+      await tungguToast(k.page, 'Kategori disimpan.');
+      await k.page.click('#adminIsi .kat-adm[data-id="' + ict + '"] button[title="Naik"]');
+      await tungguToast(k.page, 'Susunan kategori disimpan.');
+      assert.deepStrictEqual(await senarai(k.page), ['Pengurusan Sekolah', 'Pengurusan Kurikulum', 'Kokurikulum & Sukan', 'Pengurusan ICT', 'Pengurusan Hal Ehwal Murid']);
+      // pilih jubin bagi ICT: Wargaku dan Hubungi Kami; kategori lain Wargaku (Sekolah, lalai) dikekalkan
+      await k.page.click('#adminIsi .kat-adm[data-id="' + ict + '"] button[title="Pilih jubin"]');
+      await k.page.waitForSelector('#kJubin');
+      await k.page.check('.kJubin[value="warga"]');
+      await k.page.check('.kJubin[value="hubungi"]');
+      await tangkap(k.page, 'portal-40-kategori-pilih-jubin');
+      await k.page.click('.pw-kad button.primary:has-text("Simpan")');
+      await tungguToast(k.page, 'Jubin kategori disimpan.');
+      const apps = (await fs1()).apps;
+      assert.deepStrictEqual([apps.warga.kategori, apps.hubungi.kategori, 'kategori' in apps.punchku], [['sekolah', ict], [ict], false]);
+      assert.strictEqual(await k.page.textContent('#adminIsi .kat-adm[data-id="' + ict + '"] .kat-bil-adm'), '2');
+      await tangkap(k.page, 'portal-41-kategori-admin');
+      // halaman Utama: butang baharu dengan dua jubin; nama yang ditukar dipaparkan
+      await k.page.click('.tab-btn:has-text("Utama")');
+      assert.deepStrictEqual((await katBtn(k.page)).map((x) => x[1]), ['Semua', 'Pengurusan Sekolah', 'Pengurusan Kurikulum', 'Kokurikulum & Sukan', 'Pengurusan ICT', 'Pengurusan Hal Ehwal Murid']);
+      await k.page.click('#katBar .kat-btn[data-kat="' + ict + '"]');
+      assert.deepStrictEqual(susunN(await namaJubin(k.page)), ['Hubungi Kami', 'Wargaku']);
+      // padam ICT: jubin kekal, id dibuang daripada medan kategori jubin; pilihan pengguna kembali ke Semua
+      await k.page.click('.tab-btn:has-text("Admin")');
+      await k.page.click('.seg-tabs button:has-text("Kategori")');
+      await k.page.click('#adminIsi .kat-adm[data-id="' + ict + '"] button[title="Edit"]');
+      await k.page.click('.pw-kad button.danger:has-text("Padam")');
+      await tungguToast(k.page, 'Kategori dipadam.');
+      const f2 = await fs1();
+      assert.deepStrictEqual([f2.settings.umum.kategori.length, f2.apps.warga.kategori, f2.apps.hubungi.kategori, !!f2.apps.hubungi], [4, ['sekolah'], [], true]);
+      await k.page.click('.tab-btn:has-text("Utama")');
+      assert.deepStrictEqual([(await katBtn(k.page)).find((x) => x[3])[0], (await namaJubin(k.page)).length], ['semua', LALAI.length]);
+      assert.deepStrictEqual(k.ralat, []);
+    });
     await uji('telefon 360 px: label kategori pendek, bar berbalut tanpa tatal mendatar, sasaran sentuh >= 38 px', async () => {
       await k.page.setViewportSize({ width: 360, height: 740 });
       await buka(k.page, jubin());

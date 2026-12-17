@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.81.0 — 17 Dis 2026
+**Portal: kategori diurus terus dari Admin**
+- Segmen baharu **Admin → Kategori**: tambah kategori (nama, label pendek untuk telefon, ikon), namakan semula, susun naik / turun dan padam
+- Butang **Pilih jubin** pada setiap kategori: tanda semua jubin kategori itu dalam satu senarai; kategori lain jubin itu tidak berubah
+- Memadam kategori tidak memadam jubin: ia kekal dalam Semua dan kategori lain. Pengguna yang sedang memilih kategori itu kembali ke Semua
+- Jika semua kategori dipadam, bar kategori tidak dipaparkan di halaman Utama
+
 ## 1.80.0 — 17 Dis 2026
 **Portal: kategori jubin di halaman Utama**
 - Bar kategori di atas jubin: **Semua**, **Pengurusan Sekolah**, **Pengurusan Kurikulum**, **Pengurusan Kokurikulum** dan **Pengurusan Hal Ehwal Murid**, dengan bilangan aplikasi setiap kategori. Pilih satu kategori untuk memaparkan jubin kategori itu sahaja; pilihan diingat pada peranti

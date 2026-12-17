@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.80.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.81.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "17 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -61,7 +61,8 @@ const LIHAT_LALAI = {
 // Jawapan `peranan` disimpan pada peranti: disemak semula selepas `segarJam`, dan tidak dipakai lagi selepas `luputHari` tanpa semakan.
 const PERANAN_CFG = { modul: "jadualku", segarJam: 12, luputHari: 30 };
 
-// Kategori jubin di halaman Utama (permintaan pengguna, 17 Dis 2026). Pengguna memilih kategori di atas jubin; "Semua" sentiasa ada dan memaparkan
+// Kategori jubin di halaman Utama (permintaan pengguna, 17 Dis 2026). Senarai LALAI sahaja: sejak v1.81 admin mengurusnya dalam Admin → Kategori
+// (disimpan dalam Firestore settings/umum.kategori, yang mengatasi senarai ini). Pengguna memilih kategori di atas jubin; "Semua" sentiasa ada dan memaparkan
 // semua jubin. Satu jubin boleh berada dalam beberapa kategori. Medan jubin `kategori: [id]` (Firestore apps) ditetapkan admin dalam Admin → Jubin;
 // jubin tanpa medan itu memakai KATEGORI_LALAI, dan jubin yang tiada dalam mana-mana kategori hanya dipaparkan dalam "Semua".
 const KATEGORI_JUBIN = [

@@ -140,7 +140,8 @@ const LAMAN = [['index.html', 'Portal Harian Guru · SM Sains Kuala Selangor', t
     const b = await bar(t.page);
     assert.deepStrictEqual([b.baris, b.terpotong, b.aktif], [[['3K', 'Kehadiran', 'Klinik', 'Laporan', 'Jadual']], false, '3k'], JSON.stringify(b));
   });
-  await uji('skrin lebar: semua tab dalam satu baris (Guru 8, Admin 11); kepala berpusat selebar kandungan', async () => {
+  await uji('tablet 1000 px: semua tab dalam satu baris (Guru 8, Admin 11); kepala berpusat selebar kandungan', async () => {
+    await k.page.setViewportSize({ width: 1000, height: 800 });
     await buka(k.page, 'guru.html');
     let b = await bar(k.page);
     assert.deepStrictEqual([b.baris.map((r) => r.length), b.terpotong], [[8], false], JSON.stringify(b));
@@ -148,7 +149,22 @@ const LAMAN = [['index.html', 'Portal Harian Guru · SM Sains Kuala Selangor', t
     b = await bar(k.page);
     assert.deepStrictEqual([b.baris.map((r) => r.length), b.terpotong], [[11], false], JSON.stringify(b));
     assert.deepStrictEqual(await k.page.evaluate(() => { const d = document.querySelector('.top-bar-dalam').getBoundingClientRect(), c = document.querySelector('.container').getBoundingClientRect(); return [Math.round(d.width), Math.round(d.left) === Math.round((innerWidth - d.width) / 2), Math.round(c.width)]; }), [760, true, 760]);
+    assert.deepStrictEqual(k.ralat, []);
+  });
+  await uji('komputer 1366 px (V1.59): bar tab menjadi bar sisi menegak di kiri kandungan; Dashboard tanpa bar tab kekal di tengah', async () => {
+    await k.page.setViewportSize({ width: 1366, height: 860 });
+    for (const [hal, n] of [['guru.html', 8], ['admin.html', 11]]) {
+      await buka(k.page, hal);
+      const u = await k.page.evaluate(() => {
+        const t = document.querySelector('.tabs').getBoundingClientRect(), b = [...document.querySelectorAll('.tabs .tab-btn')].filter((x) => x.offsetParent).map((x) => x.getBoundingClientRect());
+        const isi = [...document.querySelector('.container').children].find((x) => !x.classList.contains('tabs') && x.offsetParent);
+        return { bil: b.length, menegak: b.every((x, i) => !i || x.top >= b[i - 1].bottom - 1), sisi: !!isi && t.right <= isi.getBoundingClientRect().left, lebar: document.documentElement.scrollWidth <= innerWidth + 1 };
+      });
+      assert.deepStrictEqual(u, { bil: n, menegak: true, sisi: true, lebar: true }, hal);
+    }
     await k.page.screenshot({ path: path.join(OUT, 'guruku-rangka-03-admin-komputer.png') });
+    await buka(k.page, 'index.html');
+    assert.ok(await k.page.evaluate(() => { const c = document.querySelector('.container').getBoundingClientRect(); return Math.round(c.width) === 1000 && Math.abs(c.left - (innerWidth - c.width) / 2) < 2; }));
     assert.deepStrictEqual(k.ralat, []);
   });
   await uji('butang Log Keluar pada halaman Guru: pengguna dilog keluar dan dibawa ke Dashboard; butang ← kembali ke Dashboard', async () => {

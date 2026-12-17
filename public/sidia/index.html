@@ -366,6 +366,24 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .aeadd{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin-top:12px}
 .foot a{color:var(--pri-ink)}
 @media (min-width:1024px){main{padding-top:20px}}
+/* Paparan desktop (portal v1.79, skrin >= 1100 px): bar tab bawah menjadi bar sisi di kiri, kandungan lebih lebar. Telefon dan tablet tidak berubah.
+ * Rangka SiDIA berbeza daripada modul lain (bar tab tetap di bawah), jadi blok <desktop-seragam> tidak dipakai di sini. */
+@media screen and (min-width: 1100px) {
+  header { padding: 16px 32px; }
+  header .in { max-width: 1480px; gap: 14px; }
+  header .lg, header .lg svg { width: 52px; height: 52px; }
+  header .brand { font-size: 21px; }
+  header .school { font-size: 13px; }
+  main { max-width: 1000px; padding: 26px 32px 120px; }
+  body:has(nav.tabs:not(.hidden)) main { max-width: 1480px; padding-left: calc(32px + 236px + 28px); }
+  nav.tabs:not(.hidden) { left: max(32px, calc((100vw - 1480px) / 2 + 32px)); right: auto; top: 128px; bottom: auto; width: 236px; height: auto;
+    flex-direction: column; justify-content: flex-start; gap: 4px; padding: 10px; border: 0; border-radius: 18px; box-shadow: var(--sh-1); }
+  nav.tabs:not(.hidden) button { flex: none; max-width: none; width: 100%; flex-direction: row; justify-content: flex-start; gap: 12px;
+    min-height: 48px; padding: 10px 14px; font-size: 14.5px; text-align: left; }
+  .savebar { bottom: 0; }
+  .savebar .in { max-width: 1480px; padding-left: calc(20px + 236px + 28px); padding-right: 20px; }
+  .toast { bottom: 96px; }
+}
 </style>
 </head>
 <body>

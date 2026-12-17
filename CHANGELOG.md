@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.79.0 — 17 Dis 2026
+**Paparan desktop untuk semua modul**
+- Pada skrin selebar 1100 px ke atas, bar tab setiap modul menjadi **bar sisi** di kiri dan kandungan lebih lebar (hingga 1480 px), seperti portal 1.78.0
+- Modul: Kelasku, PdPcku, Punchku, e-Relief, e-Booking, Jadualku, Wargaku, Takwimku, PBDku, ID DELIMa, SiDIA, **Guruku V1.59** dan **Outing / PB / Wardenku v3.19.0**
+- Paparan tanpa bar tab (log masuk, amaran, Dashboard Guruku) kekal di tengah dengan lebar sederhana
+- Telefon dan tablet tidak berubah. Versi modul lain tidak dinaikkan (hanya gaya paparan yang berubah)
+
 ## 1.78.0 — 17 Dis 2026
 **Portal: paparan desktop untuk skrin komputer**
 - Pada skrin selebar 1100 px ke atas, tab Utama, Info, Panduan, Kongsi dan Admin menjadi **bar sisi** di kiri (kekal kelihatan semasa menatal)

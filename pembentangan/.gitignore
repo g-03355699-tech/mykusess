@@ -2,3 +2,5 @@
 .alat/
 ikon-cache/
 __pycache__/
+# fail kunci sementara Office (fail sedang dibuka)
+~$*

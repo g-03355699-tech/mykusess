@@ -1,0 +1,24 @@
+{
+  "name": "Koku — SM Sains Kuala Selangor",
+  "short_name": "Koku",
+  "description": "Pengurusan kokurikulum SM Sains Kuala Selangor: unit, perjumpaan, pertandingan, markah rumah dan PAJSK",
+  "id": "/koku/",
+  "start_url": "/koku/",
+  "scope": "/koku/",
+  "display": "standalone",
+  "background_color": "#f1f4fb",
+  "theme_color": "#1e40af",
+  "lang": "ms",
+  "icons": [
+    {
+      "src": "ikon/ikon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "ikon/ikon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

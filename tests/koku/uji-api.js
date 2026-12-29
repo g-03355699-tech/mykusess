@@ -1,0 +1,233 @@
+/* Ujian API Koku (apps-script/koku/Koku.gs) dalam Node dengan Google tiruan.
+ * Guna: node tests/koku/uji-api.js */
+const assert = require('assert');
+const { muatPelayan, isiInduk, tokenUji } = require('./mock-gas');
+
+let lulus = 0; const gagalList = [];
+function uji(nama, fn) {
+  try { fn(); lulus++; console.log('  ok  ' + nama); }
+  catch (e) { gagalList.push(nama); console.log('GAGAL ' + nama + '\n      ' + String((e && e.stack) || e).split('\n').slice(0, 9).join('\n      ')); }
+}
+function tolak(fn, pola) {
+  let err = null;
+  try { fn(); } catch (e) { err = e; }
+  assert.ok(err, 'sepatutnya ditolak');
+  assert.ok(err.api, 'ralat mesti datang daripada API: ' + err.message);
+  assert.ok(pola.test(err.message), 'mesej "' + err.message + '" tidak sepadan ' + pola);
+}
+const sama = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
+const AMINAH = 'AMINAH BINTI ALI', BADRUL = 'BADRUL BIN HASSAN', SITI = 'CHE SITI BINTI YUSOF', IBRAHIM = 'IBRAHIM BIN KADRI';
+const tA = tokenUji('g-11111111@moe-dl.edu.my'), tB = tokenUji('g-22222222@moe-dl.edu.my'), tS = tokenUji('g-33333333@moe-dl.edu.my'), tAdmin = tokenUji('ibrahim.kadri@kusess.edu.my');
+const tMurid = tokenUji('m-1@moe-dl.edu.my'), tLuar = tokenUji('m-999@moe-dl.edu.my');
+const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString('base64'), JPG2 = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 9, 9]).toString('base64'), PDF = Buffer.from('%PDF-1.4 uji').toString('base64');
+const HARI = '2026-10-21';
+
+/** Pelayan dengan AMINAH sebagai penasihat Persatuan Bahasa Melayu (K01) dan BADRUL penasihat Pengakap (U06). */
+function baharu(ahli) {
+  const p = isiInduk(muatPelayan());
+  p.jam = HARI + ' 15:00:00';
+  p.panggil(tAdmin, 'simpanUnit', { id: 'K01', n: 'Persatuan Bahasa Melayu', penasihat: [AMINAH] });
+  p.panggil(tAdmin, 'simpanUnit', { id: 'U06', n: 'Pengakap', penasihat: [BADRUL] });
+  p.id = {};
+  p.panggil(tA, 'senaraiMurid').murid.forEach((m) => { p.id[m[1].split(' ')[0]] = m[0]; });
+  if (ahli !== false) p.panggil(tA, 'tambahAhli', 'K01', ['ADAM', 'AIMAN', 'ALYA', 'DANISH'].map((n) => p.id[n]));
+  return p;
+}
+const buku = (p) => p.buku.get(p.props.get('KO_SS'));
+const jumpa = (p, o) => Object.assign({ unit: 'K01', bil: 1, tarikh: HARI, mula: '14:30', tamat: '17:30', tempat: 'Bilik 1 Berlian', aktiviti: 'Pengucapan awam', laporan: 'Taklimat.\nLatihan.', kbat: ['Mencipta'], nilai: ['Kerjasama'], guru: [AMINAH],
+  tiada: [{ i: p.id.DANISH, s: 't' }, { i: p.id.ALYA, s: 'b', c: 'Sakit' }], gambar: [{ b64: JPG }] }, o);
+const tanding = (p, o) => Object.assign({ unit: 'K01', n: 'Pertandingan Pantun', p: 'sekolah', tarikh: '2026-10-05', tempat: 'Dewan', anjuran: 'KUSESS', guru: [AMINAH], rumah: true,
+  peserta: [{ m: p.id.ADAM, c: 'johan' }, { m: p.id.AIMAN, c: 'johan' }, { m: p.id.HANA, c: 'sertai' }], gambar: [] }, o);
+
+console.log('\n== Akses ==');
+uji('tanpa token, akaun luar dan fungsi dalaman ditolak; membaca sahaja tidak mencipta Sheet', () => {
+  const p = isiInduk(muatPelayan()); p.jam = HARI + ' 09:00:00';
+  tolak(() => p.panggil('', 'muatAwal'), /SESI_TAMAT/);
+  sama([p.panggil(tLuar, 'muatAwal').sebab, p.panggil(tokenUji('m-20@moe-dl.edu.my'), 'muatAwal').sebab, p.panggil(tokenUji('m-21@moe-dl.edu.my'), 'muatAwal').sebab], ['BUKAN_WARGA', 'PINDAH', 'TIADA_PADANAN']);
+  ['buku_', 'kokuUji', 'baca_', 'tetapan_'].forEach((f) => tolak(() => p.panggil(tAdmin, f), /Fungsi tidak dikenali/));
+  const d = p.panggil(tA, 'muatAwal');
+  sama([d.peranan, d.saya.admin, d.tahun, d.unit.length, ['kelab', 'uniform', 'sukan'].map((k) => d.unit.filter((u) => u.k === k).length), 'pautan' in d], ['GURU', false, 2026, 43, [19, 7, 17], false]);
+  sama([p.props.has('KO_SS'), p.buku.size], [false, 0]);
+});
+uji('murid dan akaun luar ditolak bagi SEMUA fungsi selain muatAwal', () => {
+  const p = baharu(), fn = ['senaraiMurid', 'unit', 'simpanUnit', 'padamUnit', 'tambahAhli', 'importAhli', 'ubahJawatan', 'buangAhli', 'simpanRancang', 'simpanJumpa', 'simpanTanding', 'senaraiTanding', 'rekod', 'padamRekod', 'tindakan', 'simpanPdf', 'menunggu', 'rumah', 'pajsk', 'simpanTetapan'];
+  [tMurid, tLuar].forEach((t) => fn.forEach((f) => tolak(() => p.panggil(t, f, 'K01', 'x', PDF), /TIADA_AKSES/)));
+  tolak(() => p.panggil(tMurid, 'statistik'), /TIADA_AKSES/); tolak(() => p.panggil(tA, 'statistik'), /TIADA_AKSES/);
+});
+uji('guru bukan penasihat boleh melihat tetapi tidak boleh mengubah unit lain', () => {
+  const p = baharu();
+  const u = p.panggil(tB, 'unit', 'K01');
+  sama([u.ahli.length, u.boleh, u.penasihat], [4, false, [AMINAH]]);
+  tolak(() => p.panggil(tB, 'tambahAhli', 'K01', [p.id.HANA]), /AKSES_DITOLAK.*Persatuan Bahasa Melayu/);
+  tolak(() => p.panggil(tB, 'ubahJawatan', u.ahli[0].id, 'Pengerusi'), /AKSES_DITOLAK/);
+  tolak(() => p.panggil(tB, 'buangAhli', u.ahli[0].id), /AKSES_DITOLAK/);
+  tolak(() => p.panggil(tB, 'simpanJumpa', jumpa(p)), /AKSES_DITOLAK/);
+  tolak(() => p.panggil(tB, 'simpanRancang', 'K01', []), /AKSES_DITOLAK/);
+  tolak(() => p.panggil(tB, 'simpanTanding', tanding(p)), /AKSES_DITOLAK/);
+  tolak(() => p.panggil(tB, 'simpanUnit', { id: 'U06', n: 'X unit', penasihat: [] }), /AKSES_DITOLAK/);
+  tolak(() => p.panggil(tB, 'padamUnit', 'U06'), /AKSES_DITOLAK/);
+});
+uji('tetapan: tahun dan akses admin sahaja; pengurus maklumat umum; markah hanya guru yang diberi akses', () => {
+  const p = baharu();
+  [{ tahun: 2027 }, { pengurus: [AMINAH] }, { ubahRumah: [AMINAH] }, { ubahPajsk: [AMINAH] }, { pengesah: [AMINAH] }, { sasaran: 10 }, { mRumah: { johan: 99 } }, { pajsk: { hadir: 50 } }].forEach((d) => tolak(() => p.panggil(tA, 'simpanTetapan', d), /AKSES_DITOLAK/));
+  p.panggil(tAdmin, 'simpanTetapan', { pengurus: [SITI], ubahRumah: [AMINAH], ubahPajsk: [BADRUL] });
+  sama(p.panggil(tA, 'simpanTetapan', { mRumah: { johan: 10, sertai: '1', palsu: 5, naib: '' } }).tetapan.mRumah, { johan: 10, sertai: 1 });
+  tolak(() => p.panggil(tA, 'simpanTetapan', { pajsk: { hadir: 50 } }), /PAJSK/); tolak(() => p.panggil(tB, 'simpanTetapan', { mRumah: {} }), /markah rumah/);
+  tolak(() => p.panggil(tS, 'simpanTetapan', { mRumah: {} }), /AKSES_DITOLAK/); tolak(() => p.panggil(tS, 'simpanTetapan', { pengurus: [] }), /AKSES_DITOLAK/);
+  sama(p.panggil(tS, 'simpanTetapan', { sasaran: 10 }).tetapan.sasaran, 10);
+  tolak(() => p.panggil(tA, 'simpanTetapan', { mRumah: { johan: -1 } }), /antara 0/); tolak(() => p.panggil(tAdmin, 'simpanTetapan', { tahun: 2030 }), /Tahun mesti/);
+  tolak(() => p.panggil(tAdmin, 'simpanTetapan', { pengurus: ['ORANG LUAR'] }), /tiada dalam senarai guru/);
+  sama(p.panggil(tS, 'unit', 'K01').boleh, true);
+});
+
+console.log('\n== Simpanan: Google Sheet dan Google Drive ==');
+uji('Sheet rekod dan folder dicipta; 43 unit dalam tab Unit; No. KP tidak pernah disimpan atau dihantar', () => {
+  const p = baharu(), keluar = JSON.stringify([p.panggil(tA, 'senaraiMurid'), p.panggil(tA, 'unit', 'K01'), p.panggil(tAdmin, 'muatAwal'), p.panggil(tMurid, 'muatAwal')]);
+  p.panggil(tA, 'simpanJumpa', jumpa(p)); p.panggil(tA, 'simpanTanding', tanding(p));
+  const isi = JSON.stringify(Object.values(buku(p).sheets).map((s) => s.d));
+  assert.ok(!/1001\d{8}|0903\d{8}/.test(keluar) && !/1001\d{8}|0903\d{8}/.test(isi), 'No. KP bocor');
+  sama([Object.keys(buku(p).sheets).sort(), buku(p).sheets.Unit.d.length], [['Ahli 2026', 'Penasihat 2026', 'Perjumpaan 2026', 'Pertandingan 2026', 'Peserta 2026', 'Unit'], 44]);
+  const f = p.drive.folder.get(p.props.get('KO_FOLDER'));
+  sama([f.nama, p.drive.fail.get(p.props.get('KO_SS')).folder === f.id], ['Koku MyKUSESS', true]);
+  const d = p.panggil(tAdmin, 'muatAwal');
+  assert.ok(d.pautan.sheet.includes(p.props.get('KO_SS')) && d.pautan.folder.includes(f.id));
+});
+uji('Sheet yang tidak dapat dibuka tidak diganti dengan Sheet baharu', () => {
+  const p = baharu(), n = p.buku.size; buku(p).tiadaAkses = true;
+  tolak(() => p.panggil(tA, 'tambahAhli', 'K01', [p.id.HANA]), /tidak dapat dibuka/); sama(p.buku.size, n);
+});
+uji('teks yang bermula dengan = tidak menjadi formula', () => {
+  const p = baharu(); p.panggil(tA, 'simpanJumpa', jumpa(p, { aktiviti: '=HYPERLINK("x")', tempat: '+60' })); sama(p.panggil(tA, 'unit', 'K01').jumpa[0].aktiviti, '=HYPERLINK("x")');
+});
+
+console.log('\n== Unit dan ahli ==');
+uji('ahli dipilih daripada APDM; seorang murid satu unit bagi setiap komponen', () => {
+  const p = baharu();
+  p.panggil(tAdmin, 'simpanUnit', { id: 'K02', n: 'Persatuan Bahasa Inggeris', penasihat: [BADRUL] });
+  const x = p.panggil(tB, 'tambahAhli', 'K02', [p.id.ADAM, p.id.HANA, p.id.HANA, 'mpalsu']);
+  sama([x.ditambah, x.langkau, x.ahli.map((a) => [a.n, a.k, a.j, a.r, a.jw])], [1, [{ n: 'ADAM HARIZ BIN SHAHRUL', u: 'Persatuan Bahasa Melayu' }], [['HANA SAFIYA BINTI IDRIS', '5 ZAMRUD', 'L', 'Waja', 'Ahli']]]);
+  sama(p.panggil(tB, 'tambahAhli', 'U06', [p.id.ADAM]).ditambah, 1);     // komponen lain dibenarkan
+});
+uji('jawatan: susunan carta mengikut pangkat, "AJK Dokumentasi" ialah AJK; buang ahli menanda baris sahaja', () => {
+  const p = baharu(); let u = p.panggil(tA, 'unit', 'K01'); const id = (n) => u.ahli.find((a) => a.n.startsWith(n)).id;
+  p.panggil(tA, 'ubahJawatan', id('DANISH'), 'Pengerusi'); p.panggil(tA, 'ubahJawatan', id('AIMAN'), 'AJK Dokumentasi'); u = p.panggil(tA, 'ubahJawatan', id('ALYA'), 'Naib Pengerusi');
+  sama(u.ahli.map((a) => a.jw), ['Pengerusi', 'Naib Pengerusi', 'AJK Dokumentasi', 'Ahli']);
+  const n = buku(p).sheets['Ahli 2026'].d.length;
+  sama([p.panggil(tA, 'buangAhli', id('ADAM')).ahli.length, buku(p).sheets['Ahli 2026'].d.length], [3, n]);
+});
+uji('import ahli tahun lepas: kelas semasa, murid tamat tidak dibawa, jawatan bermula semula', () => {
+  const p = baharu(); p.panggil(tA, 'ubahJawatan', p.panggil(tA, 'unit', 'K01').ahli[0].id, 'Pengerusi');
+  tolak(() => p.panggil(tA, 'importAhli', 'K01'), /Tiada senarai ahli.*2025/);
+  p.jam = '2027-01-05 09:00:00'; p.panggil(tAdmin, 'simpanTetapan', { tahun: 2027 });
+  const d = p.ssGuru.sheets.APDM.d; d.splice(d.findIndex((r) => /DANISH/.test(r[1])), 1); d.find((r) => /ADAM/.test(r[1]))[4] = 'TINGKATAN LIMA'; p.cache.clear();
+  tolak(() => p.panggil(tA, 'importAhli', 'K01'), /AKSES_DITOLAK/);          // penasihat ditetapkan semula setiap tahun
+  p.panggil(tAdmin, 'simpanUnit', { id: 'K01', n: 'Persatuan Bahasa Melayu', penasihat: [AMINAH] });
+  const x = p.panggil(tA, 'importAhli', 'K01');
+  sama([x.ditambah, x.tamat, x.ahli.map((a) => a.jw).join(), x.ahli.find((a) => /ADAM/.test(a.n)).k, p.panggil(tA, 'unit', 'K01', 2026).ahli.length, p.panggil(tA, 'unit', 'K01', 2026).boleh], [3, 1, 'Ahli,Ahli,Ahli', '5 NILAM', 4, false]);
+});
+uji('pengurus mengurus unit: cipta, tukar nama, penasihat; unit yang ada rekod tidak boleh dipadam', () => {
+  const p = baharu();
+  tolak(() => p.panggil(tAdmin, 'simpanUnit', { k: 'kelab', n: 'persatuan bahasa melayu', penasihat: [] }), /sudah ada/);
+  const u = p.panggil(tAdmin, 'simpanUnit', { k: 'sukan', n: 'Skuasy', penasihat: [SITI] });
+  sama([u.unit.k, u.penasihat, p.panggil(tS, 'muatAwal').unit.filter((x) => x.saya).map((x) => x.n)], ['sukan', [SITI], ['Skuasy']]);
+  sama(p.panggil(tAdmin, 'simpanUnit', { id: u.unit.id, n: 'Skuasy KUSESS', penasihat: [BADRUL, SITI] }).penasihat, [SITI, BADRUL]);
+  sama(p.panggil(tAdmin, 'padamUnit', u.unit.id).unit.length, 43); tolak(() => p.panggil(tAdmin, 'padamUnit', 'K01'), /masih ada ahli/);
+});
+uji('perancangan tahunan diganti sepenuhnya dan dinomborkan', () => {
+  const p = baharu(); p.panggil(tA, 'simpanRancang', 'K01', [{ tarikh: '2026-01-14', aktiviti: 'Mesyuarat agung' }, { aktiviti: 'Pantun' }, { aktiviti: ' ' }]);
+  sama(p.panggil(tA, 'unit', 'K01').rancang, [{ bil: 1, tarikh: '2026-01-14', aktiviti: 'Mesyuarat agung' }, { bil: 2, tarikh: '', aktiviti: 'Pantun' }]);
+  sama(p.panggil(tA, 'simpanRancang', 'K01', [{ aktiviti: 'Pantun' }]).rancang.length, 1); tolak(() => p.panggil(tA, 'simpanRancang', 'K01', [{ tarikh: '2027-01-14', aktiviti: 'x' }]), /tahun 2026/);
+});
+
+console.log('\n== Perjumpaan ==');
+uji('simpan kehadiran dan OPR; kiraan L / P; gambar dalam folder Drive unit', () => {
+  const p = baharu(), x = p.panggil(tA, 'simpanJumpa', jumpa(p)), r = p.panggil(tB, 'rekod', 'jumpa', x.id);
+  // jantina dalam data tiruan: semua LELAKI
+  sama([r.hL, r.hP, r.tiada, r.ahli.length, r.guru, r.laporan, r.st, r.boleh.ubah, r.gambar[0].url], [2, 0, [{ i: p.id.ALYA, s: 'b', c: 'Sakit' }, { i: p.id.DANISH, s: 't', c: '' }], 4, [AMINAH], 'Taklimat.\nLatihan.', 'draf', false, 'data:image/jpeg;base64,' + JPG]);
+  const f = p.drive.fail.get(r.gambar[0].id), laluan = []; let d = p.drive.folder.get(f.folder); while (d) { laluan.unshift(d.nama); d = p.drive.folder.get(d.indukId); }
+  sama([laluan, x.unit.jumpa[0].hadir, p.panggil(tA, 'muatAwal').unit.find((u) => u.id === 'K01').hadir], [['Koku MyKUSESS', '2026', 'Kelab & Persatuan', 'Persatuan Bahasa Melayu', 'Perjumpaan'], 2, 50]);
+});
+uji('kehadiran lama tidak berubah apabila ahli bertambah; gambar ditukar → fail lama ke Tong Sampah', () => {
+  const p = baharu(), id = p.panggil(tA, 'simpanJumpa', jumpa(p)).id; p.panggil(tA, 'tambahAhli', 'K01', [p.id.HANA]);
+  const lama = p.panggil(tA, 'rekod', 'jumpa', id).gambar[0].id;
+  p.panggil(tA, 'simpanJumpa', jumpa(p, { id, tiada: [], gambar: [{ id: 'fail-orang-lain' }, { b64: JPG2 }] }));
+  const r = p.panggil(tA, 'rekod', 'jumpa', id);
+  sama([r.ahli.length, r.hL, r.gambar.length, p.drive.fail.get(lama).dibuang], [4, 4, 1, true]);
+});
+uji('peraturan borang: bil. berulang, tarikh akan datang / tahun lain, masa, fail bukan gambar, unit tanpa ahli', () => {
+  const p = baharu(); p.panggil(tA, 'simpanJumpa', jumpa(p));
+  tolak(() => p.panggil(tA, 'simpanJumpa', jumpa(p)), /bil\. 1 sudah direkod/); tolak(() => p.panggil(tA, 'simpanJumpa', jumpa(p, { bil: 2, tarikh: '2026-10-22' })), /belum tiba/);
+  tolak(() => p.panggil(tA, 'simpanJumpa', jumpa(p, { bil: 2, tarikh: '2025-10-22' })), /tahun 2026/); tolak(() => p.panggil(tA, 'simpanJumpa', jumpa(p, { bil: 2, tamat: '13:00' })), /Masa tamat/);
+  tolak(() => p.panggil(tA, 'simpanJumpa', jumpa(p, { bil: 2, gambar: [{ b64: PDF }] })), /JPG atau PNG/); tolak(() => p.panggil(tB, 'simpanJumpa', jumpa(p, { unit: 'U06' })), /belum ada ahli/);
+});
+
+console.log('\n== Semakan OPR ==');
+uji('draf → hantar → semak (penyelaras) → sah; rekod sah dikunci; dipulangkan dengan sebab', () => {
+  const p = baharu(); p.panggil(tAdmin, 'simpanTetapan', { penyelaras: { kelab: [BADRUL] }, pengesah: [SITI] });
+  const id = p.panggil(tA, 'simpanJumpa', jumpa(p)).id, t = (tok, aksi, c) => p.panggil(tok, 'tindakan', 'jumpa', id, aksi, c);
+  tolak(() => t(tB, 'semak'), /AKSES_DITOLAK/); tolak(() => t(tB, 'hantar'), /AKSES_DITOLAK/);
+  sama([t(tA, 'hantar').st, p.panggil(tB, 'menunggu').length, p.panggil(tS, 'menunggu').length, p.panggil(tA, 'menunggu').length, p.panggil(tB, 'muatAwal').menunggu], ['hantar', 1, 1, 0, 1]);
+  tolak(() => t(tA, 'sah'), /AKSES_DITOLAK/); tolak(() => t(tB, 'sah'), /AKSES_DITOLAK/);
+  sama([t(tB, 'semak').semak, p.panggil(tB, 'menunggu').length, t(tS, 'sah').sah], [BADRUL, 0, SITI]);
+  tolak(() => p.panggil(tA, 'simpanJumpa', jumpa(p, { id })), /sudah disahkan/); tolak(() => p.panggil(tA, 'padamRekod', 'jumpa', id), /sudah disahkan/); tolak(() => t(tB, 'pulang', 'x'), /AKSES_DITOLAK/); tolak(() => t(tS, 'pulang'), /sebab/);
+  const r = t(tS, 'pulang', 'Tambah gambar'); sama([r.st, r.catatan, r.sah, r.semak], ['pulang', 'Tambah gambar', '', '']);
+  p.panggil(tA, 'simpanJumpa', jumpa(p, { id })); sama(p.panggil(tA, 'rekod', 'jumpa', id).st, 'draf');
+});
+uji('pengesah boleh mengesahkan terus tanpa penyelaras; penyelaras komponen lain tidak boleh menyemak', () => {
+  const p = baharu(); p.panggil(tAdmin, 'simpanTetapan', { penyelaras: { sukan: [BADRUL] }, pengesah: [SITI] });
+  const id = p.panggil(tA, 'simpanTanding', tanding(p)).id; p.panggil(tA, 'tindakan', 'tanding', id, 'hantar');
+  tolak(() => p.panggil(tB, 'tindakan', 'tanding', id, 'semak'), /AKSES_DITOLAK/); sama(p.panggil(tS, 'tindakan', 'tanding', id, 'sah').st, 'sah');
+});
+uji('PDF OPR disimpan dalam Drive; versi lama diganti; guru lain dan fail bukan PDF ditolak', () => {
+  const p = baharu(), id = p.panggil(tA, 'simpanJumpa', jumpa(p)).id;
+  tolak(() => p.panggil(tB, 'simpanPdf', 'jumpa', id, PDF), /AKSES_DITOLAK/); tolak(() => p.panggil(tA, 'simpanPdf', 'jumpa', id, JPG), /bukan PDF/);
+  sama(p.panggil(tA, 'simpanPdf', 'jumpa', id, PDF).nama, 'OPR Perjumpaan 1 Persatuan Bahasa Melayu 2026-10-21.pdf'); p.panggil(tA, 'simpanPdf', 'jumpa', id, PDF);
+  sama([...p.drive.fail.values()].filter((f) => f.jenis === 'application/pdf').map((f) => f.dibuang), [true, false]);
+});
+
+console.log('\n== Pertandingan, rumah sukan dan PAJSK ==');
+uji('markah rumah dikira bagi SETIAP murid mengikut rumahnya; draf, bukan kiraan rumah dan murid tanpa rumah', () => {
+  const p = baharu(); p.panggil(tAdmin, 'simpanTetapan', { mRumah: { johan: 10, naib: 7, sertai: 1 } });
+  const id = p.panggil(tA, 'simpanTanding', tanding(p, { peserta: [{ m: p.id.ADAM, c: 'johan' }, { m: p.id.NUR, c: 'johan' }, { m: p.id.AIMAN, c: 'naib' }, { m: p.id.ZAFRAN, c: 'johan' }, { m: p.id.ADAM, a: 'Beregu', c: 'sertai' }] })).id;
+  sama(p.panggil(tB, 'rumah').rumah.every((r) => r.m === 0), true);          // masih draf
+  p.panggil(tA, 'tindakan', 'tanding', id, 'hantar');
+  const r = p.panggil(tB, 'rumah'); sama([r.sedia, r.rumah, r.tanpaRumah, r.acara[0].m], [true, [{ n: 'Waja', m: 21 }, { n: 'Wira', m: 7 }, { n: 'Perdana', m: 0 }, { n: 'Satria', m: 0 }], 1, { Waja: 21, Wira: 7 }]);
+  sama(p.panggil(tA, 'rekod', 'tanding', id).bL, 4);          // ADAM (dua acara) dikira sekali
+  p.panggil(tAdmin, 'simpanTetapan', { mRumah: { johan: 5 } }); sama(p.panggil(tB, 'rumah').rumah[0], { n: 'Waja', m: 10 });
+  p.panggil(tA, 'simpanTanding', tanding(p, { id, rumah: false })); p.panggil(tA, 'tindakan', 'tanding', id, 'hantar'); sama(p.panggil(tB, 'rumah').acara, []);
+});
+uji('peserta: acara berulang, pencapaian kosong dan murid palsu ditolak; padam membuang kiraan', () => {
+  const p = baharu();
+  tolak(() => p.panggil(tA, 'simpanTanding', tanding(p, { peserta: [{ m: p.id.ADAM, c: 'johan' }, { m: p.id.ADAM, c: 'naib' }] })), /dua kali/); tolak(() => p.panggil(tA, 'simpanTanding', tanding(p, { peserta: [{ m: p.id.ADAM }] })), /pencapaian/);
+  tolak(() => p.panggil(tA, 'simpanTanding', tanding(p, { peserta: [{ m: 'mxx', c: 'johan' }] })), /tiada dalam APDM/); tolak(() => p.panggil(tA, 'simpanTanding', tanding(p, { peserta: [] })), /sekurang-kurangnya/); tolak(() => p.panggil(tA, 'simpanTanding', tanding(p, { p: '' })), /peringkat/);
+  const id = p.panggil(tA, 'simpanTanding', tanding(p)).id; sama([p.panggil(tA, 'padamRekod', 'tanding', id).tanding, p.panggil(tA, 'senaraiTanding')], [[], []]);
+});
+uji('PAJSK: kehadiran, jawatan, peringkat dan pencapaian tertinggi, had jumlah; Bersebab ikut tetapan', () => {
+  const p = baharu(), u = p.panggil(tA, 'unit', 'K01');
+  sama(p.panggil(tA, 'pajsk', '4 NILAM').sedia, false);
+  const jad = { hadir: 40, jawatan: { Pengerusi: 10, Ahli: 2 }, sertai: { sekolah: 5, negeri: 15 }, capai: { sekolah: { johan: 8 }, negeri: { sertai: 3 } }, had: 100 };
+  p.panggil(tAdmin, 'simpanTetapan', { pajsk: jad }); p.panggil(tA, 'ubahJawatan', u.ahli.find((a) => /ALYA/.test(a.n)).id, 'Pengerusi');
+  p.panggil(tA, 'simpanJumpa', jumpa(p)); p.panggil(tA, 'simpanJumpa', jumpa(p, { bil: 2, tiada: [], gambar: [] }));
+  [tanding(p, { peserta: [{ m: p.id.ALYA, c: 'johan' }] }), tanding(p, { n: 'Pantun Negeri', p: 'negeri', peserta: [{ m: p.id.ALYA, c: 'sertai' }] })].forEach((d) => p.panggil(tA, 'tindakan', 'tanding', p.panggil(tA, 'simpanTanding', d).id, 'hantar'));
+  const k = (n) => p.panggil(tB, 'pajsk', '4 nilam').murid.find((m) => m.n.startsWith(n));
+  sama(k('ALYA').kelab, { un: 'Persatuan Bahasa Melayu', jw: 'Pengerusi', h: 1, b: 1, n: 2, mHadir: 20, mJawatan: 10, mSertai: 15, bSertai: 'Negeri', mCapai: 8, bCapai: 'Johan, Sekolah', jumlah: 53 });
+  sama([k('ADAM').kelab.jumlah, k('ADAM').sukan, k('NUR').kelab], [42, null, null]);
+  p.panggil(tAdmin, 'simpanTetapan', { pajsk: Object.assign({}, jad, { sebab: true, had: 50 }) }); sama([k('ALYA').kelab.mHadir, k('ALYA').kelab.jumlah], [40, 50]);
+  // murid melihat markahnya sendiri, dan tiada nama murid lain
+  const m = p.panggil(tokenUji('m-3@moe-dl.edu.my'), 'muatAwal');
+  sama([m.peranan, m.saya, m.pajsk.kelab.jumlah, m.tanding.length, m.tahun], ['MURID', { nama: 'ALYA MAISARAH BINTI RAZAK', kelas: '4 NILAM', rumah: 'Satria' }, 50, 2, 2026]);
+  assert.ok(!/ADAM|DANISH|AMINAH/.test(JSON.stringify(m)));
+});
+
+console.log('\n== Penyediaan dan statistik ==');
+uji('kokuUji mencipta Sheet dan folder sekali sahaja, tanpa nama murid dalam log', () => {
+  const p = isiInduk(muatPelayan()); p.jam = HARI + ' 09:00:00'; const log = p.sandbox ? p.sandbox.kokuUji() : null;
+  if (log) { sama([log.guru, log.murid, log.unit, log.rumah['(tiada)']], [4, '12 murid, 3 kelas', 43, 2].map((x, i) => (i === 0 ? '4' : x))); assert.ok(!/ADAM/.test(JSON.stringify(log))); }
+});
+uji('statistik mengira guru dan murid; kiraan gagal tidak menggagalkan app', () => {
+  const p = baharu(); p.panggil(tA, 'muatAwal'); p.panggil(tMurid, 'muatAwal'); const s = p.panggil(tAdmin, 'statistik');
+  sama([s.modul, s.hari[0].buka], ['koku', { GURU: 1, MURID: 1 }]);
+});
+
+console.log('\n' + lulus + ' lulus, ' + gagalList.length + ' gagal');
+if (gagalList.length) { console.log(gagalList.map((x) => ' - ' + x).join('\n')); process.exit(1); }

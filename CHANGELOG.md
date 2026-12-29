@@ -1,5 +1,17 @@
 # Log Perubahan MyKUSESS
 
+## 1.84.0 — 29 Dis 2026
+**Koku 1.0.0 (modul baharu): pengurusan kokurikulum**
+- Halaman utama berjubin: Kelab & Persatuan, Badan Beruniform, Sukan & Permainan, Pertandingan, Rumah Sukan, PAJSK, Semakan OPR, Tetapan, Panduan
+- Setiap unit: ahli (pilih dari APDM, import tahun sebelumnya, atau tampal senarai nama), jawatan, carta organisasi (PDF), perancangan tahunan, perjumpaan dengan kehadiran H / T / S
+- OPR perjumpaan dan OPR pertandingan satu halaman A4 mengikut templat "Go for Gold" sekolah; senarai peserta yang panjang pada halaman lampiran. PDF disimpan dalam Google Drive
+- Aliran OPR: draf → dihantar → disemak penyelaras (pilihan) → disahkan; boleh dipulangkan dengan sebab. Rekod yang disahkan dikunci
+- Markah rumah sukan dikira bagi setiap murid mengikut rumahnya; PAJSK daripada kehadiran, jawatan, penyertaan dan pencapaian; eksport CSV. Jadual markah ditetapkan sekolah oleh guru yang diberi akses
+- Murid melihat rekod dan PAJSK sendiri
+- Semua rekod dalam satu Google Sheet; gambar dan PDF dalam satu folder Google Drive
+- Portal: jubin lalai Koku (kategori Kokurikulum, guru dan murid), panduan BM dan EN, statistik penggunaan
+- Ujian: skrip npm tidak lagi memanggil `guruku/uji-moeis.js` yang sudah dipadam
+
 ## 1.83.0 — 17 Dis 2026
 **Portal: butang halaman Utama juga dalam bahasa Inggeris (mod EN)**
 - Dalam mod EN, butang dan label halaman Utama kini bahasa Inggeris: tab (Home, Info, Guide, Share), bar akaun (Sign in, Sign out, Try again, kumpulan pengguna), bar kategori (All, School Management …), lencana NEW, bilangan "apps", butang **Open** dalam popup jubin, "Don’t show this description again", popup Kongsi (Share with parents / teachers, Copy link), tab Info, pop-up pengumuman (Close), bar Pasang (Install) dan kaki laman (Introduction, App guide, Privacy & Terms, Contact us)

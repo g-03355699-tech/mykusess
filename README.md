@@ -39,6 +39,7 @@ public/
   kelasku/            Kelasku (buku rekod guru kelas), lihat di bawah
   pdpcku/             PdPcku (kehadiran murid dalam kelas setiap waktu PdPc), lihat di bawah
   punchku/            Punchku (kehadiran guru dan staf dengan pagar geografi), lihat di bawah
+  koku/               Koku (pengurusan kokurikulum: unit, OPR, pertandingan, rumah sukan, PAJSK), lihat di bawah
   css/style.css       Gaya (tema logo SMSKS, selaras Wardenku)
   config.js           Versi, emel admin, jubin LALAI, teks Kongsi lalai
   firebase-config.js  firebaseConfig projek mykusess
@@ -46,8 +47,8 @@ public/
 firestore.rules       Baca: semua · Tulis: emel admin sahaja
 firebase.json
 butang-home-mykusess.html   Snippet butang 🏠 untuk app lain
-apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, delima/, jadualku/, kelasku/, pdpcku/, punchku/ = API setiap app; statistik/ = anggaran penggunaan Firestore untuk Admin → Statistik)
-tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku, Kelasku, PdPcku & Punchku (API tiruan + pelayar), Statistik (API tiruan), portal (pelayar), Guruku (pelayar, Program 3K), Wardenku (pelayar, pautan terus e-Outing dan tab Rekod) dan e-Outing (API tiruan)
+apps-script/          Backend Apps Script (Ganti Kad, Enrolmen, sidia/, pbdku/, erelief/, ebooking/, warga/, takwimku/, delima/, jadualku/, kelasku/, pdpcku/, punchku/, koku/ = API setiap app; statistik/ = anggaran penggunaan Firestore untuk Admin → Statistik)
+tests/                Ujian tempatan SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku, Kelasku, PdPcku, Punchku & Koku (API tiruan + pelayar), Statistik (API tiruan), portal (pelayar), Guruku (pelayar, Program 3K), Wardenku (pelayar, pautan terus e-Outing dan tab Rekod) dan e-Outing (API tiruan)
 tools/                Skrip pembantu (jana ikon; salin-modul.js <guruku|wardenku> = salin antara muka Guruku / Wardenku ke public/guruku/ dan public/wardenku/)
 CLAUDE.md             Panduan untuk pembantu AI (seni bina, perintah, konvensyen)
 CHANGELOG.md          Log perubahan setiap versi
@@ -232,6 +233,13 @@ Versi Jadualku: `JADUALKU_CFG.versi` (`public/jadualku/config.js`) dan `VERSI` (
 "Tidak masuk kelas" = murid berstatus Tiada pada hari dia direkod hadir sekurang-kurangnya sekali. PdPcku tidak menggantikan kehadiran harian
 ke sekolah (Guruku). Butiran: `apps-script/pdpcku/README.md`. Versi: `PDPCKU_CFG.versi` (`public/pdpcku/config.js`) dan `VERSI` (`Pdpcku.gs`).
 
+## Koku (pengurusan kokurikulum)
+- **Antara muka**: `public/koku/` → https://mykusess.web.app/koku/ (jubin **Koku**), tema biru kobalt `#1E40AF`. Halaman utama = jubin bagi setiap modul.
+- **Akses**: guru dalam `UsersGuru` melihat semua; guru penasihat mengubah unitnya; murid (tab `Users`) melihat rekod sendiri sahaja.
+- **Data**: satu Google Sheet dan satu folder Google Drive yang dicipta oleh `apps-script/koku/Koku.gs`. OPR ialah PDF A4 yang dijana dalam pelayar
+  (jsPDF) dan disimpan dalam Drive apabila dihantar dan apabila disahkan.
+- Butiran akses, kiraan dan penyediaan: `apps-script/koku/README.md`. Versi: `KOKU_CFG.versi` (`public/koku/config.js`) dan `VERSI` (`Koku.gs`).
+
 ## Punchku (kehadiran guru dan staf)
 - **Antara muka**: `public/punchku/` → https://mykusess.web.app/punchku/ (jubin **Punchku**), tema hijau zaitun `#4D7C0F`.
 - **Akses**: semua orang dalam tab `UsersGuru` (ID DELIMa atau @kusess.edu.my). Admin menetapkan siapa staf dan siapa pentadbir. Setiap orang
@@ -323,7 +331,7 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 ## Kemaskini versi
 1. Naikkan `versi` & `tarikhVersi` dalam `public/config.js`
 2. Tukar `VERSI` dalam `public/sw.js` kepada nombor yang sama
-3. Jika app (SiDIA / PBDku / e-Relief / e-Booking / Wargaku / Takwimku / ID DELIMa / Jadualku / Kelasku / PdPcku / Punchku) berubah: naikkan versinya dalam `public/<app>/config.js` dan fail `.gs`
+3. Jika app (SiDIA / PBDku / e-Relief / e-Booking / Wargaku / Takwimku / ID DELIMa / Jadualku / Kelasku / PdPcku / Punchku / Koku) berubah: naikkan versinya dalam `public/<app>/config.js` dan fail `.gs`
 4. Jika ringkasan / penerangan jubin lalai diubah: naikkan `versiPenerangan` jubin itu dalam `public/config.js`;
    Admin → Jubin akan menawarkan **Kemas kini semua penerangan** dan cip bagi setiap jubin (jubin sebenar disimpan dalam Firestore).
    Jubin yang dicipta oleh admin: teksnya dalam `PENERANGAN_LAIN` (`public/config.js`), mengikut id jubin
@@ -333,7 +341,7 @@ Tambah emel dalam `firestore.rules` **dan** `PORTAL.adminEmails` dalam `public/c
 ```
 cd tests
 npm install            # sekali sahaja
-npm run api            # API SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku, Kelasku, PdPcku, Punchku, Statistik (Google tiruan, tanpa internet)
+npm run api            # API SiDIA, PBDku, e-Relief, e-Booking, Wargaku, Takwimku, ID DELIMa, Jadualku, Kelasku, PdPcku, Punchku, Koku, Statistik (Google tiruan, tanpa internet)
 npm run ui             # pelayar hujung-ke-hujung (Edge / Chrome), termasuk portal (tests/portal/); tangkapan skrin ke tests/out/
 ```
 

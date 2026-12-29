@@ -7,7 +7,7 @@ const path = require('path');
 const AKAR = path.join(__dirname, '..', '..');
 const BLOK = fs.readFileSync(path.join(AKAR, 'tools', 'kepala-seragam.js.txt'), 'utf8').replace(/\r\n/g, '\n');
 const DESKTOP = fs.readFileSync(path.join(AKAR, 'tools', 'desktop-seragam.css.txt'), 'utf8').replace(/\r\n/g, '\n');
-const MODUL = ['delima', 'ebooking', 'erelief', 'jadualku', 'kelasku', 'pbdku', 'pdpcku', 'punchku', 'takwimku', 'warga'];
+const MODUL = ['delima', 'ebooking', 'erelief', 'jadualku', 'kelasku', 'koku', 'pbdku', 'pdpcku', 'punchku', 'takwimku', 'warga'];
 let lulus = 0; const gagal = [];
 MODUL.forEach((m) => {
   try {

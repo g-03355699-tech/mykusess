@@ -6,8 +6,8 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.83.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
-  tarikhVersi: "17 Dis 2026",
+  versi: "1.84.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  tarikhVersi: "29 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
   headerBaris1: "Dashboard • Portal • Aplikasi",
@@ -41,7 +41,7 @@ const STATISTIK_CFG = {
   konsol: "https://console.firebase.google.com/project/mykusess/usage?authuser=ibrahim.kadri%40kusess.edu.my",
   // modul yang mengira bukaan dan pengguna harian (fungsi `statistik` dalam API masing-masing; URL API dibaca daripada <id>/config.js)
   modul: [["kelasku", "Kelasku"], ["jadualku", "Jadualku"], ["erelief", "e-Relief"], ["ebooking", "e-Booking"], ["warga", "Wargaku"],
-    ["takwimku", "Takwimku"], ["delima", "ID DELIMa"], ["pbdku", "PBDku"], ["sidia", "SiDIA"], ["pdpcku", "PdPcku"], ["punchku", "Punchku"]],
+    ["takwimku", "Takwimku"], ["delima", "ID DELIMa"], ["pbdku", "PBDku"], ["sidia", "SiDIA"], ["pdpcku", "PdPcku"], ["punchku", "Punchku"], ["koku", "Koku"]],
 };
 
 // ---- Paparan jubin mengikut kumpulan pengguna (v1.66; Admin → Jubin → "Dipaparkan kepada") ----
@@ -53,11 +53,11 @@ const KUMPULAN_LIHAT = [["awam", "Tanpa log masuk"], ["lain", "Akaun Google lain
 const LIHAT_SEMUA = KUMPULAN_LIHAT.map(k => k[0]);
 // Lalai bagi jubin yang belum ada medan `lihat` dalam Firestore (keputusan pengguna, 4 Dis 2026):
 //   tanpa log masuk dan akaun Google lain: Takwimku, PBDku, Outing / PB, Ganti Kad, ID DELIMa, Hubungi Kami, Aplikasi luar;
-//   murid: semua di atas + Jadualku, SiDIA, Enrolmen; guru / staf: semua jubin.
+//   murid: semua di atas + Jadualku, SiDIA, Enrolmen, Koku (rekod sendiri); guru / staf: semua jubin.
 // Jubin lalai lain (APPS_LALAI) = guru sahaja. Jubin yang dicipta admin dan tiada di sini (termasuk sub-jubin Aplikasi luar) = semua kumpulan.
 const LIHAT_LALAI = {
   takwimku: LIHAT_SEMUA, pbdku: LIHAT_SEMUA, eouting: LIHAT_SEMUA, gantikad: LIHAT_SEMUA, delima: LIHAT_SEMUA, hubungi: LIHAT_SEMUA, extapp: LIHAT_SEMUA,
-  jadualku: ["murid", "guru"], sidia: ["murid", "guru"], enrolmen: ["murid", "guru"],
+  jadualku: ["murid", "guru"], sidia: ["murid", "guru"], enrolmen: ["murid", "guru"], koku: ["murid", "guru"],
   kusessappv2: ["guru"],          // sub-jubin Aplikasi luar yang hanya untuk guru (keputusan pengguna, 4 Dis 2026)
 };
 // Jawapan `peranan` disimpan pada peranti: disemak semula selepas `segarJam`, dan tidak dipakai lagi selepas `luputHari` tanpa semakan.
@@ -77,6 +77,7 @@ const KATEGORI_JUBIN = [
 const KATEGORI_LALAI = {
   punchku: ["sekolah"], takwimku: ["sekolah"], erelief: ["sekolah"], ebooking: ["sekolah"], warga: ["sekolah"], delima: ["sekolah"], enrolmen: ["sekolah"],
   guruku: ["kurikulum"], pdpcku: ["kurikulum"], jadualku: ["kurikulum"], pbdku: ["kurikulum"],
+  koku: ["kokurikulum"],
   kelasku: ["hem"], wardenku: ["hem"], sidia: ["hem"], eouting: ["hem"], gantikad: ["hem"],
 };
 
@@ -256,6 +257,17 @@ const APPS_LALAI = [
     penerangan_en: "Attendance for teachers and staff: tap Rekod MASUK on arrival and Rekod KELUAR before leaving, only within the school grounds (verified by the phone's GPS). Stepping out briefly is recorded as a time slip.\n\nFor teachers and staff. Sign in with your DELIMa ID or @kusess.edu.my email.",
     versiPenerangan: 2,
     pengguna: "Guru, Staf", url: "punchku/", nota: "", susunan: 17, aktif: true, baru: true,
+  },
+  {
+    // Koku: dihoskan dalam portal ini (public/koku/); pengurusan kokurikulum. Guru (UsersGuru) dan murid (rekod sendiri); murid daripada APDM, rumah
+    // sukan daripada Users. Rekod dalam satu Google Sheet dan fail dalam satu folder Drive yang dicipta oleh apps-script/koku/Koku.gs.
+    id: "koku", nama: "Koku", ikon: "trophy", warna: "#1E40AF",
+    ringkas: "Kelab, pertandingan & PAJSK",
+    penerangan: "Pengurusan kokurikulum: ahli, carta organisasi, kehadiran dan OPR perjumpaan setiap unit, rekod pertandingan, markah rumah sukan dan PAJSK.\n\nLog masuk dengan ID DELIMa (guru juga @kusess.edu.my). Murid melihat rekod sendiri sahaja.",
+    ringkas_en: "Clubs, competitions & PAJSK", pengguna_en: "Teachers, Students",
+    penerangan_en: "Co-curriculum management: members, organisation charts, attendance and one-page reports (OPR) for every unit, competition records, sports house points and PAJSK.\n\nSign in with your DELIMa ID (teachers may also use @kusess.edu.my). Students see only their own records.",
+    versiPenerangan: 1,
+    pengguna: "Guru, Murid", url: "koku/", nota: "", susunan: 18, aktif: true, baru: true,
   },
 ];
 

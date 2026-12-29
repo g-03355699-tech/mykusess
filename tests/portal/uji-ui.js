@@ -55,6 +55,7 @@ function berkumpulan(ubah) {
   k.eouting = null;           // dan e-Outing (jubin lalai sejak v1.52)
   k.pdpcku = null;            // dan PdPcku (jubin lalai sejak v1.59)
   k.punchku = null;           // dan Punchku (jubin lalai sejak v1.63)
+  k.koku = null;              // dan Koku (jubin lalai sejak v1.84)
   GURU.forEach((id) => { k[id] = { induk: 'guru' }; });
   MAKLUMAT.forEach((id) => { k[id] = { induk: 'maklumat' }; });
   Object.keys(ubah || {}).forEach((id) => { k[id] = ubah[id] === null ? null : Object.assign({}, k[id], ubah[id]); });
@@ -72,7 +73,7 @@ async function uji(nama, fn) {
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname === '/__kosong') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><title>kosong</title>'); return; }
     // aplikasi dalam portal (kelasku/, takwimku/ ...) tidak dimuat: hanya navigasinya yang diuji
-    if (/^\/(kelasku|sidia|erelief|ebooking|warga|takwimku|pbdku|guruku|delima|jadualku|wardenku|pdpcku|punchku)\/$/.test(url.pathname)) {
+    if (/^\/(kelasku|sidia|erelief|ebooking|warga|takwimku|pbdku|guruku|delima|jadualku|wardenku|pdpcku|punchku|koku)\/$/.test(url.pathname)) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end('<!DOCTYPE html><title>aplikasi ' + url.pathname + '</title>'); return;
     }
     let fail = decodeURIComponent(url.pathname);
@@ -728,7 +729,7 @@ async function uji(nama, fn) {
     assert.ok(/^https:\/\/console\.firebase\.google\.com\/project\/mykusess\/usage/.test(CFG.konsol), CFG.konsol);
     await tangkap(s.page, 'portal-22-admin-statistik', true);
   });
-  await uji('Penggunaan modul: sebelas modul, bukaan dan pengguna hari ini, jumlah keseluruhan; modul yang gagal dibaca ditunjukkan tanpa menjejaskan yang lain', async () => {
+  await uji('Penggunaan modul: dua belas modul, bukaan dan pengguna hari ini, jumlah keseluruhan; modul yang gagal dibaca ditunjukkan tanpa menjejaskan yang lain', async () => {
     const baris = await s.page.$$eval('#stModul .st-modul', (x) => x.map((m) => [m.dataset.modul, m.querySelector('.st-kira').textContent.replace(/\s+/g, ' ').trim()]));
     assert.deepStrictEqual(baris.map((b) => b[0]), CFG.modul.map((m) => m[0]));
     const k = st.modul.kelasku.hari[0], j = st.modul.jadualku.hari[0], jum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
@@ -738,7 +739,7 @@ async function uji(nama, fn) {
     assert.ok(/tidak dapat dibaca: Hanya admin MyKUSESS/.test(baris[8][1]), baris[8][1]);
     const semua = CFG.modul.map((m) => st.modul[m[0]]).filter((m) => m.hari).map((m) => m.hari[0]);
     assert.deepStrictEqual(await s.page.$$eval('#stModulJumlah b', (x) => x.map((b) => b.textContent)),
-      [semua.reduce((a, h) => a + jum(h.buka), 0).toLocaleString('en-MY'), semua.reduce((a, h) => a + jum(h.pengguna), 0).toLocaleString('en-MY'), '10/11']);
+      [semua.reduce((a, h) => a + jum(h.buka), 0).toLocaleString('en-MY'), semua.reduce((a, h) => a + jum(h.pengguna), 0).toLocaleString('en-MY'), '11/12']);
     assert.strictEqual(await s.page.locator('#stModul .st-modul[data-modul="kelasku"] .st-spark i').count(), 14);
   });
   await uji('tekan modul: bukaan 7 dan 30 hari, purata pengguna sehari dan pecahan mengikut peranan', async () => {
@@ -1113,10 +1114,10 @@ async function uji(nama, fn) {
       assert.deepStrictEqual([k.peranan.panggilan, await k.page.evaluate(() => localStorage.getItem('mk_peranan'))], [[], null]);
       await tangkap(k.page, 'portal-20-kumpulan-awam');
     });
-    await uji('murid (ID DELIMa dalam tab Users): jubin umum + Jadualku, SiDIA dan Enrolmen; nama dan kumpulan dipaparkan; bukaan seterusnya tidak menunggu pelayan', async () => {
+    await uji('murid (ID DELIMa dalam tab Users): jubin umum + Jadualku, SiDIA, Enrolmen dan Koku; nama dan kumpulan dipaparkan; bukaan seterusnya tidak menunggu pelayan', async () => {
       await logMasuk(k.page, MURID_E);
       await kump(k.page, 'murid');
-      assert.deepStrictEqual(susun(await namaJubin(k.page)), susun(AWAM.concat(['Jadualku', 'SiDIA', 'Enrolmen'])));
+      assert.deepStrictEqual(susun(await namaJubin(k.page)), susun(AWAM.concat(['Jadualku', 'SiDIA', 'Enrolmen', 'Koku'])));
       assert.ok(/AHMAD DANIAL BIN ROSLI Murid · ahmad\.danial@moe-dl\.edu\.my Log keluar/.test(await bar(k.page)), await bar(k.page));
       assert.deepStrictEqual(k.peranan.panggilan, [MURID_E]);
       await tangkap(k.page, 'portal-21-kumpulan-murid');
@@ -1125,7 +1126,7 @@ async function uji(nama, fn) {
       await k.page.waitForSelector('.role-card');
       await kump(k.page, 'murid');
       await k.page.waitForFunction(() => state.sumberJubin === 'firestore');
-      assert.deepStrictEqual([(await namaJubin(k.page)).length, k.peranan.panggilan.length], [10, 1]);
+      assert.deepStrictEqual([(await namaJubin(k.page)).length, k.peranan.panggilan.length], [11, 1]);
       // salinan lebih 12 jam: dipakai terus, kemudian disemak semula di latar belakang
       await k.page.evaluate(() => { const c = JSON.parse(localStorage.getItem('mk_peranan')); c.masa = Date.now() - 13 * 3600000; localStorage.setItem('mk_peranan', JSON.stringify(c)); });
       await k.page.reload();
@@ -1261,7 +1262,7 @@ async function uji(nama, fn) {
       await tangkap(k.page, 'portal-25-kumpulan-admin', true);
     });
     await uji('admin → Jubin: pratonton halaman utama sebagai setiap kumpulan, dengan bar pratonton; Tamat mengembalikan paparan sebenar', async () => {
-      const bil = { awam: 7, lain: 7, murid: 11, guru: LALAI.length + 1 };          // Punchku kini dipaparkan kepada murid juga
+      const bil = { awam: 7, lain: 7, murid: 12, guru: LALAI.length + 1 };          // Punchku kini dipaparkan kepada murid juga; Koku sejak v1.84
       for (const kk of ['awam', 'lain', 'murid', 'guru']) {
         await keAdmin(k.page);
         await k.page.click('#lihatPra button[data-kump="' + kk + '"]');
@@ -1510,12 +1511,12 @@ async function uji(nama, fn) {
       await k.page.waitForSelector('#tabPeranan button.active');
       const en = await k.page.evaluate(() => ({ tab: [...document.querySelectorAll('#tabPeranan button')].map((b) => b.textContent.trim()), aktif: document.querySelector('#tabPeranan button.active').dataset.p,
         acc: document.querySelectorAll('details.acc').length, lang: document.documentElement.lang, lebar: document.documentElement.scrollWidth <= innerWidth + 1 }));
-      assert.deepStrictEqual(en, { tab: ['General', 'Parents', 'Students', 'Teachers'], aktif: 'guru', acc: 34, lang: 'en', lebar: true });
+      assert.deepStrictEqual(en, { tab: ['General', 'Parents', 'Students', 'Teachers'], aktif: 'guru', acc: 35, lang: 'en', lebar: true });
       await tangkap(k.page, 'portal-44-panduan-en');
       await k.page.click('#bhsSuis button[data-b="ms"]');
       await k.page.waitForURL(/\/panduan\.html#guru$/);
       await k.page.waitForSelector('#tabPeranan button.active');
-      assert.deepStrictEqual([await k.page.evaluate(() => document.querySelectorAll('details.acc').length), await k.page.evaluate(() => localStorage.getItem('mk_bahasa'))], [34, 'ms']);
+      assert.deepStrictEqual([await k.page.evaluate(() => document.querySelectorAll('details.acc').length), await k.page.evaluate(() => localStorage.getItem('mk_bahasa'))], [35, 'ms']);
     });
     await uji('admin → Jubin: medan Inggeris (petunjuk = lalai) disimpan dan dipaparkan dengan butang EN; telefon 360 px tanpa limpah', async () => {
       await buka(k.page, jubin(), ADMIN);
@@ -1563,12 +1564,16 @@ async function uji(nama, fn) {
       assert.deepStrictEqual(susunN(dalam('hem')), susunN(['Kelasku', 'Wardenku', 'SiDIA', 'Outing / PB', 'Ganti Kad']));
     });
     await uji('pilih kategori: hanya jubin kategori itu dipaparkan; kategori kosong memaparkan mesej; pilihan diingat selepas muat semula', async () => {
+      await buka(k.page, jubin({ koku: null }));          // tanpa Koku, kategori Kokurikulum kosong
+      await k.page.click('#katBar .kat-btn[data-kat="kokurikulum"]');
+      assert.deepStrictEqual([(await namaJubin(k.page)).length, await k.page.textContent('.role-grid .empty')], [0, 'Belum ada aplikasi dalam kategori ini.']);
+      await buka(k.page, jubin());
       await k.page.click('#katBar .kat-btn[data-kat="kurikulum"]');
       assert.deepStrictEqual(susunN(await namaJubin(k.page)), susunN(dalam('kurikulum')));
       assert.strictEqual(await k.page.getAttribute('#katBar .kat-btn[data-kat="kurikulum"]', 'aria-pressed'), 'true');
       await tangkap(k.page, 'portal-37-kategori-kurikulum');
       await k.page.click('#katBar .kat-btn[data-kat="kokurikulum"]');
-      assert.deepStrictEqual([(await namaJubin(k.page)).length, await k.page.textContent('.role-grid .empty')], [0, 'Belum ada aplikasi dalam kategori ini.']);
+      assert.deepStrictEqual(await namaJubin(k.page), ['Koku']);
       await k.page.click('#katBar .kat-btn[data-kat="hem"]');
       await k.page.reload();
       await k.page.waitForSelector('.role-card');
@@ -1601,7 +1606,7 @@ async function uji(nama, fn) {
       assert.deepStrictEqual((await fsApps(k.page)).pbdku.kategori, []);
       await k.page.click('.tab-btn:has-text("Utama")');
       await k.page.click('#katBar .kat-btn[data-kat="kokurikulum"]');
-      assert.deepStrictEqual(await namaJubin(k.page), ['Takwimku']);
+      assert.deepStrictEqual(await namaJubin(k.page), ['Takwimku', 'Koku']);
       await k.page.click('#katBar .kat-btn[data-kat="sekolah"]');
       assert.ok((await namaJubin(k.page)).includes('Takwimku'));
       await k.page.click('#katBar .kat-btn[data-kat="kurikulum"]');

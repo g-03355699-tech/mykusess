@@ -1,0 +1,51 @@
+# API Koku (Apps Script)
+
+`Koku.gs` ialah API JSON untuk https://mykusess.web.app/koku/ (antara muka: `public/koku/index.html`): pengurusan kokurikulum SM Sains Kuala
+Selangor. Ahli, carta organisasi, perancangan, perjumpaan (kehadiran + OPR) setiap unit; pertandingan (peserta, pencapaian, OPR); markah rumah
+sukan; PAJSK.
+
+- Skrip: `1AVIx7uldR_YElcfFrnkya9aAVv9IdUaQm4yoX07jHOGT3TOgmft4vfEe` (tajuk "MyKUSESS Koku API", akaun `g-03355699@moe-dl.edu.my`)
+- Deployment: `AKfycbyXUHQYgY380WtEZ3ez_GPnomtIjItAJoDTwCg02y9NAIC1J7C7G_ZN1-ZlUr6rqon4` (sentiasa `clasp deploy -i` supaya URL kekal)
+
+## Data (permintaan pengguna: Google Sheet dan Google Drive sahaja)
+| Data | Lokasi |
+|---|---|
+| Guru | Sheet KusessApp, tab `UsersGuru` (dibaca sahaja) |
+| Murid | Sheet KusessApp, tab `APDM` (dibaca sahaja); dicache 10 minit |
+| Rumah sukan, emel murid | Sheet KusessApp, tab `Users` (dibaca sahaja); dipadankan dengan APDM melalui nama, dan kelas jika nama berulang |
+| Semua rekod dan tetapan | Satu Google Sheet yang **dicipta oleh skrip** (`KO_SS`): tab `Tetapan`, `Unit`, dan bagi setiap tahun `Penasihat`, `Ahli`, `Perancangan`, `Perjumpaan`, `Pertandingan`, `Peserta` |
+| Gambar dan PDF OPR | Satu folder Drive yang **dicipta oleh skrip** (`KO_FOLDER`): `<tahun>/<komponen>/<unit>/Perjumpaan` atau `Pertandingan` |
+
+- Semua lajur ialah teks; lajur baharu hanya di hujung (`KO_TAB`). Baris tidak dibuang: lajur `Dipadam` diisi cap masa.
+- **No. KP tidak dihantar dan tidak disimpan**: murid = `idMurid_` (cincangan), kekal sama walaupun kelas bertukar tahun.
+- Markah tidak disimpan pada rekod; ia dikira daripada jadual markah semasa. Menukar jadual mengubah semua kiraan.
+
+## Akses
+| Siapa | Boleh |
+|---|---|
+| Admin (`KO_ADMIN_EMEL`) | Semua; tahun, pengurus, pengesah, dan siapa boleh mengubah markah |
+| Pengurus kokurikulum | Semua unit dan rekod, guru penasihat, penyelaras, maklumat umum |
+| Guru penasihat (setiap tahun) | Unit sendiri: ahli, perancangan, perjumpaan, pertandingan |
+| Penyelaras komponen | Tanda OPR sudah disemak, pulangkan |
+| Pengesah (PK Kokurikulum) | Sahkan (dengan atau tanpa semakan penyelaras), pulangkan |
+| Guru yang diberi akses | Jadual markah rumah dan / atau PAJSK sahaja |
+| Guru lain | Melihat semua unit, rekod, rumah dan PAJSK |
+| Murid | `muatAwal` sahaja: rekod dan PAJSK sendiri |
+
+## Kiraan
+- **Rumah**: setiap penyertaan memberi markah pencapaiannya kepada rumah murid itu (bukan sekali bagi satu pasukan). Hanya pertandingan yang ditanda *Kira rumah*.
+- **PAJSK** setiap komponen = kehadiran (`hadir / perjumpaan × markah penuh`) + jawatan + peringkat tertinggi + pencapaian tertinggi, dihadkan kepada jumlah
+  maksimum. Komponen pertandingan = komponen unit yang merekodnya. Draf dan rekod yang dipulangkan belum dikira.
+- Tiada nilai markah lalai: sekolah menetapkannya dalam Tetapan.
+
+## Penyediaan (sekali)
+1. Buka https://script.google.com/d/1AVIx7uldR_YElcfFrnkya9aAVv9IdUaQm4yoX07jHOGT3TOgmft4vfEe/edit, pilih `kokuUji`, tekan **Run** dan benarkan **semua** akses.
+2. Semak log: bilangan guru, murid, kelas, bilangan murid setiap rumah, pautan Sheet dan folder yang dicipta.
+3. Portal → Admin → Jubin → **Tambah jubin Koku**.
+4. Koku → Tetapan: akses guru, maklumat umum, jadual markah. Guru penasihat ditetapkan pada setiap unit (butang pensel).
+
+## Deploy
+```
+cd apps-script/koku && clasp push -f && clasp deploy -i AKfycbyXUHQYgY380WtEZ3ez_GPnomtIjItAJoDTwCg02y9NAIC1J7C7G_ZN1-ZlUr6rqon4 -d "Koku API vX.Y.Z"
+```
+Ujian: `node tests/koku/uji-api.js` (23) dan `node tests/koku/uji-ui.js` (18).

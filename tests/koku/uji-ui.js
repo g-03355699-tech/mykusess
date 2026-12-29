@@ -1,0 +1,185 @@
+/* Ujian hujung-ke-hujung Koku: pelayar sebenar (Edge/Chrome) + antara muka sebenar (public/koku/index.html)
+ * + API sebenar (Koku.gs) di atas Google Sheet, Google Drive dan Firebase Auth tiruan.
+ * Guna: cd tests && npm install && node koku/uji-ui.js   (--fon = fon Poppins sebenar dalam tangkapan skrin) */
+require('../pelindung');
+const assert = require('assert');
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const { chromium } = require('playwright-core');
+const { PDFDocument } = require('pdf-lib');
+const { muatPelayan, isiInduk, tokenUji } = require('./mock-gas');
+const { FIREBASE_TIRUAN } = require('../sidia/pelayan');
+
+const AKAR = path.join(__dirname, '..', '..', 'public'), OUT = path.join(__dirname, '..', 'out');
+fs.mkdirSync(OUT, { recursive: true });
+const JENIS = { '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const AMINAH = 'g-11111111@moe-dl.edu.my', BADRUL = 'g-22222222@moe-dl.edu.my', ADMIN = 'ibrahim.kadri@kusess.edu.my', MURID = 'm-1@moe-dl.edu.my', LUAR = 'g-99999999@moe-dl.edu.my';
+const HARI = '2026-10-21';          // mesti sudah lepas: token Firebase tiruan memakai jam sebenar pelayar
+let lulus = 0; const gagalList = [];
+async function uji(nama, fn) {
+  try { await fn(); lulus++; console.log('  ok  ' + nama); }
+  catch (e) { gagalList.push(nama); console.log('GAGAL ' + nama + '\n      ' + String((e && e.stack) || e).split('\n').slice(0, 14).join('\n      ')); }
+}
+
+(async () => {
+  const p = isiInduk(muatPelayan()); p.jam = HARI + ' 16:00:00';
+  // kelas besar: OPR dengan senarai murid pada halaman kedua
+  for (let i = 1; i <= 30; i++) p.ssGuru.sheets.APDM.d.push([100 + i, 'MURID CONTOH NOMBOR ' + i + ' BIN PENJAGA', '1105' + ('0' + i).slice(-2) + '10' + (4000 + i), i % 2 ? 'LELAKI' : 'PEREMPUAN', 'TINGKATAN SATU', 'INTAN', 'BERSEKOLAH']);
+  const tA = tokenUji(ADMIN);
+  p.panggil(tA, 'simpanUnit', { id: 'K01', n: 'Persatuan Bahasa Melayu', penasihat: ['AMINAH BINTI ALI'] });
+  const pelayan = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/__api' && req.method === 'POST') { const b = []; req.on('data', (c) => b.push(c)); req.on('end', () => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(p.doPostMentah(Buffer.concat(b).toString('utf8'))); }); return; }
+    let fail = decodeURIComponent(url.pathname); if (fail.endsWith('/')) fail += 'index.html';
+    const penuh = path.join(AKAR, fail);
+    if (!penuh.startsWith(AKAR) || !fs.existsSync(penuh)) { res.writeHead(404); res.end('404'); return; }
+    let isi = fs.readFileSync(penuh);
+    if (fail === '/koku/config.js') isi = Buffer.from(isi.toString('utf8').replace(/apiUrl:\s*"[^"]*"/, 'apiUrl: "/__api"'));
+    res.writeHead(200, { 'Content-Type': JENIS[path.extname(penuh)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(isi);
+  });
+  await new Promise((ok) => pelayan.listen(0, '127.0.0.1', ok));
+  const asas = 'http://127.0.0.1:' + pelayan.address().port, fonSebenar = process.argv.includes('--fon');
+  let browser;
+  for (let i = 0; i < 4 && !browser; i++) { try { browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--disable-gpu'] }); } catch (e) { await new Promise((ok) => setTimeout(ok, 1500)); } }
+  if (!browser) browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const semuaRalat = [];
+  async function buka(emel, opts, laluan) {
+    const ctx = await browser.newContext(Object.assign({ locale: 'ms-MY', timezoneId: 'Asia/Kuala_Lumpur', acceptDownloads: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }, opts));
+    await ctx.route('https://www.gstatic.com/firebasejs/**', (r) => r.fulfill({ contentType: 'text/javascript', body: /firebase-app-compat/.test(r.request().url()) ? FIREBASE_TIRUAN : '/* tiruan */' }));
+    if (!fonSebenar) await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+    const page = await ctx.newPage(); page.setDefaultTimeout(12000);
+    page.on('pageerror', (e) => { semuaRalat.push(String(e)); console.log('      [ralat halaman] ' + String((e && e.stack) || e).split('\n').slice(0, 4).join(' | ')); });
+    await page.goto(asas + '/koku/' + (laluan || ''));
+    if (emel) { await page.waitForSelector('#vMasuk:not(.tersembunyi)'); await page.evaluate((e) => localStorage.setItem('uji_emel', e), emel); await page.click('#btnLogMasuk'); }
+    return page;
+  }
+  const teks = (page, sel) => page.locator(sel).innerText();
+  // mesej dikosongkan selepas dibaca supaya mesej lama tidak disangka mesej baharu
+  const mesej = (page, pola) => page.waitForFunction((s) => { const m = document.getElementById('mesej'), ada = new RegExp(s).test(m.textContent); if (ada) m.textContent = ''; return ada; }, pola.source);
+  const tangkap = (page, n) => page.screenshot({ path: path.join(OUT, 'koku-' + n + '.png'), fullPage: true });
+  const muat = async (page, n) => { const l = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth, ...[...document.querySelectorAll('main .kad, main .jubin')].filter((k) => k.offsetParent).map((k) => Math.round(k.getBoundingClientRect().right))]); assert.ok(l[0] <= l[1] && l.slice(2).every((x) => x <= l[1]), n + ' melimpah: ' + JSON.stringify(l)); };
+  const ke = async (page, h) => { await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(80);     // hashchange tidak serentak
+    await page.waitForFunction(() => !document.querySelector('#vApp .muat') && !document.querySelector('#vUtama.tersembunyi + #vApp:empty')); };
+  const oprSedia = (page) => page.waitForSelector('#oprIsi canvas');
+
+  console.log('\n== Log masuk dan jubin ==');
+  await uji('tanpa log masuk tiada rekod; akaun luar ditolak', async () => {
+    const page = await buka(LUAR); await page.waitForSelector('#vTiada:not(.tersembunyi)');
+    assert.ok(/tiada dalam senarai sekolah/.test(await teks(page, '#tiadaTeks')) && !(await page.locator('#vUtama').isVisible())); await page.context().close();
+  });
+  const page = await buka(AMINAH);
+  await uji('guru: jubin modul, Unit saya, tiada Tetapan atau Semakan; ← bergerak setingkat', async () => {
+    await page.waitForSelector('.jubin');
+    assert.deepStrictEqual([await page.locator('.jubin b').allInnerTexts(), await page.locator('#unitSaya .kb').count(), await page.locator('#btnKepalaKembali').isVisible()], [['Kelab & Persatuan', 'Badan Beruniform', 'Sukan & Permainan', 'Pertandingan', 'Rumah Sukan', 'PAJSK', 'Panduan'], 1, false]);
+    await muat(page, 'utama'); await tangkap(page, '01-utama');
+    await page.click('.jubin[data-ke="k/uniform"]'); await page.waitForSelector('#vApp .kb >> nth=6'); assert.strictEqual(await page.locator('#vApp .kb').count(), 7);
+    await page.click('#vApp .kb >> nth=0'); await page.waitForSelector('.segmen'); assert.strictEqual(await page.locator('#btnTambahAhli').count(), 0);
+    await page.click('#btnKepalaKembali'); await page.waitForSelector('#vApp .kb >> nth=6'); await page.click('#btnKepalaKembali'); await page.waitForSelector('#vUtama:not(.tersembunyi)');
+    await page.goBack(); await page.waitForSelector('#vApp:not(.tersembunyi)'); await ke(page, '');
+  });
+
+  console.log('\n== Unit: ahli, carta, perancangan ==');
+  await uji('pilih ahli dari APDM mengikut kelas dan carian', async () => {
+    await page.click('#unitSaya .kb'); await page.click('#btnTambahAhli'); await page.waitForSelector('#pmK');
+    await page.selectOption('#pmK', '4 NILAM'); assert.strictEqual(await page.locator('.pilih-m').count(), 5); await page.click('#pmSemua');
+    await page.selectOption('#pmK', ''); await page.fill('#pmC', 'hana'); await page.click('.pilih-m'); assert.strictEqual(await teks(page, '#pmOk'), 'Tambah ahli (6)');
+    await page.click('#pmOk'); await mesej(page, /6 ahli ditambah/); assert.strictEqual(await page.locator('#vApp .kb').count(), 6); await muat(page, 'ahli');
+  });
+  await uji('tampal senarai nama daripada Excel: nama dikenali, nama yang tiada disenaraikan', async () => {
+    await page.click('#btnTampalNama'); await page.fill('#tnTeks', 'BIL\tNAMA\tKELAS\n1\tIzz Rayyan bin Hamdan\t5 ZAMRUD\n2. ZAFRAN BIN KHAIRUL\n3\tSITI SALAH EJAAN\t5');
+    const h = await teks(page, '#tnHasil'); assert.ok(/2 murid dikenali/.test(h) && /\(1\): SITI SALAH EJAAN/.test(h), h); await page.click('#tnOk'); await mesej(page, /2 ahli ditambah/);
+  });
+  await uji('jawatan → carta organisasi dan PDF', async () => {
+    for (const [n, j] of [['ADAM', 'Pengerusi'], ['ALYA', 'Naib Pengerusi'], ['AIMAN', 'Setiausaha'], ['DANISH', 'AJK Dokumentasi']]) { await page.click('#vApp .kb:has-text("' + n + '")'); await page.fill('#baJ', j); await page.click('#btnSimpanAhli'); await page.waitForSelector('#modalBorang', { state: 'hidden' }); }
+    await ke(page, 'unit/K01/carta'); assert.deepStrictEqual((await page.locator('.nod small').allInnerTexts()), ['Guru Penasihat', 'Pengerusi', 'Naib Pengerusi', 'Setiausaha', 'AJK Dokumentasi']); await muat(page, 'carta');
+    await page.click('button:has-text("PDF carta")'); await oprSedia(page); await page.locator('#oprIsi canvas').first().screenshot({ path: path.join(OUT, 'koku-pdf-carta.png') }); await page.click('#modalOpr .tutup-apung button');
+  });
+  await uji('perancangan tahunan', async () => {
+    await ke(page, 'unit/K01/rancang'); await page.click('#btnUbahRancang'); assert.strictEqual(await page.locator('#rcSenarai .peserta').count(), 12);
+    await page.fill('#rcSenarai .peserta:nth-child(1) [data-a]', 'Mesyuarat agung'); await page.fill('#rcSenarai .peserta:nth-child(1) [data-t]', '2026-01-14'); await page.click('#rcOk'); await mesej(page, /Perancangan disimpan/); assert.ok(/14 Jan/.test(await teks(page, '#vApp .jd')));
+  });
+
+  console.log('\n== Perjumpaan dan OPR ==');
+  const FOTO = [fs.readFileSync(path.join(AKAR, 'assets/logo-smsks.png')), fs.readFileSync(path.join(AKAR, 'icons/icon-512.png'))].map((buffer, i) => ({ name: 'gambar' + i + '.png', mimeType: 'image/png', buffer }));
+  await uji('rekod kehadiran: aktiviti daripada perancangan, H / T / S, kiraan; borang kekal jika keluar sebentar', async () => {
+    await ke(page, 'unit/K01/perjumpaan'); await page.click('#btnRekodJumpa'); await page.waitForSelector('#fjKira div'); assert.strictEqual(await page.inputValue('#f_aktiviti'), 'Mesyuarat agung');
+    await page.click('.kb:has-text("DANISH") .had button.t'); await page.click('.kb:has-text("ALYA") .had button.b'); await page.fill('.kb:has-text("ALYA") input', 'Sakit');
+    assert.strictEqual((await teks(page, '#fjKira')).replace(/\s+/g, ' '), '6 Hadir 1 Tidak hadir 1 Bersebab 75% Kehadiran');
+    await page.fill('#f_tempat', 'Bilik 1 Berlian'); await page.fill('#f_laporan', 'Guru penasihat memberi taklimat.\nPemilihan ahli jawatankuasa.\nPerbincangan aktiviti tahunan.'); await page.click('.cips button:has-text("Menilai")'); await page.click('.cips button:has-text("Kerjasama")');
+    await page.setInputFiles('#fFoto', FOTO); await page.waitForSelector('.foto img >> nth=1'); await muat(page, 'borang perjumpaan'); await tangkap(page, '02-perjumpaan');
+    await ke(page, 'k/kelab'); await page.goBack(); await page.waitForSelector('#fjKira div'); assert.strictEqual(await page.inputValue('#f_tempat'), 'Bilik 1 Berlian');
+  });
+  await uji('simpan dan hantar: PDF OPR satu halaman A4 disimpan dalam Google Drive', async () => {
+    await page.click('#btnHantar'); await mesej(page, /OPR dihantar.*disimpan dalam Google Drive/); await page.waitForSelector('.cp.hantar');
+    const f = [...p.drive.fail.values()].filter((x) => x.jenis === 'application/pdf'); assert.deepStrictEqual(f.map((x) => x.nama), ['OPR Perjumpaan 1 Persatuan Bahasa Melayu 2026-10-21.pdf']);
+    const bait = Uint8Array.from(f[0].bait.map((b) => b & 255)); fs.writeFileSync(path.join(OUT, 'koku-opr-perjumpaan.pdf'), bait); assert.strictEqual((await PDFDocument.load(bait)).getPageCount(), 1);
+    await page.click('#vApp .kb'); await oprSedia(page); await page.locator('#oprIsi canvas').first().screenshot({ path: path.join(OUT, 'koku-pdf-perjumpaan.png') });
+    assert.deepStrictEqual([await page.locator('#btnUbahRekod').count(), await page.locator('[data-aksi="sah"]').count()], [1, 0]); await page.keyboard.press('Escape');
+  });
+  await uji('ralat pelayan kelihatan dan borang tidak hilang (bil. berulang)', async () => {
+    await page.click('#btnRekodJumpa'); await page.waitForSelector('#f_bil'); await page.fill('#f_bil', '1'); await page.fill('#f_aktiviti', 'Ujian'); await page.click('#btnDraf'); await mesej(page, /sudah direkod/); assert.strictEqual(await page.inputValue('#f_aktiviti'), 'Ujian'); await ke(page, '');
+  });
+
+  console.log('\n== Tetapan dan semakan (admin) ==');
+  const adm = await buka(ADMIN, { viewport: { width: 1366, height: 900 }, deviceScaleFactor: 1 });
+  await uji('admin: jubin Tetapan dan Semakan (lencana 1); akses, penyelaras dan markah disimpan', async () => {
+    await adm.waitForSelector('.jubin[data-ke="tetapan"]'); assert.strictEqual(await teks(adm, '.jubin[data-ke="menunggu"] .bil-j'), '1'); await muat(adm, 'utama desktop'); await tangkap(adm, '03-utama-desktop');
+    await adm.click('.jubin[data-ke="tetapan"]'); await adm.fill('#tgRumah input', 'BADRUL BIN HASSAN'); await adm.dispatchEvent('#tgRumah input', 'change'); await adm.waitForSelector('#tgRumah .orang'); await adm.click('#btnSimpanAkses'); await mesej(adm, /Tetapan disimpan/); await adm.waitForSelector('#tgRumah .orang');
+    await adm.fill('[data-m="mRumah.johan"]', '10'); await adm.fill('[data-m="mRumah.sertai"]', '1'); await adm.click('#btnSimpanRumah'); await adm.waitForFunction(() => D.tetapan.mRumah.johan === 10);
+    await adm.fill('[data-m="pajsk.hadir"]', '40'); await adm.fill('[data-m="pajsk.jawatan.Pengerusi"]', '10'); await adm.fill('[data-m="pajsk.sertai.sekolah"]', '5'); await adm.click('details:has-text("Peringkat Sekolah") summary'); await adm.fill('[data-m="pajsk.capai.sekolah.johan"]', '8'); await tangkap(adm, '04-tetapan-desktop'); await adm.click('#btnSimpanPajsk'); await adm.waitForFunction(() => D.tetapan.pajsk.hadir === 40);
+    assert.deepStrictEqual(await adm.evaluate(() => [D.tetapan.ubahRumah, D.tetapan.pajsk.capai, D.tetapan.mRumah]), [['BADRUL BIN HASSAN'], { sekolah: { johan: 8 } }, { johan: 10, sertai: 1 }]);
+  });
+  await uji('pulangkan dengan sebab → guru membetulkan → hantar semula → sahkan; rekod dikunci', async () => {
+    await ke(adm, 'menunggu'); await adm.click('#vApp .kb'); await oprSedia(adm); await adm.click('[data-aksi="pulang"]'); await adm.fill('#plSebab', 'Tambah objektif'); await adm.click('#plOk'); await mesej(adm, /dipulangkan/); assert.ok(/Tiada OPR menunggu/.test(await teks(adm, '#vApp')));
+    await page.click('#btnSegar'); await page.waitForFunction(() => !document.querySelector('#btnSegar.pusing')); await ke(page, 'unit/K01/perjumpaan'); await page.click('#vApp .kb:has-text("Mesyuarat agung")'); await oprSedia(page); assert.ok(/Tambah objektif/.test(await teks(page, '#oprMaklumat'))); await page.click('#btnUbahRekod'); await page.waitForSelector('#f_objektif');
+    assert.deepStrictEqual([await page.locator('.foto img').count(), await page.locator('.had .t.on').count()], [2, 1]); await page.fill('#f_objektif', 'Memilih ahli jawatankuasa'); await page.click('#btnHantar'); await mesej(page, /OPR dihantar/);
+    await adm.click('#btnSegar'); await adm.waitForSelector('#vApp .kb'); await adm.click('#vApp .kb'); await oprSedia(adm); await adm.click('[data-aksi="sah"]'); await mesej(adm, /OPR disahkan.*Google Drive/);
+    await page.click('#btnSegar'); await page.waitForSelector('.cp.sah'); await page.click('#vApp .kb:has-text("Mesyuarat agung")'); await oprSedia(page); assert.strictEqual(await page.locator('#btnUbahRekod').count(), 0); await page.keyboard.press('Escape');
+    assert.strictEqual([...p.drive.fail.values()].filter((x) => x.jenis === 'application/pdf' && !x.dibuang).length, 1);
+  });
+
+  console.log('\n== Pertandingan, rumah sukan, PAJSK ==');
+  await uji('rekod pertandingan: murid dari APDM, markah rumah bagi setiap murid dikira terus', async () => {
+    await ke(page, 'tanding'); await page.click('#btnRekodTanding'); await page.waitForSelector('#f_n'); await page.fill('#f_n', 'Pertandingan Pantun KUSESS'); await page.click('#btnPilihPeserta'); await page.selectOption('#pmK', '4 NILAM'); await page.click('#pmSemua'); await page.click('#pmOk');
+    assert.strictEqual(await page.locator('#ftPeserta .peserta').count(), 5); for (const n of ['ADAM', 'NUR AISYAH']) await page.selectOption('.peserta:has-text("' + n + '") select', 'johan');
+    assert.ok(/Perdana \+1, Satria \+1, Waja \+20, Wira \+1/.test(await teks(page, '#ftKira')), await teks(page, '#ftKira')); await page.fill('#f_impak', 'Murid lebih yakin.\nBakat baharu dikenal pasti.'); await muat(page, 'borang pertandingan'); await tangkap(page, '05-pertandingan');
+    await page.click('#btnHantar'); await mesej(page, /OPR dihantar/); await ke(page, 'rumah'); assert.ok(/Waja\s+20/.test((await teks(page, '#vApp')).replace(/\n/g, ' '))); await muat(page, 'rumah'); await tangkap(page, '06-rumah');
+  });
+  await uji('peserta ramai: senarai murid pada halaman kedua PDF; OPR kekal satu halaman', async () => {
+    await ke(page, 'tanding'); await page.click('#btnRekodTanding'); await page.waitForSelector('#f_n'); await page.fill('#f_n', 'Merentas Desa Sekolah'); await page.click('#btnPilihPeserta'); await page.selectOption('#pmK', '1 INTAN'); await page.click('#pmSemua'); await page.click('#pmOk'); await page.click('#btnDraf'); await mesej(page, /draf/);
+    await page.click('#vApp .kb:has-text("Merentas Desa")'); await oprSedia(page); assert.strictEqual(await page.locator('#oprIsi canvas').count(), 2); await page.locator('#oprIsi canvas').nth(1).screenshot({ path: path.join(OUT, 'koku-pdf-lampiran.png') });
+    const [turun] = await Promise.all([page.waitForEvent('download'), page.click('#btnMuatOpr')]); assert.strictEqual(turun.suggestedFilename(), 'OPR Merentas Desa Sekolah 2026-10-21.pdf');
+    await page.click('#btnPadamRekod'); await page.click('#sahOk'); await mesej(page, /Rekod dipadam/); assert.strictEqual(await page.locator('#vApp .kb:has-text("Merentas Desa")').count(), 0);
+    await page.click('#vApp .kb:has-text("Pantun")'); await oprSedia(page); await page.locator('#oprIsi canvas').first().screenshot({ path: path.join(OUT, 'koku-pdf-pertandingan.png') }); assert.strictEqual(await page.locator('#oprIsi canvas').count(), 1); await page.keyboard.press('Escape');
+  });
+  await uji('PAJSK kelas, pecahan murid dan eksport CSV', async () => {
+    await ke(page, 'pajsk/4%20NILAM'); await page.waitForSelector('#pjKelas'); const b = (await teks(page, '#vApp .jd tr:has-text("ADAM")')).replace(/\s+/g, ' '); assert.ok(/63 – –$/.test(b), b); await muat(page, 'pajsk');
+    const [turun] = await Promise.all([page.waitForEvent('download'), page.click('#btnCsv')]); assert.ok(/ADAM HARIZ/.test(fs.readFileSync(await turun.path(), 'utf8')));
+    await page.click('#vApp .jd button:has-text("ALYA")'); await page.waitForSelector('text=1 bersebab'); await tangkap(page, '07-pajsk'); await page.click('#btnKepalaKembali'); await page.waitForSelector('#pjKelas');
+  });
+  await uji('guru lain: jadual markah rumah sahaja boleh diubah; unit orang lain dibaca sahaja', async () => {
+    const pb = await buka(BADRUL); await pb.waitForSelector('.jubin[data-ke="tetapan"]'); await ke(pb, 'tetapan'); assert.deepStrictEqual([await pb.locator('#btnSimpanRumah').count(), await pb.locator('#btnSimpanPajsk').count(), await pb.locator('#btnSimpanAkses').count()], [1, 0, 0]);
+    await ke(pb, 'unit/K01/perjumpaan'); await pb.waitForSelector('.segmen'); assert.strictEqual(await pb.locator('#btnRekodJumpa').count(), 0); await ke(pb, 'tanding'); await pb.waitForSelector('#vApp .kb'); assert.strictEqual(await pb.locator('#btnRekodTanding').count(), 0); await pb.context().close();
+  });
+  await uji('murid: rekod sendiri, PAJSK dan pertandingan; tiada jubin guru', async () => {
+    const pm = await buka(MURID, { viewport: { width: 360, height: 740 } }, '#tetapan'); await pm.waitForSelector('#vUtama:not(.tersembunyi)'); const t = await teks(pm, '#vUtama');
+    assert.ok(/ADAM HARIZ/.test(t) && /Rumah Waja/.test(t) && /Pantun/.test(t) && /63/.test(t) && !/ALYA|DANISH/.test(t), t); assert.strictEqual(await pm.locator('.jubin').count(), 0); await muat(pm, 'murid'); await tangkap(pm, '08-murid'); await pm.context().close();
+  });
+  await uji('360 px dan desktop: tiada limpahan pada semua halaman; sasaran sentuh ≥ 40 px', async () => {
+    const pk = await buka(ADMIN, { viewport: { width: 360, height: 740 } }); await pk.waitForSelector('.jubin');
+    for (const [pg, w] of [[pk, 360], [adm, 1366]]) for (const h of ['', 'k/kelab', 'unit/K01/ahli', 'unit/K01/carta', 'unit/K01/perjumpaan', 'unit/K01/rancang', 'unit/K01/tanding', 'jumpa/K01/baharu', 'tanding', 'tandingan/baharu', 'rumah', 'pajsk/4%20NILAM', 'menunggu', 'tetapan', 'panduan']) {
+      await ke(pg, h); await muat(pg, w + ' ' + h);
+      const kecil = await pg.evaluate(() => [...document.querySelectorAll('main button, main select, main input:not([type=checkbox]):not([type=file])')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 40).map((b) => b.outerHTML.slice(0, 90))); assert.deepStrictEqual(kecil, [], h);
+    }
+    await tangkap(pk, '09-panduan'); await pk.context().close();
+  });
+  await uji('tiada ralat JavaScript sepanjang ujian; log keluar membuang data', async () => {
+    assert.deepStrictEqual(semuaRalat, []); await page.click('#btnKeluar'); await page.waitForSelector('#vMasuk:not(.tersembunyi)'); assert.strictEqual(await page.evaluate(() => D === null && !document.getElementById('vApp').innerHTML), true);
+  });
+
+  await browser.close(); pelayan.close();
+  console.log('\n' + lulus + ' lulus, ' + gagalList.length + ' gagal');
+  if (gagalList.length) { console.log(gagalList.map((x) => ' - ' + x).join('\n')); process.exit(1); }
+  process.exit(0);
+})().catch((e) => { console.error(e); process.exit(1); });

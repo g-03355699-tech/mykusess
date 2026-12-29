@@ -31,7 +31,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini.
  */
 
-const VERSI = '1.2.1';
+const VERSI = '1.2.2';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const EB_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
@@ -96,6 +96,12 @@ const EB_TEMPOH = ['hari', 'minggu', 'bulan'];
 const EB_PILIHAN = ['tingkatan', 'kelas', 'subjek', 'tujuan'];
 const EB_LABEL = { tingkatan: 'Tingkatan', kelas: 'Kelas', subjek: 'Subjek', tujuan: 'Tujuan' };
 const EB_MAKS_PILIHAN = 80;
+/** Subjek yang ditambah ke dalam senarai (automatik atau yang disimpan sebelum v1.2.2) jika belum ada: Bahasa Cina ada dalam jadual 2027 tetapi tiada
+ *  dalam rekod AppSheet (pengguna, 29 Dis 2026). Selepas admin menyimpan tetapan (`subjekTambah: 1`), senarai admin dihormati sepenuhnya. */
+const EB_SUBJEK_TAMBAH = 'BAHASA CINA';
+function denganSubjekTambah_(senarai) {
+  return senarai.some(s => /^(bahasa (cina|mandarin)|mandarin)$/i.test(s) || (/[\u4e00-\u9fff]/.test(s) && !/日本/.test(s))) ? senarai : senarai.concat([EB_SUBJEK_TAMBAH]);
+}
 /**
  * Medan yang boleh membawa LEBIH DARIPADA SATU pilihan (EnumList dalam AppSheet). Dalam Sheet nilainya dipisah koma,
  * cth "BERLIAN , INTAN". Senarai pilihan hanya mengandungi pilihan asas; gabungan tidak disenaraikan.
@@ -817,6 +823,7 @@ function tetapan_() {
     t.bilik.forEach(b => { ada[kecil_(b.nama)] = 1; });
     t.bilikLain = d.bilik.map(x => x[0]).filter(n => !ada[kecil_(n)]);
   }
+  if (!simpan || !simpan.subjekTambah) t.pilihan.subjek = denganSubjekTambah_(t.pilihan.subjek);
   TETAPAN_ = t;
   return t;
 }
@@ -849,6 +856,7 @@ function simpanTetapan(t) {
   const kemas = kemasTetapan_(t);
   kemas.dikemasKini = masaKini_();
   kemas.oleh = saya.emel;
+  kemas.subjekTambah = 1;
   const teks = JSON.stringify(kemas);
   if (teks.length > 9000) throw new Error('Tetapan terlalu panjang. Kurangkan bilangan atau panjang nama bilik / pilihan.');
   p.setProperty('EB_TETAPAN', teks);

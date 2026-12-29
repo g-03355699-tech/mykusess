@@ -47,7 +47,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
     assert.strictEqual(d.peranan, 'GURU'); assert.strictEqual(d.nama, 'HAZLIZA BINTI ABD HALIM'); assert.strictEqual(d.admin, false);
     sama(d.guru, []);
-    assert.strictEqual(d.kini, '2026-11-16 10:00:00'); assert.strictEqual(d.versi, '1.2.1');
+    assert.strictEqual(d.kini, '2026-11-16 10:00:00'); assert.strictEqual(d.versi, '1.2.2');
     assert.strictEqual(d.tetapan.maksMinit, 120); assert.strictEqual(d.tetapan.hariAwal, 2); assert.strictEqual(d.tetapan.tempoh, 'minggu');
     sama([d.senaraiAwal.dari, d.senaraiAwal.hingga, d.senaraiAwal.rekod.length], ['2026-11-16', '2026-11-22', 7]);
   });
@@ -372,6 +372,13 @@ console.log('\n== Tetapan (admin) ==');
   const tetapanBaharu = () => ({ maksMinit: 60, hariAwal: 7, tempoh: 'hari',
     bilik: [{ nama: ' Makmal Komputer 1 ', aktif: true }, { nama: 'BILIK BAHASA', aktif: true }, { nama: 'DEWAN PRIMA', aktif: false }, { nama: 'bilik bahasa', aktif: true }, { nama: '', aktif: true }],
     pilihan: { tingkatan: ['1', '2', '3', '4', '5', 'TK'], kelas: ['BERLIAN', 'NILAM', 'TANPA KELAS'], subjek: ['FIZIK', 'SAINS KOMPUTER', 'fizik', ' ', 'LAIN-LAIN'], tujuan: ['KELAS FORMAL PDPC', 'SELAIN KELAS', 'KOKURIKULUM'] } });
+  uji('tetapan yang disimpan sebelum v1.2.2: Bahasa Cina ditambah dan boleh ditempah; tidak ditambah jika sudah ada (juga tulisan asal) atau selepas admin menyimpan senarai sendiri', () => {
+    const q = baharu(), subjek = () => q.panggil(tokenUji(HAMIDAH), 'muatAwal').tetapan.pilihan.subjek, lama = (s) => { const t = tetapanBaharu(); t.pilihan.subjek = s; q.props.set('EB_TETAPAN', JSON.stringify(t)); };
+    lama(['FIZIK', '日本語', 'Deutsch']); sama(subjek(), ['FIZIK', '日本語', 'Deutsch', 'BAHASA CINA']);
+    q.panggil(tokenUji(HAMIDAH), 'tempah', { bilik: 'BILIK BAHASA', tarikh: '2026-11-20', mula: '10:00', tamat: '10:30', tingkatan: '4', kelas: ['NILAM'], subjek: 'BAHASA CINA', tujuan: 'KELAS FORMAL PDPC', nota: '' });
+    lama(['FIZIK', '中文']); sama(subjek(), ['FIZIK', '中文']);
+    q.panggil(tokenUji(ADMIN), 'simpanTetapan', tetapanBaharu()); sama(subjek(), ['FIZIK', 'SAINS KOMPUTER', 'LAIN-LAIN']);
+  });
   uji('guru tidak boleh menyimpan tetapan', () => {
     tolak(() => p.panggil(tokenUji(HAMIDAH), 'simpanTetapan', tetapanBaharu()), /^TIADA_AKSES: Hanya admin MyKUSESS boleh mengubah tetapan e-Booking/);
     assert.strictEqual([...p.props.keys()].filter((k) => !/^ST_/.test(k)).length, 0);
@@ -420,7 +427,7 @@ console.log('\n== Tetapan (admin) ==');
       for (let n = 0; n < (s === 'SEKALI SAHAJA' ? 1 : 2); n++) tab(q).d.push(['k' + i + n + 'aaaaa', '1/5/2026 8:00:00', 'HAZLIZA BINTI ABD HALIM', 'BILIK ' + i, '1/' + (5 + n) + '/2026', '8:00:00 AM', '9:00:00 AM', 6, 'ZAMRUD', s, 'KELAS FORMAL PDPC', '', '']);
     });
     const t = q.panggil(tokenUji(HAMIDAH), 'muatAwal').tetapan;
-    sama(t.pilihan.subjek, ['ADDMATH', 'BIOLOGI', 'FIZIK', 'KIMIA', 'SEJARAH']);
+    sama(t.pilihan.subjek, ['ADDMATH', 'BIOLOGI', 'FIZIK', 'KIMIA', 'SEJARAH', 'BAHASA CINA']);
     sama(t.pilihan.tingkatan, ['1', '2', '3', '4', '5', 'TK', '6']); assert.ok(t.pilihan.kelas.includes('ZAMRUD'));
     assert.ok(t.bilik.some((b) => b.nama === 'BILIK 3'));
   });

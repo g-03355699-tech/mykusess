@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.92.3 — 29 Dis 2026
+**e-Booking 1.2.2**
+- Subjek BAHASA CINA ditambah ke dalam senarai
+
 ## 1.92.2 — 29 Dis 2026
 **e-Booking 1.2.1: nama bahasa asing dalam Bahasa Melayu**
 - Subjek yang tersimpan dalam tulisan asal (日本語, 한국어, Deutsch, bahasa Arab) dipaparkan sebagai BAHASA JEPUN, KOREA, JERMAN dan ARAB dalam borang, senarai, analisis dan PDF; senarai disusun mengikut abjad

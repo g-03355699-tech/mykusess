@@ -153,6 +153,13 @@ async function uji(nama, fn) {
     await page.click('#btnPadamRekod'); await page.click('#sahOk'); await mesej(page, /Rekod dipadam/); assert.strictEqual(await page.locator('#vApp .kb:has-text("Merentas Desa")').count(), 0);
     await page.click('#vApp .kb:has-text("Pantun")'); await oprSedia(page); await page.locator('#oprIsi canvas').first().screenshot({ path: path.join(OUT, 'koku-pdf-pertandingan.png') }); assert.strictEqual(await page.locator('#oprIsi canvas').count(), 1); await page.keyboard.press('Escape');
   });
+  await uji('muat turun senarai ahli: PDF, Excel dan CSV', async () => {
+    await ke(page, 'unit/K01/ahli'); await page.waitForSelector('[data-eksport="csv"]'); const bil = await page.locator('#vApp .kb').count();
+    const turun = async (j) => { const [t] = await Promise.all([page.waitForEvent('download'), page.click('[data-eksport="' + j + '"]')]); return [t.suggestedFilename(), fs.readFileSync(await t.path())]; };
+    const [n1, csv] = await turun('csv'), b = csv.toString('utf8').trim().split('\r\n'); assert.deepStrictEqual([n1, b.length, b[0].replace('\ufeff', '')], ['Senarai ahli Persatuan Bahasa Melayu 2026.csv', bil + 1, '"Bil.","Nama","Kelas","Jantina","Rumah sukan","Jawatan"']); assert.ok(b.some((r) => /^"1","ADAM HARIZ BIN SHAHRUL","4 NILAM","Lelaki","Waja","Pengerusi"$/.test(r)), b[1]);
+    const [n2, xl] = await turun('xlsx'); assert.strictEqual(n2, 'Senarai ahli Persatuan Bahasa Melayu 2026.xlsx'); assert.strictEqual(xl.slice(0, 2).toString(), 'PK'); fs.writeFileSync(path.join(OUT, 'koku-ahli.xlsx'), xl);
+    await page.click('[data-eksport="pdf"]'); await oprSedia(page); await page.locator('#oprIsi canvas').first().screenshot({ path: path.join(OUT, 'koku-pdf-ahli.png') }); const [t] = await Promise.all([page.waitForEvent('download'), page.click('#btnMuatOpr')]); assert.strictEqual(t.suggestedFilename(), 'Senarai ahli Persatuan Bahasa Melayu 2026.pdf'); await page.keyboard.press('Escape');
+  });
   await uji('guru penasihat dan kehadiran; visi, misi, logo dan perlembagaan', async () => {
     await ke(page, 'unit/K01/guru'); await page.waitForSelector('.guru-h'); const g = (await teks(page, '#vApp .guru-h')).replace(/\s+/g, ' '); assert.ok(/AMINAH BINTI ALI Hadir \d\/\d/.test(g), g); await muat(page, 'guru'); await tangkap(page, '08-guru');
     await page.click('#btnPdfGuru'); await oprSedia(page); await page.locator('#oprIsi canvas').first().screenshot({ path: path.join(OUT, 'koku-pdf-guru.png') }); await page.keyboard.press('Escape');

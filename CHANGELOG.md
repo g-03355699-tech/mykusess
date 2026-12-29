@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.88.0 — 29 Dis 2026
+**Koku 1.4.0: muat turun senarai ahli**
+- Tab Ahli setiap unit: butang **PDF**, **Excel** (.xlsx) dan **CSV**. Lajur: Bil., Nama, Kelas, Jantina, Rumah sukan, Jawatan; PDF dalam tema OPR
+
 ## 1.87.0 — 29 Dis 2026
 **Koku 1.3.0: empat tab baharu pada halaman unit**
 - **Guru penasihat**: senarai guru dan kehadiran setiap perjumpaan (daripada ruangan Guru hadir), dengan PDF

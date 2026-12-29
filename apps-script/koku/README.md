@@ -50,4 +50,4 @@ sukan; PAJSK.
 ```
 cd apps-script/koku && clasp push -f && clasp deploy -i AKfycbyXUHQYgY380WtEZ3ez_GPnomtIjItAJoDTwCg02y9NAIC1J7C7G_ZN1-ZlUr6rqon4 -d "Koku API vX.Y.Z"
 ```
-Ujian: `node tests/koku/uji-api.js` (27) dan `node tests/koku/uji-ui.js` (20).
+Ujian: `node tests/koku/uji-api.js` (27) dan `node tests/koku/uji-ui.js` (21).

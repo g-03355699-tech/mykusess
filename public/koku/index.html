@@ -805,7 +805,8 @@ function subAhli(x) {
   const bil = j => x.ahli.filter(a => a.j === j).length;
   return kad(`Senarai ahli <small>L ${bil('L')} · P ${bil('P')}</small>`, (x.boleh ? `<div class="baris"><button class="btn" style="margin:0 0 8px" id="btnTambahAhli" onclick="pilihAhli('${x.unit.id}')"><span data-ik="tambah"></span>Pilih dari APDM</button><button class="btn garis" style="margin:0 0 8px" id="btnImport" onclick="importAhli('${x.unit.id}', this)">Import ahli ${x.tahun - 1}</button></div>
     <button class="btn sekunder" style="margin:0 0 8px" id="btnTampalNama" onclick="tampalNama('${x.unit.id}')">Tampal senarai nama</button>` : '') +
-    (x.ahli.map(a => `<${x.boleh ? 'button' : 'div'} class="kb" data-a="${a.id}"${x.boleh ? ` onclick="borangAhli('${x.unit.id}', this.dataset.a)"` : ''}><span class="lgu">${a.j}</span><span class="t"><b>${esc(a.n)}</b><small>${esc(a.k)}${a.r ? ' · Rumah ' + esc(a.r) : ''}${a.keluar ? ' · <b style="display:inline;color:var(--merah)">tiada dalam APDM</b>' : ''}</small></span><span class="cp">${esc(a.jw)}</span></${x.boleh ? 'button' : 'div'}>`).join('') || kosong('Belum ada ahli.')));
+    (x.ahli.map(a => `<${x.boleh ? 'button' : 'div'} class="kb" data-a="${a.id}"${x.boleh ? ` onclick="borangAhli('${x.unit.id}', this.dataset.a)"` : ''}><span class="lgu">${a.j}</span><span class="t"><b>${esc(a.n)}</b><small>${esc(a.k)}${a.r ? ' · Rumah ' + esc(a.r) : ''}${a.keluar ? ' · <b style="display:inline;color:var(--merah)">tiada dalam APDM</b>' : ''}</small></span><span class="cp">${esc(a.jw)}</span></${x.boleh ? 'button' : 'div'}>`).join('') || kosong('Belum ada ahli.')) +
+    (x.ahli.length ? `<p class="nota" style="margin:14px 0 6px">Muat turun senarai ahli</p><div class="baris">${[['pdf', 'PDF'], ['xlsx', 'Excel'], ['csv', 'CSV']].map(j => `<button class="btn garis" style="margin:0" data-eksport="${j[0]}" onclick="eksportAhli('${x.unit.id}', '${j[0]}')">${j[1]}</button>`).join('')}</div>` : ''));
 }
 function borangAhli(idU, id) {
   const a = U[idU].ahli.find(z => z.id === id);
@@ -899,6 +900,85 @@ function borangRancang(id) {
   $('rcTambah').onclick = () => { $('rcSenarai').insertAdjacentHTML('beforeend', baris({ tarikh: '', aktiviti: '' }, $('rcSenarai').children.length)); };
   $('rcOk').onclick = e => tulisUnit(e.currentTarget, 'simpanRancang', [id, [...$('rcSenarai').children].map(b => ({ tarikh: b.querySelector('[data-t]').value, aktiviti: b.querySelector('[data-a]').value }))], () => mesej('Perancangan disimpan.'));
   bukaModal('modalBorang');
+}
+
+/* ---------- Muat turun senarai ahli: PDF, Excel, CSV ---------- */
+const JANTINA = { L: 'Lelaki', P: 'Perempuan' };
+/** {lajur: [{tajuk}], rekod: [[nilai]]}: susunan sama seperti tab Ahli (jawatan, kelas, nama). */
+const dataAhli = x => ({ lajur: ['Bil.', 'Nama', 'Kelas', 'Jantina', 'Rumah sukan', 'Jawatan'].map(tajuk => ({ tajuk })), rekod: x.ahli.map((a, i) => [i + 1, a.n, a.k, JANTINA[a.j] || a.j, a.r, a.jw]) });
+// sel yang bermula dengan = + - @ ditafsir sebagai formula oleh Excel: diawali ' supaya kekal teks. BOM: Excel mengenali huruf khas
+const selCsv = v => '"' + String(v == null ? '' : v).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""') + '"';
+const csvJadual = d => '\ufeff' + [d.lajur.map(l => l.tajuk)].concat(d.rekod).map(r => r.map(selCsv).join(',')).join('\r\n') + '\r\n';
+function eksportAhli(id, jenis) {
+  const x = U[id], d = dataAhli(x), nama = ('Senarai ahli ' + x.unit.n + ' ' + x.tahun).replace(/[\\/:*?"<>|]/g, '-');
+  if (jenis === 'pdf') return bukaPdf('Senarai ahli', () => binaPdfAhli(x));
+  OPR = jenis === 'csv' ? { blob: new Blob([csvJadual(d)], { type: 'text/csv;charset=utf-8' }), nama: nama + '.csv' }
+    : { blob: new Blob([xlsxJadual(d, x.unit.n)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nama: nama + '.xlsx' };
+  muatTurun(); mesej('Fail "' + OPR.nama + '" dimuat turun.');
+}
+async function binaPdfAhli(x) {
+  const P = await dokumen(), A = aliranPdf(P, 'SENARAI AHLI ' + x.tahun), d = dataAhli(x), lebar = [.07, .42, .14, .12, .11, .14], tengah = [0, 2, 3, 4], bil = j => x.ahli.filter(a => a.j === j).length;
+  A.seksyen(x.unit.n.toUpperCase());
+  A.y = jadualOpr(P, [['GURU PENASIHAT', x.penasihat.map((n, i) => (i + 1) + '. ' + n).join('\n') || 'Belum ditetapkan'], ['BILANGAN AHLI', `${x.ahli.length} orang (L ${bil('L')}, P ${bil('P')})`]], A.y, 9, true) + 12;
+  const kepala = () => A.baris(d.lajur.map(l => l.tajuk.replace('Rumah sukan', 'Rumah')), { lebar, saiz: 8.5, tebal: [0, 1, 2, 3, 4, 5], tengah });
+  kepala();
+  d.rekod.forEach(r => A.baris(r.map(String), { lebar, saiz: 8.5, tepi: 4, tengah, kepala }));
+  return A.siap('Senarai ahli ' + x.unit.n + ' ' + x.tahun);
+}
+
+/* ---------- Excel (.xlsx) tanpa pustaka: fail ZIP tanpa mampatan yang mengandungi XML buku kerja; semua sel ialah teks ---------- */
+const JADUAL_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = bait => { let c = 0xFFFFFFFF; for (let i = 0; i < bait.length; i++) c = JADUAL_CRC[(c ^ bait[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+/** Fail ZIP (kaedah "stored"): fail = [[nama, teks]…] → Uint8Array. */
+function zipTanpaMampat(fail) {
+  const enk = new TextEncoder(), u16 = n => [n & 255, (n >>> 8) & 255], u32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+  const bhg = [], pusat = [];
+  let ofset = 0;
+  fail.forEach(f => {
+    const nama = enk.encode(f[0]), isi = enk.encode(f[1]);
+    // versi 2.0, bendera 0x0800 (nama UTF-8), kaedah 0 (stored), masa 00:00, tarikh 1 Jan 1980, CRC, saiz (dua kali), panjang nama, tiada medan tambahan
+    const medan = [].concat(u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc32(isi)), u32(isi.length), u32(isi.length), u16(nama.length), u16(0));
+    const lokal = new Uint8Array([0x50, 0x4B, 0x03, 0x04].concat(medan));
+    bhg.push(lokal, nama, isi);
+    pusat.push(new Uint8Array([0x50, 0x4B, 0x01, 0x02].concat(u16(20), medan, u16(0), u16(0), u16(0), u32(0), u32(ofset))), nama);
+    ofset += lokal.length + nama.length + isi.length;
+  });
+  const saizPusat = pusat.reduce((j, b) => j + b.length, 0);
+  const akhir = new Uint8Array([0x50, 0x4B, 0x05, 0x06].concat(u16(0), u16(0), u16(fail.length), u16(fail.length), u32(saizPusat), u32(ofset), u16(0)));
+  const semua = bhg.concat(pusat, [akhir]), out = new Uint8Array(semua.reduce((j, b) => j + b.length, 0));
+  let p = 0;
+  semua.forEach(b => { out.set(b, p); p += b.length; });
+  return out;
+}
+/** Buku kerja satu helaian: baris tajuk tebal dan dibekukan, lebar lajur mengikut kandungan. → Uint8Array */
+function xlsxJadual(d, namaHelaian) {
+  const x = s => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const huruf = i => { let s = ''; for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+  const baris = [d.lajur.map(l => l.tajuk)].concat(d.rekod);
+  const lebar = d.lajur.map((l, i) => Math.min(60, Math.max(8, baris.reduce((m, r) => Math.max(m, String(r[i] == null ? '' : r[i]).length), 0) + 2)));
+  const helaian = ruang(String(namaHelaian || '').replace(/[\[\]:*?\/\\']/g, ' ')).slice(0, 31) || 'Senarai';
+  const KEPALA = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', PAKEJ = 'http://schemas.openxmlformats.org/package/2006';
+  const xmlHelaian = KEPALA + `<worksheet xmlns="${NS}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` +
+    '<cols>' + lebar.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols><sheetData>' +
+    baris.map((r, n) => `<row r="${n + 1}">` + r.map((v, i) => `<c r="${huruf(i)}${n + 1}" t="inlineStr"${n ? '' : ' s="1"'}><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('') + '</row>').join('') +
+    '</sheetData></worksheet>';
+  return zipTanpaMampat([
+    ['[Content_Types].xml', KEPALA + `<Types xmlns="${PAKEJ}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>` +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels', KEPALA + `<Relationships xmlns="${PAKEJ}/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', KEPALA + `<workbook xmlns="${NS}" xmlns:r="${REL}"><sheets><sheet name="${x(helaian)}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', KEPALA + `<Relationships xmlns="${PAKEJ}/relationships"><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/>` +
+      `<Relationship Id="rId2" Type="${REL}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', KEPALA + `<styleSheet xmlns="${NS}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>` +
+      '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+    ['xl/worksheets/sheet1.xml', xmlHelaian]
+  ]);
 }
 
 /* ---------- Guru penasihat dan kehadiran ---------- */
@@ -1480,7 +1560,7 @@ function halPanduan() {
   const p = (i, t, isi) => `<details><summary><span class="lg"><span data-ik="${i}"></span></span>${t}</summary><div class="isi">${isi}</div></details>`;
   papar(kad('Panduan Koku', `<div class="panduan">` +
     p('soalan', 'Apa itu Koku?', '<p>Koku mengurus kokurikulum sekolah: ahli, carta organisasi, perancangan, perjumpaan dan kehadiran, OPR, pertandingan, markah rumah sukan dan PAJSK.</p><p>Semua guru boleh melihat setiap unit. Guru penasihat mengubah unit sendiri sahaja. Murid melihat rekod sendiri sahaja.</p>') +
-    p('kumpulan', 'Senarai ahli dan carta organisasi', `<ol><li>Buka unit anda di bawah <b>Unit saya</b>, tab <b>Ahli</b>.</li><li>Tekan <b>Pilih dari APDM</b>, <b>Import ahli</b> tahun sebelumnya, atau <b>Tampal senarai nama</b> daripada Excel.</li><li>Tekan nama ahli untuk menetapkan jawatan. Tab <b>Carta</b> menjana carta organisasi dan PDF.</li></ol><p>Seorang murid hanya boleh menjadi ahli satu unit bagi setiap komponen.</p>`) +
+    p('kumpulan', 'Senarai ahli dan carta organisasi', `<ol><li>Buka unit anda di bawah <b>Unit saya</b>, tab <b>Ahli</b>.</li><li>Tekan <b>Pilih dari APDM</b>, <b>Import ahli</b> tahun sebelumnya, atau <b>Tampal senarai nama</b> daripada Excel.</li><li>Tekan nama ahli untuk menetapkan jawatan. Tab <b>Carta</b> menjana carta organisasi dan PDF.</li><li>Di bawah senarai ahli, tekan <b>PDF</b>, <b>Excel</b> atau <b>CSV</b> untuk memuat turun senarai.</li></ol><p>Seorang murid hanya boleh menjadi ahli satu unit bagi setiap komponen.</p>`) +
     p('semakSenarai', 'Merekod perjumpaan dan kehadiran', '<ol><li>Tab <b>Perjumpaan</b> → <b>Rekod perjumpaan</b>. Aktiviti diisi daripada perancangan tahunan jika ada.</li><li>Semua ahli bermula sebagai Hadir. Tekan <b>T</b> bagi tidak hadir atau <b>S</b> bagi bersebab.</li><li>Isi laporan, pilih KBAT dan nilai murni, dan tambah hingga empat gambar.</li><li><b>Simpan draf</b>, atau <b>Simpan dan hantar OPR</b> untuk semakan.</li></ol>') +
     p('kumpulan', 'Guru penasihat, visi, misi, logo dan perlembagaan', '<p>Tab <b>Guru penasihat</b> menyenaraikan guru unit dan kehadiran mereka dalam setiap perjumpaan (daripada ruangan Guru hadir), dengan PDF.</p><p>Tab <b>Visi, misi &amp; logo</b> dan <b>Perlembagaan</b> diisi sekali dan kekal untuk tahun berikutnya. Perlembagaan dimuat naik sebagai PDF atau Word (maksimum 8 MB).</p>') +
     p('pdf', 'Laporan tahunan', '<ol><li>Buka unit, tab <b>Laporan tahunan</b>. Aktiviti, pencapaian, impak, isu dan cadangan diisi daripada perjumpaan dan pertandingan yang sudah dihantar.</li><li>Ubah teks jika perlu. Medan yang dikosongkan kembali kepada teks automatik.</li><li>Pilih ketua guru penasihat dan tarikh, kemudian tekan <b>Simpan dan jana PDF</b>. PDF disimpan dalam Google Drive.</li></ol><p>Bilangan perjumpaan dirancang dikira daripada tab Perancangan. Jika kosong, sasaran sekolah digunakan.</p>') +

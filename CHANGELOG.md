@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.85.0 — 29 Dis 2026
+**Koku 1.1.0: kelas murid mengikut tahun kokurikulum**
+- Senarai murid, ahli, peserta dan PAJSK memaparkan kelas murid pada tahun kokurikulum yang dibuka, bukan kelas terkini APDM (APDM sudah dinaikkan ke kelas 2027 semasa rekod 2026 masih digunakan)
+- Tetapan → Maklumat umum: butang **Kemas kini kelas ahli daripada APDM** untuk pengurus, selepas pertukaran kelas dalam tahun yang sama (ditolak jika APDM sudah dinaikkan ke tahun berikutnya)
+- PAJSK kelas hanya menyenaraikan murid yang menjadi ahli unit pada tahun itu
+
 ## 1.84.1 — 29 Dis 2026
 **Koku 1.0.1**
 - Singkatan rumah sukan dalam tab Users (Wj, St, Pd, Wr) dikenali sebagai Waja, Satria, Perdana dan Wira, supaya markah 10 murid masuk ke rumah yang betul

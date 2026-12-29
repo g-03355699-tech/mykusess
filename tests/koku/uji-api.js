@@ -50,7 +50,7 @@ uji('tanpa token, akaun luar dan fungsi dalaman ditolak; membaca sahaja tidak me
   sama([p.props.has('KO_SS'), p.buku.size], [false, 0]);
 });
 uji('murid dan akaun luar ditolak bagi SEMUA fungsi selain muatAwal', () => {
-  const p = baharu(), fn = ['senaraiMurid', 'unit', 'simpanUnit', 'padamUnit', 'tambahAhli', 'importAhli', 'ubahJawatan', 'buangAhli', 'simpanRancang', 'simpanJumpa', 'simpanTanding', 'senaraiTanding', 'rekod', 'padamRekod', 'tindakan', 'simpanPdf', 'menunggu', 'rumah', 'pajsk', 'simpanTetapan'];
+  const p = baharu(), fn = ['senaraiMurid', 'unit', 'simpanUnit', 'padamUnit', 'tambahAhli', 'importAhli', 'ubahJawatan', 'buangAhli', 'simpanRancang', 'simpanJumpa', 'simpanTanding', 'senaraiTanding', 'rekod', 'padamRekod', 'tindakan', 'simpanPdf', 'menunggu', 'rumah', 'pajsk', 'simpanTetapan', 'segerakKelas'];
   [tMurid, tLuar].forEach((t) => fn.forEach((f) => tolak(() => p.panggil(t, f, 'K01', 'x', PDF), /TIADA_AKSES/)));
   tolak(() => p.panggil(tMurid, 'statistik'), /TIADA_AKSES/); tolak(() => p.panggil(tA, 'statistik'), /TIADA_AKSES/);
 });
@@ -211,12 +211,26 @@ uji('PAJSK: kehadiran, jawatan, peringkat dan pencapaian tertinggi, had jumlah; 
   [tanding(p, { peserta: [{ m: p.id.ALYA, c: 'johan' }] }), tanding(p, { n: 'Pantun Negeri', p: 'negeri', peserta: [{ m: p.id.ALYA, c: 'sertai' }] })].forEach((d) => p.panggil(tA, 'tindakan', 'tanding', p.panggil(tA, 'simpanTanding', d).id, 'hantar'));
   const k = (n) => p.panggil(tB, 'pajsk', '4 nilam').murid.find((m) => m.n.startsWith(n));
   sama(k('ALYA').kelab, { un: 'Persatuan Bahasa Melayu', jw: 'Pengerusi', h: 1, b: 1, n: 2, mHadir: 20, mJawatan: 10, mSertai: 15, bSertai: 'Negeri', mCapai: 8, bCapai: 'Johan, Sekolah', jumlah: 53 });
-  sama([k('ADAM').kelab.jumlah, k('ADAM').sukan, k('NUR').kelab], [42, null, null]);
+  sama([k('ADAM').kelab.jumlah, k('ADAM').sukan, k('NUR')], [42, null, undefined].map((x) => (x === undefined ? null : x)));          // NUR bukan ahli mana-mana unit: tidak disenaraikan
   p.panggil(tAdmin, 'simpanTetapan', { pajsk: Object.assign({}, jad, { sebab: true, had: 50 }) }); sama([k('ALYA').kelab.mHadir, k('ALYA').kelab.jumlah], [40, 50]);
   // murid melihat markahnya sendiri, dan tiada nama murid lain
   const m = p.panggil(tokenUji('m-3@moe-dl.edu.my'), 'muatAwal');
   sama([m.peranan, m.saya, m.pajsk.kelab.jumlah, m.tanding.length, m.tahun], ['MURID', { nama: 'ALYA MAISARAH BINTI RAZAK', kelas: '4 NILAM', rumah: 'Satria' }, 50, 2, 2026]);
   assert.ok(!/ADAM|DANISH|AMINAH/.test(JSON.stringify(m)));
+});
+
+uji('APDM dinaikkan ke kelas tahun berikutnya: rekod tahun kokurikulum kekal dengan kelas asal; segerakKelas hanya untuk pengurus', () => {
+  const p = baharu(); const jad = { hadir: 40 }; p.panggil(tAdmin, 'simpanTetapan', { pajsk: jad });
+  p.ssGuru.sheets.APDM.d.forEach((r) => { if (r[4] === 'TINGKATAN EMPAT') r[4] = 'TINGKATAN LIMA'; else if (r[4] === 'TINGKATAN LIMA') r[4] = 'TAMAT'; }); p.cache.clear();
+  const nama = (u) => u.ahli.find((a) => /ADAM/.test(a.n)).k;
+  sama([nama(p.panggil(tA, 'unit', 'K01')), p.panggil(tA, 'muatAwal').kelas, p.panggil(tMurid, 'muatAwal').saya.kelas, p.panggil(tB, 'pajsk', '4 NILAM').murid.length], ['4 NILAM', ['4 NILAM'], '4 NILAM', 4]);
+  // ahli unit lain dan peserta pertandingan juga memakai kelas tahun itu; murid tanpa unit memakai APDM
+  sama([p.panggil(tB, 'tambahAhli', 'U06', [p.id.ADAM]).ahli[0].k, p.panggil(tA, 'senaraiMurid').murid.filter((m) => /ADAM|NUR A/.test(m[1])).map((m) => m[2]).sort()], ['4 NILAM', ['4 NILAM', '5 NILAM']]);
+  const t = p.panggil(tA, 'simpanTanding', tanding(p, { peserta: [{ m: p.id.ADAM, c: 'johan' }] })).id; sama(p.panggil(tB, 'rekod', 'tanding', t).peserta[0].k, '4 NILAM');
+  tolak(() => p.panggil(tA, 'segerakKelas'), /AKSES_DITOLAK/); tolak(() => p.panggil(tAdmin, 'segerakKelas'), /APDM sudah dinaikkan/); sama(nama(p.panggil(tA, 'unit', 'K01')), '4 NILAM');
+  // pertukaran kelas biasa dalam tahun yang sama: ADAM (ahli dua unit) berpindah ke 4 DELIMA
+  p.ssGuru.sheets.APDM.d.forEach((r) => { if (r[4] === 'TINGKATAN LIMA') r[4] = 'TINGKATAN EMPAT'; if (/^ADAM/.test(r[1])) r[5] = 'DELIMA'; }); p.cache.clear();
+  sama([p.panggil(tAdmin, 'segerakKelas').bil, nama(p.panggil(tA, 'unit', 'K01')), p.panggil(tAdmin, 'segerakKelas').bil], [1, '4 DELIMA', 0]);
 });
 
 console.log('\n== Penyediaan dan statistik ==');

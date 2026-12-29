@@ -18,6 +18,8 @@ sukan; PAJSK.
 
 - Semua lajur ialah teks; lajur baharu hanya di hujung (`KO_TAB`). Baris tidak dibuang: lajur `Dipadam` diisi cap masa.
 - **No. KP tidak dihantar dan tidak disimpan**: murid = `idMurid_` (cincangan), kekal sama walaupun kelas bertukar tahun.
+- **Kelas mengikut tahun**: kelas murid bagi tahun kokurikulum dibaca daripada lajur Kelas tab `Ahli <tahun>`; APDM hanya bagi murid yang belum menjadi ahli.
+  Butang *Kemas kini kelas ahli daripada APDM* dalam Tetapan (`segerakKelas`, pengurus) mengemas kininya; ditolak jika APDM sudah dinaikkan ke tahun berikutnya.
 - Markah tidak disimpan pada rekod; ia dikira daripada jadual markah semasa. Menukar jadual mengubah semua kiraan.
 
 ## Akses
@@ -48,4 +50,4 @@ sukan; PAJSK.
 ```
 cd apps-script/koku && clasp push -f && clasp deploy -i AKfycbyXUHQYgY380WtEZ3ez_GPnomtIjItAJoDTwCg02y9NAIC1J7C7G_ZN1-ZlUr6rqon4 -d "Koku API vX.Y.Z"
 ```
-Ujian: `node tests/koku/uji-api.js` (23) dan `node tests/koku/uji-ui.js` (18).
+Ujian: `node tests/koku/uji-api.js` (24) dan `node tests/koku/uji-ui.js` (18).

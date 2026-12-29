@@ -143,7 +143,7 @@ async function uji(nama, fn) {
   await uji('rekod pertandingan: murid dari APDM, markah rumah bagi setiap murid dikira terus', async () => {
     await ke(page, 'tanding'); await page.click('#btnRekodTanding'); await page.waitForSelector('#f_n'); await page.fill('#f_n', 'Pertandingan Pantun KUSESS'); await page.click('#btnPilihPeserta'); await page.selectOption('#pmK', '4 NILAM'); await page.click('#pmSemua'); await page.click('#pmOk');
     assert.strictEqual(await page.locator('#ftPeserta .peserta').count(), 5); for (const n of ['ADAM', 'NUR AISYAH']) await page.selectOption('.peserta:has-text("' + n + '") select', 'johan');
-    assert.ok(/Perdana \+1, Satria \+1, Waja \+20, Wira \+1/.test(await teks(page, '#ftKira')), await teks(page, '#ftKira')); await page.fill('#f_impak', 'Murid lebih yakin.\nBakat baharu dikenal pasti.'); await muat(page, 'borang pertandingan'); await tangkap(page, '05-pertandingan');
+    assert.ok(/Perdana \+1, Satria \+1, Waja \+20, Wira \+1/.test(await teks(page, '#ftKira')), await teks(page, '#ftKira')); await page.fill('#f_impak', 'Murid lebih yakin.\nBakat baharu dikenal pasti.'); await page.fill('#f_isu', 'Murid kelaparan'); await page.fill('#f_baik', 'Sediakan makanan ringan'); await muat(page, 'borang pertandingan'); await tangkap(page, '05-pertandingan');
     await page.click('#btnHantar'); await mesej(page, /OPR dihantar/); await ke(page, 'rumah'); assert.ok(/Waja\s+20/.test((await teks(page, '#vApp')).replace(/\n/g, ' '))); await muat(page, 'rumah'); await tangkap(page, '06-rumah');
   });
   await uji('peserta ramai: senarai murid pada halaman kedua PDF; OPR kekal satu halaman', async () => {

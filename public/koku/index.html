@@ -985,7 +985,7 @@ function halTandingan(id) {
     await muatMurid();
     if (F && F.kunci === kunci) return;
     const dariU = C.dariUnit || '';
-    if (id === 'baharu') F = { kunci, dari: dariU ? 'unit/' + dariU + '/tanding' : 'tanding', unit: dariU || (D.unit.find(u => u.saya) || {}).id || '', n: '', p: 'sekolah', tarikh: D.hariIni.startsWith(D.tahun + '-') ? D.hariIni : D.tahun + '-12-31', tamat: '', masa: '', tempat: '', anjuran: '', guru: [], belanja: 'Tiada', sumber: 'Tiada', objektif: '', capai: '', impak: '', baik: '', rumah: true, peserta: [], gambar: [] };
+    if (id === 'baharu') F = { kunci, dari: dariU ? 'unit/' + dariU + '/tanding' : 'tanding', unit: dariU || (D.unit.find(u => u.saya) || {}).id || '', n: '', p: 'sekolah', tarikh: D.hariIni.startsWith(D.tahun + '-') ? D.hariIni : D.tahun + '-12-31', tamat: '', masa: '', tempat: '', anjuran: '', guru: [], belanja: 'Tiada', sumber: 'Tiada', objektif: '', capai: '', impak: '', isu: '', baik: '', rumah: true, peserta: [], gambar: [] };
     else { const r = await run('rekod', 'tanding', id, D.tahun); F = Object.assign({}, r, { kunci, dari: 'unit/' + r.unit + '/tanding' }); }
   }, () => {
     const boleh = D.unit.filter(u => u.saya || D.saya.urus);
@@ -995,7 +995,7 @@ function halTandingan(id) {
         <div class="md"><span class="lb">Peringkat</span><div class="cips" id="fPeringkat">${Object.keys(PERINGKAT).map(k => `<button type="button" data-p="${k}" class="${k === F.p ? 'on' : ''}" onclick="pilihPeringkat('${k}')">${PERINGKAT[k]}</button>`).join('')}</div></div>
         <div class="dua">${medan('tarikh', 'Tarikh mula', { jenis: 'date', atr: `min="${D.tahun}-01-01" max="${D.tahun}-12-31"` })}${medan('tamat', 'Tarikh tamat', { jenis: 'date', atr: `min="${D.tahun}-01-01" max="${D.tahun}-12-31"` })}${medan('masa', 'Masa', { maks: 60 })}${medan('tempat', 'Tempat')}</div>${medan('anjuran', 'Anjuran')}<div class="md"><span class="lb">Guru pengiring</span>${pemilihGuru('ftGuru', F.guru)}</div><div class="dua">${medan('belanja', 'Perbelanjaan', { maks: 40 })}${medan('sumber', 'Sumber kewangan', { maks: 80 })}</div>`) +
       kad('2. Murid terlibat dan pencapaian <small id="ftBil"></small>', `<button class="btn garis" style="margin:0" id="btnPilihPeserta" onclick="pilihPeserta()"><span data-ik="tambah"></span>Pilih murid dari APDM</button><div id="ftSemua"></div><div id="ftPeserta"></div><div id="ftKira"></div><label class="semak-b"><input type="checkbox" id="f_rumah" ${F.rumah ? 'checked' : ''} onchange="F.rumah = this.checked; kiraPeserta()">Kira markah rumah sukan bagi pertandingan ini</label>`) +
-      kad('3. Laporan (OPR)', medan('capai', 'Rumusan pencapaian', { baris: 2, maks: 600, contoh: 'Contoh: Johan keseluruhan' }) + medan('objektif', 'Objektif', { baris: 2 }) + medan('impak', 'Impak', { baris: 2 }) + medan('baik', 'Penambahbaikan', { baris: 2 }) + `<div class="md"><span class="lb">Gambar (hingga 4)</span><div class="foto" id="fotoKotak">${kotakFoto()}</div></div>
+      kad('3. Laporan (OPR)', medan('capai', 'Rumusan pencapaian', { baris: 2, maks: 600, contoh: 'Contoh: Johan keseluruhan' }) + medan('objektif', 'Objektif', { baris: 2 }) + medan('impak', 'Impak', { baris: 2 }) + medan('isu', 'Isu', { baris: 2, contoh: 'Masalah yang timbul semasa program' }) + medan('baik', 'Penambahbaikan', { baris: 2 }) + `<div class="md"><span class="lb">Gambar (hingga 4)</span><div class="foto" id="fotoKotak">${kotakFoto()}</div></div>
       <div class="baris"><button class="btn sekunder" id="btnDraf" onclick="simpanTanding(this)">Simpan draf</button><button class="btn" id="btnHantar" onclick="simpanTanding(this, true)">Simpan dan hantar OPR</button></div>`));
     lukisPeserta();
   });
@@ -1019,7 +1019,7 @@ function kiraPeserta() {
 }
 function simpanTanding(btn, hantar) {
   return denganButang(btn, async () => {
-    const x = await run('simpanTanding', { id: F.id, unit: F.unit, n: F.n, p: F.p, tarikh: F.tarikh, tamat: F.tamat, masa: F.masa, tempat: F.tempat, anjuran: F.anjuran, guru: F.guru, belanja: F.belanja, sumber: F.sumber, objektif: F.objektif, capai: F.capai, impak: F.impak, baik: F.baik, rumah: F.rumah, peserta: F.peserta.map(z => ({ m: z.m, a: z.a, c: z.c })), gambar: hantarGambar() });
+    const x = await run('simpanTanding', { id: F.id, unit: F.unit, n: F.n, p: F.p, tarikh: F.tarikh, tamat: F.tamat, masa: F.masa, tempat: F.tempat, anjuran: F.anjuran, guru: F.guru, belanja: F.belanja, sumber: F.sumber, objektif: F.objektif, capai: F.capai, impak: F.impak, isu: F.isu, baik: F.baik, rumah: F.rumah, peserta: F.peserta.map(z => ({ m: z.m, a: z.a, c: z.c })), gambar: hantarGambar() });
     await selepasSimpan('tanding', x, hantar, F.dari || 'tanding');
   });
 }
@@ -1227,7 +1227,7 @@ async function binaOpr(r) {
     baris = [['NAMA PROGRAM', r.n], ['UNIT', r.un, 'PERINGKAT', PERINGKAT[r.p]], ['ANJURAN', r.anjuran, 'TEMPAT', r.tempat], ['TARIKH', julatTarikh(r.tarikh, r.tamat), 'MASA', r.masa], ['BIL. MURID', `L ${r.bL}, P ${r.bP} (${unik.length} murid)`, 'BIL. GURU', String(r.guru.length)], ['GURU PENGIRING', r.guru.join(', ')], ['PERBELANJAAN', r.belanja, 'SUMBER', r.sumber],
       ['PENCAPAIAN', [r.capai, ringkasCapai(r)].filter(Boolean).join('\n')]];
     baris.push(['MURID TERLIBAT', lampiran ? unik.length + ' murid (senarai di halaman seterusnya)' : r.peserta.map(p => `${p.n} (${p.k})${p.a ? ', ' + p.a : ''}: ${CAPAI[p.c]}`).join('\n')]);
-    [['OBJEKTIF', r.objektif], ['IMPAK', r.impak], ['PENAMBAHBAIKAN', r.baik]].forEach(b => { if (b[1]) baris.push([b[0], nomborkan(b[1])]); });
+    [['OBJEKTIF', r.objektif], ['IMPAK', r.impak], ['ISU', r.isu], ['PENAMBAHBAIKAN', r.baik]].forEach(b => { if (b[1]) baris.push([b[0], nomborkan(b[1])]); });
   }
   baris.push(['DISEDIAKAN OLEH', r.sedia, 'DISEMAK OLEH', r.semak], ['DISAHKAN OLEH', r.sah]);
   kepalaOpr(P, tajuk);

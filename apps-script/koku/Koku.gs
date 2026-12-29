@@ -15,7 +15,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.1.0';
+const VERSI = '1.2.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KO_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru, Users dan APDM
@@ -66,9 +66,9 @@ const KO_TAB = {
   jumpa: { nama: 'Perjumpaan', tahunan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Bil', 'Tarikh', 'Masa Mula', 'Masa Tamat', 'Tempat', 'Aktiviti', 'Anjuran', 'Objektif', 'Laporan',
     'KBAT', 'Nilai Murni', 'Guru Hadir', 'Bil Ahli', 'Hadir L', 'Hadir P', 'Tidak Hadir', 'Bersebab', 'Ahli', 'Ketidakhadiran', 'Gambar', 'PDF', 'Status', 'Disediakan Oleh',
     'Disemak Oleh', 'Disahkan Oleh', 'Catatan Semakan', 'Masa Rekod', 'Dikemas Kini', 'Dipadam'] },
-  tanding: { nama: 'Pertandingan', tahunan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Nama', 'Peringkat', 'Tarikh Mula', 'Tarikh Tamat', 'Masa', 'Tempat', 'Anjuran', 'Guru Pengiring',
+  tanding: { nama: 'Pertandingan', tahunan: true, tambahan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Nama', 'Peringkat', 'Tarikh Mula', 'Tarikh Tamat', 'Masa', 'Tempat', 'Anjuran', 'Guru Pengiring',
     'Perbelanjaan', 'Sumber', 'Objektif', 'Pencapaian', 'Impak', 'Penambahbaikan', 'Kira Rumah', 'Bil Peserta', 'Bil L', 'Bil P', 'Gambar', 'PDF', 'Status', 'Disediakan Oleh',
-    'Disemak Oleh', 'Disahkan Oleh', 'Catatan Semakan', 'Masa Rekod', 'Dikemas Kini', 'Dipadam'] },
+    'Disemak Oleh', 'Disahkan Oleh', 'Catatan Semakan', 'Masa Rekod', 'Dikemas Kini', 'Dipadam', 'Isu'] },
   peserta: { nama: 'Peserta', tahunan: true, hdr: ['ID', 'Pertandingan ID', 'Pertandingan', 'Murid ID', 'Nama', 'Kelas', 'Jantina', 'Rumah', 'Acara', 'Pencapaian', 'Dikemas Kini', 'Dipadam'] }
 };
 
@@ -499,16 +499,25 @@ function tab_(jenis, tahun, cipta) {
     const kosong = ss.getSheetByName('Sheet1');
     if (kosong && kosong.getLastRow() === 0) { try { ss.deleteSheet(kosong); } catch (e) {} }
   }
+  if (sh && t.tambahan) luaskan_(sh, t.hdr);
   return sh;
+}
+/** Tab yang dicipta oleh versi lama: tambah lajur baharu (sentiasa di hujung) tanpa menyentuh data sedia ada. */
+function luaskan_(sh, hdr) {
+  const ada = sh.getLastColumn(), perlu = hdr.length - ada, maks = sh.getMaxColumns();
+  if (perlu <= 0) return;
+  if (maks < hdr.length) sh.insertColumnsAfter(maks, hdr.length - maks);
+  sh.getRange(1, ada + 1, sh.getMaxRows(), perlu).setNumberFormat('@');
+  sh.getRange(1, ada + 1, 1, perlu).setValues([hdr.slice(ada)]).setFontWeight('bold');
 }
 /** Baris yang belum dipadam, sebagai objek {tajuk: teks, _b: nombor baris}. */
 function baca_(jenis, tahun) {
   const kunci = jenis + '|' + (KO_TAB[jenis].tahunan ? tahun : '');
   if (BACA_[kunci]) return BACA_[kunci];
-  const hdr = KO_TAB[jenis].hdr, sh = tab_(jenis, tahun, false), n = sh ? sh.getLastRow() - 1 : 0, out = [];
+  const hdr = KO_TAB[jenis].hdr, padam = hdr.indexOf('Dipadam'), sh = tab_(jenis, tahun, false), n = sh ? sh.getLastRow() - 1 : 0, out = [];
   if (n > 0) {
     sh.getRange(2, 1, n, hdr.length).getDisplayValues().forEach((r, i) => {
-      if (!r[0] || r[hdr.length - 1]) return;
+      if (!r[0] || r[padam]) return;
       const o = { _b: i + 2 };
       hdr.forEach((h, j) => { o[h] = r[j]; });
       out.push(o);
@@ -531,7 +540,7 @@ function tulisBaris_(jenis, tahun, o) {
 /** Tanda baris sebagai dipadam (baris kekal dalam Sheet). */
 function padamBaris_(jenis, tahun, senarai) {
   const sh = senarai.length ? tab_(jenis, tahun, false) : null, masa = masaKini_();
-  senarai.forEach(o => sh.getRange(o._b, KO_TAB[jenis].hdr.length).setValue(masa));
+  senarai.forEach(o => sh.getRange(o._b, KO_TAB[jenis].hdr.indexOf('Dipadam') + 1).setValue(masa));
   BACA_ = {};
 }
 /** Jalankan tulisan di dalam kunci skrip, supaya dua guru yang menyimpan serentak tidak saling menimpa. */
@@ -896,7 +905,7 @@ function simpanJumpa(d) {
 /** Sebarang suntingan mengembalikan rekod kepada draf dan membuang tanda semak / sah. */
 function rekodDraf_(saya, masa) { return { Status: 'draf', 'Disediakan Oleh': saya.nama, 'Disemak Oleh': '', 'Disahkan Oleh': '', 'Catatan Semakan': '', 'Dikemas Kini': masa }; }
 
-/** d = {id?, unit, n, p, tarikh, tamat, masa, tempat, anjuran, guru, belanja, sumber, objektif, capai, impak, baik, rumah, peserta: [{m, a (acara), c (pencapaian)}], gambar}. */
+/** d = {id?, unit, n, p, tarikh, tamat, masa, tempat, anjuran, guru, belanja, sumber, objektif, capai, impak, isu, baik, rumah, peserta: [{m, a (acara), c (pencapaian)}], gambar}. */
 function simpanTanding(d) {
   const saya = wajibKoku_();
   d = d || {};
@@ -927,7 +936,7 @@ function simpanTanding(d) {
     const gambar = simpanGambar_(d.gambar, lama ? json_(lama.Gambar, []) : [], () => folderUnit_(t, u, 'tanding'), nama.slice(0, 60) + ' ' + mula);
     const o = Object.assign(lama || { ID: idBaru_('T'), 'Masa Rekod': masa }, { 'Unit ID': u.id, Unit: u.n, Nama: nama, Peringkat: d.p, 'Tarikh Mula': mula, 'Tarikh Tamat': tamat, Masa: teks_(d.masa).slice(0, 60),
       Tempat: teks_(d.tempat).slice(0, 120), Anjuran: teks_(d.anjuran).slice(0, 120), 'Guru Pengiring': JSON.stringify(senaraiGuruSah_(d.guru)), Perbelanjaan: teks_(d.belanja).slice(0, 40), Sumber: teks_(d.sumber).slice(0, 80),
-      Objektif: teksBlok_(d.objektif, 1000), Pencapaian: teksBlok_(d.capai, 600), Impak: teksBlok_(d.impak, 1000), Penambahbaikan: teksBlok_(d.baik, 1000), 'Kira Rumah': d.rumah ? 'Ya' : '', 'Bil Peserta': unik.length,
+      Objektif: teksBlok_(d.objektif, 1000), Pencapaian: teksBlok_(d.capai, 600), Impak: teksBlok_(d.impak, 1000), Isu: teksBlok_(d.isu, 1000), Penambahbaikan: teksBlok_(d.baik, 1000), 'Kira Rumah': d.rumah ? 'Ya' : '', 'Bil Peserta': unik.length,
       'Bil L': unik.filter(x => x.Jantina === 'L').length, 'Bil P': unik.filter(x => x.Jantina === 'P').length, Gambar: JSON.stringify(gambar) }, rekodDraf_(saya, masa));
     if (lama) tulisBaris_('tanding', t, o); else tambahBaris_('tanding', t, [o]);
     tambahBaris_('peserta', t, peserta.map((x, i) => Object.assign({ ID: o.ID + '-' + (i + 1), 'Pertandingan ID': o.ID, Pertandingan: nama, 'Dikemas Kini': masa }, x)));
@@ -950,7 +959,7 @@ function rekodKlien_(saya, jenis, r, tahun, penuh) {
       pulang: semasa && ((menunggu && (semak || saya.pengesah)) || (sah && saya.pengesah)) } };
   if (jenis === 'jumpa') Object.assign(out, { bil: Number(r.Bil), tarikh: r.Tarikh, mula: r['Masa Mula'], tamat: r['Masa Tamat'], aktiviti: r.Aktiviti, laporan: r.Laporan, kbat: json_(r.KBAT, []), nilai: json_(r['Nilai Murni'], []), guru: json_(r['Guru Hadir'], []),
     ahli: json_(r.Ahli, []), tiada: json_(r.Ketidakhadiran, []), hL: Number(r['Hadir L']) || 0, hP: Number(r['Hadir P']) || 0 });
-  else Object.assign(out, { n: r.Nama, p: r.Peringkat, tarikh: r['Tarikh Mula'], tamat: r['Tarikh Tamat'], masa: r.Masa, guru: json_(r['Guru Pengiring'], []), belanja: r.Perbelanjaan, sumber: r.Sumber, capai: r.Pencapaian, impak: r.Impak, baik: r.Penambahbaikan,
+  else Object.assign(out, { n: r.Nama, p: r.Peringkat, tarikh: r['Tarikh Mula'], tamat: r['Tarikh Tamat'], masa: r.Masa, guru: json_(r['Guru Pengiring'], []), belanja: r.Perbelanjaan, sumber: r.Sumber, capai: r.Pencapaian, impak: r.Impak, isu: r.Isu, baik: r.Penambahbaikan,
     rumah: r['Kira Rumah'] === 'Ya', bL: Number(r['Bil L']) || 0, bP: Number(r['Bil P']) || 0,
     peserta: baca_('peserta', tahun).filter(x => x['Pertandingan ID'] === r.ID).map(x => ({ m: x['Murid ID'], n: x.Nama, k: x.Kelas, j: x.Jantina, r: x.Rumah, a: x.Acara, c: x.Pencapaian })) });
   if (penuh) out.gambar = json_(r.Gambar, []).map(g => ({ id: g, url: dataGambar_(g) }));

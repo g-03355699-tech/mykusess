@@ -233,6 +233,15 @@ uji('APDM dinaikkan ke kelas tahun berikutnya: rekod tahun kokurikulum kekal den
   sama([p.panggil(tAdmin, 'segerakKelas').bil, nama(p.panggil(tA, 'unit', 'K01')), p.panggil(tAdmin, 'segerakKelas').bil], [1, '4 DELIMA', 0]);
 });
 
+uji('isu pertandingan: tab lama (tanpa lajur Isu) diluaskan tanpa mengubah data; rekod yang dipadam kekal dipadam', () => {
+  const p = baharu(), a = p.panggil(tA, 'simpanTanding', tanding(p, { baik: 'Lebih latihan' })).id, b = p.panggil(tA, 'simpanTanding', tanding(p, { n: 'Dipadam' })).id;
+  p.panggil(tA, 'padamRekod', 'tanding', b);
+  const sh = buku(p).getSheetByName('Pertandingan 2026'); assert.strictEqual(sh.d[0].pop(), 'Isu'); sh.d.slice(1).forEach((r) => { r.length = sh.d[0].length; });
+  const r = p.panggil(tA, 'rekod', 'tanding', a); sama([r.isu, r.baik, sh.d[0].slice(-2)], ['', 'Lebih latihan', ['Dipadam', 'Isu']]);
+  tolak(() => p.panggil(tA, 'rekod', 'tanding', b), /tidak dijumpai/);
+  p.panggil(tA, 'simpanTanding', tanding(p, { id: a, isu: 'Murid kelaparan' })); sama(p.panggil(tB, 'rekod', 'tanding', a).isu, 'Murid kelaparan');
+});
+
 console.log('\n== Penyediaan dan statistik ==');
 uji('kokuUji mencipta Sheet dan folder sekali sahaja, tanpa nama murid dalam log', () => {
   const p = isiInduk(muatPelayan()); p.jam = HARI + ' 09:00:00'; const log = p.sandbox ? p.sandbox.kokuUji() : null;

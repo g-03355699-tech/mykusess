@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.86.0 — 29 Dis 2026
+**Koku 1.2.0: baris ISU dalam OPR pertandingan**
+- Medan **Isu** dalam borang pertandingan, dan baris ISU dalam PDF OPR sebelum PENAMBAHBAIKAN (dipaparkan jika diisi)
+- Lajur `Isu` ditambah secara automatik di hujung tab Pertandingan yang sedia ada
+
 ## 1.85.0 — 29 Dis 2026
 **Koku 1.1.0: kelas murid mengikut tahun kokurikulum**
 - Senarai murid, ahli, peserta dan PAJSK memaparkan kelas murid pada tahun kokurikulum yang dibuka, bukan kelas terkini APDM (APDM sudah dinaikkan ke kelas 2027 semasa rekod 2026 masih digunakan)

@@ -76,6 +76,8 @@ MockSheet.prototype = {
   clear() { this.d = []; this.latar = {}; this.bilClear = (this.bilClear || 0) + 1; return this; },
   getMaxRows() { return Math.max(1000, this.d.length); },
   insertRowsAfter() { return this; },
+  getMaxColumns() { return Math.max(26, this.getLastColumn()); },
+  insertColumnsAfter() { return this; },
   appendRow(row) { this.getRange(this.d.length + 1, 1, 1, row.length).setValues([row]); return this; },
   deleteRow(n) { if (n < 1 || n > this.d.length) throw new Error('Baris di luar julat: ' + n); this.d.splice(n - 1, 1); return this; },
 };

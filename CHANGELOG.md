@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.84.1 — 29 Dis 2026
+**Koku 1.0.1**
+- Singkatan rumah sukan dalam tab Users (Wj, St, Pd, Wr) dikenali sebagai Waja, Satria, Perdana dan Wira, supaya markah 10 murid masuk ke rumah yang betul
+- Log `kokuUji` menyenaraikan kelas dengan bilangan murid, dan kelas murid yang tiada rumah
+
 ## 1.84.0 — 29 Dis 2026
 **Koku 1.0.0 (modul baharu): pengurusan kokurikulum**
 - Halaman utama berjubin: Kelab & Persatuan, Badan Beruniform, Sukan & Permainan, Pertandingan, Rumah Sukan, PAJSK, Semakan OPR, Tetapan, Panduan

@@ -15,7 +15,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.0.0';
+const VERSI = '1.0.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KO_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru, Users dan APDM
@@ -312,7 +312,7 @@ function idMurid_(kp) { return 'm' + hex_(Utilities.computeDigest(Utilities.Dige
 /** Murid bersekolah dalam APDM: {murid: [{id, nama, kelas, j: 'L' | 'P', rumah}], ikutId, kelas: [nama], ralat}. Dicache 10 minit. */
 function apdm_() {
   if (APDM_) return APDM_;
-  const cache = CacheService.getScriptCache(), kunci = 'ko_murid_v1', c = json_(cache.get(kunci) || 'null', null);
+  const cache = CacheService.getScriptCache(), kunci = 'ko_murid_v2', c = json_(cache.get(kunci) || 'null', null);
   const out = { murid: [], ralat: '' };
   if (c && Array.isArray(c)) out.murid = c.map(x => ({ id: x[0], nama: x[1], kelas: x[2], j: x[3], rumah: x[4] }));
   else {
@@ -383,8 +383,13 @@ function users_() {
   return { tiadaRumah: c.rumah < 0, baris: v.slice(k + 1).filter(r => ruang_(r[c.nama])).map(r => ({ nama: sel(r, c.nama), ting: sel(r, c.ting), kelas: sel(r, c.kelas), rumah: namaRumah_(sel(r, c.rumah)),
     emel: lajurEmel.reduce((a, i) => a.concat(emelDalam_(r[i])), []), tps: tps_(sel(r, c.kelas)) || tps_(sel(r, c.ting)) || tps_(sel(r, c.nama)) })) };
 }
-/** "RUMAH WAJA" / "waja" → "Waja". */
-function namaRumah_(x) { return teks_(x).replace(/^rumah\s+/i, '').toLowerCase().replace(/(^|\s)\S/g, s => s.toUpperCase()).slice(0, 30); }
+// Singkatan rumah yang ditaip dalam tab Users sebenar (log kokuUji 29 Dis 2026: 10 murid)
+const KO_RUMAH_SINGKAT = { WJ: 'Waja', ST: 'Satria', PD: 'Perdana', WR: 'Wira' };
+/** "RUMAH WAJA" / "waja" / "WJ" → "Waja". */
+function namaRumah_(x) {
+  const n = teks_(x).replace(/^rumah\s+/i, '');
+  return KO_RUMAH_SINGKAT[n.toUpperCase().replace(/[^A-Z]/g, '')] || n.toLowerCase().replace(/(^|\s)\S/g, s => s.toUpperCase()).slice(0, 30);
+}
 /** Adakah baris Users (tingkatan, kelas) merujuk kelas APDM ini? Akhiran seperti DLP diabaikan. */
 function kelasSepadan_(u, kelasApdm) {
   const a = normKelas_(kelasApdm).split(' '), k = normKelas_(u.kelas).split(' ').filter(x => !/^\d$/.test(x))[0], t = (/\d/.exec(u.ting) || /\d/.exec(u.kelas) || [''])[0];
@@ -1052,9 +1057,11 @@ function kokuUji() {
   mintaKebenaran_();
   const out = { versi: VERSI }, cuba = (k, f) => { try { out[k] = f(); } catch (e) { out[k] = 'RALAT: ' + String((e && e.message) || e); } };
   cuba('guru', () => { const g = guru_(); return g.nama.length + (g.ralat ? ' · ' + g.ralat : ''); });
-  try { CacheService.getScriptCache().remove('ko_murid_v1'); } catch (e) {}
+  try { CacheService.getScriptCache().remove('ko_murid_v2'); } catch (e) {}
   cuba('murid', () => { const a = apdm_(); return a.murid.length + ' murid, ' + a.kelas.length + ' kelas' + (a.ralat ? ' · ' + a.ralat : ''); });
   cuba('rumah', () => { const n = {}; apdm_().murid.forEach(m => { const r = m.rumah || '(tiada)'; n[r] = (n[r] || 0) + 1; }); return n; });
+  cuba('kelas', () => { const n = {}; apdm_().murid.forEach(m => { n[m.kelas] = (n[m.kelas] || 0) + 1; }); return Object.keys(n).sort().map(k => k + ' (' + n[k] + ')').join(', '); });
+  cuba('kelasMuridTanpaRumah', () => apdm_().murid.filter(m => !m.rumah).map(m => m.kelas).join(', ') || 'tiada');
   cuba('lajurRumah', () => (users_().tiadaRumah ? 'TIADA lajur rumah sukan dikenali dalam tab Users' : 'ok'));
   cuba('folder', () => 'https://drive.google.com/drive/folders/' + folderAkar_().getId());
   cuba('sheet', () => { const lock = LockService.getScriptLock(); lock.waitLock(25000); try { return 'https://docs.google.com/spreadsheets/d/' + buku_(true).getId() + '/edit'; } finally { lock.releaseLock(); } });

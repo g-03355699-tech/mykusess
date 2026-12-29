@@ -14,7 +14,7 @@ function isiInduk(p) {
   const m = (n, nama, ting, kelas, rumah) => [nama, 'm-' + n + '@moe-dl.edu.my', ting, kelas, rumah];
   u.d = [['Nama', 'Emel', 'Tahap/Tgkt', 'Kelas', 'Rumah Sukan'],
     m(1, 'Adam Hariz bin Shahrul', 'Tingkatan 4', 'NILAM', 'WAJA'), m(2, 'Aiman Hakim bin Rosli', 'Tingkatan 4', 'NILAM', 'Rumah Wira'), m(3, 'Alya Maisarah binti Razak', 'Tingkatan 4', 'NILAM', 'Satria'),
-    m(4, 'Danish Irfan bin Zulkifli', 'Tingkatan 4', 'NILAM', 'Perdana'), m(5, 'Nur Aisyah binti Kamal', 'Tingkatan 4', 'NILAM', 'waja'), m(7, 'Ahmad Firdaus bin Latif', 'Tingkatan 4', 'DELIMA', 'Wira'),
+    m(4, 'Danish Irfan bin Zulkifli', 'Tingkatan 4', 'NILAM', 'Perdana'), m(5, 'Nur Aisyah binti Kamal', 'Tingkatan 4', 'NILAM', 'Wj'), m(7, 'Ahmad Firdaus bin Latif', 'Tingkatan 4', 'DELIMA', 'WR'),
     m(9, 'Muhammad Aqil bin Tahir', 'Tingkatan 4', 'DELIMA', 'Satria'), m(10, 'Zara Sofea binti Idris', 'Tingkatan 4', 'DELIMA', 'Perdana'), m(11, 'Hana Safiya binti Idris', 'Tingkatan 5', 'ZAMRUD', 'Waja'),
     m(12, 'Izz Rayyan bin Hamdan', 'Tingkatan 5', 'ZAMRUD', 'Wira'), m(13, 'Zafran bin Khairul', 'Tingkatan 5', 'ZAMRUD', ''),
     m(20, 'Murid Pindah', '4', 'TPS', 'Waja'), m(21, 'Tiada Dalam Apdm', 'Tingkatan 4', 'NILAM', 'Waja')];

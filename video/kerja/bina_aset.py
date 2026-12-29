@@ -1,84 +1,11 @@
-"""Ilustrasi 2.5D (telefon, tablet, komputer riba, sekolah, asrama) dan lukisan rata, dengan alat lukis yang sama seperti video Murai. Keluaran: aset.js."""
+"""Ilustrasi rata (sekolah, asrama, dokumen, piala dan lain-lain) dan warna bar status setiap skrin. Keluaran: aset.js. Peranti (iPhone, iPad, MacBook) dilukis dengan CSS dalam video.html."""
 import json
-import re
-import sys
 from pathlib import Path
 
+from PIL import Image
+
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE / "lukis"))
-import objek as o  # noqa: E402
-from iso import INK, Drawing  # noqa: E402
-
-RED, PUTIH = "#e2464f", "#ffffff"
-
-
-def eksport(d, pad=10):
-    x0, y0, x1, y1 = d.box2[0] - pad, d.box2[1] - pad, d.box2[2] + pad, d.box2[3] + pad
-    w, h = x1 - x0, y1 - y0
-    return {"w": round(w, 1), "h": round(h, 1), "o": [x0, y0],
-            "svg": f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0:.1f} {y0:.1f} {w:.1f} {h:.1f}" width="{w:.1f}" height="{h:.1f}">{d.body()}</svg>'}
-
-
-def skrin(d, hasil, x, y, z, w, h, px):
-    """matriks CSS bagi satah skrin (px = lebar kandungan dalam piksel)"""
-    m = [float(v) for v in re.findall(r"-?[\d.]+(?:e-?\d+)?", d.plane(x, y, z, "front"))]
-    k = w / px
-    ox, oy = hasil["o"]
-    hasil["m"] = [m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] - ox, m[5] - oy]
-    hasil["px"], hasil["py"] = px, round(px * h / w)
-    return hasil
-
-
-def telefon(view, w=40, tall=82, k=8.2, px=390):
-    d = Drawing(view, k)
-
-    def kaca():
-        return d.face([(2.4, 5, 3), (w - 2.4, 5, 3), (w - 2.4, 5, tall - 3), (2.4, 5, tall - 3)], "#ffffff", 1)
-    d.box(0, 0, 0, w, 5, tall, "#565d92", decor=kaca)
-    return skrin(d, eksport(d), 2.4, 5, tall - 3, w - 4.8, tall - 6, px)
-
-
-def riba(k=4.6):
-    d = Drawing("R", k)
-    o.laptop(d, 0, 0)
-    return skrin(d, eksport(d), 4, 3, 101, 142, 90, 1366)
-
-
-def tingkap(d, x0, y, z0, kolum, baris, dx, dz, w, h, warna="#8fc4ff"):
-    s = ""
-    for r in range(baris):
-        for c in range(kolum):
-            a, b = x0 + c * dx, z0 + r * dz
-            s += d.face([(a, y, b), (a + w, y, b), (a + w, y, b + h), (a, y, b + h)], warna, .9)
-    return s
-
-
-def sekolah(k=3.6):
-    d = Drawing("R", k)
-    d.box(-12, -10, -4, 172, 78, 0, "#bfe8d3")
-    d.box(0, 0, 0, 160, 34, 46, "#fff1dc", decor=lambda: tingkap(d, 8, 34, 8, 4, 2, 13, 19, 9, 11) + tingkap(d, 102, 34, 8, 4, 2, 13, 19, 9, 11))
-    d.box(-3, -3, 46, 163, 37, 52, "#e2464f")
-
-    def muka():
-        s = d.face([(70, 44, 0), (90, 44, 0), (90, 44, 19), (70, 44, 19)], "#8a5a3c", 1.1)
-        s += tingkap(d, 64, 44, 26, 3, 1, 12, 0, 8, 12)
-        return s + d.text3(80, 44, 46, "SEKOLAH", 8.4, INK, "front")
-    d.box(60, 0, 0, 100, 44, 58, "#ffffff", decor=muka)
-    d.box(57, -3, 58, 103, 47, 64, "#e2464f")
-    d.cyl(140, 62, 0, 1.4, 62, "#8f96c4", width=1.1)
-    d.add((140, 62, 40, 166, 62.1, 62), d.face([(141, 62, 44), (164, 62, 44), (164, 62, 60), (141, 62, 60)], "#ffcf5c", 1.2))
-    return eksport(d)
-
-
-def asrama(k=3.8):
-    d = Drawing("R", k)
-    d.box(-10, -8, -4, 130, 66, 0, "#a9d8c4")
-    d.box(0, 0, 0, 120, 36, 72, "#e6e3ff", decor=lambda: tingkap(d, 8, 36, 28, 7, 2, 15.4, 21, 10, 12, "#ffe08a")
-          + tingkap(d, 8, 36, 8, 3, 1, 15.4, 0, 10, 12, "#ffe08a") + tingkap(d, 85, 36, 8, 2, 1, 15.4, 0, 10, 12, "#ffe08a")
-          + d.face([(56, 36, 0), (72, 36, 0), (72, 36, 20), (56, 36, 20)], "#4a67e8", 1.1))
-    d.box(-3, -3, 72, 123, 39, 78, "#565d92")
-    d.box(46, 36, 21, 82, 46, 24, "#ff9a4d", width=1.4)
-    return eksport(d)
+INK, RED = "#2b2d5b", "#e2464f"
 
 
 def rata(w, h, isi):
@@ -110,8 +37,47 @@ pin = rata(120, 170, f'<path d="M60 162C38 96 6 90 6 58A54 54 0 0 1 114 58C114 9
 sampul = rata(132, 92, f'<rect x="6" y="6" width="120" height="80" rx="12" fill="#fff1cc" {G}/><path d="M16 18L66 52L116 18" fill="none" {G}/>')
 bulan = rata(150, 150, f'<path d="M98 12A64 64 0 1 0 138 100A52 52 0 0 1 98 12Z" fill="#ffcf5c" {G}/>')
 
-ALAT = {"telefon": telefon("R"), "telefonL": telefon("L"), "tablet": telefon("L", 96, 72, 6.0, 1000), "riba": riba()}
-ART = {"sekolah": sekolah(), "asrama": asrama(), "borang": dokumen("#4a67e8", "Borang"), "pdf": dokumen(RED, "PDF"), "kalendar": kalendar, "folder": folder, "piala": piala, "perisai": perisai,
+
+
+def pokok(x, y, s=1, warna="#3ec98f"):
+    gelap = {"#3ec98f": "#2fae74", "#7fd6b0": "#55bd92"}[warna]
+    return (f'<g transform="translate({x} {y}) scale({s})"><path d="M-7 0C-5 -30 -5 -46 -7 -64H7C5 -46 5 -30 7 0Z" fill="#9a6a48" {G} stroke-width="5"/>'
+            f'<path d="M-46 -74C-60 -112 -30 -128 -26 -132C-20 -166 28 -166 32 -130C62 -122 62 -84 40 -68C20 -48 -28 -48 -46 -74Z" fill="{warna}" {G} stroke-width="5"/>'
+            f'<path d="M-30 -82C-8 -62 30 -66 44 -92" fill="none" stroke="{gelap}" stroke-width="9" stroke-linecap="round"/></g>')
+
+
+def tingkap(x, y, w=44, h=58, isi="#bfe0ff"):
+    return (f'<path d="M{x} {y + h}V{y + w / 2}A{w / 2} {w / 2} 0 0 1 {x + w} {y + w / 2}V{y + h}Z" fill="{isi}" {G} stroke-width="5"/>'
+            f'<path d="M{x + w / 2} {y + 3}V{y + h}M{x} {y + h * .56}H{x + w}" stroke="{INK}" stroke-width="3.5"/><path d="M{x + 9} {y + h * .5}L{x + 17} {y + h * .3}" stroke="#fff" stroke-width="5" stroke-linecap="round"/>')
+
+
+tanah = lambda w, y: f'<path d="M20 {y}C120 {y - 34} {w - 120} {y - 34} {w - 20} {y}C{w - 60} {y + 44} 60 {y + 44} 20 {y}Z" fill="#a9e2c6" {G}/>'
+sekolah = rata(820, 600, tanah(820, 530)
+               + f'<path d="M96 520V300Q96 278 118 278H702Q724 278 724 300V520Z" fill="#fff6e6" {G}/>'
+               + f'<path d="M70 292Q66 270 88 252L128 220Q140 212 156 212H664Q680 212 692 220L732 252Q754 270 750 292Q748 304 734 304H86Q72 304 70 292Z" fill="#ff7a6b" {G}/><path d="M110 262H710" stroke="#ffab9f" stroke-width="9" stroke-linecap="round" stroke-dasharray="70 26"/>'
+               + "".join(tingkap(x, y) for x in (126, 196, 580, 650) for y in (322, 418))
+               + f'<path d="M284 520V214Q284 196 300 186L394 122Q410 112 426 122L520 186Q536 196 536 214V520Z" fill="#ffffff" {G} stroke-width="7"/>'
+               + f'<path d="M262 214Q252 200 268 188L394 98Q410 88 426 98L552 188Q568 200 558 214Q548 226 534 216L410 130L286 216Q272 226 262 214Z" fill="#e2464f" {G}/>'
+               + f'<circle cx="410" cy="216" r="34" fill="#fff1cc" {G}/><path d="M410 196V216L424 226" fill="none" {G}/>'
+               + f'<rect x="318" y="268" width="184" height="44" rx="22" fill="#4a67e8" {G} stroke-width="5"/><text x="410" y="300" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="29" fill="#fff" letter-spacing="1.5">SEKOLAH</text>'
+               + tingkap(312, 334) + tingkap(464, 334) + tingkap(312, 430) + tingkap(464, 430)
+               + f'<path d="M370 520V404A40 40 0 0 1 450 404V520Z" fill="#ffb56b" {G}/><path d="M410 366V520" stroke="{INK}" stroke-width="5"/><circle cx="399" cy="452" r="5" fill="{INK}"/><circle cx="421" cy="452" r="5" fill="{INK}"/>'
+               + f'<path d="M352 520H468L484 544H336Z" fill="#e6e3ff" {G}/>'
+               + f'<path d="M410 92V28" {G}/><path d="M413 30C436 18 452 44 478 32V64C452 76 436 50 413 62Z" fill="#ffcf5c" {G} stroke-width="5"/>'
+               + pokok(58, 534, .95) + pokok(768, 536, 1.05, "#7fd6b0") + f'<path d="M236 524C232 496 262 490 268 504C280 488 302 500 296 524Z" fill="#3ec98f" {G} stroke-width="5"/><path d="M528 524C524 496 554 490 560 504C572 488 594 500 588 524Z" fill="#7fd6b0" {G} stroke-width="5"/>')
+asrama = rata(640, 600, tanah(640, 536)
+              + f'<path d="M110 526V176Q110 150 136 150H504Q530 150 530 176V526Z" fill="#eeeaff" {G} stroke-width="7"/>'
+              + f'<path d="M86 164Q82 142 102 128L150 92Q162 84 178 84H462Q478 84 490 92L538 128Q558 142 554 164Q552 178 536 178H104Q88 178 86 164Z" fill="#6f7bd8" {G}/><path d="M128 136H512" stroke="#a5aef0" stroke-width="9" stroke-linecap="round" stroke-dasharray="64 26"/>'
+              + "".join(tingkap(x, y, 46, 60, "#ffe08a" if (x + y) % 3 else "#cfd6ff") for y in (204, 300) for x in (144, 222, 300, 378, 450)) + tingkap(144, 398, 46, 60, "#ffe08a") + tingkap(450, 398, 46, 60, "#ffe08a")
+              + f'<path d="M262 526V430A58 58 0 0 1 378 430V526Z" fill="#4a67e8" {G}/><path d="M320 374V526" stroke="{INK}" stroke-width="5"/><circle cx="308" cy="468" r="5" fill="#fff"/><circle cx="332" cy="468" r="5" fill="#fff"/>'
+              + f'<path d="M232 404Q236 372 262 372H378Q404 372 408 404Z" fill="#ff9a4d" {G}/>' + pokok(58, 540, 1.0) + pokok(586, 542, .9, "#7fd6b0"))
+
+ART = {"sekolah": sekolah, "asrama": asrama, "borang": dokumen("#4a67e8", "Borang"), "pdf": dokumen(RED, "PDF"), "kalendar": kalendar, "folder": folder, "piala": piala, "perisai": perisai,
        "gembok": gembok, "kad": kad, "kadid": kadid, "peta": peta, "pin": pin, "sampul": sampul, "bulan": bulan}
-(HERE / "aset.js").write_text("const ALAT=" + json.dumps(ALAT) + ";\nconst ART=" + json.dumps(ART) + ";\n", encoding="utf-8")
-print({k: (v["w"], v["h"], v["px"], v["py"]) for k, v in ALAT.items()}, {k: (v["w"], v["h"]) for k, v in ART.items()})
+# warna bar status = warna baris paling atas setiap tangkapan skrin
+WARNA = {}
+for p in sorted((HERE / "skrin").glob("*.jpg")):
+    r, g, bb = Image.open(p).convert("RGB").getpixel((12, 2))
+    WARNA[p.stem] = f"#{r:02x}{g:02x}{bb:02x}"
+(HERE / "aset.js").write_text("const ART=" + json.dumps(ART) + ";\nconst WARNA=" + json.dumps(WARNA) + ";\n", encoding="utf-8")
+print({k: (v["w"], v["h"]) for k, v in ART.items()}, WARNA)

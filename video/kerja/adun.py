@@ -215,10 +215,10 @@ for at, sound, gain in [
     (AT["s3"] + .3, pop(420), .16), *[(AYAT[i][0], pop(460 + 70 * (i - 6)), .19) for i in (6, 7, 8, 9)], *[(AYAT[i][0] + .2 + k * .1, click(2400), .09) for i in (6, 7, 9) for k in range(4)], (AYAT[9][1], chime(SUCCESS), .14),
     (w(10, "jubin") + .2, click(), .34), (w(10, "baca") + .02, pop(620), .13), (w(10, "baca") + .5, pop(420), .15), (w(10, "masuk") + .1, click(1300), .38), (w(10, "masuk") + .16, chime(BIG), .15),
     (w(11, "delima") - .2, chime(SUCCESS), .14), *[(w(11, "jubin") + .15 + i * .28, pop(500 + 90 * i), .16) for i in range(3)],
-    *[(AT["s5"] + .4 + i * .16, pop(440 + 70 * i), .12) for i in range(3)], (w(12, "guruku"), pop(560), .17), (w(12, "pi"), pop(640), .17), *[(w(12, "menyemak") + i * .28, pluck(81 + i * 2, .35), .12) for i in range(5)], (w(13, "kelasku"), pop(720), .17), (w(13, "resit"), chime([81, 86]), .14),
-    (AT["s6"] + .6, pop(420), .15), *[(w(14, "isi") + i * .42, whoosh(.5), .10) for i in range(3)], (w(14, "relief") + .1, chime(SUCCESS), .16), (AYAT[15][0], whoosh(.45), .11), (w(15, "booking") - .1, click(), .26), (w(15, "booking") + .1, click(), .26), (w(15, "booking") + .4, chime(SUCCESS), .15),
+    *[(AT["s5"] + .4 + i * .16, pop(440 + 70 * i), .12) for i in range(3)], (w(12, "guruku"), pop(560), .17), (w(12, "pdpcku"), pop(640), .17), *[(w(12, "menyemak") + i * .28, pluck(81 + i * 2, .35), .12) for i in range(5)], (w(13, "kelasku"), pop(720), .17), (w(13, "resit"), chime([81, 86]), .14),
+    (AT["s6"] + .6, pop(420), .15), *[(w(14, "isi") + i * .42, whoosh(.5), .10) for i in range(3)], (w(14, "erelief") + .1, chime(SUCCESS), .16), (AYAT[15][0], whoosh(.45), .11), (w(15, "ebooking") - .1, click(), .26), (w(15, "ebooking") + .1, click(), .26), (w(15, "ebooking") + .4, chime(SUCCESS), .15),
     (AYAT[16][0], whoosh(.45), .11), (w(16, "sekolah") + .05, pop(300), .26), (w(16, "rekod") + .35, click(1400), .30), (w(16, "kehadiran") + .25, chime(SUCCESS), .16),
-    (AT["s7"] + .8, pop(420), .16), *[(w(17, k), pop(500 + 80 * i), .16) for i, k in enumerate(("kelab", "pertandingan", "pi"))], (w(17, "koku"), chime(BIG), .20), (w(18, "laporan"), whoosh(.45), .12), (w(18, "slip"), whoosh(.45), .12), (w(18, "pi"), chime([81, 88]), .17),
+    (AT["s7"] + .8, pop(420), .16), *[(w(17, k), pop(500 + 80 * i), .16) for i, k in enumerate(("kelab", "pertandingan", "pajsk"))], (w(17, "koku"), chime(BIG), .20), (w(18, "laporan"), whoosh(.45), .12), (w(18, "slip"), whoosh(.45), .12), (w(18, "pdf"), chime([81, 88]), .17),
     (AT["s8"] + .55, pop(400), .16), (w(19, "permohonan"), pop(560), .15), (w(19, "dihantar") - .25, whoosh(.7), .11), (w(19, "diluluskan") - .35, whoosh(.7), .11), (w(19, "diluluskan") + .4, chime(BIG), .17), (AYAT[20][0] + .1, pop(380), .20), (AYAT[20][0] + .3, chime(SUCCESS), .13), (w(20, "amalan"), pop(640), .15),
     (AT["s9"] + .3, pop(440), .16), (w(21, "murid") + .1, pop(600), .13), (w(21, "ibu") - .2, pop(520), .16), (w(21, "turun"), whoosh(.6), .10), (w(21, "turun") + .9, chime([78, 85]), .14), (AYAT[22][0], whoosh(.45), .11), (w(22, "tanpa"), chime(SUCCESS), .17),
     (AT["s10"] + .3, pop(360), .20), (w(23, "dilindungi"), click(1100), .34), (w(23, "dilindungi") + .06, chime(SUCCESS), .13), *[(w(23, "setiap") + i * .13, pop(480 + 60 * i), .12) for i in range(6)],
@@ -229,23 +229,19 @@ for at, sound, gain in [
 
 # ---------------------------------------------------------------- suara
 voice = np.zeros(N)
-for i_ayat, (at, _) in enumerate(AYAT):
-    x, rate = sf.read(HERE / "suara" / f"{i_ayat:02d}.wav")
-    if rate != R:
-        x = resample_poly(x, R, rate)
-    x = filt(x, "high", 75)
-    loud = np.sqrt(np.mean(x[np.abs(x) > .02] ** 2))
-    x = x * (.135 / loud)
-    x = np.tanh(x * 1.6) / 1.6
+klip = [sf.read(HERE / line["suara"] / f"{k:02d}.wav")[0] for k in range(len(AYAT))]
+gabung = np.concatenate(klip)
+aras = .13 / np.sqrt(np.mean(gabung[np.abs(gabung) > .02] ** 2))          # satu aras bagi semua ayat supaya lenggok asal kekal
+for at, x in zip(line["letak"], klip):
+    x = filt(x, "high", 70) * aras
     i = int(at * R)
     voice[i:i + len(x)] += x[:N - i]
 follow = np.sqrt(np.maximum(0, filt(voice ** 2, "low", 4, 1)))
 speech = np.clip(follow / .035, 0, 1)
 smooth = lambda x, f: sosfilt(butter(1, f, "low", fs=R, output="sos"), x[::-1])[::-1]
-duck = 1 - .62 * np.clip(smooth(speech, 3), 0, 1)
-mix = music * duck[:, None] * .86 + fx * (1 - .30 * np.clip(smooth(speech, 5), 0, 1))[:, None] * .9 + np.stack([voice, voice], 1) * 1.45
-print("puncak", np.abs(mix).max(), "muzik", np.sqrt(np.mean(music ** 2)), "suara", np.sqrt(np.mean(voice[voice != 0] ** 2)))
-mix = np.tanh(mix * 1.05) / 1.05
+duck = 1 - .70 * np.clip(smooth(speech, 3), 0, 1)
+mix = music * duck[:, None] * .80 + fx * (1 - .40 * np.clip(smooth(speech, 5), 0, 1))[:, None] * .75 + np.stack([voice, voice], 1) * 1.35
+puncak = np.abs(mix).max()
+print("puncak", puncak, "suara lawan muzik semasa bercakap (dB)", round(20 * np.log10(np.sqrt(np.mean((voice[speech > .9] * 1.35) ** 2)) / np.sqrt(np.mean((music * duck[:, None] * .80)[speech > .9] ** 2))), 1))
+mix *= min(1, .89 / puncak)               # tiada herotan: aras akhir dan had puncak dibuat oleh ffmpeg
 sf.write(HERE / "campuran.wav", mix.astype(np.float32), R, subtype="PCM_24")
-for name, stem in (("muzik", music * duck[:, None]), ("kesan", fx)):
-    print(name, round(20 * np.log10(np.sqrt(np.mean(stem ** 2)) + 1e-9), 1), "dB")

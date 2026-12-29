@@ -82,7 +82,7 @@ Guruku: kod HadirKUSESS `14921aa` (V1.58, 9 Dis 2026) pada kedua-dua alamat; `ed
    nama / jawatan / emel / telefon; carian dihormati; lajur Admin sahaja ditawarkan kepada admin (tidak ditanda); susunan baris Sheet. Jika lalai yang ditanda tidak
    tepat pada data sebenar, minta tangkapan skrin popup itu (tajuk lajur UsersGuru sebenar tidak diketahui).
 8. (Selesai dalam 1.84.0) `tests/package.json` tidak lagi memanggil `guruku/uji-moeis.js` yang sudah dipadam.
-9. **Koku (sesi 29 Dis 2026)**: menunggu pengguna mengisi Tetapan dan memberi jadual markah rumah dan PAJSK. Ahli dan guru 2026 sudah diimport daripada folder Drive (1,911 keahlian, 158 penetapan guru) dan jawatan daripada carta organisasi (716); skrip sementara sudah dibuang daripada projek. Nama yang belum diputuskan: `tests/out/reka-bentuk/koku/semakan-jawatan-2026.xlsx` dan `semakan-ahli-2026.xlsx` (tidak dijejak git).
+9. **Koku (sesi 29 Dis 2026)**: menunggu pengguna mengisi Tetapan, memberi jadual markah rumah dan PAJSK, dan membuka 2027 (Tetapan → Tahun kokurikulum). Ahli dan guru 2026 sudah diimport daripada folder Drive (1,911 keahlian, 158 penetapan guru) dan jawatan daripada carta organisasi (716); skrip sementara sudah dibuang daripada projek. Nama yang belum diputuskan: `tests/out/reka-bentuk/koku/semakan-jawatan-2026.xlsx` dan `semakan-ahli-2026.xlsx` (tidak dijejak git). **Visi, misi, logo dan perlembagaan sudah diimport** (pengguna mengesahkan selesai, 29 Dis 2026; lognya tidak dilihat); perkara yang perlu dilengkapkan guru penasihat ada di bawah "Import profil unit". Versi 3 dalam sejarah projek Apps Script Koku masih mengandungi nama murid (skrip import): pengguna diminta memadamnya melalui Project History.
 
 **Keluaran 2 Dis 2026** (semuanya hidup, di-commit dan di-push; butiran dalam `CHANGELOG.md`):
 | Versi portal | App | Perubahan |
@@ -1298,7 +1298,7 @@ Portal → Admin → Statistik (admin sahaja). Dua sumber yang berasingan; butir
   dengan telefon sebenar, dan menguji jejari / ketepatan GPS di dalam bangunan. Panggilan pelayan-ke-pelayan ke API Takwimku dan e-Relief
   (`UrlFetchApp` POST → ubah hala Apps Script) belum pernah dijalankan di Apps Script sebenar.
 
-## Koku: peraturan semasa (v1.0, 29 Dis 2026; pratonton diluluskan pengguna)
+## Koku: peraturan semasa (v1.6.0, 29 Dis 2026; pratonton v1.0 diluluskan pengguna)
 - **Pengecam**: laluan `/koku/`, id jubin `koku`, `Koku.gs`, `KOKU_CFG`, `KO_*`, `kokuUji`, Script Properties `KO_SS` (Sheet) dan `KO_FOLDER` (folder Drive), tema biru
   kobalt `#1E40AF` + aksen ambar. Skrip `1AVIx7uldR_YElcfFrnkya9aAVv9IdUaQm4yoX07jHOGT3TOgmft4vfEe`, deployment
   `AKfycbyXUHQYgY380WtEZ3ez_GPnomtIjItAJoDTwCg02y9NAIC1J7C7G_ZN1-ZlUr6rqon4`. Nama dipilih pengguna.
@@ -1332,9 +1332,13 @@ Portal → Admin → Statistik (admin sahaja). Dua sumber yang berasingan; butir
   Jumlah = floor(purata dua komponen terbaik + bonus), had 100; komponen tanpa unit = 0. `KO_GRED` dan `KO_BONUS_MAKS` daripada Garis Panduan PAJSK KPM. Lajur Agihan (50/10/20/20) hanya paparan dan
   boleh diubah dalam Tetapan. No. KP: `kpMurid_` membaca APDM semasa diminta, tidak dicache atau disimpan; penuh untuk pengurus / pengesah / `ubahPajsk` dan murid itu sendiri sahaja.
 - **Import 2026** (permintaan pengguna): baris ber-`Oleh` "Import Drive 2026", ID berawalan A26 / B26 / C26 / D26 (ahli; D26 = ahli daripada carta organisasi), G26 / H26 / I26 (guru). Data murid tidak dijejak git.
+- **Import profil unit** (permintaan pengguna, 29 Dis 2026; `Oleh` "Import Drive 2026"; skrip `ImportProfil2026.gs` sudah dibuang daripada projek dan tidak dijejak git): data yang disediakan = visi dan misi
+  41 unit (ditaip semula daripada poster / dokumen, ejaan dikemaskan), perlembagaan 39, logo 14. **Belum ada**: Kelab Seni Teater dan Usahawan Muda (tiada fail langsung); perlembagaan Bola Sepak
+  (fail dalam Drive ialah milik Badminton) dan Pencegahan Jenayah (buku KPJ 90 MB, melebihi had 8 MB); logo 29 unit. Sejarah, Scrabble dan Sofbol memakai visi / misi sekolah atau kokurikulum;
+  visi Pengakap masih menyebut 2023; Hoki ada dua versi visi (versi Word digunakan).
 - **Rujukan**: folder Drive kokurikulum sekolah `1T42Xa0qAcEUcodZ-yLlmyemMhikZx7UP` (terbuka kepada sesiapa yang ada pautan, termasuk No. KP murid: pengguna dimaklumkan 29 Dis 2026).
 - **Log `kokuUji` v1.0.0 pengguna (29 Dis 2026)**: 120 guru, 726 murid, 26 kelas (Jadualku: 25 kelas; kelas tambahan belum dikenal pasti), 43 unit; rumah Waja 181, Satria 175, Perdana 182, Wira 175,
-  10 murid dengan singkatan (`KO_RUMAH_SINGKAT` sejak v1.0.1) dan 3 tanpa rumah. **Belum disahkan**: aliran penuh dengan log masuk sebenar (ahli, perjumpaan, PDF ke Drive, murid) dan telefon sebenar. Belum ada: import rekod 2026 yang sudah ada dalam Drive, perkara PAJSK yang dinilai manual (cth komitmen, khidmat sumbangan), markah rumah bukan pertandingan.
+  10 murid dengan singkatan (`KO_RUMAH_SINGKAT` sejak v1.0.1) dan 3 tanpa rumah. Pengguna sudah merekod dan menghantar satu pertandingan dari telefon (tangkapan skrin v1.1.0). **Belum disahkan dengan log masuk sebenar**: laporan tahunan, slip, muat turun senarai ahli, akaun murid, peralihan tahun. Belum ada: import perjumpaan, OPR dan perancangan 2026 yang sudah ada dalam Drive, perkara PAJSK yang dinilai manual (cth komitmen, khidmat sumbangan), markah rumah bukan pertandingan.
 
 ## Pembentangan (`pembentangan/`, 16 Dis 2026)
 Slaid pembentangan MyKUSESS (49 slaid, PDF + PowerPoint bergambar) diminta pengguna: fon Fredoka + Poppins, tema portal. Tidak dihoskan.

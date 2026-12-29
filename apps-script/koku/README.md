@@ -13,7 +13,7 @@ sukan; PAJSK.
 | Guru | Sheet KusessApp, tab `UsersGuru` (dibaca sahaja) |
 | Murid | Sheet KusessApp, tab `APDM` (dibaca sahaja); dicache 10 minit |
 | Rumah sukan, emel murid | Sheet KusessApp, tab `Users` (dibaca sahaja); dipadankan dengan APDM melalui nama, dan kelas jika nama berulang |
-| Semua rekod dan tetapan | Satu Google Sheet yang **dicipta oleh skrip** (`KO_SS`): tab `Tetapan`, `Unit`, `Profil` (visi, misi, logo, perlembagaan), dan bagi setiap tahun `Bonus`, `Laporan`, `Penasihat`, `Ahli`, `Perancangan`, `Perjumpaan`, `Pertandingan`, `Peserta` |
+| Semua rekod dan tetapan | Satu Google Sheet yang **dicipta oleh skrip** (`KO_SS`): tab `Tetapan`, `Unit`, `Profil` (visi, misi, logo, perlembagaan), dan bagi setiap tahun `Bonus`, `Penilaian`, `Laporan`, `Penasihat`, `Ahli`, `Perancangan`, `Perjumpaan`, `Pertandingan`, `Peserta` |
 | Gambar dan PDF OPR | Satu folder Drive yang **dicipta oleh skrip** (`KO_FOLDER`): `<tahun>/<komponen>/<unit>/Perjumpaan`, `Pertandingan` atau `Laporan`; logo dan perlembagaan dalam `Profil unit/<komponen>/<unit>` |
 
 - Semua lajur ialah teks; lajur baharu hanya di hujung (`KO_TAB`). Baris tidak dibuang: lajur `Dipadam` diisi cap masa.
@@ -36,9 +36,10 @@ sukan; PAJSK.
 
 ## Kiraan
 - **Rumah**: setiap penyertaan memberi markah penglibatan (mengikut peringkat) + markah tempat kepada rumah murid itu (bukan sekali bagi satu pasukan). Hanya pertandingan yang ditanda *Kira rumah*.
-- **PAJSK** setiap komponen = kehadiran (`hadir / perjumpaan × markah penuh`) + jawatan + peringkat tertinggi + pencapaian tertinggi, dihadkan kepada jumlah
-  maksimum. Komponen pertandingan = komponen unit yang merekodnya. Draf dan rekod yang dipulangkan belum dikira.
-- Jadual rasmi sekolah (30 Dis 2026) terbina dalam skrip (`KO_MARKAH_ARAS`) dan dipakai selagi belum disimpan dalam Tetapan. Markah jawatan, pingat dan saguhati belum ditetapkan.
+- **PAJSK** (garis panduan KPM terkini): setiap komponen 110 = kehadiran 40 (12 kali) + jawatan 10 + pelibatan 20 + komitmen 10 + khidmat sumbangan 10 + pencapaian 20. Pelibatan dan pencapaian mengambil markah
+  tertinggi. Komitmen dan khidmat dinilai oleh guru penasihat (tab Sheet `Penilaian <tahun>`). Jumlah = purata dua peratus terbaik + ekstra kurikulum, maksimum 100. Draf dan rekod yang dipulangkan belum dikira.
+- **Slip sekolah** (skala berasingan, 100): kehadiran 50 (nisbah hadir) + jawatan 10 + penglibatan 20 + pencapaian 20.
+- Jadual rasmi sekolah (30 Dis 2026) terbina dalam skrip (`KO_MARKAH_ARAS`) dan dipakai selagi belum disimpan dalam Tetapan. Markah pingat dan saguhati belum ditetapkan.
 
 ## Penyediaan (sekali)
 1. Buka https://script.google.com/d/1AVIx7uldR_YElcfFrnkya9aAVv9IdUaQm4yoX07jHOGT3TOgmft4vfEe/edit, pilih `kokuUji`, tekan **Run** dan benarkan **semua** akses.
@@ -50,4 +51,4 @@ sukan; PAJSK.
 ```
 cd apps-script/koku && clasp push -f && clasp deploy -i AKfycbyXUHQYgY380WtEZ3ez_GPnomtIjItAJoDTwCg02y9NAIC1J7C7G_ZN1-ZlUr6rqon4 -d "Koku API vX.Y.Z"
 ```
-Ujian: `node tests/koku/uji-api.js` (31) dan `node tests/koku/uji-ui.js` (24).
+Ujian: `node tests/koku/uji-api.js` (32) dan `node tests/koku/uji-ui.js` (25).

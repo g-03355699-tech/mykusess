@@ -51,7 +51,7 @@ uji('tanpa token, akaun luar dan fungsi dalaman ditolak; membaca sahaja tidak me
 });
 uji('murid dan akaun luar ditolak bagi SEMUA fungsi selain muatAwal', () => {
   const p = baharu(), fn = ['senaraiMurid', 'unit', 'simpanUnit', 'padamUnit', 'tambahAhli', 'importAhli', 'ubahJawatan', 'buangAhli', 'simpanRancang', 'simpanJumpa', 'simpanTanding', 'senaraiTanding', 'rekod', 'padamRekod', 'tindakan', 'simpanPdf', 'menunggu', 'rumah', 'pajsk', 'simpanTetapan', 'segerakKelas',
-    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan', 'slip', 'simpanBonus', 'salinPenasihat', 'pantau'];
+    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan', 'slip', 'simpanBonus', 'salinPenasihat', 'pantau', 'penilaian', 'simpanPenilaian'];
   [tMurid, tLuar].forEach((t) => fn.forEach((f) => tolak(() => p.panggil(t, f, 'K01', 'x', PDF), /TIADA_AKSES/)));
   tolak(() => p.panggil(tMurid, 'statistik'), /TIADA_AKSES/); tolak(() => p.panggil(tA, 'statistik'), /TIADA_AKSES/);
 });
@@ -200,16 +200,16 @@ uji('markah rumah dikira bagi SETIAP murid mengikut rumahnya; draf, bukan kiraan
 uji('jadual markah rasmi sekolah dipakai selagi belum disimpan dalam Tetapan: PAJSK, rumah (penglibatan + tempat) dan kehadiran 50', () => {
   const p = baharu(), t = p.panggil(tA, 'muatAwal').tetapan, aras = (o) => ['sekolah', 'zon', 'daerah', 'negeri', 'kebangsaan', 'antarabangsa'].map((k) => [o.sertai[k], ...Object.values(o.capai[k])]);
   sama(aras(t.pajsk), [[8, 8, 7, 6, 5, 4], [11, 11, 10, 9, 8, 7], [11, 11, 10, 9, 8, 7], [14, 14, 13, 12, 11, 10], [17, 17, 16, 15, 14, 13], [20, 20, 19, 18, 17, 16]]);
-  sama(aras(t.mRumah), [[8, 8, 7, 6], [11, 11, 10, 9], [11, 11, 10, 9], [14, 14, 13, 12], [17, 17, 16, 15], [20, 20, 19, 18]]); sama([t.pajsk.hadir, t.pajsk.jawatan, t.pajsk.had], [50, {}, 100]);
+  sama(aras(t.mRumah), [[8, 8, 7, 6], [11, 11, 10, 9], [11, 11, 10, 9], [14, 14, 13, 12], [17, 17, 16, 15], [20, 20, 19, 18]]); sama([t.pajsk.hadir, Object.values(t.pajsk.jawatan), t.pajsk.had], [50, [10, 10, 8, 8, 7, 7, 6, 6, 5, 4, 2], 100]);
   // tetapan lain disimpan: jadual kekal; johan sekolah = 8 + 8, naib negeri = 14 + 13, emas (tiada dalam jadual) = penglibatan sahaja
   p.panggil(tAdmin, 'simpanTetapan', { sasaran: 10 });
   [tanding(p, { peserta: [{ m: p.id.ADAM, c: 'johan' }] }), tanding(p, { n: 'Negeri', p: 'negeri', peserta: [{ m: p.id.AIMAN, c: 'naib' }, { m: p.id.ALYA, c: 'emas' }] })].forEach((d) => p.panggil(tA, 'tindakan', 'tanding', p.panggil(tA, 'simpanTanding', d).id, 'hantar'));
   sama(p.panggil(tA, 'rumah').rumah, [{ n: 'Wira', m: 27 }, { n: 'Waja', m: 16 }, { n: 'Satria', m: 14 }, { n: 'Perdana', m: 0 }]);
-  p.panggil(tA, 'simpanJumpa', jumpa(p)); const x = p.panggil(tA, 'pajsk', '4 NILAM'), k = x.murid.find((m) => m.n.startsWith('AIMAN')).kelab; sama([x.sedia, k.mHadir, k.mSertai, k.mCapai, k.jumlah], [false, 50, 14, 13, 77]);
+  p.panggil(tA, 'simpanJumpa', jumpa(p)); const sl = (n) => p.panggil(tA, 'slip', '4 NILAM').murid.find((m) => m.n.startsWith(n)).kelab; sama(sl('AIMAN'), { hadir: 50, jawatan: 4, sertai: 14, capai: 13, jumlah: 81 });          // hadir semua perjumpaan: ahli aktif
   // contoh sebenar daripada slip sekolah: 50 + 10 + 17 + 8 = 85 (penglibatan kebangsaan, johan sekolah)
-  p.panggil(tAdmin, 'simpanTetapan', { pajsk: Object.assign({}, t.pajsk, { jawatan: { Pengerusi: 10 } }) }); p.panggil(tA, 'ubahJawatan', p.panggil(tA, 'unit', 'K01').ahli.find((a) => /ADAM/.test(a.n)).id, 'Pengerusi');
+  p.panggil(tA, 'ubahJawatan', p.panggil(tA, 'unit', 'K01').ahli.find((a) => /ADAM/.test(a.n)).id, 'Pengerusi');
   p.panggil(tA, 'tindakan', 'tanding', p.panggil(tA, 'simpanTanding', tanding(p, { n: 'Kebangsaan', p: 'kebangsaan', peserta: [{ m: p.id.ADAM, c: 'sertai' }] })).id, 'hantar');
-  const y = p.panggil(tA, 'pajsk', '4 NILAM'), a = y.murid.find((m) => m.n.startsWith('ADAM')).kelab; sama([y.sedia, a.mHadir, a.mJawatan, a.mSertai, a.mCapai, a.jumlah], [true, 50, 10, 17, 8, 85]);
+  sama(sl('ADAM'), { hadir: 50, jawatan: 10, sertai: 17, capai: 8, jumlah: 85 });
 });
 uji('peserta: acara berulang, pencapaian kosong dan murid palsu ditolak; padam membuang kiraan', () => {
   const p = baharu();
@@ -217,21 +217,37 @@ uji('peserta: acara berulang, pencapaian kosong dan murid palsu ditolak; padam m
   tolak(() => p.panggil(tA, 'simpanTanding', tanding(p, { peserta: [{ m: 'mxx', c: 'johan' }] })), /tiada dalam APDM/); tolak(() => p.panggil(tA, 'simpanTanding', tanding(p, { peserta: [] })), /sekurang-kurangnya/); tolak(() => p.panggil(tA, 'simpanTanding', tanding(p, { p: '' })), /peringkat/);
   const id = p.panggil(tA, 'simpanTanding', tanding(p)).id; sama([p.panggil(tA, 'padamRekod', 'tanding', id).tanding, p.panggil(tA, 'senaraiTanding')], [[], []]);
 });
-uji('PAJSK: kehadiran, jawatan, peringkat dan pencapaian tertinggi, had jumlah; Bersebab ikut tetapan', () => {
-  const p = baharu(), u = p.panggil(tA, 'unit', 'K01');
-  sama(p.panggil(tA, 'pajsk', '4 NILAM').sedia, false);
-  const jad = { hadir: 40, jawatan: { Pengerusi: 10, Ahli: 2 }, sertai: { sekolah: 5, negeri: 15 }, capai: { sekolah: { johan: 8 }, negeri: { sertai: 3 } }, had: 100 };
-  p.panggil(tAdmin, 'simpanTetapan', { pajsk: jad }); p.panggil(tA, 'ubahJawatan', u.ahli.find((a) => /ALYA/.test(a.n)).id, 'Pengerusi');
+uji('PAJSK KPM (110): hadir / 12 x 40, jawatan, pelibatan dan pencapaian tertinggi, khidmat automatik peringkat sekolah; Bersebab ikut tetapan', () => {
+  const p = baharu(), u = p.panggil(tA, 'unit', 'K01'), k = (n) => p.panggil(tB, 'pajsk', '4 nilam').murid.find((m) => m.n.startsWith(n));
+  p.panggil(tA, 'ubahJawatan', u.ahli.find((a) => /ALYA/.test(a.n)).id, 'Pengerusi');
   p.panggil(tA, 'simpanJumpa', jumpa(p)); p.panggil(tA, 'simpanJumpa', jumpa(p, { bil: 2, tiada: [], gambar: [] }));
-  [tanding(p, { peserta: [{ m: p.id.ALYA, c: 'johan' }] }), tanding(p, { n: 'Pantun Negeri', p: 'negeri', peserta: [{ m: p.id.ALYA, c: 'sertai' }] })].forEach((d) => p.panggil(tA, 'tindakan', 'tanding', p.panggil(tA, 'simpanTanding', d).id, 'hantar'));
-  const k = (n) => p.panggil(tB, 'pajsk', '4 nilam').murid.find((m) => m.n.startsWith(n));
-  sama(k('ALYA').kelab, { un: 'Persatuan Bahasa Melayu', jw: 'Pengerusi', h: 1, b: 1, n: 2, mHadir: 20, mJawatan: 10, mSertai: 15, bSertai: 'Negeri', mCapai: 8, bCapai: 'Johan, Sekolah', jumlah: 53 });
-  sama([k('ADAM').kelab.jumlah, k('ADAM').sukan, k('NUR')], [42, null, undefined].map((x) => (x === undefined ? null : x)));          // NUR bukan ahli mana-mana unit: tidak disenaraikan
-  p.panggil(tAdmin, 'simpanTetapan', { pajsk: Object.assign({}, jad, { sebab: true, had: 50 }) }); sama([k('ALYA').kelab.mHadir, k('ALYA').kelab.jumlah], [40, 50]);
+  [tanding(p, { peserta: [{ m: p.id.ALYA, c: 'johan' }] }), tanding(p, { n: 'Pantun Negeri', p: 'negeri', peserta: [{ m: p.id.ALYA, c: 'sertai' }, { m: p.id.ADAM, c: 'pel2' }, { m: p.id.AIMAN, c: 'emas' }] })].forEach((d) => p.panggil(tA, 'tindakan', 'tanding', p.panggil(tA, 'simpanTanding', d).id, 'hantar'));
+  // ALYA: hadir 1/12 x 40 = 3.33, pengerusi 10, negeri Pelibatan I 14, johan sekolah 8, peserta sekolah (khidmat) 10
+  sama(k('ALYA').kelab, { un: 'Persatuan Bahasa Melayu', jw: 'Pengerusi', h: 1, b: 1, n: 2, km: [], kh: 'peserta', khAuto: 'peserta', mHadir: 3.33, mJawatan: 10, mSertai: 14, bSertai: 'Negeri, Pelibatan I', mCapai: 8, bCapai: 'Johan, Sekolah',
+    mKomitmen: 0, mKhidmat: 10, bKhidmat: 'Atlet atau peserta', jumlah: 45.33, peratus: 41.21 });
+  sama([k('ALYA').purata, k('ALYA').ekstra, k('ALYA').jumlah, k('ALYA').gred], [20.61, 0, 20.61, 'D']);
+  const s = (n) => { const x = k(n).kelab; return [x.jw, x.mHadir, x.mJawatan, x.mSertai, x.mCapai, x.mKhidmat]; };
+  sama([s('ADAM'), s('AIMAN')], [['Ahli aktif', 6.67, 4, 10, 0, 0], ['Ahli aktif', 6.67, 4, 14, 0, 0]]);          // Pelibatan II negeri 10; pingat emas tidak dikira sebagai pencapaian
+  sama([k('ADAM').sukan, k('NUR') === undefined], [null, true]);          // NUR bukan ahli mana-mana unit: tidak disenaraikan
+  p.panggil(tAdmin, 'simpanTetapan', { pajsk: Object.assign({}, p.panggil(tAdmin, 'muatAwal').tetapan.pajsk, { sebab: true }) }); sama(k('ALYA').kelab.mHadir, 6.67);
+  // 12 perjumpaan = 40; lebih daripada 12 tidak menambah markah
+  for (let i = 3; i <= 13; i++) p.panggil(tA, 'simpanJumpa', jumpa(p, { bil: i, tarikh: '2026-0' + (i < 10 ? i : 9) + '-0' + (i % 9 + 1), tiada: [], gambar: [] })); sama([k('ALYA').kelab.n, k('ALYA').kelab.mHadir], [13, 40]);
+  p.panggil(tAdmin, 'simpanBonus', p.id.ALYA, 'Ketua Kelas', 5); sama([k('ALYA').kelab.jumlah, k('ALYA').kelab.peratus, k('ALYA').purata, k('ALYA').jumlah, k('ALYA').gred], [82, 74.55, 37.28, 42.28, 'C']);
   // murid melihat markahnya sendiri, dan tiada nama murid lain
   const m = p.panggil(tokenUji('m-3@moe-dl.edu.my'), 'muatAwal');
-  sama([m.peranan, m.saya, m.pajsk.kelab.jumlah, m.tanding.length, m.tahun], ['MURID', { nama: 'ALYA MAISARAH BINTI RAZAK', kelas: '4 NILAM', rumah: 'Satria' }, 50, 2, 2026]);
+  sama([m.peranan, m.saya, m.pajsk.kelab.jumlah, m.pajsk.gred, m.tanding.length, m.tahun], ['MURID', { nama: 'ALYA MAISARAH BINTI RAZAK', kelas: '4 NILAM', rumah: 'Satria' }, 82, 'C', 2, 2026]);
   assert.ok(!/ADAM|DANISH|AMINAH/.test(JSON.stringify(m)));
+});
+uji('penilaian guru: komitmen maksimum 4 ciri (had 10) dan khidmat; ramai sekali gus; hanya penasihat; yang lebih tinggi antara penilaian dan rekod dipakai', () => {
+  const p = baharu(), km = ['pimpin', 'urus', 'masa', 'cuba'], k = (x, n) => x.murid.find((m) => m.n.startsWith(n));
+  tolak(() => p.panggil(tB, 'simpanPenilaian', 'K01', [p.id.ADAM], { komitmen: km }), /AKSES_DITOLAK/); tolak(() => p.panggil(tA, 'simpanPenilaian', 'K01', [p.id.ADAM], { komitmen: km.concat('minat') }), /maksimum 4/);
+  tolak(() => p.panggil(tA, 'simpanPenilaian', 'K01', [p.id.ADAM], { komitmen: ['constructor'] }), /tidak sah/); tolak(() => p.panggil(tA, 'simpanPenilaian', 'K01', [p.id.HANA], { komitmen: [] }), /sekurang-kurangnya/);
+  let x = p.panggil(tA, 'simpanPenilaian', 'K01', [p.id.ADAM, p.id.ALYA], { komitmen: km, khidmat: 'sokongan' });
+  sama([x.disimpan, k(x, 'ADAM').dinilai, k(x, 'ADAM').p.mKomitmen, k(x, 'ADAM').p.mKhidmat, k(x, 'AIMAN').dinilai, k(x, 'AIMAN').p.mKomitmen], [2, true, 10, 5, false, 0]);
+  x = p.panggil(tA, 'simpanPenilaian', 'K01', [p.id.ADAM], { komitmen: ['masa'], khidmat: '' }); sama([k(x, 'ADAM').p.mKomitmen, k(x, 'ADAM').p.mKhidmat, k(x, 'ALYA').p.mKomitmen, buku(p).getSheetByName('Penilaian 2026').d.length], [2, 0, 10, 3]);
+  p.panggil(tA, 'tindakan', 'tanding', p.panggil(tA, 'simpanTanding', tanding(p, { peserta: [{ m: p.id.ALYA, c: 'sertai' }, { m: p.id.ADAM, c: 'pel3' }] })).id, 'hantar');
+  x = p.panggil(tB, 'penilaian', 'K01'); sama([x.boleh, k(x, 'ALYA').p.kh, k(x, 'ALYA').p.mKhidmat, k(x, 'ADAM').p.kh, k(x, 'ADAM').p.mKhidmat], [false, 'peserta', 10, 'sokongan', 5]);
+  sama([p.panggil(tA, 'rumah').rumah.find((r) => r.n === 'Waja').m, p.panggil(tA, 'pantau').unit[0].dinilai], [0, 2]);          // ADAM (Pelibatan III): tiada markah rumah
 });
 
 uji('slip: purata dua terbaik + bonus dibundar ke bawah, gred, had 100; No. KP penuh hanya untuk pengurus markah dan murid sendiri', () => {
@@ -335,7 +351,7 @@ uji('pantau: kiraan setiap unit bagi tahun itu, tanpa nama murid; semua guru bol
   const j = p.panggil(tA, 'simpanJumpa', jumpa(p)).id, t = p.panggil(tA, 'simpanTanding', tanding(p)).id;
   p.panggil(tA, 'tindakan', 'jumpa', j, 'hantar'); p.panggil(tA, 'simpanPdf', 'jumpa', j, PDF); p.panggil(tA, 'simpanProfil', 'K01', { visi: 'V', misi: '', logo: JPG }); p.panggil(tA, 'simpanLaporan', 'K01', {});
   const { kemas, ...u } = unit(tB, 'K01');
-  sama(u, { id: 'K01', k: 'kelab', n: 'Persatuan Bahasa Melayu', guru: [AMINAH], guruLama: [], ahli: 4, tiadaJawatan: ['Setiausaha'], rancang: 4, jumpa: 1, lewat: 1, hadir: 50, opr: { draf: 1, hantar: 1, semak: 0, sah: 0, pulang: 0 },
+  sama(u, { id: 'K01', k: 'kelab', n: 'Persatuan Bahasa Melayu', guru: [AMINAH], guruLama: [], ahli: 4, dinilai: 0, tiadaJawatan: ['Setiausaha'], rancang: 4, jumpa: 1, lewat: 1, hadir: 50, opr: { draf: 1, hantar: 1, semak: 0, sah: 0, pulang: 0 },
     tanpaPdf: 0, tanding: 1, laporan: 1, visi: true, misi: false, logo: true, perlembagaan: false });
   assert.ok(kemas.startsWith(HARI)); p.panggil(tA, 'tindakan', 'tanding', t, 'hantar'); assert.strictEqual(unit(tA, 'K01').tanpaPdf, 1);
   p.panggil(tA, 'simpanPdfLaporan', 'K01', PDF); p.panggil(tA, 'simpanPerlembagaan', 'K01', 'a.pdf', PDF); sama([unit(tA, 'K01').laporan, unit(tA, 'K01').perlembagaan, unit(tA, 'U06').ahli], [2, true, 0]);

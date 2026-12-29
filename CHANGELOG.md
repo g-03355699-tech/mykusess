@@ -1,5 +1,14 @@
 # Log Perubahan MyKUSESS
 
+## 1.96.0 — 30 Dis 2026
+**Koku 1.9.0: PAJSK mengikut garis panduan KPM terkini**
+- Setiap komponen dinilai daripada 110: kehadiran 40, jawatan 10, pelibatan 20, komitmen 10, khidmat sumbangan 10, pencapaian 20; purata dua terbaik, ekstra kurikulum dan gred
+- Tab Penilaian PAJSK dalam setiap unit: guru penasihat menilai komitmen dan khidmat, seorang atau ramai murid sekali gus
+- Rekod pertandingan: pilihan Pelibatan II (petugas, jawatankuasa) dan Pelibatan III (penyokong)
+- Markah jawatan sudah diisi (pengerusi 10, naib 8, setiausaha dan bendahari 7, naib setiausaha dan naib bendahari 6, AJK 5, ahli aktif 4, ahli 2)
+- Slip Koku kekal dengan markah kokurikulum sekolah (50 + 10 + 20 + 20), berasingan daripada PAJSK
+- Pemantauan: perkara baharu, Penilaian PAJSK
+
 ## 1.95.0 — 30 Dis 2026
 **Koku 1.8.0: jadual markah rasmi sekolah**
 - Markah penglibatan dan pencapaian PAJSK mengikut peringkat (sekolah 8 hingga antarabangsa 20) sudah diisi; kehadiran penuh 50 mengikut slip sekolah

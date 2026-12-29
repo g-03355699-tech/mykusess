@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.93.0 — 29 Dis 2026
+**Pelan sekolah dalam Hubungi Kami**
+- Model 3D sekolah di bawah peta Google: boleh diputar, dizum, dibuka pada paparan penuh; 24 lokasi berlabel (BM / BI) dan pilihan "Cari lokasi" yang mendekati bangunan
+- Tab Ilustrasi: pelan isometrik asal tanpa latar kuning, boleh dizum dan diseret; dipaparkan secara automatik jika peranti tidak menyokong 3D
+- Dimuat hanya apabila bahagian pelan kelihatan, jadi halaman lain tidak menjadi lebih berat
+
 ## 1.92.3 — 29 Dis 2026
 **e-Booking 1.2.2**
 - Subjek BAHASA CINA ditambah ke dalam senarai

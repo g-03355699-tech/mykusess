@@ -6,7 +6,7 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.92.3",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  versi: "1.93.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
   tarikhVersi: "29 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
@@ -207,11 +207,11 @@ const APPS_LALAI = [
   },
   {
     id: "hubungi", nama: "Hubungi Kami", ikon: "address-book", warna: "#0D9488",
-    ringkas: "Alamat, peta, telefon & media sosial sekolah",
-    penerangan: "Maklumat perhubungan SM Sains Kuala Selangor: alamat, peta lokasi (Google Maps / Waze), e-mel, laman web, telefon, faks dan media sosial rasmi sekolah. Tekan nombor telefon untuk terus mendail. Tiada log masuk diperlukan.",
-    ringkas_en: "School address, map, phone & social media", pengguna_en: "Everyone", nama_en: "Contact Us",
-    penerangan_en: "Contact details for SM Sains Kuala Selangor: address, location map (Google Maps / Waze), email, website, telephone, fax and the school's official social media. Tap a phone number to call it directly. No sign-in needed.",
-    versiPenerangan: 1,
+    ringkas: "Alamat, peta, pelan 3D, telefon & media sosial sekolah",
+    penerangan: "Maklumat perhubungan SM Sains Kuala Selangor: alamat, peta lokasi (Google Maps / Waze), pelan sekolah 3D yang boleh dizum dan diputar, e-mel, laman web, telefon, faks dan media sosial rasmi sekolah. Tekan nombor telefon untuk terus mendail. Tiada log masuk diperlukan.",
+    ringkas_en: "School address, map, 3D school plan, phone & social media", pengguna_en: "Everyone", nama_en: "Contact Us",
+    penerangan_en: "Contact details for SM Sains Kuala Selangor: address, location map (Google Maps / Waze), a 3D school map you can zoom and rotate, email, website, telephone, fax and the school's official social media. Tap a phone number to call it directly. No sign-in needed.",
+    versiPenerangan: 2,
     pengguna: "Semua", url: "#hubungi", nota: "", susunan: 13, aktif: true, baru: true,
   },
   {

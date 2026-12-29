@@ -33,6 +33,7 @@ public/
   erelief/            e-Relief (borang ketidakhadiran guru), lihat di bawah
   ebooking/           e-Booking (tempahan bilik khas), lihat di bawah
   warga/              Wargaku (direktori guru dan murid, guru sahaja), lihat di bawah
+  pelan.js, pelan3d.js  Pelan sekolah 3D dan ilustrasi dalam Hubungi Kami (vendor/three = three.js, MIT)
   takwimku/           Takwimku (takwim sekolah untuk semua), lihat di bawah
   delima/             ID DELIMa (permohonan reset kata laluan ID DELIMa, tanpa log masuk), lihat di bawah
   jadualku/           Jadualku (jadual waktu guru, kelas dan bilik; PDF dalam folder Drive), lihat di bawah

@@ -636,3 +636,36 @@ details.acc .acc-isi p{margin:0 0 6px;}
   .bhs-suis button{width:40px; height:40px; min-width:0; padding:0; border-radius:11px; font-size:0.78rem;}
 }
 @media (min-width:1100px){ .bhs-suis button{height:36px; min-width:40px; font-size:0.8rem;} }
+
+/* ---------- Pelan sekolah (Hubungi Kami; pelan.js, pelan3d.js) ---------- */
+.p3d{background:var(--surface); border-radius:16px; box-shadow:var(--shadow); margin-bottom:10px; padding:12px; overflow:hidden;}
+.p3d [hidden]{display:none !important;}
+.p3d-kepala{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+.p3d-kepala h3{margin:0; flex:1; font-size:.95rem; font-weight:600; display:flex; align-items:center; gap:8px;}
+.p3d-kepala h3::before{content:""; width:4px; height:16px; border-radius:4px; background:var(--accent);}
+.p3d-seg{display:flex; background:var(--tile); border-radius:99px; padding:3px;}
+.p3d-seg button{border:0; background:none; font:600 .74rem inherit; font-family:inherit; color:var(--muted); padding:7px 14px; border-radius:99px; cursor:pointer; min-height:34px;}
+.p3d-seg button[aria-selected=true]{background:var(--surface); color:var(--primary); box-shadow:0 1px 4px rgba(0,0,0,.14);}
+.p3d-seg button:disabled{opacity:.4;}
+.p3d-pentas{position:relative; height:min(112vw, 430px); border-radius:14px; overflow:hidden; background:linear-gradient(#eaf5ff, #f8fcf4); user-select:none; -webkit-user-select:none;}
+.p3d-3d,.p3d-gambar,.p3d-kanvas{position:absolute; inset:0;}
+.p3d-kanvas canvas{display:block; width:100%; height:100%; cursor:grab;} .p3d-kanvas canvas.tunjuk{cursor:pointer;} .p3d-kanvas canvas:active{cursor:grabbing;}
+.p3d-lapis{position:absolute; inset:0; overflow:hidden; pointer-events:none; isolation:isolate;}
+.p3d-label{position:absolute; left:0; top:0; border:0; background:none; padding:0; width:0; height:0; pointer-events:none; font-family:inherit;}
+.p3d-label span{position:absolute; left:0; bottom:9px; transform:translateX(-50%); white-space:nowrap; background:#17264f; color:#fff; font-size:.68rem; font-weight:600; line-height:1; padding:6px 8px; border-radius:7px; box-shadow:0 2px 6px rgba(20,30,60,.28);}
+.p3d-label i{position:absolute; left:-5px; top:-9px; width:10px; height:10px; border-radius:50%; background:#fff; border:3px solid #17264f; box-sizing:border-box;}
+.p3d-label.titik span{visibility:hidden;}
+.p3d-label.pilih span{background:var(--primary); font-size:.78rem; padding:8px 11px;} .p3d-label.pilih i{border-color:var(--primary);}
+.p3d-gambar{cursor:grab; overflow:hidden;} .p3d-gambar img{position:absolute; left:50%; top:50%; max-width:none; transform:translate(-50%,-50%); will-change:transform; pointer-events:none;}
+.p3d-cari{position:absolute; left:10px; top:10px; max-width:calc(100% - 76px); width:190px; height:42px; border-radius:12px; border:1px solid var(--border); background:rgba(255,255,255,.94); font:500 16px inherit; font-family:inherit; color:var(--text); padding:0 10px; z-index:3;}
+.p3d-alat{position:absolute; right:10px; top:10px; display:flex; flex-direction:column; gap:6px; z-index:3;}
+.p3d-alat button{width:42px; height:42px; border-radius:12px; border:1px solid var(--border); background:rgba(255,255,255,.94); color:#17264f; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0;}
+.p3d-alat button:active{background:var(--tile);} .p3d-alat button.mati{opacity:.5;}
+.p3d-nota{margin:8px 2px 0; font-size:.72rem; color:var(--muted); line-height:1.5;}
+.p3d-muat{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:10px; font-size:.8rem; color:var(--muted);}
+.p3d-muat i{width:20px; height:20px; border-radius:50%; border:3px solid var(--border); border-top-color:var(--primary); animation:p3dPusing .8s linear infinite;} @keyframes p3dPusing{to{transform:rotate(360deg);}}
+.p3d.penuh{position:fixed; inset:0; z-index:9999; margin:0; border-radius:0; padding:max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); display:flex; flex-direction:column;}
+.p3d.penuh .p3d-pentas{flex:1; height:auto;} html.p3d-kunci,html.p3d-kunci body{overflow:hidden;}
+@media (min-width:640px){ .p3d-pentas{height:520px;} .p3d{padding:14px;} .p3d-label span{font-size:.74rem;} }
+@media (min-width:1100px){ .p3d-pentas{height:600px;} }
+@media print{ .p3d-alat,.p3d-cari,.p3d-seg,.p3d-nota{display:none !important;} }

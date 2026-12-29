@@ -347,6 +347,7 @@ function setTab(t){
 function render(){
   document.body.dataset.tab = state.tab;          // paparan desktop: lebar kandungan mengikut tab (css/style.css)
   renderTabs();
+  if (state.tab !== 'hubungi' && window.tinggalPelan) window.tinggalPelan();          // pelan sekolah: tutup paparan penuh
   const sekat = halamanDisekat(); sekatLepas = !!sekat;
   if (sekat) return renderSekat(sekat);
   ({ utama: renderUtama, info: renderInfo, panduan: renderPanduan, admin: renderAdmin, kad: renderKad, enrolmen: renderEnrolmen, hubungi: renderHubungi }[state.tab] || renderUtama)();
@@ -2277,6 +2278,7 @@ function renderHubungi(){
         <a href="https://waze.com/ul?ll=${ll[0]},${ll[1]}&navigate=yes" target="_blank" rel="noopener">${ic('brand-waze', '#1B3A9E')} Waze</a>
         <span>${ll[0]}, ${ll[1]}</span>
       </div></div>` : ''}
+    <div id="tempatPelan"></div>
     ${biasa.length ? `<div class="form-card hub-senarai">${biasa.map(it => { const J = JENIS_HUB[it.jenis] || JENIS_HUB.lain, u = pautanHub(it);
       const isi = `<span class="hub-ikon" style="--w:${J.w}"><img src="${icUrl(J.ikon, J.w)}" alt=""></span>
         <span class="hub-teks"><small>${esc(it.label || J.l)}</small><b>${esc(paparNilai(it))}</b></span>
@@ -2286,6 +2288,8 @@ function renderHubungi(){
       <div class="hub-sosial">${sosial.map(it => { const J = JENIS_HUB[it.jenis];
         return `<a href="${esc(pautanHub(it))}" target="_blank" rel="noopener" style="--w:${J.w}"><span><img src="${icUrl(J.ikon, '#ffffff')}" alt=""></span><b>${esc(it.label || J.l)}</b></a>`; }).join('')}</div>` : ''}
     ${!items.length ? '<div class="empty">Maklumat perhubungan belum diisi.</div>' : ''}`;
+  // pelan sekolah 3D dan ilustrasi (pelan.js); kegagalan memuatkannya tidak menjejaskan maklumat perhubungan
+  import('./pelan.js').then(m => { const e = document.getElementById('tempatPelan'); if (e) m.pasang(e, { en: L(false, true) }); }).catch(e => console.warn('Pelan sekolah', e));
 }
 
 /* ---------- Admin: Hubungi ---------- */

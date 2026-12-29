@@ -689,6 +689,12 @@ async function uji(nama, fn) {
     await tiadaLimpahan(d.page, 'desktop laporan');
     await tangkap(d.page, 'pdpcku-15-desktop-laporan', true);
   });
+  await uji('APDM dinaikkan: tingkatan pelik tidak muncul; laporan tarikh lama menawarkan kelas pada tarikh itu', async () => {
+    p.ssGuru.sheets.APDM.d.forEach((r) => { if (r[4] === 'TINGKATAN LIMA') r[4] = ''; else if (r[4] === 'TINGKATAN EMPAT') r[4] = 'TINGKATAN LIMA'; else if (r[4] === 'TINGKATAN DUA') r[4] = 'TINGKATAN TIGA'; }); p.cache.clear();
+    await d.page.reload(); await d.page.waitForSelector('#kadBaharu'); assert.deepStrictEqual(await d.page.locator('#bTing button').allInnerTexts(), ['T3', 'T5']); await d.page.click('.tab-modul button[data-tab="Laporan"]'); await d.page.waitForSelector('#lpKelas');
+    await d.page.evaluate((h) => ubahHarian(h, '4 NILAM'), HARI); await d.page.waitForFunction(() => L.data && L.data.kelas === '4 NILAM'); assert.ok((await d.page.locator('#lpKelas option').allInnerTexts()).includes('4 NILAM'));
+    await d.page.evaluate(() => ubahHarian('2026-08-05', '')); await d.page.waitForFunction(() => L.data && L.data.tarikh === '2026-08-05'); assert.deepStrictEqual([await d.page.locator('#lpRalat').count(), (await d.page.locator('#lpKelas option').allInnerTexts()).includes('5 NILAM')], [0, true]);
+  });
   await uji('tiada ralat JavaScript', async () => { assert.deepStrictEqual(ralat.concat(a.ralat, d.ralat), []); });
 
   await browser.close();

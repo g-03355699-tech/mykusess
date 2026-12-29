@@ -16,7 +16,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.3.4';
+const VERSI = '1.4.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const PC_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -476,16 +476,40 @@ function muridKelas(senarai) {
   kelas.forEach(k => { mahu[k] = 1; });
   return apdm_().murid.filter(m => mahu[m.kelas]);
 }
-/** Nama kelas yang dihantar klien → nama tepat dalam APDM. */
-function kelasSah_(senarai) {
-  const a = apdm_();
+/* ---------- Kelas murid pada sesuatu tarikh ----------
+ * APDM hanya tahu kelas SEKARANG. Apabila ia dinaikkan ke tahun baharu, laporan dan suntingan bagi tarikh lama mesti memakai kelas pada tarikh itu.
+ * Kelas lama dibaca daripada sesi satu kelas (Ahli + Kelas) dan catatan murid dalam bulan itu, sesi paling hampir dengan `tarikh` diutamakan. Murid
+ * tanpa rekod: kelas APDM ditolak setahun. Dipakai hanya jika kebanyakan murid memang setingkat lebih rendah pada tarikh itu; selainnya APDM terus. */
+function kelasSebelum_(k) {
+  if (/(^|\s)TPS$/.test(k) || /^(1|P) /.test(k)) return '';          // pindah, atau belum masuk sekolah ini
+  return /^[2-6] /.test(k) ? (Number(k.charAt(0)) - 1) + k.slice(1) : /^\d/.test(k) ? '' : '5 ' + k;
+}
+/** → {murid, ikutId, kelas, semuaKelas, lama}: bentuk yang sama dengan apdm_(), bagi `tarikh`. sesi = semua sesi (penuh) bulan / minggu itu. */
+function muridPada_(tarikh, sesi) {
+  const a = apdm_(), peta = {}, ting = k => (/^\d/.test(k) ? Number(k.charAt(0)) : 0), jauh = s => Math.abs(Date.parse(s.tarikh) - Date.parse(tarikh));
+  if (a.ralat) throw new Error('Senarai murid APDM tidak dapat dibaca: ' + a.ralat);
+  sesi.slice().sort((x, y) => jauh(y) - jauh(x)).forEach(s => {
+    if (!s.kumpulan && s.kelas.length === 1) (s.ahli || []).forEach(id => { peta[id] = s.kelas[0]; });
+    (s.catat || []).forEach(x => { if (x.k) peta[x.i] = x.k; });
+  });
+  let sama = 0, naik = 0;
+  Object.keys(peta).forEach(id => { const m = a.ikutId[id]; if (!m) return; const x = ting(peta[id]), y = ting(m.kelas); if (x === y) sama++; else if (y === x + 1 || (x === 5 && !y)) naik++; });
+  if (naik <= sama) return Object.assign({ lama: false }, a);
+  const murid = susunMurid_(a.murid.map(m => ({ id: m.id, nama: m.nama, kelas: peta[m.id] || kelasSebelum_(m.kelas) })).filter(m => m.kelas)), ikutId = {}, bil = {};
+  murid.forEach(m => { ikutId[m.id] = m; bil[m.kelas] = (bil[m.kelas] || 0) + 1; });
+  const kelas = Object.keys(bil).sort().map(k => ({ nama: k, bil: bil[k] }));
+  return { murid, ikutId, kelas, semuaKelas: kelas, ralat: '', lama: true };
+}
+/** Nama kelas yang dihantar klien → nama tepat dalam APDM (atau dalam `sumber` = muridPada_ bagi tarikh lama). */
+function kelasSah_(senarai, sumber) {
+  const a = sumber || apdm_();
   if (a.ralat) throw new Error('Senarai murid APDM tidak dapat dibaca: ' + a.ralat);
   const ada = {}, out = [];
   a.semuaKelas.forEach(k => { ada[normKelas_(k.nama)] = k.nama; });
   (Array.isArray(senarai) ? senarai : [senarai]).forEach(k => {
     const n = normKelas_(k);
     if (!n) return;
-    if (!ada[n]) throw new Error('Kelas "' + n.slice(0, 40) + '" tiada dalam APDM.');
+    if (!ada[n]) throw new Error('Kelas "' + n.slice(0, 40) + '" tiada dalam ' + (a.lama ? 'rekod murid pada tarikh itu.' : 'APDM.'));
     if (out.indexOf(ada[n]) < 0) out.push(ada[n]);
   });
   if (!out.length) throw new Error('Pilih sekurang-kurangnya satu kelas.');
@@ -633,8 +657,8 @@ function padamKumpulan(id) {
  * ditentukan bagi setiap murid mengikut ARAS kelasnya (aras_), jadi dalam sesi yang merentas rehat, atau sesi gabungan dua aras, setiap
  * murid hanya berstatus pada waktu PdPc arasnya sendiri. Murid yang sudah tiada dalam APDM memakai aras kelas pertama sesi itu.
  */
-function statusHari_(sesi, t, kecuali) {
-  const st = {}, dari = {}, a = apdm_(), arasId = {};
+function statusHari_(sesi, t, kecuali, sumber) {
+  const st = {}, dari = {}, a = sumber || apdm_(), arasId = {};
   sesi.slice().sort((x, y) => ((x.kemas || x.masa) < (y.kemas || y.masa) ? -1 : (x.kemas || x.masa) > (y.kemas || y.masa) ? 1 : 0)).forEach(s => {
     if (s.id === kecuali || !s.ahli) return;
     const c = {}, lalai = aras_(s.kelas[0]);
@@ -748,10 +772,8 @@ function sahWaktu_(v, sasar) {
       throw new Error('Waktu pertama dan terakhir mesti waktu PdPc, bukan rehat atau makan tengah hari (' + PC_ARAS[ar] + ').');
   });
 }
-/** Sasaran satu sesi: kumpulan gabungan (d.kumpulan = id) atau satu / beberapa kelas (d.kelas). → {jenis, kelas, kumpulan, namaKumpulan, murid}. */
-function sasaran_(d) {
-  const a = apdm_();
-  if (a.ralat) throw new Error('Senarai murid APDM tidak dapat dibaca: ' + a.ralat);
+/** Murid mengikut `a` = muridPada_(tarikh sesi). Sasaran satu sesi: kumpulan gabungan (d.kumpulan = id) atau satu / beberapa kelas (d.kelas). → {jenis, kelas, kumpulan, namaKumpulan, murid}. */
+function sasaran_(d, a) {
   if (d && d.kumpulan) {
     const k = bacaKumpulan_().filter(x => x.id === String(d.kumpulan))[0];
     if (!k) throw new Error('Kumpulan tidak dijumpai. Muat semula halaman.');
@@ -759,7 +781,7 @@ function sasaran_(d) {
     if (!murid.length) throw new Error('Tiada murid kumpulan ini dalam APDM. Kemas kini kumpulan itu.');
     return { jenis: 'kumpulan', kelas: murid.map(m => m.kelas).filter((x, i, s) => s.indexOf(x) === i).sort(), kumpulan: k.id, namaKumpulan: k.nama, murid: susunMurid_(murid) };
   }
-  const kelas = kelasSah_(d && d.kelas), mahu = {};
+  const kelas = kelasSah_(d && d.kelas, a), mahu = {};
   kelas.forEach(k => { mahu[k] = 1; });
   const murid = a.murid.filter(m => mahu[m.kelas]);
   if (murid.length > PC_MAKS_AHLI * 3) throw new Error('Terlalu ramai murid dalam satu sesi.');
@@ -780,11 +802,11 @@ function sesiSendiri_(senarai, saya, sasar, w1, w2) {
  * lain = status murid itu pada waktu LAIN hari tersebut (rentetan_), supaya guru nampak murid yang hadir sebelum ini tetapi tiada sekarang.
  */
 function bukaSesi(d) {
-  const saya = wajibGuru_(), v = sahSesi_(d, saya), sasar = sasaran_(d), t = tetapan_();
+  const saya = wajibGuru_(), v = sahSesi_(d, saya), bulanS = bacaSesi_(v.tarikh.slice(0, 7), true), P = muridPada_(v.tarikh, bulanS), sasar = sasaran_(d, P), t = tetapan_();
   sahWaktu_(v, sasar);
-  const hari = sesiTarikh_(v.tarikh, true);
+  const hari = bulanS.filter(s => s.tarikh === v.tarikh);
   const sedia = (d && d.id ? hari.filter(s => s.id === String(d.id) && (saya.admin || milik_(s, saya)))[0] : null) || sesiSendiri_(hari, saya, sasar, v.w1, v.w2);
-  const H = statusHari_(hari, t, sedia ? sedia.id : ''), idSet = {};
+  const H = statusHari_(hari, t, sedia ? sedia.id : '', P), idSet = {};
   sasar.murid.forEach(m => { idSet[m.id] = 1; });
   const bertindih = hari.filter(s => (!sedia || s.id !== sedia.id) && s.w1 <= v.w2 && s.w2 >= v.w1 && (s.ahli || []).some(id => idSet[id]))
     .map(s => ({ guru: s.guru, subjek: s.subjek, w1: s.w1, w2: s.w2, sasaran: s.namaKumpulan || s.kelas.join(', ') }));
@@ -821,7 +843,7 @@ function simpanSesi(d) {
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
-    const v = sahSesi_(d, saya), sasar = sasaran_(d), t = tetapan_(), bulan = v.tarikh.slice(0, 7);
+    const v = sahSesi_(d, saya), bulan = v.tarikh.slice(0, 7), bulanS = bacaSesi_(bulan, true), P = muridPada_(v.tarikh, bulanS), sasar = sasaran_(d, P), t = tetapan_();
     sahWaktu_(v, sasar);
     const idSet = {}, hadLewat = hadLewat_(t, v.w1, v.w2);
     sasar.murid.forEach(m => { idSet[m.id] = m; });
@@ -835,7 +857,7 @@ function simpanSesi(d) {
       if (s === 'l') rekod.m = Math.min(hadLewat, Math.max(PC_LANGKAH_LEWAT, Math.round((Number(x.m) || 0) / PC_LANGKAH_LEWAT) * PC_LANGKAH_LEWAT));
       catat.push(rekod);
     });
-    const sh = tab_('Sesi ' + bulan, PC_HDR_SESI, true), hari = sesiTarikh_(v.tarikh, true);
+    const sh = tab_('Sesi ' + bulan, PC_HDR_SESI, true), hari = bulanS.filter(s => s.tarikh === v.tarikh);
     let sedia = null;
     if (d.id) {
       sedia = hari.filter(s => s.id === String(d.id))[0];
@@ -855,7 +877,7 @@ function simpanSesi(d) {
     sh.getRange(sedia ? sedia.baris : sh.getLastRow() + 1, 1, 1, baris.length).setValues([baris]);
     SpreadsheetApp.flush();
     // murid yang ditanda tiada tetapi hadir pada waktu lain hari itu: mungkin tidak masuk kelas
-    const H = statusHari_(sesiTarikh_(v.tarikh, true), t, ''), perhatian = [];
+    const H = statusHari_(sesiTarikh_(v.tarikh, true), t, '', P), perhatian = [];
     catat.filter(x => x.s === 't').forEach(x => {
       const a = analisis_(H.st[x.i], H.dari[x.i], t, aras_(x.k));
       if (a.ponteng) perhatian.push({ nama: x.n, kelas: x.k, nota: 'Hadir pada ' + a.h + ' waktu lain hari ini' });
@@ -919,10 +941,10 @@ function senaraiSesi(d) {
  */
 function hitungHarian_(tarikh, namaKelas) {
   if (!tarikhSah_(tarikh)) throw new Error('Tarikh tidak sah.');
-  const kelas = kelasSah_([namaKelas])[0], t = tetapan_(), a = apdm_(), ar = aras_(kelas), pdp = waktuPdp_(t, ar);
+  const bulanS = bacaSesi_(tarikh.slice(0, 7), true), a = muridPada_(tarikh, bulanS), kelas = kelasSah_([namaKelas], a)[0], t = tetapan_(), ar = aras_(kelas), pdp = waktuPdp_(t, ar);
   const murid = a.murid.filter(m => m.kelas === kelas), idSet = {};
   murid.forEach(m => { idSet[m.id] = 1; });
-  const hari = sesiTarikh_(tarikh, true), H = statusHari_(hari, t, '');
+  const hari = bulanS.filter(s => s.tarikh === tarikh), H = statusHari_(hari, t, '', a);
   const sesi = hari.filter(s => (s.ahli || []).some(id => idSet[id])).sort((x, y) => x.w1 - y.w1 || x.w2 - y.w2);
   const kodWaktu = {};
   sesi.forEach(s => { for (let w = s.w1; w <= s.w2; w++) { const k = kodSubjek_(t, s.subjek); kodWaktu[w] = kodWaktu[w] && kodWaktu[w] !== k ? '+' : k; } });
@@ -962,7 +984,7 @@ function hitungHarian_(tarikh, namaKelas) {
   });
   const susun = { ponteng: 0, sepanjang: 1, lewat: 2, sebab: 3 };
   perhatian.sort((x, y) => susun[x.jenis] - susun[y.jenis] || (x.nama < y.nama ? -1 : x.nama > y.nama ? 1 : 0));
-  return { tarikh, kelas, bil: murid.length, waktu: pdp, kod: pdp.map(w => kodWaktu[w] || ''), murid: baris,
+  return { tarikh, kelas, senaraiKelas: a.kelas.map(k => k.nama), bil: murid.length, waktu: pdp, kod: pdp.map(w => kodWaktu[w] || ''), murid: baris,
     sesi: sesi.map(s => ({ w1: s.w1, w2: s.w2, subjek: s.subjek, kod: kodSubjek_(t, s.subjek), guru: s.guru, sasaran: s.namaKumpulan || s.kelas.join(', '), ganti: s.ganti || '', nota: s.nota || '' })),
     ringkas: { tidakMasuk, sepanjang, bersebab, lewat, direkod: Object.keys(direkod).length, slot: pdp.length, peratus: h + tt + b ? Math.round(h / (h + tt + b) * 100) : null },
     perhatian };
@@ -986,23 +1008,22 @@ function laporanHarian(tarikh, kelas) {
  */
 function hitungMingguan_(tarikh, skop, nilai) {
   if (!tarikhSah_(tarikh)) throw new Error('Tarikh tidak sah.');
-  const t = tetapan_(), a = apdm_(), pdp = { a: waktuPdp_(t, 'a'), b: waktuPdp_(t, 'b') };
-  if (a.ralat) throw new Error('Senarai murid APDM tidak dapat dibaca: ' + a.ralat);
+  const t = tetapan_(), pdp = { a: waktuPdp_(t, 'a'), b: waktuPdp_(t, 'b') };
+  const mula = tambahHari_(tarikh, -((hariMinggu_(tarikh) + 6) % 7)), akhir = tambahHari_(mula, 6), idSet = {}, kelasBil = {}, bulanDibaca = {}, semuaBulan = [];
+  for (let i = 0; i < 7; i++) {
+    const b = tambahHari_(mula, i).slice(0, 7);
+    if (!bulanDibaca[b]) { bulanDibaca[b] = 1; semuaBulan.push(...bacaSesi_(b, true)); }
+  }
+  const semua = semuaBulan.filter(s => s.tarikh >= mula && s.tarikh <= akhir), a = muridPada_(mula, semuaBulan);
   skop = ['tingkatan', 'kelas'].indexOf(skop) >= 0 ? skop : 'sekolah';
   let murid = a.murid, label = 'Seluruh sekolah';
-  if (skop === 'kelas') { const k = kelasSah_([nilai])[0]; murid = murid.filter(m => m.kelas === k); nilai = k; label = k; }
+  if (skop === 'kelas') { const k = kelasSah_([nilai], a)[0]; murid = murid.filter(m => m.kelas === k); nilai = k; label = k; }
   else if (skop === 'tingkatan') {
     nilai = teks_(nilai).toUpperCase().slice(0, 2);
     murid = murid.filter(m => m.kelas.split(' ')[0] === nilai);
-    if (!murid.length) throw new Error('Tiada kelas tingkatan ' + nilai + ' dalam APDM.');
+    if (!murid.length) throw new Error('Tiada kelas tingkatan ' + nilai + (a.lama ? ' pada minggu itu.' : ' dalam APDM.'));
     label = 'Tingkatan ' + nilai;
   } else nilai = '';
-  const mula = tambahHari_(tarikh, -((hariMinggu_(tarikh) + 6) % 7)), akhir = tambahHari_(mula, 6), idSet = {}, kelasBil = {};
-  const bulanDibaca = {}, semua = [];
-  for (let i = 0; i < 7; i++) {
-    const b = tambahHari_(mula, i).slice(0, 7);
-    if (!bulanDibaca[b]) { bulanDibaca[b] = 1; bacaSesi_(b, true).forEach(s => { if (s.tarikh >= mula && s.tarikh <= akhir) semua.push(s); }); }
-  }
   // murid yang sudah tamat atau pindah dikira hanya bagi minggu yang ada rekodnya, supaya liputan tahun baharu tidak terjejas
   const adaRekod = {}, namaAktif = {};
   semua.forEach(s => (s.ahli || []).forEach(id => { adaRekod[id] = 1; }));
@@ -1019,7 +1040,7 @@ function hitungMingguan_(tarikh, skop, nilai) {
     if (!sesiHari.length) continue;
     bilSesi += sesiHari.length;
     sesiHari.forEach(s => { guru[kecil_(s.emel) || s.guru] = 1; });
-    const H = statusHari_(sesiHari, t, ''), slotKelas = {};
+    const H = statusHari_(sesiHari, t, '', a), slotKelas = {};
     Object.keys(H.st).forEach(id => {
       const m = idSet[id];
       if (!m) return;
@@ -1053,7 +1074,7 @@ function hitungMingguan_(tarikh, skop, nilai) {
   // liputan: hanya hari persekolahan yang sudah tiba dikira (minggu yang sedang berjalan tidak dihukum bagi hari yang belum berlaku)
   const kini = hariIni_(), bilHari = hari.filter(h => h <= kini).length;
   const kelas = Object.keys(kelasStat).sort().map(k => Object.assign(kelasStat[k], { jangka: pdp[aras_(k)].length * bilHari }));
-  return { mula, akhir, hari, skop, nilai, label, bilKelas: kelas.length, bilMurid: murid.length,
+  return { mula, akhir, hari, skop, nilai, label, senaraiKelas: a.kelas.map(k => k.nama), bilKelas: kelas.length, bilMurid: murid.length,
     ringkas: { murid: senarai.length, tiga: senarai.filter(x => x.jumlah >= 3).length, waktuTiada, sesi: bilSesi, guru: Object.keys(guru).length,
       direkod: kelas.reduce((s, k) => s + k.direkod, 0), jangka: kelas.reduce((s, k) => s + k.jangka, 0), lewat: senaraiLewat.length, kaliLewat },
     murid: senarai, kelas, subjek: ikutBil(subjekStat), lewat: senaraiLewat,

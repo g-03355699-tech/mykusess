@@ -119,6 +119,16 @@ console.log('\n== Sedia ruang ==');
   });
 }
 
+console.log('\n== APDM dinaikkan ke tahun berikutnya ==');
+uji('murid tamat dan TPS bukan pilihan kelas; segerak ruang tahun lama ditolak tanpa mengubah rekod; tahun baharu disegerak seperti biasa', () => {
+  const p = sedia(), sebelum = JSON.stringify(buku(p, AMINAH).sheets.Murid.d);
+  p.ssGuru.sheets.APDM.d.forEach((r) => { if (r[4] === 'TINGKATAN EMPAT') r[4] = 'TINGKATAN LIMA'; else if (r[4] === 'TINGKATAN TIGA') r[4] = 'TINGKATAN EMPAT'; });
+  p.ssGuru.sheets.APDM.d.push([20, 'MURID BAHARU KELAS SAMA', '110101101999', 'LELAKI', 'TINGKATAN TIGA', 'BERLIAN', 'BERSEKOLAH'], [21, 'MURID TAMAT', '090101101999', 'LELAKI', '', 'BERLIAN', 'BERSEKOLAH'], [22, 'MURID PINDAH', '100101101998', 'LELAKI', '', 'TPS', 'BERSEKOLAH']); p.cache.clear();
+  const k = p.panggil(tB, 'muatAwal').kelasApdm.map((x) => x.nama); assert.ok(k.includes('4 BERLIAN') && k.includes('3 BERLIAN') && !k.includes('BERLIAN') && !k.includes('TPS'), k.join());
+  tolak(() => p.panggil(tA, 'segerakMurid'), /APDM sudah dinaikkan ke kelas tahun berikutnya/); assert.strictEqual(JSON.stringify(buku(p, AMINAH).sheets.Murid.d), sebelum);
+  sama(p.panggil(tB, 'sediaRuang', { kelas: ['4 BERLIAN'] }).murid.length, 3);
+});
+
 console.log('\n== Segerak APDM ==');
 {
   const p = sedia();

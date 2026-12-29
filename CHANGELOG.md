@@ -1,5 +1,14 @@
 # Log Perubahan MyKUSESS
 
+## 1.91.0 — 29 Dis 2026
+**PdPcku 1.4.0: laporan dan sesi tarikh lama memakai kelas pada tarikh itu**
+- Laporan harian, mingguan dan PDF bagi 2026 disusun mengikut kelas 2026 walaupun APDM sudah 2027; pilihan kelas mengikut tarikh laporan
+- Menyunting sesi lama tidak lagi menukar senarai muridnya kepada murid kelas 2027
+
+**Kelasku 3.20.1: APDM yang sudah dinaikkan ke tahun berikutnya**
+- Kelas murid yang tamat ("BERLIAN" tanpa nombor) dan TPS tidak lagi ditawarkan sebagai pilihan kelas
+- Segerak murid ditolak jika APDM sudah setahun lebih awal daripada rekod, supaya murid kelas baharu tidak masuk ke rekod yuran tahun lama
+
 ## 1.90.1 — 29 Dis 2026
 **PdPcku 1.3.4: tingkatan pelik selepas APDM dinaikkan ke 2027**
 - Murid Tingkatan 5 yang tamat (kelas tanpa nombor, cth "BERLIAN") dan TPS tidak lagi muncul sebagai tingkatan atau kelas dalam Sesi baharu, Kumpulan dan Laporan

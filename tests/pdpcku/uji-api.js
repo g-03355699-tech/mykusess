@@ -262,8 +262,18 @@ uji('murid tamat (kelas tanpa nombor) dan TPS tidak menjadi tingkatan; rekod lam
   const p = baharu(), z = Object.values(idMurid(p, '5 ZAMRUD')); p.panggil(tA, 'simpanSesi', sesi({ kelas: ['5 ZAMRUD'], catat: [] }));
   p.ssGuru.sheets.APDM.d.forEach((r) => { if (r[4] === 'TINGKATAN LIMA') r[4] = ''; else if (r[4] === 'TINGKATAN EMPAT') r[4] = 'TINGKATAN LIMA'; if (/^BATRISYIA/.test(r[1])) { r[4] = ''; r[5] = 'TPS'; } }); p.cache.clear();
   sama(p.panggil(tA, 'muatAwal').kelas, [{ nama: '5 DELIMA', bil: 3 }, { nama: '5 NILAM', bil: 5 }]);
-  const m = p.panggil(tA, 'laporanMingguan', HARI, 'sekolah', ''); sama([m.bilMurid, m.kelas.map((k) => k.nama), m.kelas.find((k) => k.nama === 'ZAMRUD').direkod], [11, ['5 DELIMA', '5 NILAM', 'ZAMRUD'], 2]); assert.strictEqual(z.length, 3);
+  const m = p.panggil(tA, 'laporanMingguan', HARI, 'sekolah', ''); sama([m.bilMurid, m.kelas.map((k) => k.nama), m.kelas.find((k) => k.nama === '5 ZAMRUD').direkod], [11, ['4 DELIMA', '4 NILAM', '5 ZAMRUD'], 2]); assert.strictEqual(z.length, 3);
   const l = p.panggil(tA, 'laporanMingguan', '2026-11-20', 'sekolah', ''); sama([l.bilMurid, l.kelas.map((k) => k.nama)], [8, ['5 DELIMA', '5 NILAM']]);
+});
+uji('tarikh lama memakai kelas pada tarikh itu: laporan, suntingan sesi dan sesi susulan; tarikh baharu memakai APDM', () => {
+  const p = baharu(), id = idMurid(p, '4 NILAM'), adam = id['ADAM HARIZ']; p.panggil(tA, 'simpanSesi', sesi({ catat: [{ i: adam, s: 't' }] })); p.panggil(tB, 'simpanSesi', sesi({ kelas: ['4 DELIMA'], w1: 3, w2: 3, subjek: 'Sejarah', catat: [] }));
+  // 4 NILAM → 5 NILAM kecuali ADAM yang ditukar ke 5 DELIMA; murid 3 NILAM lama menjadi 4 NILAM
+  p.ssGuru.sheets.APDM.d.forEach((r) => { if (r[4] === 'TINGKATAN LIMA') r[4] = ''; else if (r[4] === 'TINGKATAN EMPAT') r[4] = 'TINGKATAN LIMA'; if (/^ADAM/.test(r[1])) r[5] = 'DELIMA'; });
+  p.ssGuru.sheets.APDM.d.push([90, 'MURID NAIK SATU', '110101101999', 'LELAKI', 'TINGKATAN EMPAT', 'NILAM', 'BERSEKOLAH']); p.cache.clear();
+  const h = p.panggil(tA, 'laporanHarian', HARI, '4 NILAM'); sama([h.bil, h.murid.map((m) => m.nama).includes('ADAM HARIZ BIN SHAHRUL'), h.murid.some((m) => /NAIK SATU/.test(m.nama)), h.senaraiKelas], [5, true, false, ['3 NILAM', '4 DELIMA', '4 NILAM', '5 ZAMRUD']]);
+  const b = p.panggil(tA, 'bukaSesi', sesi()); sama([b.murid.length, b.sedia.catat.map((x) => x.i), b.murid.some((m) => /NAIK SATU/.test(m.nama))], [5, [adam], false]);
+  p.panggil(tA, 'simpanSesi', sesi({ id: b.sedia.id, catat: [] })); const rekod = buku(p).sheets['Sesi 2026-12'].d.find((r) => r[0] === b.sedia.id); sama([rekod[6], JSON.parse(rekod[17]).includes(adam), JSON.parse(rekod[17]).length], ['4 NILAM', true, 5]);
+  p.jam = '2027-01-12 09:00:00'; sama(p.panggil(tA, 'bukaSesi', sesi({ tarikh: '2027-01-12' })).murid.map((m) => m.nama), ['MURID NAIK SATU']); tolak(() => p.panggil(tA, 'laporanHarian', '2027-01-12', '5 ZAMRUD'), /tiada dalam APDM/);
 });
 uji('APDM tanpa lajur tingkatan: semua kelas masih ditawarkan', () => {
   const p = baharu(); p.ssGuru.sheets.APDM.d.forEach((r) => { if (/^TINGKATAN /.test(r[4])) r[4] = ''; }); p.cache.clear(); sama(p.panggil(tA, 'muatAwal').kelas.map((k) => k.nama), ['DELIMA', 'NILAM', 'ZAMRUD']);

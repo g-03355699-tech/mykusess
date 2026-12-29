@@ -1157,6 +1157,8 @@ async function padamSesiSenarai(btn) {
 function bukaLaporanKelas(kelas, tarikh) { L.mod = 'harian'; L.kelas = kelas; L.pilihSendiri = true; L.tarikh = tarikh; L.data = null; tukarTab('Laporan'); }
 
 /* ================= Tab Laporan ================= */
+/** Nama kelas untuk pilihan laporan: kelas pada tarikh laporan itu (jawapan pelayan), atau kelas APDM sekarang. */
+const kelasLaporan = () => L.senarai || D.kelas.map(k => k.nama), tingLaporan = () => [...new Set(kelasLaporan().map(k => k.split(' ')[0]))].sort();
 const isninMinggu = t => tambahHari(t, -((keUtc(t).getUTCDay() + 6) % 7));
 async function muatLaporan() {
   if (!D.kelas.length) return;
@@ -1166,8 +1168,12 @@ async function muatLaporan() {
     const r = L.mod === 'harian' ? await run('laporanHarian', L.tarikh, L.kelas) : await run('laporanMingguan', L.mTarikh, L.skop, L.nilai);
     if (giliran !== L.giliran) return;
     if (L.mod === 'harian') L.data = r; else L.mdata = r;
+    L.senarai = r.senaraiKelas || null;
   } catch (e) {
-    if (giliran === L.giliran) L.ralat = e.message;
+    if (giliran !== L.giliran) return;
+    // kelas tarikh lama (cth 1 NILAM) mungkin tiada pada tarikh yang baru dipilih: kembali kepada kelas lalai
+    if (/^Kelas ".*" tiada dalam/.test(e.message) && kelasLalai() !== (L.mod === 'harian' ? L.kelas : L.nilai)) { L.senarai = null; if (L.mod === 'harian') L.kelas = kelasLalai(); else L.nilai = kelasLalai(); return muatLaporan(); }
+    L.ralat = e.message;
   } finally {
     if (giliran === L.giliran) { L.memuat = false; lukisLaporan(); }
   }
@@ -1181,8 +1187,8 @@ function ubahHarian(tarikh, kelas) {
 function ubahMingguan(o) {
   Object.assign(L, o);
   if (L.mTarikh > D.hariIni) L.mTarikh = D.hariIni;
-  if (L.skop === 'tingkatan' && tingkatan().indexOf(L.nilai) < 0) L.nilai = tingkatan()[0] || '';
-  if (L.skop === 'kelas' && !D.kelas.some(k => k.nama === L.nilai)) L.nilai = L.kelas || (D.kelas[0] ? D.kelas[0].nama : '');
+  if (L.skop === 'tingkatan' && tingLaporan().indexOf(L.nilai) < 0) L.nilai = tingLaporan()[0] || '';
+  if (L.skop === 'kelas' && kelasLaporan().indexOf(L.nilai) < 0) L.nilai = L.kelas || kelasLaporan()[0] || '';
   if (L.skop === 'sekolah') L.nilai = '';
   L.mdata = null; L.mSemua = false; L.lSemua = false; muatLaporan();
 }
@@ -1227,7 +1233,7 @@ function lukisHarian(kepala, status) {
         <div class="teks-t" id="lpTarikhTeks">${esc(tarikhPenuh(L.tarikh))}<small>${esc(L.kelas)}${hariIniKah ? ' · hari ini' : ''}</small></div>
         <button class="ikon-btn" aria-label="Hari berikutnya"${hariIniKah ? ' disabled style="opacity:.4"' : ''} onclick="ubahHarian(tambahHari(L.tarikh, 1))">${ik('kanan')}</button></div>
       <div class="grid2 tanpa-cetak"><div><label class="tajuk" for="lpTarikh">Tarikh</label><input type="date" id="lpTarikh" value="${esc(L.tarikh)}" max="${esc(D.hariIni)}" onchange="if (this.value) ubahHarian(this.value)"></div>
-        <div><label class="tajuk" for="lpKelas">Kelas</label><select id="lpKelas" onchange="ubahHarian('', this.value)">${D.kelas.map(x => `<option${x.nama === L.kelas ? ' selected' : ''}>${esc(x.nama)}</option>`).join('')}</select></div></div>
+        <div><label class="tajuk" for="lpKelas">Kelas</label><select id="lpKelas" onchange="ubahHarian('', this.value)">${kelasLaporan().map(x => `<option${x === L.kelas ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div></div>
       ${status}${d ? isi : '</div>'}`;
 }
 function lukisMingguan(kepala, status) {
@@ -1261,7 +1267,7 @@ function lukisMingguan(kepala, status) {
         <p class="kecil" style="margin:0 0 6px">Murid yang tiada dalam semua waktu yang direkod pada hari itu. Mungkin tidak hadir ke sekolah; semak dengan kehadiran harian (Guruku).</p>
         <table class="ringkas"><tbody>${d.sepanjang.map(m => `<tr><td>${esc(m.nama)}<br><span class="kecil">${esc(m.kelas)}</span></td><td class="n">${esc(m.hari.map(h => HARI[keUtc(h).getUTCDay()].slice(0, 3)).join(', '))}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
   }
-  const pilihan = L.skop === 'tingkatan' ? tingkatan().map(t => [t, 'Tingkatan ' + t]) : L.skop === 'kelas' ? D.kelas.map(x => [x.nama, x.nama]) : [];
+  const pilihan = L.skop === 'tingkatan' ? tingLaporan().map(t => [t, 'Tingkatan ' + t]) : L.skop === 'kelas' ? kelasLaporan().map(x => [x, x]) : [];
   return `<div class="kad" id="lpKad">${kepala}
       <div class="nav-tarikh"><button class="ikon-btn" aria-label="Minggu sebelumnya" onclick="ubahMingguan({ mTarikh: tambahHari(L.mTarikh, -7) })">${ik('kiri')}</button>
         <div class="teks-t" id="lpMingguTeks">${esc(tarikhPendek(isnin))} – ${esc(tarikhPendek(tambahHari(isnin, 6)))}<small>${d ? esc(d.label) + ' · ' : ''}${mingguIni ? 'minggu ini' : 'Isnin hingga Ahad'}</small></div>

@@ -14,7 +14,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '3.20.0';
+const VERSI = '3.20.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KL_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -689,11 +689,16 @@ function apdm_() {
 
 /** Senarai kelas dalam APDM untuk skrin pilih kelas: {kelas: [{nama, bil}], ralat}. Dicache 10 minit (ralat 1 minit). */
 function kelasApdm_() {
-  const cache = CacheService.getScriptCache(), kunci = 'kl_kelas_v1';
+  const cache = CacheService.getScriptCache(), kunci = 'kl_kelas_v2';
   const simpan = cache.get(kunci);
   if (simpan) { try { return JSON.parse(simpan); } catch (e) {} }
   const out = { kelas: [], ralat: '' };
-  try { out.kelas = apdm_().kelas; } catch (err) { out.ralat = String((err && err.message) || err); }
+  try {
+    // Selepas APDM dinaikkan ke tahun baharu, murid Tingkatan 5 yang tamat kekal tersenarai tanpa nombor ("BERLIAN") dan murid pindah menjadi "TPS":
+    // bukan kelas yang boleh dipilih. Jika tiada satu pun bernombor (APDM tanpa lajur tingkatan), semua kelas dikekalkan.
+    const semua = apdm_().kelas, aktif = semua.filter(k => /^([1-6]|P) /.test(k.nama) && !/(^|\s)TPS$/.test(k.nama));
+    out.kelas = aktif.length ? aktif : semua;
+  } catch (err) { out.ralat = String((err && err.message) || err); }
   try { cache.put(kunci, JSON.stringify(out), out.ralat ? 60 : 600); } catch (e) {}
   return out;
 }
@@ -883,6 +888,11 @@ function segerak_() {
   const calon = a.murid.filter(m => mahu[normKelas_(m.kelas)]);
   const d = baca_(SH_MURID), ikutKp = {};
   d.rows.forEach(row => { ikutKp[kp_(n_(d, row, 'No KP'))] = row; });
+  // APDM sudah dinaikkan ke tahun berikutnya sedangkan ruang ini masih tahun lama: kelas yang sama nama kini berisi murid LAIN. Jangan campurkan.
+  const ting = k => (/^\d/.test(normKelas_(k)) ? Number(normKelas_(k).charAt(0)) : 0);
+  let sama = 0, naik = 0;
+  a.murid.forEach(m => { const row = ikutKp[m.kp]; if (!row) return; const x = ting(n_(d, row, 'Kelas')), y = ting(m.kelas); if (x === y) sama++; else if (y === x + 1 || (x === 5 && !y)) naik++; });
+  if (naik > sama) throw new Error('APDM sudah dinaikkan ke kelas tahun berikutnya, jadi senarai murid tidak disegerak supaya murid kelas baharu tidak masuk ke rekod tahun ini. Rekod sedia ada tidak berubah.');
   const baru = [], adaApdm = {};
   let kemas = 0;
   calon.forEach(m => {

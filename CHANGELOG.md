@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.95.0 — 30 Dis 2026
+**Koku 1.8.0: jadual markah rasmi sekolah**
+- Markah penglibatan dan pencapaian PAJSK mengikut peringkat (sekolah 8 hingga antarabangsa 20) sudah diisi; kehadiran penuh 50 mengikut slip sekolah
+- Markah rumah sukan kini mengikut peringkat: markah penglibatan + markah tempat bagi setiap murid
+- Borang Tetapan: satu jadual peringkat dan tempat bagi rumah, dan satu bagi PAJSK
+- Kotak "Kira markah rumah sukan" kini bertanda bagi pertandingan baharu semua peringkat, bukan peringkat sekolah sahaja
+
 ## 1.94.0 — 30 Dis 2026
 **Koku 1.7.0: jubin Pemantauan**
 - Status pengisian setiap unit: guru penasihat, ahli, carta, perancangan, perjumpaan, OPR, laporan tahunan, visi dan misi, logo dan perlembagaan; bilangan pertandingan dan kehadiran untuk maklumat

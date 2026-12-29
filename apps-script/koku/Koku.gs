@@ -15,7 +15,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.7.0';
+const VERSI = '1.8.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KO_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru, Users dan APDM
@@ -599,17 +599,24 @@ function dataGambar_(id) {
 }
 
 /* ============================ Tetapan (tab Tetapan, baris ID "utama") ============================
- * mRumah: {pencapaian: markah}. pajsk: {hadir: markah penuh kehadiran, sebab: Bersebab dikira hadir?, jawatan: {jawatan: markah},
- * sertai: {peringkat: markah}, capai: {peringkat: {pencapaian: markah}}, had: jumlah maksimum}. Markah yang belum ditetapkan tidak wujud
- * dalam objek (bukan 0). Nilainya ditetapkan sekolah: jangan isi nilai lalai sendiri. */
+ * mRumah: {sertai: {peringkat: markah}, capai: {peringkat: {pencapaian: markah}}}. pajsk: {hadir: markah penuh kehadiran, sebab: Bersebab dikira hadir?,
+ * jawatan: {jawatan: markah}, sertai dan capai seperti mRumah, had: jumlah maksimum}. Markah yang belum ditetapkan tidak wujud dalam objek (bukan 0).
+ * Nilai di bawah ialah jadual RASMI sekolah (tangkapan skrin sistem lama, 30 Dis 2026), dipakai selagi jadual itu belum disimpan dalam Tetapan.
+ * Belum diberi, jadi JANGAN diisi sendiri: markah jawatan; pingat dan saguhati; tempat keempat dan kelima bagi markah rumah. */
+const KO_MARKAH_ARAS = { sekolah: 8, daerah: 11, negeri: 14, zon: 11, kebangsaan: 17, antarabangsa: 20 };
+/** Johan = markah penglibatan peringkat itu; setiap tempat berikutnya kurang 1 (sekolah: 8, 7, 6, 5, 4 … antarabangsa: 20, 19, 18, 17, 16). */
+const markahTempat_ = tempat => { const o = {}; Object.keys(KO_MARKAH_ARAS).forEach(p => { o[p] = {}; tempat.forEach((c, i) => { o[p][c] = KO_MARKAH_ARAS[p] - i; }); }); return o; };
+const KO_CAPAI_PAJSK = markahTempat_(['johan', 'naib', 'ketiga', 'keempat', 'kelima']), KO_CAPAI_RUMAH = markahTempat_(['johan', 'naib', 'ketiga']);
+const KO_HADIR_PENUH = 50;          // slip kokurikulum sekolah: agihan kehadiran 50
+const berisi_ = (o, lalai) => (o && typeof o === 'object' && Object.keys(o).length ? o : JSON.parse(JSON.stringify(lalai)));
 // Slip kokurikulum (daripada slip contoh sekolah, Dis 2026): nama pengetua dan lajur Agihan Markah; boleh diubah dalam Tetapan
 const KO_PENGETUA = 'FEIZATUL AKMAR NOR BINTI NURBI', KO_AGIHAN = { hadir: 50, jawatan: 10, sertai: 20, capai: 20 };
 function tetapan_() {
   if (TETAPAN_) return TETAPAN_;
   const r = harta_().getProperty('KO_SS') ? baca_('tetapan').filter(x => x.ID === 'utama')[0] : null, t = r ? json_(r.Nilai, {}) : {}, py = t.penyelaras || {}, pj = t.pajsk || {}, sl = t.slip || {};
   TETAPAN_ = { tahun: Number(t.tahun) || KO_TAHUN_MULA, kemasHingga: t.kemasHingga || '', sasaran: Number(t.sasaran) || 12, penaung: t.penaung || '', pk: t.pk || '', pengurus: t.pengurus || [], pengesah: t.pengesah || [],
-    penyelaras: { kelab: py.kelab || [], uniform: py.uniform || [], sukan: py.sukan || [] }, ubahRumah: t.ubahRumah || [], ubahPajsk: t.ubahPajsk || [], mRumah: t.mRumah || {},
-    pajsk: { hadir: pj.hadir == null ? null : pj.hadir, sebab: !!pj.sebab, jawatan: pj.jawatan || {}, sertai: pj.sertai || {}, capai: pj.capai || {}, had: pj.had == null ? 100 : pj.had },
+    penyelaras: { kelab: py.kelab || [], uniform: py.uniform || [], sukan: py.sukan || [] }, ubahRumah: t.ubahRumah || [], ubahPajsk: t.ubahPajsk || [], mRumah: { sertai: berisi_((t.mRumah || {}).sertai, KO_MARKAH_ARAS), capai: berisi_((t.mRumah || {}).capai, KO_CAPAI_RUMAH) },
+    pajsk: { hadir: pj.hadir == null ? KO_HADIR_PENUH : pj.hadir, sebab: !!pj.sebab, jawatan: pj.jawatan || {}, sertai: berisi_(pj.sertai, KO_MARKAH_ARAS), capai: berisi_(pj.capai, KO_CAPAI_PAJSK), had: pj.had == null ? 100 : pj.had },
     slip: { pengetua: sl.pengetua == null ? KO_PENGETUA : sl.pengetua, agihan: Object.assign({}, KO_AGIHAN, sl.agihan) } };
   return TETAPAN_;
 }
@@ -623,6 +630,12 @@ function jadualMarkah_(d, kunci, apa) {
   const out = {};
   kunci.forEach(k => { const m = markah_((d || {})[k], apa); if (m !== null) out[k] = m; });
   return out;
+}
+/** {sertai: {peringkat}, capai: {peringkat: {pencapaian}}} yang sah. */
+function jadualAras_(d, apa) {
+  const capai = {};
+  Object.keys(KO_PERINGKAT).forEach(k => { const j = jadualMarkah_(((d || {}).capai || {})[k], Object.keys(KO_PENCAPAIAN), apa); if (Object.keys(j).length) capai[k] = j; });
+  return { sertai: jadualMarkah_((d || {}).sertai, Object.keys(KO_PERINGKAT), apa), capai };
 }
 function senaraiGuruSah_(senarai) {
   const g = guru_().nama.filter(n => !tps_(n)), out = [];
@@ -663,12 +676,10 @@ function simpanTetapan(d) {
     ['penaung', 'pk'].forEach(k => { if (d[k] !== undefined) t[k] = teks_(d[k]).slice(0, 80); });
     ['pengurus', 'pengesah', 'ubahRumah', 'ubahPajsk'].forEach(k => { if (d[k] !== undefined) t[k] = senaraiGuruSah_(d[k]); });
     if (d.penyelaras !== undefined) Object.keys(KO_KOMPONEN).forEach(k => { if ((d.penyelaras || {})[k] !== undefined) t.penyelaras[k] = senaraiGuruSah_(d.penyelaras[k]); });
-    if (d.mRumah !== undefined) t.mRumah = jadualMarkah_(d.mRumah, Object.keys(KO_PENCAPAIAN), 'rumah');
+    if (d.mRumah !== undefined) t.mRumah = jadualAras_(d.mRumah, 'rumah');
     if (d.pajsk !== undefined) {
-      const p = d.pajsk || {}, capai = {};
-      Object.keys(KO_PERINGKAT).forEach(k => { const j = jadualMarkah_((p.capai || {})[k], Object.keys(KO_PENCAPAIAN), 'PAJSK'); if (Object.keys(j).length) capai[k] = j; });
-      const had = markah_(p.had, 'PAJSK');
-      t.pajsk = { hadir: markah_(p.hadir, 'PAJSK'), sebab: !!p.sebab, jawatan: jadualMarkah_(p.jawatan, KO_JAWATAN, 'PAJSK'), sertai: jadualMarkah_(p.sertai, Object.keys(KO_PERINGKAT), 'PAJSK'), capai, had: had === null ? 100 : had };
+      const p = d.pajsk || {}, aras = jadualAras_(p, 'PAJSK'), had = markah_(p.had, 'PAJSK');
+      t.pajsk = { hadir: markah_(p.hadir, 'PAJSK'), sebab: !!p.sebab, jawatan: jadualMarkah_(p.jawatan, KO_JAWATAN, 'PAJSK'), sertai: aras.sertai, capai: aras.capai, had: had === null ? 100 : had };
     }
     if (d.slip !== undefined) {
       const s = d.slip || {}, ag = {};
@@ -1212,7 +1223,7 @@ function pantau(tahun) {
 /* ============================ Markah rumah sukan ============================ */
 
 const DIKIRA_ = ['hantar', 'semak', 'sah'];          // draf dan rekod yang dipulangkan belum dikira
-/** Setiap penyertaan memberi markah kepada rumah murid itu sendiri (keputusan pengguna, Dis 2026). */
+/** Setiap penyertaan memberi markah kepada rumah murid itu sendiri (keputusan pengguna, Dis 2026): markah penglibatan peringkat itu + markah tempat. */
 function rumah(tahun) {
   wajibKoku_();
   const th = tahunSah_(tahun), m = tetapan_().mRumah, tanding = {}, jumlah = {}, acara = {};
@@ -1222,12 +1233,12 @@ function rumah(tahun) {
   baca_('peserta', th).forEach(p => {
     const t = tanding[p['Pertandingan ID']];
     if (!t) return;
-    const a = (acara[t.id] = acara[t.id] || { id: t.id, n: t.n, tarikh: t.tarikh, m: {} }), x = m[p.Pencapaian] || 0;
+    const a = (acara[t.id] = acara[t.id] || { id: t.id, n: t.n, tarikh: t.tarikh, m: {} }), x = (m.sertai[t.p] || 0) + ((m.capai[t.p] || {})[p.Pencapaian] || 0);
     if (!p.Rumah) { tanpa++; return; }
     jumlah[p.Rumah] = Math.round(((jumlah[p.Rumah] || 0) + x) * 100) / 100;
     a.m[p.Rumah] = Math.round(((a.m[p.Rumah] || 0) + x) * 100) / 100;
   });
-  return { tahun: th, sedia: Object.keys(m).length > 0, tanpaRumah: tanpa, rumah: Object.keys(jumlah).map(n => ({ n, m: jumlah[n] })).sort((a, b) => b.m - a.m || (a.n < b.n ? -1 : 1)),
+  return { tahun: th, tanpaRumah: tanpa, rumah: Object.keys(jumlah).map(n => ({ n, m: jumlah[n] })).sort((a, b) => b.m - a.m || (a.n < b.n ? -1 : 1)),
     acara: Object.keys(acara).map(k => acara[k]).sort(ikutTarikh_) };
 }
 
@@ -1259,7 +1270,8 @@ function kiraPajsk_(b, p, idMurid, k) {
   out.jumlah = Math.min(p.had, Math.round((out.mHadir + out.mJawatan + out.mSertai + out.mCapai) * 100) / 100);
   return out;
 }
-const pajskSedia_ = p => p.hadir != null || ['jawatan', 'sertai', 'capai'].some(k => Object.keys(p[k]).length > 0);
+/** Jadual lengkap? Tanpa markah jawatan, jumlah dan gred belum muktamad: murid belum boleh membuka slip. */
+const pajskSedia_ = p => Object.keys(p.jawatan).length > 0;
 function pajsk(kelas, tahun) {
   wajibKoku_();
   const th = tahunSah_(tahun), a = apdm_(), p = tetapan_().pajsk, k = normKelas_(kelas);

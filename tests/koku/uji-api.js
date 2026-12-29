@@ -70,13 +70,13 @@ uji('guru bukan penasihat boleh melihat tetapi tidak boleh mengubah unit lain', 
 });
 uji('tetapan: tahun dan akses admin sahaja; pengurus maklumat umum; markah hanya guru yang diberi akses', () => {
   const p = baharu();
-  [{ tahun: 2027 }, { pengurus: [AMINAH] }, { ubahRumah: [AMINAH] }, { ubahPajsk: [AMINAH] }, { pengesah: [AMINAH] }, { sasaran: 10 }, { mRumah: { johan: 99 } }, { pajsk: { hadir: 50 } }].forEach((d) => tolak(() => p.panggil(tA, 'simpanTetapan', d), /AKSES_DITOLAK/));
+  [{ tahun: 2027 }, { pengurus: [AMINAH] }, { ubahRumah: [AMINAH] }, { ubahPajsk: [AMINAH] }, { pengesah: [AMINAH] }, { sasaran: 10 }, { mRumah: { sertai: { sekolah: 99 } } }, { pajsk: { hadir: 50 } }].forEach((d) => tolak(() => p.panggil(tA, 'simpanTetapan', d), /AKSES_DITOLAK/));
   p.panggil(tAdmin, 'simpanTetapan', { pengurus: [SITI], ubahRumah: [AMINAH], ubahPajsk: [BADRUL] });
-  sama(p.panggil(tA, 'simpanTetapan', { mRumah: { johan: 10, sertai: '1', palsu: 5, naib: '' } }).tetapan.mRumah, { johan: 10, sertai: 1 });
+  sama(p.panggil(tA, 'simpanTetapan', { mRumah: { sertai: { sekolah: '1', palsu: 5 }, capai: { sekolah: { johan: 10, palsu: 5, naib: '' }, palsu: { johan: 1 }, zon: {} } } }).tetapan.mRumah, { sertai: { sekolah: 1 }, capai: { sekolah: { johan: 10 } } });
   tolak(() => p.panggil(tA, 'simpanTetapan', { pajsk: { hadir: 50 } }), /PAJSK/); tolak(() => p.panggil(tB, 'simpanTetapan', { mRumah: {} }), /markah rumah/);
   tolak(() => p.panggil(tS, 'simpanTetapan', { mRumah: {} }), /AKSES_DITOLAK/); tolak(() => p.panggil(tS, 'simpanTetapan', { pengurus: [] }), /AKSES_DITOLAK/);
   sama(p.panggil(tS, 'simpanTetapan', { sasaran: 10 }).tetapan.sasaran, 10);
-  tolak(() => p.panggil(tA, 'simpanTetapan', { mRumah: { johan: -1 } }), /antara 0/); tolak(() => p.panggil(tAdmin, 'simpanTetapan', { tahun: 2030 }), /Tahun mesti/);
+  tolak(() => p.panggil(tA, 'simpanTetapan', { mRumah: { sertai: { zon: -1 } } }), /antara 0/); tolak(() => p.panggil(tAdmin, 'simpanTetapan', { tahun: 2030 }), /Tahun mesti/);
   tolak(() => p.panggil(tAdmin, 'simpanTetapan', { pengurus: ['ORANG LUAR'] }), /tiada dalam senarai guru/);
   sama(p.panggil(tS, 'unit', 'K01').boleh, true);
 });
@@ -188,14 +188,28 @@ uji('PDF OPR disimpan dalam Drive; versi lama diganti; guru lain dan fail bukan 
 
 console.log('\n== Pertandingan, rumah sukan dan PAJSK ==');
 uji('markah rumah dikira bagi SETIAP murid mengikut rumahnya; draf, bukan kiraan rumah dan murid tanpa rumah', () => {
-  const p = baharu(); p.panggil(tAdmin, 'simpanTetapan', { mRumah: { johan: 10, naib: 7, sertai: 1 } });
+  const p = baharu(); p.panggil(tAdmin, 'simpanTetapan', { mRumah: { sertai: { sekolah: 1 }, capai: { sekolah: { johan: 9, naib: 6 } } } });
   const id = p.panggil(tA, 'simpanTanding', tanding(p, { peserta: [{ m: p.id.ADAM, c: 'johan' }, { m: p.id.NUR, c: 'johan' }, { m: p.id.AIMAN, c: 'naib' }, { m: p.id.ZAFRAN, c: 'johan' }, { m: p.id.ADAM, a: 'Beregu', c: 'sertai' }] })).id;
   sama(p.panggil(tB, 'rumah').rumah.every((r) => r.m === 0), true);          // masih draf
   p.panggil(tA, 'tindakan', 'tanding', id, 'hantar');
-  const r = p.panggil(tB, 'rumah'); sama([r.sedia, r.rumah, r.tanpaRumah, r.acara[0].m], [true, [{ n: 'Waja', m: 21 }, { n: 'Wira', m: 7 }, { n: 'Perdana', m: 0 }, { n: 'Satria', m: 0 }], 1, { Waja: 21, Wira: 7 }]);
+  const r = p.panggil(tB, 'rumah'); sama([r.rumah, r.tanpaRumah, r.acara[0].m], [[{ n: 'Waja', m: 21 }, { n: 'Wira', m: 7 }, { n: 'Perdana', m: 0 }, { n: 'Satria', m: 0 }], 1, { Waja: 21, Wira: 7 }]);
   sama(p.panggil(tA, 'rekod', 'tanding', id).bL, 4);          // ADAM (dua acara) dikira sekali
-  p.panggil(tAdmin, 'simpanTetapan', { mRumah: { johan: 5 } }); sama(p.panggil(tB, 'rumah').rumah[0], { n: 'Waja', m: 10 });
+  p.panggil(tAdmin, 'simpanTetapan', { mRumah: { sertai: { zon: 1 }, capai: { sekolah: { johan: 5 } } } }); sama(p.panggil(tB, 'rumah').rumah[0], { n: 'Waja', m: 10 });
   p.panggil(tA, 'simpanTanding', tanding(p, { id, rumah: false })); p.panggil(tA, 'tindakan', 'tanding', id, 'hantar'); sama(p.panggil(tB, 'rumah').acara, []);
+});
+uji('jadual markah rasmi sekolah dipakai selagi belum disimpan dalam Tetapan: PAJSK, rumah (penglibatan + tempat) dan kehadiran 50', () => {
+  const p = baharu(), t = p.panggil(tA, 'muatAwal').tetapan, aras = (o) => ['sekolah', 'zon', 'daerah', 'negeri', 'kebangsaan', 'antarabangsa'].map((k) => [o.sertai[k], ...Object.values(o.capai[k])]);
+  sama(aras(t.pajsk), [[8, 8, 7, 6, 5, 4], [11, 11, 10, 9, 8, 7], [11, 11, 10, 9, 8, 7], [14, 14, 13, 12, 11, 10], [17, 17, 16, 15, 14, 13], [20, 20, 19, 18, 17, 16]]);
+  sama(aras(t.mRumah), [[8, 8, 7, 6], [11, 11, 10, 9], [11, 11, 10, 9], [14, 14, 13, 12], [17, 17, 16, 15], [20, 20, 19, 18]]); sama([t.pajsk.hadir, t.pajsk.jawatan, t.pajsk.had], [50, {}, 100]);
+  // tetapan lain disimpan: jadual kekal; johan sekolah = 8 + 8, naib negeri = 14 + 13, emas (tiada dalam jadual) = penglibatan sahaja
+  p.panggil(tAdmin, 'simpanTetapan', { sasaran: 10 });
+  [tanding(p, { peserta: [{ m: p.id.ADAM, c: 'johan' }] }), tanding(p, { n: 'Negeri', p: 'negeri', peserta: [{ m: p.id.AIMAN, c: 'naib' }, { m: p.id.ALYA, c: 'emas' }] })].forEach((d) => p.panggil(tA, 'tindakan', 'tanding', p.panggil(tA, 'simpanTanding', d).id, 'hantar'));
+  sama(p.panggil(tA, 'rumah').rumah, [{ n: 'Wira', m: 27 }, { n: 'Waja', m: 16 }, { n: 'Satria', m: 14 }, { n: 'Perdana', m: 0 }]);
+  p.panggil(tA, 'simpanJumpa', jumpa(p)); const x = p.panggil(tA, 'pajsk', '4 NILAM'), k = x.murid.find((m) => m.n.startsWith('AIMAN')).kelab; sama([x.sedia, k.mHadir, k.mSertai, k.mCapai, k.jumlah], [false, 50, 14, 13, 77]);
+  // contoh sebenar daripada slip sekolah: 50 + 10 + 17 + 8 = 85 (penglibatan kebangsaan, johan sekolah)
+  p.panggil(tAdmin, 'simpanTetapan', { pajsk: Object.assign({}, t.pajsk, { jawatan: { Pengerusi: 10 } }) }); p.panggil(tA, 'ubahJawatan', p.panggil(tA, 'unit', 'K01').ahli.find((a) => /ADAM/.test(a.n)).id, 'Pengerusi');
+  p.panggil(tA, 'tindakan', 'tanding', p.panggil(tA, 'simpanTanding', tanding(p, { n: 'Kebangsaan', p: 'kebangsaan', peserta: [{ m: p.id.ADAM, c: 'sertai' }] })).id, 'hantar');
+  const y = p.panggil(tA, 'pajsk', '4 NILAM'), a = y.murid.find((m) => m.n.startsWith('ADAM')).kelab; sama([y.sedia, a.mHadir, a.mJawatan, a.mSertai, a.mCapai, a.jumlah], [true, 50, 10, 17, 8, 85]);
 });
 uji('peserta: acara berulang, pencapaian kosong dan murid palsu ditolak; padam membuang kiraan', () => {
   const p = baharu();

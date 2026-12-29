@@ -35,10 +35,10 @@ sukan; PAJSK.
 | Murid | `muatAwal` dan `slipSaya` sahaja: rekod, PAJSK dan slip sendiri |
 
 ## Kiraan
-- **Rumah**: setiap penyertaan memberi markah pencapaiannya kepada rumah murid itu (bukan sekali bagi satu pasukan). Hanya pertandingan yang ditanda *Kira rumah*.
+- **Rumah**: setiap penyertaan memberi markah penglibatan (mengikut peringkat) + markah tempat kepada rumah murid itu (bukan sekali bagi satu pasukan). Hanya pertandingan yang ditanda *Kira rumah*.
 - **PAJSK** setiap komponen = kehadiran (`hadir / perjumpaan × markah penuh`) + jawatan + peringkat tertinggi + pencapaian tertinggi, dihadkan kepada jumlah
   maksimum. Komponen pertandingan = komponen unit yang merekodnya. Draf dan rekod yang dipulangkan belum dikira.
-- Tiada nilai markah lalai: sekolah menetapkannya dalam Tetapan.
+- Jadual rasmi sekolah (30 Dis 2026) terbina dalam skrip (`KO_MARKAH_ARAS`) dan dipakai selagi belum disimpan dalam Tetapan. Markah jawatan, pingat dan saguhati belum ditetapkan.
 
 ## Penyediaan (sekali)
 1. Buka https://script.google.com/d/1AVIx7uldR_YElcfFrnkya9aAVv9IdUaQm4yoX07jHOGT3TOgmft4vfEe/edit, pilih `kokuUji`, tekan **Run** dan benarkan **semua** akses.
@@ -50,4 +50,4 @@ sukan; PAJSK.
 ```
 cd apps-script/koku && clasp push -f && clasp deploy -i AKfycbyXUHQYgY380WtEZ3ez_GPnomtIjItAJoDTwCg02y9NAIC1J7C7G_ZN1-ZlUr6rqon4 -d "Koku API vX.Y.Z"
 ```
-Ujian: `node tests/koku/uji-api.js` (30) dan `node tests/koku/uji-ui.js` (24).
+Ujian: `node tests/koku/uji-api.js` (31) dan `node tests/koku/uji-ui.js` (24).

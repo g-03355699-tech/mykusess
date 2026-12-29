@@ -145,6 +145,9 @@ async function uji(nama, fn) {
     assert.strictEqual(await page.locator('#ftPeserta .peserta').count(), 5); for (const n of ['ADAM', 'NUR AISYAH']) await page.selectOption('.peserta:has-text("' + n + '") select', 'johan');
     assert.ok(/Perdana \+1, Satria \+1, Waja \+20, Wira \+1/.test(await teks(page, '#ftKira')), await teks(page, '#ftKira')); await page.fill('#f_impak', 'Murid lebih yakin.\nBakat baharu dikenal pasti.'); await page.fill('#f_isu', 'Murid kelaparan'); await page.fill('#f_baik', 'Sediakan makanan ringan'); await muat(page, 'borang pertandingan'); await tangkap(page, '05-pertandingan');
     await page.click('#btnHantar'); await mesej(page, /OPR dihantar/); await ke(page, 'rumah'); assert.ok(/Waja\s+20/.test((await teks(page, '#vApp')).replace(/\n/g, ' '))); await muat(page, 'rumah'); await tangkap(page, '06-rumah');
+    // warna rumah (pengguna, 29 Dis 2026): Perdana kuning, Satria hijau, Waja merah, Wira biru
+    assert.deepStrictEqual(await page.$$eval('.rmh', (x) => Object.fromEntries(x.map((r) => [r.querySelector('b').textContent, r.querySelector('i').style.background]).sort())),
+      { Perdana: 'rgb(234, 179, 8)', Satria: 'rgb(30, 122, 58)', Waja: 'rgb(198, 40, 40)', Wira: 'rgb(21, 83, 168)' });
   });
   await uji('peserta ramai: senarai murid pada halaman kedua PDF; OPR kekal satu halaman', async () => {
     await ke(page, 'tanding'); await page.click('#btnRekodTanding'); await page.waitForSelector('#f_n'); await page.fill('#f_n', 'Merentas Desa Sekolah'); await page.click('#btnPilihPeserta'); await page.selectOption('#pmK', '1 INTAN'); await page.click('#pmSemua'); await page.click('#pmOk'); await page.click('#btnDraf'); await mesej(page, /draf/);

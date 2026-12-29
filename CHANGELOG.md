@@ -1,5 +1,9 @@
 # Log Perubahan MyKUSESS
 
+## 1.93.2 — 29 Dis 2026
+**Koku: warna rumah sukan**
+- Perdana kuning, Satria hijau, Waja merah dan Wira biru dalam Kedudukan rumah sukan
+
 ## 1.93.1 — 29 Dis 2026
 **Pelan sekolah dan Wargaku 1.6.1**
 - Pelan 3D: padang bola digantikan dengan Padang Hoki di kawasan lapang antara Garaj Bas dan Rumah Warden

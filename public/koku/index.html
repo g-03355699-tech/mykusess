@@ -315,6 +315,11 @@
     .jd.pj td { vertical-align: top; } .jd.pj td span { display: block; } .jd.pj td > small:not(.had-m) { display: block; color: var(--kelabu); font-size: 11.5px; line-height: 1.45; } .tj-p { font-size: 13.5px; margin: 18px 0 4px; } .st-h { font-weight: 600; } .st-h.h { color: var(--hijau); } .st-h.t { color: var(--merah); } .st-h.b { color: var(--kuning); }
     .had-m { color: var(--kelabu); font-weight: 400; font-size: 11px; } .buka-j { min-height: 44px; display: flex; align-items: center; font-size: 13.5px; font-weight: 600; color: var(--utama); cursor: pointer; }
     label.kb.nl { cursor: pointer; } .nl input { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--utama); } .nl-bar { position: sticky; bottom: 0; background: var(--kad); padding: 2px 0 10px; } .cips button:disabled { opacity: .45; cursor: default; }
+    /* murid belum berunit */
+    .bu-t { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; } .bu-t button { border: 1.5px solid transparent; border-radius: 12px; background: var(--jubin); min-height: 62px; padding: 8px 6px; font-size: 12px; color: var(--kelabu); cursor: pointer; } .bu-t button:first-child { grid-column: 1 / -1; } .bu-t b { display: block; font-size: 19px; line-height: 1.3; color: var(--utama); } .bu-t button.on { border-color: var(--utama); background: var(--lencana); color: var(--teks); font-weight: 600; }
+    .bu-m { display: flex; gap: 11px; align-items: flex-start; border-top: 1px solid #edf0f3; padding: 11px 0; font-size: 14px; } .bu-m > input { width: 22px; height: 22px; margin: 0; flex-shrink: 0; accent-color: var(--utama); } .bu-m .t { flex: 1; min-width: 0; } .bu-m label, .bu-m .nm { display: block; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; } .bu-m small { display: block; font-size: 12px; color: var(--kelabu); line-height: 1.5; }
+    .bu-c { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; } .bu-c > * { border: 0; border-radius: 10px; background: var(--merah-lembut); color: var(--merah); font-size: 12px; font-weight: 600; padding: 5px 10px; } .bu-c button { min-height: 44px; cursor: pointer; } .bu-c button:hover { box-shadow: inset 0 0 0 1.5px currentColor; }
+    @media (min-width: 640px) { .bu-t { grid-template-columns: repeat(5, 1fr); } .bu-t button:first-child { grid-column: auto; } .bu-m .t { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; } .bu-c { grid-column: 2; grid-row: 1 / 3; margin: 0; } }
     /* pemantauan: telefon = kad dengan perkara yang belum lengkap; skrin lebar = jadual */
     .pt-p { display: grid; grid-template-columns: 152px 1fr 48px; gap: 10px; align-items: center; width: 100%; min-height: 44px; border: 0; border-radius: 10px; background: none; padding: 0 8px; text-align: left; font-size: 13px; color: var(--teks); cursor: pointer; } .pt-p:hover { background: var(--jubin); } .pt-p.on { background: var(--lencana); font-weight: 600; }
     .pt-p .tr { height: 12px; border-radius: 6px; background: #e6ebf5; overflow: hidden; } .pt-p i { display: block; height: 100%; border-radius: 6px; background: var(--hijau); } .pt-p b { text-align: right; font-weight: 600; }
@@ -646,7 +651,7 @@ let F = null;             // borang yang sedang diisi: {kunci, …}; kekal dalam
 let TS = null;            // salinan tetapan yang sedang disunting
 let giliran = 0;
 function kosongkan() {
-  D = null; MURID = null; U = {}; C = {}; F = null; LT = null; TS = null; PT = { d: null, k: null, p: '' }; giliran++;
+  D = null; MURID = null; U = {}; C = {}; F = null; LT = null; TS = null; PT = { d: null, k: null, p: '' }; BU = buBaharu(); giliran++;
   ['vUtama', 'vApp', 'borangIsi', 'oprIsi', 'oprMaklumat', 'oprTindakan'].forEach(id => { $(id).innerHTML = ''; });
   MODAL.forEach(tutupModal);
 }
@@ -710,7 +715,7 @@ function lukis() {
   if (!D) return;
   const [h, a, b] = decodeURIComponent(location.hash.slice(1)).split('/');
   if (D.peranan === 'MURID') { $('vUtama').innerHTML = lukisMurid(); pasangIkon($('vUtama')); return paparan('vUtama'); }
-  const hal = { k: halKomponen, unit: halUnit, jumpa: halJumpa, tanding: halTanding, tandingan: halTandingan, rumah: halRumah, pajsk: halPajsk, slip: halSlip, pantau: halPantau, menunggu: halMenunggu, tetapan: halTetapan, panduan: halPanduan }[h];
+  const hal = { k: halKomponen, unit: halUnit, jumpa: halJumpa, tanding: halTanding, tandingan: halTandingan, rumah: halRumah, pajsk: halPajsk, slip: halSlip, pantau: halPantau, belum: halBelum, menunggu: halMenunggu, tetapan: halTetapan, panduan: halPanduan }[h];
   giliran++;
   if (h !== 'unit' && h !== 'jumpa' && h !== 'tandingan') asalUnit = '';
   if (!hal) { $('vUtama').innerHTML = lukisUtama(); pasangIkon($('vUtama')); return paparan('vUtama'); }
@@ -742,7 +747,7 @@ function terimaUnit(x) {
 function lukisUtama() {
   const n = k => D.unit.filter(u => u.k === k).length + ' unit', urusT = D.saya.urus || D.saya.ubahRumah || D.saya.ubahPajsk;
   const jubin = [['k/kelab', 'Kelab & Persatuan', n('kelab'), '#1e40af', 'kumpulan'], ['k/uniform', 'Badan Beruniform', n('uniform'), '#1e7a3a', 'lencana'], ['k/sukan', 'Sukan & Permainan', n('sukan'), '#c2410c', 'bola'],
-    ['tanding', 'Pertandingan', D.bilTanding + ' rekod', '#b45309', 'piala'], ['rumah', 'Rumah Sukan', 'Markah rumah', '#c62828', 'bendera'], ['pajsk', 'PAJSK', 'Markah murid', '#0e7490', 'carta'], ['slip', 'Slip Koku', 'Slip pencapaian murid', '#be185d', 'pdf'], ['pantau', 'Pemantauan', 'Status setiap unit', '#4d7c0f', 'mata']];
+    ['tanding', 'Pertandingan', D.bilTanding + ' rekod', '#b45309', 'piala'], ['rumah', 'Rumah Sukan', 'Markah rumah', '#c62828', 'bendera'], ['pajsk', 'PAJSK', 'Markah murid', '#0e7490', 'carta'], ['slip', 'Slip Koku', 'Slip pencapaian murid', '#be185d', 'pdf'], ['pantau', 'Pemantauan', 'Status setiap unit', '#4d7c0f', 'mata'], ['belum', 'Belum Berunit', 'Murid tanpa unit', '#9a3412', 'cari']];
   if (D.saya.pengesah || D.saya.penyelaras.length) jubin.push(['menunggu', 'Semakan OPR', D.menunggu ? 'Menunggu semakan' : 'Tiada menunggu', '#6b21a8', 'semakSenarai', D.menunggu]);
   if (urusT) jubin.push(['tetapan', 'Tetapan', 'Markah dan akses', '#475569', 'slaid']);
   jubin.push(['panduan', 'Panduan', 'Cara menggunakan', '#64748b', 'buku']);
@@ -1422,6 +1427,78 @@ async function binaPdfPantau() {
   return A.siap(namaPantau());
 }
 
+/* ---------- Murid belum berunit ----------
+ * Data: API belumUnit (C.belum; dibuang oleh terimaUnit selepas ahli berubah). Sesiapa yang boleh menulis unit komponen itu boleh terus memasukkan murid. */
+const TAPIS_BU = { '': 'Belum lengkap', kelab: 'Tiada kelab / persatuan', uniform: 'Tiada unit beruniform', sukan: 'Tiada sukan', semua: 'Tiada satu unit pun' };
+const TIADA_BU = { kelab: 'Tiada kelab', uniform: 'Tiada uniform', sukan: 'Tiada sukan' }, HAD_BU = 200;
+const buBaharu = () => ({ p: '', k: '', c: '', pilih: new Set() });
+let BU = buBaharu();          // p: tapisan; k: kelas; c: carian nama; pilih: id murid yang ditanda
+const tiadaBu = (m, p) => p === '' || (p === 'semua' ? Object.keys(KOMP).every(k => !m[k]) : !m[p]);
+/** Unit komponen k yang boleh diisi oleh pengguna ini (pengurus: semua; guru penasihat: unit sendiri). */
+const unitMasuk = k => (KOMP[k] && bolehTulis() ? D.unit.filter(u => u.k === k && (D.saya.urus || u.saya)) : []);
+const muridBu = p => C.belum.murid.filter(m => (!BU.k || m.k === BU.k) && tiadaBu(m, p));
+const paparBu = () => { const c = ruang(BU.c).toLowerCase(); return muridBu(BU.p).filter(m => !c || m.n.toLowerCase().includes(c)); };
+function halBelum() {
+  denganData(() => C.belum, async () => {
+    const d = await run('belumUnit', D.tahun);
+    C.belum = { ...d, murid: d.murid.map(m => ({ id: m[0], n: m[1], k: m[2], j: m[3], kelab: m[4], uniform: m[5], sukan: m[6] })) };
+    BU.pilih.clear(); if (!d.kelas.some(k => k[0] === BU.k)) BU.k = '';
+  }, lukisBelum);
+}
+function lukisBelum() {
+  const x = C.belum, jum = x.kelas.reduce((a, k) => a + (!BU.k || k[0] === BU.k ? k[1] : 0), 0), bil = k => x.murid.filter(m => m.k === k).length;
+  papar(kad('Murid belum berunit ' + x.tahun, `<p class="kecil">Murid yang belum menjadi ahli unit bagi satu atau lebih komponen: kelab dan persatuan, badan beruniform, sukan dan permainan.</p>
+    <div class="bu-t" role="group" aria-label="Tapisan">${Object.keys(TAPIS_BU).map(p => `<button data-p="${p}" class="${BU.p === p ? 'on' : ''}" aria-pressed="${BU.p === p}" onclick="tapisBelum({ p: this.dataset.p })"><b>${muridBu(p).length}</b>${TAPIS_BU[p]}</button>`).join('')}</div>
+    <p class="nota" id="buJumlah">${jum - muridBu('').length} daripada ${jum} murid${BU.k ? ' ' + esc(BU.k) : ''} sudah lengkap ketiga-tiga unit.</p>
+    <div class="dua"><div class="md"><label for="buK">Kelas</label><select id="buK" onchange="tapisBelum({ k: this.value })"><option value="">Semua kelas (${x.murid.length})</option>${x.kelas.map(k => `<option value="${esc(k[0])}" ${k[0] === BU.k ? 'selected' : ''}>${esc(k[0])} (${bil(k[0])})</option>`).join('')}</select></div><div class="md"><label for="buC">Cari nama</label><input id="buC" type="search" autocomplete="off" value="${esc(BU.c)}" oninput="BU.c = this.value; isiBelum()"></div></div>`) +
+    '<section class="kad" id="buSenarai"></section>');
+  isiBelum();
+}
+/** Senarai sahaja dilukis semula semasa menaip supaya kotak carian kekal difokus. */
+function isiBelum() {
+  const x = C.belum, s = paparBu(), tanda = unitMasuk(BU.p).length > 0, lihat = s.slice(0, HAD_BU);
+  const baris = m => {
+    const ada = Object.keys(KOMP).filter(k => m[k]).map(k => esc(m[k])).join(' · '), nama = tanda ? `<label for="bu_${m.id}">${esc(m.n)}</label>` : `<span class="nm">${esc(m.n)}</span>`;
+    return `<div class="bu-m" data-m="${m.id}">${tanda ? `<input type="checkbox" id="bu_${m.id}" value="${m.id}" ${BU.pilih.has(m.id) ? 'checked' : ''} onchange="tandaBelum(this)">` : ''}<div class="t">${nama}<small>${esc(m.k)}${ada ? ' · ' + ada : ''}</small><div class="bu-c">${Object.keys(KOMP).filter(k => !m[k]).map(k => unitMasuk(k).length ? `<button data-k="${k}" onclick="masukUnit('${k}', ['${m.id}'])" aria-label="${esc(TIADA_BU[k] + ', masukkan ' + m.n + ' ke unit')}">${TIADA_BU[k]} +</button>` : `<span>${TIADA_BU[k]}</span>`).join('')}</div></div></div>`;
+  };
+  $('buSenarai').innerHTML = `<h2>${TAPIS_BU[BU.p]} <small>${s.length} murid</small></h2>` +
+    (tanda && s.length ? `<div class="baris"><button class="btn sekunder" style="margin:0" id="buSemua" onclick="tandaSemuaBelum()">Tanda semua (${s.length})</button><button class="btn" style="margin:0" id="buMasuk" onclick="masukUnit(BU.p, [...BU.pilih])"></button></div>` : '') +
+    (lihat.map(baris).join('') || kosong(BU.c ? 'Tiada murid sepadan. Murid yang sudah lengkap ketiga-tiga unit tidak disenaraikan.' : 'Tiada murid dalam tapisan ini.')) +
+    (s.length > HAD_BU ? `<p class="nota">${s.length - HAD_BU} murid lagi tidak dipaparkan. Pilih kelas untuk mengecilkan senarai; fail yang dimuat turun lengkap.</p>` : '') +
+    (x.keluar ? `<p class="nota">${x.keluar} ahli yang tiada lagi dalam APDM, telah pindah atau tamat tidak disenaraikan.</p>` : '') +
+    (s.length ? `<div class="baris">${[['pdf', 'PDF'], ['xlsx', 'Excel'], ['csv', 'CSV']].map(j => `<button class="btn garis" data-eksport="${j[0]}" onclick="eksportBelum('${j[0]}')">${j[1]}</button>`).join('')}</div>` : '');
+  kiraBelum();
+}
+function kiraBelum() { const b = $('buMasuk'), n = BU.pilih.size; if (b) { b.disabled = !n; b.textContent = n ? `Masukkan ke unit (${n})` : 'Tanda murid dahulu'; } }
+function tandaBelum(el) { if (el.checked) BU.pilih.add(el.value); else BU.pilih.delete(el.value); kiraBelum(); }
+function tandaSemuaBelum() { paparBu().forEach(m => BU.pilih.add(m.id)); isiBelum(); }
+function tapisBelum(o) { const y = window.scrollY; Object.assign(BU, o); BU.pilih.clear(); lukisBelum(); window.scrollTo(0, y); }
+/** Popup memilih unit bagi murid yang ditanda; pelayan menyemak semula akses dan "satu murid satu unit". */
+function masukUnit(k, ids) {
+  const s = unitMasuk(k), nama = C.belum.murid.filter(m => ids.includes(m.id)).map(m => m.n);
+  $('borangTajuk').textContent = 'Masukkan ke unit';
+  $('borangIsi').innerHTML = `<p class="kecil"><b>${nama.length} murid</b>: ${nama.slice(0, 8).map(esc).join(', ')}${nama.length > 8 ? ` dan ${nama.length - 8} lagi` : ''}</p><div class="md"><label for="muU">${esc(KOMP[k])}</label><select id="muU">${s.length > 1 ? '<option value="">Pilih unit</option>' : ''}${s.map(u => `<option value="${u.id}">${esc(u.n)} (${u.ahli} ahli)</option>`).join('')}</select></div><button class="btn" id="muOk">Masukkan sebagai ahli</button>`;
+  $('muOk').onclick = e => { const u = $('muU').value; if (!u) return $('muU').focus(); tulisUnit(e.currentTarget, 'tambahAhli', [u, ids], hasilTambah); };
+  bukaModal('modalBorang');
+}
+const namaBelum = () => ('Murid belum berunit' + (BU.p ? ' - ' + TAPIS_BU[BU.p] : '') + (BU.k ? ' ' + BU.k : '') + ' ' + C.belum.tahun).replace(/[\\/:*?"<>|]/g, '-');
+const dataBelum = () => ({ lajur: ['Bil.', 'Nama', 'Kelas', 'Jantina', ...Object.values(KOMP)].map(tajuk => ({ tajuk })), rekod: paparBu().map((m, i) => [i + 1, m.n, m.k, JANTINA[m.j] || m.j, ...Object.keys(KOMP).map(k => m[k] || 'Tiada')]) });
+function eksportBelum(jenis) {
+  if (jenis === 'pdf') return bukaPdf('Murid belum berunit', binaPdfBelum);
+  const d = dataBelum(), nama = namaBelum();
+  OPR = jenis === 'csv' ? { blob: new Blob([csvJadual(d)], { type: 'text/csv;charset=utf-8' }), nama: nama + '.csv' }
+    : { blob: new Blob([xlsxJadual(d, 'Belum berunit ' + C.belum.tahun)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nama: nama + '.xlsx' };
+  muatTurun(); mesej('Fail "' + OPR.nama + '" dimuat turun.');
+}
+async function binaPdfBelum() {
+  const d = dataBelum(), nama = namaBelum(), tajuk = `${BU.k || 'SEMUA KELAS'}: ${TAPIS_BU[BU.p]} (${d.rekod.length} murid)`, P = await dokumen(), A = aliranPdf(P, 'MURID BELUM BERUNIT ' + C.belum.tahun), lebar = [.06, .31, .13, .17, .165, .165], tengah = [0, 2];
+  A.seksyen(tajuk.toUpperCase());
+  const kepala = () => A.baris(['Bil.', 'Nama', 'Kelas', 'Kelab', 'Uniform', 'Sukan'], { lebar, saiz: 8, tebal: lebar.map((z, i) => i), tengah });
+  kepala();
+  d.rekod.forEach(r => A.baris(r.filter((z, i) => i !== 3).map(String), { lebar, saiz: 8, tepi: 4, tengah, tebal: [3, 4, 5].filter(i => r[i + 1] === 'Tiada'), kepala }));
+  return A.siap(nama);
+}
+
 /* ---------- Rumah sukan ---------- */
 function halRumah() {
   denganData(() => C.rumah, async () => { C.rumah = await run('rumah', D.tahun); }, () => {
@@ -1841,6 +1918,7 @@ function halPanduan() {
     p('pdf', 'Laporan tahunan', '<ol><li>Buka unit, tab <b>Laporan tahunan</b>. Aktiviti, pencapaian, impak, isu dan cadangan diisi daripada perjumpaan dan pertandingan yang sudah dihantar.</li><li>Ubah teks jika perlu. Medan yang dikosongkan kembali kepada teks automatik.</li><li>Pilih ketua guru penasihat dan tarikh, kemudian tekan <b>Simpan dan jana PDF</b>. PDF disimpan dalam Google Drive.</li></ol><p>Bilangan perjumpaan dirancang dikira daripada tab Perancangan. Jika kosong, sasaran sekolah digunakan.</p>') +
     p('piala', 'Merekod pertandingan', '<ol><li>Jubin <b>Pertandingan</b> → <b>Rekod pertandingan</b>.</li><li>Pilih unit, peringkat dan murid yang terlibat, kemudian pencapaian setiap murid. Murid yang menyertai dua acara: tekan <b>+</b> pada namanya.</li><li>Tanda <b>Kira markah rumah sukan</b> jika pertandingan itu dikira untuk rumah.</li></ol>') +
     p('mata', 'Pemantauan unit', '<p>Jubin <b>Pemantauan</b> memaparkan status pengisian setiap unit: guru penasihat, ahli, carta, perancangan, perjumpaan, OPR, penilaian PAJSK, laporan tahunan, visi dan misi, logo dan perlembagaan, serta bilangan pertandingan.</p><ol><li>Pilih komponen, atau tekan satu perkara untuk melihat unit yang belum melengkapkannya.</li><li>Hijau = lengkap, kuning = sebahagian, merah = belum. Tekan petak untuk membuka bahagian itu dalam unit.</li><li>Muat turun <b>PDF</b> atau <b>Excel</b> untuk mesyuarat.</li></ol>') +
+    p('cari', 'Murid belum berunit', '<p>Jubin <b>Belum Berunit</b> menyenaraikan murid yang belum ada kelab atau persatuan, unit beruniform, atau sukan bagi tahun itu.</p><ol><li>Tekan satu petak, contohnya <b>Tiada sukan</b>, dan pilih kelas jika perlu.</li><li>Di bawah nama murid ialah unit yang sudah ada. Label merah menunjukkan komponen yang belum ada.</li><li>Pengurus (semua unit) dan guru penasihat (unit sendiri): tekan label merah, atau tanda beberapa murid dan tekan <b>Masukkan ke unit</b>.</li><li>Muat turun <b>PDF</b>, <b>Excel</b> atau <b>CSV</b> untuk guru kelas.</li></ol>') +
     p('perisai', 'Semakan dan pengesahan OPR', '<p>OPR yang dihantar boleh disemak oleh penyelaras dahulu, kemudian disahkan oleh PK Kokurikulum. Pengesah juga boleh mengesahkan terus. OPR yang dipulangkan boleh dibetulkan dan dihantar semula. Rekod yang sudah disahkan dikunci.</p>') +
     p('bendera', 'Markah rumah sukan', '<p>Setiap murid memberi markah kepada rumahnya sendiri: markah penglibatan mengikut peringkat, ditambah markah tempat yang dimenangi. Rumah dibaca daripada tab Users. Rekod draf dan yang dipulangkan belum dikira.</p>') +
     p('carta', 'PAJSK', '<p>Setiap komponen dinilai daripada 110 mengikut garis panduan PAJSK KPM: kehadiran 40, jawatan 10, pelibatan 20, komitmen 10, khidmat sumbangan 10 dan pencapaian 20.</p><ol><li>Kehadiran, jawatan, pelibatan dan pencapaian diambil daripada rekod Koku.</li><li>Guru penasihat menilai komitmen dan khidmat dalam unit, tab <b>Penilaian PAJSK</b>. Beberapa murid boleh dinilai sekali gus.</li><li>Badan beruniform: tetapkan pangkat dalam tab yang sama (<b>Tetapkan pangkat</b>), atau tekan nama murid dalam tab Ahli.</li><li>Jubin <b>PAJSK</b>: tekan nama murid untuk melihat setiap perjumpaan, pertandingan dan ciri komitmen, dan muat turun laporannya sebagai PDF. PDF satu kelas juga boleh dijana.</li><li>Dalam rekod pertandingan, pilih <b>Pelibatan II</b> bagi petugas dan jawatankuasa, atau <b>Pelibatan III</b> bagi penyokong.</li></ol><p>Markah dalam Koku membantu guru mengisi sistem PAJSK KPM; ia tidak dihantar ke sistem itu.</p>') +

@@ -15,7 +15,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.11.0';
+const VERSI = '1.12.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KO_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru, Users dan APDM
@@ -89,7 +89,7 @@ let BACA_ = {};        // tab yang sudah dibaca dalam panggilan ini
 /** Fungsi yang boleh dipanggil dari antara muka. Selain muatAwal dan slipSaya (murid), semuanya untuk guru sahaja (wajibKoku_). */
 const KO_API = { statistik, muatAwal, senaraiMurid, unit, simpanUnit, padamUnit, tambahAhli, importAhli, ubahJawatan, buangAhli, simpanRancang, simpanJumpa,
   simpanTanding, senaraiTanding, rekod, padamRekod, tindakan, simpanPdf, menunggu, rumah, pajsk, simpanTetapan, segerakKelas,
-  profil, simpanProfil, simpanPerlembagaan, failPerlembagaan, laporan, simpanLaporan, simpanPdfLaporan, slip, slipSaya, simpanBonus, salinPenasihat, pantau, penilaian, simpanPenilaian, ubahPangkat };
+  profil, simpanProfil, simpanPerlembagaan, failPerlembagaan, laporan, simpanLaporan, simpanPdfLaporan, slip, slipSaya, simpanBonus, salinPenasihat, pantau, belumUnit, penilaian, simpanPenilaian, ubahPangkat };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -1269,6 +1269,29 @@ function pantau(tahun) {
       opr: st, tanpaPdf: rekodS.filter(r => DIKIRA_.indexOf(r.Status) >= 0 && !r.PDF).length, tanding: t.length, laporan: l ? (l.PDF ? 2 : 1) : 0, visi: !!p.Visi, misi: !!p.Misi, logo: !!p.Logo, perlembagaan: !!p.Perlembagaan,
       kemas: a.concat(rc, rekodS, l ? [l] : [], profilS[u.id] ? [p] : []).reduce((m, r) => (r['Dikemas Kini'] > m ? r['Dikemas Kini'] : m), '') };
   }) };
+}
+
+/* ============================ Murid belum berunit ============================ */
+
+/**
+ * Murid semasa yang belum ada unit bagi sekurang-kurangnya satu komponen. murid = [[id, nama, kelas, jantina, kelab, uniform, sukan]] ('' = tiada unit);
+ * kelas = [[kelas, bilangan semua murid]]. Tidak disenaraikan: tiada dalam APDM, bertanda TPS, atau kelas tanpa nombor tingkatan (tamat Tingkatan 5);
+ * `keluar` = bilangan ahli antara mereka.
+ */
+function belumUnit(tahun) {
+  wajibKoku_();
+  const th = tahunSah_(tahun), a = apdm_(), semua = muridTahun_(th), komp = {}, ada = {}, kod = Object.keys(KO_KOMPONEN), kelas = {}, murid = [];
+  let keluar = 0;
+  unit_().forEach(u => { komp[u.id] = u; });
+  baca_('ahli', th).forEach(r => { const u = komp[r['Unit ID']], id = r['Murid ID']; if (u) (ada[id] = ada[id] || {})[u.k] = u.n; });
+  Object.values(semua).forEach(m => {
+    const kini = a.ikutId[m.id], x = ada[m.id] || {};
+    if (!kini || tps_(kini.kelas) || tps_(m.kelas) || !/^(\d|P )/.test(m.kelas)) { if (ada[m.id]) keluar++; return; }
+    kelas[m.kelas] = (kelas[m.kelas] || 0) + 1;
+    if (!kod.every(k => x[k])) murid.push([m.id, m.nama, m.kelas, m.j].concat(kod.map(k => x[k] || '')));
+  });
+  murid.sort((x, y) => (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : x[1] < y[1] ? -1 : 1));
+  return { tahun: th, keluar, kelas: Object.keys(kelas).sort().map(k => [k, kelas[k]]), murid };
 }
 
 /* ============================ Markah rumah sukan ============================ */

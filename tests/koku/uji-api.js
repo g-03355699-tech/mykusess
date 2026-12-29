@@ -51,7 +51,7 @@ uji('tanpa token, akaun luar dan fungsi dalaman ditolak; membaca sahaja tidak me
 });
 uji('murid dan akaun luar ditolak bagi SEMUA fungsi selain muatAwal', () => {
   const p = baharu(), fn = ['senaraiMurid', 'unit', 'simpanUnit', 'padamUnit', 'tambahAhli', 'importAhli', 'ubahJawatan', 'buangAhli', 'simpanRancang', 'simpanJumpa', 'simpanTanding', 'senaraiTanding', 'rekod', 'padamRekod', 'tindakan', 'simpanPdf', 'menunggu', 'rumah', 'pajsk', 'simpanTetapan', 'segerakKelas',
-    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan', 'slip', 'simpanBonus', 'salinPenasihat', 'pantau', 'penilaian', 'simpanPenilaian', 'ubahPangkat'];
+    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan', 'slip', 'simpanBonus', 'salinPenasihat', 'pantau', 'belumUnit', 'penilaian', 'simpanPenilaian', 'ubahPangkat'];
   [tMurid, tLuar].forEach((t) => fn.forEach((f) => tolak(() => p.panggil(t, f, 'K01', 'x', PDF), /TIADA_AKSES/)));
   tolak(() => p.panggil(tMurid, 'statistik'), /TIADA_AKSES/); tolak(() => p.panggil(tA, 'statistik'), /TIADA_AKSES/);
 });
@@ -381,6 +381,23 @@ uji('pantau: kiraan setiap unit bagi tahun itu, tanpa nama murid; semua guru bol
   assert.ok(!/ADAM|AIMAN|ALYA|DANISH/.test(JSON.stringify(p.panggil(tAdmin, 'pantau'))), 'nama murid dalam jawapan');
   p.panggil(tA, 'padamRekod', 'jumpa', j); sama([unit(tA, 'K01').jumpa, unit(tA, 'K01').lewat], [0, 1]);
   tolak(() => p.panggil(tA, 'pantau', 2020), /Tahun tidak sah/);
+});
+
+uji('belumUnit: murid tanpa kelab, uniform atau sukan, termasuk yang tiada satu unit pun; murid lengkap, pindah dan tamat tidak disenaraikan', () => {
+  const k = isiInduk(muatPelayan()); k.jam = HARI + ' 09:00:00'; const x0 = k.panggil(tB, 'belumUnit');
+  sama([x0.tahun, x0.murid.length, x0.kelas.reduce((a, z) => a + z[1], 0), x0.keluar, k.buku.size], [2026, 12, 12, 0, 0]);          // membaca sahaja tidak mencipta Sheet
+  const p = baharu(), cari = (n, t) => p.panggil(tB, 'belumUnit', t).murid.find((m) => m[0] === p.id[n]);
+  sama(cari('ADAM').slice(1), ['ADAM HARIZ BIN SHAHRUL', '4 NILAM', 'L', 'Persatuan Bahasa Melayu', '', '']); sama(cari('HANA').slice(4), ['', '', '']);
+  p.panggil(tB, 'tambahAhli', 'U06', [p.id.ADAM]); const sukan = p.panggil(tAdmin, 'muatAwal').unit.find((u) => u.k === 'sukan'); p.panggil(tAdmin, 'tambahAhli', sukan.id, [p.id.ADAM, p.id.HANA]);
+  sama([!cari('ADAM'), cari('HANA').slice(4), p.panggil(tA, 'belumUnit').murid.length], [true, ['', '', sukan.n], 11]);
+  p.panggil(tAdmin, 'buangAhli', p.panggil(tAdmin, 'unit', sukan.id).ahli.find((a) => a.m === p.id.ADAM).id); sama(cari('ADAM').slice(4), ['Persatuan Bahasa Melayu', 'Pengakap', '']);
+  assert.ok(!/\d{12}/.test(JSON.stringify(p.panggil(tAdmin, 'belumUnit').murid.map((m) => m.slice(1)))), 'No. KP dalam jawapan');
+  tolak(() => p.panggil(tA, 'belumUnit', 2020), /Tahun tidak sah/);
+  // ADAM dan HANA bertukar status dalam APDM: pindah (TPS) dan tamat Tingkatan 5 (kelas tanpa nombor)
+  const d = p.ssGuru.sheets.APDM.d, h = d.findIndex((r) => r.some((c) => /^NAMA KELAS$/i.test(String(c)))), lj = (re) => d[h].findIndex((c) => re.test(String(c))), nama = lj(/^NAMA( MURID)?$/i), kelas = lj(/^NAMA KELAS$/i), ting = lj(/TINGKATAN/i);
+  const ubah = (n, kl, t) => { const r = d.find((z) => String(z[nama]).toUpperCase().startsWith(n)); r[kelas] = kl; r[ting] = t; };
+  ubah('ADAM', 'TPS', 'TINGKATAN EMPAT'); ubah('IZZ', 'ZAMRUD', ''); p.cache.clear();
+  const x = p.panggil(tA, 'belumUnit'); sama([x.murid.some((m) => m[0] === p.id.ADAM || m[0] === p.id.IZZ), x.keluar, x.kelas.reduce((a, z) => a + z[1], 0)], [false, 1, 10]);
 });
 
 console.log('\n== Penyediaan dan statistik ==');

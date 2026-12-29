@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.99.0 — 30 Dis 2026
+**Koku 1.12.0: murid belum berunit**
+- Jubin **Belum Berunit**: murid yang belum ada kelab atau persatuan, unit beruniform, sukan, atau satu unit pun, dengan bilangan, tapisan kelas dan carian nama
+- Pengurus dan guru penasihat boleh memasukkan seorang atau beberapa murid terus ke unit yang boleh diurusnya
+- Muat turun PDF, Excel dan CSV mengikut tapisan
+- Murid yang tiada dalam APDM, telah pindah (TPS) atau tamat Tingkatan 5 tidak disenaraikan
+
 ## 1.98.0 — 30 Dis 2026
 **Koku 1.11.0: butiran penuh PAJSK dan laporan PDF**
 - Halaman PAJSK setiap murid memaparkan setiap perjumpaan (hadir, tidak hadir, bersebab dan sebabnya), nama pertandingan, ciri komitmen, sumber khidmat sumbangan, serta markah jawatan dan pangkat

@@ -257,6 +257,18 @@ console.log('\n== Laporan mingguan ==');
   });
 }
 
+console.log('\n== APDM dinaikkan ke tahun baharu ==');
+uji('murid tamat (kelas tanpa nombor) dan TPS tidak menjadi tingkatan; rekod lama kekal dalam laporan minggu itu', () => {
+  const p = baharu(), z = Object.values(idMurid(p, '5 ZAMRUD')); p.panggil(tA, 'simpanSesi', sesi({ kelas: ['5 ZAMRUD'], catat: [] }));
+  p.ssGuru.sheets.APDM.d.forEach((r) => { if (r[4] === 'TINGKATAN LIMA') r[4] = ''; else if (r[4] === 'TINGKATAN EMPAT') r[4] = 'TINGKATAN LIMA'; if (/^BATRISYIA/.test(r[1])) { r[4] = ''; r[5] = 'TPS'; } }); p.cache.clear();
+  sama(p.panggil(tA, 'muatAwal').kelas, [{ nama: '5 DELIMA', bil: 3 }, { nama: '5 NILAM', bil: 5 }]);
+  const m = p.panggil(tA, 'laporanMingguan', HARI, 'sekolah', ''); sama([m.bilMurid, m.kelas.map((k) => k.nama), m.kelas.find((k) => k.nama === 'ZAMRUD').direkod], [11, ['5 DELIMA', '5 NILAM', 'ZAMRUD'], 2]); assert.strictEqual(z.length, 3);
+  const l = p.panggil(tA, 'laporanMingguan', '2026-11-20', 'sekolah', ''); sama([l.bilMurid, l.kelas.map((k) => k.nama)], [8, ['5 DELIMA', '5 NILAM']]);
+});
+uji('APDM tanpa lajur tingkatan: semua kelas masih ditawarkan', () => {
+  const p = baharu(); p.ssGuru.sheets.APDM.d.forEach((r) => { if (/^TINGKATAN /.test(r[4])) r[4] = ''; }); p.cache.clear(); sama(p.panggil(tA, 'muatAwal').kelas.map((k) => k.nama), ['DELIMA', 'NILAM', 'ZAMRUD']);
+});
+
 console.log('\n== PDF ==');
 {
   const p = baharu(), m = idMurid(p, ['4 NILAM']);

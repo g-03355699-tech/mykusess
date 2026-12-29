@@ -787,7 +787,7 @@ const tingkatan = () => [...new Set(D.kelas.map(k => k.nama.split(' ')[0]))].sor
 /* Rehat dan makan tengah hari berbeza mengikut ARAS tingkatan (pelayan: aras_ / jenis_): 'a' = tingkatan 1 hingga 3 (medan j),
  * 'b' = tingkatan 4 ke atas (medan j2, atau j jika tiada). Masa loceng sama bagi kedua-duanya. */
 const ARAS = { a: 'Tingkatan 1–3', b: 'Tingkatan 4–5' };
-const arasKelas = k => parseInt(String(k || '').split(' ')[0], 10) >= 4 ? 'b' : 'a';
+const arasKelas = k => { const s = String(k || '').trim(), n = parseInt(s, 10); return n >= 4 || (s && isNaN(n) && !/^P /.test(s)) ? 'b' : 'a'; };     // tanpa nombor = tamat Tingkatan 5
 const jenis = (w, aras) => !w ? '' : aras === 'b' ? (w.j2 || w.j) : w.j;
 const arasBerbeza = () => D.tetapan.waktu.some(w => w.j2 && w.j2 !== w.j);
 /** Aras yang terlibat dalam borang `b`: kelas yang dipilih, kelas kumpulan yang dipilih, atau tingkatan yang sedang dipaparkan. */

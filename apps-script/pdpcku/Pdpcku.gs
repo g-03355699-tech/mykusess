@@ -16,7 +16,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.3.3';
+const VERSI = '1.3.4';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const PC_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -310,7 +310,7 @@ function tetapan_() {
  * Aras 'a' = menengah rendah (tingkatan 1 hingga 3, peralihan): medan `j`. Aras 'b' = menengah atas (tingkatan 4 ke atas): medan `j2`,
  * atau `j` jika `j2` tiada. Masa loceng (`m`, `t`) sama bagi kedua-dua aras. Aras seorang murid = aras kelasnya. */
 const PC_ARAS = { a: 'Tingkatan 1–3', b: 'Tingkatan 4–5' };
-function aras_(kelas) { return parseInt(String(kelas || '').split(' ')[0], 10) >= 4 ? 'b' : 'a'; }
+function aras_(kelas) { const k = String(kelas || '').trim(), n = parseInt(k, 10); return n >= 4 || (k && isNaN(n) && !/^P /.test(k)) ? 'b' : 'a'; }          // tanpa nombor = tamat Tingkatan 5
 function jenis_(w, aras) { return !w ? '' : aras === 'b' ? (w.j2 || w.j) : w.j; }
 /** Nombor waktu PdPc sahaja (tanpa rehat dan makan tengah hari) bagi satu aras. */
 function waktuPdp_(t, aras) { const out = []; t.waktu.forEach((w, i) => { if (jenis_(w, aras) === 'pdp') out.push(i + 1); }); return out; }
@@ -428,12 +428,19 @@ function apdm_() {
   }
   const bil = {};
   out.murid.forEach(m => { bil[m.kelas] = (bil[m.kelas] || 0) + 1; });
-  out.kelas = Object.keys(bil).sort().map(k => ({ nama: k, bil: bil[k] }));
+  out.semuaKelas = Object.keys(bil).sort().map(k => ({ nama: k, bil: bil[k] }));
+  const aktif = out.semuaKelas.filter(k => kelasAktif_(k.nama));
+  out.kelas = aktif.length ? aktif : out.semuaKelas;          // tiada satu pun bernombor = APDM tanpa lajur tingkatan: jangan sembunyikan semua
   out.ikutId = {};
   out.murid.forEach(m => { out.ikutId[m.id] = m; });
   APDM_ = out;
   return out;
 }
+/**
+ * Kelas yang masih belajar: bermula dengan tingkatan (1–6 atau P). Apabila APDM dinaikkan ke tahun baharu, murid Tingkatan 5 yang tamat kekal tersenarai
+ * tanpa nombor ("BERLIAN") dan murid pindah menjadi "TPS": kelas ini tidak ditawarkan untuk sesi baharu, tetapi rekod lama muridnya masih dibaca.
+ */
+function kelasAktif_(k) { return /^([1-6]|P) /.test(k) && !/(^|\s)TPS$/.test(k); }
 function huraiMurid_(v) {
   const hi = v.findIndex(r => { const h = r.map(normKelas_); return (h.indexOf('NAMA') >= 0 || h.indexOf('NAMA MURID') >= 0) &&
     (h.indexOf('NAMA KELAS') >= 0 || h.indexOf('KELAS') >= 0) && LJ_KP_.some(x => h.indexOf(x) >= 0); });
@@ -474,7 +481,7 @@ function kelasSah_(senarai) {
   const a = apdm_();
   if (a.ralat) throw new Error('Senarai murid APDM tidak dapat dibaca: ' + a.ralat);
   const ada = {}, out = [];
-  a.kelas.forEach(k => { ada[normKelas_(k.nama)] = k.nama; });
+  a.semuaKelas.forEach(k => { ada[normKelas_(k.nama)] = k.nama; });
   (Array.isArray(senarai) ? senarai : [senarai]).forEach(k => {
     const n = normKelas_(k);
     if (!n) return;
@@ -991,12 +998,17 @@ function hitungMingguan_(tarikh, skop, nilai) {
     label = 'Tingkatan ' + nilai;
   } else nilai = '';
   const mula = tambahHari_(tarikh, -((hariMinggu_(tarikh) + 6) % 7)), akhir = tambahHari_(mula, 6), idSet = {}, kelasBil = {};
-  murid.forEach(m => { idSet[m.id] = m; kelasBil[m.kelas] = (kelasBil[m.kelas] || 0) + 1; });
   const bulanDibaca = {}, semua = [];
   for (let i = 0; i < 7; i++) {
     const b = tambahHari_(mula, i).slice(0, 7);
     if (!bulanDibaca[b]) { bulanDibaca[b] = 1; bacaSesi_(b, true).forEach(s => { if (s.tarikh >= mula && s.tarikh <= akhir) semua.push(s); }); }
   }
+  // murid yang sudah tamat atau pindah dikira hanya bagi minggu yang ada rekodnya, supaya liputan tahun baharu tidak terjejas
+  const adaRekod = {}, namaAktif = {};
+  semua.forEach(s => (s.ahli || []).forEach(id => { adaRekod[id] = 1; }));
+  a.kelas.forEach(k => { namaAktif[k.nama] = 1; });
+  murid = murid.filter(m => namaAktif[m.kelas] || adaRekod[m.id]);
+  murid.forEach(m => { idSet[m.id] = m; kelasBil[m.kelas] = (kelasBil[m.kelas] || 0) + 1; });
   const hari = [], ikutMurid = {}, ikutLewat = {}, sepanjang = {}, kelasStat = {}, subjekStat = {}, guru = {};
   let bilSesi = 0, waktuTiada = 0, kaliLewat = 0;
   Object.keys(kelasBil).forEach(k => { kelasStat[k] = { nama: k, bil: kelasBil[k], direkod: 0, tiada: 0, murid: 0, lewat: 0 }; });
@@ -1183,7 +1195,7 @@ function pdpckuUji() {
   try { const ss = buku_(true); tab_(PC_TAB_KUMP, PC_HDR_KUMP, true); buku = 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/edit'; } catch (e) { ralatBuku = String((e && e.message) || e); }
   try { pdf_('<p>Ujian</p>', 'uji'); } catch (e) { pdf = String((e && e.message) || e); }
   const t = tetapan_();
-  const out = { versi: VERSI, guru: g.nama.length, ralatGuru: g.ralat, murid: a.murid.length, kelasApdm: a.kelas.map(k => k.nama + ' (' + k.bil + ')').join(', '), ralatApdm: a.ralat,
+  const out = { versi: VERSI, guru: g.nama.length, ralatGuru: g.ralat, murid: a.murid.length, kelasApdm: a.semuaKelas.map(k => k.nama + ' (' + k.bil + ')').join(', '), ralatApdm: a.ralat,
     bukuRekod: buku, ralatBuku, pdf, waktu: t.waktu.length + ' waktu (PdPc: ' + waktuPdp_(t, 'a').length + ' bagi ' + PC_ARAS.a + ', ' + waktuPdp_(t, 'b').length + ' bagi ' + PC_ARAS.b + ')', subjek: t.subjek.length };
   console.log(JSON.stringify(out, null, 2));
   return out;

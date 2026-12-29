@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.90.1 — 29 Dis 2026
+**PdPcku 1.3.4: tingkatan pelik selepas APDM dinaikkan ke 2027**
+- Murid Tingkatan 5 yang tamat (kelas tanpa nombor, cth "BERLIAN") dan TPS tidak lagi muncul sebagai tingkatan atau kelas dalam Sesi baharu, Kumpulan dan Laporan
+- Rekod lama murid itu kekal dalam laporan mingguan bagi minggu yang berkenaan
+
 ## 1.90.0 — 29 Dis 2026
 **Koku 1.6.0: peralihan tahun kokurikulum**
 - **Salin guru penasihat** tahun lepas ke tahun baharu dengan satu butang, bagi unit yang belum ada penasihat; guru yang sudah berpindah disenaraikan

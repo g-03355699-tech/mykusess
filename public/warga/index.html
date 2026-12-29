@@ -993,7 +993,9 @@ function tindakanAdmin() {
 /* ======================= GURU ======================= */
 function subGuru(r) {
   const d = G.data, b = { tajuk: d.tajuk, n: r.n };
-  return [ambilNilai(b, d.peranan.sub), ambilNilai(b, d.peranan.emel)].filter(Boolean).join(' · ');
+  // guru dengan akaun DELIMa kedua (cth akaun jawatan KPM dalam lajur "Emel DELIMa 2"): kedua-dua ID dipaparkan
+  const utama = ambilNilai(b, d.peranan.emel), lain = r.n.filter((x, i) => /^[^\s@,]+@moe-dl\.edu\.my$/i.test(x) && x.toLowerCase() !== utama.toLowerCase() && r.n.indexOf(x) === i);
+  return [ambilNilai(b, d.peranan.sub), utama].concat(utama ? lain : []).filter(Boolean).join(' · ');
 }
 function lukisGuru() {
   const d = G.data, el = $('gSenarai');

@@ -42,7 +42,7 @@ export const LOKASI = [
   ['Garaj Bas', 'Bus Garage', 729, 452, 3.8, 30, 3], ['Surau Al-Arif', 'Al-Arif Surau', 846, 597, 7.3, 40, 9], ['Koperasi', 'Co-operative Shop', 953, 572, 3.2, 28, 5], ['Balai Bahagia', 'Balai Bahagia', 950, 634, 3.2, 28, 4],
   ['Aspuri', "Girls' Hostel", 859, 794, 6.4, 46, 8], ['Dewan Makan', 'Dining Hall', 1003, 769, 5.2, 36, 7], ['Aspura', "Boys' Hostel", 1151, 743, 6.4, 46, 8],
   ['Rumah Warden', "Wardens' Quarters", 950, 340, 4.6, 58, 6], ['Rumah Pengetua', "Principal's Residence", 1234, 389, 4, 32, 5], ['Taska Guru', "Teachers' Nursery", 225, 288, 3.4, 36, 5],
-  ['Taman Rasyidah', 'Rasyidah Garden', 560, 850, 4.6, 40, 7], ['Padang Bola', 'Football Field', 1185, 592, 1, 44, 4], ['Padang Ragbi', 'Rugby Field', 122, 622, 1, 46, 4],
+  ['Taman Rasyidah', 'Rasyidah Garden', 560, 850, 4.6, 40, 7], ['Padang Hoki', 'Hockey Field', 882, 456, 1, 36, 6], ['Padang Ragbi', 'Rugby Field', 122, 622, 1, 46, 4],
   ['Gelanggang', 'Courts', 160, 350, 1.4, 36, 4],
 ];
 const JALAN = [
@@ -54,6 +54,7 @@ const LALUAN = [
   [[674, 773], [206, 773], [186, 754], [186, 652], [206, 636], [340, 636], [366, 646]], [[282, 636], [282, 545]], [[401, 773], [355, 535], [464, 425], [545, 381], [637, 381], [637, 432], [674, 432]],
 ];
 const TAMAN = [[[120, 850], [174, 868], [205, 905], [292, 905], [400, 905], [470, 885], [540, 892], [600, 845], [640, 905]], [[490, 845], [538, 875], [612, 838]]];
+const HOKI = [802, 419, 160, 74];          // [x, y, panjang, lebar]
 const WAKAF = [[174, 878], [292, 884], [488, 827], [494, 893]];
 
 /** Penjana nombor rawak tetap: pokok sentiasa di tempat yang sama. */
@@ -90,7 +91,11 @@ function lukisTanah(maks) {
     g.beginPath(); g.arc(mx, my, 13, 0, 7); g.stroke();
     if (menegak) { g.strokeRect(mx - 18, y + 4, 36, 20); g.strokeRect(mx - 18, y + ph - 24, 36, 20); } else { g.strokeRect(x + 4, my - 22, 24, 44); g.strokeRect(x + pw - 28, my - 22, 24, 44); }
   };
-  padang(1050, 526, 270, 132, false); padang(77, 484, 90, 276, true);
+  padang(77, 484, 90, 276, true);
+  // padang hoki: kawasan lapang antara Garaj Bas, Rumah Warden dan jalan surau (pembetulan pengguna, 29 Dis 2026). Garisan: tengah, 23 m dan bulatan D
+  const [hx, hy, hw, hh] = HOKI; for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#84c452' : '#77b945'; g.fillRect(hx + i * hw / 8, hy, hw / 8 + .3, hh); }
+  g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.strokeRect(hx + 4, hy + 3, hw - 8, hh - 6); [.5, .25, .75].forEach(f => garis([[hx + hw * f, hy + 3], [hx + hw * f, hy + hh - 3]], f === .5 ? 1.2 : .9, '#fff'));
+  [[hx + 4, -Math.PI / 2], [hx + hw - 4, Math.PI / 2]].forEach(([x, a]) => { g.beginPath(); g.arc(x, hy + hh / 2, 20, a, a + Math.PI); g.stroke(); });
   [[143, 396], [212, 396]].forEach(([x, y]) => { g.fillStyle = '#4c8c76'; g.fillRect(x - 31, y - 43, 62, 86); g.fillStyle = '#b8513f'; g.fillRect(x - 28, y - 40, 56, 80); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(x - 26, y - 38, 52, 76); garis([[x - 26, y], [x + 26, y]], 1, '#fff');
     g.beginPath(); g.arc(x, y, 7, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y - 38, 22, 0, Math.PI); g.stroke(); g.beginPath(); g.arc(x, y + 38, 22, Math.PI, 0); g.stroke(); });
   [[86, 294], [131, 294]].forEach(([x, y]) => { g.fillStyle = '#4c8c76'; g.fillRect(x - 20, y - 27, 40, 54); g.fillStyle = '#3576a8'; g.fillRect(x - 18, y - 25, 36, 50); g.strokeStyle = '#fff'; g.lineWidth = .9; g.strokeRect(x - 15, y - 22, 30, 44); g.strokeRect(x - 11, y - 22, 22, 44); g.strokeRect(x - 11, y - 12, 22, 24); garis([[x, y - 12], [x, y + 12]], .9, '#fff'); });
@@ -165,7 +170,7 @@ function binaDunia(maksTekstur) {
   const fx = X(545), fz = Z(866); tambah(new T.CylinderGeometry(1.75, 1.85, .45, 28), mat4(fx, .22, fz), 0xe9e4d6); tambah(new T.CylinderGeometry(1.45, 1.45, .1, 28), mat4(fx, .46, fz), 0x46b1dd); tambah(new T.CylinderGeometry(.12, .2, 1.1, 10), mat4(fx, .95, fz), 0xe9e4d6); [0, 1, 2, 3, 4].forEach(i => tambah(new T.SphereGeometry(.16, 8, 6), mat4(fx + .42 * Math.cos(i * 1.257), 1.35, fz + .42 * Math.sin(i * 1.257), 1, 1.8, 1), 0xd4f1fb));
   // gol, tiang ragbi, jaring, papan bola keranjang
   const palang = (x, y, l, t1, t2, sepanjangX) => { const a = sepanjangX ? [l / 2, 0] : [0, l / 2]; [-1, 1].forEach(s => tambah(kotak, mat4(X(x) + s * a[0], t1 / 2, Z(y) + s * a[1], .12, t1, .12), 0xffffff)); tambah(kotak, mat4(X(x), t2, Z(y), sepanjangX ? l : .12, .12, sepanjangX ? .12 : l), 0xffffff); };
-  palang(1054, 592, 2.4, 1, 1, false); palang(1316, 592, 2.4, 1, 1, false); palang(122, 488, 1.8, 3.6, 1.2, true); palang(122, 756, 1.8, 3.6, 1.2, true);
+  [HOKI[0] + 4, HOKI[0] + HOKI[2] - 4].forEach(x => palang(x, HOKI[1] + HOKI[3] / 2, 1.2, .7, .7, false)); palang(122, 488, 1.8, 3.6, 1.2, true); palang(122, 756, 1.8, 3.6, 1.2, true);
   [[86, 294], [131, 294]].forEach(([x, y]) => tambah(kotak, mat4(X(x), .35, Z(y), 3.2, .6, .06), 0xe8eef2));
   [[143, 396], [212, 396]].forEach(([x, y]) => [-1, 1].forEach(s => { tambah(kotak, mat4(X(x), .9, Z(y + s * 39), .14, 1.8, .14), 0x5b6472); tambah(kotak, mat4(X(x), 1.9, Z(y + s * 37), 1.1, .7, .1), 0xffffff); }));
   // pagar (terbuka di pintu utama dan jalan stadium)
@@ -188,13 +193,13 @@ function binaPokok() {
   const bebas = (x, y, m = 9) => { const p = [x, y];
     if (JALAN.some(j => jarakRuas(p, j[0], j[1]) < j[2] / 2 + m) || LALUAN.some(l => l.some((q, i) => i && jarakRuas(p, l[i - 1], q) < 7 + m)) || TAMAN.some(l => l.some((q, i) => i && jarakRuas(p, l[i - 1], q) < 4 + m * .6))) return false;
     if (BANGUNAN.some(([, bx, by, L, W, s]) => { const a = s * RAD, dx = x - bx, dy = y - by, u = dx * Math.cos(a) - dy * Math.sin(a), v = dx * Math.sin(a) + dy * Math.cos(a); return Math.abs(u) < L / 2 + m + 4 && Math.abs(v) < W / 2 + m + 4; })) return false;
-    if ([[752, 542, 150, 110], [1050, 526, 270, 132], [77, 484, 90, 276], [108, 350, 140, 92], [64, 264, 90, 60], [696, 414, 66, 74], [1054, 888, 56, 46], [786, 690, 210, 20], [344, 646, 40, 110], [590, 700, 185, 40]].some(([a, b, w, h]) => x > a - m && x < a + w + m && y > b - m && y < b + h + m)) return false;
+    if ([[752, 542, 150, 110], HOKI, [77, 484, 90, 276], [108, 350, 140, 92], [64, 264, 90, 60], [696, 414, 66, 74], [1054, 888, 56, 46], [786, 690, 210, 20], [344, 646, 40, 110], [590, 700, 185, 40]].some(([a, b, w, h]) => x > a - m && x < a + w + m && y > b - m && y < b + h + m)) return false;
     return !WAKAF.concat([[612, 820], [545, 866]]).some(q => Math.hypot(q[0] - x, q[1] - y) < 24); };
   const bulat = [], palma = [], cemara = [], semua = [], letak = (senarai, x, y, s) => { if (semua.some(q => Math.hypot(q[0] - x, q[1] - y) < 13)) return; semua.push([x, y]); senarai.push([x, y, s]); };
   for (let i = 0; i < 26; i++) { const y = 356 + i * 21.5; [-15, 15].forEach(s => { if (r() < .62 && bebas(674 + s * 1.5, y, 4)) letak(cemara, 674 + s * 1.5, y, .85 + r() * .4); }); }
   for (let x = 45; x < 1385; x += 21 + r() * 16) letak(r() < .35 ? palma : bulat, x, 981 + r() * 18, .8 + r() * .5);
   for (let y = 270; y < 925; y += 24 + r() * 18) { letak(bulat, 40 + r() * 10, y, .85 + r() * .5); letak(r() < .3 ? palma : bulat, 1366 + r() * 14, y, .8 + r() * .5); }
-  const kawasan = [[70, 785, 660, 925, 95], [70, 350, 660, 480, 62], [185, 440, 345, 560, 26], [190, 780, 660, 800, 12], [1020, 400, 1345, 520, 60], [690, 520, 760, 640, 10], [1050, 800, 1345, 925, 34], [760, 855, 1010, 890, 22], [1260, 660, 1345, 800, 26], [690, 350, 1345, 500, 38], [70, 440, 185, 482, 8], [560, 480, 665, 770, 40], [690, 740, 780, 885, 14], [1020, 650, 1345, 680, 14]];
+  const kawasan = [[70, 785, 660, 925, 95], [70, 350, 660, 480, 62], [185, 440, 345, 560, 26], [190, 780, 660, 800, 12], [1020, 400, 1345, 520, 60], [690, 520, 760, 640, 10], [1050, 800, 1345, 925, 34], [760, 855, 1010, 890, 22], [1260, 660, 1345, 800, 26], [690, 350, 1345, 500, 38], [70, 440, 185, 482, 8], [560, 480, 665, 770, 40], [690, 740, 780, 885, 14], [1020, 650, 1345, 680, 14], [1040, 530, 1345, 650, 16]];
   kawasan.forEach(([a, b, c, d, n]) => { for (let i = 0; i < n; i++) { const x = L2(a, c, r()), y = L2(b, d, r()); if (bebas(x, y)) letak(r() < .24 ? palma : bulat, x, y, .75 + r() * .6); } });
   const bola = new T.IcosahedronGeometry(1, 1), batang = new T.CylinderGeometry(.13, .19, 1, 6), gB = gabung([[batang, mat4(0, .5, 0), 0x8a5f3c], [bola, mat4(0, 1.75, 0, 1, .98, 1), 0xffffff], [bola, mat4(.5, 1.35, .25, .62, .58, .62), 0xe6f2dc], [bola, mat4(-.48, 1.42, -.2, .58, .55, .58), 0xd8e8cc]]);
   const pelepah = geo([[0, 0, 0], [.75, .28, .2], [.75, .28, -.2], [1.55, -.25, 0]], [[0, 1, 2], [1, 3, 2]]), gP = gabung([[new T.CylinderGeometry(.1, .17, 2.7, 6), mat4(0, 1.35, 0, 1, 1, 1, 0, 0, .05), 0xa87a4e], ...[0, 1, 2, 3, 4, 5, 6].map(i => [pelepah, mat4(-.07, 2.68, 0, 1, 1, 1, i * .8976), i % 2 ? 0x4b9c4a : 0x5fae55])]);

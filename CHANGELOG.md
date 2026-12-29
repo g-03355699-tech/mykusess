@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.93.1 — 29 Dis 2026
+**Pelan sekolah dan Wargaku 1.6.1**
+- Pelan 3D: padang bola digantikan dengan Padang Hoki di kawasan lapang antara Garaj Bas dan Rumah Warden
+- Wargaku: guru yang mempunyai dua emel DELIMa (cth akaun jawatan KPM) dipaparkan dengan kedua-dua emel dalam senarai guru
+
 ## 1.93.0 — 29 Dis 2026
 **Pelan sekolah dalam Hubungi Kami**
 - Model 3D sekolah di bawah peta Google: boleh diputar, dizum, dibuka pada paparan penuh; 24 lokasi berlabel (BM / BI) dan pilihan "Cari lokasi" yang mendekati bangunan

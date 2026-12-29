@@ -78,7 +78,7 @@ async function hingga(syarat, mesej) { for (let i = 0; i < 40; i++) { if (await 
     await d.click('[data-buat="semula"]'); await tunggu(1500);
   });
   await uji('pilih lokasi mendekati bangunan itu', async () => {
-    for (const n of ['Dewan Prima', 'Surau Al-Arif', 'Blok Akademik', 'Aspura', 'Pintu A (Masuk)', 'Taska Guru']) {
+    for (const n of ['Dewan Prima', 'Surau Al-Arif', 'Blok Akademik', 'Aspura', 'Pintu A (Masuk)', 'Taska Guru', 'Padang Hoki']) {
       await d.selectOption('.p3d-cari', { label: n }); await tunggu(1700); await gambar(d, 'fokus-' + n.split(' ')[0].toLowerCase());
       assert.strictEqual(await d.locator('.p3d-label.pilih span').textContent(), n); assert.ok((await keadaan(d)).jarak < 75);
     }

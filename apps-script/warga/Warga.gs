@@ -38,7 +38,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini dan EDIT folder gambar (gambar baharu disimpan di situ).
  */
 
-const VERSI = '1.6.0';
+const VERSI = '1.6.1';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const WG_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';

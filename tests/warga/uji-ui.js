@@ -21,7 +21,7 @@ const AHMAD = '2|AHMAD BIN ALI', SITI = '3|SITI AISYAH BINTI OMAR', CHONG = '4|C
 let lulus = 0; const gagalList = [];
 async function uji(nama, fn) {
   try { await fn(); lulus++; console.log('  ok  ' + nama); }
-  catch (e) { gagalList.push(nama); console.log('GAGAL ' + nama + '\n      ' + String((e && e.message) || e).split('\n').slice(0, 3).join('\n      ')); }
+  catch (e) { gagalList.push(nama); console.log('GAGAL ' + nama + '\n      ' + String((e && e.message) || e).split('\n').slice(0, 8).join('\n      ')); }
 }
 
 (async () => {
@@ -476,7 +476,7 @@ async function uji(nama, fn) {
     const teks = hasil.teks[0];
     ['SM SAINS KUALA SELANGOR', 'Senarai Murid', 'T1 BERLIAN', '2 MURID', '1 LELAKI', '1 PEREMPUAN', 'SENARAI MURID', 'BIL NAMA TGKT KELAS JANTINA RUMAH EMEL',
       '1 AHMAD BIN ALI T1 BERLIAN LELAKI MERAH m-1000001@moe-dl.edu.my', '2 SITI AISYAH BINTI OMAR T1 BERLIAN PEREMPUAN BIRU m-1000002@moe-dl.edu.my',
-      'Wargaku MyKUSESS v1.6.0 · SM Sains Kuala Selangor', 'Sulit · Dijana 29 Nov 2026, 10:00 PG', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
+      'Wargaku MyKUSESS v1.6.1 · SM Sains Kuala Selangor', 'Sulit · Dijana 29 Nov 2026, 10:00 PG', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
     assert.ok(!/MK00|130101|1111/.test(teks) && hasil.dalamHalaman, JSON.stringify(hasil.luar));
   });
   await uji('PDF kelas besar (40 murid, nama panjang): nama bersambung ke baris kedua, kepala jadual diulang pada halaman kedua, tiada teks terkeluar dari halaman', async () => {
@@ -600,7 +600,7 @@ async function uji(nama, fn) {
     ['SM SAINS KUALA SELANGOR', 'Senarai Guru', '5 GURU', 'SENARAI GURU', 'BIL NAMA EMEL JAWATAN NO TELEFON',
       '1 NOR HAMIDAH BINTI AHMAD g-10000001@moe-dl.edu.my Guru Fizik 0123456701', '2 HAZLIZA BINTI ABD HALIM Hazliza@kusess.edu.my Guru Sains Komputer 0123456702',
       '4 CIKGU TANPA EMEL Guru', '5 IBRAHIM BIN KADRI g-10000006@moe-dl.edu.my, ibrahim.kadri@kusess.edu.my GPICT 0193002591',
-      'Wargaku MyKUSESS v1.6.0 · SM Sains Kuala Selangor', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
+      'Wargaku MyKUSESS v1.6.1 · SM Sains Kuala Selangor', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
     assert.ok(/Sulit·Dijana29Nov2026,10:0\dPG/.test(teks.replace(/\s+/g, '')), 'waktu dijana (waktu pelayan + masa berlalu): ' + teks.slice(-200));
     assert.ok(!/G00\d|rahsia|LELAKI|MURID/.test(teks) && hasil.dalamHalaman, JSON.stringify(hasil.luar));
   });
@@ -866,6 +866,16 @@ async function uji(nama, fn) {
     assert.ok(p.panggil(tokenUji(HAZLIZA), 'muatAwal').guru.tajuk.some((t) => t.tajuk === 'No Telefon'));
     await g.page.click('.tab-modul [data-tab="Panduan"]');
     assert.ok(/Untuk admin MyKUSESS/.test(await g.page.textContent('#panduanIsi')));
+  });
+  await uji('guru dengan emel DELIMa kedua (lajur "Emel DELIMa 2"): kedua-dua ID dalam senarai dan butiran; boleh log masuk dengan ID kedua', async () => {
+    const d = tab('UsersGuru').d, asal = JSON.stringify(d); d[1][7] = 'Emel DELIMa 2'; d[2][7] = 'sekolah-1929-pgb@moe-dl.edu.my';
+    await g.page.click('#btnSegar'); await g.page.waitForSelector('#vApp:not(.tersembunyi)'); await g.page.click('.tab-modul [data-tab="Guru"]'); await g.page.waitForSelector('#gSenarai .org');
+    assert.strictEqual(await g.page.textContent(org('#gSenarai', '3|NOR HAMIDAH BINTI AHMAD') + ' small'), [d[2][3], d[2][2], d[2][7]].join(' · '));
+    assert.strictEqual(await g.page.textContent(org('#gSenarai', '4|' + d[3][1]) + ' small'), [d[3][3], d[3][2]].join(' · '));
+    await g.page.click(org('#gSenarai', '3|NOR HAMIDAH BINTI AHMAD')); await g.page.waitForSelector('#modalOrang a[href="mailto:sekolah-1929-pgb@moe-dl.edu.my"]'); await g.page.click('#btnTutupX');
+    p.sandbox.CacheService.getScriptCache().remove('wg_guru_v2');
+    assert.strictEqual(p.panggil(tokenUji('sekolah-1929-pgb@moe-dl.edu.my'), 'muatAwal').nama, 'NOR HAMIDAH BINTI AHMAD');
+    d.forEach((b) => { b.length = 7; }); assert.strictEqual(JSON.stringify(d), asal);
   });
   console.log('\n== Admin: guru yang disorok (TPS: telah pindah sekolah) ==');
   const ZAINAB = '8|ZAINAB BINTI OSMAN (TPS)', KAMAL = '9|KAMAL BIN SALMI', SALIZA_ID = '5|SALIZA BINTI ABDUL GHANI';

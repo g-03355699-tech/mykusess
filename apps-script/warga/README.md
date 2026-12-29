@@ -118,6 +118,8 @@ gambar kepada sisi terpanjang 1000 px, JPEG ±300 KB, sebelum menghantarnya.
 - Nilai yang bermula dengan `= + - @`, bermula dengan sifar, atau nombor 11 digit ke atas (No. KP, telefon) ditulis
   sebagai teks supaya Sheet tidak mentafsirnya sebagai formula atau membuang sifar di hadapan.
 - Tab **APDM dibaca sahaja**. Tulisan dilindungi `LockService`.
+- **Dua emel DELIMa** (v1.6.1): guru dengan akaun jawatan KPM menyimpan emel kedua dalam lajur `Emel DELIMa 2` (hujung tab). Semua emel pada satu baris
+  merujuk guru yang sama, jadi guru itu boleh log masuk dengan mana-mana satu. Emel utama (peranan `emel`) kekal lajur pertama.
 - **UsersGuru juga senarai log masuk** e-Relief, e-Booking dan SiDIA: memadam guru atau mengubah emelnya mengubah akses
   guru itu ke modul tersebut.
 

@@ -15,7 +15,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.5.0';
+const VERSI = '1.6.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KO_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru, Users dan APDM
@@ -82,12 +82,13 @@ let SS_ = null;        // Sheet rekod Koku
 let INDUK_ = null;     // Sheet KusessApp
 let APDM_ = null;
 let TETAPAN_ = null;
+let TAHUN_ = null;      // tahun yang sedang dibuka dalam antara muka (req.tahun)
 let BACA_ = {};        // tab yang sudah dibaca dalam panggilan ini
 
 /** Fungsi yang boleh dipanggil dari antara muka. Selain muatAwal dan slipSaya (murid), semuanya untuk guru sahaja (wajibKoku_). */
 const KO_API = { statistik, muatAwal, senaraiMurid, unit, simpanUnit, padamUnit, tambahAhli, importAhli, ubahJawatan, buangAhli, simpanRancang, simpanJumpa,
   simpanTanding, senaraiTanding, rekod, padamRekod, tindakan, simpanPdf, menunggu, rumah, pajsk, simpanTetapan, segerakKelas,
-  profil, simpanProfil, simpanPerlembagaan, failPerlembagaan, laporan, simpanLaporan, simpanPdfLaporan, slip, slipSaya, simpanBonus };
+  profil, simpanProfil, simpanPerlembagaan, failPerlembagaan, laporan, simpanLaporan, simpanPdfLaporan, slip, slipSaya, simpanBonus, salinPenasihat };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -98,6 +99,7 @@ function doPost(e) {
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const fn = String(req.fn || '');
     if (!Object.prototype.hasOwnProperty.call(KO_API, fn)) throw new Error('Fungsi tidak dikenali: ' + fn);
+    TAHUN_ = Number(req.tahun) || null;
     SESI_ = sahToken_(req.idToken);
     const hasil = KO_API[fn].apply(null, Array.isArray(req.args) ? req.args : []);
     stPanggilan_(fn, hasil);                      // statistik penggunaan (tidak pernah menggagalkan panggilan)
@@ -439,12 +441,10 @@ function kelasTahun_(tahun) {
   return out;
 }
 const susunKelas_ = k => k.filter((x, i, a) => x && a.indexOf(x) === i).sort();
-/** Semua murid (untuk memilih ahli dan peserta), dengan kelas bagi tahun kokurikulum semasa. */
+/** Semua murid (untuk memilih ahli dan peserta), dengan kelas bagi tahun kokurikulum yang sedang dibuka. */
 function senaraiMurid() {
   wajibKoku_();
-  const a = apdm_(), kt = kelasTahun_(tetapan_().tahun);
-  if (a.ralat) throw new Error('Senarai murid APDM tidak dapat dibaca: ' + a.ralat);
-  const murid = a.murid.map(m => [m.id, m.nama, kt[m.id] || m.kelas, m.j, m.rumah]).sort((x, y) => (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : x[1] < y[1] ? -1 : 1));
+  const murid = Object.values(muridTahun_(tahunSah_(tahunMinta_()))).map(m => [m.id, m.nama, m.kelas, m.j, m.rumah]).sort((x, y) => (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : x[1] < y[1] ? -1 : 1));
   return { murid, kelas: susunKelas_(murid.map(m => m[2])) };
 }
 /** PENGURUS: samakan kelas ahli tahun semasa dengan APDM (guna selepas pertukaran kelas). Ditolak jika APDM sudah dinaikkan ke tahun berikutnya (tingkatan > separuh ahli berbeza). */
@@ -607,7 +607,7 @@ const KO_PENGETUA = 'FEIZATUL AKMAR NOR BINTI NURBI', KO_AGIHAN = { hadir: 50, j
 function tetapan_() {
   if (TETAPAN_) return TETAPAN_;
   const r = harta_().getProperty('KO_SS') ? baca_('tetapan').filter(x => x.ID === 'utama')[0] : null, t = r ? json_(r.Nilai, {}) : {}, py = t.penyelaras || {}, pj = t.pajsk || {}, sl = t.slip || {};
-  TETAPAN_ = { tahun: Number(t.tahun) || KO_TAHUN_MULA, sasaran: Number(t.sasaran) || 12, penaung: t.penaung || '', pk: t.pk || '', pengurus: t.pengurus || [], pengesah: t.pengesah || [],
+  TETAPAN_ = { tahun: Number(t.tahun) || KO_TAHUN_MULA, kemasHingga: t.kemasHingga || '', sasaran: Number(t.sasaran) || 12, penaung: t.penaung || '', pk: t.pk || '', pengurus: t.pengurus || [], pengesah: t.pengesah || [],
     penyelaras: { kelab: py.kelab || [], uniform: py.uniform || [], sukan: py.sukan || [] }, ubahRumah: t.ubahRumah || [], ubahPajsk: t.ubahPajsk || [], mRumah: t.mRumah || {},
     pajsk: { hadir: pj.hadir == null ? null : pj.hadir, sebab: !!pj.sebab, jawatan: pj.jawatan || {}, sertai: pj.sertai || {}, capai: pj.capai || {}, had: pj.had == null ? 100 : pj.had },
     slip: { pengetua: sl.pengetua == null ? KO_PENGETUA : sl.pengetua, agihan: Object.assign({}, KO_AGIHAN, sl.agihan) } };
@@ -638,7 +638,7 @@ function simpanTetapan(d) {
   const saya = wajibKoku_();
   d = d || {};
   const perlu = (medan, boleh, siapa) => { if (medan.some(m => d[m] !== undefined) && !boleh) throw new Error('AKSES_DITOLAK: Hanya ' + siapa + ' boleh mengubah tetapan ini.'); };
-  perlu(['tahun', 'pengurus', 'pengesah', 'ubahRumah', 'ubahPajsk'], saya.admin, 'admin MyKUSESS');
+  perlu(['tahun', 'kemasHingga', 'pengurus', 'pengesah', 'ubahRumah', 'ubahPajsk'], saya.admin, 'admin MyKUSESS');
   perlu(['sasaran', 'penaung', 'pk', 'penyelaras'], saya.urus, 'admin atau pengurus kokurikulum');
   perlu(['mRumah'], saya.ubahRumah, 'guru yang diberi akses markah rumah');
   perlu(['pajsk'], saya.ubahPajsk, 'guru yang diberi akses markah PAJSK');
@@ -650,6 +650,10 @@ function simpanTetapan(d) {
       const n = Number(d.tahun), maks = Number(hariIni_().slice(0, 4)) + 1;
       if (!(n >= KO_TAHUN_MULA && n <= maks && n % 1 === 0)) throw new Error('Tahun mesti antara ' + KO_TAHUN_MULA + ' dan ' + maks + '.');
       t.tahun = n;
+    }
+    if (d.kemasHingga !== undefined) {
+      if (d.kemasHingga && !tarikhSah_(d.kemasHingga)) throw new Error('Tarikh akhir kemas kini tidak sah.');
+      t.kemasHingga = String(d.kemasHingga || '');
     }
     if (d.sasaran !== undefined) {
       const n = Number(d.sasaran);
@@ -696,16 +700,66 @@ function penasihat_(tahun) {
 }
 function bolehUnit_(saya, idUnit, tahun) { return saya.urus || dalamNama_(penasihat_(tahun)[idUnit], saya.nama); }
 function wajibUnit_(saya, idUnit) {
-  const u = unitSah_(idUnit), tahun = tetapan_().tahun;
+  const u = unitSah_(idUnit), tahun = tahunKerja_();
   if (!bolehUnit_(saya, u.id, tahun)) throw new Error('AKSES_DITOLAK: Hanya guru penasihat ' + u.n + ', pengurus kokurikulum atau admin boleh mengubah rekod ini.');
   return u;
+}
+/* ---------- Tahun kerja ----------
+ * Antara muka menghantar tahun yang sedang dibuka (req.tahun). Tulisan dibenarkan bagi tahun semasa, dan bagi tahun SEBELUMNYA sehingga tarikh
+ * `kemasHingga` yang ditetapkan admin. Semua fungsi menulis memakai tahunKerja_(), jangan tetapan_().tahun, supaya rekod tidak masuk ke tahun yang salah. */
+const tahunMinta_ = () => (TAHUN_ >= KO_TAHUN_MULA && TAHUN_ % 1 === 0 ? TAHUN_ : tetapan_().tahun);
+function bolehTulis_(tahun) {
+  const t = tetapan_();
+  return tahun === t.tahun || (tahun === t.tahun - 1 && tahun >= KO_TAHUN_MULA && !!t.kemasHingga && hariIni_() <= t.kemasHingga);
+}
+function tahunKerja_() {
+  const n = tahunMinta_();
+  if (!bolehTulis_(n)) throw new Error('Rekod tahun ' + n + ' sudah ditutup, jadi ia tidak boleh diubah. Muat semula halaman dan pilih tahun ' + tetapan_().tahun + '.');
+  return n;
+}
+/** "3 NILAM" → "2 NILAM"; "NILAM" (tamat Tingkatan 5) → "5 NILAM"; Tingkatan 1 dan TPS → '' (belum masuk / telah pindah). */
+function kelasSebelum_(k) {
+  if (tps_(k) || /^(1|P)\b/.test(k)) return '';
+  return /^[2-6] /.test(k) ? (Number(k.charAt(0)) - 1) + k.slice(1) : /^\d/.test(k) ? '' : '5 ' + k;
+}
+/**
+ * Murid bagi tahun t: {id: {id, nama, kelas, j, rumah}}. Kelas daripada senarai ahli tahun itu; bagi murid tanpa rekod, kelas APDM ditolak setahun jika APDM
+ * sudah dinaikkan (tingkatan lebih separuh ahli tahun t berbeza satu). Ahli yang tiada lagi dalam APDM (tamat, pindah) dikekalkan.
+ */
+function muridTahun_(t) {
+  const a = apdm_(), kt = kelasTahun_(t), out = {}, ting = k => (/^\d/.test(k) ? Number(k.charAt(0)) : 0);
+  if (a.ralat) throw new Error('Senarai murid APDM tidak dapat dibaca: ' + a.ralat);
+  let sama = 0, naik = 0;
+  a.murid.forEach(m => { const k = kt[m.id]; if (!k) return; const x = ting(k), y = ting(m.kelas); if (x === y) sama++; else if (y === x + 1 || (x === 5 && !y)) naik++; });
+  a.murid.forEach(m => { const k = kt[m.id] || (naik > sama ? kelasSebelum_(m.kelas) : m.kelas); if (k) out[m.id] = { id: m.id, nama: m.nama, kelas: k, j: m.j, rumah: m.rumah }; });
+  baca_('ahli', t).forEach(r => { if (!out[r['Murid ID']]) out[r['Murid ID']] = { id: r['Murid ID'], nama: r.Nama, kelas: r.Kelas, j: r.Jantina, rumah: '' }; });
+  return out;
 }
 function tahunSah_(tahun) {
   const kini = tetapan_().tahun, n = tahun ? Number(tahun) : kini;
   if (!(n >= KO_TAHUN_MULA && n <= kini + 1 && n % 1 === 0)) throw new Error('Tahun tidak sah.');
   return n;
 }
-/** PENGURUS: cipta / ubah unit dan guru penasihatnya bagi tahun semasa. d = {id?, k, n, penasihat: [nama]}. */
+/** PENGURUS: salin guru penasihat tahun lepas ke tahun semasa, bagi unit yang belum ada penasihat sahaja. Guru TPS atau yang tiada dalam UsersGuru ditinggalkan. */
+function salinPenasihat() {
+  const saya = wajibKoku_();
+  if (!saya.urus) throw new Error('AKSES_DITOLAK: Hanya admin atau pengurus kokurikulum boleh menyalin guru penasihat.');
+  return denganKunci_(() => {
+    buku_(true);
+    const t = tetapan_().tahun, lama = penasihat_(t - 1), kini = penasihat_(t), guru = guru_().nama.filter(n => !tps_(n)), masa = masaKini_(), baris = [], tinggal = [], unitS = [], ada = [];
+    if (t <= KO_TAHUN_MULA || !Object.keys(lama).length) throw new Error('Tiada guru penasihat tahun ' + (t - 1) + ' untuk disalin.');
+    unit_().forEach(u => {
+      if (!lama[u.id]) return;
+      if (kini[u.id]) { ada.push(u.n); return; }
+      let n = 0;
+      lama[u.id].forEach(g => { if (!dalamNama_(guru, g)) { tinggal.push(g + ' (' + u.n + ')'); return; } n++; baris.push({ ID: idBaru_('G') + baris.length, 'Unit ID': u.id, Unit: u.n, Guru: g, 'Dikemas Kini': masa }); });
+      if (n) unitS.push(u.n);
+    });
+    tambahBaris_('penasihat', t, baris);
+    return { unit: unitS.length, guru: baris.length, ada: ada.length, tinggal };
+  });
+}
+/** PENGURUS: cipta / ubah unit dan guru penasihatnya bagi tahun yang sedang dibuka. d = {id?, k, n, penasihat: [nama]}. */
 function simpanUnit(d) {
   const saya = wajibKoku_();
   if (!saya.urus) throw new Error('AKSES_DITOLAK: Hanya admin atau pengurus kokurikulum boleh mengurus unit.');
@@ -714,7 +768,7 @@ function simpanUnit(d) {
   if (n.length < 3) throw new Error('Nama unit diperlukan.');
   return denganKunci_(() => {
     buku_(true);
-    const tahun = tetapan_().tahun, masa = masaKini_(), semua = unit_();
+    const tahun = tahunKerja_(), masa = masaKini_(), semua = unit_();
     let u = d.id ? unitSah_(d.id) : null;
     const k = u ? u.k : String(d.k);
     if (!KO_KOMPONEN[k]) throw new Error('Komponen unit tidak sah.');
@@ -733,6 +787,7 @@ function padamUnit(id) {
   denganKunci_(() => {
     buku_(true);
     const u = unitSah_(id), t = tetapan_().tahun;
+    if (tahunKerja_() !== t) throw new Error('Unit hanya boleh dipadam dalam tahun semasa (' + t + ').');
     if (['ahli', 'jumpa', 'tanding'].some(j => baca_(j, t).some(r => r['Unit ID'] === u.id))) throw new Error('Unit ini masih ada ahli atau rekod bagi tahun ' + t + ', jadi ia tidak boleh dipadam.');
     padamBaris_('unit', '', [u._r]);
   });
@@ -761,7 +816,7 @@ function unitPenuh_(saya, u, tahun) {
   const semasa = tahun === tetapan_().tahun, milik = r => r['Unit ID'] === u.id;
   const ahli = baca_('ahli', tahun).filter(milik).map(r => ahliKlien_(r, semasa)), pangkat = x => KO_JAWATAN.indexOf(jawatanAsas_(x.jw));
   ahli.sort((a, b) => pangkat(a) - pangkat(b) || (a.k < b.k ? -1 : a.k > b.k ? 1 : a.n < b.n ? -1 : 1));
-  return { unit: { id: u.id, k: u.k, n: u.n }, tahun, penasihat: penasihat_(tahun)[u.id] || [], boleh: semasa && bolehUnit_(saya, u.id, tahun), ahli,
+  return { unit: { id: u.id, k: u.k, n: u.n }, tahun, penasihat: penasihat_(tahun)[u.id] || [], boleh: bolehTulis_(tahun) && bolehUnit_(saya, u.id, tahun), ahli,
     jumpa: baca_('jumpa', tahun).filter(milik).map(r => Object.assign(jumpaRingkas_(r), { guru: json_(r['Guru Hadir'], []) })).sort((a, b) => b.bil - a.bil),
     rancang: baca_('rancang', tahun).filter(milik).map(r => ({ bil: Number(r.Bil), tarikh: r.Tarikh, aktiviti: r.Aktiviti })).sort((a, b) => a.bil - b.bil),
     tanding: baca_('tanding', tahun).filter(milik).map(tandingRingkas_).sort(ikutTarikh_) };
@@ -782,7 +837,8 @@ function muatAwal(tahun) {
     tahun: th, tahunSemasa: t.tahun, tahunMula: KO_TAHUN_MULA, hariIni: hariIni_(), tetapan: t, kelas: susunKelas_(Object.values(kelasTahun_(th))), ralatApdm: a.ralat, guru: guru_().nama.filter(n => !tps_(n)),
     unit: unit_().map(u => { const j = jm[u.id] || { n: 0, h: 0, a: 0 }, p = ps[u.id] || [];
       return { id: u.id, k: u.k, n: u.n, ahli: bil[u.id] || 0, jumpa: j.n, hadir: j.a ? Math.round(j.h / j.a * 100) : null, penasihat: p, saya: dalamNama_(p, s.nama) }; }),
-    bilTanding: baca_('tanding', th).length, menunggu: menungguSaya_(s, t.tahun).length };
+    bilTanding: baca_('tanding', th).length, menunggu: bolehTulis_(th) ? menungguSaya_(s, th).length : 0,
+    tulis: bolehTulis_(th), tahunKemas: bolehTulis_(t.tahun - 1) ? t.tahun - 1 : null };
   if (s.admin) {
     const ss = buku_(false), f = harta_().getProperty('KO_FOLDER');
     out.pautan = { sheet: ss ? 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/edit' : '', folder: f ? 'https://drive.google.com/drive/folders/' + f : '' };
@@ -800,16 +856,14 @@ function ahliLain_(u, tahun) {
   return out;
 }
 function masukAhli_(saya, u, tahun, ids) {
-  const a = apdm_();
-  if (a.ralat) throw new Error('Senarai murid APDM tidak dapat dibaca: ' + a.ralat);
-  const ada = {}, kt = kelasTahun_(tahun), lain = ahliLain_(u, tahun), langkau = [], baharu = [], masa = masaKini_();
+  const murid = muridTahun_(tahun), ada = {}, lain = ahliLain_(u, tahun), langkau = [], baharu = [], masa = masaKini_();
   baca_('ahli', tahun).filter(r => r['Unit ID'] === u.id).forEach(r => { ada[r['Murid ID']] = 1; });
   ids.map(String).forEach(id => {
-    const m = a.ikutId[id];
+    const m = murid[id];
     if (!m || ada[id]) return;
     ada[id] = 1;
     if (lain[id]) { langkau.push({ n: m.nama, u: lain[id] }); return; }
-    baharu.push({ ID: idBaru_('A') + baharu.length, 'Unit ID': u.id, Unit: u.n, 'Murid ID': id, Nama: m.nama, Kelas: kt[id] || m.kelas, Jantina: m.j, Jawatan: 'Ahli', Oleh: saya.nama, 'Dikemas Kini': masa });
+    baharu.push({ ID: idBaru_('A') + baharu.length, 'Unit ID': u.id, Unit: u.n, 'Murid ID': id, Nama: m.nama, Kelas: m.kelas, Jantina: m.j, Jawatan: 'Ahli', Oleh: saya.nama, 'Dikemas Kini': masa });
   });
   tambahBaris_('ahli', tahun, baharu);
   return Object.assign(unitPenuh_(saya, u, tahun), { ditambah: baharu.length, langkau });
@@ -817,22 +871,23 @@ function masukAhli_(saya, u, tahun, ids) {
 function tambahAhli(idUnit, ids) {
   const saya = wajibKoku_();
   if (!Array.isArray(ids) || !ids.length || ids.length > 500) throw new Error('Pilih sekurang-kurangnya seorang murid.');
-  return denganKunci_(() => { buku_(true); const u = wajibUnit_(saya, idUnit); return masukAhli_(saya, u, tetapan_().tahun, ids); });
+  return denganKunci_(() => { buku_(true); const u = wajibUnit_(saya, idUnit); return masukAhli_(saya, u, tahunKerja_(), ids); });
 }
 /** Bawa masuk ahli tahun sebelumnya yang masih bersekolah. Kelas daripada APDM semasa; jawatan bermula semula sebagai Ahli. */
 function importAhli(idUnit) {
   const saya = wajibKoku_();
   return denganKunci_(() => {
     buku_(true);
-    const u = wajibUnit_(saya, idUnit), t = tetapan_().tahun, lama = baca_('ahli', t - 1).filter(r => r['Unit ID'] === u.id), a = apdm_();
+    const u = wajibUnit_(saya, idUnit), t = tahunKerja_(), lama = baca_('ahli', t - 1).filter(r => r['Unit ID'] === u.id), a = apdm_();
     if (!lama.length) throw new Error('Tiada senarai ahli ' + u.n + ' bagi tahun ' + (t - 1) + ' dalam Koku.');
-    const out = masukAhli_(saya, u, t, lama.map(r => r['Murid ID']));
-    out.tamat = lama.filter(r => !a.ikutId[r['Murid ID']]).length;
+    // Tingkatan 5 tahun lepas sudah tamat walaupun APDM mungkin masih menyenaraikannya sebagai bersekolah
+    const terus = lama.filter(r => a.ikutId[r['Murid ID']] && !/^5/.test(r.Kelas) && !tps_(a.ikutId[r['Murid ID']].kelas)), out = masukAhli_(saya, u, t, terus.map(r => r['Murid ID']));
+    out.tamat = lama.length - terus.length;
     return out;
   });
 }
 function barisAhli_(saya, id) {
-  const t = tetapan_().tahun, r = baca_('ahli', t).filter(x => x.ID === String(id))[0];
+  const t = tahunKerja_(), r = baca_('ahli', t).filter(x => x.ID === String(id))[0];
   if (!r) throw new Error('Ahli tidak dijumpai. Muat semula halaman.');
   return { r, t, u: wajibUnit_(saya, r['Unit ID']) };
 }
@@ -861,7 +916,7 @@ function simpanRancang(idUnit, senarai) {
   const saya = wajibKoku_();
   return denganKunci_(() => {
     buku_(true);
-    const u = wajibUnit_(saya, idUnit), t = tetapan_().tahun, masa = masaKini_();
+    const u = wajibUnit_(saya, idUnit), t = tahunKerja_(), masa = masaKini_();
     const baharu = (Array.isArray(senarai) ? senarai : []).slice(0, 60).map(x => ({ tarikh: x && x.tarikh ? tarikhTahun_(String(x.tarikh), t, 'Tarikh perancangan') : '', aktiviti: teks_(x && x.aktiviti).slice(0, 160) })).filter(x => x.aktiviti);
     const lama = baca_('rancang', t).filter(r => r['Unit ID'] === u.id);
     tambahBaris_('rancang', t, baharu.map((x, i) => ({ ID: idBaru_('R') + i, 'Unit ID': u.id, Unit: u.n, Bil: i + 1, Tarikh: x.tarikh, Aktiviti: x.aktiviti, Oleh: saya.nama, 'Dikemas Kini': masa })));
@@ -890,7 +945,7 @@ function simpanJumpa(d) {
   d = d || {};
   return denganKunci_(() => {
     buku_(true);
-    const u = wajibUnit_(saya, d.unit), t = tetapan_().tahun, lama = d.id ? barisRekod_('jumpa', d.id, t) : null, bil = Number(d.bil);
+    const u = wajibUnit_(saya, d.unit), t = tahunKerja_(), lama = d.id ? barisRekod_('jumpa', d.id, t) : null, bil = Number(d.bil);
     if (lama && lama['Unit ID'] !== u.id) throw new Error('Rekod ini milik unit lain.');
     bolehSunting_(lama);
     const tarikh = tarikhTahun_(String(d.tarikh || ''), t, 'Tarikh perjumpaan'), aktiviti = teks_(d.aktiviti).slice(0, 200);
@@ -925,24 +980,23 @@ function simpanTanding(d) {
   d = d || {};
   return denganKunci_(() => {
     buku_(true);
-    const u = wajibUnit_(saya, d.unit), t = tetapan_().tahun, lama = d.id ? barisRekod_('tanding', d.id, t) : null, nama = teks_(d.n).slice(0, 160), a = apdm_();
+    const u = wajibUnit_(saya, d.unit), t = tahunKerja_(), lama = d.id ? barisRekod_('tanding', d.id, t) : null, nama = teks_(d.n).slice(0, 160), muridT = muridTahun_(t);
     bolehSunting_(lama);
     if (lama) wajibUnit_(saya, lama['Unit ID']);
     if (nama.length < 3) throw new Error('Isi nama pertandingan atau program.');
     if (!KO_PERINGKAT[d.p]) throw new Error('Pilih peringkat pertandingan.');
-    if (a.ralat) throw new Error('Senarai murid APDM tidak dapat dibaca: ' + a.ralat);
     const mula = tarikhTahun_(String(d.tarikh || ''), t, 'Tarikh pertandingan'), tamat = d.tamat ? tarikhTahun_(String(d.tamat), t, 'Tarikh tamat') : mula;
     if (tamat < mula) throw new Error('Tarikh tamat mesti selepas tarikh mula.');
-    const lamaP = lama ? baca_('peserta', t).filter(r => r['Pertandingan ID'] === lama.ID) : [], petaLama = {}, ada = {}, kt = kelasTahun_(t);
+    const lamaP = lama ? baca_('peserta', t).filter(r => r['Pertandingan ID'] === lama.ID) : [], petaLama = {}, ada = {};
     lamaP.forEach(r => { petaLama[r['Murid ID']] = r; });
     const peserta = [];
     (Array.isArray(d.peserta) ? d.peserta : []).forEach(x => {
-      const id = String((x && x.m) || ''), m = a.ikutId[id], l = petaLama[id], acara = teks_(x && x.a).slice(0, 80), kunci = id + '|' + kecil_(acara);
+      const id = String((x && x.m) || ''), m = muridT[id], l = petaLama[id], acara = teks_(x && x.a).slice(0, 80), kunci = id + '|' + kecil_(acara);
       if (!m && !l) throw new Error('Seorang peserta tiada dalam APDM. Muat semula halaman.');
       if (!KO_PENCAPAIAN[x.c]) throw new Error('Pilih pencapaian bagi setiap peserta.');
       if (ada[kunci]) throw new Error((m ? m.nama : l.Nama) + ' disenaraikan dua kali bagi acara yang sama.');
       ada[kunci] = 1;
-      peserta.push({ 'Murid ID': id, Nama: m ? m.nama : l.Nama, Kelas: (l && l.Kelas) || kt[id] || m.kelas, Jantina: m ? m.j : l.Jantina, Rumah: (m && m.rumah) || (l && l.Rumah) || '', Acara: acara, Pencapaian: x.c });
+      peserta.push({ 'Murid ID': id, Nama: m ? m.nama : l.Nama, Kelas: (l && l.Kelas) || m.kelas, Jantina: m ? m.j : l.Jantina, Rumah: (m && m.rumah) || (l && l.Rumah) || '', Acara: acara, Pencapaian: x.c });
     });
     if (!peserta.length) throw new Error('Pilih sekurang-kurangnya seorang murid.');
     if (peserta.length > KO_MAKS_PESERTA) throw new Error('Maksimum ' + KO_MAKS_PESERTA + ' penyertaan bagi satu rekod.');
@@ -966,7 +1020,7 @@ function rekod(jenis, id, tahun) {
   return rekodKlien_(saya, jenis, r, t, true);
 }
 function rekodKlien_(saya, jenis, r, tahun, penuh) {
-  const u = unit_().filter(x => x.id === r['Unit ID'])[0] || { id: r['Unit ID'], k: '', n: r.Unit }, semasa = tahun === tetapan_().tahun, sah = r.Status === 'sah';
+  const u = unit_().filter(x => x.id === r['Unit ID'])[0] || { id: r['Unit ID'], k: '', n: r.Unit }, semasa = bolehTulis_(tahun), sah = r.Status === 'sah';
   const semak = saya.penyelaras.indexOf(u.k) >= 0, menunggu = r.Status === 'hantar' || r.Status === 'semak', edit = semasa && bolehUnit_(saya, u.id, tahun);
   const out = { jenis, id: r.ID, unit: u.id, un: r.Unit, k: u.k, tahun, st: r.Status, sedia: r['Disediakan Oleh'], semak: r['Disemak Oleh'], sah: r['Disahkan Oleh'], catatan: r['Catatan Semakan'], anjuran: r.Anjuran, tempat: r.Tempat, objektif: r.Objektif,
     boleh: { ubah: edit && !sah, padam: edit && !sah, hantar: edit && (r.Status === 'draf' || r.Status === 'pulang'), semak: semasa && semak && r.Status === 'hantar', sah: semasa && saya.pengesah && menunggu,
@@ -982,7 +1036,7 @@ function rekodKlien_(saya, jenis, r, tahun, penuh) {
 function padamRekod(jenis, id) {
   const saya = wajibKoku_();
   return denganKunci_(() => {
-    const t = tetapan_().tahun, r = barisRekod_(jenis, id, t), u = wajibUnit_(saya, r['Unit ID']);
+    const t = tahunKerja_(), r = barisRekod_(jenis, id, t), u = wajibUnit_(saya, r['Unit ID']);
     bolehSunting_(r);
     if (jenis === 'tanding') padamBaris_('peserta', t, baca_('peserta', t).filter(x => x['Pertandingan ID'] === r.ID));
     padamBaris_(jenis, t, [r]);
@@ -995,7 +1049,7 @@ function padamRekod(jenis, id) {
 function tindakan(jenis, id, aksi, catatan) {
   const saya = wajibKoku_();
   return denganKunci_(() => {
-    const t = tetapan_().tahun, r = barisRekod_(jenis, id, t), b = rekodKlien_(saya, jenis, r, t, false).boleh, c = teks_(catatan).slice(0, 300);
+    const t = tahunKerja_(), r = barisRekod_(jenis, id, t), b = rekodKlien_(saya, jenis, r, t, false).boleh, c = teks_(catatan).slice(0, 300);
     if (['hantar', 'semak', 'sah', 'pulang'].indexOf(aksi) < 0) throw new Error('Tindakan tidak sah.');
     if (!b[aksi]) throw new Error('AKSES_DITOLAK: Tindakan ini tidak dibenarkan bagi rekod ini. Muat semula halaman untuk melihat statusnya.');
     if (aksi === 'pulang' && !c) throw new Error('Nyatakan sebab rekod dipulangkan.');
@@ -1012,7 +1066,7 @@ function simpanPdf(jenis, id, b64) {
   const saya = wajibKoku_(), bait = baitB64_(b64, KO_MAKS_PDF_B64, 'PDF');
   if (hex_(bait.slice(0, 4)) !== '25504446') throw new Error('Fail bukan PDF.');
   return denganKunci_(() => {
-    const t = tetapan_().tahun, r = barisRekod_(jenis, id, t), u = unitSah_(r['Unit ID']);
+    const t = tahunKerja_(), r = barisRekod_(jenis, id, t), u = unitSah_(r['Unit ID']);
     if (!bolehUnit_(saya, u.id, t) && !saya.pengesah && saya.penyelaras.indexOf(u.k) < 0) throw new Error('AKSES_DITOLAK: Anda tidak boleh menyimpan OPR unit ini.');
     const nama = ('OPR ' + (jenis === 'jumpa' ? 'Perjumpaan ' + r.Bil + ' ' + u.n + ' ' + r.Tarikh : r.Nama + ' ' + r['Tarikh Mula'])).replace(/[\\/:*?"<>|]/g, '-').slice(0, 140) + '.pdf';
     const f = folderUnit_(t, u, jenis).createFile(Utilities.newBlob(bait, 'application/pdf', nama)), lama = r.PDF;
@@ -1030,7 +1084,7 @@ function menungguSaya_(saya, tahun) {
   }));
   return out.sort((a, b) => -ikutTarikh_(a, b));
 }
-function menunggu() { return menungguSaya_(wajibKoku_(), tetapan_().tahun); }
+function menunggu() { const saya = wajibKoku_(), n = tahunMinta_(); return bolehTulis_(n) ? menungguSaya_(saya, n) : []; }
 
 /* ============================ Profil unit: visi, misi, logo dan perlembagaan ============================
  * Satu baris bagi setiap unit (tab Profil, ID = ID unit); kekal merentas tahun. Fail dalam folder "Profil unit" / komponen / unit. */
@@ -1040,7 +1094,7 @@ function barisProfil_(u) { return baca_('profil').filter(r => r.ID === u.id)[0] 
 function folderProfil_(u) { return ['Profil unit', KO_KOMPONEN[u.k], u.n].reduce(subFolder_, folderAkar_()); }
 function profilKlien_(saya, u) {
   const r = barisProfil_(u) || {};
-  return { unit: u.id, visi: r.Visi || '', misi: r.Misi || '', logo: r.Logo ? dataGambar_(r.Logo) : '', boleh: bolehUnit_(saya, u.id, tetapan_().tahun),
+  return { unit: u.id, visi: r.Visi || '', misi: r.Misi || '', logo: r.Logo ? dataGambar_(r.Logo) : '', boleh: bolehTulis_(tahunMinta_()) && bolehUnit_(saya, u.id, tahunMinta_()),
     fail: r.Perlembagaan ? { nama: r['Perlembagaan Nama'], jenis: r['Perlembagaan Jenis'], masa: r['Perlembagaan Masa'], oleh: r['Perlembagaan Oleh'] } : null };
 }
 function profil(idUnit) { const saya = wajibKoku_(); return profilKlien_(saya, unitSah_(idUnit)); }
@@ -1096,7 +1150,7 @@ function laporanKlien_(saya, u, tahun) {
   const simpan = { ketua: r.Ketua || '', tarikh: r.Tarikh || '', catatan: json_(r.Catatan, {}), masa: r['Dikemas Kini'] || '', oleh: r.Oleh || '' };
   Object.keys(KO_LAPORAN).forEach(k => { simpan[k] = r[KO_LAPORAN[k]] || ''; });
   return { unit: u.id, un: u.n, k: u.k, tahun, penasihat: penasihat_(tahun)[u.id] || [], ahli: baca_('ahli', tahun).filter(milik).length, dirancang: baca_('rancang', tahun).filter(milik).length || tetapan_().sasaran,
-    boleh: tahun === tetapan_().tahun && bolehUnit_(saya, u.id, tahun), draf: jS.length + tS.length - j.length - t.length, nilai: himpun('Nilai Murni'), kbat: himpun('KBAT'),
+    boleh: bolehTulis_(tahun) && bolehUnit_(saya, u.id, tahun), draf: jS.length + tS.length - j.length - t.length, nilai: himpun('Nilai Murni'), kbat: himpun('KBAT'),
     jumpa: j.map(jumpaRingkas_).sort(naik),
     tanding: t.map(x => { const c = capai[x.ID] || {}, n = {}; Object.keys(c).forEach(k => { n[k] = Object.keys(c[k]).length; }); return Object.assign(tandingRingkas_(x), { impak: x.Impak, isu: x.Isu, baik: x.Penambahbaikan, c: n }); }).sort(naik),
     logo: ((barisProfil_(u) || {}).Logo && dataGambar_(barisProfil_(u).Logo)) || '', simpan };
@@ -1108,7 +1162,7 @@ function simpanLaporan(idUnit, d) {
   d = d || {};
   return denganKunci_(() => {
     buku_(true);
-    const u = wajibUnit_(saya, idUnit), t = tetapan_().tahun, lama = baca_('laporan', t).filter(r => r['Unit ID'] === u.id)[0], rekodS = {}, catatan = {}, c = d.catatan || {};
+    const u = wajibUnit_(saya, idUnit), t = tahunKerja_(), lama = baca_('laporan', t).filter(r => r['Unit ID'] === u.id)[0], rekodS = {}, catatan = {}, c = d.catatan || {};
     if (d.tarikh && !tarikhSah_(d.tarikh)) throw new Error('Tarikh laporan tidak sah.');
     ['jumpa', 'tanding'].forEach(j => baca_(j, t).forEach(r => { if (r['Unit ID'] === u.id) rekodS[r.ID] = 1; }));
     Object.keys(c).forEach(k => { const x = teks_(c[k]).slice(0, 200); if (rekodS[k] && x) catatan[k] = x; });
@@ -1123,7 +1177,7 @@ function simpanPdfLaporan(idUnit, b64) {
   const saya = wajibKoku_(), bait = baitB64_(b64, KO_MAKS_PDF_B64, 'PDF');
   if (hex_(bait.slice(0, 4)) !== '25504446') throw new Error('Fail bukan PDF.');
   return denganKunci_(() => {
-    const u = wajibUnit_(saya, idUnit), t = tetapan_().tahun, r = baca_('laporan', t).filter(x => x['Unit ID'] === u.id)[0], nama = ('Laporan tahunan ' + u.n + ' ' + t).replace(/[\\/:*?"<>|]/g, '-') + '.pdf';
+    const u = wajibUnit_(saya, idUnit), t = tahunKerja_(), r = baca_('laporan', t).filter(x => x['Unit ID'] === u.id)[0], nama = ('Laporan tahunan ' + u.n + ' ' + t).replace(/[\\/:*?"<>|]/g, '-') + '.pdf';
     if (!r) throw new Error('Simpan laporan dahulu.');
     const f = folderUnit_(t, u, 'laporan').createFile(Utilities.newBlob(bait, 'application/pdf', nama)), lama = r.PDF;
     tulisBaris_('laporan', t, Object.assign(r, { PDF: f.getId() }));
@@ -1236,7 +1290,7 @@ function slipKelas_(saya, kelas, th) {
   baca_('ahli', th).forEach(r => { if (normKelas_(r.Kelas) === k) murid[r['Murid ID']] = r.Nama; });
   if (!Object.keys(murid).length) throw new Error('Tiada ahli dari kelas ini bagi tahun ' + th + '.');
   const b = bahanPajsk_(th), p = tetapan_().pajsk, bn = bonus_(th), kp = kpMurid_(), penuh = bolehBonus_(saya) || saya.pengesah;
-  return Object.assign(maklumatSlip_(th), { kelas: k, boleh: th === tetapan_().tahun && bolehBonus_(saya), murid: Object.keys(murid).sort((x, y) => (murid[x] < murid[y] ? -1 : 1)).map(id => {
+  return Object.assign(maklumatSlip_(th), { kelas: k, boleh: bolehTulis_(th) && bolehBonus_(saya), murid: Object.keys(murid).sort((x, y) => (murid[x] < murid[y] ? -1 : 1)).map(id => {
     const no = kp[id] || '';
     return Object.assign({ id, n: (a.ikutId[id] || {}).nama || murid[id], k, kp: penuh || !no ? no : '********' + no.slice(-4) }, kiraSlip_(b, p, id, bn[id]));
   }) });
@@ -1256,7 +1310,7 @@ function simpanBonus(idMurid, jawatan, markah) {
   if (!(n >= 0 && n <= KO_BONUS_MAKS) || markah === '' && !kosong) throw new Error('Markah bonus mesti antara 0 dan ' + KO_BONUS_MAKS + '.');
   return denganKunci_(() => {
     buku_(true);
-    const t = tetapan_().tahun, id = String(idMurid), ahli = baca_('ahli', t).filter(r => r['Murid ID'] === id)[0], lama = baca_('bonus', t).filter(r => r['Murid ID'] === id);
+    const t = tahunKerja_(), id = String(idMurid), ahli = baca_('ahli', t).filter(r => r['Murid ID'] === id)[0], lama = baca_('bonus', t).filter(r => r['Murid ID'] === id);
     if (!ahli) throw new Error('Murid ini belum menjadi ahli mana-mana unit.');
     if (kosong) padamBaris_('bonus', t, lama);
     else {

@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.90.0 — 29 Dis 2026
+**Koku 1.6.0: peralihan tahun kokurikulum**
+- **Salin guru penasihat** tahun lepas ke tahun baharu dengan satu butang, bagi unit yang belum ada penasihat; guru yang sudah berpindah disenaraikan
+- **Tempoh kemas kini**: admin menetapkan tarikh akhir rekod tahun lepas masih boleh diubah, dihantar dan disahkan selepas tahun baharu dibuka
+- Setiap simpanan masuk ke tahun yang sedang dibuka; rekod tahun yang sudah ditutup ditolak oleh pelayan
+- Pembetulan: import ahli tidak lagi membawa murid yang sudah tamat Tingkatan 5; ahli baharu tahun lepas disimpan dengan kelas tahun itu walaupun APDM sudah dinaikkan
+
 ## 1.89.0 — 29 Dis 2026
 **Koku 1.5.0: jubin Slip Koku**
 - Slip "Laporan Pencapaian Kokurikulum" bagi seorang murid atau satu kelas (satu halaman A4 setiap murid), dengan maklumat yang sama seperti slip sekolah

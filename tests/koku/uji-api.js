@@ -51,7 +51,7 @@ uji('tanpa token, akaun luar dan fungsi dalaman ditolak; membaca sahaja tidak me
 });
 uji('murid dan akaun luar ditolak bagi SEMUA fungsi selain muatAwal', () => {
   const p = baharu(), fn = ['senaraiMurid', 'unit', 'simpanUnit', 'padamUnit', 'tambahAhli', 'importAhli', 'ubahJawatan', 'buangAhli', 'simpanRancang', 'simpanJumpa', 'simpanTanding', 'senaraiTanding', 'rekod', 'padamRekod', 'tindakan', 'simpanPdf', 'menunggu', 'rumah', 'pajsk', 'simpanTetapan', 'segerakKelas',
-    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan', 'slip', 'simpanBonus'];
+    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan', 'slip', 'simpanBonus', 'salinPenasihat'];
   [tMurid, tLuar].forEach((t) => fn.forEach((f) => tolak(() => p.panggil(t, f, 'K01', 'x', PDF), /TIADA_AKSES/)));
   tolak(() => p.panggil(tMurid, 'statistik'), /TIADA_AKSES/); tolak(() => p.panggil(tA, 'statistik'), /TIADA_AKSES/);
 });
@@ -239,8 +239,8 @@ uji('APDM dinaikkan ke kelas tahun berikutnya: rekod tahun kokurikulum kekal den
   p.ssGuru.sheets.APDM.d.forEach((r) => { if (r[4] === 'TINGKATAN EMPAT') r[4] = 'TINGKATAN LIMA'; else if (r[4] === 'TINGKATAN LIMA') r[4] = 'TAMAT'; }); p.cache.clear();
   const nama = (u) => u.ahli.find((a) => /ADAM/.test(a.n)).k;
   sama([nama(p.panggil(tA, 'unit', 'K01')), p.panggil(tA, 'muatAwal').kelas, p.panggil(tMurid, 'muatAwal').saya.kelas, p.panggil(tB, 'pajsk', '4 NILAM').murid.length], ['4 NILAM', ['4 NILAM'], '4 NILAM', 4]);
-  // ahli unit lain dan peserta pertandingan juga memakai kelas tahun itu; murid tanpa unit memakai APDM
-  sama([p.panggil(tB, 'tambahAhli', 'U06', [p.id.ADAM]).ahli[0].k, p.panggil(tA, 'senaraiMurid').murid.filter((m) => /ADAM|NUR A/.test(m[1])).map((m) => m[2]).sort()], ['4 NILAM', ['4 NILAM', '5 NILAM']]);
+  // ahli unit lain dan peserta pertandingan juga memakai kelas tahun itu; murid tanpa unit: kelas APDM ditolak setahun
+  sama([p.panggil(tB, 'tambahAhli', 'U06', [p.id.ADAM]).ahli[0].k, p.panggil(tA, 'senaraiMurid').murid.filter((m) => /ADAM|NUR A/.test(m[1])).map((m) => m[2]).sort()], ['4 NILAM', ['4 NILAM', '4 NILAM']]);
   const t = p.panggil(tA, 'simpanTanding', tanding(p, { peserta: [{ m: p.id.ADAM, c: 'johan' }] })).id; sama(p.panggil(tB, 'rekod', 'tanding', t).peserta[0].k, '4 NILAM');
   tolak(() => p.panggil(tA, 'segerakKelas'), /AKSES_DITOLAK/); tolak(() => p.panggil(tAdmin, 'segerakKelas'), /APDM sudah dinaikkan/); sama(nama(p.panggil(tA, 'unit', 'K01')), '4 NILAM');
   // pertukaran kelas biasa dalam tahun yang sama: ADAM (ahli dua unit) berpindah ke 4 DELIMA
@@ -255,6 +255,33 @@ uji('isu pertandingan: tab lama (tanpa lajur Isu) diluaskan tanpa mengubah data;
   const r = p.panggil(tA, 'rekod', 'tanding', a); sama([r.isu, r.baik, sh.d[0].slice(-2)], ['', 'Lebih latihan', ['Dipadam', 'Isu']]);
   tolak(() => p.panggil(tA, 'rekod', 'tanding', b), /tidak dijumpai/);
   p.panggil(tA, 'simpanTanding', tanding(p, { id: a, isu: 'Murid kelaparan' })); sama(p.panggil(tB, 'rekod', 'tanding', a).isu, 'Murid kelaparan');
+});
+
+uji('peralihan tahun: rekod tahun lepas boleh dikemas kini hingga tarikh admin; tulisan masuk ke tahun yang betul; selepas itu ditutup', () => {
+  const p = baharu(), y = (t, tahun, fn, ...args) => { const j = JSON.parse(p.doPostMentah(JSON.stringify({ fn, args, idToken: t, tahun }))); if (!j.ok) { const e = new Error(j.error); e.api = true; throw e; } return j.data; };
+  const j1 = p.panggil(tA, 'simpanJumpa', jumpa(p)).id; p.panggil(tA, 'simpanRancang', 'K01', [{ aktiviti: 'Rancang 2026' }]);
+  tolak(() => p.panggil(tA, 'simpanTetapan', { kemasHingga: '2027-01-31' }), /AKSES_DITOLAK/); tolak(() => p.panggil(tAdmin, 'simpanTetapan', { kemasHingga: '2027-02-31' }), /tidak sah/);
+  // APDM dinaikkan: Tingkatan 5 (HANA, IZZ, ZAFRAN) tamat tetapi masih tersenarai; admin membuka 2027
+  p.panggil(tA, 'tambahAhli', 'K01', [p.id.HANA]);
+  p.ssGuru.sheets.APDM.d.forEach((r) => { if (r[4] === 'TINGKATAN EMPAT') r[4] = 'TINGKATAN LIMA'; else if (r[4] === 'TINGKATAN LIMA') r[4] = ''; }); p.cache.clear(); p.jam = '2027-01-10 09:00:00';
+  p.panggil(tAdmin, 'simpanTetapan', { tahun: 2027, kemasHingga: '2027-01-31' });
+  sama([y(tA, 2027, 'muatAwal').tulis, y(tA, 2027, 'muatAwal').tahunKemas, y(tA, 2026, 'muatAwal', 2026).tulis], [true, 2026, true]);
+  // guru penasihat disalin sekali sahaja; unit yang sudah diisi tidak disentuh
+  tolak(() => y(tA, 2027, 'importAhli', 'K01'), /AKSES_DITOLAK/); tolak(() => y(tA, 2027, 'salinPenasihat'), /AKSES_DITOLAK/);
+  y(tAdmin, 2027, 'simpanUnit', { id: 'U06', n: 'Pengakap', penasihat: [SITI] }); sama(y(tAdmin, 2027, 'salinPenasihat'), { unit: 1, guru: 1, ada: 1, tinggal: [] }); sama(y(tAdmin, 2027, 'salinPenasihat').guru, 0);
+  sama([y(tA, 2027, 'unit', 'K01', 2027).penasihat, y(tA, 2027, 'unit', 'U06', 2027).penasihat, y(tA, 2026, 'unit', 'U06', 2026).penasihat], [[AMINAH], [SITI], [BADRUL]]);
+  const imp = y(tA, 2027, 'importAhli', 'K01'); sama([imp.ditambah, imp.tamat, imp.ahli.map((a) => a.k)], [4, 1, ['5 NILAM', '5 NILAM', '5 NILAM', '5 NILAM']]);
+  // 2026: masih boleh ditulis, kelas 2026, dan 2027 tidak terjejas
+  y(tA, 2026, 'simpanJumpa', jumpa(p, { bil: 2, tarikh: '2026-11-04' })); y(tA, 2026, 'tindakan', 'jumpa', j1, 'hantar'); sama(y(tAdmin, 2026, 'menunggu').length, 1); sama(y(tAdmin, 2027, 'menunggu').length, 0); sama(y(tAdmin, 2026, 'tindakan', 'jumpa', j1, 'sah').st, 'sah');
+  const m = y(tA, 2026, 'senaraiMurid').murid; sama([m.find((x) => /^NUR A/.test(x[1]))[2], m.find((x) => /^HANA/.test(x[1]))[2], m.find((x) => /^IZZ/.test(x[1]))[2]], ['4 NILAM', '5 ZAMRUD', '5 ZAMRUD']);
+  y(tA, 2026, 'tambahAhli', 'K01', [m.find((x) => /^NUR A/.test(x[1]))[0]]); y(tA, 2026, 'simpanTanding', tanding(p)); y(tA, 2026, 'simpanLaporan', 'K01', { kekuatan: 'Baik' });
+  tolak(() => y(tA, 2027, 'simpanJumpa', jumpa(p)), /mesti dalam tahun 2027/); tolak(() => y(tAdmin, 2026, 'padamUnit', 'K19'), /tahun semasa/);
+  sama([y(tA, 2026, 'unit', 'K01', 2026), y(tA, 2027, 'unit', 'K01', 2027)].map((u) => [u.ahli.length, u.jumpa.length, u.tanding.length, u.rancang.length, u.boleh]), [[6, 2, 1, 1, true], [4, 0, 0, 0, true]]);
+  sama(y(tA, 2026, 'unit', 'K01', 2026).ahli.find((a) => /^NUR A/.test(a.n)).k, '4 NILAM');
+  // selepas tarikh akhir
+  p.jam = '2027-02-01 00:10:00'; tolak(() => y(tA, 2026, 'simpanJumpa', jumpa(p, { bil: 3 })), /2026 sudah ditutup/); tolak(() => y(tAdmin, 2026, 'simpanBonus', p.id.ADAM, 'X', 1), /sudah ditutup/);
+  sama([y(tA, 2026, 'unit', 'K01', 2026).boleh, y(tA, 2026, 'muatAwal', 2026).tulis, y(tA, 2027, 'muatAwal').tahunKemas, y(tAdmin, 2026, 'menunggu').length], [false, false, null, 0]);
+  tolak(() => y(tA, 2025, 'simpanRancang', 'K99', []), /tidak dijumpai/);
 });
 
 console.log('\n== Profil unit dan laporan tahunan ==');

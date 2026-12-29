@@ -206,6 +206,16 @@ async function uji(nama, fn) {
     }
     await tangkap(pk, '09-panduan'); await pk.context().close();
   });
+  await uji('buka 2027: salin guru penasihat, tempoh kemas kini 2026, kemudian 2026 ditutup', async () => {
+    p.jam = '2026-12-28 09:00:00'; await ke(adm, 'tetapan');          // token tiruan memakai jam sebenar: jangan guna tarikh masa hadapan
+     await adm.fill('#t_tahun', '2027'); await adm.fill('#t_kemas', '2027-01-31'); await adm.dispatchEvent('#t_kemas', 'change'); await adm.click('#btnSimpanTahun'); await mesej(adm, /Tetapan disimpan/);
+    await ke(adm, ''); await adm.waitForSelector('#btnSalinGuru'); assert.ok(/Rekod 2026 masih boleh dikemas kini hingga 31 Jan 2027/.test(await teks(adm, '#vUtama'))); await tangkap(adm, '12-tahun-baharu'); await adm.click('#btnSalinGuru'); await adm.click('#sahOk'); await mesej(adm, /disalin ke \d+ unit/); assert.strictEqual(await adm.locator('#btnSalinGuru').count(), 0);
+    await ke(page, ''); await page.reload(); await page.waitForSelector('#btnBukaLepas'); assert.ok(/^(2027|2026)/.test(await page.inputValue('.remah select'))); await page.click('#unitSaya .kb'); await page.waitForSelector('#btnImport'); assert.strictEqual(await page.locator('#vApp .kb').count(), 0);
+    await ke(page, ''); await page.click('#btnBukaLepas'); await page.waitForFunction(() => /sedang membuka rekod 2026/.test(document.querySelector('#vUtama').innerText)); await muat(page, 'tahun lepas'); await tangkap(page, '13-tahun-lepas'); await page.click('#unitSaya .kb'); await page.waitForSelector('#btnTambahAhli'); assert.ok(await page.locator('#vApp .kb').count() > 0);
+    await ke(page, 'unit/K01/perjumpaan'); await page.click('#btnRekodJumpa'); await page.waitForSelector('#f_aktiviti'); await page.fill('#f_aktiviti', 'Perjumpaan akhir 2026'); await page.fill('#f_tarikh', '2026-11-11'); await page.click('#btnDraf'); await mesej(page, /draf/);
+    p.panggil(tA, 'simpanTetapan', { kemasHingga: '2026-12-20' }); await ke(page, ''); await page.selectOption('.remah select', '2027'); await page.waitForFunction(() => D.tahun === 2027 && !document.querySelector('#vUtama').classList.contains('tersembunyi')); await page.selectOption('.remah select', '2026'); await page.waitForFunction(() => /untuk rujukan sahaja/.test(document.querySelector('#vUtama').innerText));
+    await page.click('#unitSaya .kb'); await page.waitForSelector('.segmen'); assert.strictEqual(await page.locator('#btnTambahAhli').count(), 0);
+  });
   await uji('tiada ralat JavaScript sepanjang ujian; log keluar membuang data', async () => {
     assert.deepStrictEqual(semuaRalat, []); await page.click('#btnKeluar'); await page.waitForSelector('#vMasuk:not(.tersembunyi)'); assert.strictEqual(await page.evaluate(() => D === null && !document.getElementById('vApp').innerHTML), true);
   });

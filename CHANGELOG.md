@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.94.0 — 30 Dis 2026
+**Koku 1.7.0: jubin Pemantauan**
+- Status pengisian setiap unit: guru penasihat, ahli, carta, perancangan, perjumpaan, OPR, laporan tahunan, visi dan misi, logo dan perlembagaan; bilangan pertandingan dan kehadiran untuk maklumat
+- Tapis mengikut komponen, atau tekan satu perkara untuk melihat unit yang belum melengkapkannya; tekan petak untuk membuka bahagian itu
+- Muat turun PDF atau Excel (termasuk nama guru penasihat dan catatan)
+
 ## 1.93.2 — 29 Dis 2026
 **Koku: warna rumah sukan**
 - Perdana kuning, Satria hijau, Waja merah dan Wira biru dalam Kedudukan rumah sukan

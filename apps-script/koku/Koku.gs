@@ -15,7 +15,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.6.0';
+const VERSI = '1.7.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KO_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru, Users dan APDM
@@ -88,7 +88,7 @@ let BACA_ = {};        // tab yang sudah dibaca dalam panggilan ini
 /** Fungsi yang boleh dipanggil dari antara muka. Selain muatAwal dan slipSaya (murid), semuanya untuk guru sahaja (wajibKoku_). */
 const KO_API = { statistik, muatAwal, senaraiMurid, unit, simpanUnit, padamUnit, tambahAhli, importAhli, ubahJawatan, buangAhli, simpanRancang, simpanJumpa,
   simpanTanding, senaraiTanding, rekod, padamRekod, tindakan, simpanPdf, menunggu, rumah, pajsk, simpanTetapan, segerakKelas,
-  profil, simpanProfil, simpanPerlembagaan, failPerlembagaan, laporan, simpanLaporan, simpanPdfLaporan, slip, slipSaya, simpanBonus, salinPenasihat };
+  profil, simpanProfil, simpanPerlembagaan, failPerlembagaan, laporan, simpanLaporan, simpanPdfLaporan, slip, slipSaya, simpanBonus, salinPenasihat, pantau };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -1184,6 +1184,29 @@ function simpanPdfLaporan(idUnit, b64) {
     buangFail_(lama);
     return { ok: true, nama };
   });
+}
+
+/* ============================ Pemantauan unit ============================
+ * Status pengisian setiap unit bagi tahun yang dibuka, untuk penyelaras, PK dan pengurus (semua guru boleh melihatnya; permintaan pengguna, 30 Dis 2026).
+ * Bilangan dan ya / tidak sahaja: JANGAN masukkan nama murid. Antara muka (PERKARA) menentukan apa yang dikira lengkap. */
+const KO_JAWATAN_UTAMA = [['Pengerusi', 'Ketua'], ['Setiausaha'], ['Bendahari']];
+function pantau(tahun) {
+  wajibKoku_();
+  const th = tahunSah_(tahun), hari = hariIni_(), ps = penasihat_(th), g = guru_(), aktif = g.nama.filter(n => !tps_(n)), profilS = {};
+  const kumpul = j => { const o = {}; baca_(j, th).forEach(r => { (o[r['Unit ID']] = o[r['Unit ID']] || []).push(r); }); return o; };
+  const ahli = kumpul('ahli'), rancang = kumpul('rancang'), jumpa = kumpul('jumpa'), tanding = kumpul('tanding'), lap = kumpul('laporan');
+  baca_('profil').forEach(r => { profilS[r.ID] = r; });
+  return { tahun: th, sasaran: tetapan_().sasaran, unit: unit_().map(u => {
+    const a = ahli[u.id] || [], rc = rancang[u.id] || [], j = jumpa[u.id] || [], t = tanding[u.id] || [], l = (lap[u.id] || [])[0], p = profilS[u.id] || {}, rekodS = j.concat(t), jw = {}, st = {}, guru = ps[u.id] || [];
+    a.forEach(r => { jw[jawatanAsas_(r.Jawatan)] = 1; });
+    KO_STATUS.forEach(s => { st[s] = rekodS.filter(r => r.Status === s).length; });
+    let bil = 0, hadir = 0;
+    j.forEach(r => { const x = jumpaRingkas_(r); bil += x.ahli; hadir += x.hadir; });
+    return { id: u.id, k: u.k, n: u.n, guru, guruLama: g.ralat ? [] : guru.filter(n => !dalamNama_(aktif, n)), ahli: a.length, tiadaJawatan: KO_JAWATAN_UTAMA.filter(s => !s.some(x => jw[x])).map(s => s[0]),
+      rancang: rc.length, jumpa: j.length, lewat: rc.filter(r => r.Tarikh && r.Tarikh < hari && !j.some(x => Number(x.Bil) === Number(r.Bil) || x.Tarikh === r.Tarikh)).length, hadir: bil ? Math.round(hadir / bil * 100) : null,
+      opr: st, tanpaPdf: rekodS.filter(r => DIKIRA_.indexOf(r.Status) >= 0 && !r.PDF).length, tanding: t.length, laporan: l ? (l.PDF ? 2 : 1) : 0, visi: !!p.Visi, misi: !!p.Misi, logo: !!p.Logo, perlembagaan: !!p.Perlembagaan,
+      kemas: a.concat(rc, rekodS, l ? [l] : [], profilS[u.id] ? [p] : []).reduce((m, r) => (r['Dikemas Kini'] > m ? r['Dikemas Kini'] : m), '') };
+  }) };
 }
 
 /* ============================ Markah rumah sukan ============================ */

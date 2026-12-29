@@ -71,7 +71,7 @@ async function uji(nama, fn) {
   const page = await buka(AMINAH);
   await uji('guru: jubin modul, Unit saya, tiada Tetapan atau Semakan; ← bergerak setingkat', async () => {
     await page.waitForSelector('.jubin');
-    assert.deepStrictEqual([await page.locator('.jubin b').allInnerTexts(), await page.locator('#unitSaya .kb').count(), await page.locator('#btnKepalaKembali').isVisible()], [['Kelab & Persatuan', 'Badan Beruniform', 'Sukan & Permainan', 'Pertandingan', 'Rumah Sukan', 'PAJSK', 'Slip Koku', 'Panduan'], 1, false]);
+    assert.deepStrictEqual([await page.locator('.jubin b').allInnerTexts(), await page.locator('#unitSaya .kb').count(), await page.locator('#btnKepalaKembali').isVisible()], [['Kelab & Persatuan', 'Badan Beruniform', 'Sukan & Permainan', 'Pertandingan', 'Rumah Sukan', 'PAJSK', 'Slip Koku', 'Pemantauan', 'Panduan'], 1, false]);
     await muat(page, 'utama'); await tangkap(page, '01-utama');
     await page.click('.jubin[data-ke="k/uniform"]'); await page.waitForSelector('#vApp .kb >> nth=6'); assert.strictEqual(await page.locator('#vApp .kb').count(), 7);
     await page.click('#vApp .kb >> nth=0'); await page.waitForSelector('.segmen'); assert.strictEqual(await page.locator('#btnTambahAhli').count(), 0);
@@ -203,11 +203,34 @@ async function uji(nama, fn) {
   });
   await uji('360 px dan desktop: tiada limpahan pada semua halaman; sasaran sentuh ≥ 40 px', async () => {
     const pk = await buka(ADMIN, { viewport: { width: 360, height: 740 } }); await pk.waitForSelector('.jubin');
-    for (const [pg, w] of [[pk, 360], [adm, 1366]]) for (const h of ['', 'k/kelab', 'unit/K01/ahli', 'unit/K01/carta', 'unit/K01/perjumpaan', 'unit/K01/rancang', 'unit/K01/tanding', 'unit/K01/guru', 'unit/K01/laporan', 'unit/K01/profil', 'unit/K01/perlembagaan', 'jumpa/K01/baharu', 'tanding', 'tandingan/baharu', 'rumah', 'pajsk/4%20NILAM', 'slip/4%20NILAM', 'menunggu', 'tetapan', 'panduan']) {
+    for (const [pg, w] of [[pk, 360], [adm, 1366]]) for (const h of ['', 'k/kelab', 'unit/K01/ahli', 'unit/K01/carta', 'unit/K01/perjumpaan', 'unit/K01/rancang', 'unit/K01/tanding', 'unit/K01/guru', 'unit/K01/laporan', 'unit/K01/profil', 'unit/K01/perlembagaan', 'jumpa/K01/baharu', 'tanding', 'tandingan/baharu', 'rumah', 'pajsk/4%20NILAM', 'slip/4%20NILAM', 'pantau', 'menunggu', 'tetapan', 'panduan']) {
       await ke(pg, h); await muat(pg, w + ' ' + h);
       const kecil = await pg.evaluate(() => [...document.querySelectorAll('main button, main select, main input:not([type=checkbox]):not([type=file])')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 40).map((b) => b.outerHTML.slice(0, 90))); assert.deepStrictEqual(kecil, [], h);
     }
     await tangkap(pk, '09-panduan'); await pk.context().close();
+  });
+  await uji('pemantauan: status setiap unit, tapis komponen dan perkara, petak membuka unit dan ← kembali, PDF dan Excel', async () => {
+    // unit lain diisi berbeza-beza supaya jadual menyerupai keadaan sebenar
+    const semua = p.panggil(tA, 'muatAwal').unit, png = fs.readFileSync(path.join(AKAR, 'icons/icon-192.png')).toString('base64');
+    semua.forEach((u, i) => { if (u.id === 'K01') return; if (i % 9) p.panggil(tA, 'simpanUnit', { id: u.id, n: u.n, penasihat: i % 2 ? ['BADRUL BIN HASSAN'] : ['BADRUL BIN HASSAN', 'CHE SITI BINTI YUSOF'] }); if (i % 4) p.panggil(tA, 'simpanProfil', u.id, { visi: 'Visi', misi: i % 3 ? 'Misi' : '', logo: i % 5 ? '' : png });
+      if (i % 3) p.panggil(tA, 'simpanRancang', u.id, Array.from({ length: i % 6 ? 6 : 12 }, (_, n) => ({ tarikh: n < 2 ? '2026-0' + (n + 2) + '-11' : '', aktiviti: 'Aktiviti ' + (n + 1) }))); if (i % 7 === 0) p.panggil(tA, 'simpanPerlembagaan', u.id, 'P.pdf', Buffer.from('%PDF-1.4 uji').toString('base64')); });
+    await ke(adm, ''); await adm.click('#btnSegar'); await adm.waitForFunction(() => !document.querySelector('#btnSegar.pusing')); await adm.click('.jubin[data-ke="pantau"]'); await adm.waitForSelector('#ptJadual .pt-u >> nth=43');
+    const petak = (pg, id, t) => pg.locator(`.pt-u[data-id="${id}"] .pt-s[data-t="${t}"]`);
+    assert.strictEqual(await adm.locator('#ptJadual .pt-u:not(.pt-kepala)').count(), 43); await muat(adm, 'pantau desktop'); await tangkap(adm, '14-pantau-desktop');
+    // K01: diisi oleh ujian terdahulu (ahli, OPR sah, laporan + PDF, profil dan perlembagaan); perancangan 1/12, tiada bendahari
+    assert.deepStrictEqual(await adm.$$eval('.pt-u[data-id="K01"] .pt-s', (x) => x.map((b) => b.querySelector('small').textContent + ' ' + b.querySelector('b').textContent + ' ' + b.className.slice(5))),
+      ['Guru 1 t2', 'Ahli 8 t2', 'Carta 2/3 t1', 'Rancang 1/12 t1', 'Jumpa 1/12 t1', 'OPR 2/2 t2', 'Laporan Ada t2', 'Visi/misi Ada t2', 'Logo Ada t2', 'Perlemb. Ada t2', 'Tanding 1 info']);
+    assert.ok(/7\/10 lengkap/.test(await teks(adm, '.pt-u[data-id="K01"] .pt-n')) && /Belum ada Bendahari/.test(await teks(adm, '.pt-u[data-id="K01"] .pt-n')));
+    await adm.click('[data-k="uniform"]'); assert.strictEqual(await adm.locator('#ptJadual .pt-u:not(.pt-kepala)').count(), 7); await adm.click('[data-k=""]');
+    await adm.click('[data-p="perlembagaan"]'); assert.ok(/Belum lengkap: Perlembagaan/.test(await teks(adm, '#vApp'))); assert.strictEqual(await adm.locator('.pt-u[data-id="K01"]').count(), 0); await tangkap(adm, '15-pantau-tapis');
+    const [xl] = await Promise.all([adm.waitForEvent('download'), adm.click('[data-eksport="xlsx"]')]); assert.strictEqual(xl.suggestedFilename(), 'Pemantauan unit - belum lengkap Perlembagaan 2026.xlsx'); await adm.click('#ptSemua');
+    const [xs] = await Promise.all([adm.waitForEvent('download'), adm.click('[data-eksport="xlsx"]')]); fs.copyFileSync(await xs.path(), path.join(OUT, 'koku-pantau.xlsx'));
+    await adm.click('[data-eksport="pdf"]'); await oprSedia(adm); const [pf] = await Promise.all([adm.waitForEvent('download'), adm.click('#btnMuatOpr')]); fs.copyFileSync(await pf.path(), path.join(OUT, 'koku-pantau.pdf')); await adm.keyboard.press('Escape');
+    await petak(adm, 'K01', 'rancang').click(); await adm.waitForSelector('#btnUbahRancang'); assert.ok(/#unit\/K01\/rancang$/.test(adm.url()));
+    await adm.click('#btnUbahRancang'); await adm.fill('#rcSenarai .peserta:nth-child(2) [data-a]', 'Bengkel'); await adm.click('#rcOk'); await mesej(adm, /Perancangan disimpan/); await adm.click('#btnKepalaKembali');
+    await adm.waitForSelector('#ptJadual'); assert.strictEqual(await petak(adm, 'K01', 'rancang').locator('b').textContent(), '2/12', 'kiraan selepas perubahan');
+    // telefon: perkara yang lengkap disorok; guru biasa boleh melihat
+    const pb = await buka(BADRUL, {}, '#pantau'); await pb.waitForSelector('#ptJadual'); assert.deepStrictEqual([await petak(pb, 'K01', 'ahli').isVisible(), await petak(pb, 'K01', 'rancang').isVisible()], [false, true]); await muat(pb, 'pantau telefon'); await tangkap(pb, '16-pantau-telefon'); await pb.context().close();
   });
   await uji('buka 2027: salin guru penasihat, tempoh kemas kini 2026, kemudian 2026 ditutup', async () => {
     p.jam = '2026-12-28 09:00:00'; await ke(adm, 'tetapan');          // token tiruan memakai jam sebenar: jangan guna tarikh masa hadapan

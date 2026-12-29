@@ -51,7 +51,7 @@ uji('tanpa token, akaun luar dan fungsi dalaman ditolak; membaca sahaja tidak me
 });
 uji('murid dan akaun luar ditolak bagi SEMUA fungsi selain muatAwal', () => {
   const p = baharu(), fn = ['senaraiMurid', 'unit', 'simpanUnit', 'padamUnit', 'tambahAhli', 'importAhli', 'ubahJawatan', 'buangAhli', 'simpanRancang', 'simpanJumpa', 'simpanTanding', 'senaraiTanding', 'rekod', 'padamRekod', 'tindakan', 'simpanPdf', 'menunggu', 'rumah', 'pajsk', 'simpanTetapan', 'segerakKelas',
-    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan', 'slip', 'simpanBonus', 'salinPenasihat'];
+    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan', 'slip', 'simpanBonus', 'salinPenasihat', 'pantau'];
   [tMurid, tLuar].forEach((t) => fn.forEach((f) => tolak(() => p.panggil(t, f, 'K01', 'x', PDF), /TIADA_AKSES/)));
   tolak(() => p.panggil(tMurid, 'statistik'), /TIADA_AKSES/); tolak(() => p.panggil(tA, 'statistik'), /TIADA_AKSES/);
 });
@@ -309,6 +309,25 @@ uji('laporan tahunan: hanya rekod yang dihantar dikira; hanya teks yang diubah d
   sama([l.simpan.kekuatan, l.simpan.impak, l.simpan.ketua, l.simpan.catatan, l.simpan.oleh], ['Hebat', '', '', { [j]: 'Catatan saya' }, AMINAH]);
   p.panggil(tA, 'simpanLaporan', 'K01', { ketua: AMINAH }); assert.strictEqual(buku(p).getSheetByName('Laporan 2026').d.length, 2);
   p.panggil(tA, 'simpanPdfLaporan', 'K01', PDF); p.panggil(tA, 'simpanPdfLaporan', 'K01', PDF); assert.strictEqual([...p.drive.fail.values()].filter((f) => /^Laporan tahunan/.test(f.nama || '') && !f.dibuang).length, 1);
+});
+
+console.log('\n== Pemantauan unit ==');
+uji('pantau: kiraan setiap unit bagi tahun itu, tanpa nama murid; semua guru boleh melihat; membaca sahaja tidak mencipta Sheet', () => {
+  const k = isiInduk(muatPelayan()); k.jam = HARI + ' 09:00:00'; const x0 = k.panggil(tA, 'pantau'); sama([x0.unit.length, x0.unit[0].guru, x0.unit[0].ahli, x0.unit[0].tiadaJawatan, k.buku.size], [43, [], 0, ['Pengerusi', 'Setiausaha', 'Bendahari'], 0]);
+  const p = baharu(), unit = (t, id) => p.panggil(t, 'pantau').unit.find((u) => u.id === id), a = p.panggil(tA, 'unit', 'K01').ahli;
+  p.panggil(tA, 'ubahJawatan', a[0].id, 'Pengerusi'); p.panggil(tA, 'ubahJawatan', a[1].id, 'Naib Setiausaha'); p.panggil(tA, 'ubahJawatan', a[2].id, 'Bendahari');
+  // bil. 1 direkod; bil. 2 tarikhnya sudah lepas; bil. 3 belum tiba; bil. 4 tanpa tarikh
+  p.panggil(tA, 'simpanRancang', 'K01', [{ tarikh: '2026-10-21', aktiviti: 'A' }, { tarikh: '2026-10-07', aktiviti: 'B' }, { tarikh: '2026-11-04', aktiviti: 'C' }, { aktiviti: 'D' }]);
+  const j = p.panggil(tA, 'simpanJumpa', jumpa(p)).id, t = p.panggil(tA, 'simpanTanding', tanding(p)).id;
+  p.panggil(tA, 'tindakan', 'jumpa', j, 'hantar'); p.panggil(tA, 'simpanPdf', 'jumpa', j, PDF); p.panggil(tA, 'simpanProfil', 'K01', { visi: 'V', misi: '', logo: JPG }); p.panggil(tA, 'simpanLaporan', 'K01', {});
+  const { kemas, ...u } = unit(tB, 'K01');
+  sama(u, { id: 'K01', k: 'kelab', n: 'Persatuan Bahasa Melayu', guru: [AMINAH], guruLama: [], ahli: 4, tiadaJawatan: ['Setiausaha'], rancang: 4, jumpa: 1, lewat: 1, hadir: 50, opr: { draf: 1, hantar: 1, semak: 0, sah: 0, pulang: 0 },
+    tanpaPdf: 0, tanding: 1, laporan: 1, visi: true, misi: false, logo: true, perlembagaan: false });
+  assert.ok(kemas.startsWith(HARI)); p.panggil(tA, 'tindakan', 'tanding', t, 'hantar'); assert.strictEqual(unit(tA, 'K01').tanpaPdf, 1);
+  p.panggil(tA, 'simpanPdfLaporan', 'K01', PDF); p.panggil(tA, 'simpanPerlembagaan', 'K01', 'a.pdf', PDF); sama([unit(tA, 'K01').laporan, unit(tA, 'K01').perlembagaan, unit(tA, 'U06').ahli], [2, true, 0]);
+  assert.ok(!/ADAM|AIMAN|ALYA|DANISH/.test(JSON.stringify(p.panggil(tAdmin, 'pantau'))), 'nama murid dalam jawapan');
+  p.panggil(tA, 'padamRekod', 'jumpa', j); sama([unit(tA, 'K01').jumpa, unit(tA, 'K01').lewat], [0, 1]);
+  tolak(() => p.panggil(tA, 'pantau', 2020), /Tahun tidak sah/);
 });
 
 console.log('\n== Penyediaan dan statistik ==');

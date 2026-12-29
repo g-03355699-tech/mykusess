@@ -31,7 +31,7 @@ sukan; PAJSK.
 | Penyelaras komponen | Tanda OPR sudah disemak, pulangkan |
 | Pengesah (PK Kokurikulum) | Sahkan (dengan atau tanpa semakan penyelaras), pulangkan |
 | Guru yang diberi akses | Jadual markah rumah dan / atau PAJSK sahaja |
-| Guru lain | Melihat semua unit, rekod, rumah dan PAJSK |
+| Guru lain | Melihat semua unit, rekod, rumah, PAJSK dan pemantauan (`pantau`: bilangan sahaja) |
 | Murid | `muatAwal` dan `slipSaya` sahaja: rekod, PAJSK dan slip sendiri |
 
 ## Kiraan
@@ -50,4 +50,4 @@ sukan; PAJSK.
 ```
 cd apps-script/koku && clasp push -f && clasp deploy -i AKfycbyXUHQYgY380WtEZ3ez_GPnomtIjItAJoDTwCg02y9NAIC1J7C7G_ZN1-ZlUr6rqon4 -d "Koku API vX.Y.Z"
 ```
-Ujian: `node tests/koku/uji-api.js` (29) dan `node tests/koku/uji-ui.js` (23).
+Ujian: `node tests/koku/uji-api.js` (30) dan `node tests/koku/uji-ui.js` (24).

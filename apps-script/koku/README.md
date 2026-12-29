@@ -13,11 +13,11 @@ sukan; PAJSK.
 | Guru | Sheet KusessApp, tab `UsersGuru` (dibaca sahaja) |
 | Murid | Sheet KusessApp, tab `APDM` (dibaca sahaja); dicache 10 minit |
 | Rumah sukan, emel murid | Sheet KusessApp, tab `Users` (dibaca sahaja); dipadankan dengan APDM melalui nama, dan kelas jika nama berulang |
-| Semua rekod dan tetapan | Satu Google Sheet yang **dicipta oleh skrip** (`KO_SS`): tab `Tetapan`, `Unit`, `Profil` (visi, misi, logo, perlembagaan), dan bagi setiap tahun `Laporan`, `Penasihat`, `Ahli`, `Perancangan`, `Perjumpaan`, `Pertandingan`, `Peserta` |
+| Semua rekod dan tetapan | Satu Google Sheet yang **dicipta oleh skrip** (`KO_SS`): tab `Tetapan`, `Unit`, `Profil` (visi, misi, logo, perlembagaan), dan bagi setiap tahun `Bonus`, `Laporan`, `Penasihat`, `Ahli`, `Perancangan`, `Perjumpaan`, `Pertandingan`, `Peserta` |
 | Gambar dan PDF OPR | Satu folder Drive yang **dicipta oleh skrip** (`KO_FOLDER`): `<tahun>/<komponen>/<unit>/Perjumpaan`, `Pertandingan` atau `Laporan`; logo dan perlembagaan dalam `Profil unit/<komponen>/<unit>` |
 
 - Semua lajur ialah teks; lajur baharu hanya di hujung (`KO_TAB`). Baris tidak dibuang: lajur `Dipadam` diisi cap masa.
-- **No. KP tidak dihantar dan tidak disimpan**: murid = `idMurid_` (cincangan), kekal sama walaupun kelas bertukar tahun.
+- **No. KP tidak disimpan**, dan dihantar untuk slip kokurikulum sahaja (penuh: pengurus, pengesah, guru akses PAJSK, murid sendiri; guru lain empat digit akhir): murid = `idMurid_` (cincangan), kekal sama walaupun kelas bertukar tahun.
 - **Kelas mengikut tahun**: kelas murid bagi tahun kokurikulum dibaca daripada lajur Kelas tab `Ahli <tahun>`; APDM hanya bagi murid yang belum menjadi ahli.
   Butang *Kemas kini kelas ahli daripada APDM* dalam Tetapan (`segerakKelas`, pengurus) mengemas kininya; ditolak jika APDM sudah dinaikkan ke tahun berikutnya.
 - Markah tidak disimpan pada rekod; ia dikira daripada jadual markah semasa. Menukar jadual mengubah semua kiraan.
@@ -32,7 +32,7 @@ sukan; PAJSK.
 | Pengesah (PK Kokurikulum) | Sahkan (dengan atau tanpa semakan penyelaras), pulangkan |
 | Guru yang diberi akses | Jadual markah rumah dan / atau PAJSK sahaja |
 | Guru lain | Melihat semua unit, rekod, rumah dan PAJSK |
-| Murid | `muatAwal` sahaja: rekod dan PAJSK sendiri |
+| Murid | `muatAwal` dan `slipSaya` sahaja: rekod, PAJSK dan slip sendiri |
 
 ## Kiraan
 - **Rumah**: setiap penyertaan memberi markah pencapaiannya kepada rumah murid itu (bukan sekali bagi satu pasukan). Hanya pertandingan yang ditanda *Kira rumah*.
@@ -50,4 +50,4 @@ sukan; PAJSK.
 ```
 cd apps-script/koku && clasp push -f && clasp deploy -i AKfycbyXUHQYgY380WtEZ3ez_GPnomtIjItAJoDTwCg02y9NAIC1J7C7G_ZN1-ZlUr6rqon4 -d "Koku API vX.Y.Z"
 ```
-Ujian: `node tests/koku/uji-api.js` (27) dan `node tests/koku/uji-ui.js` (21).
+Ujian: `node tests/koku/uji-api.js` (28) dan `node tests/koku/uji-ui.js` (22).

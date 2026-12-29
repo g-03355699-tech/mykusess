@@ -71,7 +71,7 @@ async function uji(nama, fn) {
   const page = await buka(AMINAH);
   await uji('guru: jubin modul, Unit saya, tiada Tetapan atau Semakan; ← bergerak setingkat', async () => {
     await page.waitForSelector('.jubin');
-    assert.deepStrictEqual([await page.locator('.jubin b').allInnerTexts(), await page.locator('#unitSaya .kb').count(), await page.locator('#btnKepalaKembali').isVisible()], [['Kelab & Persatuan', 'Badan Beruniform', 'Sukan & Permainan', 'Pertandingan', 'Rumah Sukan', 'PAJSK', 'Panduan'], 1, false]);
+    assert.deepStrictEqual([await page.locator('.jubin b').allInnerTexts(), await page.locator('#unitSaya .kb').count(), await page.locator('#btnKepalaKembali').isVisible()], [['Kelab & Persatuan', 'Badan Beruniform', 'Sukan & Permainan', 'Pertandingan', 'Rumah Sukan', 'PAJSK', 'Slip Koku', 'Panduan'], 1, false]);
     await muat(page, 'utama'); await tangkap(page, '01-utama');
     await page.click('.jubin[data-ke="k/uniform"]'); await page.waitForSelector('#vApp .kb >> nth=6'); assert.strictEqual(await page.locator('#vApp .kb').count(), 7);
     await page.click('#vApp .kb >> nth=0'); await page.waitForSelector('.segmen'); assert.strictEqual(await page.locator('#btnTambahAhli').count(), 0);
@@ -184,6 +184,12 @@ async function uji(nama, fn) {
     const [turun] = await Promise.all([page.waitForEvent('download'), page.click('#btnCsv')]); assert.ok(/ADAM HARIZ/.test(fs.readFileSync(await turun.path(), 'utf8')));
     await page.click('#vApp .jd button:has-text("ALYA")'); await page.waitForSelector('text=1 bersebab'); await tangkap(page, '07-pajsk'); await page.click('#btnKepalaKembali'); await page.waitForSelector('#pjKelas');
   });
+  await uji('slip kokurikulum: bonus, slip seorang dan slip satu kelas (satu halaman setiap murid)', async () => {
+    await ke(adm, 'slip/4%20NILAM'); await adm.waitForSelector('#btnSlipKelas'); await adm.click('#vApp tr:has-text("ADAM") .bonus-b'); await adm.fill('#bnJ', 'AJK Induk Sistem Rumah'); await adm.fill('#bnM', '5'); await adm.click('#bnSimpan'); await mesej(adm, /bonus disimpan/);
+    const b = (await teks(adm, '#vApp tr:has-text("ADAM")')).replace(/\s+/g, ' '); assert.ok(/ 5 \d+ [A-E]$/.test(b), b); await tangkap(adm, '11-slip'); await adm.click('#vApp tr:has-text("ADAM") button[data-m]'); await oprSedia(adm); assert.strictEqual(await adm.locator('#oprIsi canvas').count(), 1);
+    fs.writeFileSync(path.join(OUT, 'koku-pdf-slip.png'), Buffer.from(await adm.evaluate(() => document.querySelector('#oprIsi canvas').toDataURL('image/png').split(',')[1]), 'base64')); await adm.keyboard.press('Escape');
+    const n = await adm.locator('#vApp .bonus-b').count(); await adm.click('#btnSlipKelas'); await adm.waitForFunction((x) => document.querySelectorAll('#oprIsi canvas').length === x, n); await adm.keyboard.press('Escape');
+  });
   await uji('guru lain: jadual markah rumah sahaja boleh diubah; unit orang lain dibaca sahaja', async () => {
     const pb = await buka(BADRUL); await pb.waitForSelector('.jubin[data-ke="tetapan"]'); await ke(pb, 'tetapan'); assert.deepStrictEqual([await pb.locator('#btnSimpanRumah').count(), await pb.locator('#btnSimpanPajsk').count(), await pb.locator('#btnSimpanAkses').count()], [1, 0, 0]);
     await ke(pb, 'unit/K01/perjumpaan'); await pb.waitForSelector('.segmen'); assert.strictEqual(await pb.locator('#btnRekodJumpa').count(), 0); await ke(pb, 'tanding'); await pb.waitForSelector('#vApp .kb'); assert.strictEqual(await pb.locator('#btnRekodTanding').count(), 0); await pb.context().close();
@@ -194,7 +200,7 @@ async function uji(nama, fn) {
   });
   await uji('360 px dan desktop: tiada limpahan pada semua halaman; sasaran sentuh ≥ 40 px', async () => {
     const pk = await buka(ADMIN, { viewport: { width: 360, height: 740 } }); await pk.waitForSelector('.jubin');
-    for (const [pg, w] of [[pk, 360], [adm, 1366]]) for (const h of ['', 'k/kelab', 'unit/K01/ahli', 'unit/K01/carta', 'unit/K01/perjumpaan', 'unit/K01/rancang', 'unit/K01/tanding', 'unit/K01/guru', 'unit/K01/laporan', 'unit/K01/profil', 'unit/K01/perlembagaan', 'jumpa/K01/baharu', 'tanding', 'tandingan/baharu', 'rumah', 'pajsk/4%20NILAM', 'menunggu', 'tetapan', 'panduan']) {
+    for (const [pg, w] of [[pk, 360], [adm, 1366]]) for (const h of ['', 'k/kelab', 'unit/K01/ahli', 'unit/K01/carta', 'unit/K01/perjumpaan', 'unit/K01/rancang', 'unit/K01/tanding', 'unit/K01/guru', 'unit/K01/laporan', 'unit/K01/profil', 'unit/K01/perlembagaan', 'jumpa/K01/baharu', 'tanding', 'tandingan/baharu', 'rumah', 'pajsk/4%20NILAM', 'slip/4%20NILAM', 'menunggu', 'tetapan', 'panduan']) {
       await ke(pg, h); await muat(pg, w + ' ' + h);
       const kecil = await pg.evaluate(() => [...document.querySelectorAll('main button, main select, main input:not([type=checkbox]):not([type=file])')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 40).map((b) => b.outerHTML.slice(0, 90))); assert.deepStrictEqual(kecil, [], h);
     }

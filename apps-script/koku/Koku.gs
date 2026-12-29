@@ -8,14 +8,14 @@
  *   Google Drive (KO_FOLDER): <tahun>/<komponen>/<unit>/Perjumpaan | Pertandingan. (Permintaan pengguna, Dis 2026.)
  * - Guru dalam UsersGuru melihat semua unit; guru penasihat mengurus unitnya; pengurus (setiausaha / PK) dan admin mengurus semua.
  * - Murid (ID DELIMa dalam tab Users) hanya menerima rekodnya sendiri, termasuk markah PAJSK.
- * - Murid daripada tab APDM. No. KP TIDAK dihantar ke antara muka dan TIDAK disimpan: murid dikenali dengan id cincangan (idMurid_).
+ * - Murid daripada tab APDM. No. KP TIDAK disimpan, dan dihantar ke antara muka untuk slip kokurikulum sahaja (slip, slipSaya): murid dikenali dengan id cincangan (idMurid_).
  * - Markah rumah = setiap PESERTA mendapat markah untuk rumahnya sendiri (rumah daripada tab Users). Markah tidak disimpan pada rekod:
  *   ia dikira daripada jadual markah semasa, jadi menukar jadual mengemas kini semua kiraan tahun itu.
  *
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.4.0';
+const VERSI = '1.5.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KO_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru, Users dan APDM
@@ -71,7 +71,8 @@ const KO_TAB = {
     'Disemak Oleh', 'Disahkan Oleh', 'Catatan Semakan', 'Masa Rekod', 'Dikemas Kini', 'Dipadam', 'Isu'] },
   peserta: { nama: 'Peserta', tahunan: true, hdr: ['ID', 'Pertandingan ID', 'Pertandingan', 'Murid ID', 'Nama', 'Kelas', 'Jantina', 'Rumah', 'Acara', 'Pencapaian', 'Dikemas Kini', 'Dipadam'] },
   profil: { nama: 'Profil', hdr: ['ID', 'Unit', 'Visi', 'Misi', 'Logo', 'Perlembagaan', 'Perlembagaan Nama', 'Perlembagaan Jenis', 'Perlembagaan Masa', 'Perlembagaan Oleh', 'Oleh', 'Dikemas Kini', 'Dipadam'] },
-  laporan: { nama: 'Laporan', tahunan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Pencapaian', 'Impak', 'Kekuatan', 'Cabaran', 'Cadangan', 'Catatan', 'Ketua', 'Tarikh', 'PDF', 'Oleh', 'Dikemas Kini', 'Dipadam'] }
+  laporan: { nama: 'Laporan', tahunan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Pencapaian', 'Impak', 'Kekuatan', 'Cabaran', 'Cadangan', 'Catatan', 'Ketua', 'Tarikh', 'PDF', 'Oleh', 'Dikemas Kini', 'Dipadam'] },
+  bonus: { nama: 'Bonus', tahunan: true, hdr: ['ID', 'Murid ID', 'Nama', 'Kelas', 'Jawatan', 'Markah', 'Oleh', 'Dikemas Kini', 'Dipadam'] }
 };
 
 /* ============================ Web app (API JSON) ============================ */
@@ -83,10 +84,10 @@ let APDM_ = null;
 let TETAPAN_ = null;
 let BACA_ = {};        // tab yang sudah dibaca dalam panggilan ini
 
-/** Fungsi yang boleh dipanggil dari antara muka. Selain muatAwal, semuanya untuk guru sahaja (wajibKoku_). */
+/** Fungsi yang boleh dipanggil dari antara muka. Selain muatAwal dan slipSaya (murid), semuanya untuk guru sahaja (wajibKoku_). */
 const KO_API = { statistik, muatAwal, senaraiMurid, unit, simpanUnit, padamUnit, tambahAhli, importAhli, ubahJawatan, buangAhli, simpanRancang, simpanJumpa,
   simpanTanding, senaraiTanding, rekod, padamRekod, tindakan, simpanPdf, menunggu, rumah, pajsk, simpanTetapan, segerakKelas,
-  profil, simpanProfil, simpanPerlembagaan, failPerlembagaan, laporan, simpanLaporan, simpanPdfLaporan };
+  profil, simpanProfil, simpanPerlembagaan, failPerlembagaan, laporan, simpanLaporan, simpanPdfLaporan, slip, slipSaya, simpanBonus };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -338,7 +339,7 @@ function tabInduk_(nama) {
   if (!sh) throw new Error('Tab "' + nama + '" tidak dijumpai dalam Sheet KusessApp.');
   return sh;
 }
-function huraiMurid_(v) {
+function huraiMurid_(v, denganKp) {      // denganKp: untuk slip sahaja (kpMurid_)
   const hi = v.findIndex(r => { const h = r.map(normKelas_); return (h.indexOf('NAMA') >= 0 || h.indexOf('NAMA MURID') >= 0) &&
     (h.indexOf('NAMA KELAS') >= 0 || h.indexOf('KELAS') >= 0) && LJ_KP_.some(x => h.indexOf(x) >= 0); });
   if (hi < 0) throw new Error('Tajuk lajur APDM tidak dikenali (perlukan NAMA, NO. PENGENALAN dan NAMA KELAS). Hubungi admin MyKUSESS.');
@@ -363,6 +364,7 @@ function huraiMurid_(v) {
     // jantina: lajur JANTINA, atau digit terakhir No. KP (ganjil = lelaki)
     const j = /^(L|LELAKI)$/.test(jt) ? 'L' : /^(P|PEREMPUAN)$/.test(jt) ? 'P' : Number(kp.slice(-1)) % 2 ? 'L' : 'P';
     murid.push({ id, nama: nm, kelas: ((kod && kl.indexOf(kod + ' ') !== 0 ? kod + ' ' : '') + kl).trim(), j, rumah: '' });
+    if (denganKp) murid[murid.length - 1].kp = kp;
   });
   if (!murid.length) throw new Error('Tiada murid dijumpai dalam tab APDM.');
   return murid.sort((a, b) => (a.kelas < b.kelas ? -1 : a.kelas > b.kelas ? 1 : a.nama < b.nama ? -1 : a.nama > b.nama ? 1 : 0));
@@ -600,12 +602,15 @@ function dataGambar_(id) {
  * mRumah: {pencapaian: markah}. pajsk: {hadir: markah penuh kehadiran, sebab: Bersebab dikira hadir?, jawatan: {jawatan: markah},
  * sertai: {peringkat: markah}, capai: {peringkat: {pencapaian: markah}}, had: jumlah maksimum}. Markah yang belum ditetapkan tidak wujud
  * dalam objek (bukan 0). Nilainya ditetapkan sekolah: jangan isi nilai lalai sendiri. */
+// Slip kokurikulum (daripada slip contoh sekolah, Dis 2026): nama pengetua dan lajur Agihan Markah; boleh diubah dalam Tetapan
+const KO_PENGETUA = 'FEIZATUL AKMAR NOR BINTI NURBI', KO_AGIHAN = { hadir: 50, jawatan: 10, sertai: 20, capai: 20 };
 function tetapan_() {
   if (TETAPAN_) return TETAPAN_;
-  const r = harta_().getProperty('KO_SS') ? baca_('tetapan').filter(x => x.ID === 'utama')[0] : null, t = r ? json_(r.Nilai, {}) : {}, py = t.penyelaras || {}, pj = t.pajsk || {};
+  const r = harta_().getProperty('KO_SS') ? baca_('tetapan').filter(x => x.ID === 'utama')[0] : null, t = r ? json_(r.Nilai, {}) : {}, py = t.penyelaras || {}, pj = t.pajsk || {}, sl = t.slip || {};
   TETAPAN_ = { tahun: Number(t.tahun) || KO_TAHUN_MULA, sasaran: Number(t.sasaran) || 12, penaung: t.penaung || '', pk: t.pk || '', pengurus: t.pengurus || [], pengesah: t.pengesah || [],
     penyelaras: { kelab: py.kelab || [], uniform: py.uniform || [], sukan: py.sukan || [] }, ubahRumah: t.ubahRumah || [], ubahPajsk: t.ubahPajsk || [], mRumah: t.mRumah || {},
-    pajsk: { hadir: pj.hadir == null ? null : pj.hadir, sebab: !!pj.sebab, jawatan: pj.jawatan || {}, sertai: pj.sertai || {}, capai: pj.capai || {}, had: pj.had == null ? 100 : pj.had } };
+    pajsk: { hadir: pj.hadir == null ? null : pj.hadir, sebab: !!pj.sebab, jawatan: pj.jawatan || {}, sertai: pj.sertai || {}, capai: pj.capai || {}, had: pj.had == null ? 100 : pj.had },
+    slip: { pengetua: sl.pengetua == null ? KO_PENGETUA : sl.pengetua, agihan: Object.assign({}, KO_AGIHAN, sl.agihan) } };
   return TETAPAN_;
 }
 function markah_(x, apa) {
@@ -637,6 +642,7 @@ function simpanTetapan(d) {
   perlu(['sasaran', 'penaung', 'pk', 'penyelaras'], saya.urus, 'admin atau pengurus kokurikulum');
   perlu(['mRumah'], saya.ubahRumah, 'guru yang diberi akses markah rumah');
   perlu(['pajsk'], saya.ubahPajsk, 'guru yang diberi akses markah PAJSK');
+  perlu(['slip'], bolehBonus_(saya), 'pengurus kokurikulum atau guru yang diberi akses markah PAJSK');
   denganKunci_(() => {
     buku_(true);
     const t = json_(JSON.stringify(tetapan_()), {});
@@ -659,6 +665,11 @@ function simpanTetapan(d) {
       Object.keys(KO_PERINGKAT).forEach(k => { const j = jadualMarkah_((p.capai || {})[k], Object.keys(KO_PENCAPAIAN), 'PAJSK'); if (Object.keys(j).length) capai[k] = j; });
       const had = markah_(p.had, 'PAJSK');
       t.pajsk = { hadir: markah_(p.hadir, 'PAJSK'), sebab: !!p.sebab, jawatan: jadualMarkah_(p.jawatan, KO_JAWATAN, 'PAJSK'), sertai: jadualMarkah_(p.sertai, Object.keys(KO_PERINGKAT), 'PAJSK'), capai, had: had === null ? 100 : had };
+    }
+    if (d.slip !== undefined) {
+      const s = d.slip || {}, ag = {};
+      Object.keys(KO_AGIHAN).forEach(k => { const n = markah_((s.agihan || {})[k], 'agihan'); ag[k] = n === null ? KO_AGIHAN[k] : n; });
+      t.slip = { pengetua: teks_(s.pengetua).toUpperCase().slice(0, 80), agihan: ag };
     }
     const lama = baca_('tetapan').filter(x => x.ID === 'utama')[0], o = { ID: 'utama', Nilai: JSON.stringify(t), Oleh: saya.nama, 'Dikemas Kini': masaKini_() };
     if (lama) tulisBaris_('tetapan', '', Object.assign(lama, o)); else tambahBaris_('tetapan', '', [o]);
@@ -1192,6 +1203,68 @@ function rekodMurid_(m, tahun, t) {
   Object.keys(KO_KOMPONEN).forEach(k => { out.pajsk[k] = kiraPajsk_(b, t.pajsk, m.id, k); });
   out.tanding = (b.sertai[m.id] || []).map(x => ({ n: x.t.n, p: x.t.p, tarikh: x.t.tarikh, a: x.a, c: x.c })).sort((a, c) => (a.tarikh < c.tarikh ? 1 : -1));
   return out;
+}
+
+/* ============================ Slip kokurikulum ============================
+ * Markah = PAJSK Koku. Jumlah = purata dua komponen terbaik + bonus jawatan bukan kokurikulum, dibundarkan ke bawah (seperti slip sekolah: 87.5 + 5 = 92), had 100.
+ * Had gred dan bonus maksimum: Garis Panduan PAJSK KPM. No. KP penuh hanya untuk guru yang mengurus markah dan murid itu sendiri; guru lain melihat empat digit akhir. */
+const KO_GRED = [['A', 80], ['B', 60], ['C', 40], ['D', 20], ['E', 0]];
+const KO_BONUS_MAKS = 10;
+
+/** {id murid: No. KP}: dibaca terus daripada APDM apabila slip diminta sahaja; tidak dicache dan tidak disimpan. */
+function kpMurid_() {
+  const out = {};
+  try { huraiMurid_(tabInduk_(KO_APDM_TAB).getDataRange().getDisplayValues(), true).forEach(m => { out[m.id] = m.kp; }); } catch (e) { console.warn('No. KP tidak dibaca: ' + e); }
+  return out;
+}
+function bonus_(tahun) {
+  const out = {};
+  baca_('bonus', tahun).forEach(r => { out[r['Murid ID']] = { jawatan: r.Jawatan, markah: Number(r.Markah) || 0 }; });
+  return out;
+}
+function kiraSlip_(b, p, id, bonus) {
+  const o = {}, bn = bonus || { jawatan: '', markah: 0 };
+  Object.keys(KO_KOMPONEN).forEach(k => { const x = kiraPajsk_(b, p, id, k); o[k] = x && { hadir: x.mHadir, jawatan: x.mJawatan, sertai: x.mSertai, capai: x.mCapai, jumlah: x.jumlah }; });
+  const terbaik = Object.keys(KO_KOMPONEN).map(k => (o[k] ? o[k].jumlah : 0)).sort((a, c) => c - a), purata = Math.round((terbaik[0] + terbaik[1]) / 2 * 100) / 100;
+  const jumlah = Math.min(100, Math.floor(Math.round((purata + bn.markah) * 100) / 100));
+  return Object.assign(o, { purata, bonus: bn.markah, jbonus: bn.jawatan, jumlah, gred: KO_GRED.filter(g => jumlah >= g[1])[0][0] });
+}
+function maklumatSlip_(tahun) { const t = tetapan_(); return { tahun, sedia: pajskSedia_(t.pajsk), pengetua: t.slip.pengetua, pk: t.pk, agihan: t.slip.agihan, bonusMaks: KO_BONUS_MAKS }; }
+const bolehBonus_ = saya => saya.urus || saya.ubahPajsk;
+function slipKelas_(saya, kelas, th) {
+  const k = normKelas_(kelas), murid = {}, a = apdm_();
+  baca_('ahli', th).forEach(r => { if (normKelas_(r.Kelas) === k) murid[r['Murid ID']] = r.Nama; });
+  if (!Object.keys(murid).length) throw new Error('Tiada ahli dari kelas ini bagi tahun ' + th + '.');
+  const b = bahanPajsk_(th), p = tetapan_().pajsk, bn = bonus_(th), kp = kpMurid_(), penuh = bolehBonus_(saya) || saya.pengesah;
+  return Object.assign(maklumatSlip_(th), { kelas: k, boleh: th === tetapan_().tahun && bolehBonus_(saya), murid: Object.keys(murid).sort((x, y) => (murid[x] < murid[y] ? -1 : 1)).map(id => {
+    const no = kp[id] || '';
+    return Object.assign({ id, n: (a.ikutId[id] || {}).nama || murid[id], k, kp: penuh || !no ? no : '********' + no.slice(-4) }, kiraSlip_(b, p, id, bn[id]));
+  }) });
+}
+/** MURID: slip sendiri sahaja. Murid dikenal daripada akaun yang log masuk, bukan daripada hujah. */
+function slipSaya(tahun) {
+  const s = siapa_(), th = tahunSah_(tahun), m = s.murid;
+  if (s.peranan !== 'MURID') throw new Error('TIADA_AKSES: Fungsi ini hanya untuk murid.');
+  return Object.assign(maklumatSlip_(th), { murid: [Object.assign({ id: m.id, n: m.nama, k: kelasTahun_(th)[m.id] || m.kelas, kp: kpMurid_()[m.id] || '' }, kiraSlip_(bahanPajsk_(th), tetapan_().pajsk, m.id, bonus_(th)[m.id]))] });
+}
+function slip(kelas, tahun) { const saya = wajibKoku_(); return slipKelas_(saya, kelas, tahunSah_(tahun)); }
+/** Jawatan bidang bukan kokurikulum dan markah bonusnya (0–10); kedua-duanya kosong = buang. */
+function simpanBonus(idMurid, jawatan, markah) {
+  const saya = wajibKoku_(), j = teks_(jawatan).slice(0, 80), kosong = !j && (markah === '' || markah == null || Number(markah) === 0), n = kosong ? 0 : Number(markah);
+  if (!bolehBonus_(saya)) throw new Error('AKSES_DITOLAK: Hanya admin, pengurus kokurikulum atau guru yang diberi akses markah PAJSK boleh mengisi markah bonus.');
+  if (!kosong && !j) throw new Error('Isi jawatan bidang bukan kokurikulum.');
+  if (!(n >= 0 && n <= KO_BONUS_MAKS) || markah === '' && !kosong) throw new Error('Markah bonus mesti antara 0 dan ' + KO_BONUS_MAKS + '.');
+  return denganKunci_(() => {
+    buku_(true);
+    const t = tetapan_().tahun, id = String(idMurid), ahli = baca_('ahli', t).filter(r => r['Murid ID'] === id)[0], lama = baca_('bonus', t).filter(r => r['Murid ID'] === id);
+    if (!ahli) throw new Error('Murid ini belum menjadi ahli mana-mana unit.');
+    if (kosong) padamBaris_('bonus', t, lama);
+    else {
+      const o = Object.assign(lama[0] || { ID: idBaru_('B') }, { 'Murid ID': id, Nama: ahli.Nama, Kelas: ahli.Kelas, Jawatan: j, Markah: Math.round(n * 100) / 100, Oleh: saya.nama, 'Dikemas Kini': masaKini_() });
+      if (lama[0]) tulisBaris_('bonus', t, o); else tambahBaris_('bonus', t, [o]);
+    }
+    return slipKelas_(saya, ahli.Kelas, t);
+  });
 }
 
 /* ============================ Penyediaan: Run sekali dalam editor ============================ */

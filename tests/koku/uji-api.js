@@ -51,7 +51,7 @@ uji('tanpa token, akaun luar dan fungsi dalaman ditolak; membaca sahaja tidak me
 });
 uji('murid dan akaun luar ditolak bagi SEMUA fungsi selain muatAwal', () => {
   const p = baharu(), fn = ['senaraiMurid', 'unit', 'simpanUnit', 'padamUnit', 'tambahAhli', 'importAhli', 'ubahJawatan', 'buangAhli', 'simpanRancang', 'simpanJumpa', 'simpanTanding', 'senaraiTanding', 'rekod', 'padamRekod', 'tindakan', 'simpanPdf', 'menunggu', 'rumah', 'pajsk', 'simpanTetapan', 'segerakKelas',
-    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan'];
+    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan', 'slip', 'simpanBonus'];
   [tMurid, tLuar].forEach((t) => fn.forEach((f) => tolak(() => p.panggil(t, f, 'K01', 'x', PDF), /TIADA_AKSES/)));
   tolak(() => p.panggil(tMurid, 'statistik'), /TIADA_AKSES/); tolak(() => p.panggil(tA, 'statistik'), /TIADA_AKSES/);
 });
@@ -220,6 +220,20 @@ uji('PAJSK: kehadiran, jawatan, peringkat dan pencapaian tertinggi, had jumlah; 
   assert.ok(!/ADAM|DANISH|AMINAH/.test(JSON.stringify(m)));
 });
 
+uji('slip: purata dua terbaik + bonus dibundar ke bawah, gred, had 100; No. KP penuh hanya untuk pengurus markah dan murid sendiri', () => {
+  const p = baharu(); p.panggil(tAdmin, 'simpanTetapan', { pajsk: { hadir: 50, jawatan: { Pengerusi: 37.5, Ahli: 35 }, had: 100 } });
+  p.panggil(tA, 'ubahJawatan', p.panggil(tA, 'unit', 'K01').ahli.find((a) => /ADAM/.test(a.n)).id, 'Pengerusi'); p.panggil(tB, 'tambahAhli', 'U06', [p.id.ADAM]);
+  p.panggil(tA, 'simpanJumpa', jumpa(p)); p.panggil(tB, 'simpanJumpa', jumpa(p, { unit: 'U06', guru: [BADRUL], tiada: [] }));
+  const s = (t) => p.panggil(t, 'slip', '4 NILAM'), m = (t, n) => s(t).murid.find((x) => x.n.startsWith(n || 'ADAM'));
+  sama([m(tAdmin).kelab, m(tAdmin).sukan, m(tAdmin).purata, m(tAdmin).jumlah, m(tAdmin).gred], [{ hadir: 50, jawatan: 37.5, sertai: 0, capai: 0, jumlah: 87.5 }, null, 86.25, 86, 'A']);
+  tolak(() => p.panggil(tA, 'simpanBonus', p.id.ADAM, 'Pengawas', 5), /AKSES_DITOLAK/); tolak(() => p.panggil(tAdmin, 'simpanBonus', p.id.ADAM, '', 5), /Isi jawatan/); tolak(() => p.panggil(tAdmin, 'simpanBonus', p.id.ADAM, 'X', 11), /antara 0 dan 10/); tolak(() => p.panggil(tAdmin, 'simpanBonus', p.id.HANA, 'X', 5), /belum menjadi ahli/);
+  const h = p.panggil(tAdmin, 'simpanBonus', p.id.ADAM, 'AJK Induk Sistem Rumah', 6.25).murid.find((x) => x.id === p.id.ADAM); sama([h.bonus, h.jbonus, h.jumlah, h.gred], [6.25, 'AJK Induk Sistem Rumah', 92, 'A']);
+  p.panggil(tAdmin, 'simpanBonus', p.id.ADAM, 'Ketua Murid', 10); p.panggil(tAdmin, 'simpanTetapan', { pajsk: { hadir: 60, jawatan: { Pengerusi: 40, Ahli: 40 }, had: 100 } }); sama([m(tAdmin).purata, m(tAdmin).jumlah], [100, 100]);
+  sama([m(tAdmin).kp, m(tA).kp, s(tA).boleh, m(tA, 'DANISH').gred, m(tA, 'DANISH').jumlah], ['100101101111', '********1111', false, 'D', 20]);
+  const x = p.panggil(tMurid, 'slipSaya'); sama([x.murid.length, x.murid[0].kp, x.murid[0].jumlah, x.pengetua, x.agihan], [1, '100101101111', 100, 'FEIZATUL AKMAR NOR BINTI NURBI', { hadir: 50, jawatan: 10, sertai: 20, capai: 20 }]); tolak(() => p.panggil(tA, 'slipSaya'), /TIADA_AKSES/); tolak(() => p.panggil(tLuar, 'slipSaya'), /TIADA_AKSES/);
+  sama(p.panggil(tAdmin, 'simpanBonus', p.id.ADAM, '', '').murid.find((y) => y.id === p.id.ADAM).bonus, 0); tolak(() => p.panggil(tA, 'simpanTetapan', { slip: {} }), /AKSES_DITOLAK/); sama(p.panggil(tAdmin, 'simpanTetapan', { slip: { pengetua: 'Pengetua Baharu', agihan: { hadir: 40 } } }).tetapan.slip, { pengetua: 'PENGETUA BAHARU', agihan: { hadir: 40, jawatan: 10, sertai: 20, capai: 20 } });
+  assert.ok(!/1001\d{8}/.test(JSON.stringify(Object.values(buku(p).sheets).map((z) => z.d))), 'No. KP disimpan');
+});
 uji('APDM dinaikkan ke kelas tahun berikutnya: rekod tahun kokurikulum kekal dengan kelas asal; segerakKelas hanya untuk pengurus', () => {
   const p = baharu(); const jad = { hadir: 40 }; p.panggil(tAdmin, 'simpanTetapan', { pajsk: jad });
   p.ssGuru.sheets.APDM.d.forEach((r) => { if (r[4] === 'TINGKATAN EMPAT') r[4] = 'TINGKATAN LIMA'; else if (r[4] === 'TINGKATAN LIMA') r[4] = 'TAMAT'; }); p.cache.clear();

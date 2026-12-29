@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.89.0 — 29 Dis 2026
+**Koku 1.5.0: jubin Slip Koku**
+- Slip "Laporan Pencapaian Kokurikulum" bagi seorang murid atau satu kelas (satu halaman A4 setiap murid), dengan maklumat yang sama seperti slip sekolah
+- Purata dua bidang terbaik + markah bonus jawatan bukan kokurikulum (0–10), dibundarkan ke bawah, had 100; gred mengikut Garis Panduan PAJSK KPM
+- Murid boleh memuat turun slip sendiri selepas jadual markah PAJSK ditetapkan
+- No. KP dibaca daripada APDM semasa slip dijana sahaja; guru yang tidak mengurus markah melihat empat digit akhir
+
 ## 1.88.0 — 29 Dis 2026
 **Koku 1.4.0: muat turun senarai ahli**
 - Tab Ahli setiap unit: butang **PDF**, **Excel** (.xlsx) dan **CSV**. Lajur: Bil., Nama, Kelas, Jantina, Rumah sukan, Jawatan; PDF dalam tema OPR

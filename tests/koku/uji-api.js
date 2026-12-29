@@ -50,7 +50,8 @@ uji('tanpa token, akaun luar dan fungsi dalaman ditolak; membaca sahaja tidak me
   sama([p.props.has('KO_SS'), p.buku.size], [false, 0]);
 });
 uji('murid dan akaun luar ditolak bagi SEMUA fungsi selain muatAwal', () => {
-  const p = baharu(), fn = ['senaraiMurid', 'unit', 'simpanUnit', 'padamUnit', 'tambahAhli', 'importAhli', 'ubahJawatan', 'buangAhli', 'simpanRancang', 'simpanJumpa', 'simpanTanding', 'senaraiTanding', 'rekod', 'padamRekod', 'tindakan', 'simpanPdf', 'menunggu', 'rumah', 'pajsk', 'simpanTetapan', 'segerakKelas'];
+  const p = baharu(), fn = ['senaraiMurid', 'unit', 'simpanUnit', 'padamUnit', 'tambahAhli', 'importAhli', 'ubahJawatan', 'buangAhli', 'simpanRancang', 'simpanJumpa', 'simpanTanding', 'senaraiTanding', 'rekod', 'padamRekod', 'tindakan', 'simpanPdf', 'menunggu', 'rumah', 'pajsk', 'simpanTetapan', 'segerakKelas',
+    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan'];
   [tMurid, tLuar].forEach((t) => fn.forEach((f) => tolak(() => p.panggil(t, f, 'K01', 'x', PDF), /TIADA_AKSES/)));
   tolak(() => p.panggil(tMurid, 'statistik'), /TIADA_AKSES/); tolak(() => p.panggil(tA, 'statistik'), /TIADA_AKSES/);
 });
@@ -240,6 +241,33 @@ uji('isu pertandingan: tab lama (tanpa lajur Isu) diluaskan tanpa mengubah data;
   const r = p.panggil(tA, 'rekod', 'tanding', a); sama([r.isu, r.baik, sh.d[0].slice(-2)], ['', 'Lebih latihan', ['Dipadam', 'Isu']]);
   tolak(() => p.panggil(tA, 'rekod', 'tanding', b), /tidak dijumpai/);
   p.panggil(tA, 'simpanTanding', tanding(p, { id: a, isu: 'Murid kelaparan' })); sama(p.panggil(tB, 'rekod', 'tanding', a).isu, 'Murid kelaparan');
+});
+
+console.log('\n== Profil unit dan laporan tahunan ==');
+uji('visi, misi, logo dan perlembagaan: hanya penasihat menulis; fail lama dibuang; bukan PDF / Word ditolak', () => {
+  const p = baharu(), hidup = () => [...p.drive.fail.values()].filter((f) => !f.dibuang && /Logo|Perlembagaan/.test(f.nama || '')).length;
+  sama(p.panggil(tB, 'profil', 'K01'), { unit: 'K01', visi: '', misi: '', logo: '', boleh: false, fail: null });
+  tolak(() => p.panggil(tB, 'simpanProfil', 'K01', { visi: 'x' }), /AKSES_DITOLAK/); tolak(() => p.panggil(tB, 'simpanPerlembagaan', 'K01', 'a.pdf', PDF), /AKSES_DITOLAK/);
+  let h = p.panggil(tA, 'simpanProfil', 'K01', { visi: 'Unggul', misi: 'Satu\n\n Dua ', logo: JPG }); sama([h.visi, h.misi, /^data:image/.test(h.logo), h.boleh], ['Unggul', 'Satu\nDua', true, true]);
+  h = p.panggil(tA, 'simpanProfil', 'K01', { visi: 'Unggul 2', misi: '' }); assert.ok(/^data:image/.test(h.logo), 'logo kekal jika tidak dihantar'); const satu = hidup();
+  p.panggil(tA, 'simpanProfil', 'K01', { visi: 'V', misi: '', logo: JPG2 }); assert.strictEqual(hidup(), satu);
+  tolak(() => p.panggil(tA, 'simpanPerlembagaan', 'K01', 'a.exe', Buffer.from('MZ jahat').toString('base64')), /PDF atau Word/); tolak(() => p.panggil(tB, 'failPerlembagaan', 'K01'), /belum dimuat naik/);
+  h = p.panggil(tA, 'simpanPerlembagaan', 'K01', 'Perlembagaan PBM.PDF', PDF); sama([h.fail.nama, h.fail.jenis, h.fail.oleh, h.visi], ['Perlembagaan PBM.pdf', 'pdf', AMINAH, 'V']);
+  sama(p.panggil(tB, 'failPerlembagaan', 'K01'), { nama: 'Perlembagaan PBM.pdf', jenis: 'pdf', b64: PDF });
+  sama(p.panggil(tA, 'simpanPerlembagaan', 'K01', '', '').fail, null); h = p.panggil(tA, 'simpanProfil', 'K01', { visi: 'V', misi: '', logo: '' }); sama([h.logo, hidup()], ['', 0]);
+  assert.strictEqual(buku(p).getSheetByName('Profil').d.length, 2, 'satu baris bagi setiap unit');
+});
+uji('laporan tahunan: hanya rekod yang dihantar dikira; hanya teks yang diubah disimpan; PDF lama diganti', () => {
+  const p = baharu(), j = p.panggil(tA, 'simpanJumpa', jumpa(p)).id, t = p.panggil(tA, 'simpanTanding', tanding(p, { impak: 'Yakin', isu: 'Lapar', baik: 'Makan' })).id;
+  let l = p.panggil(tB, 'laporan', 'K01'); sama([l.jumpa.length, l.tanding.length, l.draf, l.ahli, l.boleh, l.dirancang], [0, 0, 2, 4, false, 12]);
+  p.panggil(tA, 'tindakan', 'jumpa', j, 'hantar'); p.panggil(tA, 'tindakan', 'tanding', t, 'hantar'); p.panggil(tA, 'simpanRancang', 'K01', [{ aktiviti: 'Satu' }, { aktiviti: 'Dua' }]);
+  l = p.panggil(tA, 'laporan', 'K01'); sama([l.draf, l.dirancang, l.jumpa[0].hadir, l.jumpa[0].ahli, l.nilai, l.kbat, l.tanding[0].c, l.tanding[0].isu, l.boleh], [0, 2, 2, 4, ['Kerjasama'], ['Mencipta'], { johan: 2, sertai: 1 }, 'Lapar', true]);
+  sama(p.panggil(tB, 'unit', 'K01').jumpa[0].guru, [AMINAH]);
+  tolak(() => p.panggil(tB, 'simpanLaporan', 'K01', {}), /AKSES_DITOLAK/); tolak(() => p.panggil(tA, 'simpanPdfLaporan', 'K01', PDF), /Simpan laporan dahulu/); tolak(() => p.panggil(tA, 'simpanLaporan', 'K01', { tarikh: '2026-13-01' }), /Tarikh laporan/);
+  l = p.panggil(tA, 'simpanLaporan', 'K01', { impak: '', kekuatan: 'Hebat', ketua: 'ORANG LUAR', tarikh: '2026-12-07', catatan: { [j]: 'Catatan saya', PALSU: 'x' } });
+  sama([l.simpan.kekuatan, l.simpan.impak, l.simpan.ketua, l.simpan.catatan, l.simpan.oleh], ['Hebat', '', '', { [j]: 'Catatan saya' }, AMINAH]);
+  p.panggil(tA, 'simpanLaporan', 'K01', { ketua: AMINAH }); assert.strictEqual(buku(p).getSheetByName('Laporan 2026').d.length, 2);
+  p.panggil(tA, 'simpanPdfLaporan', 'K01', PDF); p.panggil(tA, 'simpanPdfLaporan', 'K01', PDF); assert.strictEqual([...p.drive.fail.values()].filter((f) => /^Laporan tahunan/.test(f.nama || '') && !f.dibuang).length, 1);
 });
 
 console.log('\n== Penyediaan dan statistik ==');

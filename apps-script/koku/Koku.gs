@@ -15,7 +15,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.2.0';
+const VERSI = '1.3.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KO_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru, Users dan APDM
@@ -69,7 +69,9 @@ const KO_TAB = {
   tanding: { nama: 'Pertandingan', tahunan: true, tambahan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Nama', 'Peringkat', 'Tarikh Mula', 'Tarikh Tamat', 'Masa', 'Tempat', 'Anjuran', 'Guru Pengiring',
     'Perbelanjaan', 'Sumber', 'Objektif', 'Pencapaian', 'Impak', 'Penambahbaikan', 'Kira Rumah', 'Bil Peserta', 'Bil L', 'Bil P', 'Gambar', 'PDF', 'Status', 'Disediakan Oleh',
     'Disemak Oleh', 'Disahkan Oleh', 'Catatan Semakan', 'Masa Rekod', 'Dikemas Kini', 'Dipadam', 'Isu'] },
-  peserta: { nama: 'Peserta', tahunan: true, hdr: ['ID', 'Pertandingan ID', 'Pertandingan', 'Murid ID', 'Nama', 'Kelas', 'Jantina', 'Rumah', 'Acara', 'Pencapaian', 'Dikemas Kini', 'Dipadam'] }
+  peserta: { nama: 'Peserta', tahunan: true, hdr: ['ID', 'Pertandingan ID', 'Pertandingan', 'Murid ID', 'Nama', 'Kelas', 'Jantina', 'Rumah', 'Acara', 'Pencapaian', 'Dikemas Kini', 'Dipadam'] },
+  profil: { nama: 'Profil', hdr: ['ID', 'Unit', 'Visi', 'Misi', 'Logo', 'Perlembagaan', 'Perlembagaan Nama', 'Perlembagaan Jenis', 'Perlembagaan Masa', 'Perlembagaan Oleh', 'Oleh', 'Dikemas Kini', 'Dipadam'] },
+  laporan: { nama: 'Laporan', tahunan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Pencapaian', 'Impak', 'Kekuatan', 'Cabaran', 'Cadangan', 'Catatan', 'Ketua', 'Tarikh', 'PDF', 'Oleh', 'Dikemas Kini', 'Dipadam'] }
 };
 
 /* ============================ Web app (API JSON) ============================ */
@@ -83,7 +85,8 @@ let BACA_ = {};        // tab yang sudah dibaca dalam panggilan ini
 
 /** Fungsi yang boleh dipanggil dari antara muka. Selain muatAwal, semuanya untuk guru sahaja (wajibKoku_). */
 const KO_API = { statistik, muatAwal, senaraiMurid, unit, simpanUnit, padamUnit, tambahAhli, importAhli, ubahJawatan, buangAhli, simpanRancang, simpanJumpa,
-  simpanTanding, senaraiTanding, rekod, padamRekod, tindakan, simpanPdf, menunggu, rumah, pajsk, simpanTetapan, segerakKelas };
+  simpanTanding, senaraiTanding, rekod, padamRekod, tindakan, simpanPdf, menunggu, rumah, pajsk, simpanTetapan, segerakKelas,
+  profil, simpanProfil, simpanPerlembagaan, failPerlembagaan, laporan, simpanLaporan, simpanPdfLaporan };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -748,7 +751,7 @@ function unitPenuh_(saya, u, tahun) {
   const ahli = baca_('ahli', tahun).filter(milik).map(r => ahliKlien_(r, semasa)), pangkat = x => KO_JAWATAN.indexOf(jawatanAsas_(x.jw));
   ahli.sort((a, b) => pangkat(a) - pangkat(b) || (a.k < b.k ? -1 : a.k > b.k ? 1 : a.n < b.n ? -1 : 1));
   return { unit: { id: u.id, k: u.k, n: u.n }, tahun, penasihat: penasihat_(tahun)[u.id] || [], boleh: semasa && bolehUnit_(saya, u.id, tahun), ahli,
-    jumpa: baca_('jumpa', tahun).filter(milik).map(jumpaRingkas_).sort((a, b) => b.bil - a.bil),
+    jumpa: baca_('jumpa', tahun).filter(milik).map(r => Object.assign(jumpaRingkas_(r), { guru: json_(r['Guru Hadir'], []) })).sort((a, b) => b.bil - a.bil),
     rancang: baca_('rancang', tahun).filter(milik).map(r => ({ bil: Number(r.Bil), tarikh: r.Tarikh, aktiviti: r.Aktiviti })).sort((a, b) => a.bil - b.bil),
     tanding: baca_('tanding', tahun).filter(milik).map(tandingRingkas_).sort(ikutTarikh_) };
 }
@@ -1017,6 +1020,106 @@ function menungguSaya_(saya, tahun) {
   return out.sort((a, b) => -ikutTarikh_(a, b));
 }
 function menunggu() { return menungguSaya_(wajibKoku_(), tetapan_().tahun); }
+
+/* ============================ Profil unit: visi, misi, logo dan perlembagaan ============================
+ * Satu baris bagi setiap unit (tab Profil, ID = ID unit); kekal merentas tahun. Fail dalam folder "Profil unit" / komponen / unit. */
+const KO_FAIL_JENIS = { '25504446': ['pdf', 'application/pdf'], '504b0304': ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], d0cf11e0: ['doc', 'application/msword'] };
+
+function barisProfil_(u) { return baca_('profil').filter(r => r.ID === u.id)[0] || null; }
+function folderProfil_(u) { return ['Profil unit', KO_KOMPONEN[u.k], u.n].reduce(subFolder_, folderAkar_()); }
+function profilKlien_(saya, u) {
+  const r = barisProfil_(u) || {};
+  return { unit: u.id, visi: r.Visi || '', misi: r.Misi || '', logo: r.Logo ? dataGambar_(r.Logo) : '', boleh: bolehUnit_(saya, u.id, tetapan_().tahun),
+    fail: r.Perlembagaan ? { nama: r['Perlembagaan Nama'], jenis: r['Perlembagaan Jenis'], masa: r['Perlembagaan Masa'], oleh: r['Perlembagaan Oleh'] } : null };
+}
+function profil(idUnit) { const saya = wajibKoku_(); return profilKlien_(saya, unitSah_(idUnit)); }
+function tulisProfil_(saya, u, o) {
+  const lama = barisProfil_(u), b = Object.assign(lama || { ID: u.id }, { Unit: u.n, Oleh: saya.nama, 'Dikemas Kini': masaKini_() }, o);
+  if (lama) tulisBaris_('profil', '', b); else tambahBaris_('profil', '', [b]);
+}
+/** d = {visi, misi, logo?}: logo tiada = kekalkan, '' = buang, base64 = ganti. */
+function simpanProfil(idUnit, d) {
+  const saya = wajibKoku_();
+  d = d || {};
+  return denganKunci_(() => {
+    buku_(true);
+    const u = wajibUnit_(saya, idUnit), lama = (barisProfil_(u) || {}).Logo || '', o = { Visi: teksBlok_(d.visi, 1500), Misi: teksBlok_(d.misi, 3000) };
+    if (typeof d.logo === 'string') o.Logo = simpanGambar_(d.logo ? [{ b64: d.logo }] : [], lama ? [lama] : [], () => folderProfil_(u), 'Logo ' + u.n)[0] || '';
+    tulisProfil_(saya, u, o);
+    return profilKlien_(saya, u);
+  });
+}
+/** Muat naik (ganti) atau buang (b64 kosong) fail perlembagaan: PDF atau Word. */
+function simpanPerlembagaan(idUnit, nama, b64) {
+  const saya = wajibKoku_(), bait = b64 ? baitB64_(b64, KO_MAKS_PDF_B64, 'Fail') : null, jenis = bait ? KO_FAIL_JENIS[hex_(bait.slice(0, 4))] : null;
+  if (bait && !jenis) throw new Error('Perlembagaan mesti fail PDF atau Word.');
+  return denganKunci_(() => {
+    buku_(true);
+    const u = wajibUnit_(saya, idUnit), lama = (barisProfil_(u) || {}).Perlembagaan;
+    const n = bait ? (teks_(nama).replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[\\/:*?"<>|]/g, '-').slice(0, 100) || 'Perlembagaan ' + u.n) + '.' + jenis[0] : '';
+    const id = bait ? folderProfil_(u).createFile(Utilities.newBlob(bait, jenis[1], n)).getId() : '';
+    tulisProfil_(saya, u, { Perlembagaan: id, 'Perlembagaan Nama': n, 'Perlembagaan Jenis': bait ? jenis[0] : '', 'Perlembagaan Masa': bait ? masaKini_() : '', 'Perlembagaan Oleh': bait ? saya.nama : '' });
+    buangFail_(lama);
+    return profilKlien_(saya, u);
+  });
+}
+function failPerlembagaan(idUnit) {
+  wajibKoku_();
+  const r = barisProfil_(unitSah_(idUnit));
+  if (!r || !r.Perlembagaan) throw new Error('Perlembagaan unit ini belum dimuat naik.');
+  let b;
+  try { b = DriveApp.getFileById(r.Perlembagaan).getBlob(); } catch (e) { throw new Error('Fail perlembagaan tidak dijumpai dalam Google Drive. Muat naik semula.'); }
+  return { nama: r['Perlembagaan Nama'], jenis: r['Perlembagaan Jenis'], b64: Utilities.base64Encode(b.getBytes()) };
+}
+
+/* ============================ Laporan tahunan unit ============================
+ * Dijana daripada perjumpaan dan pertandingan yang sudah dihantar. Tab Laporan menyimpan HANYA teks yang diubah oleh guru; medan kosong =
+ * teks automatik (dibina oleh antara muka), supaya laporan sentiasa mengikut rekod terkini. */
+const KO_LAPORAN = { pencapaian: 'Pencapaian', impak: 'Impak', kekuatan: 'Kekuatan', cabaran: 'Cabaran', cadangan: 'Cadangan' };
+
+function laporanKlien_(saya, u, tahun) {
+  const milik = r => r['Unit ID'] === u.id, kira = r => DIKIRA_.indexOf(r.Status) >= 0, naik = (a, b) => -ikutTarikh_(a, b);
+  const jS = baca_('jumpa', tahun).filter(milik), tS = baca_('tanding', tahun).filter(milik), j = jS.filter(kira), t = tS.filter(kira), r = baca_('laporan', tahun).filter(milik)[0] || {}, capai = {};
+  baca_('peserta', tahun).forEach(p => { const x = capai[p['Pertandingan ID']] = capai[p['Pertandingan ID']] || {}, k = x[p.Pencapaian] = x[p.Pencapaian] || {}; k[p['Murid ID']] = 1; });
+  const himpun = l => { const n = {}; j.forEach(x => json_(x[l], []).forEach(k => { n[k] = (n[k] || 0) + 1; })); return Object.keys(n).sort((a, b) => n[b] - n[a]); };
+  const simpan = { ketua: r.Ketua || '', tarikh: r.Tarikh || '', catatan: json_(r.Catatan, {}), masa: r['Dikemas Kini'] || '', oleh: r.Oleh || '' };
+  Object.keys(KO_LAPORAN).forEach(k => { simpan[k] = r[KO_LAPORAN[k]] || ''; });
+  return { unit: u.id, un: u.n, k: u.k, tahun, penasihat: penasihat_(tahun)[u.id] || [], ahli: baca_('ahli', tahun).filter(milik).length, dirancang: baca_('rancang', tahun).filter(milik).length || tetapan_().sasaran,
+    boleh: tahun === tetapan_().tahun && bolehUnit_(saya, u.id, tahun), draf: jS.length + tS.length - j.length - t.length, nilai: himpun('Nilai Murni'), kbat: himpun('KBAT'),
+    jumpa: j.map(jumpaRingkas_).sort(naik),
+    tanding: t.map(x => { const c = capai[x.ID] || {}, n = {}; Object.keys(c).forEach(k => { n[k] = Object.keys(c[k]).length; }); return Object.assign(tandingRingkas_(x), { impak: x.Impak, isu: x.Isu, baik: x.Penambahbaikan, c: n }); }).sort(naik),
+    logo: ((barisProfil_(u) || {}).Logo && dataGambar_(barisProfil_(u).Logo)) || '', simpan };
+}
+function laporan(idUnit, tahun) { const saya = wajibKoku_(); return laporanKlien_(saya, unitSah_(idUnit), tahunSah_(tahun)); }
+/** d = {pencapaian, impak, kekuatan, cabaran, cadangan ('' = teks automatik), catatan: {id rekod: teks}, ketua, tarikh}. */
+function simpanLaporan(idUnit, d) {
+  const saya = wajibKoku_();
+  d = d || {};
+  return denganKunci_(() => {
+    buku_(true);
+    const u = wajibUnit_(saya, idUnit), t = tetapan_().tahun, lama = baca_('laporan', t).filter(r => r['Unit ID'] === u.id)[0], rekodS = {}, catatan = {}, c = d.catatan || {};
+    if (d.tarikh && !tarikhSah_(d.tarikh)) throw new Error('Tarikh laporan tidak sah.');
+    ['jumpa', 'tanding'].forEach(j => baca_(j, t).forEach(r => { if (r['Unit ID'] === u.id) rekodS[r.ID] = 1; }));
+    Object.keys(c).forEach(k => { const x = teks_(c[k]).slice(0, 200); if (rekodS[k] && x) catatan[k] = x; });
+    const o = Object.assign(lama || { ID: idBaru_('L') }, { 'Unit ID': u.id, Unit: u.n, Catatan: JSON.stringify(catatan), Ketua: dalamNama_(penasihat_(t)[u.id], d.ketua) ? teks_(d.ketua) : '', Tarikh: d.tarikh || '', Oleh: saya.nama, 'Dikemas Kini': masaKini_() });
+    Object.keys(KO_LAPORAN).forEach(k => { o[KO_LAPORAN[k]] = teksBlok_(d[k], 3000); });
+    if (lama) tulisBaris_('laporan', t, o); else tambahBaris_('laporan', t, [o]);
+    return laporanKlien_(saya, u, t);
+  });
+}
+/** Simpan PDF laporan tahunan ke folder Drive unit; PDF lama diganti. */
+function simpanPdfLaporan(idUnit, b64) {
+  const saya = wajibKoku_(), bait = baitB64_(b64, KO_MAKS_PDF_B64, 'PDF');
+  if (hex_(bait.slice(0, 4)) !== '25504446') throw new Error('Fail bukan PDF.');
+  return denganKunci_(() => {
+    const u = wajibUnit_(saya, idUnit), t = tetapan_().tahun, r = baca_('laporan', t).filter(x => x['Unit ID'] === u.id)[0], nama = ('Laporan tahunan ' + u.n + ' ' + t).replace(/[\\/:*?"<>|]/g, '-') + '.pdf';
+    if (!r) throw new Error('Simpan laporan dahulu.');
+    const f = folderUnit_(t, u, 'laporan').createFile(Utilities.newBlob(bait, 'application/pdf', nama)), lama = r.PDF;
+    tulisBaris_('laporan', t, Object.assign(r, { PDF: f.getId() }));
+    buangFail_(lama);
+    return { ok: true, nama };
+  });
+}
 
 /* ============================ Markah rumah sukan ============================ */
 

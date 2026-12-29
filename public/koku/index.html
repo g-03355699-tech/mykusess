@@ -307,6 +307,10 @@
     #modalOpr { z-index: 50; } #modalBorang { z-index: 51; } #modalSah { z-index: 52; }
     body:has(.modal:not(.tersembunyi)) #mesej.ok, body:has(.modal:not(.tersembunyi)) #mesej.ralat { position: fixed; top: 12px; left: 12px; right: 12px; max-width: 560px; margin: 0 auto; z-index: 60; box-shadow: 0 6px 24px rgba(0,0,0,.28); }
     .semak-b { display: flex; align-items: center; gap: 10px; font-size: 13.5px; min-height: 44px; cursor: pointer; } .semak-b input { width: 22px; height: 22px; accent-color: var(--utama); flex-shrink: 0; }
+    .segmen.banyak { display: grid; grid-template-columns: repeat(3, 1fr); } @media (min-width: 640px) { .segmen.banyak { grid-template-columns: repeat(5, 1fr); } } @media (min-width: 1000px) { .segmen.banyak { grid-template-columns: repeat(9, auto); } }
+    .md textarea[id^="l_"] { field-sizing: content; min-height: 96px; } .guru-h { cursor: default; } .bil-h { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; } .bil-h i { font-style: normal; font-size: 11px; font-weight: 600; min-width: 24px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: var(--jubin); color: var(--kelabu); } .bil-h i.ya { background: var(--utama); color: #fff; }
+    .logo-u { display: grid; place-items: center; min-height: 120px; border-radius: 14px; background: var(--jubin); padding: 12px; margin-bottom: 14px; } .logo-u img { max-width: 200px; max-height: 160px; object-fit: contain; } .logo-u span { color: var(--kelabu); font-size: 13px; display: grid; justify-items: center; gap: 6px; }
+    .blok-p { margin-bottom: 14px; } .blok-p .lb { font-size: 12.5px; font-weight: 600; color: var(--utama); } .blok-p p { margin: 4px 0 0; font-size: 14px; line-height: 1.65; } .akt-l > small { display: block; color: var(--kelabu); font-size: 12.5px; margin: 3px 0 6px; }
     @media (max-width: 480px) { .stat { grid-template-columns: 1fr 1fr; } .segmen button { font-size: 12px; } .kad { padding: 16px 13px; } }
     @media (max-width: 380px) { .had button { width: 40px; } .jd input { width: 50px; } .rmh { grid-template-columns: 68px 1fr 50px; } }
   /* <desktop-seragam> Paparan desktop MyKUSESS (portal v1.79): blok ini SAMA dalam setiap modul (tools/desktop-seragam.css.txt;
@@ -621,7 +625,7 @@ let F = null;             // borang yang sedang diisi: {kunci, …}; kekal dalam
 let TS = null;            // salinan tetapan yang sedang disunting
 let giliran = 0;
 function kosongkan() {
-  D = null; MURID = null; U = {}; C = {}; F = null; TS = null; giliran++;
+  D = null; MURID = null; U = {}; C = {}; F = null; LT = null; TS = null; giliran++;
   ['vUtama', 'vApp', 'borangIsi', 'oprIsi', 'oprMaklumat', 'oprTindakan'].forEach(id => { $(id).innerHTML = ''; });
   MODAL.forEach(tutupModal);
 }
@@ -756,17 +760,23 @@ function tambahGuru(id, el) {
 function buangGuru(id, i) { PG[id].senarai.splice(i, 1); $(id).innerHTML = isiPemilih(id); if (PG[id].ubah) PG[id].ubah(); }
 
 /* ---------- Unit ---------- */
-const TAB_UNIT = { ahli: 'Ahli', carta: 'Carta', perjumpaan: 'Perjumpaan', rancang: 'Perancangan', tanding: 'Tanding' };
+const TAB_UNIT = { ahli: 'Ahli', carta: 'Carta', guru: 'Guru penasihat', rancang: 'Perancangan', perjumpaan: 'Perjumpaan', tanding: 'Tanding', laporan: 'Laporan tahunan', profil: 'Visi, misi &amp; logo', perlembagaan: 'Perlembagaan' };
+/** Tab yang memerlukan data tambahan daripada pelayan: {tab: [fungsi API, bergantung kepada tahun?]}. */
+const DATA_TAB = { profil: ['profil'], perlembagaan: ['profil'], laporan: ['laporan', true] };
 function halUnit(id, tab) {
   if (!unitD(id)) return pergi('');
   if (!TAB_UNIT[tab]) tab = 'ahli';
-  denganData(() => U[id], async () => { terimaUnit(await run('unit', id, D.tahun)); }, () => {
+  const dt = DATA_TAB[tab], kunci = dt && kunciC(dt[0], id);
+  denganData(() => U[id] && (!dt || C[kunci]), async () => {
+    if (!U[id]) terimaUnit(await run('unit', id, D.tahun));
+    if (dt && !C[kunci]) { const h = await run(dt[0], id, ...(dt[1] ? [D.tahun] : [])); C[kunci] = h; }
+  }, () => {
     const x = U[id], u = unitD(id);
     papar(kad(`${esc(x.unit.n)}${D.saya.urus && semasa() ? `<button class="ikon-b" style="margin-left:auto" title="Urus unit" aria-label="Urus unit" onclick="borangUnit('${id}')"><span data-ik="borang"></span></button>` : ''}`,
       `<p class="kecil" style="margin:-4px 0 12px">Guru penasihat: ${x.penasihat.map(esc).join(', ') || 'belum ditetapkan'} · ${x.tahun}</p>
       <div class="stat"><div><b>${x.ahli.length}</b>Ahli</div><div><b>${x.jumpa.length}/${D.tetapan.sasaran}</b>Perjumpaan</div><div><b>${u.hadir === null ? '–' : u.hadir + '%'}</b>Kehadiran</div><div><b>${x.tanding.length}</b>Pertandingan</div></div>
-      <div class="segmen" role="tablist">${Object.keys(TAB_UNIT).map(t => `<button role="tab" data-t="${t}" class="${t === tab ? 'on' : ''}" aria-selected="${t === tab}" onclick="pergi('unit/${id}/${t}')">${TAB_UNIT[t]}</button>`).join('')}</div>`) +
-      { ahli: subAhli, carta: subCarta, perjumpaan: subJumpa, rancang: subRancang, tanding: subTanding }[tab](x));
+      <div class="segmen banyak" role="tablist">${Object.keys(TAB_UNIT).map(t => `<button role="tab" data-t="${t}" class="${t === tab ? 'on' : ''}" aria-selected="${t === tab}" onclick="pergi('unit/${id}/${t}')">${TAB_UNIT[t]}</button>`).join('')}</div>`) +
+      { ahli: subAhli, carta: subCarta, perjumpaan: subJumpa, rancang: subRancang, tanding: subTanding, guru: subGuru, profil: subProfil, perlembagaan: subPerlembagaan, laporan: subLaporan }[tab](x));
   });
 }
 function borangUnit(id, k) {
@@ -889,6 +899,134 @@ function borangRancang(id) {
   $('rcTambah').onclick = () => { $('rcSenarai').insertAdjacentHTML('beforeend', baris({ tarikh: '', aktiviti: '' }, $('rcSenarai').children.length)); };
   $('rcOk').onclick = e => tulisUnit(e.currentTarget, 'simpanRancang', [id, [...$('rcSenarai').children].map(b => ({ tarikh: b.querySelector('[data-t]').value, aktiviti: b.querySelector('[data-a]').value }))], () => mesej('Perancangan disimpan.'));
   bukaModal('modalBorang');
+}
+
+/* ---------- Guru penasihat dan kehadiran ---------- */
+const DIKIRA = ['hantar', 'semak', 'sah'];      // sama seperti pelayan: draf dan rekod yang dipulangkan belum dikira
+const samaNama = (a, b) => ruang(a).toUpperCase() === ruang(b).toUpperCase();
+/** {mesyuarat: [perjumpaan mengikut bil.], guru: [{n, luar, ada: [bool], h}], draf} */
+function hadirGuru(x) {
+  const js = x.jumpa.filter(j => DIKIRA.includes(j.st)).sort((a, b) => a.bil - b.bil), luar = [];
+  js.forEach(j => j.guru.forEach(n => { if (![...x.penasihat, ...luar].some(p => samaNama(p, n))) luar.push(n); }));
+  const baris = (n, l) => { const ada = js.map(j => j.guru.some(g => samaNama(g, n))); return { n, luar: l, ada, h: ada.filter(Boolean).length }; };
+  return { js, guru: x.penasihat.map(n => baris(n, false)).concat(luar.map(n => baris(n, true))), draf: x.jumpa.length - js.length };
+}
+const peratus = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+const notaDraf = n => n ? `<div class="kotak-nota">${n} rekod masih draf atau dipulangkan, jadi belum dikira. Hantar OPR untuk memasukkannya.</div>` : '';
+function subGuru(x) {
+  const g = hadirGuru(x);
+  return kad(`Guru penasihat <small>${x.penasihat.length} guru · ${g.js.length} perjumpaan</small>`, notaDraf(g.draf) +
+    (g.guru.map((r, i) => `<div class="kb guru-h"><span class="lgu">${i + 1}</span><span class="t"><b>${esc(r.n)}</b><small>${r.luar ? 'Bukan penasihat unit · ' : ''}Hadir ${r.h}/${g.js.length} · ${peratus(r.h, g.js.length)}</small>${g.js.length ? `<span class="bil-h">${g.js.map((j, k) => `<i class="${r.ada[k] ? 'ya' : ''}" title="Bil. ${j.bil}, ${tarikhPendek(j.tarikh)}: ${r.ada[k] ? 'hadir' : 'tidak hadir'}">${j.bil}</i>`).join('')}</span>` : ''}</span></div>`).join('') || kosong('Guru penasihat belum ditetapkan.')) +
+    `<p class="nota">Nombor berwarna = bilangan perjumpaan yang dihadiri, daripada ruangan Guru hadir dalam rekod perjumpaan.</p>` +
+    (D.saya.urus && semasa() ? `<button class="btn sekunder" id="btnUrusGuru" onclick="borangUnit('${x.unit.id}')">Urus guru penasihat</button>` : '') +
+    (g.guru.length ? `<button class="btn garis" id="btnPdfGuru" onclick="bukaPdf('Guru penasihat dan kehadiran', () => binaPdfGuru(U['${x.unit.id}']))"><span data-ik="pdf"></span>PDF senarai dan kehadiran</button>` : ''));
+}
+
+/* ---------- Visi, misi dan logo; perlembagaan ---------- */
+const kunciC = (...a) => a.join('|');
+function subProfil(x) {
+  const id = x.unit.id, p = C[kunciC('profil', id)], blok = (t, s) => `<div class="blok-p"><span class="lb">${t}</span>${s ? `<p>${esc(s).replace(/\n/g, '<br>')}</p>` : kosong('Belum diisi.')}</div>`;
+  return kad('Visi, misi dan logo', `<div class="logo-u">${p.logo ? `<img src="${p.logo}" alt="Logo ${esc(x.unit.n)}">` : `<span>${ik('perisai')}Belum ada logo</span>`}</div>${blok('Visi', p.visi)}${blok('Misi', p.misi)}` +
+    (p.boleh ? `<button class="btn garis" id="btnUbahProfil" onclick="borangProfil('${id}')">Kemas kini visi, misi dan logo</button>` : ''));
+}
+/** Logo: PNG (latar lut sinar kekal), sisi terpanjang 480 px. */
+function kecilkanLogo(fail) {
+  return new Promise((ok, gagal) => {
+    const url = URL.createObjectURL(fail), im = new Image();
+    im.onload = () => { const s = Math.min(1, 480 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * s)); c.height = Math.max(1, Math.round(im.height * s)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL('image/png')); };
+    im.onerror = () => { URL.revokeObjectURL(url); gagal(new Error('Logo tidak dapat dibaca. Guna JPG atau PNG.')); };
+    im.src = url;
+  });
+}
+function borangProfil(id) {
+  const p = C[kunciC('profil', id)]; let logo;          // undefined = kekal, '' = buang, data URL = ganti
+  const kotak = () => { const s = logo === undefined ? p.logo : logo; $('pfLogo').innerHTML = `${s ? `<img src="${s}" alt="Logo">` : '<span>Belum ada logo</span>'}`; $('pfBuang').classList.toggle('tersembunyi', !s); };
+  $('borangTajuk').textContent = 'Visi, misi dan logo';
+  $('borangIsi').innerHTML = `<div class="md" style="margin-top:12px"><span class="lb">Logo unit</span><div class="logo-u" id="pfLogo"></div><div class="baris"><label class="btn sekunder">Pilih logo<input type="file" id="pfFail" accept="image/*" hidden></label><button class="btn padam" id="pfBuang">Buang logo</button></div></div>
+    <div class="md"><label for="pfVisi">Visi</label><textarea id="pfVisi" rows="3" maxlength="1500">${esc(p.visi)}</textarea></div>
+    <div class="md"><label for="pfMisi">Misi</label><textarea id="pfMisi" rows="6" maxlength="3000">${esc(p.misi)}</textarea><div class="nota">Tulis satu misi pada setiap baris.</div></div><button class="btn" id="pfSimpan">Simpan</button>`;
+  $('pfFail').onchange = async e => { try { if (e.target.files[0]) logo = await kecilkanLogo(e.target.files[0]); kotak(); } catch (r) { mesej(r.message, 'ralat'); } e.target.value = ''; };
+  $('pfBuang').onclick = () => { logo = ''; kotak(); };
+  $('pfSimpan').onclick = e => denganButang(e.currentTarget, async () => {
+    const d = { visi: $('pfVisi').value, misi: $('pfMisi').value };
+    if (logo !== undefined) d.logo = logo ? logo.split(',')[1] : '';
+    const h = await run('simpanProfil', id, d); delete C[kunciC('laporan', id)]; C[kunciC('profil', id)] = h; tutupModal('modalBorang'); lukis(); mesej('Visi, misi dan logo disimpan.');
+  });
+  kotak(); bukaModal('modalBorang');
+}
+const MAKS_FAIL = 8 * 1024 * 1024;
+function subPerlembagaan(x) {
+  const id = x.unit.id, p = C[kunciC('profil', id)], f = p.fail;
+  return kad('Perlembagaan', (f ? `<div class="kb"><span class="lgu">${ik('pdf')}</span><span class="t"><b id="pbNama">${esc(f.nama)}</b><small>Dimuat naik ${masaPapar(f.masa)} oleh ${esc(f.oleh)}</small></span></div><button class="btn" id="btnBukaPb" onclick="bukaPerlembagaan('${id}', this)">${f.jenis === 'pdf' ? 'Lihat perlembagaan' : 'Muat turun fail Word'}</button>` : kosong('Perlembagaan unit ini belum dimuat naik.')) +
+    (p.boleh ? `<label class="btn garis">${f ? 'Ganti fail' : 'Muat naik perlembagaan'}<input type="file" id="pbFail" accept=".pdf,.doc,.docx" hidden onchange="muatNaikPb('${id}', this)"></label><p class="nota">Fail PDF atau Word, maksimum 8 MB. PDF boleh dibaca terus di sini.</p>${f ? `<button class="btn padam" id="btnBuangPb" onclick="buangPb('${id}', this)">Buang fail</button>` : ''}` : ''));
+}
+async function muatNaikPb(id, el) {
+  const f = el.files[0], butang = el.closest('label'); el.value = '';
+  if (!f) return;
+  if (f.size > MAKS_FAIL) return mesej('Fail melebihi 8 MB. Kecilkan fail itu dahulu.', 'ralat');
+  const asal = butang.innerHTML; butang.style.pointerEvents = 'none'; butang.innerHTML = '<span class="putar kecil"></span><span>Memuat naik…</span>';
+  try { const h = await run('simpanPerlembagaan', id, f.name, await keB64(f)); C[kunciC('profil', id)] = h; lukis(); mesej('Perlembagaan disimpan dalam Google Drive.'); }
+  catch (e) { butang.innerHTML = asal; butang.style.pointerEvents = ''; mesej(e.message, 'ralat'); }
+}
+async function buangPb(id, btn) {
+  if (await sahkan({ tajuk: 'Buang perlembagaan?', isi: 'Fail dipindahkan ke Bin Google Drive.', ok: 'Buang', bahaya: true })) denganButang(btn, async () => { C[kunciC('profil', id)] = await run('simpanPerlembagaan', id, '', ''); lukis(); mesej('Fail perlembagaan dibuang.'); });
+}
+function bukaPerlembagaan(id, btn) {
+  const ambil = async () => { const r = await run('failPerlembagaan', id), s = atob(r.b64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return { blob: new Blob([b], { type: r.jenis === 'pdf' ? 'application/pdf' : 'application/octet-stream' }), nama: r.nama }; };
+  if (C[kunciC('profil', id)].fail.jenis === 'pdf') return bukaPdf('Perlembagaan', ambil);
+  return denganButang(btn, async () => { OPR = await ambil(); muatTurun(); });
+}
+
+/* ---------- Laporan tahunan ----------
+ * Teks automatik dibina di sini daripada rekod; hanya teks yang diubah oleh guru disimpan (kosong = automatik). */
+const LAPORAN = { pencapaian: 'Pencapaian / kejayaan', impak: 'Impak kepada ahli (kemahiran / nilai / penglibatan)', kekuatan: 'Kekuatan / perkara yang berjalan baik', cabaran: 'Cabaran / isu', cadangan: 'Cadangan penambahbaikan tahun hadapan' };
+const barisUnik = s => { const ada = {}; return s.flatMap(t => String(t || '').split('\n')).map(t => ruang(t).replace(/^\d+[.)]\s*/, '')).filter(t => t && !/^(tiada|-|–)\.?$/i.test(t) && !ada[t.toLowerCase()] && (ada[t.toLowerCase()] = 1)); };
+const capaiTanding = t => t.capai ? barisUnik([t.capai]).join('; ') : Object.keys(CAPAI).filter(k => k !== 'sertai' && t.c[k]).map(k => CAPAI[k] + ' (' + t.c[k] + ' murid)').join(', ');
+const catatanAuto = r => r.bil ? 'Perjumpaan bil. ' + r.bil : 'Peringkat ' + PERINGKAT[r.p] + (capaiTanding(r) ? ': ' + capaiTanding(r) : '');
+function teksLaporan(l) {
+  const n = l.jumpa.length, a = l.jumpa.reduce((s, j) => s + j.ahli, 0), h = l.jumpa.reduce((s, j) => s + j.hadir, 0), menang = l.tanding.filter(capaiTanding), kuat = [], impak = barisUnik(l.tanding.map(t => t.impak));
+  if (n) kuat.push(n >= l.dirancang ? `Kesemua ${l.dirancang} perjumpaan yang dirancang telah dilaksanakan.` : `${n} daripada ${l.dirancang} perjumpaan yang dirancang telah dilaksanakan.`);
+  if (a) kuat.push(`Purata kehadiran ahli dalam perjumpaan ialah ${peratus(h, a)}.`);
+  if (l.tanding.length) kuat.push(`Unit menyertai ${l.tanding.length} pertandingan atau program${menang.length ? `, dengan pencapaian dalam ${menang.length} daripadanya` : ''}.`);
+  if (l.nilai.length) impak.push('Nilai murni yang diterapkan: ' + l.nilai.slice(0, 6).join(', ') + '.');
+  if (l.kbat.length) impak.push('Kemahiran berfikir (KBAT) yang dilatih: ' + l.kbat.join(', ') + '.');
+  const t = s => s.join('\n') || 'Tiada';
+  return { pencapaian: t(menang.map(x => `Peringkat ${PERINGKAT[x.p]}, ${x.n}, ${capaiTanding(x)}`)), impak: t(impak), kekuatan: t(kuat), cabaran: t(barisUnik(l.tanding.map(x => x.isu))), cadangan: t(barisUnik(l.tanding.map(x => x.baik))) };
+}
+const rekodLaporan = l => l.jumpa.map(j => ({ id: j.id, n: j.aktiviti, tarikh: j.tarikh, tamat: '', bil: j.bil, murid: j.hadir })).concat(l.tanding).sort((a, b) => (a.tarikh < b.tarikh ? -1 : a.tarikh > b.tarikh ? 1 : 0));
+let LT = null;            // laporan yang sedang disunting (berasingan daripada F supaya borang perjumpaan yang belum disimpan tidak hilang)
+/** Isi borang daripada simpanan dan teks automatik; suntingan yang belum disimpan kekal, teks automatik yang tidak disentuh mengikut rekod terkini. */
+function borangLaporan(l) {
+  const kunci = kunciC('laporan', l.unit, l.tahun), auto = teksLaporan(l), rs = rekodLaporan(l), autoC = {}; rs.forEach(r => { autoC[r.id] = catatanAuto(r); });
+  if (!LT || LT.kunci !== kunci || LT.boleh !== l.boleh) {
+    LT = { kunci, boleh: l.boleh, auto, autoC, catatan: {}, ketua: l.simpan.ketua || l.penasihat[0] || '', tarikh: l.simpan.tarikh || D.hariIni };
+    Object.keys(LAPORAN).forEach(k => { LT[k] = l.simpan[k] || auto[k]; }); rs.forEach(r => { LT.catatan[r.id] = l.simpan.catatan[r.id] || autoC[r.id]; });
+  } else {
+    Object.keys(LAPORAN).forEach(k => { if (LT[k] === LT.auto[k]) LT[k] = auto[k]; });
+    rs.forEach(r => { if (LT.catatan[r.id] === undefined || LT.catatan[r.id] === LT.autoC[r.id]) LT.catatan[r.id] = autoC[r.id]; }); Object.assign(LT, { auto, autoC });
+  }
+  return rs;
+}
+function subLaporan(x) {
+  const id = x.unit.id, l = C[kunciC('laporan', id)], rs = borangLaporan(l), sel = r => l.boleh ? `<input class="kecil-in" maxlength="200" aria-label="Catatan ${esc(r.n)}" value="${esc(LT.catatan[r.id])}" oninput="LT.catatan['${r.id}'] = this.value">` : `<small>${esc(LT.catatan[r.id])}</small>`;
+  return kad('Laporan tahunan ' + l.tahun, notaDraf(l.draf) + `<p class="kecil" style="margin:0 0 10px">Dijana daripada ${l.jumpa.length} perjumpaan dan ${l.tanding.length} pertandingan yang sudah dihantar.${l.simpan.masa ? ' Kemas kini terakhir ' + masaPapar(l.simpan.masa) + ' oleh ' + esc(l.simpan.oleh) + '.' : ''}</p>
+      <div class="stat"><div><b>${l.ahli}</b>Ahli</div><div><b>${l.dirancang}</b>Dirancang</div><div><b>${l.jumpa.length}</b>Dilaksanakan</div><div><b>${l.tanding.length}</b>Pertandingan</div></div>`) +
+    kad('Pelaksanaan aktiviti', rs.map((r, i) => `<div class="peserta akt-l"><div class="atas"><b>${i + 1}. ${esc(r.n)}</b></div><small>${julatTarikh(r.tarikh, r.tamat)} · ${r.murid} orang</small>${sel(r)}</div>`).join('') || kosong('Belum ada perjumpaan atau pertandingan yang dihantar.')) +
+    (l.boleh ? kad('Pencapaian dan penilaian', Object.keys(LAPORAN).map(k => `<div class="md"><label for="l_${k}">${LAPORAN[k]}</label><textarea id="l_${k}" rows="4" maxlength="3000" oninput="LT.${k} = this.value">${esc(LT[k])}</textarea></div>`).join('') +
+      `<p class="nota">Teks diisi daripada rekod dan boleh diubah. Satu perkara pada setiap baris. Kosongkan medan untuk kembali kepada teks automatik.</p><div class="dua"><div class="md"><label for="l_ketua">Disediakan oleh (ketua guru penasihat)</label><select id="l_ketua" onchange="LT.ketua = this.value">${l.penasihat.map(n => `<option ${n === LT.ketua ? 'selected' : ''}>${esc(n)}</option>`).join('') || '<option value="">Belum ditetapkan</option>'}</select></div><div class="md"><label for="l_tarikh">Tarikh laporan</label><input id="l_tarikh" type="date" value="${LT.tarikh}" onchange="LT.tarikh = this.value"></div></div>
+      <button class="btn" id="btnSimpanLaporan" onclick="simpanLaporan('${id}', this)">Simpan dan jana PDF</button>`) : '') +
+    `<button class="btn garis" id="btnPdfLaporan" onclick="bukaPdf('Laporan tahunan', () => binaLaporan(C[kunciC('laporan', '${id}')]))"><span data-ik="pdf"></span>${l.boleh ? 'Pratonton PDF' : 'PDF laporan tahunan'}</button>`;
+}
+function simpanLaporan(id, btn) {
+  return denganButang(btn, async () => {
+    const d = { ketua: LT.ketua, tarikh: LT.tarikh, catatan: {} };
+    Object.keys(LAPORAN).forEach(k => { d[k] = LT[k].trim() === LT.auto[k] ? '' : LT[k]; });
+    Object.keys(LT.autoC).forEach(k => { if (ruang(LT.catatan[k]) !== LT.autoC[k]) d.catatan[k] = LT.catatan[k]; });
+    const l = await run('simpanLaporan', id, d); C[kunciC('laporan', id)] = l; LT = null; lukis(); window.scrollTo(0, 0);
+    await bukaPdf('Laporan tahunan', () => binaLaporan(l));
+    if (!OPR) return mesej('Laporan disimpan, tetapi PDF tidak dapat dijana.', 'ralat');
+    try { await run('simpanPdfLaporan', id, await keB64(OPR.blob)); mesej('Laporan dan PDF disimpan dalam Google Drive.'); } catch (e) { mesej('Laporan disimpan. PDF belum disimpan ke Google Drive: ' + e.message, 'ralat'); }
+  });
 }
 
 /* ---------- Borang: medan umum ---------- */
@@ -1060,7 +1198,7 @@ async function buatTindakan(jenis, id, aksi, catatan) {
   const r = await run('tindakan', jenis, id, aksi, catatan), kata = { hantar: 'OPR dihantar untuk semakan', semak: 'OPR ditanda sudah disemak', sah: 'OPR disahkan', pulang: 'OPR dipulangkan' }[aksi];
   let nota = '';
   if (aksi === 'hantar' || aksi === 'sah') {
-    try { const o = await binaOpr(r), bait = new Uint8Array(await o.blob.arrayBuffer()); let s = ''; for (let i = 0; i < bait.length; i += 0x8000) s += String.fromCharCode.apply(null, bait.subarray(i, i + 0x8000)); await run('simpanPdf', jenis, id, btoa(s)); nota = ' PDF disimpan dalam Google Drive.'; }
+    try { const o = await binaOpr(r); await run('simpanPdf', jenis, id, await keB64(o.blob)); nota = ' PDF disimpan dalam Google Drive.'; }
     catch (e) { nota = ' PDF belum disimpan ke Google Drive: ' + e.message; }
   }
   delete U[r.unit]; C = {};
@@ -1190,8 +1328,8 @@ function jadualOpr(P, baris, y, saiz, lukis) {
   const pecah = (t, w, tebal) => { d.setFont('Poppins', tebal ? 'bold' : 'normal'); d.setFontSize(saiz); return teksPdf(t || '–').split('\n').reduce((a, b) => a.concat(d.splitTextToSize(b, w - 12)), []); };
   const sel = (x, w, h, teks, tebal) => { d.setDrawColor(...BIRU); d.setLineWidth(.9); if (tebal) d.setFillColor(238, 244, 252); d.rect(x, y, w, h, tebal ? 'FD' : 'S'); d.setTextColor(17, 17, 17); d.setFont('Poppins', tebal ? 'bold' : 'normal'); d.setFontSize(saiz); const mula = y + (h - teks.length * jarak) / 2 + saiz * .98; teks.forEach((t, i) => d.text(t, x + 6, mula + i * jarak)); };
   baris.forEach(b => {
-    const dua2 = b.length === 4, w1 = dua2 ? (L - l1 - l2) * .55 : L - l1, w2 = L - l1 - l2 - w1, s = [pecah(b[0], l1, true), pecah(b[1], w1), dua2 ? pecah(b[2], l2, true) : [], dua2 ? pecah(b[3], w2) : []], h = Math.max(...s.map(z => z.length)) * jarak + pad * 2;
-    if (lukis) { sel(X, l1, h, s[0], true); sel(X + l1, w1, h, s[1]); if (dua2) { sel(X + l1 + w1, l2, h, s[2], true); sel(X + l1 + w1 + l2, w2, h, s[3]); } }
+    const dua2 = b.length === 4, w1 = dua2 ? (L - l1 - l2) * .55 : L - l1, w2 = L - l1 - l2 - w1, s = [pecah(b[0], l1, true), pecah(b[1], w1), dua2 ? pecah(b[2], l2, true) : [], dua2 ? pecah(b[3], w2) : []], h = Math.max(Math.max(...s.map(z => z.length)) * jarak + pad * 2, b.min || 0);
+    if (lukis) { sel(X, l1, h, s[0], true); sel(X + l1, w1, h, s[1]); if (dua2) { sel(X + l1 + w1, l2, h, s[2], true); sel(X + l1 + w1 + l2, w2, h, s[3]); } if (b.imej) { const k = Math.min((w2 - 12) / b.imej.width, (h - 10) / b.imej.height), a = b.imej.width * k, t = b.imej.height * k; d.addImage(b.imej, 'PNG', X + l1 + w1 + l2 + (w2 - a) / 2, y + (h - t) / 2, a, t, undefined, 'FAST'); } }
     y += h;
   });
   return y;
@@ -1272,6 +1410,71 @@ async function binaCarta(x) {
   return { blob: d.output('blob'), nama: ('Carta organisasi ' + x.unit.n + ' ' + x.tahun).replace(/[\\/:*?"<>|]/g, '-') + '.pdf', halaman: d.getNumberOfPages() };
 }
 
+/* ---------- PDF: laporan tahunan, guru penasihat ---------- */
+async function keB64(blob) { const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
+/** Papar satu PDF (dijana atau dimuat turun) dalam popup OPR dengan butang muat turun dan kongsi. */
+async function bukaPdf(tajuk, bina) {
+  OPR = null;
+  $('oprTajuk').textContent = tajuk; $('oprMaklumat').innerHTML = ''; $('oprIsi').innerHTML = '<div class="muat"><div class="putar"></div>Menyediakan PDF…</div>';
+  $('oprTindakan').innerHTML = '<div class="baris"><button class="btn garis" id="btnMuatOpr" onclick="muatTurun()">Muat turun PDF</button><button class="btn garis tersembunyi" id="btnKongsiOpr" onclick="kongsi()">Kongsi</button></div>'; bukaModal('modalOpr');
+  try { await paparPdf(await bina()); } catch (e) { $('oprIsi').innerHTML = `<div class="kotak-nota merah-n">${esc(e.message)}</div>`; }
+}
+/** Pembantu dokumen berbilang halaman: kedudukan y, halaman baharu automatik, jadual yang boleh bersambung ke halaman seterusnya. */
+function aliranPdf(P, tajuk) {
+  const { d, lebar: W, tinggi: H } = P, X = 28, L = W - 56, bawah = H - 34, A = { y: 92, X, L };
+  const jalur = () => [[0, .7, BIRU], [.7, .18, [245, 183, 0]], [.88, .12, [200, 20, 28]]].forEach(j => { d.setFillColor(...j[2]); d.rect(W * j[0], 0, W * j[1] + .5, 7, 'F'); });
+  A.halaman = () => { d.addPage(); jalur(); kakiOpr(P); A.y = 26; };
+  A.ruang = h => { if (A.y + h > bawah) A.halaman(); };
+  A.seksyen = (t, perlu) => { A.ruang(22 + (perlu || 40)); d.setFillColor(...BIRU); d.setDrawColor(...BIRU); d.setLineWidth(.9); d.rect(X, A.y, L, 21, 'FD'); d.setTextColor(255, 255, 255); d.setFont('Poppins', 'bold'); d.setFontSize(10); d.text(teksPdf(t), X + 7, A.y + 14); A.y += 21; };
+  /** sel = [teks]; o: {lebar: [nisbah], saiz, tebal: [indeks], tengah: [indeks], kepala: fungsi melukis semula tajuk jadual} */
+  A.baris = (sel, o) => {
+    const saiz = o.saiz || 9, jarak = saiz * 1.36, pad = saiz * .5, tepi = o.tepi || 5, w = o.lebar.map(z => z * L), tebal = i => (o.tebal || []).includes(i);
+    let s = sel.map((t, i) => { d.setFont('Poppins', tebal(i) ? 'bold' : 'normal'); d.setFontSize(saiz); return teksPdf(t || ' ').split('\n').reduce((a, b) => a.concat(d.splitTextToSize(b, w[i] - tepi * 2)), []); }), baharu = false;
+    do {
+      const n = Math.max(...s.map(z => z.length)), muat = Math.floor((bawah - A.y - pad * 2) / jarak);
+      if (n > muat && !baharu && (muat < 3 || n * jarak + pad * 2 < bawah - 60)) { A.halaman(); if (o.kepala) o.kepala(); baharu = true; continue; }
+      const ambil = Math.min(n, Math.max(1, muat)), h = ambil * jarak + pad * 2; let x = X;
+      s.forEach((z, i) => {
+        const b = z.slice(0, ambil), tgh = (o.tengah || []).includes(i); d.setDrawColor(...BIRU); d.setLineWidth(.7); if (tebal(i)) d.setFillColor(238, 244, 252); d.rect(x, A.y, w[i], h, tebal(i) ? 'FD' : 'S');
+        d.setTextColor(17, 17, 17); d.setFont('Poppins', tebal(i) ? 'bold' : 'normal'); d.setFontSize(saiz); b.forEach((t, k) => d.text(t, tgh ? x + w[i] / 2 : x + tepi, A.y + pad + saiz * .98 + k * jarak, tgh ? { align: 'center' } : undefined)); x += w[i];
+      });
+      A.y += h; s = s.map(z => z.slice(ambil)); baharu = false;
+      if (s.some(z => z.length)) { A.halaman(); if (o.kepala) o.kepala(); baharu = true; }
+    } while (s.some(z => z.length));
+  };
+  A.siap = nama => { const n = d.getNumberOfPages(); if (n > 1) for (let i = 1; i <= n; i++) { d.setPage(i); d.setFont('Poppins', 'normal'); d.setFontSize(8); d.setTextColor(90, 90, 90); d.text(i + ' / ' + n, W / 2, H - 16, { align: 'center' }); } return { blob: d.output('blob'), nama: nama.replace(/[\\/:*?"<>|]/g, '-') + '.pdf', halaman: n }; };
+  kepalaOpr(P, teksPdf(tajuk)); kakiOpr(P);
+  return A;
+}
+async function binaLaporan(l) {
+  const rs = borangLaporan(l), P = await dokumen(), { d } = P, A = aliranPdf(P, 'LAPORAN TAHUNAN UNIT KOKURIKULUM ' + l.tahun), teks = k => nomborkan(ruang(LT[k]) ? LT[k] : LT.auto[k]);
+  const logo = l.logo ? await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = l.logo; }) : null;
+  A.seksyen('A. MAKLUMAT UNIT');
+  const guru = l.penasihat.map((n, i) => (i + 1) + '. ' + n).join('\n') || 'Belum ditetapkan', g = logo ? ['GURU PENASIHAT', guru, 'LOGO UNIT', ' '] : ['GURU PENASIHAT', guru];
+  if (logo) Object.assign(g, { min: 64, imej: logo });
+  A.y = jadualOpr(P, [['NAMA UNIT', l.un.toUpperCase(), 'KATEGORI', KOMP[l.k]], g, ['TAHUN', String(l.tahun), 'BIL. AHLI', l.ahli + ' orang'], ['PERJUMPAAN DIRANCANG', String(l.dirancang), 'DILAKSANAKAN', String(l.jumpa.length)]], A.y, 9, true) + 14;
+  const lebar = [.06, .37, .17, .14, .26], kepala = () => A.baris(['Bil.', 'Aktiviti / program', 'Tarikh', 'Bil. murid', 'Status / catatan'], { lebar, saiz: 8.5, tebal: [0, 1, 2, 3, 4], tengah: [0, 2, 3] });
+  A.seksyen('B. PELAKSANAAN AKTIVITI', 60); kepala();
+  rs.forEach((r, i) => A.baris([(i + 1) + '.', r.n, julatTarikh(r.tarikh, r.tamat), r.murid + ' orang', LT.catatan[r.id] || ''], { lebar, saiz: 8.5, tengah: [0, 2, 3], kepala }));
+  if (!rs.length) A.baris(['–', 'Tiada', '', '', ''], { lebar, saiz: 8.5, tengah: [0] });
+  const dua2 = (label, k) => A.baris([label, teks(k)], { lebar: [.32, .68], saiz: 9, tebal: [0] });
+  A.y += 14; A.seksyen('C. PENCAPAIAN / IMPAK'); dua2('Pencapaian / kejayaan\n(peringkat, pertandingan, kedudukan)', 'pencapaian'); dua2('Impak kepada ahli\n(kemahiran / nilai / penglibatan)', 'impak');
+  A.y += 14; A.seksyen('D. PENILAIAN RINGKAS'); dua2(LAPORAN.kekuatan, 'kekuatan'); dua2(LAPORAN.cabaran, 'cabaran'); dua2(LAPORAN.cadangan, 'cadangan');
+  A.y += 14; A.seksyen('E. PENGESAHAN', 110);
+  A.baris(['Disediakan oleh\n \n \n………………………………………………\n(' + (LT.ketua || ' '.repeat(40)) + ')\nKetua Guru Penasihat, ' + l.un + '\nSM Sains Kuala Selangor', '\n \n \nTarikh: ' + (LT.tarikh ? tarikhPenuh(LT.tarikh).replace(/^[^,]+, /, '') : '')], { lebar: [.6, .4], saiz: 9 });
+  if (!l.boleh) LT = null;
+  return A.siap('Laporan tahunan ' + l.un + ' ' + l.tahun);
+}
+async function binaPdfGuru(x) {
+  const g = hadirGuru(x), n = g.js.length, P = await dokumen(n > 7 ? 'landscape' : 'portrait'), A = aliranPdf(P, 'GURU PENASIHAT DAN KEHADIRAN ' + x.tahun), b = Math.min(.065, .5 / Math.max(1, n)), tetap = .06 + .1 + .09, lebar = [.06, 1 - tetap - b * n, ...g.js.map(() => b), .1, .09], tgh = lebar.map((z, i) => i).filter(i => i !== 1);
+  A.seksyen(x.unit.n.toUpperCase());
+  const kepala = () => A.baris(['Bil.', 'Nama guru', ...g.js.map(j => j.bil + '\n' + j.tarikh.slice(8) + '/' + j.tarikh.slice(5, 7)), 'Jumlah', '%'], { lebar, tepi: 2, saiz: n > 14 ? 6 : 7.5, tebal: lebar.map((z, i) => i), tengah: tgh });
+  kepala();
+  g.guru.forEach((r, i) => A.baris([(i + 1) + '.', r.n + (r.luar ? ' (bukan penasihat unit)' : ''), ...r.ada.map(z => z ? '/' : 'X'), r.h + '/' + n, peratus(r.h, n)], { lebar, tepi: 3, saiz: 8, tengah: tgh, kepala }));
+  A.y += 14; P.d.setFont('Poppins', 'normal'); P.d.setFontSize(8); P.d.setTextColor(60, 60, 60); P.d.text(n ? '/ = hadir, X = tidak hadir. Tajuk lajur: bilangan dan tarikh perjumpaan.' : 'Belum ada perjumpaan yang dihantar.', A.X, A.y);
+  return A.siap('Guru penasihat dan kehadiran ' + x.unit.n + ' ' + x.tahun);
+}
+
 /* ---------- Panduan ---------- */
 function halPanduan() {
   const p = (i, t, isi) => `<details><summary><span class="lg"><span data-ik="${i}"></span></span>${t}</summary><div class="isi">${isi}</div></details>`;
@@ -1279,6 +1482,8 @@ function halPanduan() {
     p('soalan', 'Apa itu Koku?', '<p>Koku mengurus kokurikulum sekolah: ahli, carta organisasi, perancangan, perjumpaan dan kehadiran, OPR, pertandingan, markah rumah sukan dan PAJSK.</p><p>Semua guru boleh melihat setiap unit. Guru penasihat mengubah unit sendiri sahaja. Murid melihat rekod sendiri sahaja.</p>') +
     p('kumpulan', 'Senarai ahli dan carta organisasi', `<ol><li>Buka unit anda di bawah <b>Unit saya</b>, tab <b>Ahli</b>.</li><li>Tekan <b>Pilih dari APDM</b>, <b>Import ahli</b> tahun sebelumnya, atau <b>Tampal senarai nama</b> daripada Excel.</li><li>Tekan nama ahli untuk menetapkan jawatan. Tab <b>Carta</b> menjana carta organisasi dan PDF.</li></ol><p>Seorang murid hanya boleh menjadi ahli satu unit bagi setiap komponen.</p>`) +
     p('semakSenarai', 'Merekod perjumpaan dan kehadiran', '<ol><li>Tab <b>Perjumpaan</b> → <b>Rekod perjumpaan</b>. Aktiviti diisi daripada perancangan tahunan jika ada.</li><li>Semua ahli bermula sebagai Hadir. Tekan <b>T</b> bagi tidak hadir atau <b>S</b> bagi bersebab.</li><li>Isi laporan, pilih KBAT dan nilai murni, dan tambah hingga empat gambar.</li><li><b>Simpan draf</b>, atau <b>Simpan dan hantar OPR</b> untuk semakan.</li></ol>') +
+    p('kumpulan', 'Guru penasihat, visi, misi, logo dan perlembagaan', '<p>Tab <b>Guru penasihat</b> menyenaraikan guru unit dan kehadiran mereka dalam setiap perjumpaan (daripada ruangan Guru hadir), dengan PDF.</p><p>Tab <b>Visi, misi &amp; logo</b> dan <b>Perlembagaan</b> diisi sekali dan kekal untuk tahun berikutnya. Perlembagaan dimuat naik sebagai PDF atau Word (maksimum 8 MB).</p>') +
+    p('pdf', 'Laporan tahunan', '<ol><li>Buka unit, tab <b>Laporan tahunan</b>. Aktiviti, pencapaian, impak, isu dan cadangan diisi daripada perjumpaan dan pertandingan yang sudah dihantar.</li><li>Ubah teks jika perlu. Medan yang dikosongkan kembali kepada teks automatik.</li><li>Pilih ketua guru penasihat dan tarikh, kemudian tekan <b>Simpan dan jana PDF</b>. PDF disimpan dalam Google Drive.</li></ol><p>Bilangan perjumpaan dirancang dikira daripada tab Perancangan. Jika kosong, sasaran sekolah digunakan.</p>') +
     p('piala', 'Merekod pertandingan', '<ol><li>Jubin <b>Pertandingan</b> → <b>Rekod pertandingan</b>.</li><li>Pilih unit, peringkat dan murid yang terlibat, kemudian pencapaian setiap murid. Murid yang menyertai dua acara: tekan <b>+</b> pada namanya.</li><li>Tanda <b>Kira markah rumah sukan</b> jika pertandingan itu dikira untuk rumah.</li></ol>') +
     p('perisai', 'Semakan dan pengesahan OPR', '<p>OPR yang dihantar boleh disemak oleh penyelaras dahulu, kemudian disahkan oleh PK Kokurikulum. Pengesah juga boleh mengesahkan terus. OPR yang dipulangkan boleh dibetulkan dan dihantar semula. Rekod yang sudah disahkan dikunci.</p>') +
     p('bendera', 'Markah rumah sukan', '<p>Setiap murid memberi markah kepada rumahnya sendiri mengikut pencapaian. Rumah dibaca daripada tab Users. Rekod draf dan yang dipulangkan belum dikira.</p>') +

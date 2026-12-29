@@ -13,8 +13,8 @@ sukan; PAJSK.
 | Guru | Sheet KusessApp, tab `UsersGuru` (dibaca sahaja) |
 | Murid | Sheet KusessApp, tab `APDM` (dibaca sahaja); dicache 10 minit |
 | Rumah sukan, emel murid | Sheet KusessApp, tab `Users` (dibaca sahaja); dipadankan dengan APDM melalui nama, dan kelas jika nama berulang |
-| Semua rekod dan tetapan | Satu Google Sheet yang **dicipta oleh skrip** (`KO_SS`): tab `Tetapan`, `Unit`, dan bagi setiap tahun `Penasihat`, `Ahli`, `Perancangan`, `Perjumpaan`, `Pertandingan`, `Peserta` |
-| Gambar dan PDF OPR | Satu folder Drive yang **dicipta oleh skrip** (`KO_FOLDER`): `<tahun>/<komponen>/<unit>/Perjumpaan` atau `Pertandingan` |
+| Semua rekod dan tetapan | Satu Google Sheet yang **dicipta oleh skrip** (`KO_SS`): tab `Tetapan`, `Unit`, `Profil` (visi, misi, logo, perlembagaan), dan bagi setiap tahun `Laporan`, `Penasihat`, `Ahli`, `Perancangan`, `Perjumpaan`, `Pertandingan`, `Peserta` |
+| Gambar dan PDF OPR | Satu folder Drive yang **dicipta oleh skrip** (`KO_FOLDER`): `<tahun>/<komponen>/<unit>/Perjumpaan`, `Pertandingan` atau `Laporan`; logo dan perlembagaan dalam `Profil unit/<komponen>/<unit>` |
 
 - Semua lajur ialah teks; lajur baharu hanya di hujung (`KO_TAB`). Baris tidak dibuang: lajur `Dipadam` diisi cap masa.
 - **No. KP tidak dihantar dan tidak disimpan**: murid = `idMurid_` (cincangan), kekal sama walaupun kelas bertukar tahun.
@@ -50,4 +50,4 @@ sukan; PAJSK.
 ```
 cd apps-script/koku && clasp push -f && clasp deploy -i AKfycbyXUHQYgY380WtEZ3ez_GPnomtIjItAJoDTwCg02y9NAIC1J7C7G_ZN1-ZlUr6rqon4 -d "Koku API vX.Y.Z"
 ```
-Ujian: `node tests/koku/uji-api.js` (25) dan `node tests/koku/uji-ui.js` (18).
+Ujian: `node tests/koku/uji-api.js` (27) dan `node tests/koku/uji-ui.js` (20).

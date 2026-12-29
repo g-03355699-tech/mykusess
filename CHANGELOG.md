@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.87.0 — 29 Dis 2026
+**Koku 1.3.0: empat tab baharu pada halaman unit**
+- **Guru penasihat**: senarai guru dan kehadiran setiap perjumpaan (daripada ruangan Guru hadir), dengan PDF
+- **Laporan tahunan**: bahagian A hingga E mengikut borang laporan sekolah, dalam tema OPR. Dijana daripada perjumpaan dan pertandingan yang sudah dihantar; teks boleh diubah; PDF disimpan dalam Google Drive
+- **Visi, misi & logo** dan **Perlembagaan** (PDF atau Word, maksimum 8 MB): kekal merentas tahun
+- Tab unit disusun tiga sebaris pada telefon
+
 ## 1.86.0 — 29 Dis 2026
 **Koku 1.2.0: baris ISU dalam OPR pertandingan**
 - Medan **Isu** dalam borang pertandingan, dan baris ISU dalam PDF OPR sebelum PENAMBAHBAIKAN (dipaparkan jika diisi)

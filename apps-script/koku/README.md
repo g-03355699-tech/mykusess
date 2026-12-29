@@ -38,8 +38,9 @@ sukan; PAJSK.
 - **Rumah**: setiap penyertaan memberi markah penglibatan (mengikut peringkat) + markah tempat kepada rumah murid itu (bukan sekali bagi satu pasukan). Hanya pertandingan yang ditanda *Kira rumah*.
 - **PAJSK** (garis panduan KPM terkini): setiap komponen 110 = kehadiran 40 (12 kali) + jawatan 10 + pelibatan 20 + komitmen 10 + khidmat sumbangan 10 + pencapaian 20. Pelibatan dan pencapaian mengambil markah
   tertinggi. Komitmen dan khidmat dinilai oleh guru penasihat (tab Sheet `Penilaian <tahun>`). Jumlah = purata dua peratus terbaik + ekstra kurikulum, maksimum 100. Draf dan rekod yang dipulangkan belum dikira.
+- **Pangkat badan beruniform** (`KO_PANGKAT`, garis panduan KPM): markah jawatan = yang lebih tinggi antara jawatan dan pangkat, bagi PAJSK dan slip.
 - **Slip sekolah** (skala berasingan, 100): kehadiran 50 (nisbah hadir) + jawatan 10 + penglibatan 20 + pencapaian 20.
-- Jadual rasmi sekolah (30 Dis 2026) terbina dalam skrip (`KO_MARKAH_ARAS`) dan dipakai selagi belum disimpan dalam Tetapan. Markah pingat dan saguhati belum ditetapkan.
+- Jadual rasmi sekolah (30 Dis 2026) terbina dalam skrip (`KO_MARKAH_ARAS`) dan dipakai selagi belum disimpan dalam Tetapan. Pingat: emas = johan, perak = naib johan, gangsa = ketiga selagi tiada markah pingat diisi. Tempat keempat dan kelima (rumah) dan saguhati belum ditentukan sekolah.
 
 ## Penyediaan (sekali)
 1. Buka https://script.google.com/d/1AVIx7uldR_YElcfFrnkya9aAVv9IdUaQm4yoX07jHOGT3TOgmft4vfEe/edit, pilih `kokuUji`, tekan **Run** dan benarkan **semua** akses.
@@ -51,4 +52,4 @@ sukan; PAJSK.
 ```
 cd apps-script/koku && clasp push -f && clasp deploy -i AKfycbyXUHQYgY380WtEZ3ez_GPnomtIjItAJoDTwCg02y9NAIC1J7C7G_ZN1-ZlUr6rqon4 -d "Koku API vX.Y.Z"
 ```
-Ujian: `node tests/koku/uji-api.js` (32) dan `node tests/koku/uji-ui.js` (25).
+Ujian: `node tests/koku/uji-api.js` (33) dan `node tests/koku/uji-ui.js` (26).

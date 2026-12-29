@@ -51,7 +51,7 @@ uji('tanpa token, akaun luar dan fungsi dalaman ditolak; membaca sahaja tidak me
 });
 uji('murid dan akaun luar ditolak bagi SEMUA fungsi selain muatAwal', () => {
   const p = baharu(), fn = ['senaraiMurid', 'unit', 'simpanUnit', 'padamUnit', 'tambahAhli', 'importAhli', 'ubahJawatan', 'buangAhli', 'simpanRancang', 'simpanJumpa', 'simpanTanding', 'senaraiTanding', 'rekod', 'padamRekod', 'tindakan', 'simpanPdf', 'menunggu', 'rumah', 'pajsk', 'simpanTetapan', 'segerakKelas',
-    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan', 'slip', 'simpanBonus', 'salinPenasihat', 'pantau', 'penilaian', 'simpanPenilaian'];
+    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan', 'slip', 'simpanBonus', 'salinPenasihat', 'pantau', 'penilaian', 'simpanPenilaian', 'ubahPangkat'];
   [tMurid, tLuar].forEach((t) => fn.forEach((f) => tolak(() => p.panggil(t, f, 'K01', 'x', PDF), /TIADA_AKSES/)));
   tolak(() => p.panggil(tMurid, 'statistik'), /TIADA_AKSES/); tolak(() => p.panggil(tA, 'statistik'), /TIADA_AKSES/);
 });
@@ -72,7 +72,7 @@ uji('tetapan: tahun dan akses admin sahaja; pengurus maklumat umum; markah hanya
   const p = baharu();
   [{ tahun: 2027 }, { pengurus: [AMINAH] }, { ubahRumah: [AMINAH] }, { ubahPajsk: [AMINAH] }, { pengesah: [AMINAH] }, { sasaran: 10 }, { mRumah: { sertai: { sekolah: 99 } } }, { pajsk: { hadir: 50 } }].forEach((d) => tolak(() => p.panggil(tA, 'simpanTetapan', d), /AKSES_DITOLAK/));
   p.panggil(tAdmin, 'simpanTetapan', { pengurus: [SITI], ubahRumah: [AMINAH], ubahPajsk: [BADRUL] });
-  sama(p.panggil(tA, 'simpanTetapan', { mRumah: { sertai: { sekolah: '1', palsu: 5 }, capai: { sekolah: { johan: 10, palsu: 5, naib: '' }, palsu: { johan: 1 }, zon: {} } } }).tetapan.mRumah, { sertai: { sekolah: 1 }, capai: { sekolah: { johan: 10 } } });
+  sama(p.panggil(tA, 'simpanTetapan', { mRumah: { sertai: { sekolah: '1', palsu: 5 }, capai: { sekolah: { johan: 10, palsu: 5, naib: '' }, palsu: { johan: 1 }, zon: {} } } }).tetapan.mRumah, { sertai: { sekolah: 1 }, capai: { sekolah: { johan: 10, emas: 10 } } });
   tolak(() => p.panggil(tA, 'simpanTetapan', { pajsk: { hadir: 50 } }), /PAJSK/); tolak(() => p.panggil(tB, 'simpanTetapan', { mRumah: {} }), /markah rumah/);
   tolak(() => p.panggil(tS, 'simpanTetapan', { mRumah: {} }), /AKSES_DITOLAK/); tolak(() => p.panggil(tS, 'simpanTetapan', { pengurus: [] }), /AKSES_DITOLAK/);
   sama(p.panggil(tS, 'simpanTetapan', { sasaran: 10 }).tetapan.sasaran, 10);
@@ -198,13 +198,14 @@ uji('markah rumah dikira bagi SETIAP murid mengikut rumahnya; draf, bukan kiraan
   p.panggil(tA, 'simpanTanding', tanding(p, { id, rumah: false })); p.panggil(tA, 'tindakan', 'tanding', id, 'hantar'); sama(p.panggil(tB, 'rumah').acara, []);
 });
 uji('jadual markah rasmi sekolah dipakai selagi belum disimpan dalam Tetapan: PAJSK, rumah (penglibatan + tempat) dan kehadiran 50', () => {
-  const p = baharu(), t = p.panggil(tA, 'muatAwal').tetapan, aras = (o) => ['sekolah', 'zon', 'daerah', 'negeri', 'kebangsaan', 'antarabangsa'].map((k) => [o.sertai[k], ...Object.values(o.capai[k])]);
-  sama(aras(t.pajsk), [[8, 8, 7, 6, 5, 4], [11, 11, 10, 9, 8, 7], [11, 11, 10, 9, 8, 7], [14, 14, 13, 12, 11, 10], [17, 17, 16, 15, 14, 13], [20, 20, 19, 18, 17, 16]]);
-  sama(aras(t.mRumah), [[8, 8, 7, 6], [11, 11, 10, 9], [11, 11, 10, 9], [14, 14, 13, 12], [17, 17, 16, 15], [20, 20, 19, 18]]); sama([t.pajsk.hadir, Object.values(t.pajsk.jawatan), t.pajsk.had], [50, [10, 10, 8, 8, 7, 7, 6, 6, 5, 4, 2], 100]);
-  // tetapan lain disimpan: jadual kekal; johan sekolah = 8 + 8, naib negeri = 14 + 13, emas (tiada dalam jadual) = penglibatan sahaja
+  const p = baharu(), t = p.panggil(tA, 'muatAwal').tetapan, aras = (o) => ['sekolah', 'zon', 'daerah', 'negeri', 'kebangsaan', 'antarabangsa'].map((k) => [o.sertai[k], ...Object.values(o.capai[k])]), pingat = (o) => ['emas', 'perak', 'gangsa', 'saguhati'].map((c) => o.capai.negeri[c] || null);
+  sama(aras(t.pajsk), [[8, 8, 7, 6, 5, 4, 8, 7, 6], [11, 11, 10, 9, 8, 7, 11, 10, 9], [11, 11, 10, 9, 8, 7, 11, 10, 9], [14, 14, 13, 12, 11, 10, 14, 13, 12], [17, 17, 16, 15, 14, 13, 17, 16, 15], [20, 20, 19, 18, 17, 16, 20, 19, 18]]);
+  sama([pingat(t.pajsk), pingat(t.mRumah), p.panggil(tA, 'muatAwal').kpm.capai.negeri.emas === undefined], [[14, 13, 12, null], [14, 13, 12, null], true]);
+  sama(aras(t.mRumah), [[8, 8, 7, 6, 8, 7, 6], [11, 11, 10, 9, 11, 10, 9], [11, 11, 10, 9, 11, 10, 9], [14, 14, 13, 12, 14, 13, 12], [17, 17, 16, 15, 17, 16, 15], [20, 20, 19, 18, 20, 19, 18]]); sama([t.pajsk.hadir, Object.values(t.pajsk.jawatan), t.pajsk.had], [50, [10, 10, 8, 8, 7, 7, 6, 6, 5, 4, 2], 100]);
+  // tetapan lain disimpan: jadual kekal; johan sekolah = 8 + 8, naib negeri = 14 + 13, emas negeri = 14 + 14
   p.panggil(tAdmin, 'simpanTetapan', { sasaran: 10 });
   [tanding(p, { peserta: [{ m: p.id.ADAM, c: 'johan' }] }), tanding(p, { n: 'Negeri', p: 'negeri', peserta: [{ m: p.id.AIMAN, c: 'naib' }, { m: p.id.ALYA, c: 'emas' }] })].forEach((d) => p.panggil(tA, 'tindakan', 'tanding', p.panggil(tA, 'simpanTanding', d).id, 'hantar'));
-  sama(p.panggil(tA, 'rumah').rumah, [{ n: 'Wira', m: 27 }, { n: 'Waja', m: 16 }, { n: 'Satria', m: 14 }, { n: 'Perdana', m: 0 }]);
+  sama(p.panggil(tA, 'rumah').rumah, [{ n: 'Wira', m: 27 }, { n: 'Waja', m: 16 }, { n: 'Perdana', m: 0 }].reduce((a, r, i) => (i === 0 ? [{ n: 'Satria', m: 28 }, r] : a.concat(r)), []));
   p.panggil(tA, 'simpanJumpa', jumpa(p)); const sl = (n) => p.panggil(tA, 'slip', '4 NILAM').murid.find((m) => m.n.startsWith(n)).kelab; sama(sl('AIMAN'), { hadir: 50, jawatan: 4, sertai: 14, capai: 13, jumlah: 81 });          // hadir semua perjumpaan: ahli aktif
   // contoh sebenar daripada slip sekolah: 50 + 10 + 17 + 8 = 85 (penglibatan kebangsaan, johan sekolah)
   p.panggil(tA, 'ubahJawatan', p.panggil(tA, 'unit', 'K01').ahli.find((a) => /ADAM/.test(a.n)).id, 'Pengerusi');
@@ -237,6 +238,22 @@ uji('PAJSK KPM (110): hadir / 12 x 40, jawatan, pelibatan dan pencapaian terting
   const m = p.panggil(tokenUji('m-3@moe-dl.edu.my'), 'muatAwal');
   sama([m.peranan, m.saya, m.pajsk.kelab.jumlah, m.pajsk.gred, m.tanding.length, m.tahun], ['MURID', { nama: 'ALYA MAISARAH BINTI RAZAK', kelas: '4 NILAM', rumah: 'Satria' }, 82, 'C', 2, 2026]);
   assert.ok(!/ADAM|DANISH|AMINAH/.test(JSON.stringify(m)));
+});
+uji('pangkat badan beruniform (KPM): markah tertinggi antara jawatan dan pangkat; ramai sekali gus; dibawa ke tahun berikutnya; unit lain tiada pangkat', () => {
+  const p = baharu(), y = (t, tahun, fn, ...args) => { const j = JSON.parse(p.doPostMentah(JSON.stringify({ fn, args, idToken: t, tahun }))); if (!j.ok) throw new Error(j.error); return j.data; };
+  // tab Ahli yang dicipta oleh versi lama (tanpa lajur Pangkat) diluaskan
+  const sh = buku(p).getSheetByName('Ahli 2026'); assert.strictEqual(sh.d[0].pop(), 'Pangkat'); sh.d.slice(1).forEach((r) => { r.length = sh.d[0].length; });
+  const u = p.panggil(tB, 'tambahAhli', 'U06', ['ADAM', 'AIMAN', 'ALYA'].map((n) => p.id[n])); sama([Object.keys(u.pangkat).length, p.panggil(tA, 'unit', 'K01').pangkat, sh.d[0].slice(-1)[0]], [5, null, 'Pangkat']);
+  const semua = p.panggil(tA, 'muatAwal').unit.filter((z) => z.k === 'uniform').map((z) => { const g = p.panggil(tA, 'unit', z.id).pangkat; return g ? Object.values(g).join() : null; });
+  sama(semua, ['10,8,7,6', '10,8,7,6,5', '10,8,7,6,5', '10,10,8,7,6,5', null, '10,8,7,6,5', '10,8,7,6,5,5,4']);          // BSMM, Bomba, Polis, KRS, Pandu Puteri, Pengakap, Puteri Islam
+  tolak(() => p.panggil(tA, 'ubahPangkat', 'U06', [p.id.ADAM], 'Ketua Patrol'), /AKSES_DITOLAK/); tolak(() => p.panggil(tB, 'ubahPangkat', 'U06', [p.id.ADAM], 'Sarjan'), /tiada bagi Pengakap/); tolak(() => p.panggil(tA, 'ubahPangkat', 'K01', [p.id.ADAM], 'Sarjan'), /tiada bagi/);
+  const k = (n) => p.panggil(tA, 'pajsk', '4 NILAM').murid.find((m) => m.n.startsWith(n)).uniform; sama(k('ADAM').mJawatan, 2);
+  sama(p.panggil(tB, 'ubahPangkat', 'U06', [p.id.ADAM, p.id.AIMAN], 'Ketua Patrol').disimpan, 2); const id = (n) => p.panggil(tB, 'unit', 'U06').ahli.find((a) => a.n.startsWith(n)).id;
+  p.panggil(tB, 'ubahJawatan', id('AIMAN'), 'Pengerusi'); p.panggil(tB, 'ubahJawatan', id('ALYA'), 'AJK Fail', 'Penolong Ketua Trup');
+  sama(['ADAM', 'AIMAN', 'ALYA'].map((n) => [k(n).jw, k(n).mJawatan]), [['Ahli · Ketua Patrol', 7], ['Pengerusi · Ketua Patrol', 10], ['AJK Fail · Penolong Ketua Trup', 8]]);
+  sama(p.panggil(tA, 'slip', '4 NILAM').murid.find((m) => m.n.startsWith('ADAM')).uniform.jawatan, 7);
+  p.jam = '2027-01-10 09:00:00'; p.panggil(tAdmin, 'simpanTetapan', { tahun: 2027 }); y(tAdmin, 2027, 'simpanUnit', { id: 'U06', n: 'Pengakap', penasihat: [BADRUL] });
+  sama(y(tB, 2027, 'importAhli', 'U06').ahli.map((a) => [a.n.split(' ')[0], a.jw, a.pk]), [['ADAM', 'Ahli', 'Ketua Patrol'], ['AIMAN', 'Ahli', 'Ketua Patrol'], ['ALYA', 'Ahli', 'Penolong Ketua Trup']]);
 });
 uji('penilaian guru: komitmen maksimum 4 ciri (had 10) dan khidmat; ramai sekali gus; hanya penasihat; yang lebih tinggi antara penilaian dan rekod dipakai', () => {
   const p = baharu(), km = ['pimpin', 'urus', 'masa', 'cuba'], k = (x, n) => x.murid.find((m) => m.n.startsWith(n));

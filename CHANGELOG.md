@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.97.0 — 30 Dis 2026
+**Koku 1.10.0: pangkat badan beruniform dan markah pingat**
+- Pangkat mengikut garis panduan PAJSK KPM bagi BSMM, Kadet Bomba, Kadet Polis, Kadet Remaja Sekolah, Pengakap dan Puteri Islam; ditetapkan seorang atau ramai murid sekali gus
+- Markah jawatan = yang lebih tinggi antara jawatan dan pangkat (PAJSK dan slip); pangkat dibawa semasa import ahli ke tahun berikutnya dan disertakan dalam senarai ahli PDF, Excel dan CSV
+- Emas, perak dan gangsa kini memberi markah rumah dan slip, setara dengan johan, naib johan dan ketiga
+
 ## 1.96.0 — 30 Dis 2026
 **Koku 1.9.0: PAJSK mengikut garis panduan KPM terkini**
 - Setiap komponen dinilai daripada 110: kehadiran 40, jawatan 10, pelibatan 20, komitmen 10, khidmat sumbangan 10, pencapaian 20; purata dua terbaik, ekstra kurikulum dan gred

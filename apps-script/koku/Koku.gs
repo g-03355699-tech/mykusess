@@ -15,7 +15,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.9.0';
+const VERSI = '1.10.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KO_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru, Users dan APDM
@@ -61,7 +61,7 @@ const KO_TAB = {
   tetapan: { nama: 'Tetapan', hdr: ['ID', 'Nilai', 'Oleh', 'Dikemas Kini', 'Dipadam'] },
   unit: { nama: 'Unit', hdr: ['ID', 'Komponen', 'Nama', 'Dikemas Kini', 'Dipadam'] },
   penasihat: { nama: 'Penasihat', tahunan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Guru', 'Dikemas Kini', 'Dipadam'] },
-  ahli: { nama: 'Ahli', tahunan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Murid ID', 'Nama', 'Kelas', 'Jantina', 'Jawatan', 'Oleh', 'Dikemas Kini', 'Dipadam'] },
+  ahli: { nama: 'Ahli', tahunan: true, tambahan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Murid ID', 'Nama', 'Kelas', 'Jantina', 'Jawatan', 'Oleh', 'Dikemas Kini', 'Dipadam', 'Pangkat'] },
   rancang: { nama: 'Perancangan', tahunan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Bil', 'Tarikh', 'Aktiviti', 'Oleh', 'Dikemas Kini', 'Dipadam'] },
   jumpa: { nama: 'Perjumpaan', tahunan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Bil', 'Tarikh', 'Masa Mula', 'Masa Tamat', 'Tempat', 'Aktiviti', 'Anjuran', 'Objektif', 'Laporan',
     'KBAT', 'Nilai Murni', 'Guru Hadir', 'Bil Ahli', 'Hadir L', 'Hadir P', 'Tidak Hadir', 'Bersebab', 'Ahli', 'Ketidakhadiran', 'Gambar', 'PDF', 'Status', 'Disediakan Oleh',
@@ -89,7 +89,7 @@ let BACA_ = {};        // tab yang sudah dibaca dalam panggilan ini
 /** Fungsi yang boleh dipanggil dari antara muka. Selain muatAwal dan slipSaya (murid), semuanya untuk guru sahaja (wajibKoku_). */
 const KO_API = { statistik, muatAwal, senaraiMurid, unit, simpanUnit, padamUnit, tambahAhli, importAhli, ubahJawatan, buangAhli, simpanRancang, simpanJumpa,
   simpanTanding, senaraiTanding, rekod, padamRekod, tindakan, simpanPdf, menunggu, rumah, pajsk, simpanTetapan, segerakKelas,
-  profil, simpanProfil, simpanPerlembagaan, failPerlembagaan, laporan, simpanLaporan, simpanPdfLaporan, slip, slipSaya, simpanBonus, salinPenasihat, pantau, penilaian, simpanPenilaian };
+  profil, simpanProfil, simpanPerlembagaan, failPerlembagaan, laporan, simpanLaporan, simpanPdfLaporan, slip, slipSaya, simpanBonus, salinPenasihat, pantau, penilaian, simpanPenilaian, ubahPangkat };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -603,11 +603,34 @@ function dataGambar_(id) {
  * mRumah: {sertai: {peringkat: markah}, capai: {peringkat: {pencapaian: markah}}}. pajsk (= markah SLIP sekolah, 100; bukan PAJSK KPM): {hadir: markah penuh kehadiran, sebab: Bersebab dikira hadir?,
  * jawatan: {jawatan: markah}, sertai dan capai seperti mRumah, had: jumlah maksimum}. Markah yang belum ditetapkan tidak wujud dalam objek (bukan 0).
  * Nilai di bawah ialah jadual RASMI sekolah (tangkapan skrin sistem lama, 30 Dis 2026), dipakai selagi jadual itu belum disimpan dalam Tetapan.
- * Belum diberi, jadi JANGAN diisi sendiri: pingat dan saguhati; tempat keempat dan kelima bagi markah rumah. */
+ * Belum ditentukan sekolah, jadi JANGAN diisi sendiri: saguhati; tempat keempat dan kelima bagi markah rumah. */
 const KO_MARKAH_ARAS = { sekolah: 8, daerah: 11, negeri: 14, zon: 11, kebangsaan: 17, antarabangsa: 20 };
 /** Johan = markah penglibatan peringkat itu; setiap tempat berikutnya kurang 1 (sekolah: 8, 7, 6, 5, 4 … antarabangsa: 20, 19, 18, 17, 16). */
 const markahTempat_ = tempat => { const o = {}; Object.keys(KO_MARKAH_ARAS).forEach(p => { o[p] = {}; tempat.forEach((c, i) => { o[p][c] = KO_MARKAH_ARAS[p] - i; }); }); return o; };
 const KO_CAPAI_PAJSK = markahTempat_(['johan', 'naib', 'ketiga', 'keempat', 'kelima']), KO_CAPAI_RUMAH = markahTempat_(['johan', 'naib', 'ketiga']);
+/** Pingat ada markah rumah dan slip (pengguna, 30 Dis 2026). Selagi tiada markah pingat ditetapkan: emas = johan, perak = naib johan, gangsa = ketiga peringkat itu. PAJSK KPM tidak mengira pingat. */
+function denganPingat_(capai) {
+  const setara = { emas: 'johan', perak: 'naib', gangsa: 'ketiga' };
+  if (Object.keys(capai).some(p => Object.keys(setara).some(c => capai[p][c] != null))) return capai;
+  Object.keys(capai).forEach(p => Object.keys(setara).forEach(c => { if (capai[p][setara[c]] != null) capai[p][c] = capai[p][setara[c]]; }));
+  return capai;
+}
+/** Pangkat badan beruniform: Jadual 3A, 3D, 3F, 3G dan 3I, Garis Panduan PAJSK KPM terkini. Pandu Puteri memakai jawatan biasa. Unit dikenali melalui namanya. */
+const KO_PANGKAT = [
+  [/remaja|\bkrs\b/i, { 'Pegawai Waran I': 10, 'Pegawai Waran II': 10, 'Staf Sarjan': 8, Sarjan: 7, Koperal: 6, 'Lans Koperal': 5 }],
+  [/polis/i, { 'Sub Inspektor': 10, 'Sarjan Mejar': 8, Sarjan: 7, Koperal: 6, 'Lans Koperal': 5 }],
+  [/bomba/i, { 'Pegawai Kadet': 10, 'Staf Sarjan': 8, Sarjan: 7, Koperal: 6, 'Lans Koperal': 5 }],
+  [/pengakap/i, { 'Ketua Trup': 10, 'Penolong Ketua Trup': 8, 'Ketua Patrol': 7, 'Penolong Ketua Patrol': 6, Kuartermaster: 5 }],
+  [/puteri islam/i, { 'Mega Puteri': 10, 'Puteri Megasari': 8, 'Puteri Bistaria': 7, 'Puteri Kejora': 6, 'Puteri Saujana': 5, 'Ketua Pasukan': 5, 'Puteri Mestika': 4 }],
+  [/sabit merah|bsmm/i, { 'Ketua Seksyen Utama': 10, 'Penolong Ketua Seksyen': 8, 'Ketua Platun': 7, 'Penolong Ketua Platun': 6 }]
+];
+/** {pangkat: markah} bagi unit ini; null = unit tanpa pangkat. */
+function pangkatUnit_(u) { const x = u && u.k === 'uniform' ? KO_PANGKAT.filter(z => z[0].test(u.n))[0] : null; return x ? x[1] : null; }
+function pangkatSah_(u, pangkat) {
+  const p = teks_(pangkat), t = pangkatUnit_(u);
+  if (p && !(t && Object.prototype.hasOwnProperty.call(t, p))) throw new Error('Pangkat "' + p.slice(0, 40) + '" tiada bagi ' + u.n + '.');
+  return p;
+}
 const KO_HADIR_PENUH = 50;          // slip kokurikulum sekolah: agihan kehadiran 50
 /** Markah jawatan: Jadual 3, Garis Panduan PAJSK KPM terkini (sepadan dengan slip sekolah: 10 dan 7). Dipakai oleh slip dan PAJSK. */
 const KO_MARKAH_JAWATAN = { Pengerusi: 10, Ketua: 10, 'Naib Pengerusi': 8, 'Naib Ketua': 8, Setiausaha: 7, Bendahari: 7, 'Naib Setiausaha': 6, 'Naib Bendahari': 6, AJK: 5, 'Ahli Aktif': 4, Ahli: 2 };
@@ -626,8 +649,8 @@ function tetapan_() {
   if (TETAPAN_) return TETAPAN_;
   const r = harta_().getProperty('KO_SS') ? baca_('tetapan').filter(x => x.ID === 'utama')[0] : null, t = r ? json_(r.Nilai, {}) : {}, py = t.penyelaras || {}, pj = t.pajsk || {}, sl = t.slip || {};
   TETAPAN_ = { tahun: Number(t.tahun) || KO_TAHUN_MULA, kemasHingga: t.kemasHingga || '', sasaran: Number(t.sasaran) || 12, penaung: t.penaung || '', pk: t.pk || '', pengurus: t.pengurus || [], pengesah: t.pengesah || [],
-    penyelaras: { kelab: py.kelab || [], uniform: py.uniform || [], sukan: py.sukan || [] }, ubahRumah: t.ubahRumah || [], ubahPajsk: t.ubahPajsk || [], mRumah: { sertai: berisi_((t.mRumah || {}).sertai, KO_MARKAH_ARAS), capai: berisi_((t.mRumah || {}).capai, KO_CAPAI_RUMAH) },
-    pajsk: { hadir: pj.hadir == null ? KO_HADIR_PENUH : pj.hadir, sebab: !!pj.sebab, jawatan: berisi_(pj.jawatan, KO_MARKAH_JAWATAN), sertai: berisi_(pj.sertai, KO_MARKAH_ARAS), capai: berisi_(pj.capai, KO_CAPAI_PAJSK), had: pj.had == null ? 100 : pj.had },
+    penyelaras: { kelab: py.kelab || [], uniform: py.uniform || [], sukan: py.sukan || [] }, ubahRumah: t.ubahRumah || [], ubahPajsk: t.ubahPajsk || [], mRumah: { sertai: berisi_((t.mRumah || {}).sertai, KO_MARKAH_ARAS), capai: denganPingat_(berisi_((t.mRumah || {}).capai, KO_CAPAI_RUMAH)) },
+    pajsk: { hadir: pj.hadir == null ? KO_HADIR_PENUH : pj.hadir, sebab: !!pj.sebab, jawatan: berisi_(pj.jawatan, KO_MARKAH_JAWATAN), sertai: berisi_(pj.sertai, KO_MARKAH_ARAS), capai: denganPingat_(berisi_(pj.capai, KO_CAPAI_PAJSK)), had: pj.had == null ? 100 : pj.had },
     slip: { pengetua: sl.pengetua == null ? KO_PENGETUA : sl.pengetua, agihan: Object.assign({}, KO_AGIHAN, sl.agihan) } };
   return TETAPAN_;
 }
@@ -824,7 +847,7 @@ function jawatanAsas_(j) {
 }
 function ahliKlien_(r, semasa) {
   const m = semasa ? apdm_().ikutId[r['Murid ID']] : null;          // nama dan rumah terkini daripada APDM; kelas = kelas tahun itu (kelasTahun_)
-  return { id: r.ID, m: r['Murid ID'], n: m ? m.nama : r.Nama, k: r.Kelas || (m ? m.kelas : ''), j: m ? m.j : r.Jantina, r: m ? m.rumah : '', jw: r.Jawatan || 'Ahli', keluar: !!(semasa && !apdm_().ralat && !m) };
+  return { id: r.ID, m: r['Murid ID'], n: m ? m.nama : r.Nama, k: r.Kelas || (m ? m.kelas : ''), j: m ? m.j : r.Jantina, r: m ? m.rumah : '', jw: r.Jawatan || 'Ahli', pk: r.Pangkat || '', keluar: !!(semasa && !apdm_().ralat && !m) };
 }
 function jumpaRingkas_(r) {
   return { id: r.ID, u: r['Unit ID'], un: r.Unit, bil: Number(r.Bil), tarikh: r.Tarikh, aktiviti: r.Aktiviti, ahli: Number(r['Bil Ahli']) || 0, hadir: (Number(r['Hadir L']) || 0) + (Number(r['Hadir P']) || 0), st: r.Status, oleh: r['Disediakan Oleh'] };
@@ -838,7 +861,7 @@ function unitPenuh_(saya, u, tahun) {
   const semasa = tahun === tetapan_().tahun, milik = r => r['Unit ID'] === u.id;
   const ahli = baca_('ahli', tahun).filter(milik).map(r => ahliKlien_(r, semasa)), pangkat = x => KO_JAWATAN.indexOf(jawatanAsas_(x.jw));
   ahli.sort((a, b) => pangkat(a) - pangkat(b) || (a.k < b.k ? -1 : a.k > b.k ? 1 : a.n < b.n ? -1 : 1));
-  return { unit: { id: u.id, k: u.k, n: u.n }, tahun, penasihat: penasihat_(tahun)[u.id] || [], boleh: bolehTulis_(tahun) && bolehUnit_(saya, u.id, tahun), ahli,
+  return { unit: { id: u.id, k: u.k, n: u.n }, pangkat: pangkatUnit_(u), tahun, penasihat: penasihat_(tahun)[u.id] || [], boleh: bolehTulis_(tahun) && bolehUnit_(saya, u.id, tahun), ahli,
     jumpa: baca_('jumpa', tahun).filter(milik).map(r => Object.assign(jumpaRingkas_(r), { guru: json_(r['Guru Hadir'], []) })).sort((a, b) => b.bil - a.bil),
     rancang: baca_('rancang', tahun).filter(milik).map(r => ({ bil: Number(r.Bil), tarikh: r.Tarikh, aktiviti: r.Aktiviti })).sort((a, b) => a.bil - b.bil),
     tanding: baca_('tanding', tahun).filter(milik).map(tandingRingkas_).sort(ikutTarikh_) };
@@ -877,7 +900,7 @@ function ahliLain_(u, tahun) {
   baca_('ahli', tahun).forEach(r => { if (r['Unit ID'] !== u.id && komp[r['Unit ID']] === u.k) out[r['Murid ID']] = r.Unit; });
   return out;
 }
-function masukAhli_(saya, u, tahun, ids) {
+function masukAhli_(saya, u, tahun, ids, pangkat) {
   const murid = muridTahun_(tahun), ada = {}, lain = ahliLain_(u, tahun), langkau = [], baharu = [], masa = masaKini_();
   baca_('ahli', tahun).filter(r => r['Unit ID'] === u.id).forEach(r => { ada[r['Murid ID']] = 1; });
   ids.map(String).forEach(id => {
@@ -885,7 +908,7 @@ function masukAhli_(saya, u, tahun, ids) {
     if (!m || ada[id]) return;
     ada[id] = 1;
     if (lain[id]) { langkau.push({ n: m.nama, u: lain[id] }); return; }
-    baharu.push({ ID: idBaru_('A') + baharu.length, 'Unit ID': u.id, Unit: u.n, 'Murid ID': id, Nama: m.nama, Kelas: m.kelas, Jantina: m.j, Jawatan: 'Ahli', Oleh: saya.nama, 'Dikemas Kini': masa });
+    baharu.push({ ID: idBaru_('A') + baharu.length, 'Unit ID': u.id, Unit: u.n, 'Murid ID': id, Nama: m.nama, Kelas: m.kelas, Jantina: m.j, Jawatan: 'Ahli', Pangkat: (pangkat || {})[id] || '', Oleh: saya.nama, 'Dikemas Kini': masa });
   });
   tambahBaris_('ahli', tahun, baharu);
   return Object.assign(unitPenuh_(saya, u, tahun), { ditambah: baharu.length, langkau });
@@ -895,7 +918,7 @@ function tambahAhli(idUnit, ids) {
   if (!Array.isArray(ids) || !ids.length || ids.length > 500) throw new Error('Pilih sekurang-kurangnya seorang murid.');
   return denganKunci_(() => { buku_(true); const u = wajibUnit_(saya, idUnit); return masukAhli_(saya, u, tahunKerja_(), ids); });
 }
-/** Bawa masuk ahli tahun sebelumnya yang masih bersekolah. Kelas daripada APDM semasa; jawatan bermula semula sebagai Ahli. */
+/** Bawa masuk ahli tahun sebelumnya yang masih bersekolah. Kelas daripada APDM semasa; jawatan bermula semula sebagai Ahli, pangkat dikekalkan. */
 function importAhli(idUnit) {
   const saya = wajibKoku_();
   return denganKunci_(() => {
@@ -903,7 +926,9 @@ function importAhli(idUnit) {
     const u = wajibUnit_(saya, idUnit), t = tahunKerja_(), lama = baca_('ahli', t - 1).filter(r => r['Unit ID'] === u.id), a = apdm_();
     if (!lama.length) throw new Error('Tiada senarai ahli ' + u.n + ' bagi tahun ' + (t - 1) + ' dalam Koku.');
     // Tingkatan 5 tahun lepas sudah tamat walaupun APDM mungkin masih menyenaraikannya sebagai bersekolah
-    const terus = lama.filter(r => a.ikutId[r['Murid ID']] && !/^5/.test(r.Kelas) && !tps_(a.ikutId[r['Murid ID']].kelas)), out = masukAhli_(saya, u, t, terus.map(r => r['Murid ID']));
+    const terus = lama.filter(r => a.ikutId[r['Murid ID']] && !/^5/.test(r.Kelas) && !tps_(a.ikutId[r['Murid ID']].kelas)), pk = {};
+    terus.forEach(r => { pk[r['Murid ID']] = r.Pangkat; });
+    const out = masukAhli_(saya, u, t, terus.map(r => r['Murid ID']), pk);
     out.tamat = lama.length - terus.length;
     return out;
   });
@@ -913,12 +938,27 @@ function barisAhli_(saya, id) {
   if (!r) throw new Error('Ahli tidak dijumpai. Muat semula halaman.');
   return { r, t, u: wajibUnit_(saya, r['Unit ID']) };
 }
-function ubahJawatan(id, jawatan) {
+/** pangkat tidak dihantar = kekal; '' = tiada pangkat. */
+function ubahJawatan(id, jawatan, pangkat) {
   const saya = wajibKoku_(), j = teks_(jawatan).slice(0, 60) || 'Ahli';
   return denganKunci_(() => {
-    const x = barisAhli_(saya, id);
-    tulisBaris_('ahli', x.t, Object.assign(x.r, { Jawatan: j, Oleh: saya.nama, 'Dikemas Kini': masaKini_() }));
+    const x = barisAhli_(saya, id), pk = pangkat == null ? x.r.Pangkat : pangkatSah_(x.u, pangkat);
+    tulisBaris_('ahli', x.t, Object.assign(x.r, { Jawatan: j, Pangkat: pk, Oleh: saya.nama, 'Dikemas Kini': masaKini_() }));
     return unitPenuh_(saya, x.u, x.t);
+  });
+}
+/** Tetapkan pangkat ramai ahli sekali gus; memulangkan data tab Penilaian. */
+function ubahPangkat(idUnit, ids, pangkat) {
+  const saya = wajibKoku_();
+  return denganKunci_(() => {
+    buku_(true);
+    const u = wajibUnit_(saya, idUnit), t = tahunKerja_(), pk = pangkatSah_(u, pangkat), pilih = {}, sh = tab_('ahli', t, true), lajur = h => KO_TAB.ahli.hdr.indexOf(h) + 1, masa = masaKini_();
+    (Array.isArray(ids) ? ids : []).forEach(x => { pilih[String(x)] = 1; });
+    const ahli = baca_('ahli', t).filter(r => r['Unit ID'] === u.id && pilih[r['Murid ID']]);
+    if (!ahli.length) throw new Error('Pilih sekurang-kurangnya seorang ahli unit ini.');
+    ahli.forEach(r => { sh.getRange(r._b, lajur('Pangkat')).setValue(pk); sh.getRange(r._b, lajur('Oleh'), 1, 2).setValues([[saya.nama, masa]]); });
+    BACA_ = {};
+    return Object.assign(penilaianKlien_(saya, u, t), { disimpan: ahli.length });
   });
 }
 function buangAhli(id) {
@@ -1257,9 +1297,9 @@ function rumah(tahun) {
 
 /** Bahan kiraan bagi semua murid tahun itu, dikumpulkan sekali sahaja. */
 function bahanPajsk_(tahun) {
-  const komp = {}, ahli = {}, hadir = {}, sertai = {}, tanding = {}, nilai = {}, push = (o, k, v) => { (o[k] = o[k] || []).push(v); };
-  unit_().forEach(u => { komp[u.id] = u.k; });
-  baca_('ahli', tahun).forEach(r => push(ahli, r['Murid ID'] + '|' + komp[r['Unit ID']], { u: r['Unit ID'], un: r.Unit, jw: r.Jawatan || 'Ahli' }));
+  const komp = {}, ahli = {}, hadir = {}, sertai = {}, tanding = {}, nilai = {}, pangkat = {}, push = (o, k, v) => { (o[k] = o[k] || []).push(v); };
+  unit_().forEach(u => { komp[u.id] = u.k; pangkat[u.id] = pangkatUnit_(u) || {}; });
+  baca_('ahli', tahun).forEach(r => push(ahli, r['Murid ID'] + '|' + komp[r['Unit ID']], { u: r['Unit ID'], un: r.Unit, jw: r.Jawatan || 'Ahli', pk: r.Pangkat || '', mpk: pangkat[r['Unit ID']][r.Pangkat] || 0 }));
   baca_('jumpa', tahun).forEach(r => {
     const st = {};
     json_(r.Ketidakhadiran, []).forEach(x => { st[x.i] = x.s; });
@@ -1278,7 +1318,8 @@ function komponen_(b, p, idMurid, k) {
   // Ahli aktif (garis panduan KPM): hadir sekurang-kurangnya enam kali atau 50%
   return { ahli, h, dikira, jw: asas === 'Ahli' && (dikira >= 6 || (h.n && dikira / h.n >= .5)) ? 'Ahli Aktif' : asas, s: (b.sertai[idMurid] || []).filter(x => x.t.k === k) };
 }
-const markahJawatan_ = (p, jw) => (p.jawatan[jw] != null ? p.jawatan[jw] : jw === 'Ahli Aktif' ? p.jawatan.Ahli : 0) || 0;
+/** Yang tertinggi antara jawatan (Jadual 3) dan pangkat badan beruniform. */
+const markahJawatan_ = (p, x) => Math.max((p.jawatan[x.jw] != null ? p.jawatan[x.jw] : x.jw === 'Ahli Aktif' ? p.jawatan.Ahli : 0) || 0, x.ahli.mpk);
 /** Penyertaan dengan markah TERTINGGI: {m, x} atau null. */
 const tertinggi_ = (s, nilai) => s.reduce((a, x) => { const m = nilai(x); return m != null && (a === null || m > a.m) ? { m, x } : a; }, null);
 const bundar_ = n => Math.round(n * 100) / 100;
@@ -1288,7 +1329,7 @@ function kiraKoko_(b, p, idMurid, k) {
   const x = komponen_(b, p, idMurid, k);
   if (!x) return null;
   const s = x.s.filter(y => pelibatan_(y.c) === 'I'), ps = tertinggi_(s, y => p.sertai[y.t.p]), pc = tertinggi_(s, y => (p.capai[y.t.p] || {})[y.c]);
-  const out = { mHadir: p.hadir == null || !x.h.n ? 0 : bundar_(p.hadir * x.dikira / x.h.n), mJawatan: markahJawatan_(p, x.jw), mSertai: ps ? ps.m : 0, mCapai: pc ? pc.m : 0 };
+  const out = { mHadir: p.hadir == null || !x.h.n ? 0 : bundar_(p.hadir * x.dikira / x.h.n), mJawatan: markahJawatan_(p, x), mSertai: ps ? ps.m : 0, mCapai: pc ? pc.m : 0 };
   out.jumlah = Math.min(p.had, bundar_(out.mHadir + out.mJawatan + out.mSertai + out.mCapai));
   return out;
 }
@@ -1299,8 +1340,8 @@ function kiraPajsk_(b, p, idMurid, k) {
   const nl = b.nilai[idMurid + '|' + x.ahli.u] || { km: [], kh: '' }, ps = tertinggi_(x.s, y => KO_KPM.pelibatan[pelibatan_(y.c)][y.t.p]), pc = tertinggi_(x.s, y => (KO_KPM.capai[y.t.p] || {})[y.c]);
   const auto = tertinggi_(x.s.filter(y => y.t.p === 'sekolah'), y => KO_KPM.khidmat[KHIDMAT_SEKOLAH_[pelibatan_(y.c)]][1]), khAuto = auto ? KHIDMAT_SEKOLAH_[pelibatan_(auto.x.c)] : '', mk = z => (KO_KPM.khidmat[z] || ['', 0])[1];
   const kh = mk(khAuto) > mk(nl.kh) ? khAuto : KO_KPM.khidmat[nl.kh] ? nl.kh : '';
-  const out = { un: x.ahli.un, jw: x.ahli.jw + (x.jw === 'Ahli Aktif' && x.ahli.jw === 'Ahli' ? ' aktif' : ''), h: x.h.h, b: x.h.b, n: x.h.n, km: nl.km, kh, khAuto,
-    mHadir: bundar_(KO_KPM.hadir * Math.min(KO_KPM.jumpa, x.dikira) / KO_KPM.jumpa), mJawatan: markahJawatan_(p, x.jw), mSertai: ps ? ps.m : 0, bSertai: ps ? KO_PERINGKAT[ps.x.t.p] + ', Pelibatan ' + pelibatan_(ps.x.c) : '',
+  const out = { un: x.ahli.un, jw: x.ahli.jw + (x.jw === 'Ahli Aktif' && x.ahli.jw === 'Ahli' ? ' aktif' : '') + (x.ahli.pk ? ' · ' + x.ahli.pk : ''), h: x.h.h, b: x.h.b, n: x.h.n, km: nl.km, kh, khAuto,
+    mHadir: bundar_(KO_KPM.hadir * Math.min(KO_KPM.jumpa, x.dikira) / KO_KPM.jumpa), mJawatan: markahJawatan_(p, x), mSertai: ps ? ps.m : 0, bSertai: ps ? KO_PERINGKAT[ps.x.t.p] + ', Pelibatan ' + pelibatan_(ps.x.c) : '',
     mCapai: pc ? pc.m : 0, bCapai: pencapaian_(pc), mKomitmen: Math.min(10, nl.km.reduce((a, y) => a + (KO_KPM.komitmen[y] || ['', 0])[1], 0)), mKhidmat: mk(kh), bKhidmat: kh ? KO_KPM.khidmat[kh][0] : '' };
   out.jumlah = bundar_(out.mHadir + out.mJawatan + out.mSertai + out.mCapai + out.mKomitmen + out.mKhidmat);
   out.peratus = bundar_(out.jumlah / KO_KPM.penuh * 100);
@@ -1333,7 +1374,7 @@ function pajsk(kelas, tahun) {
 function penilaianKlien_(saya, u, tahun) {
   const semasa = tahun === tetapan_().tahun, b = bahanPajsk_(tahun), p = tetapan_().pajsk, ada = {};
   baca_('nilai', tahun).forEach(r => { if (r['Unit ID'] === u.id) ada[r['Murid ID']] = 1; });
-  return { unit: u.id, tahun, boleh: bolehTulis_(tahun) && bolehUnit_(saya, u.id, tahun), murid: baca_('ahli', tahun).filter(r => r['Unit ID'] === u.id).map(r => { const a = ahliKlien_(r, semasa); return { m: a.m, n: a.n, k: a.k, dinilai: !!ada[a.m], p: kiraPajsk_(b, p, a.m, u.k) }; })
+  return { unit: u.id, tahun, pangkat: pangkatUnit_(u), boleh: bolehTulis_(tahun) && bolehUnit_(saya, u.id, tahun), murid: baca_('ahli', tahun).filter(r => r['Unit ID'] === u.id).map(r => { const a = ahliKlien_(r, semasa); return { m: a.m, n: a.n, k: a.k, dinilai: !!ada[a.m], p: kiraPajsk_(b, p, a.m, u.k) }; })
     .sort((x, y) => (x.k < y.k ? -1 : x.k > y.k ? 1 : x.n < y.n ? -1 : 1)) };
 }
 function penilaian(idUnit, tahun) { const saya = wajibKoku_(); return penilaianKlien_(saya, unitSah_(idUnit), tahunSah_(tahun)); }

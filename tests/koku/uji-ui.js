@@ -202,7 +202,9 @@ async function uji(nama, fn) {
   await uji('PAJSK kelas, pecahan murid dan eksport CSV', async () => {
     await ke(page, 'pajsk/4%20NILAM'); await page.waitForSelector('#pjKelas'); const b = (await teks(page, '#vApp .jd tr:has-text("ADAM")')).replace(/\s+/g, ' '); assert.ok(/39.33 – – 17.88 E$/.test(b), b); await muat(page, 'pajsk'); await page.click('#pjCara summary'); await muat(page, 'jadual KPM'); await tangkap(page, '21-pajsk-kelas');
     const [turun] = await Promise.all([page.waitForEvent('download'), page.click('#btnCsv')]); assert.ok(/ADAM HARIZ/.test(fs.readFileSync(await turun.path(), 'utf8')));
-    await page.click('#vApp .jd button:has-text("ALYA")'); await page.waitForSelector('text=1 bersebab'); await tangkap(page, '07-pajsk'); await page.click('#btnKepalaKembali'); await page.waitForSelector('#pjKelas');
+    await page.click('#vApp .jd button:has-text("ALYA")'); await page.waitForSelector('text=1 bersebab'); await tangkap(page, '07-pajsk'); await muat(page, 'pecahan PAJSK');
+    const h = (await teks(page, '#vApp')).replace(/\s+/g, ' '); assert.ok(/Hadir 0 daripada 1 perjumpaan, 1 bersebab/.test(h) && /Bersebab: Sakit/.test(h) && /Mesyuarat agung/.test(h) && /Pertandingan Pantun KUSESS/.test(h) && /Menunjukkan kepemimpinan \(3\)/.test(h) && /Rekod: Pertandingan Pantun/.test(h), h);
+    await page.click('#btnPdfPajsk'); await oprSedia(page); const [pf] = await Promise.all([page.waitForEvent('download'), page.click('#btnMuatOpr')]); assert.ok(/^Laporan PAJSK ALYA .* 4 NILAM 2026\.pdf$/.test(pf.suggestedFilename()), pf.suggestedFilename()); fs.copyFileSync(await pf.path(), path.join(OUT, 'koku-pajsk.pdf')); await page.keyboard.press('Escape'); await page.click('#btnKepalaKembali'); await page.waitForSelector('#pjKelas'); await page.click('#btnPdfKelas'); await oprSedia(page); assert.ok(await page.locator('#oprIsi canvas').count() >= 5); await page.keyboard.press('Escape');
   });
   await uji('slip kokurikulum: bonus, slip seorang dan slip satu kelas (satu halaman setiap murid)', async () => {
     await ke(adm, 'slip/4%20NILAM'); await adm.waitForSelector('#btnSlipKelas'); await adm.click('#vApp tr:has-text("ADAM") .bonus-b'); await adm.fill('#bnJ', 'AJK Induk Sistem Rumah'); await adm.fill('#bnM', '5'); await adm.click('#bnSimpan'); await mesej(adm, /bonus disimpan/);
@@ -216,7 +218,7 @@ async function uji(nama, fn) {
   });
   await uji('murid: rekod sendiri, PAJSK dan pertandingan; tiada jubin guru', async () => {
     const pm = await buka(MURID, { viewport: { width: 360, height: 740 } }, '#tetapan'); await pm.waitForSelector('#vUtama:not(.tersembunyi)'); const t = await teks(pm, '#vUtama');
-    assert.ok(/ADAM HARIZ/.test(t) && /Rumah Waja/.test(t) && /Pantun/.test(t) && /39.33/.test(t) && !/ALYA|DANISH/.test(t), t); assert.strictEqual(await pm.locator('.jubin').count(), 0); await muat(pm, 'murid'); await tangkap(pm, '08-murid'); await pm.context().close();
+    assert.ok(/ADAM HARIZ/.test(t) && /Rumah Waja/.test(t) && /Pantun/.test(t) && /39.33/.test(t) && !/ALYA|DANISH/.test(t), t); assert.strictEqual(await pm.locator('.jubin').count(), 0); await muat(pm, 'murid'); await tangkap(pm, '08-murid'); await pm.click('#btnPajskSaya'); await oprSedia(pm); await pm.keyboard.press('Escape'); await pm.context().close();
   });
   await uji('360 px dan desktop: tiada limpahan pada semua halaman; sasaran sentuh ≥ 40 px', async () => {
     const pk = await buka(ADMIN, { viewport: { width: 360, height: 740 } }); await pk.waitForSelector('.jubin');

@@ -224,7 +224,11 @@ uji('PAJSK KPM (110): hadir / 12 x 40, jawatan, pelibatan dan pencapaian terting
   p.panggil(tA, 'simpanJumpa', jumpa(p)); p.panggil(tA, 'simpanJumpa', jumpa(p, { bil: 2, tiada: [], gambar: [] }));
   [tanding(p, { peserta: [{ m: p.id.ALYA, c: 'johan' }] }), tanding(p, { n: 'Pantun Negeri', p: 'negeri', peserta: [{ m: p.id.ALYA, c: 'sertai' }, { m: p.id.ADAM, c: 'pel2' }, { m: p.id.AIMAN, c: 'emas' }] })].forEach((d) => p.panggil(tA, 'tindakan', 'tanding', p.panggil(tA, 'simpanTanding', d).id, 'hantar'));
   // ALYA: hadir 1/12 x 40 = 3.33, pengerusi 10, negeri Pelibatan I 14, johan sekolah 8, peserta sekolah (khidmat) 10
-  sama(k('ALYA').kelab, { un: 'Persatuan Bahasa Melayu', jw: 'Pengerusi', h: 1, b: 1, n: 2, km: [], kh: 'peserta', khAuto: 'peserta', mHadir: 3.33, mJawatan: 10, mSertai: 14, bSertai: 'Negeri, Pelibatan I', mCapai: 8, bCapai: 'Johan, Sekolah',
+  const { u: uA, dikira, hd, td, j1, j2, nSertai, nCapai, nKhidmat, ...alya } = k('ALYA').kelab;
+  sama([uA, dikira, hd, j1, j2, nSertai, nCapai, nKhidmat], ['K01', 1, [[0, 'b', 'Sakit'], [1, 'h', '']], 10, 0, 'Pantun Negeri', 'Pertandingan Pantun', 'Pertandingan Pantun']);
+  sama(td.map((z) => [z.n, z.p, z.v, z.c, z.ms, z.mc, z.mk]), [['Pertandingan Pantun', 'sekolah', 'I', 'johan', 0, 8, 10], ['Pantun Negeri', 'negeri', 'I', 'sertai', 14, 0, 0]]);
+  sama(p.panggil(tB, 'pajsk', '4 NILAM').jumpa, { K01: [{ bil: 1, tarikh: HARI, aktiviti: 'Pengucapan awam' }, { bil: 2, tarikh: HARI, aktiviti: 'Pengucapan awam' }] });
+  sama(alya, { un: 'Persatuan Bahasa Melayu', jw: 'Pengerusi', h: 1, b: 1, n: 2, km: [], kh: 'peserta', khAuto: 'peserta', mHadir: 3.33, mJawatan: 10, mSertai: 14, bSertai: 'Negeri, Pelibatan I', mCapai: 8, bCapai: 'Johan, Sekolah',
     mKomitmen: 0, mKhidmat: 10, bKhidmat: 'Atlet atau peserta', jumlah: 45.33, peratus: 41.21 });
   sama([k('ALYA').purata, k('ALYA').ekstra, k('ALYA').jumlah, k('ALYA').gred], [20.61, 0, 20.61, 'D']);
   const s = (n) => { const x = k(n).kelab; return [x.jw, x.mHadir, x.mJawatan, x.mSertai, x.mCapai, x.mKhidmat]; };
@@ -237,7 +241,9 @@ uji('PAJSK KPM (110): hadir / 12 x 40, jawatan, pelibatan dan pencapaian terting
   // murid melihat markahnya sendiri, dan tiada nama murid lain
   const m = p.panggil(tokenUji('m-3@moe-dl.edu.my'), 'muatAwal');
   sama([m.peranan, m.saya, m.pajsk.kelab.jumlah, m.pajsk.gred, m.tanding.length, m.tahun], ['MURID', { nama: 'ALYA MAISARAH BINTI RAZAK', kelas: '4 NILAM', rumah: 'Satria' }, 82, 'C', 2, 2026]);
-  assert.ok(!/ADAM|DANISH|AMINAH/.test(JSON.stringify(m)));
+  assert.ok(!/ADAM|DANISH|AMINAH/.test(JSON.stringify(m))); sama([m.jumpa.K01.length, m.pajsk.nEkstra], [13, 'Ketua Kelas']);
+  // penyertaan bagi komponen yang murid itu bukan ahli: disenaraikan, tidak dikira
+  p.panggil(tB, 'tindakan', 'tanding', p.panggil(tB, 'simpanTanding', tanding(p, { unit: 'U06', n: 'Kawad', guru: [BADRUL], peserta: [{ m: p.id.ALYA, c: 'naib' }] })).id, 'hantar'); sama([k('ALYA').uniform, k('ALYA').lain.map((z) => [z.k, z.n]), k('ALYA').jumlah], [null, [['uniform', 'Kawad']], 42.28]);
 });
 uji('pangkat badan beruniform (KPM): markah tertinggi antara jawatan dan pangkat; ramai sekali gus; dibawa ke tahun berikutnya; unit lain tiada pangkat', () => {
   const p = baharu(), y = (t, tahun, fn, ...args) => { const j = JSON.parse(p.doPostMentah(JSON.stringify({ fn, args, idToken: t, tahun }))); if (!j.ok) throw new Error(j.error); return j.data; };

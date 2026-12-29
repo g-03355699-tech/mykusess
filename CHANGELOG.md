@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.98.0 — 30 Dis 2026
+**Koku 1.11.0: butiran penuh PAJSK dan laporan PDF**
+- Halaman PAJSK setiap murid memaparkan setiap perjumpaan (hadir, tidak hadir, bersebab dan sebabnya), nama pertandingan, ciri komitmen, sumber khidmat sumbangan, serta markah jawatan dan pangkat
+- Laporan PAJSK dalam PDF: seorang murid, satu kelas, atau laporan sendiri bagi murid
+- Fail Excel (CSV) kelas menyertakan bilangan perjumpaan, ciri komitmen, khidmat dan nama pertandingan
+- Penyertaan dalam komponen yang murid itu bukan ahli dinyatakan, tetapi tidak dikira
+
 ## 1.97.0 — 30 Dis 2026
 **Koku 1.10.0: pangkat badan beruniform dan markah pingat**
 - Pangkat mengikut garis panduan PAJSK KPM bagi BSMM, Kadet Bomba, Kadet Polis, Kadet Remaja Sekolah, Pengakap dan Puteri Islam; ditetapkan seorang atau ramai murid sekali gus

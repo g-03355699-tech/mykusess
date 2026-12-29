@@ -312,6 +312,7 @@
     .md textarea[id^="l_"] { field-sizing: content; min-height: 96px; } .jd .bonus-b { min-width: 44px; text-align: right; } .pautan-b { border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; min-height: 44px; padding: 0 4px; cursor: pointer; } .guru-h { cursor: default; } .bil-h { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; } .bil-h i { font-style: normal; font-size: 11px; font-weight: 600; min-width: 24px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: var(--jubin); color: var(--kelabu); } .bil-h i.ya { background: var(--utama); color: #fff; }
     .logo-u { display: grid; place-items: center; min-height: 120px; border-radius: 14px; background: var(--jubin); padding: 12px; margin-bottom: 14px; } .logo-u img { max-width: 200px; max-height: 160px; object-fit: contain; } .logo-u span { color: var(--kelabu); font-size: 13px; display: grid; justify-items: center; gap: 6px; }
     .blok-p { margin-bottom: 14px; } .blok-p .lb { font-size: 12.5px; font-weight: 600; color: var(--utama); } .blok-p p { margin: 4px 0 0; font-size: 14px; line-height: 1.65; } .akt-l > small { display: block; color: var(--kelabu); font-size: 12.5px; margin: 3px 0 6px; }
+    .jd.pj td { vertical-align: top; } .jd.pj td span { display: block; } .jd.pj td > small:not(.had-m) { display: block; color: var(--kelabu); font-size: 11.5px; line-height: 1.45; } .tj-p { font-size: 13.5px; margin: 18px 0 4px; } .st-h { font-weight: 600; } .st-h.h { color: var(--hijau); } .st-h.t { color: var(--merah); } .st-h.b { color: var(--kuning); }
     .had-m { color: var(--kelabu); font-weight: 400; font-size: 11px; } .buka-j { min-height: 44px; display: flex; align-items: center; font-size: 13.5px; font-weight: 600; color: var(--utama); cursor: pointer; }
     label.kb.nl { cursor: pointer; } .nl input { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--utama); } .nl-bar { position: sticky; bottom: 0; background: var(--kad); padding: 2px 0 10px; } .cips button:disabled { opacity: .45; cursor: default; }
     /* pemantauan: telefon = kad dengan perkara yang belum lengkap; skrin lebar = jadual */
@@ -1301,7 +1302,9 @@ async function paparPdf(o) {
   try {
     const lib = await muatPdfJs(), pdf = await lib.getDocument({ data: new Uint8Array(await o.blob.arrayBuffer()) }).promise;
     const isi = document.createDocumentFragment();
-    for (let i = 1; i <= pdf.numPages; i++) { const h = await pdf.getPage(i), v = h.getViewport({ scale: 2 }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await h.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; isi.appendChild(c); }
+    const had = pdf.numPages > 36 ? 12 : pdf.numPages;          // kelas penuh: pratonton sebahagian sahaja supaya telefon tidak kehabisan ingatan
+    if (had < pdf.numPages) $('oprMaklumat').innerHTML = `<p class="kecil">Pratonton ${had} daripada ${pdf.numPages} halaman. Fail yang dimuat turun lengkap.</p>`;
+    for (let i = 1; i <= had; i++) { const h = await pdf.getPage(i), v = h.getViewport({ scale: 2 }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await h.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; isi.appendChild(c); }
     if (OPR === o) { $('oprIsi').innerHTML = ''; $('oprIsi').appendChild(isi); }
   } catch (e) { $('oprIsi').innerHTML = kosong('Pratonton tidak dapat dipaparkan. Guna butang Muat turun PDF.'); }
 }
@@ -1431,20 +1434,76 @@ function halRumah() {
 
 /* ---------- PAJSK ---------- */
 const jumlahP = x => x ? x.jumlah : '–';
-const barisPajsk = (t, r, m, had) => `<tr><td>${t}</td><td>${r || '–'}</td><td class="n">${m}<small class="had-m">/${had}</small></td></tr>`;
-function pecahanPajsk(k, x) {
-  return kad(esc(KOMP[k]), !x ? kosong('Belum menjadi ahli mana-mana unit.') : `<p class="kecil" style="margin:-6px 0 8px"><b>${esc(x.un)}</b></p><table class="jd"><tr><th>Perkara</th><th>Rekod</th><th class="n">Markah</th></tr>${barisPajsk('Kehadiran', `${x.h} kali hadir (${x.n} perjumpaan)${x.b ? ', ' + x.b + ' bersebab' : ''}`, x.mHadir, 40)}${barisPajsk('Jawatan', esc(x.jw), x.mJawatan, 10)}${barisPajsk('Pelibatan', esc(x.bSertai), x.mSertai, 20)}${barisPajsk('Komitmen', x.km.length ? x.km.length + ' ciri' : 'Belum dinilai', x.mKomitmen, 10)}${barisPajsk('Khidmat sumbangan', esc(x.bKhidmat), x.mKhidmat, 10)}${barisPajsk('Pencapaian', esc(x.bCapai), x.mCapai, 20)}<tr><td><b>Jumlah</b></td><td>${x.peratus}%</td><td class="n"><b>${x.jumlah}</b><small class="had-m">/110</small></td></tr></table>`);
+/* Butiran satu komponen, dikongsi oleh paparan dan PDF. q = {jumpa, sebab, kpm}: jawapan `pajsk` (kelas) atau D (murid). */
+const STATUS_H = { h: 'Hadir', t: 'Tidak hadir', b: 'Bersebab' };
+function rincianPajsk(x, q) {
+  const [jw, pk] = x.jw.split(' · '), g = q.kpm.komitmen, senarai = q.jumpa[x.u] || [];
+  return {
+    baris: [
+      ['Kehadiran', x.n ? [`Hadir ${x.h} daripada ${x.n} perjumpaan${x.b ? `, ${x.b} bersebab${q.sebab ? ' (dikira hadir)' : ''}` : ''}`, `${Math.min(12, x.dikira)}/12 kali dikira`] : ['Belum ada perjumpaan direkod'], x.mHadir, 40],
+      ['Jawatan', pk ? [`Jawatan: ${jw} (${x.j1})`, `Pangkat: ${pk} (${x.j2})`] : [jw], x.mJawatan, 10],
+      ['Pelibatan', x.nSertai ? [x.nSertai, x.bSertai] : ['Tiada penyertaan peringkat daerah ke atas'], x.mSertai, 20],
+      ['Komitmen', x.km.length ? x.km.filter(z => g[z]).map(z => `${g[z][0]} (${g[z][1]})`) : ['Belum dinilai'], x.mKomitmen, 10],
+      ['Khidmat sumbangan', x.kh ? [x.bKhidmat, x.nKhidmat ? 'Rekod: ' + x.nKhidmat : 'Dinilai oleh guru penasihat'] : ['Tiada'], x.mKhidmat, 10],
+      ['Pencapaian', x.nCapai ? [x.nCapai, x.bCapai] : ['Tiada'], x.mCapai, 20]
+    ],
+    jumpa: x.hd.map(([i, s, c]) => { const j = senarai[i] || {}; return { bil: j.bil, tarikh: tarikhPendek(j.tarikh || ''), akt: j.aktiviti || '', s, teks: STATUS_H[s] + (c ? ': ' + c : '') }; }),
+    tanding: x.td.map(barisTd)
+  };
 }
-const ringkasPajsk = m => kad('Markah PAJSK', `<div class="stat"><div><b>${m.purata}</b>Purata dua terbaik (%)</div><div><b>${m.ekstra}</b>Ekstra kurikulum</div><div><b>${m.jumlah}</b>Jumlah</div><div><b>${m.gred}</b>Gred</div></div><p class="nota">Anggaran Koku mengikut garis panduan PAJSK KPM. Markah rasmi ialah markah dalam sistem PAJSK KPM.</p>`);
+const barisTd = t => ({ n: t.n + (t.a ? ' (' + t.a + ')' : ''), info: PERINGKAT[t.p] + ' · ' + julatTarikh(t.tarikh, t.tamat), capai: CAPAI[t.c] + (/^pel/.test(t.c) ? '' : ', Pelibatan I'), ms: t.ms, mc: t.mc, mk: t.mk });
+function pecahanPajsk(k, x, q, lain) {
+  if (!x) return kad(esc(KOMP[k]), kosong('Belum menjadi ahli mana-mana unit.') + (lain.length ? `<div class="kotak-nota">${lain.length} penyertaan direkod dalam komponen ini tetapi tidak dikira kerana murid bukan ahli: ${lain.map(t => esc(t.n)).join(', ')}.</div>` : ''));
+  const r = rincianPajsk(x, q), tajuk = t => `<h3 class="tj-p">${t}</h3>`;
+  return kad(esc(KOMP[k]) + ` <small>${x.jumlah}/110 · ${x.peratus}%</small>`, `<p class="kecil" style="margin:-6px 0 8px"><b>${esc(x.un)}</b></p>
+    <table class="jd pj"><tr><th>Perkara</th><th>Rekod</th><th class="n">Markah</th></tr>${r.baris.map(b => `<tr><td>${b[0]}</td><td>${b[1].map((z, i) => i && b[0] !== 'Komitmen' ? `<small>${esc(z)}</small>` : `<span>${esc(z)}</span>`).join('')}</td><td class="n">${b[2]}<small class="had-m">/${b[3]}</small></td></tr>`).join('')}<tr><td><b>Jumlah</b></td><td>${x.peratus}%</td><td class="n"><b>${x.jumlah}</b><small class="had-m">/110</small></td></tr></table>
+    ${tajuk(`Perjumpaan (${r.jumpa.length})`)}${r.jumpa.length ? `<table class="jd pj"><tr><th>Bil.</th><th>Tarikh</th><th>Aktiviti</th><th class="n">Kehadiran</th></tr>${r.jumpa.map(j => `<tr><td>${j.bil}</td><td>${j.tarikh.replace(/ \d{4}$/, '')}</td><td>${esc(j.akt)}</td><td class="n"><span class="st-h ${j.s}">${esc(j.teks)}</span></td></tr>`).join('')}</table>` : kosong('Belum ada perjumpaan direkod.')}
+    ${tajuk(`Pertandingan dan program (${r.tanding.length})`)}${r.tanding.length ? `<table class="jd pj"><tr><th>Pertandingan</th><th>Pencapaian</th><th class="n">Pelibatan</th><th class="n">Capai</th></tr>${r.tanding.map(t => `<tr><td><span>${esc(t.n)}</span><small>${esc(t.info)}</small></td><td>${esc(t.capai)}${t.mk ? `<small>Khidmat ${t.mk}</small>` : ''}</td><td class="n">${t.ms}</td><td class="n">${t.mc}</td></tr>`).join('')}</table><p class="nota">Markah tertinggi sahaja dikira bagi pelibatan, pencapaian dan khidmat.</p>` : kosong('Belum ada pertandingan yang dikira.')}`);
+}
+const semuaPecahan = (m, q) => Object.keys(KOMP).map(z => pecahanPajsk(z, m[z], q, m.lain.filter(t => t.k === z))).join('');
+/** Laporan PAJSK (PDF): seorang murid atau satu kelas; setiap murid bermula pada halaman baharu. */
+async function binaPdfPajsk(murid, q, nama) {
+  const P = await dokumen(), tajuk = 'LAPORAN PAJSK ' + q.tahun, A = aliranPdf(P, tajuk), L3 = [.23, .59, .18];
+  murid.forEach((m, i) => {
+    if (i) { A.halaman(); kepalaOpr(P, tajuk); A.y = 92; }
+    A.y = jadualOpr(P, [['NAMA', m.n], ['KELAS', m.k, 'RUMAH SUKAN', m.r || '–']], A.y, 9, true) + 12;
+    const lr = [.27, .35, .19, .19], kr = { lebar: lr, saiz: 8.5, tengah: [2, 3] };
+    A.seksyen('RINGKASAN MARKAH', 90); A.baris(['Komponen', 'Unit', 'Jumlah (110)', 'Peratus'], { ...kr, tebal: [0, 1, 2, 3] });
+    Object.keys(KOMP).forEach(z => A.baris([KOMP[z], m[z] ? m[z].un : 'Bukan ahli mana-mana unit', m[z] ? String(m[z].jumlah) : '–', m[z] ? m[z].peratus + '%' : '–'], kr));
+    const j2 = { lebar: [.62, .38], saiz: 8.5, tebal: [0], tengah: [1] };
+    A.baris(['Purata dua komponen terbaik (%)', String(m.purata)], j2); A.baris(['Ekstra kurikulum' + (m.nEkstra ? ': ' + m.nEkstra : ''), String(m.ekstra)], j2); A.baris(['Jumlah', String(m.jumlah)], j2); A.baris(['Gred', m.gred], j2);
+    Object.keys(KOMP).forEach(z => {
+      const x = m[z]; if (!x) return;
+      const r = rincianPajsk(x, q), kt = { lebar: L3, saiz: 8.5, tebal: [0], tengah: [2] }, kepala = () => A.baris(['Perkara', 'Rekod', 'Markah'], { ...kt, tebal: [0, 1, 2] });
+      A.y += 14; A.seksyen((KOMP[z] + ': ' + x.un).toUpperCase(), 150); kepala();
+      r.baris.forEach(b => A.baris([b[0], b[1].join('\n'), b[2] + ' / ' + b[3]], { ...kt, kepala }));
+      A.baris(['Jumlah', x.peratus + '%', x.jumlah + ' / 110'], { ...kt, tebal: [0, 1, 2] });
+      const lj = { lebar: [.07, .16, .5, .27], saiz: 8, tengah: [0, 1] }, kj = () => A.baris(['Bil.', 'Tarikh', 'Perjumpaan', 'Kehadiran'], { ...lj, tebal: [0, 1, 2, 3] });
+      if (r.jumpa.length) { A.y += 6; A.ruang(44); kj(); r.jumpa.forEach(j => A.baris([String(j.bil), j.tarikh, j.akt, j.teks], { ...lj, kepala: kj })); }
+      const lt = { lebar: [.47, .25, .14, .14], saiz: 8, tengah: [2, 3] }, kp = () => A.baris(['Pertandingan / program', 'Pencapaian', 'Markah pelibatan', 'Markah pencapaian'], { ...lt, tebal: [0, 1, 2, 3] });
+      if (r.tanding.length) { A.y += 6; A.ruang(50); kp(); r.tanding.forEach(t => A.baris([t.n + '\n' + t.info, t.capai + (t.mk ? '\nKhidmat ' + t.mk : ''), String(t.ms), String(t.mc)], { ...lt, kepala: kp })); }
+    });
+    A.ruang(30); A.y += 14; P.d.setFont('Poppins', 'normal'); P.d.setFontSize(7.5); P.d.setTextColor(70, 70, 70);
+    P.d.text('Anggaran Koku mengikut garis panduan PAJSK KPM; markah tertinggi sahaja dikira bagi pelibatan, pencapaian dan khidmat. Markah rasmi ialah markah dalam sistem PAJSK KPM.', A.X, A.y, { maxWidth: A.L });
+  });
+  return A.siap('Laporan PAJSK ' + nama + ' ' + q.tahun);
+}
+/** id kosong = semua murid kelas itu. */
+function bukaPdfPajsk(k, id) {
+  const x = C['pajsk|' + k], m = x.murid.filter(z => !id || z.id === id).map(z => Object.assign({ k }, z));
+  return bukaPdf(id ? 'Laporan PAJSK' : 'Laporan PAJSK ' + k, () => binaPdfPajsk(m, { ...x, kpm: D.kpm }, id ? m[0].n + ' ' + k : k));
+}
+const pajskSaya = () => bukaPdf('Laporan PAJSK', () => binaPdfPajsk([Object.assign({ n: D.saya.nama, k: D.saya.kelas, r: D.saya.rumah }, D.pajsk)], D, D.saya.nama));
+const ringkasPajsk = m => kad('Markah PAJSK', `<div class="stat"><div><b>${m.purata}</b>Purata dua terbaik (%)</div><div><b>${m.ekstra}</b>Ekstra kurikulum${m.nEkstra ? '<br>' + esc(m.nEkstra) : ''}</div><div><b>${m.jumlah}</b>Jumlah</div><div><b>${m.gred}</b>Gred</div></div><p class="nota">Anggaran Koku mengikut garis panduan PAJSK KPM. Markah rasmi ialah markah dalam sistem PAJSK KPM.</p>`);
 function halPajsk(kelas, idM) {
   const k = kelas || D.kelas[0];
   if (!k) return papar(kad('PAJSK', kosong('Belum ada ahli unit bagi tahun ini.')));
   const c = 'pajsk|' + k;
   denganData(() => C[c], async () => { C[c] = await run('pajsk', k, D.tahun); }, () => {
     const x = C[c], m = idM && x.murid.find(z => z.id === idM);
-    if (m) return papar(`<div class="remah"><b>${esc(m.n)}</b></div>` + ringkasPajsk(m) + Object.keys(KOMP).map(z => pecahanPajsk(z, m[z])).join(''));
+    if (m) return papar(`<div class="remah"><b>${esc(m.n)}</b></div>` + ringkasPajsk(m) + `<button class="btn" id="btnPdfPajsk" style="margin:0 0 14px" onclick="bukaPdfPajsk('${esc(k)}', '${m.id}')"><span data-ik="pdf"></span>PDF laporan PAJSK</button>` + semuaPecahan(m, { ...x, kpm: D.kpm }));
     papar(kad('PAJSK murid', `<div class="md"><select id="pjKelas" aria-label="Kelas" onchange="pergi('pajsk/' + encodeURIComponent(this.value))">${D.kelas.map(z => `<option ${z === k ? 'selected' : ''}>${esc(z)}</option>`).join('')}</select></div>
-      <table class="jd"><tr><th>Murid</th><th class="n">Kelab</th><th class="n">Uniform</th><th class="n">Sukan</th><th class="n">Jumlah</th><th class="n">Gred</th></tr>${x.murid.map(z => `<tr><td><button data-m="${z.id}" onclick="pergi('pajsk/' + encodeURIComponent('${esc(k)}') + '/' + this.dataset.m)">${esc(z.n)}</button></td><td class="n">${jumlahP(z.kelab)}</td><td class="n">${jumlahP(z.uniform)}</td><td class="n">${jumlahP(z.sukan)}</td><td class="n"><b>${z.jumlah}</b></td><td class="n"><b>${z.gred}</b></td></tr>`).join('')}</table><button class="btn garis" id="btnCsv" onclick="eksportPajsk('${esc(k)}')">Eksport untuk Excel (CSV)</button><p class="nota">Setiap komponen daripada 110. Jumlah = purata peratus dua komponen terbaik + ekstra kurikulum (markah bonus dalam Slip Koku), maksimum 100. Hanya murid yang menjadi ahli sekurang-kurangnya satu unit disenaraikan.</p>`) + jadualKpm());
+      <table class="jd"><tr><th>Murid</th><th class="n">Kelab</th><th class="n">Uniform</th><th class="n">Sukan</th><th class="n">Jumlah</th><th class="n">Gred</th></tr>${x.murid.map(z => `<tr><td><button data-m="${z.id}" onclick="pergi('pajsk/' + encodeURIComponent('${esc(k)}') + '/' + this.dataset.m)">${esc(z.n)}</button></td><td class="n">${jumlahP(z.kelab)}</td><td class="n">${jumlahP(z.uniform)}</td><td class="n">${jumlahP(z.sukan)}</td><td class="n"><b>${z.jumlah}</b></td><td class="n"><b>${z.gred}</b></td></tr>`).join('')}</table><p class="nota">Tekan nama murid untuk butiran penuh.</p><div class="baris"><button class="btn garis" id="btnPdfKelas" onclick="bukaPdfPajsk('${esc(k)}')"><span data-ik="pdf"></span>PDF semua murid</button><button class="btn garis" id="btnCsv" onclick="eksportPajsk('${esc(k)}')">Excel (CSV)</button></div><p class="nota">Setiap komponen daripada 110. Jumlah = purata peratus dua komponen terbaik + ekstra kurikulum (markah bonus dalam Slip Koku), maksimum 100. Hanya murid yang menjadi ahli sekurang-kurangnya satu unit disenaraikan.</p>`) + jadualKpm());
   });
 }
 /** Jadual rujukan PAJSK KPM (D.kpm daripada pelayan). */
@@ -1457,8 +1516,8 @@ function jadualKpm() {
     <p class="kecil" style="margin-top:10px"><b>Komitmen (10)</b>: maksimum ${g.maksKomitmen} ciri, dinilai oleh guru penasihat. <b>Khidmat sumbangan (10)</b>: ${Object.values(g.khidmat).map(z => esc(z[0]) + ' ' + z[1]).join(', ')}. Pertandingan peringkat sekolah dikira di sini secara automatik. Pingat emas, perak dan gangsa tidak dikira sebagai pencapaian.</p></details>`);
 }
 function eksportPajsk(k) {
-  const x = C['pajsk|' + k], medan = [['Unit', 'un'], ['Jawatan', 'jw'], ['Kali hadir', 'h'], ['Kehadiran (40)', 'mHadir'], ['Jawatan (10)', 'mJawatan'], ['Pelibatan (20)', 'mSertai'], ['Komitmen (10)', 'mKomitmen'], ['Khidmat (10)', 'mKhidmat'], ['Pencapaian (20)', 'mCapai'], ['Jumlah (110)', 'jumlah'], ['Peratus', 'peratus']];
-  const d = { lajur: ['Nama', 'Kelas', 'Rumah'].concat(...Object.keys(KOMP).map(z => medan.map(t => KOMP[z] + ': ' + t[0])), 'Purata dua terbaik', 'Ekstra kurikulum', 'Jumlah', 'Gred').map(tajuk => ({ tajuk })), rekod: x.murid.map(m => [m.n, k, m.r].concat(...Object.keys(KOMP).map(z => medan.map(t => m[z] ? m[z][t[1]] : '')), m.purata, m.ekstra, m.jumlah, m.gred)) };
+  const x = C['pajsk|' + k], medan = [['Unit', 'un'], ['Jawatan', 'jw'], ['Kali hadir', 'h'], ['Perjumpaan', 'n'], ['Ciri komitmen', z => z.km.map(t => D.kpm.komitmen[t][0]).join('; ')], ['Khidmat sumbangan', 'bKhidmat'], ['Pertandingan', z => z.td.map(t => t.n + ' (' + PERINGKAT[t.p] + ', ' + CAPAI[t.c] + ')').join('; ')], ['Kehadiran (40)', 'mHadir'], ['Jawatan (10)', 'mJawatan'], ['Pelibatan (20)', 'mSertai'], ['Komitmen (10)', 'mKomitmen'], ['Khidmat (10)', 'mKhidmat'], ['Pencapaian (20)', 'mCapai'], ['Jumlah (110)', 'jumlah'], ['Peratus', 'peratus']];
+  const d = { lajur: ['Nama', 'Kelas', 'Rumah'].concat(...Object.keys(KOMP).map(z => medan.map(t => KOMP[z] + ': ' + t[0])), 'Purata dua terbaik', 'Ekstra kurikulum', 'Jumlah', 'Gred').map(tajuk => ({ tajuk })), rekod: x.murid.map(m => [m.n, k, m.r].concat(...Object.keys(KOMP).map(z => medan.map(t => !m[z] ? '' : typeof t[1] === 'function' ? t[1](m[z]) : m[z][t[1]])), m.purata, m.ekstra, m.jumlah, m.gred)) };
   OPR = { blob: new Blob([csvJadual(d)], { type: 'text/csv;charset=utf-8' }), nama: 'PAJSK ' + k + ' ' + x.tahun + '.csv' }; muatTurun();
 }
 
@@ -1554,7 +1613,7 @@ async function binaSlip(x, murid, nama) {
 /* ---------- Murid ---------- */
 function lukisMurid() {
   const s = D.saya;
-  return remahTahun() + kad(esc(s.nama), `<p class="kecil" style="margin:-6px 0 0">${esc(s.kelas)}${s.rumah ? ' · Rumah ' + esc(s.rumah) : ''}</p>`) + '<button class="btn" id="btnSlipSaya" style="margin:0 0 14px" onclick="slipSaya()"><span data-ik="pdf"></span>Slip kokurikulum saya</button>' + ringkasPajsk(D.pajsk) + Object.keys(KOMP).map(k => pecahanPajsk(k, D.pajsk[k])).join('') +
+  return remahTahun() + kad(esc(s.nama), `<p class="kecil" style="margin:-6px 0 0">${esc(s.kelas)}${s.rumah ? ' · Rumah ' + esc(s.rumah) : ''}</p>`) + '<button class="btn" id="btnSlipSaya" style="margin:0 0 14px" onclick="slipSaya()"><span data-ik="pdf"></span>Slip kokurikulum saya</button>' + ringkasPajsk(D.pajsk) + '<button class="btn garis" id="btnPajskSaya" style="margin:0 0 14px" onclick="pajskSaya()"><span data-ik="pdf"></span>Laporan PAJSK saya</button>' + semuaPecahan(D.pajsk, D) +
     kad('Pertandingan yang disertai', D.tanding.map(t => `<div class="kb"><span class="lgu">${ik('piala')}</span><span class="t"><b>${esc(t.n)}</b><small>${esc(PERINGKAT[t.p])} · ${tarikhPendek(t.tarikh)}${t.a ? ' · ' + esc(t.a) : ''}</small></span><span class="cp">${esc(CAPAI[t.c])}</span></div>`).join('') || kosong('Belum ada rekod pertandingan.')) + kosong('Jika rekod tidak tepat, maklumkan kepada guru penasihat unit anda.');
 }
 
@@ -1784,7 +1843,7 @@ function halPanduan() {
     p('mata', 'Pemantauan unit', '<p>Jubin <b>Pemantauan</b> memaparkan status pengisian setiap unit: guru penasihat, ahli, carta, perancangan, perjumpaan, OPR, penilaian PAJSK, laporan tahunan, visi dan misi, logo dan perlembagaan, serta bilangan pertandingan.</p><ol><li>Pilih komponen, atau tekan satu perkara untuk melihat unit yang belum melengkapkannya.</li><li>Hijau = lengkap, kuning = sebahagian, merah = belum. Tekan petak untuk membuka bahagian itu dalam unit.</li><li>Muat turun <b>PDF</b> atau <b>Excel</b> untuk mesyuarat.</li></ol>') +
     p('perisai', 'Semakan dan pengesahan OPR', '<p>OPR yang dihantar boleh disemak oleh penyelaras dahulu, kemudian disahkan oleh PK Kokurikulum. Pengesah juga boleh mengesahkan terus. OPR yang dipulangkan boleh dibetulkan dan dihantar semula. Rekod yang sudah disahkan dikunci.</p>') +
     p('bendera', 'Markah rumah sukan', '<p>Setiap murid memberi markah kepada rumahnya sendiri: markah penglibatan mengikut peringkat, ditambah markah tempat yang dimenangi. Rumah dibaca daripada tab Users. Rekod draf dan yang dipulangkan belum dikira.</p>') +
-    p('carta', 'PAJSK', '<p>Setiap komponen dinilai daripada 110 mengikut garis panduan PAJSK KPM: kehadiran 40, jawatan 10, pelibatan 20, komitmen 10, khidmat sumbangan 10 dan pencapaian 20.</p><ol><li>Kehadiran, jawatan, pelibatan dan pencapaian diambil daripada rekod Koku.</li><li>Guru penasihat menilai komitmen dan khidmat dalam unit, tab <b>Penilaian PAJSK</b>. Beberapa murid boleh dinilai sekali gus.</li><li>Badan beruniform: tetapkan pangkat dalam tab yang sama (<b>Tetapkan pangkat</b>), atau tekan nama murid dalam tab Ahli.</li><li>Dalam rekod pertandingan, pilih <b>Pelibatan II</b> bagi petugas dan jawatankuasa, atau <b>Pelibatan III</b> bagi penyokong.</li></ol><p>Markah dalam Koku membantu guru mengisi sistem PAJSK KPM; ia tidak dihantar ke sistem itu.</p>') +
+    p('carta', 'PAJSK', '<p>Setiap komponen dinilai daripada 110 mengikut garis panduan PAJSK KPM: kehadiran 40, jawatan 10, pelibatan 20, komitmen 10, khidmat sumbangan 10 dan pencapaian 20.</p><ol><li>Kehadiran, jawatan, pelibatan dan pencapaian diambil daripada rekod Koku.</li><li>Guru penasihat menilai komitmen dan khidmat dalam unit, tab <b>Penilaian PAJSK</b>. Beberapa murid boleh dinilai sekali gus.</li><li>Badan beruniform: tetapkan pangkat dalam tab yang sama (<b>Tetapkan pangkat</b>), atau tekan nama murid dalam tab Ahli.</li><li>Jubin <b>PAJSK</b>: tekan nama murid untuk melihat setiap perjumpaan, pertandingan dan ciri komitmen, dan muat turun laporannya sebagai PDF. PDF satu kelas juga boleh dijana.</li><li>Dalam rekod pertandingan, pilih <b>Pelibatan II</b> bagi petugas dan jawatankuasa, atau <b>Pelibatan III</b> bagi penyokong.</li></ol><p>Markah dalam Koku membantu guru mengisi sistem PAJSK KPM; ia tidak dihantar ke sistem itu.</p>') +
     p('pdf', 'Slip Koku', '<p>Jubin <b>Slip Koku</b> menjana slip pencapaian setiap murid, atau satu kelas sekali gus. Slip memakai markah kokurikulum sekolah (kehadiran 50, jawatan 10, penglibatan 20, pencapaian 20), berasingan daripada PAJSK KPM.</p><p>Jumlah = purata dua komponen terbaik + markah bonus jawatan bukan kokurikulum (maksimum 10). Bonus diisi oleh pengurus atau guru yang diberi akses markah PAJSK. No. KP penuh hanya dipaparkan kepada guru tersebut, pengesah dan murid itu sendiri.</p>') +
     p('kunci', 'Di mana rekod disimpan?', '<p>Semua rekod dalam satu Google Sheet; gambar dan PDF OPR dalam folder Google Drive, disusun mengikut tahun, komponen dan unit. No. KP murid tidak disimpan dalam Koku.</p>') +
     (D.saya.urus ? p('slaid', 'Untuk admin dan pengurus', '<ol><li><b>Tetapan</b> → Akses guru (admin): pengurus, pengesah dan guru yang boleh mengubah jadual markah.</li><li><b>Maklumat umum</b>: penaung, PK, penyelaras setiap komponen dan sasaran perjumpaan.</li><li>Guru penasihat: buka unit, tekan butang pensel.</li><li>Tahun baharu: kemas kini APDM dahulu. Dalam <b>Tahun kokurikulum</b>, tetapkan tarikh akhir rekod tahun lepas boleh dikemas kini, kemudian tukar <b>Tahun semasa</b>. Tekan <b>Salin guru penasihat</b>, dan guru mengimport ahli pada unit masing-masing.</li></ol>') : '') + '</div>'));

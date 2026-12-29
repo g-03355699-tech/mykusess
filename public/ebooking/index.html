@@ -597,6 +597,7 @@
             <div><label class="tajuk" for="tPilKelas">Kelas</label><textarea id="tPilKelas" rows="6" spellcheck="false"></textarea></div>
           </div>
           <label class="tajuk" for="tPilSubjek">Subjek</label><textarea id="tPilSubjek" rows="9" spellcheck="false"></textarea>
+          <div class="kecil" style="margin-top:4px">Bahasa asing dalam tulisan asal (cth 日本語) dipaparkan kepada guru dengan nama Melayu (BAHASA JEPUN).</div>
           <label class="tajuk" for="tPilTujuan">Tujuan</label><textarea id="tPilTujuan" rows="3" spellcheck="false"></textarea>
         </section>
         <section class="kad">
@@ -853,7 +854,18 @@ const waktuPada = tarikh => WAKTU_SEKOLAH.pada(tarikh || hariIni()).map(w => ({ 
 const pecahKelas = s => String(s == null ? '' : s).split(',').map(ruang).filter((x, i, a) => x && a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i);
 const tingKelas = r => ruang(r.tingkatan + ' ' + pecahKelas(r.kelas).join(', '));          // "4 BERLIAN, INTAN"
 const TANPA_KELAS = /^tanpa\b/i;                 // pilihan "TANPA KELAS" tidak digabungkan dengan kelas lain
-const kelasTeks = r => [tingKelas(r), r.subjek].filter(Boolean).join(' · ');
+/** Nama subjek untuk paparan. Rekod AppSheet menyimpan bahasa asing dalam tulisan asalnya (cth 日本語); nilai itu kekal dalam Sheet dan API, tetapi pengguna
+ *  melihat nama Bahasa Melayu (laporan pengguna, 29 Dis 2026: "subjek bahasa jepun tiada"). Fon PDF juga tidak mempunyai aksara tersebut. */
+const BAHASA_ASING = [[/日本|[\u3040-\u30ff]/, 'BAHASA JEPUN'], [/[\uac00-\ud7af\u1100-\u11ff]/, 'BAHASA KOREA'], [/[\u0600-\u06ff]/, 'BAHASA ARAB'], [/[\u4e00-\u9fff]/, 'BAHASA CINA'],
+  [/^deutsch/i, 'BAHASA JERMAN'], [/^fran[cç]ais/i, 'BAHASA PERANCIS']];
+const namaSubjek = v => { const x = BAHASA_ASING.find(b => b[0].test(v || '')); return x ? x[1] : ruang(v); };
+/** Pilihan subjek [nilai, nama] mengikut abjad nama; "Lain-lain" dan "Tanpa kelas" di hujung. Nilai yang bernama sama tidak diulang. */
+function pilihanSubjek() {
+  const hujung = n => (/^(lain|tanpa)/i.test(n) ? 1 : 0);
+  return senaraiPilihan('subjek').map(v => [v, namaSubjek(v)]).filter((x, i, a) => a.findIndex(y => y[1].toLowerCase() === x[1].toLowerCase()) === i)
+    .sort((a, b) => hujung(a[1]) - hujung(b[1]) || a[1].localeCompare(b[1]));
+}
+const kelasTeks = r => [tingKelas(r), namaSubjek(r.subjek)].filter(Boolean).join(' · ');
 
 async function mula(segar) {
   if (!FB.auth) { return tunjukTiada({ sebab: 'RALAT', ralat: 'Firebase gagal dimuatkan' + (FB.ralat ? ': ' + FB.ralat : '') + '. Semak sambungan internet dan muat semula halaman.' }); }
@@ -1030,7 +1042,7 @@ function bukaRekod(r) {
   $('mrNama').textContent = r.bilik;
   $('mrStatus').innerHTML = `<span class="cip maklum">${esc(tarikhPenuh(r.tarikh))}</span>${r.milik ? ' <span class="cip saya" style="margin-left:0">Tempahan saya</span>' : ''}`;
   const baris = [['Ditempah oleh', r.nama], ['Masa', r.mula ? r.mula + ' – ' + r.tamat + (r.minit ? ' (' + tempohTeks(r.minit) + ')' : ' (masa dalam rekod perlu disemak)') : 'Tidak dapat dibaca'],
-    ['Tingkatan / kelas', tingKelas(r)], ['Subjek', r.subjek], ['Tujuan', r.tujuan], ['Nota', r.nota], ['Direkod pada', masaPapar(r.masa)]];
+    ['Tingkatan / kelas', tingKelas(r)], ['Subjek', namaSubjek(r.subjek)], ['Tujuan', r.tujuan], ['Nota', r.nota], ['Direkod pada', masaPapar(r.masa)]];
   $('mrButiran').innerHTML = baris.filter(x => x[1]).map(x => `<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>`).join('');
   $('mrTindakan').innerHTML = (r.bolehEdit ? `<button class="btn" type="button" id="btnUbah">${ik('borang')}Ubah tempahan</button>` : '') +
     (r.bolehPadam ? `<button class="btn padam" type="button" id="btnPadam">${ik('padam')}Padam tempahan</button>` : '');
@@ -1129,7 +1141,7 @@ function lukisBorang() {
   h += `<div class="penuh"><label class="tajuk">Tingkatan <span class="wajib">*</span></label>${butang('tingkatan', 'rapat')}</div>`;
   h += `<div class="penuh"><label class="tajuk">Kelas <span class="wajib">*</span> <span class="bil-hari" id="fKelasBil"></span><span class="kecil" style="font-weight:400">boleh pilih lebih daripada satu</span></label>${butang('kelas', '')}</div>`;
   h += `<div class="tindan"><label class="tajuk" for="fSubjek">Subjek <span class="wajib">*</span></label><select id="fSubjek"><option value="">— pilih subjek —</option>` +
-    senaraiPilihan('subjek').map(v => `<option${v.toLowerCase() === B.subjek.toLowerCase() ? ' selected' : ''}>${esc(v)}</option>`).join('') + '</select></div>';
+    pilihanSubjek().map(([v, n]) => `<option value="${esc(v)}"${B.subjek && n.toLowerCase() === namaSubjek(B.subjek).toLowerCase() ? ' selected' : ''}>${esc(n)}</option>`).join('') + '</select></div>';
   h += `<div class="tindan"><label class="tajuk">Tujuan <span class="wajib">*</span></label>${butang('tujuan', T.pilihan.tujuan.length <= 2 ? 'dua' : '')}</div>`;
   h += `<div class="penuh"><label class="tajuk" for="fNota">Nota</label><input type="text" id="fNota" maxlength="300" placeholder="Pilihan, cth nama program" value="${esc(B.nota)}" autocomplete="off"></div></div>`;
   $('medanBorang').innerHTML = h;
@@ -1462,7 +1474,7 @@ function kiraAnalisis(d, dari, hingga) {
     k.dow[(keUtc(t).getUTCDay() + 6) % 7]++;
     k.bulan[+t.slice(5, 7) - 1]++;
     tambah('bilik', d.bilik[b[0]], minit); tambah('guru', d.guru[b[1]], minit);
-    tambah('tingkatan', d.tingkatan[b[5]] || 'Tidak dinyatakan', minit); tambah('subjek', d.subjek[b[7]] || 'Tidak dinyatakan', minit);
+    tambah('tingkatan', d.tingkatan[b[5]] || 'Tidak dinyatakan', minit); tambah('subjek', namaSubjek(d.subjek[b[7]]) || 'Tidak dinyatakan', minit);
     tambah('tujuan', d.tujuan[b[8]] || 'Tidak dinyatakan', minit);
     // tempahan untuk beberapa kelas ("BERLIAN , INTAN") dikira bagi setiap kelas itu
     const kelasBaris = pecahKelas(d.kelas[b[6]]);
@@ -1881,7 +1893,7 @@ async function pdfRekodSaya(btn) {
       P.tajuk('Senarai tempahan', rekod.length + ' tempahan');
       P.jadual([{ tajuk: 'Tarikh', w: 31 }, { tajuk: 'Masa', w: 23 }, { tajuk: 'Tempoh', w: 20 }, { tajuk: 'Bilik', w: 40 }, { tajuk: 'Kelas', w: 24 }, { tajuk: 'Subjek / tujuan', w: 44 }],
         rekod.map(r => ({ sel: [HARI[keUtc(r.tarikh).getUTCDay()].slice(0, 3) + ', ' + tarikhPendek(r.tarikh), r.mula ? r.mula + '-' + r.tamat : '-', r.minit ? tempohTeks(r.minit).replace(' minit', ' min') : '-',
-          r.bilik, tingKelas(r) || '-', [r.subjek, r.tujuan, r.nota].filter(Boolean).join(' / ') || '-'] })));
+          r.bilik, tingKelas(r) || '-', [namaSubjek(r.subjek), r.tujuan, r.nota].filter(Boolean).join(' / ') || '-'] })));
     }
     P.kaki('Dijana daripada e-Booking MyKUSESS pada ' + masaPapar(kiniTeks()));
     const tanda = R.mod === 'semasa' ? 'Semasa-' + j.dari : R.mod === 'tahun' ? j.dari.slice(0, 4) : R.mod === 'bulan' ? j.dari.slice(0, 7) : j.dari + '-hingga-' + j.hingga;

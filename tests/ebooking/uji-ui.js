@@ -241,6 +241,19 @@ async function uji(nama, fn) {
     assert.deepStrictEqual(await g.page.locator('#wGrid button.hujung').evaluateAll((els) => els.map((b) => +b.dataset.w)), [1, 2]);
     await tangkap(g.page, 'ebooking-04-pemilih-masa');
   });
+  await uji('subjek bahasa asing: nama Melayu dipaparkan mengikut abjad, nilai asal (tulisan AppSheet) kekal dihantar; analisis menggabungkan kedua-dua ejaan', async () => {
+    const r = await g.page.evaluate(() => {
+      const asal = [T.pilihan.subjek, B.subjek];
+      T.pilihan.subjek = ['BAHASA MELAYU', 'BIOLOGI', 'SEJARAH', 'اللُّغَةُ الْعَرَبِيَّةُ', '한국어', '日本語', 'Deutsch', 'TANPA KELAS/TIDAK BERKAITAN'];
+      B.subjek = '日本語'; lukisBorang();
+      const o = [...document.querySelectorAll('#fSubjek option')].slice(1).map((x) => x.textContent), s = document.getElementById('fSubjek'), dipilih = [s.value, s.selectedOptions[0].textContent];
+      [T.pilihan.subjek, B.subjek] = asal; lukisBorang();
+      const d = { bilik: ['M'], guru: ['G'], tingkatan: ['4'], kelas: ['NILAM'], subjek: ['日本語', 'BAHASA JEPUN'], tujuan: ['T'], baris: [[0, 0, '2026-12-01', 510, 540, 0, 0, 0, 0], [0, 0, '2026-12-01', 540, 570, 0, 0, 1, 0]] };
+      return [o, dipilih, kiraAnalisis(d, '2026-01-01', '2026-12-31').subjek.map((x) => [x.nama, x.bil]), kelasTeks({ tingkatan: '4', kelas: 'NILAM', subjek: '한국어' }), namaSubjek('中文'), namaSubjek('Français'), namaSubjek('FIZIK')];
+    });
+    assert.deepStrictEqual(r, [['BAHASA ARAB', 'BAHASA JEPUN', 'BAHASA JERMAN', 'BAHASA KOREA', 'BAHASA MELAYU', 'BIOLOGI', 'SEJARAH', 'TANPA KELAS/TIDAK BERKAITAN'],
+      ['日本語', 'BAHASA JEPUN'], [['BAHASA JEPUN', 2]], '4 NILAM · BAHASA KOREA', 'BAHASA CINA', 'BAHASA PERANCIS', 'FIZIK']);
+  });
   await uji('jadual 2027: pemilih masa mengikut tarikh (waktu 0 hingga 16; Isnin berbeza); analisis memadankan setiap tempahan dengan jadual tarikhnya', async () => {
     const r = await g.page.evaluate(() => {
       const asal = [B.tarikh, B.mula, B.tamat, W], out = [], butang = () => [...document.querySelectorAll('#wGrid button')].map((b) => b.textContent);

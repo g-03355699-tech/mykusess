@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.92.2 — 29 Dis 2026
+**e-Booking 1.2.1: nama bahasa asing dalam Bahasa Melayu**
+- Subjek yang tersimpan dalam tulisan asal (日本語, 한국어, Deutsch, bahasa Arab) dipaparkan sebagai BAHASA JEPUN, KOREA, JERMAN dan ARAB dalam borang, senarai, analisis dan PDF; senarai disusun mengikut abjad
+- Nilai dalam Google Sheet tidak berubah, jadi AppSheet dan rekod lama tidak terjejas
+
 ## 1.92.1 — 29 Dis 2026
 **PdPcku 1.5.1: waktu terakhir mengikut tingkatan**
 - Jumaat 2027: kelas Tingkatan 2 dan 3 tamat pada waktu 8; Tingkatan 1, 4 dan 5 pada waktu 9. Isnin tamat pada waktu 15 (waktu 16 tiada kelas)

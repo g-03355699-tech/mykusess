@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.92.1 — 29 Dis 2026
+**PdPcku 1.5.1: waktu terakhir mengikut tingkatan**
+- Jumaat 2027: kelas Tingkatan 2 dan 3 tamat pada waktu 8; Tingkatan 1, 4 dan 5 pada waktu 9. Isnin tamat pada waktu 15 (waktu 16 tiada kelas)
+- Tab Admin: **Waktu terakhir setiap tingkatan** bagi setiap hari; laporan tidak mengira waktu selepas kelas tamat
+
 ## 1.92.0 — 29 Dis 2026
 **Jadual waktu 2027 (V1.72, berkuat kuasa 4 Januari 2027) dalam semua modul yang memakai waktu**
 - Waktu bernombor 0 hingga 16. Waktu 0 = Pembentukan Karakter (PK) pada Selasa hingga Jumaat, perhimpunan pada Isnin; masa hari Isnin berbeza

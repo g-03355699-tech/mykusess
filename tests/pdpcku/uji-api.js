@@ -601,11 +601,12 @@ console.log('\n== Jadual waktu 2027 (waktu 0, Isnin dan Jumaat berbeza) ==');
   const jadual = () => p.panggil(tA, 'muatAwal').tetapan.jadual[0];
   uji('lalai mengikut jadual V1.72: masa, rehat dan makan bagi Isnin, Selasa hingga Khamis, dan Jumaat', () => {
     const j = jadual(), masa = (s, n) => s[n].m + '-' + s[n].t, ringkas = (s, ar) => s.map((w) => (ar === 'b' ? w.j2 || w.j : w.j)[0]).join('');
-    sama([j.mula, j.awal, j.isnin.length, j.biasa.length, j.jumaat.length], [ISNIN, 0, 17, 17, 10]);
+    sama([j.mula, j.awal, j.isnin.length, j.biasa.length, j.jumaat.length], [ISNIN, 0, 16, 17, 10]);
+    sama(j.akhir, { isnin: {}, biasa: {}, jumaat: { 2: 8, 3: 8 } });
     sama([0, 1, 5, 10, 11, 12, 15].map((n) => masa(j.isnin, n)), ['07:30-08:00', '08:00-08:30', '10:00-10:30', '12:30-13:00', '13:00-14:00', '14:00-14:30', '15:30-16:00']);
     sama([0, 1, 5, 11, 12, 13, 16].map((n) => masa(j.biasa, n)), ['07:30-07:45', '07:45-08:15', '09:45-10:15', '12:45-13:15', '13:15-14:15', '14:15-14:45', '15:45-16:15']);
     sama([masa(j.jumaat, 0), masa(j.jumaat, 9)], ['07:30-07:45', '11:45-12:15']);
-    sama([ringkas(j.isnin, 'a'), ringkas(j.isnin, 'b')], ['hpppprpppppmppppp', 'hpppppprpppmppppp']);
+    sama([ringkas(j.isnin, 'a'), ringkas(j.isnin, 'b')], ['hpppprpppppmpppp', 'hpppppprpppmpppp']);
     sama([ringkas(j.biasa, 'a'), ringkas(j.biasa, 'b')], ['ppppprppppppmpppp', 'ppppppprppppmpppp']);
     sama([ringkas(j.jumaat, 'a'), ringkas(j.jumaat, 'b')], ['ppprpppppp', 'ppppprpppp']);
   });
@@ -631,10 +632,29 @@ console.log('\n== Jadual waktu 2027 (waktu 0, Isnin dan Jumaat berbeza) ==');
     tolak(() => cuba(JUMAAT, 10, '4 NILAM'), /Waktu tidak sah/);
     sama([cuba(ISNIN, 12, '4 NILAM').w1, cuba(SELASA, 11, '4 NILAM').w1, cuba(JUMAAT, 7, '4 NILAM').w1, cuba(JUMAAT, 5, '1 BAIDURI').w1], [13, 12, 8, 6]);
   });
-  uji('laporan mingguan 2027: jangkaan mengikut hari (Isnin 14, Selasa hingga Khamis 15, Jumaat 9)', () => {
+  uji('Jumaat: Tingkatan 2 dan 3 tamat pada waktu 8, tingkatan lain waktu 9; laporan harian dan mingguan mengikut tingkatan; Isnin tiada waktu 16', () => {
+    p.ssGuru.sheets.APDM.d.push([30, 'SOFEA BINTI RAMLI', '110401104441', 'PEREMPUAN', 'TINGKATAN DUA', 'BAIDURI', 'BERSEKOLAH'], [31, 'TAUFIQ BIN SALIM', '100902104442', 'LELAKI', 'TINGKATAN TIGA', 'BAIDURI', 'BERSEKOLAH']);
+    p.cache.clear();
+    const buka = (kelas, no1, no2, tarikh) => p.panggil(tA, 'bukaSesi', { tarikh: tarikh || JUMAAT, w1: no1 + 1, w2: no2 + 1, subjek: 'Matematik', kelas: [].concat(kelas) });
+    ['2 BAIDURI', '3 BAIDURI'].forEach((k) => {
+      sama(buka(k, 8, 8).w1, 9);
+      tolak(() => buka(k, 9, 9), new RegExp('Kelas Tingkatan ' + k[0] + ' sudah tamat sebelum waktu 9 pada hari Jumaat'));
+      tolak(() => buka(k, 8, 9), /sudah tamat/);
+      sama(buka(k, 9, 9, SELASA).w1, 10);                         // hari lain tidak terjejas
+    });
+    ['1 BAIDURI', '4 NILAM', '5 ZAMRUD'].forEach((k) => sama(buka(k, 9, 9).w1, 10));
+    tolak(() => buka(['2 BAIDURI', '4 NILAM'], 9, 9), /Kelas Tingkatan 2 sudah tamat/);
+    tolak(() => buka('4 NILAM', 16, 16, ISNIN), /Waktu tidak sah/);
+    const nombor = (k) => { const L = p.panggil(tA, 'laporanHarian', JUMAAT, k); return L.waktu.map((x) => x - 1 + L.awal); };
+    sama([nombor('2 BAIDURI'), nombor('1 BAIDURI'), nombor('4 NILAM')], [[0, 1, 2, 4, 5, 6, 7, 8], [0, 1, 2, 4, 5, 6, 7, 8, 9], [0, 1, 2, 3, 4, 6, 7, 8, 9]]);
+    p.jam = '2027-01-10 09:00:00';
+    const j = {}; p.panggil(tA, 'laporanMingguan', SELASA, 'sekolah').kelas.forEach((k) => { j[k.nama] = k.jangka; });
+    sama([j['1 BAIDURI'], j['2 BAIDURI'], j['3 BAIDURI'], j['4 NILAM']], [67, 66, 66, 67]);
+  });
+  uji('laporan mingguan 2027: jangkaan mengikut hari (Isnin 13, Selasa hingga Khamis 15, Jumaat 9)', () => {
     p.jam = '2027-01-10 09:00:00';
     const L = p.panggil(tA, 'laporanMingguan', SELASA, 'kelas', '4 NILAM');
-    sama([L.kelas[0].jangka, L.kelas[0].direkod], [14 + 15 * 3 + 9, 3]);
+    sama([L.kelas[0].jangka, L.kelas[0].direkod], [13 + 15 * 3 + 9, 3]);
   });
   uji('rekod dan laporan 2026 tidak berubah: nombor waktu bermula 1, 14 waktu PdPc sehari', () => {
     const L = p.panggil(tA, 'laporanHarian', HARI, '4 NILAM'), M = p.panggil(tA, 'laporanMingguan', HARI, 'kelas', '4 NILAM');
@@ -657,6 +677,11 @@ console.log('\n== Jadual waktu 2027 (waktu 0, Isnin dan Jumaat berbeza) ==');
     tolak(() => p.panggil(tAdmin, 'simpanTetapan', { jadual: rosak }), /Waktu 0 \(Isnin\): masa tamat/);
     const asal = JSON.stringify(p.panggil(tA, 'muatAwal').tetapan.waktu), t = p.panggil(tAdmin, 'simpanTetapan', { jadual: ubah });
     sama([t.jadual.length, t.jadual[0].jumaat[9].t, t.jadual[0].awal, JSON.stringify(t.waktu) === asal], [1, '12:20', 0, true]);
+    sama(t.jadual[0].akhir.jumaat, { 2: 8, 3: 8 });                // klien lama tanpa `akhir`: pengecualian kekal
+    tolak(() => p.panggil(tAdmin, 'simpanTetapan', { jadual: Object.assign({}, ubah, { akhir: { jumaat: { 9: 5 } } }) }), /tidak sah/);
+    sama(p.panggil(tAdmin, 'simpanTetapan', { jadual: Object.assign({}, ubah, { akhir: { jumaat: { 2: 9, 3: 7 }, biasa: { 1: 11 } } }) }).jadual[0].akhir, { isnin: {}, biasa: { 1: 11 }, jumaat: { 3: 7 } });
+    p.props.set('PC_JADUAL', JSON.stringify([Object.assign({}, ubah, { akhir: undefined })]));          // jadual yang disimpan oleh v1.5.0
+    sama(jadual().akhir.jumaat, { 2: 8, 3: 8 });
     assert.ok(t.subjek.some((s) => s.k === 'PK'));
     sama(p.panggil(tAdmin, 'simpanTetapan', { subjek: t.subjek.filter((s) => s.k !== 'PK') }).subjek.some((s) => s.k === 'PK'), false);
     p.props.set('PC_TETAPAN', JSON.stringify({ subjek: [{ k: 'MT', n: 'Matematik' }] }));          // tetapan yang disimpan sebelum v1.5.0

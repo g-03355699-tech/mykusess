@@ -740,8 +740,13 @@ async function uji(nama, fn) {
     await w.page.click('#bTing button:has-text("T5")');
     let x = await butangW();                                                     // Jumaat: 0 hingga 9, rehat pada waktu 5
     assert.deepStrictEqual([x.length, x[5], x[9]], [10, 'Rehat 9:45', '9 11:45']);
+    await w.page.click('#bTing button:has-text("T3")'); x = await butangW();                 // Tingkatan 3 tamat pada waktu 8 hari Jumaat
+    assert.deepStrictEqual([x[3], x[8], x[9]], ['Rehat 8:45', '8 11:15', 'Tamat 11:45']);
+    await w.page.click('#bWaktu button[data-bukan="10"]', { force: true }); await mesejAda(w.page, /Waktu 9 ialah waktu selepas kelas tamat bagi Tingkatan 3/);
+    await tangkap(w.page, 'pdpcku-33-2027-jumaat-t3', true);
+    await w.page.click('#bTing button:has-text("T5")');
     await tukar('2027-01-04'); x = await butangW();
-    assert.deepStrictEqual([x.length, x[0], x[1], x[7], x[11], x[12]], [17, 'Himpun 7:30', '1 8:00', 'Rehat 11:00', 'Makan 1:00', '12 2:00']);
+    assert.deepStrictEqual([x.length, x[0], x[1], x[7], x[11], x[12]], [16, 'Himpun 7:30', '1 8:00', 'Rehat 11:00', 'Makan 1:00', '12 2:00']);
     await w.page.click('#bWaktu button.bukan >> nth=0', { force: true }); await mesejAda(w.page, /Waktu 0 ialah waktu perhimpunan/);
     await w.page.click('#bWaktu button[data-w="4"]'); assert.ok(/Waktu 3 · 9:00–9:30/.test(await teks(w.page, '#bWaktuTeks')));
     await tukar('2027-01-05'); assert.ok(/Waktu 3 · 8:45–9:15/.test(await teks(w.page, '#bWaktuTeks')));
@@ -758,12 +763,15 @@ async function uji(nama, fn) {
     await w.page.click('#tabBtnAdmin'); await w.page.waitForSelector('#adWaktuSet');
     assert.deepStrictEqual(await w.page.locator('#adWaktuSet option').allInnerTexts(), ['Jadual 2026 (hingga 3 Jan 2027)', 'Mulai 4 Jan 2027: Isnin', 'Mulai 4 Jan 2027: Selasa hingga Khamis', 'Mulai 4 Jan 2027: Jumaat']);
     assert.strictEqual(await w.page.inputValue('#adWaktuSet'), '2027-01-04|jumaat');
+    assert.deepStrictEqual(await w.page.locator('#adAkhir select').evaluateAll((s) => s.map((x) => x.value)), ['', '8', '8', '', '']);
+    await tangkap(w.page, 'pdpcku-34-2027-admin-jumaat', true);
+    await w.page.selectOption('#adAkhir1', '7');
     await w.page.selectOption('#adWaktuSet', '2027-01-04|isnin');
-    assert.deepStrictEqual([await w.page.locator('#adWaktuSenarai .baris-waktu').count(), await teks(w.page, '#adWaktuSenarai .baris-waktu >> nth=0 >> b')], [17, '0']);
+    assert.deepStrictEqual([await w.page.locator('#adWaktuSenarai .baris-waktu').count(), await teks(w.page, '#adWaktuSenarai .baris-waktu >> nth=0 >> b')], [16, '0']);
     await tiadaLimpahan(w.page, 'admin 2027'); await tangkap(w.page, 'pdpcku-32-2027-admin', true);
     await w.page.click('#btnAdBuangWaktu'); await w.page.click('#btnAdWaktu'); await mesejAda(w.page, /Waktu disimpan/);
     const j = JSON.parse(p.props.get('PC_JADUAL'))[0];
-    assert.deepStrictEqual([j.isnin.length, j.biasa.length, j.jumaat.length, await w.page.inputValue('#adWaktuSet')], [16, 17, 10, '2027-01-04|isnin']);
+    assert.deepStrictEqual([j.isnin.length, j.biasa.length, j.jumaat.length, await w.page.inputValue('#adWaktuSet'), j.akhir], [15, 17, 10, '2027-01-04|isnin', { isnin: {}, biasa: {}, jumaat: { 1: 7, 2: 8, 3: 8 } }]);
     assert.deepStrictEqual(JSON.parse(p.props.get('PC_TETAPAN')).waktu, lama);
   });
   await uji('tiada ralat JavaScript', async () => { assert.deepStrictEqual(ralat.concat(a.ralat, d.ralat, w.ralat), []); });

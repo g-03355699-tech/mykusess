@@ -53,7 +53,8 @@ kedua-duanya (`sahWaktu_`). Lalai jadual 2026: 16 waktu 30 minit dari 7:30 pagi,
 admin menetapkan masa sebenar dalam tab Admin). Rekod menyimpan nombor waktu, jadi **menukar bilangan waktu atau kedudukan rehat / makan
 selepas ada rekod mengubah cara rekod lama dipaparkan**; menukar masa sahaja selamat.
 
-**Jadual bertarikh (v1.5.0)**: Script Property `PC_JADUAL` = `[{mula, awal, isnin, biasa, jumaat}]`. Mulai 4 Januari 2027 waktu bernombor 0 hingga 16
+**Jadual bertarikh (v1.5.0)**: Script Property `PC_JADUAL` = `[{mula, awal, isnin, biasa, jumaat, akhir}]`. `akhir` = nombor waktu terakhir
+bagi tingkatan yang tamat lebih awal pada hari itu (lalai: Jumaat, Tingkatan 2 dan 3, waktu 8). Mulai 4 Januari 2027 waktu bernombor 0 hingga 16
 (waktu 0 = Pembentukan Karakter; perhimpunan `himpun` pada Isnin) dengan senarai berasingan bagi Isnin, Selasa hingga Khamis (`biasa`, juga Sabtu dan
 Ahad) dan Jumaat. Rekod sebelum itu memakai `PC_TETAPAN.waktu`. Lajur Waktu Mula dan Waktu Akhir menyimpan nombor waktu yang dipaparkan (0 = PK);
 dalam API, `w1` / `w2` ialah kedudukan dalam senarai hari itu (bermula 1).

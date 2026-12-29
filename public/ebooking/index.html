@@ -663,6 +663,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="/firebase-config.js"></script>
+<script src="/waktu.js"></script>
 <script src="/ebooking/config.js"></script>
 <script>
 /* e-Booking (MyKUSESS) — kod app. Data, kebenaran dan peraturan tempahan dikuatkuasakan oleh API (apps-script/ebooking/Ebooking.gs). */
@@ -845,8 +846,9 @@ const keJam = m => dua(Math.floor(m / 60)) + ':' + dua(m % 60);
 const tempohTeks = m => { const j = Math.floor(m / 60), b = m % 60; return (j ? j + ' jam' : '') + (j && b ? ' ' : '') + (b || !j ? b + ' minit' : ''); };
 const jamBil = m => perpuluhan(m / 60);                       // 90 minit → "1.5"
 const kunciBilik = s => ruang(s).toLowerCase();
-/** Jadual waktu sekolah dalam minit: [[mula, tamat], …] bagi waktu ke-1 hingga ke-16. */
-const WAKTU = (EBOOKING_CFG.waktu || []).map(w => [keMinit(w[0]), keMinit(w[1])]);
+/** Jadual waktu sekolah pada satu tarikh (/waktu.js), dalam minit: [{n: nombor waktu, a: mula, b: tamat}]. Mulai 4 Januari 2027 waktu bermula dengan 0
+ *  (Pembentukan Karakter; perhimpunan pada Isnin) dan masa hari Isnin berbeza daripada Selasa hingga Jumaat. */
+const waktuPada = tarikh => WAKTU_SEKOLAH.pada(tarikh || hariIni()).map(w => ({ n: w.n, a: keMinit(w.mula), b: keMinit(w.tamat) }));
 /* Kelas boleh lebih daripada satu (EnumList AppSheet): dalam Sheet "BERLIAN , INTAN" → ['BERLIAN', 'INTAN']. */
 const pecahKelas = s => String(s == null ? '' : s).split(',').map(ruang).filter((x, i, a) => x && a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i);
 const tingKelas = r => ruang(r.tingkatan + ' ' + pecahKelas(r.kelas).join(', '));          // "4 BERLIAN, INTAN"
@@ -1207,8 +1209,9 @@ function bukaWaktu() {
   muatHari(B.tarikh);
 }
 function pilihWaktu(n) {
-  if (W.langkah !== 1) { W.x = n; W.mula = WAKTU[n - 1][0]; W.tamat = WAKTU[n - 1][1]; W.langkah = 1; }
-  else { const a = Math.min(W.x, n), b = Math.max(W.x, n); W.mula = WAKTU[a - 1][0]; W.tamat = WAKTU[b - 1][1]; W.langkah = 2; }
+  const cari = x => waktuPada(B.tarikh).find(w => w.n === x);
+  if (W.langkah !== 1) { W.x = n; W.mula = cari(n).a; W.tamat = cari(n).b; W.langkah = 1; }
+  else { W.mula = cari(Math.min(W.x, n)).a; W.tamat = cari(Math.max(W.x, n)).b; W.langkah = 2; }
   $('wMula').value = keJam(W.mula); $('wTamat').value = keJam(W.tamat);
   lukisWaktu();
 }
@@ -1217,15 +1220,15 @@ function taipMasa() {
   lukisWaktu();
 }
 function lukisWaktu() {
-  const lain = tempahanLain(B.bilik, B.tarikh) || [], sah = W.mula !== null && W.tamat !== null && W.tamat > W.mula;
-  $('wGrid').innerHTML = WAKTU.map((w, i) => {
-    const penuh = !!tindih(lain, w[0], w[1]), dalam = sah && w[0] >= W.mula && w[1] <= W.tamat, hujung = dalam && (w[0] === W.mula || w[1] === W.tamat);
-    const siapa = penuh ? tindih(lain, w[0], w[1]).nama : '';
-    return `<button type="button" data-w="${i + 1}" class="${penuh ? 'penuh' : hujung ? 'hujung' : dalam ? 'dalam' : ''}"${penuh ? ` aria-disabled="true" title="Sudah ditempah: ${esc(siapa)}"` : ''}>` +
-      `<b>${i + 1}</b><small>${keJam(w[0])}–${keJam(w[1])}</small></button>`;
+  const lain = tempahanLain(B.bilik, B.tarikh) || [], sah = W.mula !== null && W.tamat !== null && W.tamat > W.mula, jadual = waktuPada(B.tarikh);
+  $('wGrid').innerHTML = jadual.map(w => {
+    const penuh = !!tindih(lain, w.a, w.b), dalam = sah && w.a >= W.mula && w.b <= W.tamat, hujung = dalam && (w.a === W.mula || w.b === W.tamat);
+    const siapa = penuh ? tindih(lain, w.a, w.b).nama : '';
+    return `<button type="button" data-w="${w.n}" class="${penuh ? 'penuh' : hujung ? 'hujung' : dalam ? 'dalam' : ''}"${penuh ? ` aria-disabled="true" title="Sudah ditempah: ${esc(siapa)}"` : ''}>` +
+      `<b>${w.n}</b><small>${keJam(w.a)}–${keJam(w.b)}</small></button>`;
   }).join('');
   $('wGrid').querySelectorAll('button').forEach(b => { b.onclick = () => {
-    if (b.classList.contains('penuh')) { const x = tindih(lain, WAKTU[b.dataset.w - 1][0], WAKTU[b.dataset.w - 1][1]); $('wRingkas').className = 'w-ringkas ralat';
+    if (b.classList.contains('penuh')) { const w = jadual.find(x => x.n === +b.dataset.w), x = tindih(lain, w.a, w.b); $('wRingkas').className = 'w-ringkas ralat';
       $('wRingkas').innerHTML = `Waktu ke-${b.dataset.w} sudah ditempah oleh <b>${esc(x.nama)}</b> (${esc(x.mula)}–${esc(x.tamat)}).`; return; }
     pilihWaktu(+b.dataset.w); }; });
   const el = $('wRingkas');
@@ -1233,8 +1236,8 @@ function lukisWaktu() {
   if (W.mula === null || W.tamat === null) { el.className = 'w-ringkas'; el.innerHTML = W.mula === null && W.tamat === null ? 'Belum ada masa dipilih.' : 'Isi masa mula dan masa tamat.'; }
   else {
     sebab = halangan(W.mula, W.tamat);
-    const a = WAKTU.findIndex(w => w[0] === W.mula), b = WAKTU.findIndex(w => w[1] === W.tamat);
-    const waktu = a >= 0 && b >= a ? (a === b ? 'Waktu ke-' + (a + 1) : 'Waktu ke-' + (a + 1) + ' hingga ke-' + (b + 1)) + ' · ' : '';
+    const a = jadual.find(w => w.a === W.mula), b = jadual.find(w => w.b === W.tamat);
+    const waktu = a && b && b.n >= a.n ? (a === b ? 'Waktu ke-' + a.n : 'Waktu ke-' + a.n + ' hingga ke-' + b.n) + ' · ' : '';
     el.className = 'w-ringkas' + (sebab ? ' ralat' : '');
     el.innerHTML = sebab ? esc(sebab) : `${waktu}<b>${keJam(W.mula)} – ${keJam(W.tamat)}</b> · ${esc(tempohTeks(W.tamat - W.mula))}` +
       (W.langkah === 1 ? '<br><span class="kecil">Tekan waktu akhir, atau terus tekan “Guna masa ini”.</span>' : '') +
@@ -1447,8 +1450,9 @@ async function muatAnalisis() {
 
 /** Kiraan analisis bagi tempahan dalam [dari, hingga]. Baris: [iBilik, iGuru, tarikh, mula, tamat, iTingkatan, iKelas, iSubjek, iTujuan]. */
 function kiraAnalisis(d, dari, hingga) {
-  const k = { tempahan: 0, minit: 0, bermasa: 0, dow: Array(7).fill(0), waktu: WAKTU.map(() => 0), luarWaktu: 0, bulan: Array(12).fill(0), tempoh: TEMPOH_KAT.map(() => 0), hari: {} };
+  const k = { tempahan: 0, minit: 0, bermasa: 0, dow: Array(7).fill(0), waktu: Array(17).fill(0), wAwal: WAKTU_SEKOLAH.awal(hingga), luarWaktu: 0, bulan: Array(12).fill(0), tempoh: TEMPOH_KAT.map(() => 0), hari: {} };
   const kira = {}, tambah = (kump, nama, minit) => { const p = kira[kump] = kira[kump] || {}; const x = p[nama] = p[nama] || { nama, bil: 0, minit: 0 }; x.bil++; x.minit += minit; };
+  const jadual = {};          // jadual waktu setiap tarikh (dalam minit); waktu[n] = tempahan yang meliputi waktu ke-n pada tarikhnya sendiri
   d.baris.forEach(b => {
     const t = b[2];
     if (t < dari || t > hingga) return;
@@ -1466,7 +1470,7 @@ function kiraAnalisis(d, dari, hingga) {
     if (sah) {
       k.bermasa++;
       let dalam = false;
-      WAKTU.forEach((w, i) => { if (b[3] < w[1] && b[4] > w[0]) { k.waktu[i]++; dalam = true; } });
+      (jadual[t] = jadual[t] || waktuPada(t)).forEach(w => { if (b[3] < w.b && b[4] > w.a) { k.waktu[w.n]++; dalam = true; } });
       if (!dalam) k.luarWaktu++;
       k.tempoh[TEMPOH_KAT.findIndex(x => minit <= x[1])]++;
     }
@@ -1515,14 +1519,14 @@ function lukisAnalisis() {
   const s = [];
   s.push(['pintu', `Bilik paling kerap ditempah ialah <b>${esc(k.bilik[0].nama)}</b>: ${k.bilik[0].bil} tempahan (${pct(k.bilik[0].bil)}%), ${jamBil(k.bilik[0].minit)} jam.`]);
   const wMaks = k.waktu.indexOf(Math.max(...k.waktu));
-  if (k.waktu[wMaks] > 0) s.push(['jam', `Waktu paling sibuk ialah <b>waktu ke-${wMaks + 1}</b> (${keJam(WAKTU[wMaks][0])}–${keJam(WAKTU[wMaks][1])}): ${k.waktu[wMaks]} tempahan meliputi waktu ini.`]);
+  if (k.waktu[wMaks] > 0) s.push(['jam', `Waktu paling sibuk ialah <b>waktu ke-${wMaks}</b> (${WAKTU_SEKOLAH.teks(wMaks, j.hingga)}): ${k.waktu[wMaks]} tempahan meliputi waktu ini.`]);
   const hMaks = k.dow.indexOf(Math.max(...k.dow));
   s.push(['kalendar', `Hari <b>${HARI_ISNIN[hMaks]}</b> paling banyak tempahan: ${k.dow[hMaks]} (${pct(k.dow[hMaks])}%).`]);
   if (setahun) { const m = k.bulan.indexOf(Math.max(...k.bulan)); s.push(['naik', `Bulan paling sibuk ialah <b>${BULAN[m]}</b>: ${k.bulan[m]} tempahan.`]); }
   else s.push(['naik', `Paling banyak tempahan pada <b>${esc(tarikhPenuh(k.puncak.tarikh[0]))}</b>${k.puncak.tarikh.length > 1 ? ` dan ${k.puncak.tarikh.length - 1} hari lain` : ''}: <b>${k.puncak.bil} tempahan</b>.`]);
   s.push(['pengguna', `Guru paling aktif ialah <b>${esc(k.guru[0].nama)}</b>: ${k.guru[0].bil} tempahan, ${jamBil(k.guru[0].minit)} jam.`]);
   if (k.subjek.length && k.subjek[0].nama !== 'Tidak dinyatakan') s.push(['buku', `Subjek paling kerap ialah <b>${esc(k.subjek[0].nama)}</b>: ${k.subjek[0].bil} tempahan (${pct(k.subjek[0].bil)}%).`]);
-  if (k.luarWaktu) s.push(['bintang', `<b>${k.luarWaktu}</b> tempahan (${pct(k.luarWaktu)}%) di luar waktu PdPc (${keJam(WAKTU[0][0])}–${keJam(WAKTU[WAKTU.length - 1][1])}).`]);
+  if (k.luarWaktu) s.push(['bintang', `<b>${k.luarWaktu}</b> tempahan (${pct(k.luarWaktu)}%) di luar jadual waktu sekolah.`]);
   h += `<section class="kad"><h2>Sorotan</h2><ul class="sorotan" id="aSorotan">${s.map(x => `<li>${ik(x[0])}<span>${x[1]}</span></li>`).join('')}</ul></section>`;
 
   /* --- trend --- */
@@ -1549,8 +1553,8 @@ function lukisAnalisis() {
 
   /* --- waktu & hari --- */
   h += `<div class="an-grid2">
-    <section class="kad"><h2>Waktu paling sibuk <small>waktu ke-1 hingga ke-${WAKTU.length}</small></h2><div id="aWaktu">${cartaLajur(k.waktu.map((x, i) => ({ label: String(i + 1), nilai: x,
-      tajuk: 'Waktu ke-' + (i + 1) + ' (' + keJam(WAKTU[i][0]) + '–' + keJam(WAKTU[i][1]) + '): ' + x + ' tempahan', kelas: i === wMaks && x ? 'kini' : '' })), { pendek: true })}</div>
+    <section class="kad"><h2>Waktu paling sibuk <small>waktu ke-${k.wAwal} hingga ke-16</small></h2><div id="aWaktu">${cartaLajur(k.waktu.map((x, n) => ({ label: String(n), nilai: x,
+      tajuk: 'Waktu ke-' + n + ' (' + WAKTU_SEKOLAH.teks(n, j.hingga) + '): ' + x + ' tempahan', kelas: n === wMaks && x ? 'kini' : '' })).slice(k.wAwal), { pendek: true })}</div>
       <p class="kecil" style="margin:8px 0 0">Satu tempahan dikira pada setiap waktu yang diliputinya.</p></section>
     <section class="kad"><h2>Tempahan mengikut hari</h2><div id="aHari">${cartaLajur(k.dow.map((x, w) => ({ label: HR_ISNIN[w], nilai: x,
       tajuk: HARI_ISNIN[w] + ': ' + x + ' tempahan', kelas: w > 4 ? 'hm' : '', kelasLabel: w > 4 ? 'hm' : '' })), { pendek: true })}</div></section></div>`;
@@ -1603,7 +1607,7 @@ function lukisAnalisis() {
     kanan: `${x.bil} tempahan · ${jamBil(x.minit)} jam` })), { nombor: true })}</div>
     ${k.guru.length > had ? `<button class="btn sekunder tanpa-cetak" id="aSemuaGuru">${A.semuaGuru ? 'Papar ' + had + ' teratas sahaja' : 'Papar semua ' + k.guru.length + ' guru'}</button>` : ''}</section>`;
 
-  h += `<p class="kecil" style="padding:0 6px">Cara kiraan: setiap baris dalam DataBooking ialah satu tempahan. Tempahan untuk beberapa kelas dikira bagi setiap kelas itu dalam carta Kelas. Jam ditempah dikira daripada masa mula dan masa tamat${k.tempahan - k.bermasa ? '; ' + (k.tempahan - k.bermasa) + ' tempahan yang masanya tidak lengkap atau tamat sebelum mula dikira 0 jam' : ''}. Jadual waktu: waktu ke-1 bermula ${keJam(WAKTU[0][0])}, waktu ke-${WAKTU.length} tamat ${keJam(WAKTU[WAKTU.length - 1][1])}.</p>`;
+  h += `<p class="kecil" style="padding:0 6px">Cara kiraan: setiap baris dalam DataBooking ialah satu tempahan. Tempahan untuk beberapa kelas dikira bagi setiap kelas itu dalam carta Kelas. Jam ditempah dikira daripada masa mula dan masa tamat${k.tempahan - k.bermasa ? '; ' + (k.tempahan - k.bermasa) + ' tempahan yang masanya tidak lengkap atau tamat sebelum mula dikira 0 jam' : ''}. Setiap tempahan dipadankan dengan jadual waktu pada tarikhnya sendiri${k.wAwal === 0 ? ' (jadual 2027 berkuat kuasa 4 Januari 2027; masa hari Isnin berbeza)' : ''}.</p>`;
 
   A.lap = { j, k, dulu, setahun, sorotan: s, tj, tg, sehari, wMaks, tanpaTempahan };
   $('analisisIsi').innerHTML = h;
@@ -1937,9 +1941,9 @@ async function pdfAnalisis(btn) {
       // waktu & hari, bersebelahan
       P.perlu(56); P.y += 3;
       const separuh = (P.lebar - 8) / 2, x2 = P.kiri + separuh + 8;
-      P.tajuk('Waktu paling sibuk', 'waktu ke-1 hingga ke-' + WAKTU.length, { x: P.kiri, w: separuh, y: P.y });
+      P.tajuk('Waktu paling sibuk', 'waktu ke-' + k.wAwal + ' hingga ke-16', { x: P.kiri, w: separuh, y: P.y });
       P.tajuk('Tempahan mengikut hari', '', { x: x2, w: separuh, y: P.y });
-      P.lajur(k.waktu.map((x, i) => ({ label: String(i + 1), nilai: x, warna: i === L.wMaks && x ? '#0891b2' : '#86198f' })), { x: P.kiri, w: separuh, y: P.y + 9, h: 30, saizNilai: 5.5, saizLabel: 6 });
+      P.lajur(k.waktu.map((x, n) => ({ label: String(n), nilai: x, warna: n === L.wMaks && x ? '#0891b2' : '#86198f' })).slice(k.wAwal), { x: P.kiri, w: separuh, y: P.y + 9, h: 30, saizNilai: 5.5, saizLabel: 6 });
       P.lajur(k.dow.map((x, w) => ({ label: HR_ISNIN[w], nilai: x, warna: w > 4 ? '#94a3b8' : '#86198f' })), { x: x2, w: separuh, y: P.y + 9, h: 30 });
       P.y += 48;
 
@@ -1995,11 +1999,12 @@ function lukisPanduan() {
     bhg('tempah', 'Cara menempah bilik', `
       <ol><li>Buka tab <b>Tempah</b>. Nama anda diisi secara automatik daripada senarai guru sekolah.</li>
       <li>Pilih <b>Bilik</b> dan <b>Tarikh</b>. Slot yang sudah ditempah pada hari itu dipaparkan di bawahnya.</li>
-      <li>Tekan <b>Masa</b>. Tekan waktu mula, kemudian waktu akhir (waktu ke-1 hingga ke-${WAKTU.length}). Untuk satu waktu sahaja, tekan sekali. Waktu yang berjalur sudah ditempah.</li>
+      <li>Tekan <b>Masa</b>. Tekan waktu mula, kemudian waktu akhir (waktu ke-1 hingga ke-16; mulai 4 Januari 2027, waktu ke-0 hingga ke-16). Untuk satu waktu sahaja, tekan sekali. Waktu yang berjalur sudah ditempah.</li>
+      <li><b>Pilih tarikh dahulu</b>: mulai 4 Januari 2027, masa setiap waktu pada hari Isnin berbeza daripada hari Selasa hingga Jumaat. Tempahan menyimpan masa sebenar, bukan nombor waktu.</li>
       <li>Jika penggunaan di luar waktu PdPc (cth petang atau malam), taip <b>Masa mula</b> dan <b>Masa tamat</b> sendiri, kemudian tekan <b>Guna masa ini</b>.</li>
       <li>Pilih Tingkatan, Kelas, Subjek dan Tujuan. <b>Kelas boleh dipilih lebih daripada satu</b> (cth BERLIAN dan INTAN untuk kelas gabungan): tekan setiap kelas; tekan sekali lagi untuk membuangnya. Tulis Nota jika perlu.</li>
       <li>Tekan <b>Tempah bilik</b>. Tempahan anda dipaparkan dalam senarai bilik itu, berwarna biru.</li></ol>
-      <div class="contoh">Contoh: Makmal Komputer, esok, waktu ke-3 hingga ke-4 (${WAKTU.length > 3 ? keJam(WAKTU[2][0]) + '–' + keJam(WAKTU[3][1]) : ''}), 4 NILAM, Sains Komputer, Kelas formal PdPc.</div>`) +
+      <div class="contoh">Contoh: Makmal Komputer, esok, waktu ke-3 hingga ke-4 (${(WAKTU_SEKOLAH.masa(tambahHari(hariIni(), 1), 3, 4) || []).join('–')}), 4 NILAM, Sains Komputer, Kelas formal PdPc.</div>`) +
     bhg('amaran', 'Peraturan tempahan', `
       <ul><li><b>Tiada pertindihan</b>: bilik yang sudah ditempah tidak boleh ditempah lagi pada masa yang bertindih. Sistem memberi amaran dan menolak tempahan itu.</li>
       <li><b>Tempoh maksimum</b>: satu tempahan tidak melebihi <b>${maks}</b>.</li>

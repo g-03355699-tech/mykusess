@@ -16,7 +16,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.4.0';
+const VERSI = '1.5.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const PC_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru dan APDM
@@ -64,11 +64,34 @@ function waktuLalai_() {
   }
   return out;
 }
+/* Jadual waktu 2027 (V1.72, berkuat kuasa 4 Januari 2027; permintaan pengguna, Dis 2026). Nombor bermula dengan waktu 0: Pembentukan Karakter
+ * (PK) pada Selasa hingga Jumaat, perhimpunan pada Isnin. Masa hari Isnin berbeza, dan kedudukan rehat hari Jumaat berbeza. Hari Jumaat tamat pada
+ * waktu 9 tanpa makan tengah hari. Rehat pertama = Tingkatan 1-3 (medan j), rehat kedua = Tingkatan 4-5 (medan j2). Sabtu dan Ahad (jika ada sesi)
+ * memakai jadual `biasa`. Admin boleh mengubah setiap satu dalam tab Admin. */
+const PC_MULA_2027 = '2027-01-04';
+const PC_JENIS_HARI = { isnin: 'Isnin', biasa: 'Selasa hingga Khamis', jumaat: 'Jumaat' };
+const PC_SUBJEK_PK = ['PK', 'Pembentukan Karakter'];
+/** Senarai waktu 0..bil: waktu 0 dari 7:30 selama `minit0`, waktu lain 30 minit, makan tengah hari (jika ada) 60 minit. */
+function binaWaktu_(minit0, jenis0, bil, makan, rehatA, rehatB) {
+  const out = [], jam = x => dua_(Math.floor(x / 60)) + ':' + dua_(x % 60);
+  let kini = 450;
+  for (let n = 0; n <= bil; n++) {
+    const tempoh = n === 0 ? minit0 : n === makan ? 60 : 30, asas = n === 0 ? jenis0 : n === makan ? 'makan' : 'pdp';
+    const j = n === rehatA ? 'rehat' : asas, j2 = n === rehatB ? 'rehat' : asas, w = { m: jam(kini), t: jam(kini + tempoh), j };
+    if (j2 !== j) w.j2 = j2;
+    out.push(w);
+    kini += tempoh;
+  }
+  return out;
+}
+function jadualLalai_() {
+  return [{ mula: PC_MULA_2027, awal: 0, isnin: binaWaktu_(30, 'himpun', 16, 11, 5, 7), biasa: binaWaktu_(15, 'pdp', 16, 12, 5, 7), jumaat: binaWaktu_(15, 'pdp', 9, -1, 3, 5) }];
+}
 const PC_SUBJEK_LALAI = [['BM', 'Bahasa Melayu'], ['BI', 'Bahasa Inggeris'], ['MT', 'Matematik'], ['MTT', 'Matematik Tambahan'], ['SN', 'Sains'],
   ['FZ', 'Fizik'], ['KM', 'Kimia'], ['BIO', 'Biologi'], ['SEJ', 'Sejarah'], ['PI', 'Pendidikan Islam'], ['PM', 'Pendidikan Moral'],
   ['GEO', 'Geografi'], ['BA', 'Bahasa Arab'], ['BJ', 'Bahasa Jepun'], ['BP', 'Bahasa Perancis'], ['BC', 'Bahasa Cina'], ['BK', 'Bahasa Korea'],
   ['RBT', 'Reka Bentuk dan Teknologi'], ['ASK', 'Asas Sains Komputer'], ['SK', 'Sains Komputer'], ['PSV', 'Pendidikan Seni Visual'],
-  ['PJPK', 'Pendidikan Jasmani dan Kesihatan'], ['LAIN', 'Lain-lain']];
+  ['PJPK', 'Pendidikan Jasmani dan Kesihatan'], PC_SUBJEK_PK, ['LAIN', 'Lain-lain']];
 const PC_SEBAB_LALAI = ['Sakit / bilik rawatan', 'Urusan rasmi sekolah', 'Dipanggil guru / pentadbir', 'Outing / PB', 'Lain-lain'];
 
 /* ============================ Web app (API JSON) ============================ */
@@ -293,19 +316,40 @@ function julat_(w1, w2) { return w1 === w2 ? String(w1) : w1 + '–' + w2; }
  * {waktu: [{m: 'HH:mm', t: 'HH:mm', j: 'pdp' | 'rehat' | 'makan'}], subjek: [{k: kod, n: nama}], sebab: [teks], masa, oleh}
  * `j` = jenis bagi tingkatan 1 hingga 3; `j2` (pilihan) = jenis bagi tingkatan 4 ke atas jika berbeza (lihat aras_ / jenis_).
  * Nombor waktu = kedudukan dalam senarai (bermula 1), termasuk rehat dan makan tengah hari. Rekod menyimpan nombor waktu, jadi menukar
- * BILANGAN atau KEDUDUKAN waktu selepas ada rekod mengubah cara rekod lama dipaparkan (antara muka memberi amaran kepada admin). */
+ * BILANGAN atau KEDUDUKAN waktu selepas ada rekod mengubah cara rekod lama dipaparkan (antara muka memberi amaran kepada admin).
+ *
+ * JADUAL BERTARIKH (v1.5.0): `waktu` di atas ialah jadual 2026. Property PC_JADUAL = [{mula: 'yyyy-MM-dd', awal: 0, isnin, biasa, jumaat}] ialah jadual yang
+ * berkuat kuasa mulai `mula` (senarai waktu yang berasingan bagi Isnin, Selasa hingga Khamis, dan Jumaat). Sentiasa ambil jadual melalui
+ * tPada_(t, tarikh): ia memulangkan tetapan dengan `waktu` bagi TARIKH itu dan `awal` = nombor waktu yang pertama (1 bagi 2026, 0 bagi 2027).
+ * Dalam kod dan API, w1 / w2 ialah KEDUDUKAN dalam senarai (bermula 1). Dalam Sheet dan paparan ia ialah NOMBOR waktu (kedudukan - 1 + awal). Penukaran
+ * dibuat di tiga tempat sahaja: sesiDariBaris_ (baca), simpanSesi (tulis) dan no_ / julatT_ (paparan). */
 
 function tetapan_() {
   if (TETAPAN_) return TETAPAN_;
-  const t = json_(harta_().getProperty('PC_TETAPAN') || '{}', {});
+  const t = json_(harta_().getProperty('PC_TETAPAN') || '{}', {}), jadual = json_(harta_().getProperty('PC_JADUAL') || '[]', []);
   TETAPAN_ = {
+    jadual: Array.isArray(jadual) && jadual.length ? jadual.slice().sort((a, b) => (a.mula < b.mula ? -1 : 1)) : jadualLalai_(),
     waktu: Array.isArray(t.waktu) && t.waktu.length ? t.waktu : waktuLalai_(),
     subjek: Array.isArray(t.subjek) && t.subjek.length ? t.subjek : PC_SUBJEK_LALAI.map(x => ({ k: x[0], n: x[1] })),
     sebab: Array.isArray(t.sebab) && t.sebab.length ? t.sebab : PC_SEBAB_LALAI.slice(),
     masa: t.masa || '', oleh: t.oleh || ''
   };
+  // senarai mata pelajaran yang disimpan sebelum v1.5.0 belum ada Pembentukan Karakter; selepas admin menyimpannya semula (pk: 1), pilihannya dihormati
+  if (!t.pk && !TETAPAN_.subjek.some(s => s.k === PC_SUBJEK_PK[0] || s.n === PC_SUBJEK_PK[1])) TETAPAN_.subjek = TETAPAN_.subjek.concat([{ k: PC_SUBJEK_PK[0], n: PC_SUBJEK_PK[1] }]);
   return TETAPAN_;
 }
+/** Jadual bertarikh yang berkuat kuasa pada `tarikh`, atau null (jadual 2026). */
+function jadualPada_(t, tarikh) { return t.jadual.filter(x => String(tarikh) >= x.mula).slice(-1)[0] || null; }
+/** Tetapan bagi satu tarikh: {...t, waktu: senarai waktu hari itu, awal: nombor waktu pertama, set: tarikh mula jadual itu ('' = 2026)}. */
+function tPada_(t, tarikh) {
+  const j = jadualPada_(t, tarikh);
+  if (!j) return Object.assign({}, t, { awal: 1, set: '' });
+  const h = hariMinggu_(tarikh);
+  return Object.assign({}, t, { waktu: h === 1 ? j.isnin : h === 5 ? j.jumaat : j.biasa, awal: j.awal, set: j.mula });
+}
+/** Kedudukan dalam senarai → nombor waktu yang dibaca manusia dan disimpan dalam Sheet. */
+function no_(T, w) { return w - 1 + T.awal; }
+function julatT_(T, w1, w2) { return julat_(no_(T, w1), no_(T, w2)); }
 /* Rehat dan makan tengah hari tidak sama bagi semua tingkatan (maklum balas pengguna, Dis 2026): setiap waktu ada jenis bagi dua ARAS.
  * Aras 'a' = menengah rendah (tingkatan 1 hingga 3, peralihan): medan `j`. Aras 'b' = menengah atas (tingkatan 4 ke atas): medan `j2`,
  * atau `j` jika `j2` tiada. Masa loceng (`m`, `t`) sama bagi kedua-dua aras. Aras seorang murid = aras kelasnya. */
@@ -339,7 +383,24 @@ function kodSubjek_(t, nama) {
   return s ? s.k : teks_(nama).replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
 }
 
-/** ADMIN: simpan tetapan. d = {waktu?, subjek?, sebab?}; hanya medan yang dihantar diubah. Pulangkan tetapan terkini. */
+/** Sahkan satu senarai waktu daripada tab Admin. awal = nombor waktu pertama; tanda = teks tambahan bagi mesej ralat (cth ' (Isnin)'). */
+function sahSenaraiWaktu_(senarai, awal, tanda) {
+  const JENIS = ['pdp', 'rehat', 'makan', 'himpun'];
+  if (!Array.isArray(senarai) || senarai.length < 4 || senarai.length > 24) throw new Error('Bilangan waktu mesti antara 4 dan 24' + tanda + '.');
+  let akhir = '';
+  const out = senarai.map((w, i) => {
+    const no = i + awal, m = teks_(w && w.m), tm = teks_(w && w.t), j = teks_(w && w.j), j2 = teks_(w && w.j2) || j;
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(m) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(tm)) throw new Error('Masa waktu ' + no + tanda + ' tidak sah (guna format 24 jam, cth 07:30).');
+    if (tm <= m) throw new Error('Waktu ' + no + tanda + ': masa tamat mesti selepas masa mula.');
+    if (m < akhir) throw new Error('Waktu ' + no + tanda + ' bermula sebelum waktu ' + (no - 1) + ' tamat.');
+    if (JENIS.indexOf(j) < 0 || JENIS.indexOf(j2) < 0) throw new Error('Jenis waktu ' + no + tanda + ' tidak sah.');
+    akhir = tm;
+    return j2 === j ? { m, t: tm, j } : { m, t: tm, j, j2 };          // j2 disimpan hanya jika berbeza
+  });
+  ['a', 'b'].forEach(ar => { if (!out.some(w => jenis_(w, ar) === 'pdp')) throw new Error('Sekurang-kurangnya satu waktu mesti waktu PdPc (' + PC_ARAS[ar] + ')' + tanda + '.'); });
+  return out;
+}
+/** ADMIN: simpan tetapan. d = {waktu? (jadual 2026), jadual? ({mula, isnin, biasa, jumaat}), subjek?, sebab?}; hanya medan yang dihantar diubah. Pulangkan tetapan terkini. */
 function simpanTetapan(d) {
   const saya = wajibGuru_();
   if (!saya.admin) throw new Error('AKSES_DITOLAK: Hanya admin MyKUSESS boleh mengubah tetapan PdPcku.');
@@ -348,19 +409,14 @@ function simpanTetapan(d) {
   lock.waitLock(25000);
   try {
     const t = json_(harta_().getProperty('PC_TETAPAN') || '{}', {});
-    if (d.waktu !== undefined) {
-      if (!Array.isArray(d.waktu) || d.waktu.length < 4 || d.waktu.length > 24) throw new Error('Bilangan waktu mesti antara 4 dan 24.');
-      let akhir = '';
-      t.waktu = d.waktu.map((w, i) => {
-        const m = teks_(w && w.m), tm = teks_(w && w.t), j = teks_(w && w.j), j2 = teks_(w && w.j2) || j;
-        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(m) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(tm)) throw new Error('Masa waktu ' + (i + 1) + ' tidak sah (guna format 24 jam, cth 07:30).');
-        if (tm <= m) throw new Error('Waktu ' + (i + 1) + ': masa tamat mesti selepas masa mula.');
-        if (m < akhir) throw new Error('Waktu ' + (i + 1) + ' bermula sebelum waktu ' + i + ' tamat.');
-        if (['pdp', 'rehat', 'makan'].indexOf(j) < 0 || ['pdp', 'rehat', 'makan'].indexOf(j2) < 0) throw new Error('Jenis waktu ' + (i + 1) + ' tidak sah.');
-        akhir = tm;
-        return j2 === j ? { m, t: tm, j } : { m, t: tm, j, j2 };          // j2 disimpan hanya jika berbeza
-      });
-      ['a', 'b'].forEach(ar => { if (!t.waktu.some(w => jenis_(w, ar) === 'pdp')) throw new Error('Sekurang-kurangnya satu waktu mesti waktu PdPc (' + PC_ARAS[ar] + ').'); });
+    if (d.waktu !== undefined) t.waktu = sahSenaraiWaktu_(d.waktu, 1, '');
+    if (d.jadual !== undefined) {
+      // satu jadual bertarikh dikemas kini; tarikh kuat kuasa dan nombor waktu pertama tidak diubah dari antara muka
+      const semua = tetapan_().jadual, asal = semua.filter(x => d.jadual && x.mula === d.jadual.mula)[0];
+      if (!asal) throw new Error('Jadual waktu itu tidak dijumpai. Muat semula halaman.');
+      const baharu = { mula: asal.mula, awal: asal.awal };
+      Object.keys(PC_JENIS_HARI).forEach(h => { baharu[h] = sahSenaraiWaktu_(d.jadual[h], asal.awal, ' (' + PC_JENIS_HARI[h] + ')'); });
+      harta_().setProperty('PC_JADUAL', JSON.stringify(semua.map(x => (x.mula === asal.mula ? baharu : x))));
     }
     if (d.subjek !== undefined) {
       if (!Array.isArray(d.subjek) || !d.subjek.length || d.subjek.length > 60) throw new Error('Senarai mata pelajaran mesti ada 1 hingga 60 butir.');
@@ -373,6 +429,7 @@ function simpanTetapan(d) {
         kodAda[k] = 1; namaAda[n.toUpperCase()] = 1;
         return { k, n };
       });
+      t.pk = 1;
     }
     if (d.sebab !== undefined) {
       if (!Array.isArray(d.sebab) || !d.sebab.length || d.sebab.length > 10) throw new Error('Senarai sebab mesti ada 1 hingga 10 butir.');
@@ -388,7 +445,7 @@ function simpanTetapan(d) {
   }
 }
 function tetapanKlien_(saya) {
-  const t = tetapan_(), out = { waktu: t.waktu, subjek: t.subjek, sebab: t.sebab };
+  const t = tetapan_(), out = { waktu: t.waktu, jadual: t.jadual, subjek: t.subjek, sebab: t.sebab };
   if (saya && saya.admin) { out.masa = t.masa; out.oleh = t.oleh; }
   return out;
 }
@@ -561,8 +618,8 @@ function idBaru_(awalan) {
 
 /** r = baris tab Sesi; ekor = [Guru Diganti, Nota Guru, Bil Lewat] apabila r hanya mengandungi lajur ringkas. */
 function sesiDariBaris_(r, i, ekor) {
-  const penuh = r.length > PC_LAJUR_RINGKAS;
-  return { baris: i + 2, id: r[0], tarikh: r[1], w1: Number(r[2]) || 0, w2: Number(r[3]) || 0, subjek: r[4], jenis: r[5],
+  const penuh = r.length > PC_LAJUR_RINGKAS, j = jadualPada_(tetapan_(), r[1]), anjak = j ? 1 - j.awal : 0;          // nombor waktu dalam Sheet → kedudukan
+  return { baris: i + 2, id: r[0], tarikh: r[1], w1: (Number(r[2]) || 0) + anjak, w2: (Number(r[3]) || 0) + anjak, subjek: r[4], jenis: r[5],
     kelas: r[6] ? String(r[6]).split(' | ') : [], kumpulan: r[7], namaKumpulan: r[8], guru: r[9], emel: r[10],
     bil: Number(r[11]) || 0, tiada: Number(r[12]) || 0, sebab: Number(r[13]) || 0, masa: r[14], kemas: r[15], dipadam: r[16],
     ahli: penuh ? json_(r[17] || '[]', []) : null, catat: penuh ? json_(r[18] || '[]', []) : null,
@@ -716,7 +773,7 @@ function ringkasSaya_(saya) {
   const hari = hariIni_(), bulan = hari.slice(0, 7), lepas = tambahHari_(bulan + '-01', -1).slice(0, 7);
   const semua = bacaSesi_(bulan, false).concat(bacaSesi_(lepas, false)).filter(s => milik_(s, saya))
     .sort((a, b) => (a.tarikh + dua_(a.w1) > b.tarikh + dua_(b.w1) ? -1 : 1));
-  const hw = hariMinggu_(hari), peta = {}, pintasan = [];
+  const hw = hariMinggu_(hari), peta = {}, pintasan = [], t = tetapan_(), set = d => (jadualPada_(t, d) || { mula: '' }).mula, setIni = set(hari);
   semua.forEach(s => {
     if (s.ganti) return;          // sesi sebagai guru ganti (relief) bukan kelas guru itu sendiri: tidak dijadikan pintasan
     const k = kunciSasaran_(s) + '|' + s.subjek;
@@ -728,7 +785,7 @@ function ringkasSaya_(saya) {
       pintasan.push(p);
     }
     if (s.tarikh === hari) p.hariIni = true;
-    else if (!p.hariSama && hariMinggu_(s.tarikh) === hw) p.hariSama = { w1: s.w1, w2: s.w2 };
+    else if (!p.hariSama && hariMinggu_(s.tarikh) === hw && set(s.tarikh) === setIni) p.hariSama = { w1: s.w1, w2: s.w2 };
   });
   return { sesiHariIni: semua.filter(s => s.tarikh === hari).sort((a, b) => a.w1 - b.w1).map(sesiKlien_), pintasan };
 }
@@ -752,13 +809,13 @@ function muatAwal() {
 
 /* ============================ API: sesi ============================ */
 
-/** Sahkan tarikh, waktu dan mata pelajaran satu sesi. Pulangkan {tarikh, w1, w2, subjek}. */
+/** Sahkan tarikh, waktu dan mata pelajaran satu sesi. Pulangkan {tarikh, w1, w2, subjek}; w1 / w2 = kedudukan dalam jadual tarikh itu. */
 function sahSesi_(d, saya) {
   const t = tetapan_(), tarikh = String((d && d.tarikh) || ''), hari = hariIni_();
   if (!tarikhSah_(tarikh)) throw new Error('Tarikh tidak sah.');
   if (tarikh > hari) throw new Error('Tarikh sesi tidak boleh selepas hari ini.');
   if (!saya.admin && tarikh < tambahHari_(hari, -PC_HARI_BELAKANG)) throw new Error('Sesi lebih daripada ' + PC_HARI_BELAKANG + ' hari yang lalu tidak boleh direkod atau diubah. Hubungi admin MyKUSESS.');
-  const w1 = Number(d.w1), w2 = Number(d.w2 || d.w1), n = t.waktu.length;
+  const w1 = Number(d.w1), w2 = Number(d.w2 || d.w1), n = tPada_(t, tarikh).waktu.length;
   if (!(w1 >= 1 && w2 <= n && w1 <= w2) || w1 !== Math.floor(w1) || w2 !== Math.floor(w2)) throw new Error('Waktu tidak sah.');
   const subjek = teks_(d.subjek);
   if (!t.subjek.some(s => s.n === subjek)) throw new Error('Pilih mata pelajaran.');
@@ -766,9 +823,11 @@ function sahSesi_(d, saya) {
 }
 /** Waktu pertama dan terakhir mesti waktu PdPc bagi setiap aras kelas dalam sasaran (rehat dan makan berbeza mengikut aras). */
 function sahWaktu_(v, sasar) {
-  const t = tetapan_();
+  const t = tPada_(tetapan_(), v.tarikh);
   sasar.kelas.map(aras_).filter((x, i, s) => s.indexOf(x) === i).forEach(ar => {
-    if (jenis_(t.waktu[v.w1 - 1], ar) !== 'pdp' || jenis_(t.waktu[v.w2 - 1], ar) !== 'pdp')
+    const j = [v.w1, v.w2].map(w => jenis_(t.waktu[w - 1], ar));
+    if (j.indexOf('himpun') >= 0) throw new Error('Waktu pertama dan terakhir mesti waktu PdPc, bukan perhimpunan.');
+    if (j[0] !== 'pdp' || j[1] !== 'pdp')
       throw new Error('Waktu pertama dan terakhir mesti waktu PdPc, bukan rehat atau makan tengah hari (' + PC_ARAS[ar] + ').');
   });
 }
@@ -802,7 +861,7 @@ function sesiSendiri_(senarai, saya, sasar, w1, w2) {
  * lain = status murid itu pada waktu LAIN hari tersebut (rentetan_), supaya guru nampak murid yang hadir sebelum ini tetapi tiada sekarang.
  */
 function bukaSesi(d) {
-  const saya = wajibGuru_(), v = sahSesi_(d, saya), bulanS = bacaSesi_(v.tarikh.slice(0, 7), true), P = muridPada_(v.tarikh, bulanS), sasar = sasaran_(d, P), t = tetapan_();
+  const saya = wajibGuru_(), v = sahSesi_(d, saya), bulanS = bacaSesi_(v.tarikh.slice(0, 7), true), P = muridPada_(v.tarikh, bulanS), sasar = sasaran_(d, P), t = tPada_(tetapan_(), v.tarikh);
   sahWaktu_(v, sasar);
   const hari = bulanS.filter(s => s.tarikh === v.tarikh);
   const sedia = (d && d.id ? hari.filter(s => s.id === String(d.id) && (saya.admin || milik_(s, saya)))[0] : null) || sesiSendiri_(hari, saya, sasar, v.w1, v.w2);
@@ -843,7 +902,7 @@ function simpanSesi(d) {
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
-    const v = sahSesi_(d, saya), bulan = v.tarikh.slice(0, 7), bulanS = bacaSesi_(bulan, true), P = muridPada_(v.tarikh, bulanS), sasar = sasaran_(d, P), t = tetapan_();
+    const v = sahSesi_(d, saya), bulan = v.tarikh.slice(0, 7), bulanS = bacaSesi_(bulan, true), P = muridPada_(v.tarikh, bulanS), sasar = sasaran_(d, P), t = tPada_(tetapan_(), v.tarikh);
     sahWaktu_(v, sasar);
     const idSet = {}, hadLewat = hadLewat_(t, v.w1, v.w2);
     sasar.murid.forEach(m => { idSet[m.id] = m; });
@@ -870,7 +929,7 @@ function simpanSesi(d) {
     let ganti = d.ganti === undefined ? (sedia ? sedia.ganti : '') : teks_(d.ganti === true ? 'Ya' : d.ganti).slice(0, 80);
     if (ganti) { const padan = guru_().nama.filter(n => n.toUpperCase() === ganti.toUpperCase())[0]; ganti = padan && padan !== perekod ? padan : 'Ya'; }
     const nota = d.nota === undefined ? (sedia ? sedia.nota : '') : teks_(d.nota).slice(0, 300);
-    const baris = [id, v.tarikh, String(v.w1), String(v.w2), v.subjek, sasar.jenis, sasar.kelas.join(' | '), sasar.kumpulan, sasar.namaKumpulan,
+    const baris = [id, v.tarikh, String(no_(t, v.w1)), String(no_(t, v.w2)), v.subjek, sasar.jenis, sasar.kelas.join(' | '), sasar.kumpulan, sasar.namaKumpulan,
       perekod, sedia ? sedia.emel : kecil_(saya.emel), String(sasar.murid.length), String(catat.filter(x => x.s === 't').length),
       String(catat.filter(x => x.s === 'b').length), sedia ? sedia.masa : kini, kini, '', JSON.stringify(sasar.murid.map(m => m.id)), JSON.stringify(catat), ganti, nota,
       String(catat.filter(x => x.s === 'l').length)].map(selamat_);
@@ -933,7 +992,7 @@ function senaraiSesi(d) {
 /* ============================ Laporan harian (satu kelas) ============================ */
 
 /**
- * Laporan harian satu kelas → {tarikh, kelas, bil, waktu: [nombor waktu PdPc], kod: [singkatan mata pelajaran setiap waktu],
+ * Laporan harian satu kelas → {tarikh, kelas, bil, awal: nombor waktu pertama hari itu, waktu: [kedudukan waktu PdPc; nombor = kedudukan - 1 + awal], kod: [singkatan mata pelajaran setiap waktu],
  *   murid: [{nama, st, sub?}], sesi: [{w1, w2, subjek, kod, guru, sasaran, ganti, nota}], ringkas: {tidakMasuk, sepanjang, bersebab, lewat, direkod, slot, peratus},
  *   perhatian: [{nama, jenis: 'ponteng' | 'sepanjang' | 'lewat' | 'sebab', waktu, subjek, guru, nota, minit?}]}
  * st = rentetan status bagi waktu PdPc sahaja (h / l / t / b / x), selari dengan `waktu`. Lewat dikira hadir dalam `peratus`. kod[i] = '+' apabila waktu itu ada lebih daripada satu
@@ -941,7 +1000,7 @@ function senaraiSesi(d) {
  */
 function hitungHarian_(tarikh, namaKelas) {
   if (!tarikhSah_(tarikh)) throw new Error('Tarikh tidak sah.');
-  const bulanS = bacaSesi_(tarikh.slice(0, 7), true), a = muridPada_(tarikh, bulanS), kelas = kelasSah_([namaKelas], a)[0], t = tetapan_(), ar = aras_(kelas), pdp = waktuPdp_(t, ar);
+  const bulanS = bacaSesi_(tarikh.slice(0, 7), true), a = muridPada_(tarikh, bulanS), kelas = kelasSah_([namaKelas], a)[0], t = tPada_(tetapan_(), tarikh), ar = aras_(kelas), pdp = waktuPdp_(t, ar);
   const murid = a.murid.filter(m => m.kelas === kelas), idSet = {};
   murid.forEach(m => { idSet[m.id] = 1; });
   const hari = bulanS.filter(s => s.tarikh === tarikh), H = statusHari_(hari, t, '', a);
@@ -956,24 +1015,24 @@ function hitungHarian_(tarikh, namaKelas) {
     pdp.forEach(w => { if (arr && arr[w - 1]) direkod[w] = 1; });
     if (an.ponteng) {
       tidakMasuk++;
-      an.tiada.forEach(x => perhatian.push({ nama: m.nama, jenis: 'ponteng', waktu: julat_(x.w1, x.w2), subjek: x.subjek, guru: x.guru, nota: 'Hadir pada ' + an.h + ' waktu lain' }));
+      an.tiada.forEach(x => perhatian.push({ nama: m.nama, jenis: 'ponteng', waktu: julatT_(t, x.w1, x.w2), subjek: x.subjek, guru: x.guru, nota: 'Hadir pada ' + an.h + ' waktu lain' }));
     } else if (an.sepanjang) {
       sepanjang++;
-      perhatian.push({ nama: m.nama, jenis: 'sepanjang', waktu: julat_(an.tiada[0].w1, an.tiada[an.tiada.length - 1].w2), subjek: '', guru: '',
+      perhatian.push({ nama: m.nama, jenis: 'sepanjang', waktu: julatT_(t, an.tiada[0].w1, an.tiada[an.tiada.length - 1].w2), subjek: '', guru: '',
         nota: 'Tiada dalam semua ' + an.t + ' waktu yang direkod. Mungkin tidak hadir ke sekolah.' });
     }
     if (an.b) {
       bersebab++;
       an.sebab.forEach(x => {
         const c = ((x.sesi && x.sesi.catat) || []).filter(y => y.i === m.id)[0];
-        perhatian.push({ nama: m.nama, jenis: 'sebab', waktu: julat_(x.w1, x.w2), subjek: x.subjek, guru: x.guru, nota: 'Bersebab: ' + ((c && c.c) || 'tidak dinyatakan') });
+        perhatian.push({ nama: m.nama, jenis: 'sebab', waktu: julatT_(t, x.w1, x.w2), subjek: x.subjek, guru: x.guru, nota: 'Bersebab: ' + ((c && c.c) || 'tidak dinyatakan') });
       });
     }
     if (an.l) {
       lewat++;
       an.lewat.forEach(x => {
         const minit = minitLewat_(x.sesi, m.id);
-        perhatian.push({ nama: m.nama, jenis: 'lewat', waktu: julat_(x.w1, x.w2), subjek: x.subjek, guru: x.guru, minit, nota: 'Lewat ' + minit + ' minit' });
+        perhatian.push({ nama: m.nama, jenis: 'lewat', waktu: julatT_(t, x.w1, x.w2), subjek: x.subjek, guru: x.guru, minit, nota: 'Lewat ' + minit + ' minit' });
       });
     }
     // waktu yang ada lebih daripada satu mata pelajaran (kelas bergabung / kumpulan): singkatan mata pelajaran murid itu sendiri
@@ -984,7 +1043,7 @@ function hitungHarian_(tarikh, namaKelas) {
   });
   const susun = { ponteng: 0, sepanjang: 1, lewat: 2, sebab: 3 };
   perhatian.sort((x, y) => susun[x.jenis] - susun[y.jenis] || (x.nama < y.nama ? -1 : x.nama > y.nama ? 1 : 0));
-  return { tarikh, kelas, senaraiKelas: a.kelas.map(k => k.nama), bil: murid.length, waktu: pdp, kod: pdp.map(w => kodWaktu[w] || ''), murid: baris,
+  return { tarikh, kelas, senaraiKelas: a.kelas.map(k => k.nama), bil: murid.length, awal: t.awal, waktu: pdp, kod: pdp.map(w => kodWaktu[w] || ''), murid: baris,
     sesi: sesi.map(s => ({ w1: s.w1, w2: s.w2, subjek: s.subjek, kod: kodSubjek_(t, s.subjek), guru: s.guru, sasaran: s.namaKumpulan || s.kelas.join(', '), ganti: s.ganti || '', nota: s.nota || '' })),
     ringkas: { tidakMasuk, sepanjang, bersebab, lewat, direkod: Object.keys(direkod).length, slot: pdp.length, peratus: h + tt + b ? Math.round(h / (h + tt + b) * 100) : null },
     perhatian };
@@ -1008,7 +1067,7 @@ function laporanHarian(tarikh, kelas) {
  */
 function hitungMingguan_(tarikh, skop, nilai) {
   if (!tarikhSah_(tarikh)) throw new Error('Tarikh tidak sah.');
-  const t = tetapan_(), pdp = { a: waktuPdp_(t, 'a'), b: waktuPdp_(t, 'b') };
+  const asas = tetapan_(), pdpPada = tk => { const T = tPada_(asas, tk); return { a: waktuPdp_(T, 'a'), b: waktuPdp_(T, 'b') }; };          // jadual waktu berbeza mengikut hari
   const mula = tambahHari_(tarikh, -((hariMinggu_(tarikh) + 6) % 7)), akhir = tambahHari_(mula, 6), idSet = {}, kelasBil = {}, bulanDibaca = {}, semuaBulan = [];
   for (let i = 0; i < 7; i++) {
     const b = tambahHari_(mula, i).slice(0, 7);
@@ -1040,7 +1099,7 @@ function hitungMingguan_(tarikh, skop, nilai) {
     if (!sesiHari.length) continue;
     bilSesi += sesiHari.length;
     sesiHari.forEach(s => { guru[kecil_(s.emel) || s.guru] = 1; });
-    const H = statusHari_(sesiHari, t, '', a), slotKelas = {};
+    const t = tPada_(asas, tk), pdp = pdpPada(tk), H = statusHari_(sesiHari, t, '', a), slotKelas = {};
     Object.keys(H.st).forEach(id => {
       const m = idSet[id];
       if (!m) return;
@@ -1072,8 +1131,9 @@ function hitungMingguan_(tarikh, skop, nilai) {
     return { nama: r.nama, kelas: r.kelas, kali: r.kali, minit: r.minit, hari: hari.map(h => r.ikutHari[h] || 0), subjek: ikutBil(r.ikutSubjek) }; })
     .sort((x, y) => y.kali - x.kali || y.minit - x.minit || (x.nama < y.nama ? -1 : 1));
   // liputan: hanya hari persekolahan yang sudah tiba dikira (minggu yang sedang berjalan tidak dihukum bagi hari yang belum berlaku)
-  const kini = hariIni_(), bilHari = hari.filter(h => h <= kini).length;
-  const kelas = Object.keys(kelasStat).sort().map(k => Object.assign(kelasStat[k], { jangka: pdp[aras_(k)].length * bilHari }));
+  const kini = hariIni_(), jangka = { a: 0, b: 0 };
+  hari.filter(h => h <= kini).forEach(h => { const p = pdpPada(h); jangka.a += p.a.length; jangka.b += p.b.length; });
+  const kelas = Object.keys(kelasStat).sort().map(k => Object.assign(kelasStat[k], { jangka: jangka[aras_(k)] }));
   return { mula, akhir, hari, skop, nilai, label, senaraiKelas: a.kelas.map(k => k.nama), bilKelas: kelas.length, bilMurid: murid.length,
     ringkas: { murid: senarai.length, tiga: senarai.filter(x => x.jumlah >= 3).length, waktuTiada, sesi: bilSesi, guru: Object.keys(guru).length,
       direkod: kelas.reduce((s, k) => s + k.direkod, 0), jangka: kelas.reduce((s, k) => s + k.jangka, 0), lewat: senaraiLewat.length, kaliLewat },
@@ -1118,7 +1178,7 @@ function htmlHarian_(L, saya) {
     '<table class="info"><tr><td>Tarikh</td><td><b>' + eh_(tarikhPenuh_(L.tarikh)) + '</b></td><td>Kelas</td><td><b>' + eh_(L.kelas) + ' (' + L.bil + ' murid)</b></td></tr>' +
     '<tr><td>Waktu direkod</td><td><b>' + r.direkod + ' daripada ' + r.slot + '</b></td><td>Murid tidak masuk kelas</td><td><b>' + r.tidakMasuk + ' orang</b></td></tr>' +
     '<tr><td>Murid lewat masuk kelas</td><td><b>' + (r.lewat || 0) + ' orang</b></td><td></td><td></td></tr></table><br>' +
-    '<table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama murid</th>' + L.waktu.map((w, i) => '<th style="width:24px">' + w + (L.kod[i] ? '<br><span style="font-weight:normal;font-size:6.5pt">' + eh_(L.kod[i]) + '</span>' : '') + '</th>').join('') + '<th style="width:30px">Tiada</th></tr>';
+    '<table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama murid</th>' + L.waktu.map((w, i) => '<th style="width:24px">' + no_(L, w) + (L.kod[i] ? '<br><span style="font-weight:normal;font-size:6.5pt">' + eh_(L.kod[i]) + '</span>' : '') + '</th>').join('') + '<th style="width:30px">Tiada</th></tr>';
   L.murid.forEach((m, i) => {
     const bilT = m.st.split('t').length - 1, ada = /[tbl]/.test(m.st);
     h += '<tr><td class="c">' + (i + 1) + '</td><td' + (ada ? ' style="font-weight:bold"' : '') + '>' + eh_(m.nama) + '</td>' + m.st.split('').map((c, j) => '<td class="' + c + '">' + PC_SEL[c] +
@@ -1126,7 +1186,7 @@ function htmlHarian_(L, saya) {
       '<td class="' + (bilT ? 't' : 'c') + '">' + (bilT || '') + '</td></tr>';
   });
   const gabung = L.kod.indexOf('+') >= 0;
-  h += '</table><p class="nota"><b>Petunjuk:</b> &#10003; hadir · <b>L</b> lewat masuk kelas (dikira hadir) · <b>T</b> tiada dalam kelas · <b>S</b> bersebab · &ndash; waktu belum direkod oleh guru. Nombor lajur ialah nombor waktu; waktu rehat dan makan tengah hari tidak disenaraikan.' +
+  h += '</table><p class="nota"><b>Petunjuk:</b> &#10003; hadir · <b>L</b> lewat masuk kelas (dikira hadir) · <b>T</b> tiada dalam kelas · <b>S</b> bersebab · &ndash; waktu belum direkod oleh guru. Nombor lajur ialah nombor waktu; waktu rehat dan makan tengah hari tidak disenaraikan.' + (L.awal === 0 && hariMinggu_(L.tarikh) !== 1 ? ' Waktu 0 = Pembentukan Karakter (PK).' : '') +
     (gabung ? ' <b>+</b> = murid kelas ini berada dalam lebih daripada satu mata pelajaran pada waktu itu (kelas bergabung); singkatan mata pelajaran setiap murid ditulis di bawah tandanya.' : '') + '</p>';
   const jadual = (tajuk, senarai) => !senarai.length ? '' : '<h3>' + tajuk + '</h3><table><tr><th style="width:22px">Bil</th><th style="text-align:left">Nama</th><th style="width:50px">Waktu</th><th style="text-align:left">Mata pelajaran / guru</th><th style="text-align:left">Catatan</th></tr>' +
     senarai.map((p, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + eh_(p.nama) + '</td><td class="c">' + eh_(p.waktu) + '</td><td>' + eh_(p.subjek ? p.subjek + ' · ' + p.guru : 'Semua waktu yang direkod') + '</td><td>' + eh_(p.nota) + '</td></tr>').join('') + '</table>';
@@ -1134,9 +1194,9 @@ function htmlHarian_(L, saya) {
   if (!tiada.length && !sebab.length && !lewat.length) h += '<p class="nota">Tiada murid yang direkod tiada, lewat atau bersebab pada hari ini.</p>';
   const gantiTeks = s => (s.ganti ? ' (guru ganti' + (s.ganti !== 'Ya' ? ' bagi ' + s.ganti : '') + ')' : ''), catatan = L.sesi.filter(s => s.nota);
   if (catatan.length) h += '<h3>Catatan guru</h3><table><tr><th style="width:50px">Waktu</th><th style="text-align:left;width:34%">Mata pelajaran / guru</th><th style="text-align:left">Catatan</th></tr>' +
-    catatan.map(s => '<tr><td class="c">' + julat_(s.w1, s.w2) + '</td><td>' + eh_(s.subjek + ' · ' + s.guru + gantiTeks(s)) + '</td><td>' + eh_(s.nota) + '</td></tr>').join('') + '</table>';
+    catatan.map(s => '<tr><td class="c">' + julatT_(L, s.w1, s.w2) + '</td><td>' + eh_(s.subjek + ' · ' + s.guru + gantiTeks(s)) + '</td><td>' + eh_(s.nota) + '</td></tr>').join('') + '</table>';
   if (L.sesi.length) h += '<h3>Sesi yang direkod</h3><table><tr><th style="width:50px">Waktu</th><th style="width:54px">Singkatan</th><th style="text-align:left">Mata pelajaran</th><th style="text-align:left">Guru</th><th style="text-align:left">Kelas / kumpulan</th></tr>' +
-    L.sesi.map(s => '<tr><td class="c">' + julat_(s.w1, s.w2) + '</td><td class="c">' + eh_(s.kod) + '</td><td>' + eh_(s.subjek) + '</td><td>' + eh_(s.guru + gantiTeks(s)) + '</td><td>' + eh_(s.sasaran) + '</td></tr>').join('') + '</table>';
+    L.sesi.map(s => '<tr><td class="c">' + julatT_(L, s.w1, s.w2) + '</td><td class="c">' + eh_(s.kod) + '</td><td>' + eh_(s.subjek) + '</td><td>' + eh_(s.guru + gantiTeks(s)) + '</td><td>' + eh_(s.sasaran) + '</td></tr>').join('') + '</table>';
   return h + kakiPdf_(saya);
 }
 function pdfHarian(tarikh, kelas) {
@@ -1217,7 +1277,8 @@ function pdpckuUji() {
   try { pdf_('<p>Ujian</p>', 'uji'); } catch (e) { pdf = String((e && e.message) || e); }
   const t = tetapan_();
   const out = { versi: VERSI, guru: g.nama.length, ralatGuru: g.ralat, murid: a.murid.length, kelasApdm: a.semuaKelas.map(k => k.nama + ' (' + k.bil + ')').join(', '), ralatApdm: a.ralat,
-    bukuRekod: buku, ralatBuku, pdf, waktu: t.waktu.length + ' waktu (PdPc: ' + waktuPdp_(t, 'a').length + ' bagi ' + PC_ARAS.a + ', ' + waktuPdp_(t, 'b').length + ' bagi ' + PC_ARAS.b + ')', subjek: t.subjek.length };
+    bukuRekod: buku, ralatBuku, pdf, waktu: t.waktu.length + ' waktu (PdPc: ' + waktuPdp_(t, 'a').length + ' bagi ' + PC_ARAS.a + ', ' + waktuPdp_(t, 'b').length + ' bagi ' + PC_ARAS.b + ')',
+    jadual: t.jadual.map(j => 'mulai ' + j.mula + ': ' + Object.keys(PC_JENIS_HARI).map(h => PC_JENIS_HARI[h] + ' waktu ' + j.awal + ' hingga ' + (j[h].length - 1 + j.awal)).join(', ')).join('; '), subjek: t.subjek.length };
   console.log(JSON.stringify(out, null, 2));
   return out;
 }

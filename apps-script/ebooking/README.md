@@ -89,7 +89,7 @@ kali, mengikut abjad; senarai lalai disertakan jika rekod ada kurang daripada 5 
 senarai lalai + nilai lain dalam rekod (gabungan kelas dipecahkan). Nilai dalam rekod dicache 6 jam (`eb_nilai_v2`; dikosongkan apabila tetapan
 disimpan). Selepas disimpan, `bilikLain` menyenaraikan bilik yang ada dalam rekod tetapi tiada dalam senarai admin.
 
-Jadual waktu (waktu ke-1 hingga ke-16) berada dalam `public/ebooking/config.js` (`EBOOKING_CFG.waktu`).
+Jadual waktu mengikut tarikh (2026: ke-1 hingga ke-16; mulai 4 Januari 2027: ke-0 hingga ke-16, Isnin berbeza) berada dalam `public/waktu.js`, dikongsi dengan e-Relief.
 
 ## Kelajuan bacaan
 Tiada fungsi yang membaca keseluruhan tab untuk senarai: lajur Nama, Bilik dan Tarikh dibaca dahulu untuk mencari baris

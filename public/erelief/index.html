@@ -880,6 +880,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="/firebase-config.js"></script>
+<script src="/waktu.js"></script>
 <script src="/erelief/config.js"></script>
 <script>
 /* e-Relief (MyKUSESS) — kod app. Data & kebenaran dikuatkuasakan oleh API (apps-script/erelief/Erelief.gs). */
@@ -1531,15 +1532,17 @@ async function muatPenggantian() {
   }
 }
 
+/** Lajur Waktu boleh ditulis "PK" (Pembentukan Karakter) atau "ASM" (perhimpunan): kedua-duanya waktu 0 dalam jadual 2027. */
+const nomborPk = s => String(s || '').replace(/\b(PK|ASM)\b/gi, '0');
 /** Waktu pertama dan terakhir satu penggantian daripada teks lajur Waktu ("1–2" → [1, 2]); null jika tiada nombor. */
 function julatWaktu(r) {
-  const m = String(r.waktu || '').match(/\d+/g);
+  const m = nomborPk(r.waktu).match(/\d+/g);
   if (!m) return null;
   const a = +m[0], b = +m[m.length - 1];
   return [a, b < a ? a : b];
 }
-/** Masa mula dan tamat ("HH:MM") daripada lajur Masa; jika kosong, daripada jadual waktu sekolah (ERELIEF_CFG.waktu); null jika tiada. */
-function julatMasa(r) {
+/** Masa mula dan tamat ("HH:MM") daripada lajur Masa; jika kosong, daripada jadual waktu sekolah pada tarikh itu (/waktu.js); null jika tiada. */
+function julatMasa(r, tarikh) {
   const m = /(\d{1,2})[:.](\d{2})\D+(\d{1,2})[:.](\d{2})/.exec(r.masa || '');
   if (m) {
     let j1 = +m[1], j2 = +m[3];
@@ -1547,11 +1550,11 @@ function julatMasa(r) {
     if (j2 < j1 || j2 < 7) j2 += 12;
     return j1 < 24 && j2 < 24 ? [dua(j1) + ':' + m[2], dua(j2) + ':' + m[4]] : null;
   }
-  const w = julatWaktu(r), jadual = ERELIEF_CFG.waktu || [];
-  return w && jadual[w[0] - 1] && jadual[w[1] - 1] ? [jadual[w[0] - 1][0], jadual[w[1] - 1][1]] : null;
+  const w = julatWaktu(r);
+  return w ? WAKTU_SEKOLAH.masa(tarikh || (G.data && G.data.tarikh) || hariIni(), w[0], w[1]) : null;
 }
 const labelWaktu = r => (r.waktu ? 'Waktu ' + r.waktu : 'Waktu -');
-const teksMasaGanti = r => r.masa || (julatMasa(r) || []).join('–');
+const teksMasaGanti = (r, tarikh) => r.masa || (julatMasa(r, tarikh) || []).join('–');
 const kelasSubjek = r => [r.kelas, r.subjek].filter(Boolean).join(' · ');
 const statusLain = r => (r.status && !/^ganti$/i.test(r.status) ? r.status : '');
 const cariGanti = id => ((G.data && G.data.rekod) || []).find(x => x.id === id);
@@ -1794,8 +1797,8 @@ function lukisBorang() {
     lukisBorang();
     if (B.pilihNama) $('fNama').focus();
   };
-  ikat('fMula', 'mula', () => { if (B.mula && (!B.hingga || B.hingga < B.mula)) { B.hingga = B.mula; $('fHingga').value = B.mula; } kemasLewat(); });
-  ikat('fHingga', 'hingga', kemasLewat);
+  ikat('fMula', 'mula', () => { if (B.mula && (!B.hingga || B.hingga < B.mula)) { B.hingga = B.mula; $('fHingga').value = B.mula; } kemasMasaNota(); kemasLewat(); });
+  ikat('fHingga', 'hingga', () => { kemasMasaNota(); kemasLewat(); });
   $('medanBorang').querySelectorAll('.pilih-butang').forEach(g => g.querySelectorAll('button').forEach(b => {
     b.onclick = () => {
       const k = g.dataset.kumpulan;
@@ -1809,16 +1812,27 @@ function lukisBorang() {
 }
 
 /* ---------- Tidak sepanjang hari: guru tiada pada waktu ke X hingga Y (ayat dimasukkan ke dalam Nota) ---------- */
-const WAKTU = (ERELIEF_CFG.waktu && ERELIEF_CFG.waktu.length) ? ERELIEF_CFG.waktu : Array.from({ length: 16 }, () => ['', '']);
+/* Jadual waktu mengikut tarikh mula ketidakhadiran (/waktu.js): mulai 4 Januari 2027 waktu bermula dengan 0 dan masa hari Isnin berbeza. */
+const waktuBorang = () => WAKTU_SEKOLAH.pada(B.mula || hariIni());
 const POLA_WAKTU = /Guru tiada pada waktu ke (\d{1,2})(?: hingga (\d{1,2}))?(?: \([^)]*\))?\.?\s*/;
-const masaWaktu = (x, y) => (WAKTU[x - 1][0] && WAKTU[y - 1][1] ? WAKTU[x - 1][0] + '–' + WAKTU[y - 1][1] : '');
+/** Masa waktu x hingga y; kosong jika ketidakhadiran meliputi beberapa hari yang masanya tidak sama (cth Isnin dan Selasa 2027). */
+function masaWaktu(x, y) {
+  const mula = B.mula || hariIni(), had = B.hingga > mula ? Math.min(6, bezaHari(mula, B.hingga)) : 0, semua = new Set();
+  for (let i = 0; i <= had; i++) {
+    const t = tambahHari(mula, i), h = keUtc(t).getUTCDay();
+    if (i && (h === 0 || h === 6)) continue;
+    semua.add((WAKTU_SEKOLAH.masa(t, x, y) || []).join('–'));
+  }
+  return semua.size === 1 ? [...semua][0] : '';
+}
 const ayatWaktu = (x, y) => 'Guru tiada pada waktu ke ' + x + (y !== x ? ' hingga ' + y : '') + (masaWaktu(x, y) ? ' (' + masaWaktu(x, y) + ')' : '') + '.';
 /** Waktu yang sudah ada dalam Nota: [x, y] atau null. */
 function waktuDalamNota() {
   const m = POLA_WAKTU.exec(B.nota || '');
   if (!m) return null;
   const x = +m[1], y = +(m[2] || m[1]);
-  return x >= 1 && y <= WAKTU.length && x <= y ? [x, y] : null;
+  const s = waktuBorang();
+  return x >= s[0].n && y <= s[s.length - 1].n && x <= y ? [x, y] : null;
 }
 /** Baris di atas Nota: teks arahan + butang Ya; selepas dipilih, waktu dipaparkan dan butang menjadi "Tukar". */
 function kemasSepara() {
@@ -1829,6 +1843,15 @@ function kemasSepara() {
     : 'Jika keberadaan guru tidak sepanjang hari tekan Ya';
   $('btnSepara').textContent = w ? 'Tukar' : 'Ya';
   $('btnSepara').className = 'btn' + (w ? ' garis' : '');
+}
+/** Tarikh mula atau hingga ditukar: masa dalam ayat waktu dikira semula mengikut jadual hari baharu (nota lain tidak disentuh). */
+function kemasMasaNota() {
+  if (B.edit || !$('fNota')) return;
+  const w = waktuDalamNota();
+  if (!w) return;
+  B.nota = (B.nota || '').replace(POLA_WAKTU, ayatWaktu(w[0], w[1]) + ' ').trim();
+  $('fNota').value = B.nota;
+  kemasSepara();
 }
 let W = { x: 0, y: 0, langkah: 0 };      // langkah: 0 = belum pilih, 1 = waktu mula dipilih, 2 = julat lengkap
 function bukaWaktu() {
@@ -1844,18 +1867,18 @@ function pilihWaktu(n) {
   lukisWaktu();
 }
 function lukisWaktu() {
-  $('wGrid').innerHTML = WAKTU.map((w, i) => { const n = i + 1, dalam = W.x && n >= W.x && n <= W.y, hujung = dalam && (n === W.x || n === W.y);
-    return `<button type="button" data-waktu="${n}" class="${hujung ? 'hujung' : dalam ? 'dalam' : ''}" aria-pressed="${!!dalam}" aria-label="Waktu ke ${n}${w[0] ? ', ' + w[0] + ' hingga ' + w[1] : ''}"><b>${n}</b><small>${esc(w[0])}${w[0] ? '–' : ''}${esc(w[1])}</small></button>`; }).join('');
+  $('wGrid').innerHTML = waktuBorang().map(w => { const n = w.n, dalam = W.langkah && n >= W.x && n <= W.y, hujung = dalam && (n === W.x || n === W.y);
+    return `<button type="button" data-waktu="${n}" class="${hujung ? 'hujung' : dalam ? 'dalam' : ''}" aria-pressed="${!!dalam}" aria-label="Waktu ke ${n}, ${w.mula} hingga ${w.tamat}"><b>${n}</b><small>${w.mula}–${w.tamat}</small></button>`; }).join('');
   $('wGrid').querySelectorAll('button').forEach(b => { b.onclick = () => pilihWaktu(+b.dataset.waktu); });
-  const masa = W.x ? masaWaktu(W.x, W.y) : '';
-  $('wRingkas').innerHTML = !W.x ? 'Belum ada waktu dipilih.'
+  const masa = W.langkah ? masaWaktu(W.x, W.y) : '';
+  $('wRingkas').innerHTML = !W.langkah ? 'Belum ada waktu dipilih.'
     : `Guru tiada pada waktu ke <b>${W.x}</b>${W.y !== W.x ? ` hingga <b>${W.y}</b>` : ''}${masa ? ' · ' + esc(masa) : ''}` +
       (W.langkah === 1 ? '<br><span class="kecil">Tekan waktu akhir, atau terus tekan “Masukkan ke nota” untuk satu waktu sahaja.</span>' : ` · ${W.y - W.x + 1} waktu`);
-  $('wOk').disabled = !W.x;
+  $('wOk').disabled = !W.langkah;
 }
 /** Ayat waktu diletakkan di hadapan Nota; ayat waktu yang lama (jika ada) diganti, dan nota yang ditaip sendiri dikekalkan. */
 function masukWaktu() {
-  if (!W.x) return;
+  if (!W.langkah) return;
   const lain = (B.nota || '').replace(POLA_WAKTU, '').trim();
   B.nota = (ayatWaktu(W.x, W.y) + (lain ? ' ' + lain : '')).slice(0, 500);
   $('fNota').value = B.nota;
@@ -2378,7 +2401,7 @@ function lukisAnalisis() {
 /**
  * Kira analisis penggantian bagi baris dalam [dari, hingga]. Satu baris = satu kelas yang perlu diganti.
  * d = jawapan API `analisisGanti`; baris: [tarikh, iTiada, iGanti (-1 = tiada), iSebab, iKelas, iSubjek, waktuMula, waktuAkhir, iStatus].
- * Waktu = bilangan waktu dalam baris itu ("1–2" = 2 waktu; tanpa nombor waktu dikira 1).
+ * Waktu = bilangan waktu dalam baris itu ("1–2" = 2 waktu; tanpa nombor waktu, waktuMula = -1, dikira 1). slot[n] = bilangan penggantian pada waktu ke-n; waktu 0 hanya wujud mulai 4 Januari 2027.
  */
 function kiraGanti(d, dari, hingga, kini) {
   const n = bezaHari(dari, hingga) + 1;
@@ -2388,7 +2411,7 @@ function kiraGanti(d, dari, hingga, kini) {
   d.baris.forEach(r => {
     const t = r[0];
     if (t < dari || t > hingga) return;
-    const w = r[6] ? r[7] - r[6] + 1 : 1;
+    const w = r[6] >= 0 ? r[7] - r[6] + 1 : 1;
     o.kelas++; o.waktu += w; o.sehari[bezaHari(dari, t)]++; o.bulan[+t.slice(5, 7) - 1]++;
     if (r[2] < 0) o.belum++; else { tambah(ganti, r[2], d.ganti[r[2]], w); o.waktuAda += w; }
     const g = tambah(tiada, r[1], d.tiada[r[1]], w);
@@ -2396,7 +2419,7 @@ function kiraGanti(d, dari, hingga, kini) {
     tambah(sebab, r[3], d.sebab[r[3]] || '(Tiada sebab)', w);
     if (d.kelas[r[4]]) tambah(kelas, r[4], d.kelas[r[4]], w);
     if (d.subjek[r[5]]) tambah(subjek, r[5], d.subjek[r[5]], w);
-    if (r[6]) for (let s = r[6]; s <= Math.min(r[7], 16); s++) o.slot[s]++;
+    if (r[6] >= 0) for (let s = r[6]; s <= Math.min(r[7], 16); s++) o.slot[s]++;
   });
   const susun = (m, kunci) => Object.keys(m).map(x => m[x]).sort((a, b) => b[kunci] - a[kunci] || b.kelas - a.kelas || b.waktu - a.waktu || a.nama.localeCompare(b.nama));
   o.ganti = susun(ganti, 'waktu');
@@ -2418,7 +2441,8 @@ function kiraGanti(d, dari, hingga, kini) {
   o.purataKerja = bilKerja ? jumlahKerja / bilKerja : 0;
   o.setakat = had !== hingga;
   o.purataGuru = o.ganti.length ? o.waktuAda / o.ganti.length : 0;
-  o.slotMaks = o.slot.reduce((m, x, s) => (x > o.slot[m] ? s : m), 0);
+  o.slotAwal = WAKTU_SEKOLAH.awal(hingga);
+  o.slotMaks = o.slot.some(Boolean) ? o.slot.indexOf(Math.max(...o.slot)) : -1;
   return o;
 }
 
@@ -2460,8 +2484,8 @@ function lukisAnalisisGanti() {
   if (kedudukan >= 0) s.push(['rekodSaya', `Anda mengganti <b>${k.ganti[kedudukan].waktu} waktu</b> (${k.ganti[kedudukan].kelas} kelas): kedudukan ke-${kedudukan + 1} daripada ${k.ganti.length} guru yang mengganti.`]);
   else if (D.dalamSenarai) s.push(['rekodSaya', 'Anda tiada penggantian dalam tempoh ini.']);
   s.push(['tag', `Sebab utama kelas perlu diganti ialah <b>${esc(k.sebab[0].nama)}</b>: ${k.sebab[0].kelas} kelas (${pct(k.sebab[0].kelas)}%).`]);
-  if (k.slotMaks) { const m = (ERELIEF_CFG.waktu || [])[k.slotMaks - 1];
-    s.push(['jam', `Waktu yang paling kerap diganti ialah <b>waktu ke-${k.slotMaks}</b>${m ? ' (' + m[0] + '–' + m[1] + ')' : ''}: ${k.slot[k.slotMaks]} kali.`]); }
+  if (k.slotMaks >= 0) { const m = WAKTU_SEKOLAH.teks(k.slotMaks, k.hingga);
+    s.push(['jam', `Waktu yang paling kerap diganti ialah <b>waktu ke-${k.slotMaks}</b>${m ? ' (' + m + ')' : ''}: ${k.slot[k.slotMaks]} kali.`]); }
   if (setahun) { const m = k.bulan.indexOf(Math.max(...k.bulan)); s.push(['kalendar', `Bulan paling banyak penggantian ialah <b>${BULAN[m]}</b>: ${k.bulan[m]} kelas.`]); }
   const wMaks = k.dow.indexOf(Math.max(...k.dow));
   if (k.dow[wMaks] > 0) s.push(['kalendar', `Hari <b>${HARI_ISNIN[wMaks]}</b> mencatat purata tertinggi: ${perpuluhan(k.dow[wMaks])} kelas diganti.`]);
@@ -2502,8 +2526,8 @@ function lukisAnalisisGanti() {
   /* --- waktu & hari dalam minggu --- */
   const adaSlot = k.slot.some(Boolean);
   h += `<div class="an-grid2">
-    <section class="kad"><h2>Mengikut waktu <small>bilangan penggantian</small></h2><div id="gSlot">${adaSlot ? cartaLajur(k.slot.slice(1).map((x, i) => ({ label: String(i + 1), nilai: x,
-      tajuk: 'Waktu ke-' + (i + 1) + ': ' + x + ' penggantian', kelas: i + 1 === k.slotMaks ? 'kini' : '' })), { pendek: true }) : '<div class="kosong">Lajur Waktu tiada nombor waktu.</div>'}</div></section>
+    <section class="kad"><h2>Mengikut waktu <small>bilangan penggantian</small></h2><div id="gSlot">${adaSlot ? cartaLajur(k.slot.slice(k.slotAwal).map((x, i) => ({ label: String(i + k.slotAwal), nilai: x,
+      tajuk: 'Waktu ke-' + (i + k.slotAwal) + ': ' + x + ' penggantian', kelas: i + k.slotAwal === k.slotMaks ? 'kini' : '' })), { pendek: true }) : '<div class="kosong">Lajur Waktu tiada nombor waktu.</div>'}</div></section>
     <section class="kad"><h2>Purata kelas diganti mengikut hari</h2><div id="gHari">${cartaLajur(k.dow.map((x, w) => ({ label: HR_ISNIN[w], nilai: x, teks: perpuluhan(x),
       tajuk: HARI_ISNIN[w] + ': purata ' + perpuluhan(x) + ' kelas diganti', kelas: w > 4 ? 'hm' : '', kelasLabel: w > 4 ? 'hm' : '' })), { pendek: true })}</div></section></div>`;
 
@@ -3128,7 +3152,7 @@ function lukisJadualGanti(JsPDF, fon, d, rekodRelief) {
     lajur.forEach(l => teks(l[1], l[0], y + 4.75 + NAIK * 6.5, { berat: 'Bold', saiz: 6.5, warna: W.kelabu, jarak: 0.8, muat: l[2] }));
     y += h;
   };
-  const noWaktu = r => { const m = /\d+/.exec(r.waktu || ''); return m ? +m[0] : 999; };
+  const noWaktu = r => { const m = /\d+/.exec(nomborPk(r.waktu)); return m ? +m[0] : 999; };
   const susunWaktu = (a, b) => noWaktu(a) - noWaktu(b) || (a.masa < b.masa ? -1 : a.masa > b.masa ? 1 : 0) || a.kelas.localeCompare(b.kelas);
   const bilWaktu = r => { const w = julatWaktu(r); return w ? w[1] - w[0] + 1 : 1; };
 
@@ -3195,7 +3219,7 @@ function lukisJadualGanti(JsPDF, fon, d, rekodRelief) {
   }
   susunan.forEach(nama => {
     const baris = kump[nama].slice().sort(susunWaktu).map(r => {
-      const o = { r, masa: teksMasaGanti(r), sebab: pecah(r.sebab, L1.sebab, { berat: 'Medium', saiz: 7, warna: W.kelabu }), subjek: pecah(r.subjek, L1.subjek, { berat: 'Bold', saiz: 10.5 }),
+      const o = { r, masa: teksMasaGanti(r, d.tarikh), sebab: pecah(r.sebab, L1.sebab, { berat: 'Medium', saiz: 7, warna: W.kelabu }), subjek: pecah(r.subjek, L1.subjek, { berat: 'Bold', saiz: 10.5 }),
         kelas: pecah(r.kelas || '-', L1.kelas, { berat: 'SemiBold', saiz: 9.5 }), bilik: pecah(r.bilik, L1.kelas, { berat: 'Regular', saiz: 6.5, warna: W.kelabu }),
         ganti: pecah(r.ganti || statusLain(r) || 'Belum ditetapkan', L1.ganti, { berat: 'SemiBold', saiz: 9, warna: r.ganti ? W.teks : W.merah }) };
       o.tWaktu = TB * 11 + (o.masa ? 0.5 + TB * 6.5 : 0);
@@ -3268,7 +3292,7 @@ function lukisJadualGanti(JsPDF, fon, d, rekodRelief) {
         teks([{ s: String(g.slot) }, { s: ' slot' }], X2.slot, tengah - TB * 6.5 / 2 + NAIK * 6.5, { berat: 'Regular', saiz: 6.5, warna: W.kelabu, jajar: 'kanan' });
       }
       teks(r.waktu || '-', X2.waktu, atasSel(1) + NAIK * 7.5, { berat: 'Bold', saiz: 7.5, muat: L2.waktu });
-      teks(teksMasaGanti(r), X2.masa, atasSel(1) + NAIK * 7.5, { berat: 'Regular', saiz: 7.5, muat: L2.masa });
+      teks(teksMasaGanti(r, d.tarikh), X2.masa, atasSel(1) + NAIK * 7.5, { berat: 'Regular', saiz: 7.5, muat: L2.masa });
       lukisPerenggan(b.kelas, X2.kelas, atasSel(b.kelas.length), 7.5);
       lukisPerenggan(b.subjek, X2.subjek, atasSel(b.subjek.length), 7.5);
       lukisPerenggan(b.bilik, X2.bilik, atasSel(b.bilik.length), 7.5);
@@ -3467,7 +3491,7 @@ async function pdfAnalisisGanti(btn) {
       P.perlu(46); P.y += 3;
       const y0 = P.y;
       P.tajuk('Mengikut waktu', 'bilangan penggantian', { x: P.kiri, w: w2, y: y0 }); P.tajuk('Purata kelas diganti mengikut hari', '', { x: x2, w: w2, y: y0 });
-      P.lajur(k.slot.slice(1).map((x, i) => ({ label: String(i + 1), nilai: x, warna: i + 1 === k.slotMaks ? '#d97706' : '#334155' })), { x: P.kiri, w: w2, y: y0 + 9, h: 24, saizNilai: 6, saizLabel: 6 });
+      P.lajur(k.slot.slice(k.slotAwal).map((x, i) => ({ label: String(i + k.slotAwal), nilai: x, warna: i + k.slotAwal === k.slotMaks ? '#d97706' : '#334155' })), { x: P.kiri, w: w2, y: y0 + 9, h: 24, saizNilai: 6, saizLabel: 6 });
       P.lajur(k.dow.map((x, w) => ({ label: HR_ISNIN[w], nilai: x, teks: perpuluhan(x), warna: w > 4 ? '#94a3b8' : '#334155' })), { x: x2, w: w2, y: y0 + 9, h: 24 });
       P.y = y0 + 43;
 
@@ -3509,7 +3533,7 @@ function lukisPanduan() {
       <li>Pilih “${L('sebab')}”, kemudian “${L('mula')}” dan “${L('hingga')}”. Bil Hari dikira sendiri.</li>
       ${M.penganjur.papar || M.tempat.papar ? `<li>Isi ${[M.penganjur.papar ? '“' + L('penganjur') + '”' : '', M.tempat.papar ? '“' + L('tempat') + '”' : ''].filter(Boolean).join(' dan ')} jika berkaitan (kursus, mesyuarat, tugas luar).</li>` : ''}
       ${M.relief.papar ? `<li>Jawab “${L('relief')}”.</li>` : ''}
-      ${M.nota.papar ? `<li>Jika anda tiada untuk beberapa waktu sahaja (tidak sepanjang hari), tekan <b>Ya</b> di atas “${L('nota')}”, kemudian tekan waktu mula dan waktu akhir. Ayat “Guru tiada pada waktu ke … hingga …” dimasukkan ke dalam nota; anda masih boleh menaip nota sendiri.</li>` : ''}
+      ${M.nota.papar ? `<li>Jika anda tiada untuk beberapa waktu sahaja (tidak sepanjang hari), tekan <b>Ya</b> di atas “${L('nota')}”, kemudian tekan waktu mula dan waktu akhir. Ayat “Guru tiada pada waktu ke … hingga …” dimasukkan ke dalam nota; anda masih boleh menaip nota sendiri. Mulai 4 Januari 2027 waktu bermula dengan waktu 0 (Pembentukan Karakter; perhimpunan pada Isnin), dan masa hari Isnin berbeza daripada hari lain: isi tarikh dahulu supaya masanya betul.</li>` : ''}
       ${M.dokumen.papar || M.imej.papar ? `<li>Lampirkan eviden jika ada: ${[M.dokumen.papar ? 'fail PDF (maksimum 5 MB) pada “' + L('dokumen') + '”' : '', M.imej.papar ? 'gambar pada “' + L('imej') + '”' : ''].filter(Boolean).join(', atau ')}.</li>` : ''}
       <li>Tekan <b>Hantar borang</b> dan sahkan. Rekod terus muncul dalam tab Senarai.</li></ol>
       <p>Medan bertanda <b style="color:var(--aksen)">*</b> wajib diisi.</p>`) +

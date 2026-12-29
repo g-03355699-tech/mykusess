@@ -1,5 +1,18 @@
 # Log Perubahan MyKUSESS
 
+## 1.92.0 — 29 Dis 2026
+**Jadual waktu 2027 (V1.72, berkuat kuasa 4 Januari 2027) dalam semua modul yang memakai waktu**
+- Waktu bernombor 0 hingga 16. Waktu 0 = Pembentukan Karakter (PK) pada Selasa hingga Jumaat, perhimpunan pada Isnin; masa hari Isnin berbeza
+- Jadual dipilih mengikut tarikh: rekod dan paparan 2026 kekal memakai jadual 2026
+
+**PdPcku 1.5.0**
+- Jadual berasingan bagi Isnin, Selasa hingga Khamis, dan Jumaat (rehat Jumaat lebih awal, tamat waktu 9); semuanya boleh diubah dalam tab Admin
+- Mata pelajaran Pembentukan Karakter (PK) ditambah dan dipilih sendiri apabila waktu 0 ditekan
+- Laporan harian, mingguan dan PDF memakai jadual tarikh masing-masing
+
+**e-Relief 1.12.0 dan e-Booking 1.2.0**
+- Pemilih waktu, masa penggantian dan analisis mengikut jadual tarikh yang dipilih; e-Relief menerima "PK" atau "0" dalam lajur Waktu tab Penggantian
+
 ## 1.91.0 — 29 Dis 2026
 **PdPcku 1.4.0: laporan dan sesi tarikh lama memakai kelas pada tarikh itu**
 - Laporan harian, mingguan dan PDF bagi 2026 disusun mengikut kelas 2026 walaupun APDM sudah 2027; pilihan kelas mengikut tarikh laporan

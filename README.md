@@ -112,7 +112,7 @@ Berjalan seiring dengan app AppSheet sedia ada; tempahan kekal dalam tab `DataBo
 | Tab | Kegunaan |
 |---|---|
 | Bilik | Senarai bilik dengan bilangan tempahan mengikut hari, minggu (lalai) atau bulan. Tekan bilik → nama guru, masa mula dan masa tamat mengikut tarikh |
-| Tempah | Nama diisi automatik; bilik, tarikh, masa (pemilih waktu ke-1 hingga ke-16 atau masa ditaip sendiri), tingkatan, kelas, subjek, tujuan, nota |
+| Tempah | Nama diisi automatik; bilik, tarikh, masa (pemilih waktu mengikut jadual tarikh itu (2026: ke-1 hingga ke-16; 2027: ke-0 hingga ke-16) atau masa ditaip sendiri), tingkatan, kelas, subjek, tujuan, nota |
 | Rekod Saya | Tempahan guru itu: semasa, minggu (lalai), bulan atau tahun; ubah, padam, **Simpan PDF** |
 | Analisis | Infografik mengikut bulan atau setahun; **Simpan PDF** |
 | Panduan | Cara guna setiap tab dan peraturan semasa |
@@ -228,7 +228,7 @@ Versi Jadualku: `JADUALKU_CFG.versi` (`public/jadualku/config.js`) dan `VERSI` (
 | Laporan | Harian (satu kelas: murid × waktu, perlu perhatian, murid lewat) dan Mingguan (seluruh sekolah / tingkatan / kelas: murid paling kerap tidak masuk kelas, murid lewat masuk kelas, ikut kelas dan mata pelajaran); PDF |
 | Kumpulan | Kumpulan gabungan (cth. bahasa asing): murid dipilih daripada beberapa kelas |
 | Panduan | Cara guna |
-| Admin (admin MyKUSESS) | Waktu sehari (lalai 16 termasuk rehat dan makan tengah hari; rehat dan makan ditetapkan berasingan bagi Tingkatan 1–3 dan 4–5), mata pelajaran, senarai sebab, pautan Google Sheet rekod |
+| Admin (admin MyKUSESS) | Waktu sehari: jadual 2026, dan jadual mulai 4 Januari 2027 bagi Isnin, Selasa hingga Khamis dan Jumaat (waktu 0 = PK; rehat dan makan ditetapkan berasingan bagi Tingkatan 1–3 dan 4–5), mata pelajaran, senarai sebab, pautan Google Sheet rekod |
 
 "Tidak masuk kelas" = murid berstatus Tiada pada hari dia direkod hadir sekurang-kurangnya sekali. PdPcku tidak menggantikan kehadiran harian
 ke sekolah (Guruku). Butiran: `apps-script/pdpcku/README.md`. Versi: `PDPCKU_CFG.versi` (`public/pdpcku/config.js`) dan `VERSI` (`Pdpcku.gs`).

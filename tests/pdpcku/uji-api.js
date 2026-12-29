@@ -343,7 +343,7 @@ console.log('\n== Tetapan admin ==');
   uji('waktu, mata pelajaran dan sebab disimpan berasingan; guru menerima tetapan baharu; waktu rehat baharu dikuatkuasakan', () => {
     const w = waktu().map((x, i) => Object.assign({}, x, { j: i === 4 ? 'rehat' : i === 5 ? 'pdp' : x.j }));
     const t = p.panggil(tAdmin, 'simpanTetapan', { waktu: w });
-    sama([t.waktu.map((x) => x.j[0]).join(''), t.subjek.length, t.oleh, t.masa], ['pppprppppppmpppp', 23, 'IBRAHIM BIN KADRI', HARI + ' 09:00:00']);
+    sama([t.waktu.map((x) => x.j[0]).join(''), t.subjek.length, t.oleh, t.masa], ['pppprppppppmpppp', 24, 'IBRAHIM BIN KADRI', HARI + ' 09:00:00']);
     const t2 = p.panggil(tAdmin, 'simpanTetapan', { subjek: [{ k: 'mt', n: ' Matematik ' }, { k: 'BA', n: 'Bahasa Arab' }], sebab: ['Sakit', ' Sakit ', 'Lain-lain'] });
     sama([t2.subjek, t2.sebab, t2.waktu.length], [[{ k: 'MT', n: 'Matematik' }, { k: 'BA', n: 'Bahasa Arab' }], ['Sakit', 'Lain-lain'], 16]);
     const g = p.panggil(tA, 'muatAwal').tetapan;
@@ -588,6 +588,79 @@ console.log('\n== Lewat masuk kelas ==');
     q.panggil(tA, 'simpanSesi', sesi({ catat: [{ i: mq['ADAM HARIZ'], s: 'l', m: 40 }, { i: mq['ALYA MAISARAH'], s: 'l', m: 30 }] }));
     const L = q.panggil(tA, 'laporanHarian', HARI, '4 NILAM');
     sama([st(L, 'ADAM').slice(0, 2), st(L, 'ALYA').slice(0, 2)], ['ll', 'lh']);
+  });
+}
+
+console.log('\n== Jadual waktu 2027 (waktu 0, Isnin dan Jumaat berbeza) ==');
+{
+  const p = baharu();
+  p.ssGuru.sheets.APDM.d.push([20, 'QAISARA BINTI MALIK', '120401104441', 'PEREMPUAN', 'TINGKATAN SATU', 'BAIDURI', 'BERSEKOLAH'], [21, 'RAYYAN BIN SALIM', '120402104442', 'LELAKI', 'TINGKATAN SATU', 'BAIDURI', 'BERSEKOLAH']);
+  p.cache.clear();
+  p.panggil(tA, 'simpanSesi', sesi({ w1: 1, w2: 2 }));                       // rekod 2026, Khamis 3 Dis
+  const m = idMurid(p, ['1 BAIDURI', '4 NILAM']), ISNIN = '2027-01-04', SELASA = '2027-01-05', JUMAAT = '2027-01-08';
+  const jadual = () => p.panggil(tA, 'muatAwal').tetapan.jadual[0];
+  uji('lalai mengikut jadual V1.72: masa, rehat dan makan bagi Isnin, Selasa hingga Khamis, dan Jumaat', () => {
+    const j = jadual(), masa = (s, n) => s[n].m + '-' + s[n].t, ringkas = (s, ar) => s.map((w) => (ar === 'b' ? w.j2 || w.j : w.j)[0]).join('');
+    sama([j.mula, j.awal, j.isnin.length, j.biasa.length, j.jumaat.length], [ISNIN, 0, 17, 17, 10]);
+    sama([0, 1, 5, 10, 11, 12, 15].map((n) => masa(j.isnin, n)), ['07:30-08:00', '08:00-08:30', '10:00-10:30', '12:30-13:00', '13:00-14:00', '14:00-14:30', '15:30-16:00']);
+    sama([0, 1, 5, 11, 12, 13, 16].map((n) => masa(j.biasa, n)), ['07:30-07:45', '07:45-08:15', '09:45-10:15', '12:45-13:15', '13:15-14:15', '14:15-14:45', '15:45-16:15']);
+    sama([masa(j.jumaat, 0), masa(j.jumaat, 9)], ['07:30-07:45', '11:45-12:15']);
+    sama([ringkas(j.isnin, 'a'), ringkas(j.isnin, 'b')], ['hpppprpppppmppppp', 'hpppppprpppmppppp']);
+    sama([ringkas(j.biasa, 'a'), ringkas(j.biasa, 'b')], ['ppppprppppppmpppp', 'ppppppprppppmpppp']);
+    sama([ringkas(j.jumaat, 'a'), ringkas(j.jumaat, 'b')], ['ppprpppppp', 'ppppprpppp']);
+  });
+  uji('waktu 0 (PK) pada Selasa: Sheet menyimpan nombor 0; laporan memaparkan W0; had lewat 10 minit', () => {
+    p.jam = SELASA + ' 09:00:00';
+    const d = { tarikh: SELASA, w1: 1, w2: 1, subjek: 'Pembentukan Karakter', kelas: ['4 NILAM'] };
+    sama(p.panggil(tA, 'bukaSesi', d).hadLewat, 10);
+    p.panggil(tA, 'simpanSesi', Object.assign({ catat: [{ i: m['NUR AISYAH'], s: 't' }] }, d));
+    p.panggil(tA, 'simpanSesi', { tarikh: SELASA, w1: 2, w2: 3, subjek: 'Matematik', kelas: ['4 NILAM'] });
+    const baris = buku(p).sheets['Sesi 2027-01'].d.slice(1);
+    sama(baris.map((r) => [r[2], r[3], r[4]]), [['0', '0', 'Pembentukan Karakter'], ['1', '2', 'Matematik']]);
+    const L = p.panggil(tA, 'laporanHarian', SELASA, '4 NILAM');
+    sama([L.awal, L.waktu, L.kod.slice(0, 3), L.perhatian.map((x) => x.waktu), L.sesi.map((s) => [s.w1, s.w2])], [0, [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 17], ['PK', 'MT', 'MT'], ['0'], [[1, 1], [2, 3]]]);
+    const html = Buffer.from(p.panggil(tA, 'pdfHarian', SELASA, '4 NILAM').b64, 'base64').toString();
+    assert.ok(/<th style="width:24px">0<br>/.test(html) && />16<\/th>/.test(html) && !/>17<\/th>/.test(html) && /Waktu 0 = Pembentukan Karakter/.test(html) && />1–2<\/td>/.test(html), 'nombor waktu dalam PDF');
+  });
+  uji('perhimpunan Isnin tidak boleh direkod; rehat mengikut hari dan tingkatan; Jumaat tamat pada waktu 9', () => {
+    p.jam = JUMAAT + ' 13:00:00';
+    const cuba = (tarikh, no, kelas) => p.panggil(tA, 'bukaSesi', { tarikh, w1: no + 1, w2: no + 1, subjek: 'Matematik', kelas: [kelas] });
+    tolak(() => cuba(ISNIN, 0, '4 NILAM'), /bukan perhimpunan/);
+    tolak(() => cuba(ISNIN, 7, '4 NILAM'), /bukan rehat/); tolak(() => cuba(ISNIN, 5, '1 BAIDURI'), /bukan rehat/); tolak(() => cuba(ISNIN, 11, '4 NILAM'), /makan/);
+    tolak(() => cuba(SELASA, 12, '1 BAIDURI'), /makan/); tolak(() => cuba(JUMAAT, 3, '1 BAIDURI'), /bukan rehat/); tolak(() => cuba(JUMAAT, 5, '4 NILAM'), /bukan rehat/);
+    tolak(() => cuba(JUMAAT, 10, '4 NILAM'), /Waktu tidak sah/);
+    sama([cuba(ISNIN, 12, '4 NILAM').w1, cuba(SELASA, 11, '4 NILAM').w1, cuba(JUMAAT, 7, '4 NILAM').w1, cuba(JUMAAT, 5, '1 BAIDURI').w1], [13, 12, 8, 6]);
+  });
+  uji('laporan mingguan 2027: jangkaan mengikut hari (Isnin 14, Selasa hingga Khamis 15, Jumaat 9)', () => {
+    p.jam = '2027-01-10 09:00:00';
+    const L = p.panggil(tA, 'laporanMingguan', SELASA, 'kelas', '4 NILAM');
+    sama([L.kelas[0].jangka, L.kelas[0].direkod], [14 + 15 * 3 + 9, 3]);
+  });
+  uji('rekod dan laporan 2026 tidak berubah: nombor waktu bermula 1, 14 waktu PdPc sehari', () => {
+    const L = p.panggil(tA, 'laporanHarian', HARI, '4 NILAM'), M = p.panggil(tA, 'laporanMingguan', HARI, 'kelas', '4 NILAM');
+    sama([L.awal, L.waktu.length, L.sesi.map((s) => [s.w1, s.w2]), M.kelas[0].jangka], [1, 14, [[1, 2]], 70]);
+    sama(buku(p).sheets['Sesi 2026-12'].d[1].slice(2, 4), ['1', '2']);
+  });
+  uji('pintasan: waktu biasa daripada jadual 2026 tidak dicadangkan dalam jadual 2027', () => {
+    const q = baharu(), waktuSama = () => q.panggil(tA, 'muatAwal').pintasan[0].hariSama;
+    q.jam = '2026-12-29 12:00:00'; q.panggil(tA, 'simpanSesi', { tarikh: '2026-12-29', w1: 3, w2: 4, subjek: 'Matematik', kelas: ['4 NILAM'] });
+    q.jam = '2027-01-05 07:00:00'; sama(waktuSama(), null);
+    q.jam = '2027-01-05 12:00:00'; q.panggil(tA, 'simpanSesi', { tarikh: '2027-01-05', w1: 3, w2: 4, subjek: 'Matematik', kelas: ['4 NILAM'] });
+    q.jam = '2027-01-12 07:00:00'; sama(waktuSama(), { w1: 3, w2: 4 });
+  });
+  uji('admin mengubah jadual 2027 tanpa menyentuh jadual 2026; guru biasa dan data tidak sah ditolak; PK yang dibuang admin tidak kembali', () => {
+    const j = jadual(), ubah = JSON.parse(JSON.stringify(j));
+    ubah.jumaat[9].t = '12:20';
+    tolak(() => p.panggil(tA, 'simpanTetapan', { jadual: ubah }), /AKSES_DITOLAK/);
+    tolak(() => p.panggil(tAdmin, 'simpanTetapan', { jadual: Object.assign({}, ubah, { mula: '2028-01-01' }) }), /tidak dijumpai/);
+    const rosak = JSON.parse(JSON.stringify(j)); rosak.isnin[0].t = '07:00';
+    tolak(() => p.panggil(tAdmin, 'simpanTetapan', { jadual: rosak }), /Waktu 0 \(Isnin\): masa tamat/);
+    const asal = JSON.stringify(p.panggil(tA, 'muatAwal').tetapan.waktu), t = p.panggil(tAdmin, 'simpanTetapan', { jadual: ubah });
+    sama([t.jadual.length, t.jadual[0].jumaat[9].t, t.jadual[0].awal, JSON.stringify(t.waktu) === asal], [1, '12:20', 0, true]);
+    assert.ok(t.subjek.some((s) => s.k === 'PK'));
+    sama(p.panggil(tAdmin, 'simpanTetapan', { subjek: t.subjek.filter((s) => s.k !== 'PK') }).subjek.some((s) => s.k === 'PK'), false);
+    p.props.set('PC_TETAPAN', JSON.stringify({ subjek: [{ k: 'MT', n: 'Matematik' }] }));          // tetapan yang disimpan sebelum v1.5.0
+    sama(p.panggil(tA, 'muatAwal').tetapan.subjek.map((s) => s.k), ['MT', 'PK']);
   });
 }
 

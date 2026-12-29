@@ -977,6 +977,37 @@ async function uji(nama, fn) {
     assert.strictEqual(await g.page.inputValue('#fNota'), 'Temu janji klinik gigi');
     await g.page.fill('#fNota', '');
   });
+  await uji('jadual 2027: waktu 0 hingga 16; masa Isnin berbeza daripada Selasa; ayat Nota dan penggantian mengikut tarikh', async () => {
+    const asal = await g.page.evaluate(() => [B.mula, B.hingga, G.data, G.tarikh]);
+    const tarikh = async (id, v) => { await g.page.fill(id, v); await g.page.locator(id).dispatchEvent('change'); };
+    await tarikh('#fHingga', '2027-01-05'); await tarikh('#fMula', '2027-01-05');
+    await g.page.click('#btnSepara');
+    const butang = () => g.page.locator('#wGrid button').allTextContents();
+    let t = await butang();
+    assert.deepStrictEqual([t.length, t[0], t[1], t[12], t[16]], [17, '007:30–07:45', '107:45–08:15', '1213:15–14:15', '1615:45–16:15']);
+    await g.page.click('#wGrid [data-waktu="0"]'); await g.page.click('#wGrid [data-waktu="2"]');
+    assert.ok(/waktu ke 0 hingga 2 · 07:30–08:45 · 3 waktu/.test(await g.page.textContent('#wRingkas')), await g.page.textContent('#wRingkas'));
+    await tangkap(g.page, 'erelief-waktu-2027');
+    await g.page.click('#wOk');
+    assert.strictEqual(await g.page.inputValue('#fNota'), 'Guru tiada pada waktu ke 0 hingga 2 (07:30–08:45).');
+    await tarikh('#fMula', '2027-01-04');                                       // Isnin hingga Selasa: masa tidak sama, jadi tidak ditulis
+    assert.strictEqual(await g.page.inputValue('#fNota'), 'Guru tiada pada waktu ke 0 hingga 2.');
+    await tarikh('#fHingga', '2027-01-04');
+    assert.strictEqual(await g.page.inputValue('#fNota'), 'Guru tiada pada waktu ke 0 hingga 2 (07:30–09:00).');
+    await g.page.click('#btnSepara'); t = await butang();
+    assert.deepStrictEqual([t[0], t[11], t[12]], ['007:30–08:00', '1113:00–14:00', '1214:00–14:30']);
+    await g.page.click('#wBuang');
+    const r = await g.page.evaluate(() => {
+      const d = { tiada: ['A'], ganti: ['B'], sebab: ['K'], kelas: ['4 NILAM'], subjek: ['MAT'], status: [''], saya: -1,
+        baris: [['2027-01-05', 0, 0, 0, 0, 0, 0, 0, 0], ['2027-01-05', 0, 0, 0, 0, 0, 0, 1, 0], ['2027-01-05', 0, 0, 0, 0, 0, -1, -1, 0]] };
+      const k = kiraGanti(d, '2027-01-01', '2027-01-31', '2027-01-06'), lama = kiraGanti(d, '2026-01-01', '2026-12-31', '2027-01-06');
+      return [k.slot.slice(0, 3), k.slotAwal, k.slotMaks, k.waktu, lama.slotAwal, lama.slotMaks,
+        teksMasaGanti({ waktu: 'PK' }, '2027-01-05'), teksMasaGanti({ waktu: '3–4' }, '2027-01-04'), teksMasaGanti({ waktu: '3–4' }, '2027-01-05'), teksMasaGanti({ waktu: '3–4' }, '2026-12-01')];
+    });
+    assert.deepStrictEqual(r, [[2, 1, 0], 0, 0, 4, 1, -1, '07:30–07:45', '09:00–10:00', '08:45–09:45', '08:30–09:30']);
+    await tarikh('#fMula', asal[0]); await tarikh('#fHingga', asal[1]);
+    await g.page.fill('#fNota', '');
+  });
   await uji('medan wajib kosong → mesej ralat, tiada apa-apa dihantar', async () => {
     const sebelum = sh.d.length;
     await g.page.click('#btnHantar');

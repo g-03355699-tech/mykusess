@@ -41,7 +41,7 @@ console.log('\n== Akses: hanya guru dalam UsersGuru ==');
     assert.strictEqual(d.tetapan.jamLewat, 14); assert.strictEqual(d.tetapan.pilihan.sebab.length, 23);
     assert.ok(d.tetapan.pilihan.sebab.includes('Cuti Kecemasan  (EL)'));
     sama(d.tetapan.pilihan.penganjur, ['KPM', 'JPN', 'PPD', 'LAIN-LAIN AGENSI KERAJAAN', 'LAIN-LAIN AGENSI BUKAN KERAJAAN', 'SEKOLAH', 'PERSATUAN GURU']);
-    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.11.0');
+    assert.strictEqual(d.kini, '2026-11-29 10:00:00'); assert.strictEqual(d.versi, '1.12.0');
   });
   uji('bukan guru (guru sekolah lain, murid, Gmail): peranan TIADA; semua fungsi lain ditolak dengan amaran', () => {
     [LUAR, MURID, 'orang@gmail.com'].forEach((e) => {
@@ -842,6 +842,14 @@ console.log('\n== Penggantian: jadual guru ganti (tab Penggantian, dibaca sahaja
     assert.strictEqual(JSON.stringify(sh.d), sebelum);
     sh.d.splice(sh.d.length - 2, 2);
   });
+  uji('jadual 2027: waktu 0, "0–2" dan "PK" sah mulai 4 Januari 2027 dan disusun dahulu; tanpa nombor = -1; 0 dalam rekod 2026 bukan waktu', () => {
+    const q = muatPelayan(); isiData(q);
+    const brs = (t, w) => [t, w, '', 'NOR HAMIDAH BINTI AHMAD', 'KURSUS', '4 BERLIAN', 'MAT', '', 'SALIZA BINTI ABDUL GHANI'];
+    isiGanti(q, [brs('2027-01-05', '3'), brs('2027-01-05', 'PK'), brs('2027-01-05', '0–2'), brs('2027-01-05', ''), brs('2026-12-01', '0'), brs('2026-12-01', '16')]);
+    const a = q.panggil(tokenUji(HAMIDAH), 'analisisGanti', 2027);
+    sama(a.baris.map((b) => [b[0], b[6], b[7]]), [['2027-01-05', 3, 3], ['2027-01-05', 0, 0], ['2027-01-05', 0, 2], ['2027-01-05', -1, -1], ['2026-12-01', -1, -1], ['2026-12-01', 16, 16]]);
+    sama(q.panggil(tokenUji(HAMIDAH), 'penggantian', '2027-01-05').rekod.map((r) => r.waktu), ['PK', '0–2', '3', '']);
+  });
   uji('analisisGanti: lajur tarikh dibaca dahulu; baris di luar dua tahun itu tidak dibaca penuh', () => {
     for (let i = 0; i < 300; i++) sh.d.splice(1, 0, ['2023-0' + (1 + i % 9) + '-1' + (i % 9), 'Isnin', '1', '07:30–08:00', AZIZAH, 'AZIZAH', 'CRK', 'T1', 'BM', 'BK.1A', NAMA_F, 'FAWAZZAHIN', 'Ganti', '', 'lama|' + i]);
     sh.selDibaca = 0; sh.bilBacaan = 0;
@@ -868,7 +876,7 @@ console.log('\n== GET ?ics: fail kalendar untuk iPhone (tanpa token, tiada data 
   const p = muatPelayan(); isiData(p);
   uji('GET tanpa ics: versi; GET ics: acara text/calendar dengan masa, tempat, catatan dan peringatan 10 minit', () => {
     const v = p.doGet({});
-    sama([v.jenis, JSON.parse(v.teks)], ['json', { ok: true, app: 'e-Relief MyKUSESS API', versi: '1.11.0' }]);
+    sama([v.jenis, JSON.parse(v.teks)], ['json', { ok: true, app: 'e-Relief MyKUSESS API', versi: '1.12.0' }]);
     const r = p.doGet({ ics: '1', t: 'Ganti kelas 4N · BML', m: '20261111T003000Z', a: '20261111T013000Z', l: 'BK.4N', u: '2026-11-11-HANI-0-3',
       d: 'Menggantikan: HANI NABILA (CTR)\nWaktu 3–4 (08:30–09:30); Bilik, BK.4N' });
     assert.strictEqual(r.jenis, 'ical');

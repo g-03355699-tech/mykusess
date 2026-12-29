@@ -149,8 +149,8 @@ kotak angka, kotak **Guru tidak hadir**, jadual **Penggantian** (dikumpul mengik
   dan kerning terhadap fontkit bagi ±60 000 teks. `Inter-kerning.json` mesti dijana bersama fail fon (ia menyimpan id glif).
 
 ## Tidak sepanjang hari (waktu)
-Di atas medan Nota, butang **Ya** membuka pemilih 16 waktu (masa daripada `ERELIEF_CFG.waktu` dalam
-`public/erelief/config.js`). Ayat `Guru tiada pada waktu ke X hingga Y (HH:MM–HH:MM).` diletakkan di hadapan Nota;
+Di atas medan Nota, butang **Ya** membuka pemilih waktu (jadual mengikut tarikh mula, daripada
+`public/waktu.js`: 2026 waktu 1 hingga 16; mulai 4 Januari 2027 waktu 0 hingga 16). Ayat `Guru tiada pada waktu ke X hingga Y (HH:MM–HH:MM).` diletakkan di hadapan Nota;
 tiada lajur baharu dalam Sheet. Rekod itu masih dikira satu hari dalam Analisis.
 
 ## Penggantian (jadual guru ganti)

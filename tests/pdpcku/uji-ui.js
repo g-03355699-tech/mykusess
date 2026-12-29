@@ -695,7 +695,78 @@ async function uji(nama, fn) {
     await d.page.evaluate((h) => ubahHarian(h, '4 NILAM'), HARI); await d.page.waitForFunction(() => L.data && L.data.kelas === '4 NILAM'); assert.ok((await d.page.locator('#lpKelas option').allInnerTexts()).includes('4 NILAM'));
     await d.page.evaluate(() => ubahHarian('2026-08-05', '')); await d.page.waitForFunction(() => L.data && L.data.tarikh === '2026-08-05'); assert.deepStrictEqual([await d.page.locator('#lpRalat').count(), (await d.page.locator('#lpKelas option').allInnerTexts()).includes('5 NILAM')], [0, true]);
   });
-  await uji('tiada ralat JavaScript', async () => { assert.deepStrictEqual(ralat.concat(a.ralat, d.ralat), []); });
+  console.log('\n== Jadual waktu 2027 ==');
+  const w = await konteks({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  /** Jam pelayan tiruan dan jam pelayar (token Firebase tiruan) dianjakkan bersama ke `masa` 2027. */
+  const keMasa = async (masa) => {
+    p.jam = masa + ':00';
+    await w.page.evaluate((t) => localStorage.setItem('uji_anjak', String(t - (window.jamAsal || Date.now)())), Date.parse(masa.replace(' ', 'T') + ':00+08:00')).catch(() => {});
+    await w.page.reload(); await w.page.waitForSelector('#kadBaharu');
+  };
+  await w.ctx.addInitScript(() => { const asal = Date.now.bind(Date); window.jamAsal = asal; Date.now = () => asal() + Number(localStorage.getItem('uji_anjak') || 0); });
+  const butangW = () => w.page.locator('#bWaktu button').evaluateAll((b) => b.map((x) => x.innerText.replace(/\n/g, ' ')));
+  await uji('Selasa 7:35 pagi: waktu 0 dipilih awal dengan mata pelajaran PK; 0 hingga 16 dengan makan 1:15', async () => {
+    await w.page.goto(asas + '/pdpcku/'); await w.page.waitForSelector('#vMasuk:not(.tersembunyi)');
+    await w.page.evaluate((e) => localStorage.setItem('uji_emel', e), AMINAH);
+    p.jam = '2027-01-05 07:35:00';
+    await w.page.evaluate((t) => localStorage.setItem('uji_anjak', String(t - window.jamAsal())), Date.parse('2027-01-05T07:35:00+08:00'));
+    await w.page.reload(); await w.page.waitForSelector('#vMasuk:not(.tersembunyi), #kadBaharu');
+    if (await nampak(w.page, '#vMasuk')) await w.page.click('#btnLogMasuk');
+    await w.page.waitForSelector('#kadBaharu');
+    await w.page.click('#bTing button:has-text("T5")');
+    const x = await butangW();
+    assert.deepStrictEqual([x.length, x[0], x[1], x[7], x[12], x[16]], [17, '0 7:30', '1 7:45', 'Rehat 10:45', 'Makan 1:15', '16 3:45']);
+    assert.deepStrictEqual([await teks(w.page, '#bWaktuTeks'), await w.page.inputValue('#bSubjek')], ['Waktu 0 (Pembentukan Karakter) · 7:30–7:45', 'Pembentukan Karakter']);
+    await tiadaLimpahan(w.page, 'semak 2027');
+    await tangkap(w.page, 'pdpcku-30-2027-selasa', true);
+  });
+  await uji('PK direkod sebagai waktu 0; laporan harian bermula dengan lajur 0', async () => {
+    await w.page.locator('#bKelas button').first().click();
+    const kelas = await w.page.locator('#bKelas button.on').getAttribute('data-k');
+    await w.page.click('#btnBuka'); await w.page.waitForSelector('#senaraiMurid .murid');
+    assert.ok(/Waktu 0 \(7:30–7:45\)/.test(await teks(w.page, '#kepalaSesi')));
+    await w.page.locator('#senaraiMurid .murid .tiga button.t').first().click();
+    await w.page.click('#btnSimpanSesi'); await mesejAda(w.page, /Kehadiran disimpan/);
+    assert.ok(/Pembentukan Karakter.*\n?.*Waktu 0 · 7:30–7:45/.test(await teks(w.page, '#kadHariIni')), await teks(w.page, '#kadHariIni'));
+    assert.deepStrictEqual(buku().sheets['Sesi 2027-01'].d[1].slice(1, 5), ['2027-01-05', '0', '0', 'Pembentukan Karakter']);
+    await w.page.evaluate((k) => bukaLaporanKelas(k, '2027-01-05'), kelas); await w.page.waitForSelector('#lpGrid');
+    const kepala = await w.page.locator('#lpGrid thead th').evaluateAll((t) => t.slice(1).map((x) => x.firstChild.textContent));
+    assert.deepStrictEqual(kepala, ['0', '1', '2', '3', '4', '5', '6', '8', '9', '10', '11', '13', '14', '15', '16']);
+    assert.ok(/W0/.test(await teks(w.page, '#lpSesi'))); await tiadaLimpahan(w.page, 'laporan 2027'); await tangkap(w.page, 'pdpcku-31-2027-laporan', true);
+  });
+  await uji('menukar tarikh menukar jadual: Isnin perhimpunan dan masa sendiri; 2026 kekal 1 hingga 16; PK tidak kekal pada waktu lain', async () => {
+    const tukar = async (t) => { await w.page.fill('#bTarikh', t); await w.page.locator('#bTarikh').dispatchEvent('change'); };
+    await keMasa('2027-01-08 13:30');
+    await w.page.click('#bTing button:has-text("T5")');
+    let x = await butangW();                                                     // Jumaat: 0 hingga 9, rehat pada waktu 5
+    assert.deepStrictEqual([x.length, x[5], x[9]], [10, 'Rehat 9:45', '9 11:45']);
+    await tukar('2027-01-04'); x = await butangW();
+    assert.deepStrictEqual([x.length, x[0], x[1], x[7], x[11], x[12]], [17, 'Himpun 7:30', '1 8:00', 'Rehat 11:00', 'Makan 1:00', '12 2:00']);
+    await w.page.click('#bWaktu button.bukan >> nth=0', { force: true }); await mesejAda(w.page, /Waktu 0 ialah waktu perhimpunan/);
+    await w.page.click('#bWaktu button[data-w="4"]'); assert.ok(/Waktu 3 · 9:00–9:30/.test(await teks(w.page, '#bWaktuTeks')));
+    await tukar('2027-01-05'); assert.ok(/Waktu 3 · 8:45–9:15/.test(await teks(w.page, '#bWaktuTeks')));
+    await w.page.click('#bWaktu button[data-w="1"]'); assert.strictEqual(await w.page.inputValue('#bSubjek'), 'Pembentukan Karakter');
+    await w.page.click('#bWaktu button[data-w="2"]'); assert.strictEqual(await w.page.inputValue('#bSubjek'), '');                       // julat 0–1 bukan PK sahaja
+    await w.page.click('#bWaktu button[data-w="4"]');
+    await tukar('2026-12-10'); x = await butangW();
+    assert.deepStrictEqual([x.length, x[0].split(' ')[0], (await w.page.locator('#bWaktu button.on').evaluateAll((b) => b.map((y) => y.innerText.split('\n')[0])))], [16, '1', ['3']]);
+  });
+  await uji('admin: pilih jadual Isnin, Selasa hingga Khamis atau Jumaat 2027; simpan tanpa mengubah jadual 2026', async () => {
+    const lama = JSON.parse(p.props.get('PC_TETAPAN')).waktu;
+    await w.page.evaluate((e) => localStorage.setItem('uji_emel', e), ADMIN); await w.page.reload(); await w.page.waitForSelector('#kadBaharu');
+    if (!(await nampak(w.page, '#tabBtnAdmin'))) { await w.page.evaluate(() => FB.auth.signOut()); await w.page.waitForSelector('#vMasuk:not(.tersembunyi)'); await logGoogle(w.page, ADMIN); await w.page.waitForSelector('#kadBaharu'); }
+    await w.page.click('#tabBtnAdmin'); await w.page.waitForSelector('#adWaktuSet');
+    assert.deepStrictEqual(await w.page.locator('#adWaktuSet option').allInnerTexts(), ['Jadual 2026 (hingga 3 Jan 2027)', 'Mulai 4 Jan 2027: Isnin', 'Mulai 4 Jan 2027: Selasa hingga Khamis', 'Mulai 4 Jan 2027: Jumaat']);
+    assert.strictEqual(await w.page.inputValue('#adWaktuSet'), '2027-01-04|jumaat');
+    await w.page.selectOption('#adWaktuSet', '2027-01-04|isnin');
+    assert.deepStrictEqual([await w.page.locator('#adWaktuSenarai .baris-waktu').count(), await teks(w.page, '#adWaktuSenarai .baris-waktu >> nth=0 >> b')], [17, '0']);
+    await tiadaLimpahan(w.page, 'admin 2027'); await tangkap(w.page, 'pdpcku-32-2027-admin', true);
+    await w.page.click('#btnAdBuangWaktu'); await w.page.click('#btnAdWaktu'); await mesejAda(w.page, /Waktu disimpan/);
+    const j = JSON.parse(p.props.get('PC_JADUAL'))[0];
+    assert.deepStrictEqual([j.isnin.length, j.biasa.length, j.jumaat.length, await w.page.inputValue('#adWaktuSet')], [16, 17, 10, '2027-01-04|isnin']);
+    assert.deepStrictEqual(JSON.parse(p.props.get('PC_TETAPAN')).waktu, lama);
+  });
+  await uji('tiada ralat JavaScript', async () => { assert.deepStrictEqual(ralat.concat(a.ralat, d.ralat, w.ralat), []); });
 
   await browser.close();
   pelayan.close();

@@ -241,6 +241,25 @@ async function uji(nama, fn) {
     assert.deepStrictEqual(await g.page.locator('#wGrid button.hujung').evaluateAll((els) => els.map((b) => +b.dataset.w)), [1, 2]);
     await tangkap(g.page, 'ebooking-04-pemilih-masa');
   });
+  await uji('jadual 2027: pemilih masa mengikut tarikh (waktu 0 hingga 16; Isnin berbeza); analisis memadankan setiap tempahan dengan jadual tarikhnya', async () => {
+    const r = await g.page.evaluate(() => {
+      const asal = [B.tarikh, B.mula, B.tamat, W], out = [], butang = () => [...document.querySelectorAll('#wGrid button')].map((b) => b.textContent);
+      for (const t of ['2027-01-04', '2027-01-05']) {
+        B.tarikh = t; W = { mula: null, tamat: null, langkah: 0, x: 0 };
+        lukisWaktu(); const x = butang();
+        pilihWaktu(0); const satu = keJam(W.mula) + '–' + keJam(W.tamat); pilihWaktu(2);
+        out.push([x.length, x[0], x[3], x[16], satu, keJam(W.mula) + '–' + keJam(W.tamat)]);
+      }
+      [B.tarikh, B.mula, B.tamat, W] = asal; lukisWaktu();
+      const d = { bilik: ['M'], guru: ['G'], tingkatan: ['4'], kelas: ['NILAM'], subjek: ['S'], tujuan: ['T'],
+        baris: [[0, 0, '2027-01-04', 540, 570, 0, 0, 0, 0], [0, 0, '2027-01-05', 525, 555, 0, 0, 0, 0], [0, 0, '2026-12-01', 510, 540, 0, 0, 0, 0]] };       // ketiga-tiganya tepat waktu ke-3
+      const k = kiraAnalisis(d, '2026-01-01', '2027-12-31');
+      return [out, k.waktu, k.wAwal, k.luarWaktu, kiraAnalisis(d, '2026-01-01', '2026-12-31').wAwal];
+    });
+    assert.deepStrictEqual(r[0], [[17, '007:30–08:00', '309:00–09:30', '1616:00–16:30', '07:30–08:00', '07:30–09:00'],
+      [17, '007:30–07:45', '308:45–09:15', '1615:45–16:15', '07:30–07:45', '07:30–08:45']]);
+    assert.deepStrictEqual(r.slice(1), [[0, 0, 0, 3].concat(Array(13).fill(0)), 0, 0, 1]);
+  });
   await uji('had 2 jam dan pertindihan disemak dalam pemilih; masa boleh ditaip sendiri untuk penggunaan di luar waktu PdPc', async () => {
     await g.page.click('#wGrid button[data-w="11"]'); await g.page.click('#wGrid button[data-w="15"]');          // 12:30–15:30 = 3 jam
     assert.ok(/Tempoh tempahan terlalu lama \(3 jam\)\. Maksimum satu tempahan ialah 2 jam sahaja/.test(await teks(g.page, '#wRingkas')));

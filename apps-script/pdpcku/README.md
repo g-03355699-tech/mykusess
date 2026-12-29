@@ -49,9 +49,14 @@ rehat dan makan tengah hari.
 **Rehat dan makan berbeza mengikut tingkatan (v1.1.0)**: `j` ialah jenis waktu itu bagi Tingkatan 1–3 (dan peralihan); `j2`, disimpan hanya
 jika berbeza, ialah jenisnya bagi Tingkatan 4 ke atas (`aras_`, `jenis_`). Masa loceng sama bagi semua tingkatan. Seorang murid hanya
 berstatus pada waktu PdPc tingkatannya; dalam sesi yang merangkumi kelas dua tingkatan, waktu pertama dan terakhir mesti PdPc bagi
-kedua-duanya (`sahWaktu_`). Belum ada jadual berasingan mengikut hari (cth Jumaat). Lalai: 16 waktu 30 minit dari 7:30 pagi, waktu 6 rehat dan waktu 12 makan tengah hari (nilai permulaan sahaja;
+kedua-duanya (`sahWaktu_`). Lalai jadual 2026: 16 waktu 30 minit dari 7:30 pagi, waktu 6 rehat dan waktu 12 makan tengah hari (nilai permulaan sahaja;
 admin menetapkan masa sebenar dalam tab Admin). Rekod menyimpan nombor waktu, jadi **menukar bilangan waktu atau kedudukan rehat / makan
 selepas ada rekod mengubah cara rekod lama dipaparkan**; menukar masa sahaja selamat.
+
+**Jadual bertarikh (v1.5.0)**: Script Property `PC_JADUAL` = `[{mula, awal, isnin, biasa, jumaat}]`. Mulai 4 Januari 2027 waktu bernombor 0 hingga 16
+(waktu 0 = Pembentukan Karakter; perhimpunan `himpun` pada Isnin) dengan senarai berasingan bagi Isnin, Selasa hingga Khamis (`biasa`, juga Sabtu dan
+Ahad) dan Jumaat. Rekod sebelum itu memakai `PC_TETAPAN.waktu`. Lajur Waktu Mula dan Waktu Akhir menyimpan nombor waktu yang dipaparkan (0 = PK);
+dalam API, `w1` / `w2` ialah kedudukan dalam senarai hari itu (bermula 1).
 
 ## Status murid
 - Status seorang murid pada satu waktu diambil daripada sesi yang menyenaraikan murid itu dalam `Ahli` dan meliputi waktu itu. Jika lebih

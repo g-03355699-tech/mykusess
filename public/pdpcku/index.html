@@ -749,34 +749,48 @@ function kosongkan() {
   MODAL.forEach(tutupModal);
 }
 const hariIni = () => (D && D.hariIni) || keTeks(new Date(Date.now() + 8 * 3600000));
-const waktu = n => D.tetapan.waktu[n - 1];
+/* Jadual waktu mengikut TARIKH (pelayan: tPada_): jadual 2026 sama setiap hari dan bermula dengan waktu 1; mulai 4 Januari 2027 Isnin, Selasa hingga
+ * Khamis dan Jumaat ada senarai masing-masing, bermula dengan waktu 0 (Pembentukan Karakter; perhimpunan pada Isnin). w1, w2 dan semua `n` dalam kod
+ * ialah KEDUDUKAN dalam senarai (bermula 1); noW menukarnya kepada nombor waktu yang dipaparkan. */
+function jadualPada(tarikh) {
+  const j = (D.tetapan.jadual || []).filter(x => tarikh >= x.mula).slice(-1)[0];
+  if (!j) return { waktu: D.tetapan.waktu, awal: 1, set: '' };
+  const h = keUtc(tarikh).getUTCDay();
+  return { waktu: h === 1 ? j.isnin : h === 5 ? j.jumaat : j.biasa, awal: j.awal, set: j.mula };
+}
+const waktu = (n, tarikh) => jadualPada(tarikh).waktu[n - 1];
+const noW = (n, tarikh) => n - 1 + jadualPada(tarikh).awal;
 const jam12 = j => { const x = /^(\d{2}):(\d{2})$/.exec(j || ''); if (!x) return j || ''; const h = +x[1]; return (h % 12 === 0 ? 12 : h % 12) + ':' + x[2]; };
-const julat = (a, b) => a === b ? String(a) : a + '–' + b;
-/** Senarai nombor waktu → julat ringkas: [1, 2, 5] → "1–2, 5". Waktu rehat / makan di antaranya tidak memutuskan julat. */
+const julat = (a, b, tarikh) => { const x = noW(a, tarikh), y = noW(b, tarikh); return x === y ? String(x) : x + '–' + y; };
+const NAMA_JENIS = { rehat: 'rehat', makan: 'makan tengah hari', himpun: 'perhimpunan' }, RINGKAS_JENIS = { rehat: 'Rehat', makan: 'Makan', himpun: 'Himpun' };
+/** Waktu 0 hari ini ialah waktu Pembentukan Karakter? (jadual 2027, bukan hari perhimpunan) */
+const SUBJEK_PK = 'Pembentukan Karakter';
+const waktuPk = (n, tarikh) => noW(n, tarikh) === 0 && (waktu(n, tarikh) || {}).j === 'pdp';
+/** Senarai kedudukan waktu sesi S → julat ringkas nombor waktu: [1, 2, 5] → "1–2, 5". Waktu rehat / makan di antaranya tidak memutuskan julat. */
 function ringkasWaktu(senarai, aras) {
   const out = []; let mula = null, akhir = null;
-  const bukanPdp = (a, b) => { for (let w = a + 1; w < b; w++) if (jenis(waktu(w), aras) === 'pdp') return false; return true; };
+  const bukanPdp = (a, b) => { for (let w = a + 1; w < b; w++) if (jenis(waktu(w, S.tarikh), aras) === 'pdp') return false; return true; };
   senarai.forEach(w => {
     if (mula !== null && (w === akhir + 1 || bukanPdp(akhir, w))) { akhir = w; return; }
-    if (mula !== null) out.push(julat(mula, akhir));
+    if (mula !== null) out.push(julat(mula, akhir, S.tarikh));
     mula = akhir = w;
   });
-  if (mula !== null) out.push(julat(mula, akhir));
+  if (mula !== null) out.push(julat(mula, akhir, S.tarikh));
   return out.join(', ');
 }
-const masaJulat = (a, b) => jam12(waktu(a).m) + '–' + jam12(waktu(b).t);
+const masaJulat = (a, b, tarikh) => jam12(waktu(a, tarikh).m) + '–' + jam12(waktu(b, tarikh).t);
 /* Lewat masuk kelas (peraturan yang sama dengan pelayan: minitKe_, lewatPada_). Tempoh lewat dalam gandaan 5 minit. */
 const minitJam = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; };
-const minitKe = (w1, w) => { const a = minitJam((waktu(w1) || {}).m), b = minitJam((waktu(w) || {}).m); return isFinite(a) && isFinite(b) && b >= a ? b - a : (w - w1) * 30; };
+const minitKe = (w1, w) => { const a = minitJam((waktu(w1, S.tarikh) || {}).m), b = minitJam((waktu(w, S.tarikh) || {}).m); return isFinite(a) && isFinite(b) && b >= a ? b - a : (w - w1) * 30; };
 /** Waktu sesi S yang ditanda lewat bagi murid kelas `kelas` yang lewat `m` minit: waktu pertama, dan waktu berikutnya yang bermula sebelum murid itu tiba. */
 function waktuLewat(m, kelas) {
   const aras = arasKelas(kelas), lewat = [], hadir = [];
-  for (let w = S.w1; w <= S.w2; w++) if (jenis(waktu(w), aras) === 'pdp') (w === S.w1 || minitKe(S.w1, w) < m ? lewat : hadir).push(w);
+  for (let w = S.w1; w <= S.w2; w++) if (jenis(waktu(w, S.tarikh), aras) === 'pdp') (w === S.w1 || minitKe(S.w1, w) < m ? lewat : hadir).push(w);
   return { lewat, hadir, aras };
 }
 /** Minit lewat yang dicadangkan dalam popup: jika sesi hari ini sedang berlangsung, masa sekarang tolak masa sesi bermula (gandaan 5); selainnya 0 (tiada cadangan). */
 function cadangLewat() {
-  const had = S.hadLewat || 5, mula = minitJam((waktu(S.w1) || {}).m), kini = minitJam(S.jam) + (Date.now() - S.dibuka) / 60000;
+  const had = S.hadLewat || 5, mula = minitJam((waktu(S.w1, S.tarikh) || {}).m), kini = minitJam(S.jam) + (Date.now() - S.dibuka) / 60000;
   if (S.tarikh !== D.hariIni || !isFinite(mula) || !isFinite(kini) || kini <= mula) return 0;
   const n = Math.max(5, Math.round((kini - mula) / 5) * 5);
   return n <= had ? n : 0;
@@ -789,7 +803,7 @@ const tingkatan = () => [...new Set(D.kelas.map(k => k.nama.split(' ')[0]))].sor
 const ARAS = { a: 'Tingkatan 1–3', b: 'Tingkatan 4–5' };
 const arasKelas = k => { const s = String(k || '').trim(), n = parseInt(s, 10); return n >= 4 || (s && isNaN(n) && !/^P /.test(s)) ? 'b' : 'a'; };     // tanpa nombor = tamat Tingkatan 5
 const jenis = (w, aras) => !w ? '' : aras === 'b' ? (w.j2 || w.j) : w.j;
-const arasBerbeza = () => D.tetapan.waktu.some(w => w.j2 && w.j2 !== w.j);
+const arasBerbeza = tarikh => jadualPada(tarikh).waktu.some(w => w.j2 && w.j2 !== w.j);
 /** Aras yang terlibat dalam borang `b`: kelas yang dipilih, kelas kumpulan yang dipilih, atau tingkatan yang sedang dipaparkan. */
 function arasBorang(b) {
   const kelas = b.mod === 'kumpulan' ? ((D.kumpulan.find(k => k.id === b.kumpulan) || {}).kelas || []) : b.kelas;
@@ -799,23 +813,41 @@ function arasBorang(b) {
 function jenisBorang(w, b) { const j = arasBorang(b).map(a => jenis(w, a)); return j.every(x => x === 'pdp') ? 'pdp' : j.find(x => x !== 'pdp'); }
 /** Waktu PdPc (bagi borang `b`) yang sedang berlangsung mengikut jam pelayan, atau yang terdekat selepasnya; 0 jika tiada. */
 function waktuKini(b) {
-  const j = D.jam || '', pdp = w => jenisBorang(w, b) === 'pdp';
-  let n = D.tetapan.waktu.findIndex(w => pdp(w) && j >= w.m && j < w.t);
-  if (n < 0) n = D.tetapan.waktu.findIndex(w => pdp(w) && j < w.m);
+  const j = D.jam || '', senarai = jadualPada(b.tarikh).waktu, pdp = w => jenisBorang(w, b) === 'pdp';
+  let n = senarai.findIndex(w => pdp(w) && j >= w.m && j < w.t);
+  if (n < 0) n = senarai.findIndex(w => pdp(w) && j < w.m);
   return n < 0 ? 0 : n + 1;
+}
+/** Waktu PdPc pertama hari itu bagi borang `b` (kedudukan). */
+const waktuPertama = b => jadualPada(b.tarikh).waktu.findIndex(x => jenisBorang(x, b) === 'pdp') + 1;
+/** Waktu 0 sahaja = Pembentukan Karakter: mata pelajaran dipilih sendiri; apabila waktu lain dipilih, pilihan itu dibuang. paksa = guru menekan waktu itu. */
+function padanSubjekPk(b, paksa) {
+  const pk = b.w1 === b.w2 && waktuPk(b.w1, b.tarikh) && D.tetapan.subjek.some(s => s.n === SUBJEK_PK);
+  if (pk && (paksa || !b.subjek)) b.subjek = SUBJEK_PK;
+  else if (!pk && b.subjek === SUBJEK_PK) b.subjek = '';
 }
 /** Borang sesi baharu; `o` = nilai awal (cth kelas pintasan). Waktu awal = waktu sekarang bagi aras kelas itu. */
 function borangBaharu(o) {
   waktuMula = 0;
   const b = Object.assign({ tarikh: hariIni(), w1: 0, w2: 0, subjek: '', mod: 'kelas', ting: tingkatan()[0] || '', kelas: [], kumpulan: '' }, o || {});
-  b.w1 = b.w2 = waktuKini(b) || D.tetapan.waktu.findIndex(x => jenisBorang(x, b) === 'pdp') + 1;
+  b.w1 = b.w2 = waktuKini(b) || waktuPertama(b);
+  padanSubjekPk(b);
   return b;
 }
 /** Selepas kelas, tingkatan atau kumpulan bertukar: waktu yang dipilih mungkin menjadi rehat / makan bagi aras baharu. */
 function betulkanWaktu() {
-  if ([B.w1, B.w2].every(w => jenisBorang(waktu(w), B) === 'pdp')) return;
+  if ([B.w1, B.w2].every(w => jenisBorang(waktu(w, B.tarikh), B) === 'pdp')) return;
   waktuMula = 0;
-  B.w1 = B.w2 = waktuKini(B) || D.tetapan.waktu.findIndex(x => jenisBorang(x, B) === 'pdp') + 1;
+  B.w1 = B.w2 = waktuKini(B) || waktuPertama(B);
+  padanSubjekPk(B);
+}
+/** Tarikh borang ditukar: jadual waktu hari itu mungkin berbeza. Nombor waktu yang dipilih dikekalkan jika masih waktu PdPc pada tarikh baharu. */
+function tukarTarikhB(t) {
+  const no = [B.w1, B.w2].map(w => noW(w, B.tarikh));
+  B.tarikh = t || D.hariIni;
+  [B.w1, B.w2] = no.map(n => n + 1 - jadualPada(B.tarikh).awal);
+  waktuMula = 0;
+  betulkanWaktu(); padanSubjekPk(B); lukisBahagianWaktu();
 }
 
 /* ---------- Mula ---------- */
@@ -878,17 +910,17 @@ function lukisSemak() {
       ${PERHATIAN.senarai.map(p => `<div class="perhatian"><b>${esc(p.nama)}</b><span>${esc(p.kelas)} · ${esc(p.nota)}</span></div>`).join('')}
       <div class="dua-btn"><button class="btn garis" onclick="bukaLaporanKelas('${esc(PERHATIAN.kelas)}', '${esc(PERHATIAN.tarikh)}')">${ik('carta')}Laporan</button><button class="btn sekunder" onclick="PERHATIAN = null; lukisSemak()">${ik('semak')}Faham</button></div></div>` : '') +
     `<div class="kad" id="kadHariIni"><h2>${ik('jam')}Kelas saya<small>${esc(tarikhPenuh(D.hariIni))}</small></h2>
-      ${hari.map(s => `<button class="pintas siap" data-sesi="${esc(s.id)}" onclick="bukaSedia(this)"><span class="bulat">${ik('semak')}</span><span class="nm">${esc(s.subjek)} · ${esc(namaSasaran(s))}<small>Waktu ${julat(s.w1, s.w2)} · ${masaJulat(s.w1, s.w2)}${s.ganti ? ' · guru ganti' : ''}${s.nota ? ' · ada catatan' : ''}</small></span>
+      ${hari.map(s => `<button class="pintas siap" data-sesi="${esc(s.id)}" onclick="bukaSedia(this)"><span class="bulat">${ik('semak')}</span><span class="nm">${esc(s.subjek)} · ${esc(namaSasaran(s))}<small>Waktu ${julat(s.w1, s.w2, s.tarikh)} · ${masaJulat(s.w1, s.w2, s.tarikh)}${s.ganti ? ' · guru ganti' : ''}${s.nota ? ' · ada catatan' : ''}</small></span>
         <span class="kanan"><span class="cip hadir">Direkod</span><br>${s.bil - s.tiada - s.sebab - (s.lewat || 0)} hadir · ${s.tiada} tiada${s.lewat ? '<br>' + s.lewat + ' lewat' : ''}</span></button>`).join('')}
       ${pintas.map((p, i) => `<button class="pintas" data-pintas="${i}" onclick="bukaPintas(this)"><span class="bulat">${esc(kodSubjek(p.subjek))}</span><span class="nm">${esc(p.subjek)} · ${esc(namaSasaran(p))}
-        <small>${p.jenis === 'kumpulan' ? 'Kumpulan gabungan · ' : ''}${p.bil} murid${p.hariSama ? ' · biasanya waktu ' + julat(p.hariSama.w1, p.hariSama.w2) + ' pada hari ' + HARI[keUtc(D.hariIni).getUTCDay()] : ''}</small></span><span class="kanan">${ik('kanan')}</span></button>`).join('')}
+        <small>${p.jenis === 'kumpulan' ? 'Kumpulan gabungan · ' : ''}${p.bil} murid${p.hariSama ? ' · biasanya waktu ' + julat(p.hariSama.w1, p.hariSama.w2, D.hariIni) + ' pada hari ' + HARI[keUtc(D.hariIni).getUTCDay()] : ''}</small></span><span class="kanan">${ik('kanan')}</span></button>`).join('')}
       ${!hari.length && !pintas.length ? '<div class="kosong" style="padding:10px 8px">Belum ada sesi direkod. Mulakan dengan <b>Sesi baharu</b> di bawah; kelas yang pernah anda rekod akan muncul di sini sebagai pintasan.</div>'
         : '<p class="kecil" style="margin:6px 2px 0">Tekan sesi yang sudah direkod untuk membetulkannya, atau pintasan untuk terus ke senarai murid.</p>'}
       <button class="btn sekunder" id="btnSesiSaya" onclick="bukaSesiSaya()">${ik('senarai')}${D.saya.admin ? 'Sesi saya dan semua guru' : 'Sesi saya (' + D.hariBelakang + ' hari lepas)'}</button>
     </div>
     <div class="kad" id="kadBaharu"><h2>${ik('tambah')}Sesi baharu</h2>
       <label class="tajuk" for="bTarikh" style="margin-top:0">Tarikh</label>
-      <input type="date" id="bTarikh" value="${esc(B.tarikh)}" max="${esc(D.hariIni)}"${D.saya.admin ? '' : ' min="' + tambahHari(D.hariIni, -D.hariBelakang) + '"'} onchange="B.tarikh = this.value || D.hariIni">
+      <input type="date" id="bTarikh" value="${esc(B.tarikh)}" max="${esc(D.hariIni)}"${D.saya.admin ? '' : ' min="' + tambahHari(D.hariIni, -D.hariBelakang) + '"'} onchange="tukarTarikhB(this.value)">
       <label class="tajuk">Murid</label>
       <div class="segmen" id="bMod"><button class="${B.mod === 'kelas' ? 'on' : ''}" onclick="B.mod = 'kelas'; lukisSemak()">Kelas</button><button class="${B.mod === 'kumpulan' ? 'on' : ''}" onclick="B.mod = 'kumpulan'; lukisSemak()">Kumpulan gabungan</button></div>
       ${B.mod === 'kelas' ? `<div class="segmen" id="bTing" style="margin-top:8px">${tingkatan().map(t => `<button class="${t === B.ting ? 'on' : ''}" onclick="B.ting = '${esc(t)}'; lukisSemak()">T${esc(t)}</button>`).join('')}</div>
@@ -900,26 +932,33 @@ function lukisSemak() {
       <label class="tajuk">Waktu <span style="font-weight:400;color:var(--kelabu)">(tekan waktu pertama, kemudian waktu terakhir)</span></label>
       <div class="pilih-waktu" id="bWaktu">${lukisWaktu()}</div>
       <p class="kecil" id="bWaktuTeks" style="margin:6px 2px 0">${teksWaktu()}</p>
-      ${arasBerbeza() ? `<p class="kecil" id="bWaktuAras" style="margin:2px 2px 0">Rehat dan makan tengah hari mengikut jadual <b>${arasB.map(a => ARAS[a]).join(' dan ')}</b>.</p>` : ''}
+      <p class="kecil${arasBerbeza(B.tarikh) ? '' : ' tersembunyi'}" id="bWaktuAras" style="margin:2px 2px 0">Rehat dan makan tengah hari mengikut jadual <b>${arasB.map(a => ARAS[a]).join(' dan ')}</b>.</p>
       <label class="tajuk" for="bSubjek">Mata pelajaran</label>
       <select id="bSubjek" onchange="B.subjek = this.value"><option value="">Pilih mata pelajaran…</option>${D.tetapan.subjek.map(s => `<option${s.n === B.subjek ? ' selected' : ''}>${esc(s.n)}</option>`).join('')}</select>
       <button class="btn" id="btnBuka" onclick="bukaSesi(this)">${ik('semakSenarai')}Buka senarai murid</button>
     </div>`;
 }
 function lukisWaktu() {
-  const bagi = arasBerbeza() ? ' bagi ' + arasBorang(B).map(a => ARAS[a]).join(' dan ') : '';
-  return D.tetapan.waktu.map((w, i) => { const j = jenisBorang(w, B); return j === 'pdp'
-    ? `<button data-w="${i + 1}" class="${i + 1 >= B.w1 && i + 1 <= B.w2 ? 'on' : ''}" aria-pressed="${i + 1 >= B.w1 && i + 1 <= B.w2}" onclick="pilihWaktu(${i + 1})">${i + 1}<small>${jam12(w.m)}</small></button>`
-    : `<button class="bukan" data-bukan="${i + 1}" aria-disabled="true" title="${j === 'rehat' ? 'Rehat' : 'Makan tengah hari'}" onclick="mesej('Waktu ${i + 1} ialah waktu ${j === 'rehat' ? 'rehat' : 'makan tengah hari'}${bagi}.', 'ralat')">${j === 'rehat' ? 'Rehat' : 'Makan'}<small>${jam12(w.m)}</small></button>`; }).join('');
+  const bagi = arasBerbeza(B.tarikh) ? ' bagi ' + arasBorang(B).map(a => ARAS[a]).join(' dan ') : '';
+  return jadualPada(B.tarikh).waktu.map((w, i) => { const j = jenisBorang(w, B), no = noW(i + 1, B.tarikh); return j === 'pdp'
+    ? `<button data-w="${i + 1}" class="${i + 1 >= B.w1 && i + 1 <= B.w2 ? 'on' : ''}" aria-pressed="${i + 1 >= B.w1 && i + 1 <= B.w2}" onclick="pilihWaktu(${i + 1})"${no === 0 ? ' title="Pembentukan Karakter (PK)"' : ''}>${no}<small>${jam12(w.m)}</small></button>`
+    : `<button class="bukan" data-bukan="${i + 1}" aria-disabled="true" title="${NAMA_JENIS[j][0].toUpperCase() + NAMA_JENIS[j].slice(1)}" onclick="mesej('Waktu ${no} ialah waktu ${NAMA_JENIS[j]}${j === 'himpun' ? '' : bagi}.', 'ralat')">${RINGKAS_JENIS[j]}<small>${jam12(w.m)}</small></button>`; }).join('');
 }
-const teksWaktu = () => B.w1 ? `Waktu <b>${julat(B.w1, B.w2)}</b> · ${masaJulat(B.w1, B.w2)}` : 'Pilih waktu.';
+const teksWaktu = () => B.w1 ? `Waktu <b>${julat(B.w1, B.w2, B.tarikh)}</b>${waktuPk(B.w1, B.tarikh) && B.w1 === B.w2 ? ' (' + SUBJEK_PK + ')' : ''} · ${masaJulat(B.w1, B.w2, B.tarikh)}` : 'Pilih waktu.';
+/** Lukis semula butang waktu, teksnya dan pilihan mata pelajaran sahaja (medan lain dalam borang tidak disentuh). */
+function lukisBahagianWaktu() {
+  $('bWaktu').innerHTML = lukisWaktu(); $('bWaktuTeks').innerHTML = teksWaktu();
+  $('bWaktuAras').classList.toggle('tersembunyi', !arasBerbeza(B.tarikh));
+  $('bSubjek').value = B.subjek;
+}
 /** Tekan pertama = satu waktu; tekan waktu yang lebih lewat = julat hingga waktu itu; tekan lagi = mula semula.
  *  waktuMula = waktu yang baru ditekan dalam borang ini (dikosongkan apabila borang dibuka semula), supaya pilihan lama tidak disambung tanpa disedari. */
 var waktuMula = 0;
 function pilihWaktu(n) {
   if (waktuMula && n > waktuMula && B.w1 === waktuMula && B.w2 === waktuMula) { B.w2 = n; waktuMula = 0; }
   else { B.w1 = B.w2 = n; waktuMula = n; }
-  $('bWaktu').innerHTML = lukisWaktu(); $('bWaktuTeks').innerHTML = teksWaktu();
+  padanSubjekPk(B, true);
+  lukisBahagianWaktu();
 }
 function togolKelas(btn) {
   const k = btn.dataset.k, i = B.kelas.indexOf(k);
@@ -956,7 +995,7 @@ async function bukaPintas(btn) {
   if (!p) return;
   B = borangBaharu({ subjek: p.subjek, mod: p.kumpulan ? 'kumpulan' : 'kelas', kelas: p.kelas.slice(), kumpulan: p.kumpulan || '', ting: (p.kelas[0] || '').split(' ')[0] || B.ting });
   // waktu biasa pada hari yang sama, jika masih waktu PdPc bagi tingkatan kelas itu; selainnya waktu sekarang
-  const sah = p.hariSama && [p.hariSama.w1, p.hariSama.w2].every(n => jenisBorang(waktu(n), B) === 'pdp');
+  const sah = p.hariSama && [p.hariSama.w1, p.hariSama.w2].every(n => jenisBorang(waktu(n, B.tarikh), B) === 'pdp');
   const w = sah ? p.hariSama : (waktuKini(B) ? { w1: waktuKini(B), w2: waktuKini(B) } : null);
   if (!w) { lukisSemak(); $('kadBaharu').scrollIntoView({ behavior: 'smooth' }); return mesej('Pilih waktu, kemudian tekan Buka senarai murid.'); }
   B.w1 = w.w1; B.w2 = w.w2;
@@ -988,12 +1027,12 @@ function lukisSenarai() {
   let kelasTadi = '', no = 0;
   const berbilang = S.kelas.length > 1;
   k.innerHTML = `<div class="kepala-sesi" id="kepalaSesi"><b>${esc(S.subjek)} · ${esc(namaSasaran(S))}</b>
-      <span>${S.jenis === 'kumpulan' ? 'Kumpulan gabungan · ' : ''}${esc(tarikhPenuh(S.tarikh))} · Waktu ${julat(S.w1, S.w2)} (${masaJulat(S.w1, S.w2)})</span>
+      <span>${S.jenis === 'kumpulan' ? 'Kumpulan gabungan · ' : ''}${esc(tarikhPenuh(S.tarikh))} · Waktu ${julat(S.w1, S.w2, S.tarikh)} (${masaJulat(S.w1, S.w2, S.tarikh)})</span>
       <div class="tindakan"><button id="btnTukarSesi" onclick="tutupSesi()">${ik('kiri')}${S.sedia ? 'Kembali' : 'Tukar'}</button>
         <button id="btnSemuaHadir" onclick="semuaHadir()">${ik('semak')}Semua hadir</button>
         ${S.sedia ? `<button id="btnPadamSesi" onclick="padamSesi(this)">${ik('padam')}Padam sesi</button>` : ''}</div></div>
     ${S.sedia ? `<div class="banner maklum" id="sesiSedia" style="margin:0 0 10px">${ik('jam')}<div>Sesi ini sudah direkod${S.sedia.guru && S.sedia.guru !== D.saya.nama ? ' oleh ' + esc(S.sedia.guru) : ''} pada ${esc(masaPapar(S.sedia.kemas) || S.sedia.kemas)}. Perubahan anda menggantikan rekod itu.</div></div>` : ''}
-    ${S.bertindih.length ? `<div class="banner maklum" id="sesiTindih" style="margin:0 0 10px">${ik('amaran')}<div>Waktu ini juga direkod oleh ${S.bertindih.map(b => '<b>' + esc(b.guru) + '</b> (' + esc(b.subjek) + ', ' + esc(b.sasaran) + ', waktu ' + julat(b.w1, b.w2) + ')').join('; ')}. Bagi murid yang sama, rekod yang paling baharu dipakai.</div></div>` : ''}
+    ${S.bertindih.length ? `<div class="banner maklum" id="sesiTindih" style="margin:0 0 10px">${ik('amaran')}<div>Waktu ini juga direkod oleh ${S.bertindih.map(b => '<b>' + esc(b.guru) + '</b> (' + esc(b.subjek) + ', ' + esc(b.sasaran) + ', waktu ' + julat(b.w1, b.w2, S.tarikh) + ')').join('; ')}. Bagi murid yang sama, rekod yang paling baharu dipakai.</div></div>` : ''}
     <div class="kira" id="kiraSesi"><div class="h"><b>${kira.h}</b>Hadir</div><div class="t"><b>${kira.t}</b>Tiada</div><div class="s"><b>${kira.b}</b>Bersebab</div><div class="l"><b>${kira.l}</b>Lewat</div></div>
     <div class="kad" style="padding-top:10px">
       <p class="kecil" style="margin:0 0 4px">Semua murid bermula sebagai <b>Hadir</b>. Tandakan yang lain sahaja: <b>✕</b> tiada, <b>S</b> bersebab (pilih sebab), <b>L</b> lewat masuk kelas (pilih minit).</p>
@@ -1037,7 +1076,7 @@ function bukaPilih(id, jenis) {
       if (!kump.length || kump[kump.length - 1].kunci !== kunci) kump.push({ kunci, wl, minit: [] });
       kump[kump.length - 1].minit.push(n);
     }
-    isi += `<p class="pilih-soal">Berapa minit selepas kelas bermula (${esc(jam12(waktu(S.w1).m))}) murid ini masuk?</p>` +
+    isi += `<p class="pilih-soal">Berapa minit selepas kelas bermula (${esc(jam12(waktu(S.w1, S.tarikh).m))}) murid ini masuk?</p>` +
       kump.map(g => (S.w1 !== S.w2 ? `<div class="pilih-kump">${g.wl.hadir.length ? 'Waktu ' + ringkasWaktu(g.wl.lewat, g.wl.aras) + ' ditanda lewat; waktu ' + ringkasWaktu(g.wl.hadir, g.wl.aras) + ' hadir'
         : 'Semua waktu sesi ini (' + ringkasWaktu(g.wl.lewat, g.wl.aras) + ') ditanda lewat'}</div>` : '') +
         `<div class="pad-minit">${g.minit.map(n => `<button class="${n === semasa ? 'on' : n === cadang ? 'cadang' : ''}" data-minit="${n}" aria-pressed="${n === semasa}" onclick="pilihLewat(${n})"><b>${n}</b>minit${n === cadang ? '<i>sekarang</i>' : ''}</button>`).join('')}</div>`).join('');
@@ -1075,7 +1114,7 @@ async function simpanSesi(btn) {
   }, 'Menyimpan…');
 }
 async function padamSesi(btn) {
-  if (!await sahkan({ tajuk: 'Padam sesi ini?', ok: 'Padam sesi', bahaya: true, isi: `Rekod kehadiran <b>${esc(S.subjek)} · ${esc(namaSasaran(S))}</b>, waktu ${julat(S.w1, S.w2)} pada ${esc(tarikhPenuh(S.tarikh))} dibuang daripada laporan.` })) return;
+  if (!await sahkan({ tajuk: 'Padam sesi ini?', ok: 'Padam sesi', bahaya: true, isi: `Rekod kehadiran <b>${esc(S.subjek)} · ${esc(namaSasaran(S))}</b>, waktu ${julat(S.w1, S.w2, S.tarikh)} pada ${esc(tarikhPenuh(S.tarikh))} dibuang daripada laporan.` })) return;
   await denganButang(btn, async () => {
     const r = await run('padamSesi', S.sedia.id, S.tarikh);
     D.sesiHariIni = r.sesiHariIni; D.pintasan = r.pintasan;
@@ -1107,7 +1146,7 @@ function tarikhSesiSemua(t) { if (!t) return; SS.tarikh = t > D.hariIni ? D.hari
 function kadSesi(s, semua) {
   const boleh = s.milik || D.saya.admin;
   return `<div class="kump-kad" data-sesi="${esc(s.id)}"><b>${esc(s.subjek)} · ${esc(namaSasaran(s))}${s.ganti ? ' <span class="cip biasa">Guru ganti' + (s.ganti !== 'Ya' ? ' bagi ' + esc(s.ganti) : '') + '</span>' : ''}</b>
-    <small>Waktu ${julat(s.w1, s.w2)}${waktu(s.w1) && waktu(s.w2) ? ' · ' + masaJulat(s.w1, s.w2) : ''} · ${s.bil - s.tiada - s.sebab - (s.lewat || 0)} hadir · ${s.tiada} tiada · ${s.sebab} bersebab${s.lewat ? ' · ' + s.lewat + ' lewat' : ''}${semua ? '<br>' + esc(s.guru) : ''}</small>
+    <small>Waktu ${julat(s.w1, s.w2, s.tarikh)}${waktu(s.w1, s.tarikh) && waktu(s.w2, s.tarikh) ? ' · ' + masaJulat(s.w1, s.w2, s.tarikh) : ''} · ${s.bil - s.tiada - s.sebab - (s.lewat || 0)} hadir · ${s.tiada} tiada · ${s.sebab} bersebab${s.lewat ? ' · ' + s.lewat + ' lewat' : ''}${semua ? '<br>' + esc(s.guru) : ''}</small>
     ${s.nota ? `<small class="nota-sesi">Catatan: ${esc(s.nota)}</small>` : ''}
     ${boleh ? `<div class="butang"><button class="btn kecil-b sekunder" data-sunting="${esc(s.id)}" onclick="suntingSesi(this)">${ik('borang')}Sunting</button><button class="btn kecil-b padam" data-padam="${esc(s.id)}" onclick="padamSesiSenarai(this)">${ik('padam')}Padam</button></div>` : ''}</div>`;
 }
@@ -1146,7 +1185,7 @@ async function suntingSesi(btn) {
 async function padamSesiSenarai(btn) {
   const s = SS.data.sesi.find(x => x.id === btn.dataset.padam);
   if (!s) return;
-  if (!await sahkan({ tajuk: 'Padam sesi ini?', ok: 'Padam sesi', bahaya: true, isi: `Rekod kehadiran <b>${esc(s.subjek)} · ${esc(namaSasaran(s))}</b>, waktu ${julat(s.w1, s.w2)} pada ${esc(tarikhPenuh(s.tarikh))}${s.milik ? '' : ' (direkod oleh <b>' + esc(s.guru) + '</b>)'} dibuang daripada laporan.` })) return;
+  if (!await sahkan({ tajuk: 'Padam sesi ini?', ok: 'Padam sesi', bahaya: true, isi: `Rekod kehadiran <b>${esc(s.subjek)} · ${esc(namaSasaran(s))}</b>, waktu ${julat(s.w1, s.w2, s.tarikh)} pada ${esc(tarikhPenuh(s.tarikh))}${s.milik ? '' : ' (direkod oleh <b>' + esc(s.guru) + '</b>)'} dibuang daripada laporan.` })) return;
   await denganButang(btn, async () => {
     const r = await run('padamSesi', s.id, s.tarikh);
     D.sesiHariIni = r.sesiHariIni; D.pintasan = r.pintasan; L.data = null; L.mdata = null;
@@ -1220,13 +1259,13 @@ function lukisHarian(kepala, status) {
         ${sebab.length ? `<div class="kump-tajuk">Bersebab <span class="bil">${sebab.length}</span></div>` + sebab.map(p => `<div class="perhatian kuning" data-jenis="sebab"><b>${esc(p.nama)}</b><span><span class="cip sebab">W${esc(p.waktu)}</span>${esc(p.subjek)} · ${esc(p.nota)}</span></div>`).join('') : ''}
       </div>
       <div class="kad" id="lpGridKad"><h2>${ik('senarai')}Murid × waktu<small>${L.semua ? d.bil + ' murid' : 'murid yang ada catatan'}</small></h2>
-        ${baris.length ? `<table class="grid" id="lpGrid"><colgroup><col class="c-nm">${d.waktu.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${d.waktu.map((w, i) => `<th title="${esc(masaJulat(w, w))}">${w}<small>${esc(d.kod[i])}</small></th>`).join('')}</tr></thead>
+        ${baris.length ? `<table class="grid" id="lpGrid"><colgroup><col class="c-nm">${d.waktu.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${d.waktu.map((w, i) => `<th title="${esc(masaJulat(w, w, d.tarikh))}">${noW(w, d.tarikh)}<small>${esc(d.kod[i])}</small></th>`).join('')}</tr></thead>
           <tbody>${baris.map(m => `<tr><td class="nm" title="${esc(m.nama)}">${esc(m.nama)}</td>${m.st.split('').map(c => `<td class="s ${c}">${selStatus[c]}</td>`).join('')}</tr>`).join('')}</tbody></table>
           <div class="petunjuk"><span><i style="background:var(--hijau-lembut)"></i>Hadir</span><span><i style="background:var(--biru-lembut)"></i>Lewat</span><span><i style="background:var(--merah)"></i>Tiada</span><span><i style="background:var(--kuning-lembut)"></i>Bersebab</span><span><i style="background:#f0eef5"></i>Belum direkod</span></div>`
           : '<div class="kosong" style="padding:10px 8px">Tiada murid yang direkod tiada, lewat atau bersebab.</div>'}
         <button class="btn sekunder tanpa-cetak" id="btnLpSemua" onclick="L.semua = !L.semua; lukisLaporan()">${ik('mata')}${L.semua ? 'Tunjuk murid yang ada catatan sahaja' : 'Tunjuk semua ' + d.bil + ' murid'}</button>
-        ${d.sesi.length ? `<div class="kump-tajuk">Sesi yang direkod <span class="bil">${d.sesi.length}</span></div><table class="ringkas" id="lpSesi"><tbody>${d.sesi.map(s => `<tr><td class="n" style="text-align:left;width:54px">W${julat(s.w1, s.w2)}</td><td>${esc(s.subjek)}${s.sasaran !== d.kelas ? ' <span class="cip biasa">' + esc(s.sasaran) + '</span>' : ''}</td><td>${esc(s.guru)}${s.ganti ? '<br><span class="cip biasa">Guru ganti' + (s.ganti !== 'Ya' ? ' bagi ' + esc(s.ganti) : '') + '</span>' : ''}</td></tr>`).join('')}</tbody></table>` : ''}
-        ${d.sesi.some(s => s.nota) ? `<div class="kump-tajuk" id="lpCatatanTajuk">Catatan guru <span class="bil">${d.sesi.filter(s => s.nota).length}</span></div><div id="lpCatatan">${d.sesi.filter(s => s.nota).map(s => `<div class="nota-guru"><b>W${julat(s.w1, s.w2)} · ${esc(s.subjek)} · ${esc(s.guru)}${s.ganti ? ' (guru ganti)' : ''}</b><span>${esc(s.nota)}</span></div>`).join('')}</div>` : ''}</div>`;
+        ${d.sesi.length ? `<div class="kump-tajuk">Sesi yang direkod <span class="bil">${d.sesi.length}</span></div><table class="ringkas" id="lpSesi"><tbody>${d.sesi.map(s => `<tr><td class="n" style="text-align:left;width:54px">W${julat(s.w1, s.w2, d.tarikh)}</td><td>${esc(s.subjek)}${s.sasaran !== d.kelas ? ' <span class="cip biasa">' + esc(s.sasaran) + '</span>' : ''}</td><td>${esc(s.guru)}${s.ganti ? '<br><span class="cip biasa">Guru ganti' + (s.ganti !== 'Ya' ? ' bagi ' + esc(s.ganti) : '') + '</span>' : ''}</td></tr>`).join('')}</tbody></table>` : ''}
+        ${d.sesi.some(s => s.nota) ? `<div class="kump-tajuk" id="lpCatatanTajuk">Catatan guru <span class="bil">${d.sesi.filter(s => s.nota).length}</span></div><div id="lpCatatan">${d.sesi.filter(s => s.nota).map(s => `<div class="nota-guru"><b>W${julat(s.w1, s.w2, d.tarikh)} · ${esc(s.subjek)} · ${esc(s.guru)}${s.ganti ? ' (guru ganti)' : ''}</b><span>${esc(s.nota)}</span></div>`).join('')}</div>` : ''}</div>`;
   }
   return `<div class="kad" id="lpKad">${kepala}
       <div class="nav-tarikh"><button class="ikon-btn" aria-label="Hari sebelumnya" onclick="ubahHarian(tambahHari(L.tarikh, -1))">${ik('kiri')}</button>
@@ -1436,6 +1475,7 @@ function lukisPanduan() {
       <li><b>Satu waktu</b>: tekan waktu itu sekali. <b>Beberapa waktu berturut-turut</b>: tekan waktu pertama, kemudian waktu terakhir. Tekan sekali lagi untuk memilih semula.</li>
       <li>Waktu yang sedang berlangsung dipilih dahulu apabila borang dibuka.</li>
       <li><b>Rehat dan makan tengah hari</b> tidak boleh dipilih. Kedudukannya mengikut tingkatan kelas yang dipilih, kerana rehat Tingkatan 1–3 dan Tingkatan 4–5 boleh berbeza. Sebab itu kelas dipilih dahulu, kemudian waktu.</li>
+      <li><b>Jadual 2027</b> (mulai 4 Januari 2027): waktu bernombor <b>0 hingga 16</b>. Waktu 0 ialah <b>Pembentukan Karakter (PK)</b> pada Selasa hingga Jumaat (7:30–7:45) dan perhimpunan pada Isnin (tidak direkod). Masa hari Isnin berbeza, dan kedudukan rehat hari Jumaat berbeza; butang waktu mengikut tarikh yang dipilih. Apabila waktu 0 ditekan, mata pelajaran PK dipilih sendiri.</li>
       <li>Sesi boleh merentas waktu rehat (cth. waktu 5 hingga 7): waktu rehat di tengahnya tidak direkod.</li>
       <li><b>Tarikh lain</b>: tukar Tarikh untuk merekod hari sebelumnya, sehingga ${hb} hari ke belakang. Tarikh akan datang tidak dibenarkan.</li></ul>`),
     bhg('semak', 'Menanda murid: Hadir, Tiada, Bersebab, Lewat', `<p>Setiap murid ada empat butang:</p>
@@ -1540,7 +1580,8 @@ function lukisPanduan() {
   ].concat(admin ? [
     kumpulan('Untuk admin'),
     bhg('tetapan', 'Tab Admin: waktu, mata pelajaran dan sebab', `<ul><li><b>Masa setiap waktu</b>: masa mula dan tamat. Guna Tambah waktu atau Buang waktu terakhir untuk menukar bilangan waktu sehari.</li>
-      <li><b>Rehat dan makan tengah hari</b>: bagi setiap waktu, pilih PdPc, Rehat atau Makan secara berasingan untuk <b>Tingkatan 1–3</b> dan <b>Tingkatan 4–5</b>. Masa loceng sama bagi semua tingkatan.</li>
+      <li><b>Jadual yang disunting</b>: jadual 2026 sama setiap hari. Jadual mulai 4 Januari 2027 ada tiga senarai: Isnin, Selasa hingga Khamis, dan Jumaat. Rekod 2026 kekal memakai jadual 2026.</li>
+      <li><b>Rehat dan makan tengah hari</b>: bagi setiap waktu, pilih PdPc, Rehat, Makan atau Perhimpunan secara berasingan untuk <b>Tingkatan 1–3</b> dan <b>Tingkatan 4–5</b>. Masa loceng sama bagi semua tingkatan.</li>
       <li><b>Mata pelajaran</b>: singkatan (hingga 6 huruf, dipaparkan dalam laporan) dan nama.</li>
       <li><b>Sebab</b>: pilihan bagi status Bersebab, satu setiap baris. Sebab terakhir dipakai jika guru tidak memilih.</li>
       <li>Setiap bahagian ada butang Simpan sendiri.</li></ul>
@@ -1556,19 +1597,32 @@ function lukisPanduan() {
 
 
 /* ================= Tab Admin (admin MyKUSESS sahaja; pelayan yang menguatkuasakan) ================= */
+const HARI_JADUAL = [['isnin', 'Isnin'], ['biasa', 'Selasa hingga Khamis'], ['jumaat', 'Jumaat']];
 function lukisAdmin() {
   if (!D.saya.admin) return;
-  if (!AD) AD = { waktu: D.tetapan.waktu.map(w => Object.assign({}, w, { j2: w.j2 || w.j })), subjek: D.tetapan.subjek.map(s => Object.assign({}, s)), sebab: D.tetapan.sebab.slice() };
-  const pilihJenis = (i, k, label) => `<select aria-label="Waktu ${i + 1}, ${label}" data-k="${k}" class="${AD.waktu[i][k] !== 'pdp' ? 'khas' : ''}" onchange="AD.waktu[${i}].${k} = this.value; this.classList.toggle('khas', this.value !== 'pdp')">${[['pdp', 'PdPc'], ['rehat', 'Rehat'], ['makan', 'Makan']].map(x => `<option value="${x[0]}"${AD.waktu[i][k] === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select>`;
+  const salinW = senarai => senarai.map(w => Object.assign({}, w, { j2: w.j2 || w.j }));
+  if (!AD) {
+    // set waktu yang boleh disunting: jadual 2026 (kunci '') dan senarai setiap hari bagi jadual bertarikh (kunci 'yyyy-mm-dd|isnin' dan sebagainya)
+    const semua = { '': salinW(D.tetapan.waktu) }, j = jadualPada(D.hariIni), h = keUtc(D.hariIni).getUTCDay();
+    (D.tetapan.jadual || []).forEach(x => HARI_JADUAL.forEach(y => { semua[x.mula + '|' + y[0]] = salinW(x[y[0]]); }));
+    AD = { semua, set: j.set ? j.set + '|' + (h === 1 ? 'isnin' : h === 5 ? 'jumaat' : 'biasa') : '', subjek: D.tetapan.subjek.map(s => Object.assign({}, s)), sebab: D.tetapan.sebab.slice() };
+  }
+  AD.waktu = AD.semua[AD.set];
+  const jSet = (D.tetapan.jadual || []).find(x => x.mula === AD.set.split('|')[0]), awal = jSet ? jSet.awal : 1, jPertama = (D.tetapan.jadual || [])[0];
+  const pilihanSet = [['', 'Jadual 2026' + (jPertama ? ' (hingga ' + tarikhPendek(tambahHari(jPertama.mula, -1)) + ')' : '')]].concat(...(D.tetapan.jadual || []).map(x =>
+    HARI_JADUAL.map(y => [x.mula + '|' + y[0], 'Mulai ' + tarikhPendek(x.mula) + ': ' + y[1]])));
+  const pilihJenis = (i, k, label) => `<select aria-label="Waktu ${i + awal}, ${label}" data-k="${k}" class="${AD.waktu[i][k] !== 'pdp' ? 'khas' : ''}" onchange="AD.waktu[${i}].${k} = this.value; this.classList.toggle('khas', this.value !== 'pdp')">${[['pdp', 'PdPc'], ['rehat', 'Rehat'], ['makan', 'Makan'], ['himpun', 'Perhimpunan']].map(x => `<option value="${x[0]}"${AD.waktu[i][k] === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select>`;
   $('tabAdmin').innerHTML = `<div class="kad" id="adWaktu"><h2>${ik('jam')}Waktu<small>${AD.waktu.length} waktu</small></h2>
       <div class="banner maklum" style="margin:0 0 10px">${ik('amaran')}<div>Rekod menyimpan <b>nombor waktu</b>. Menukar bilangan waktu, atau kedudukan rehat dan makan tengah hari, selepas ada rekod akan mengubah cara rekod lama dipaparkan. Menukar masa sahaja selamat.</div></div>
-      <div class="kump-tajuk" style="padding-top:0">Masa setiap waktu</div>
-      <div id="adWaktuSenarai">${AD.waktu.map((w, i) => `<div class="baris-waktu" data-w="${i}"><b>${i + 1}</b><input type="time" aria-label="Waktu ${i + 1} mula" data-k="m" value="${esc(w.m)}" onchange="AD.waktu[${i}].m = this.value"><input type="time" aria-label="Waktu ${i + 1} tamat" data-k="t" value="${esc(w.t)}" onchange="AD.waktu[${i}].t = this.value"></div>`).join('')}</div>
+      <label class="tajuk" for="adWaktuSet" style="margin-top:0">Jadual yang disunting</label>
+      <select id="adWaktuSet" onchange="AD.set = this.value; lukisAdmin()">${pilihanSet.map(x => `<option value="${esc(x[0])}"${x[0] === AD.set ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</select>
+      <div class="kump-tajuk">Masa setiap waktu</div>
+      <div id="adWaktuSenarai">${AD.waktu.map((w, i) => `<div class="baris-waktu" data-w="${i}"><b>${i + awal}</b><input type="time" aria-label="Waktu ${i + awal} mula" data-k="m" value="${esc(w.m)}" onchange="AD.waktu[${i}].m = this.value"><input type="time" aria-label="Waktu ${i + awal} tamat" data-k="t" value="${esc(w.t)}" onchange="AD.waktu[${i}].t = this.value"></div>`).join('')}</div>
       <div class="dua-btn"><button class="btn garis" id="btnAdTambahWaktu" onclick="tambahWaktu()">${ik('tambah')}Tambah waktu</button><button class="btn padam" id="btnAdBuangWaktu" onclick="AD.waktu.pop(); lukisAdmin()">${ik('padam')}Buang waktu terakhir</button></div>
       <div class="kump-tajuk">Rehat dan makan tengah hari</div>
       <p class="kecil" style="margin:0 0 8px">Tetapkan bagi setiap waktu sama ada PdPc, rehat atau makan tengah hari. Tingkatan 1–3 dan Tingkatan 4–5 boleh berbeza; masa loceng sama.</p>
       <div class="baris-jenis kepala"><span>Waktu</span><span>${ARAS.a}</span><span>${ARAS.b}</span></div>
-      <div id="adJenisSenarai">${AD.waktu.map((w, i) => `<div class="baris-jenis${w.j !== 'pdp' || w.j2 !== 'pdp' ? ' khas' : ''}" data-w="${i}"><b>${i + 1}<small>${jam12(w.m)}</small></b>${pilihJenis(i, 'j', ARAS.a)}${pilihJenis(i, 'j2', ARAS.b)}</div>`).join('')}</div>
+      <div id="adJenisSenarai">${AD.waktu.map((w, i) => `<div class="baris-jenis${w.j !== 'pdp' || w.j2 !== 'pdp' ? ' khas' : ''}" data-w="${i}"><b>${i + awal}<small>${jam12(w.m)}</small></b>${pilihJenis(i, 'j', ARAS.a)}${pilihJenis(i, 'j2', ARAS.b)}</div>`).join('')}</div>
       <button class="btn" id="btnAdWaktu" onclick="simpanTetapan(this, 'waktu')">${ik('semak')}Simpan waktu</button></div>
     <div class="kad" id="adSubjek"><h2>${ik('buku')}Mata pelajaran<small>${AD.subjek.length}</small></h2>
       <p class="kecil" style="margin:0 0 8px">Singkatan (hingga 6 huruf) dipaparkan dalam laporan; nama dipaparkan kepada guru.</p>
@@ -1582,7 +1636,7 @@ function lukisAdmin() {
     <div class="kad" id="adBuku"><h2>${ik('senarai')}Rekod</h2>
       <p class="kecil" style="margin:0">Semua rekod disimpan dalam satu Google Sheet dalam Drive akaun pelayan: satu tab bagi setiap bulan dan tab Kumpulan. Jangan ubah susunan lajurnya.</p>
       ${D.bukuUrl ? `<a class="btn sekunder" id="adBukuPautan" target="_blank" rel="noopener" href="${esc(D.bukuUrl)}">${ik('mata')}Buka Google Sheet rekod</a>` : '<p class="kecil">Google Sheet rekod dicipta apabila sesi pertama disimpan.</p>'}
-      ${D.tetapan.masa ? `<p class="kecil" id="adKemas">Tetapan dikemas kini ${esc(masaPapar(D.tetapan.masa) || D.tetapan.masa)}${D.tetapan.oleh ? ' oleh ' + esc(D.tetapan.oleh) : ''}.</p>` : '<p class="kecil" id="adKemas">Tetapan masih nilai permulaan: 16 waktu 30 minit dari 7:30 pagi, rehat pada waktu 6 dan makan tengah hari pada waktu 12 bagi semua tingkatan. Tetapkan masa dan rehat sebenar sekolah.</p>'}</div>`;
+      ${D.tetapan.masa ? `<p class="kecil" id="adKemas">Tetapan dikemas kini ${esc(masaPapar(D.tetapan.masa) || D.tetapan.masa)}${D.tetapan.oleh ? ' oleh ' + esc(D.tetapan.oleh) : ''}.</p>` : '<p class="kecil" id="adKemas">Tetapan masih nilai permulaan: jadual 2026 (16 waktu 30 minit dari 7:30 pagi, rehat pada waktu 6 dan makan tengah hari pada waktu 12) dan jadual 2027 (waktu 0 hingga 16, berbeza pada hari Isnin dan Jumaat).</p>'}</div>`;
 }
 function tambahWaktu() {
   const akhir = AD.waktu[AD.waktu.length - 1], m = akhir ? akhir.t : '07:30', x = /^(\d{2}):(\d{2})$/.exec(m) || [0, '07', '30'];
@@ -1592,10 +1646,13 @@ function tambahWaktu() {
 }
 async function simpanTetapan(btn, medan) {
   await denganButang(btn, async () => {
-    const t = await run('simpanTetapan', { [medan]: AD[medan] });
+    let d = { [medan]: AD[medan] };
+    if (medan === 'waktu' && AD.set) { const mula = AD.set.split('|')[0]; d = { jadual: { mula } }; HARI_JADUAL.forEach(y => { d.jadual[y[0]] = AD.semua[mula + '|' + y[0]]; }); }
+    const set = AD.set, t = await run('simpanTetapan', d);
     D.tetapan = t; AD = null; B = borangBaharu();
     L.data = null; L.mdata = null;
     lukisAdmin();
+    if (AD.set !== set) { AD.set = set; lukisAdmin(); }          // kekal pada jadual yang baru disimpan
     mesej({ waktu: 'Waktu disimpan.', subjek: 'Mata pelajaran disimpan.', sebab: 'Sebab disimpan.' }[medan]);
   }, 'Menyimpan…');
 }

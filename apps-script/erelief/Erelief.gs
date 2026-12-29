@@ -42,7 +42,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet rekod & dua folder lampiran, dan LIHAT sheet guru.
  */
 
-const VERSI = '1.11.0';
+const VERSI = '1.12.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 /** Google Sheet rekod dan tab e-Relief (gid digunakan jika tab ditukar nama). */
 const ER_SPREADSHEET_ID = '1XU3BRvKWlwcWDyoDAqGKDzTi1bS60uUhVmciCdwvzBU';
@@ -977,6 +977,9 @@ function amaranTabGanti_(t) {
   return tiadaLajur.length ? 'Lajur "' + tiadaLajur.join('", "') + '" tidak dijumpai dalam tab ' + ER_TAB_GANTI + '.' : '';
 }
 
+/** Nombor waktu dalam teks lajur Waktu; "PK" (Pembentukan Karakter) dan "ASM" (perhimpunan) = waktu 0 dalam jadual yang bermula 4 Januari 2027. */
+const ER_MULA_WAKTU_0 = '2027-01-04';
+function nomborWaktu_(teks) { return (String(teks || '').replace(/\b(PK|ASM)\b/gi, '0').match(/\d+/g) || []).map(Number); }
 /** Sel Waktu / Masa sebagai teks (sel masa sebenar → "HH:mm"). */
 function teksSel_(v) { return v instanceof Date ? teksMasa_(v).slice(11, 16) : ruang_(v); }
 
@@ -1020,7 +1023,7 @@ function bacaGanti_(hari, saya) {
       catatan: String(ambil('catatan') || '').trim(), saya: milik, ws: milik || iG === undefined ? '' : ((g.tel || [])[iG] || '')
     });
   });
-  const no = x => { const m = /\d+/.exec(x.waktu); return m ? +m[0] : 999; };
+  const no = x => { const m = nomborWaktu_(x.waktu); return m.length ? m[0] : 999; };
   out.rekod.sort((a, b) => no(a) - no(b) || (a.masa < b.masa ? -1 : a.masa > b.masa ? 1 : 0) || a.kelas.localeCompare(b.kelas));
   return out;
 }
@@ -1080,7 +1083,7 @@ function analisis(tahun) {
  * Data analisis penggantian: baris padat tab Penggantian bagi tahun `tahun` DAN tahun sebelumnya (untuk perbandingan).
  * Kiraan dibuat oleh antara muka supaya bulan/tahun boleh ditukar tanpa memanggil pelayan semula.
  *   baris: [tarikh, iTiada, iGanti (-1 = tiada guru ganti), iSebab, iKelas, iSubjek, waktuMula, waktuAkhir, iStatus]
- *   waktuMula / waktuAkhir = nombor waktu daripada lajur Waktu ("1–2" → 1, 2; 0 jika tiada nombor)
+ *   waktuMula / waktuAkhir = nombor waktu daripada lajur Waktu ("1–2" → 1, 2; -1 jika tiada nombor; waktu 0 sah mulai 4 Januari 2027)
  *   saya = indeks pengguna dalam kamus `ganti` (-1 jika dia tiada penggantian dalam tempoh itu)
  * Lajur Tarikh dibaca dahulu untuk mencari baris dua tahun itu; baris lain tidak dibaca penuh.
  * Bilik, catatan, ID dan nombor telefon tidak dihantar.
@@ -1121,8 +1124,8 @@ function analisisGanti(tahun) {
     const tiada = ruang_(ambil('tiada')), ganti = ruang_(ambil('ganti')), kelas = ruang_(ambil('kelas'));
     if (!tiada && !ganti && !kelas) return;                       // baris tanpa butiran
     const iT = peta[kecil_(tiada)], iG = peta[kecil_(ganti)];
-    const w = (teksSel_(ambil('waktu')).match(/\d+/g) || []).map(Number).filter(x => x >= 1 && x <= 30);
-    const w1 = w.length ? w[0] : 0, w2 = w.length ? Math.max(w1, w[w.length - 1]) : 0;
+    const awal = tarikhBaris[b] >= ER_MULA_WAKTU_0 ? 0 : 1, w = nomborWaktu_(teksSel_(ambil('waktu'))).filter(x => x >= awal && x <= 30);
+    const w1 = w.length ? w[0] : -1, w2 = w.length ? Math.max(w1, w[w.length - 1]) : -1;
     const kodGanti = ganti ? kod('ganti', iG === undefined ? ganti : g.nama[iG]) : -1;
     if (ganti && saya.guru && (guruSama_(g, iG, saya) || kecil_(ganti) === namaSaya)) out.saya = kodGanti;
     out.baris.push([tarikhBaris[b], kod('tiada', iT === undefined ? (tiada || '-') : g.nama[iT]), kodGanti, kod('sebab', ruang_(ambil('sebab'))), kod('kelas', kelas),

@@ -1,0 +1,6 @@
+# fail besar atau boleh dijana semula
+*.mp4
+kerja/venv/
+kerja/model/
+kerja/bingkai/
+kerja/campuran.wav

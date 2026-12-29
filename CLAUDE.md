@@ -1355,6 +1355,10 @@ Portal → Admin → Statistik (admin sahaja). Dua sumber yang berasingan; butir
 - **Log `kokuUji` v1.0.0 pengguna (29 Dis 2026)**: 120 guru, 726 murid, 26 kelas (Jadualku: 25 kelas; kelas tambahan belum dikenal pasti), 43 unit; rumah Waja 181, Satria 175, Perdana 182, Wira 175,
   10 murid dengan singkatan (`KO_RUMAH_SINGKAT` sejak v1.0.1) dan 3 tanpa rumah. Pengguna sudah merekod dan menghantar satu pertandingan dari telefon (tangkapan skrin v1.1.0). **Belum disahkan dengan log masuk sebenar**: laporan tahunan, slip, muat turun senarai ahli, akaun murid, peralihan tahun. Belum ada: import perjumpaan, OPR dan perancangan 2026 yang sudah ada dalam Drive, perkara PAJSK yang dinilai manual (cth komitmen, khidmat sumbangan), markah rumah bukan pertandingan.
 
+## Video penerangan (`video/`, 29 Dis 2026)
+Video 120 saat (4:5) dengan gaya video Murai Cardputer; suara dan kapsyen Bahasa Melayu. Cara bina semula: `video/README.md`. MP4 tidak disimpan dalam git dan tidak dihoskan.
+Tangkapan skrin daripada ujian UI yang berulang boleh dihadkan oleh api.iconify.design (429): guna salinan ikon setempat, jangan ulang permintaan.
+
 ## Pembentangan (`pembentangan/`, 16 Dis 2026)
 Slaid pembentangan MyKUSESS (49 slaid, PDF + PowerPoint bergambar) diminta pengguna: fon Fredoka + Poppins, tema portal. Tidak dihoskan.
 Teks dalam `pembentangan/kandungan.py`, susunan dalam `bina.py`; cara jana semula dalam `pembentangan/README.md`. Keputusan pengguna: nota

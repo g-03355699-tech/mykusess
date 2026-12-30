@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.103.0 — 30 Dis 2026
+**Guruku V1.60: tahun baharu, kumpulan dan giliran guru bertugas**
+- Admin → Minggu → **Sediakan tahun baharu**: tampal minggu, kumpulan guru bertugas dan giliran setahun, semak nama dengan Senarai Guru, kemudian simpan serentak
+- Minggu semua tahun disimpan bersama; Guruku bertukar kepada tahun baharu dengan sendirinya, dan tahun lama boleh dibuka melalui pilihan **Tahun**
+- Ketua Guru Bertugas: kumpulan dan pentadbir bertugas dipaparkan dan dipilih mengikut giliran; guru melihat giliran sendiri dalam tab Jadual
+
 ## 1.102.0 — 30 Dis 2026
 **Wardenku v3.20.0: tambah banyak jadual Outing / PB sekali gus**
 - Kalendar Outing/PB (Warden dan Admin): tampal senarai jadual setahun, atau lima lajur daripada Excel / Google Sheet, semak, kemudian simpan serentak

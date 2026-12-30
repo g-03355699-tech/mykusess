@@ -4,7 +4,7 @@ import { loadDutyForDate } from "./duty.js";
 import { cachedQuery, snapToArray } from "./cache.js";
 import { icon } from "./icons.js";
 import { loadWaTemplate, buildWaMessage, openWhatsApp } from "./whatsapp.js";
-import { loadWeeks, defaultWeek, weekDateStr, weekOptionsHtml } from "./weeks.js";
+import { loadWeeks, defaultWeek, weekDateStr, weekOptionsHtml, pasangPilihTahun } from "./weeks.js";
 import { rubrikRekod3k, markahPenuh3k } from "./threek-rubrik.js";
 import {
   collection,
@@ -96,6 +96,7 @@ watchAuth(async (user, profile) => {
     threekListEl.innerHTML = '<li class="class-item muted">Tiada senarai minggu disediakan. Sila hubungi Admin.</li>';
   } else {
     threekWeekSelect.innerHTML = weekOptionsHtml(weeksList, defaultWeek(weeksList));
+  pasangPilihTahun(threekWeekSelect, weeksList);
   }
 
   loadClasses();

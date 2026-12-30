@@ -1,10 +1,11 @@
-import { db, ALLOWED_EMAIL_DOMAINS, AUTO_GURU_EMAIL_DOMAINS } from "./firebase-config.js";
+import { db, auth, ALLOWED_EMAIL_DOMAINS, AUTO_GURU_EMAIL_DOMAINS } from "./firebase-config.js";
 import { loadStaff, normName, cleanEmail, higherRole, ROLE_LABELS, STAFF_ROLES, EXTRA_ROLES } from "./staff.js";
 import { requireAdmin } from "./auth.js";
 import "./rangka.js"; // kepala laman (log keluar) + bar tab sebaris
 import { generateAttendancePdf } from "./report-pdf.js";
 import { icon } from "./icons.js";
-import { weekRangeLabel } from "./weeks.js";
+import { addDays, tahunMinggu } from "./weeks.js";
+import { pasangTahunBaharu } from "./tahun-baharu.js";
 import {
   collection,
   getDocs,
@@ -1041,23 +1042,29 @@ async function loadWeeks() {
     snap = await getDocs(query(collection(db, "weeks"), orderBy("week")));
   }
 
-  weeksCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  weeksCache = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => ((a.mondayDate || "") < (b.mondayDate || "") ? -1 : 1));
   renderWeekList();
 }
 
+pasangTahunBaharu({ writeBatch, uid: () => auth.currentUser?.uid || "", selesai: loadWeeks });
+
 function renderWeekList() {
   const el = $("#week-manage-list");
-  el.innerHTML = weeksCache
-    .map(
-      (w) => `
+  const hm = (iso) => iso.split("-").reverse().slice(0, 2).join("/");
+  const tahun = [...new Set(weeksCache.map(tahunMinggu))].sort((a, b) => b - a);
+  const barisMinggu = (w) => `
       <div class="list-row">
-        <span>Minggu ${w.week} (${weekRangeLabel(weeksCache, w.week)})</span>
+        <span>Minggu ${w.week} (${hm(w.mondayDate)} - ${hm(addDays(w.mondayDate, 4))})</span>
         <div class="actions">
           <button class="btn btn-secondary" data-action="edit-week" data-id="${w.id}" data-monday="${w.mondayDate}">${icon("edit")} Edit Tarikh</button>
           <button class="btn btn-danger" data-action="delete-week" data-id="${w.id}" data-week="${w.week}">${icon("trash", "dc2626")} Padam</button>
         </div>
-      </div>`
-    )
+      </div>`;
+  el.innerHTML = tahun
+    .map((t, i) => {
+      const l = weeksCache.filter((w) => tahunMinggu(w) === t);
+      return `<details class="minggu-tahun" ${i === 0 ? "open" : ""}><summary><strong>${t}</strong> <span class="muted">(${l.length} minggu)</span></summary>${l.map(barisMinggu).join("")}</details>`;
+    })
     .join("");
 
   el.querySelectorAll("button[data-action]").forEach((btn) => {
@@ -1071,8 +1078,8 @@ $("#btn-add-week").addEventListener("click", async () => {
   const week = Number(numberInput.value);
   const mondayDate = mondayInput.value;
   if (!week || !mondayDate) return;
-  if (weeksCache.some((w) => w.week === week)) {
-    alert(`Minggu ${week} sudah wujud dalam senarai.`);
+  if (weeksCache.some((w) => w.week === week && w.mondayDate.slice(0, 4) === mondayDate.slice(0, 4))) {
+    alert(`Minggu ${week} tahun ${mondayDate.slice(0, 4)} sudah wujud dalam senarai.`);
     return;
   }
   if (!isMonday(mondayDate)) {

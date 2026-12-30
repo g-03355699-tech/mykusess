@@ -3,9 +3,9 @@ import { requireKetua } from "./auth.js";
 import "./rangka.js"; // kepala laman (log keluar) + bar tab sebaris
 import { applyMenuTab, activateFirstTab } from "./menu-tab.js";
 import { icon } from "./icons.js";
-import { loadWeeks, defaultWeek, weekOptionsHtml, weekCode, addDays } from "./weeks.js";
+import { loadWeeks, defaultWeek, weekOptionsHtml, weekCode, addDays, semuaMinggu, senaraiTahun, pasangPilihTahun } from "./weeks.js";
 import { generateDutyRosterPdf, generateAnalisaKumpulanPdf } from "./report-pdf.js";
-import { HARI_MINGGU, rosterDocId, loadDutySettings, defaultTugasanHarian, publicDutyDocs } from "./duty.js";
+import { HARI_MINGGU, rosterDocId, loadDutySettings, defaultTugasanHarian, publicDutyDocs, giliranMinggu, teksGiliran } from "./duty.js";
 import { loadStaff, ROLE_LABELS } from "./staff.js";
 import { cachedQuery, snapToArray, bumpVersion, refreshVersions } from "./cache.js";
 import { agihAutomatik, buildHistory, rosterTasks, TASK_3K, TASK_PR } from "./agih.js";
@@ -65,6 +65,7 @@ requireKetua(async (user, profile) => {
     return;
   }
   weekSelect.innerHTML = weekOptionsHtml(weeksList, defaultWeek(weeksList));
+  pasangPilihTahun(weekSelect, weeksList);
   await loadRoster();
 });
 
@@ -118,7 +119,7 @@ async function teamsFor(tahun) {
   if (!teamsByYear.has(tahun)) {
     const snap = await getDocs(query(collection(db, "dutyTeams"), where("tahun", "==", tahun)));
     const list = snap.docs.map((d) => ({ id: d.id, members: [], ...d.data() }));
-    list.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    list.sort((a, b) => (a.name || "").localeCompare(b.name || "", "ms", { numeric: true }));
     teamsByYear.set(tahun, list);
   }
   return teamsByYear.get(tahun);
@@ -395,8 +396,9 @@ $("#btn-roster-ganti").addEventListener("click", () => {
 
 // Isnin minggu persekolahan seterusnya (ikut senarai minggu e-RPH; cuti sekolah dilangkau).
 function nextMondayDate(w) {
-  const idx = weeksList.findIndex((x) => x.week === w.minggu && x.mondayDate === w.mondayDate);
-  return weeksList[idx + 1]?.mondayDate || addDays(w.mondayDate, 7);
+  const semua = semuaMinggu(weeksList); // minggu terakhir tahun ini → minggu pertama tahun berikutnya, jika sudah disediakan
+  const idx = semua.findIndex((x) => x.mondayDate === w.mondayDate);
+  return semua[idx + 1]?.mondayDate || addDays(w.mondayDate, 7);
 }
 
 // Ringkasan agihan: guru × hari (bil. tugas), 3K & jumlah — bantu KGB agih tugas secara adil.
@@ -527,7 +529,8 @@ async function loadRoster() {
   lastLoadedWeek = $("#roster-week").value;
   const status = $("#roster-status");
   status.textContent = "Memuatkan...";
-  const snap = await getDoc(doc(db, "dutyRoster", rosterDocId(w.tahun, w.minggu)));
+  const [snap, settings] = await Promise.all([getDoc(doc(db, "dutyRoster", rosterDocId(w.tahun, w.minggu))), settingsFor(w.tahun)]);
+  const giliran = giliranMinggu(settings, w.minggu);
   if (snap.exists()) {
     const d = snap.data();
     const savedAt = d.savedAt?.toDate?.();
@@ -535,8 +538,11 @@ async function loadRoster() {
   } else {
     status.textContent = "Jadual minggu ini belum disediakan.";
   }
-  await renderTeamSelect(snap.exists() ? snap.data().teamId : null);
-  await renderRoster(snap.exists() ? snap.data() : null);
+  $("#roster-giliran").hidden = !giliran;
+  $("#roster-giliran").textContent = giliran ? `Giliran minggu ${w.minggu}: ${teksGiliran(giliran)}` : "";
+  // Minggu yang belum disusun: kumpulan mengikut giliran, dan minggu cuti bermula dengan semua hari bertanda Cuti.
+  await renderTeamSelect(snap.exists() ? snap.data().teamId : giliran?.teamId || null);
+  await renderRoster(snap.exists() ? snap.data() : giliran?.cuti ? { cuti: HARI_MINGGU.map((_, i) => addDays(w.mondayDate, i)) } : null);
   await refreshHistory();
 }
 
@@ -1138,8 +1144,8 @@ $("#teacher-filter").addEventListener("input", renderTeachers);
 
 // ---------- TETAPAN (ikut tahun) ----------
 function initYearOptions() {
-  const years = new Set(weeksList.map((w) => Number(w.mondayDate.slice(0, 4))));
-  const thisYear = new Date().getFullYear();
+  const years = new Set(senaraiTahun(weeksList));
+  const thisYear = weeksList.tahun || new Date().getFullYear();
   years.add(thisYear);
   const yearOpts = [...years]
     .sort()
@@ -1221,8 +1227,8 @@ $("#btn-settings-save").addEventListener("click", async () => {
   const btn = $("#btn-settings-save");
   btn.disabled = true;
   try {
-    await setDoc(doc(db, "dutySettings", String(tahun)), { ...data, savedBy: currentUser.uid, savedAt: serverTimestamp() });
-    settingsByYear.set(tahun, data);
+    await setDoc(doc(db, "dutySettings", String(tahun)), { ...data, savedBy: currentUser.uid, savedAt: serverTimestamp() }, { merge: true }); // merge: giliran kumpulan (tahun-baharu.js) kekal
+    settingsByYear.set(tahun, { ...(settingsByYear.get(tahun) || {}), ...data });
     await loadSettingsTab();
     alert("Tetapan disimpan.");
     // Kemas kini dropdown tugasan di tab Jadual jika tahun sama.

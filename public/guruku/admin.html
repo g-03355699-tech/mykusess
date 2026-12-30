@@ -21,7 +21,7 @@
           <circle cx="46" cy="46" r="12" fill="#c9a24a" stroke="#7b1e3a" stroke-width="2.4"/><path d="M40.5 46.5l4 4 7-8" stroke="#fff" stroke-width="2.6"/>
         </svg>
         <div class="brand-text">
-          <h1>Guruku <span class="versi">V1.59</span></h1>
+          <h1>Guruku <span class="versi">V1.60</span></h1>
           <span class="brand-sub">Panel Admin</span>
           <span class="brand-user" id="user-name"></span>
         </div>
@@ -197,6 +197,21 @@
 
     <!-- TAB: MINGGU -->
     <section class="tab-panel" id="tab-minggu" hidden>
+      <div class="card" id="kad-tahun-baharu">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/calendar-plus.svg?color=%237b1e3a" alt="" /> Sediakan tahun baharu</h3>
+        <p class="muted">Tampal minggu persekolahan, kumpulan guru bertugas dan giliran setahun sekali gus. Rekod tahun lain tidak berubah.</p>
+        <details class="tb-contoh"><summary>Cara menulis senarai</summary>
+          <pre>Kumpulan 1 | NAMA KETUA | AHLI; AHLI; AHLI
+Minggu 1 | 4/1/2027 | Kumpulan 1 | Penolong Kanan
+Minggu 6 | 8/2/2027 | Cuti | Sebab cuti</pre>
+          <p class="muted">Tarikh ialah hari Isnin. Bahagian terakhir bagi Minggu ialah pentadbir bertugas, dan boleh dikosongkan.</p></details>
+        <div class="field">
+          <label for="tb-teks">Senarai</label>
+          <textarea id="tb-teks" rows="8" spellcheck="false"></textarea>
+        </div>
+        <button class="btn btn-secondary btn-block" id="btn-tb-semak" type="button"><img class="icon" src="https://api.iconify.design/tabler/list-check.svg?color=%237b1e3a" alt="" /> Semak senarai</button>
+        <div id="tb-hasil"></div>
+      </div>
       <div class="card">
         <h3><img class="icon" src="https://api.iconify.design/tabler/calendar-week.svg?color=%237b1e3a" alt="" /> Senarai Minggu e-RPH</h3>
         <p class="muted">Senarai minggu (ikut nombor minggu e-RPH sekolah) yang dipaparkan kepada guru semasa isi Program 3K. Cuti persekolahan menyebabkan sesetengah nombor minggu dilangkau, jadi senarai ini kena diselaraskan secara manual, bukan dikira automatik.</p>

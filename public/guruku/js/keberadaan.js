@@ -1,6 +1,6 @@
 import { db } from "./firebase-config.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { weekForDate, weekCode, addDays } from "./weeks.js";
+import { weekForDate, kodMinggu, addDays } from "./weeks.js";
 import { rosterDocId } from "./duty.js";
 import { generateKeberadaanPdf } from "./report-pdf.js";
 
@@ -188,7 +188,7 @@ $("#btn-kb-pdf-hari").addEventListener("click", async () => {
   generateKeberadaanPdf({
     tajuk: `LAPORAN KEBERADAAN GURU — ${tarikhPanjang(date).toUpperCase()}`,
     julatLabel: tarikhPanjang(date),
-    kodMinggu: w ? weekCode(weeks, w.week) : "",
+    kodMinggu: w ? kodMinggu(w) : "",
     ...(await kumpulanMinggu(w)),
     days: [{ label: tarikhPanjang(date).toUpperCase(), rows: rowsFor(current.entries) }],
     fail: `Keberadaan_Guru_${date}`,
@@ -209,12 +209,12 @@ $("#btn-kb-pdf-minggu").addEventListener("click", async () => {
     const { d: d1, m: m1, y } = parts(dates[0]);
     const { d: d5, m: m5 } = parts(dates[4]);
     generateKeberadaanPdf({
-      tajuk: `LAPORAN KEBERADAAN GURU${w ? ` — MINGGU ${weekCode(weeks, w.week)}` : ""}`,
+      tajuk: `LAPORAN KEBERADAAN GURU${w ? ` — MINGGU ${kodMinggu(w)}` : ""}`,
       julatLabel: m1 === m5 ? `${d1} – ${d5} ${BULAN[m5 - 1]} ${y}` : `${d1} ${BULAN[m1 - 1]} – ${d5} ${BULAN[m5 - 1]} ${y}`,
-      kodMinggu: w ? weekCode(weeks, w.week) : "",
+      kodMinggu: w ? kodMinggu(w) : "",
       ...kumpulan,
       days: dates.map((d, i) => ({ label: tarikhPanjang(d).toUpperCase(), rows: rowsFor(lists[i]) })),
-      fail: `Keberadaan_Guru_${w ? weekCode(weeks, w.week).replace("/", "_") : isnin}`,
+      fail: `Keberadaan_Guru_${w ? kodMinggu(w).replace("/", "_") : isnin}`,
     });
   } catch (e) {
     alert(`Gagal jana PDF: ${e.message}`);

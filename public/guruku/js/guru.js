@@ -3,9 +3,9 @@ import { requireGuru } from "./auth.js";
 import "./rangka.js"; // kepala laman (log keluar) + bar tab sebaris
 import { generateAttendancePdf, generateThreeKPdf, generateKlinikPdf, generateAnalisaGuruPdf, generateDutyRosterPdf, anugerahBintang, sediaFonPdf } from "./report-pdf.js";
 import { RUBRIK_3K_SEMASA, ANUGERAH_3K, NOTA_ANUGERAH_3K, rubrikRekod3k, itemRubrik3k, markahPenuh3k, indeksTahap3k } from "./threek-rubrik.js";
-import { loadWeeks, defaultWeek, weekOptionsHtml, weekDateStr, weekCode, weekCodeForDate, addDays, weekForDate } from "./weeks.js";
+import { loadWeeks, defaultWeek, weekOptionsHtml, weekDateStr, weekCode, weekCodeForDate, addDays, weekForDate, semuaMinggu, senaraiTahun, tahunMinggu, kodMinggu, pasangPilihTahun } from "./weeks.js";
 import { icon } from "./icons.js";
-import { loadDutyForDate, uniqueNames, rosterDocId, loadDutySettings, HARI_MINGGU } from "./duty.js";
+import { loadDutyForDate, uniqueNames, rosterDocId, loadDutySettings, HARI_MINGGU, giliranMinggu, teksGiliran, loadDutyTeams } from "./duty.js";
 import { buildHistory, rosterTasks, TASK_3K, TASK_PR } from "./agih.js";
 import { normName, loadStaff } from "./staff.js";
 import { cachedQuery, snapToArray } from "./cache.js";
@@ -319,8 +319,9 @@ function initReportDefaults() {
     weekCodeSelect.innerHTML = "";
     weekCodeSelect.disabled = true;
   } else {
-    weekCodeSelect.innerHTML = weeksList
-      .map((w) => `<option value="${weekCode(weeksList, w.week)}" data-week="${w.week}">${weekCode(weeksList, w.week)}</option>`)
+    // kod minggu unik merentas tahun, jadi laporan tarikh lama kekal mendapat kod tahunnya sendiri
+    weekCodeSelect.innerHTML = semuaMinggu(weeksList)
+      .map((w) => `<option value="${kodMinggu(w)}" data-monday="${w.mondayDate}">${kodMinggu(w)}</option>`)
       .join("");
     syncWeekCodeToDate();
   }
@@ -332,7 +333,7 @@ function initReportDefaults() {
 function syncWeekCodeToDate() {
   const w = weekForDate(weeksList, $("#report-date").value);
   const sel = $("#pdf-week-code");
-  const target = w ? weekCode(weeksList, w.week) : weekCode(weeksList, defaultWeek(weeksList));
+  const target = w ? kodMinggu(w) : weekCode(weeksList, defaultWeek(weeksList));
   if ([...sel.options].some((o) => o.value === target)) sel.value = target;
 }
 
@@ -367,10 +368,10 @@ function rostersYear(tahun) {
   return cachedQuery(`dutyRoster:${tahun}`, "dutyRoster", async () => snapToArray(await getDocs(query(collection(db, "dutyRoster"), where("tahun", "==", tahun)))));
 }
 
-async function rosterForWeek(minggu) {
-  const w = weeksList.find((x) => x.week === Number(minggu));
+async function rosterForWeek(mondayDate) {
+  const w = semuaMinggu(weeksList).find((x) => x.mondayDate === mondayDate);
   if (!w) return null;
-  const tahun = Number(w.mondayDate.slice(0, 4));
+  const tahun = tahunMinggu(w);
   return (await rostersYear(tahun)).find((r) => r.id === rosterDocId(tahun, w.week)) || null;
 }
 
@@ -386,7 +387,7 @@ async function fillDutyTeachersFromRoster() {
   let names = [];
   let sumber = "";
   try {
-    const roster = opt ? await rosterForWeek(opt.dataset.week) : null;
+    const roster = opt ? await rosterForWeek(opt.dataset.monday) : null;
     if (roster) {
       const pada = (list) => [...new Set((list || []).filter((e) => e.guru && isTugasKehadiran(e.tugasan)).map((e) => e.guru))];
       names = pada(roster.days?.[date]);
@@ -527,6 +528,8 @@ function initThreeKDefaults() {
     return;
   }
   mingguSelect.innerHTML = weekOptionsHtml(weeksList, defaultWeek(weeksList));
+  pasangPilihTahun(mingguSelect, weeksList);
+  pasangPilihTahun($("#s3-minggu"), weeksList);
   $("#s3-minggu").innerHTML = mingguSelect.innerHTML;
   $("#s3-minggu").value = mingguSelect.value;
   $("#threek-tarikh").value = todayStr();
@@ -1096,8 +1099,8 @@ async function resolveMe() {
 }
 
 function initAnalisaYears() {
-  const years = new Set(weeksList.map((w) => Number(w.mondayDate.slice(0, 4))));
-  const thisYear = new Date().getFullYear();
+  const years = new Set(senaraiTahun(weeksList));
+  const thisYear = weeksList.tahun || new Date().getFullYear();
   years.add(thisYear);
   $("#analisa-year").innerHTML = [...years]
     .sort()
@@ -1272,7 +1275,44 @@ function initJadualTab() {
     return;
   }
   const w = weekForDate(weeksList, todayStr());
-  sel.innerHTML = weekOptionsHtml(weeksList, w ? w.week : defaultWeek(weeksList));
+  sel.innerHTML = weekOptionsHtml(weeksList, w && tahunMinggu(w) === weeksList.tahun ? w.week : defaultWeek(weeksList));
+  pasangPilihTahun(sel, weeksList);
+}
+
+// Giliran kumpulan (Admin → Minggu → Sediakan tahun baharu): kumpulan bertugas minggu dipilih + jadual giliran setahun.
+const giliranCache = new Map(); // tahun -> Promise<{settings, teams, staff}>
+function dataGiliran(tahun) {
+  if (!giliranCache.has(tahun)) {
+    const p = Promise.all([loadDutySettings(tahun), loadDutyTeams(tahun), loadStaff()]).then(([settings, teams, staff]) => ({ settings, teams, staff }));
+    p.catch(() => giliranCache.delete(tahun));
+    giliranCache.set(tahun, p);
+  }
+  return giliranCache.get(tahun);
+}
+
+async function giliranHtml(w, me, denganAhli) {
+  const { settings, teams, staff } = await dataGiliran(tahunMinggu(w));
+  if (!(settings.giliran || []).length) return "";
+  const nama = new Map(staff.map((s) => [s.id, s.name]));
+  const kumpulanSaya = new Set(teams.filter((t) => t.members.includes(me.staffId)).map((t) => t.id));
+  const g = giliranMinggu(settings, w.week);
+  const team = g && teams.find((t) => t.id === g.teamId);
+  const ahli = (team?.members || []).filter((id) => nama.has(id));
+  const semasa = !g || !denganAhli ? "" : `
+    <div class="card card-compact" id="giliran-minggu">
+      <h3>${icon("users-group")} Kumpulan bertugas minggu ini</h3>
+      <p><strong>${escapeHtml(teksGiliran(g))}</strong></p>
+      ${ahli.length ? `<ul class="duty-today duty-compact">${ahli.map((id) => `<li class="${id === me.staffId ? "is-me" : ""}"><span class="duty-name">${escapeHtml(nama.get(id))}</span>${id === team.ownerKey ? '<span class="duty-task">Ketua</span>' : ""}</li>`).join("")}</ul>` : ""}
+      ${g.cuti ? "" : '<p class="muted">Tugasan harian belum disusun oleh Ketua Guru Bertugas.</p>'}
+    </div>`;
+  const saya = settings.giliran.filter((x) => kumpulanSaya.has(x.teamId));
+  return `${semasa}
+    <details class="card card-compact giliran-tahun" id="giliran-tahun">
+      <summary><strong>Giliran kumpulan ${tahunMinggu(w)}</strong>${saya.length ? ` <span class="muted">· giliran anda: ${saya.map((x) => `M${x.minggu}`).join(", ")}</span>` : ""}</summary>
+      <div class="agih-wrap"><table class="analisa-me-table"><thead><tr><th>Minggu</th><th>Tarikh</th><th>Kumpulan</th></tr></thead><tbody>${settings.giliran
+        .map((x) => `<tr class="${kumpulanSaya.has(x.teamId) ? "giliran-saya" : ""}"><td>${x.minggu}</td><td>${fmtDdMmYy(x.mondayDate)} – ${fmtDdMmYy(addDays(x.mondayDate, 4))}</td><td>${escapeHtml(x.cuti ? teksGiliran(x) : x.kumpulan)}${x.pentadbir ? `<br><span class="muted">${escapeHtml(x.pentadbir)}</span>` : ""}</td></tr>`)
+        .join("")}</tbody></table></div>
+    </details>`;
 }
 
 async function renderJadual() {
@@ -1282,12 +1322,14 @@ async function renderJadual() {
   const w = weeksList.find((x) => x.week === minggu);
   if (!w) return;
   el.innerHTML = '<div class="card"><p class="muted">Memuatkan...</p></div>';
-  const [roster, me] = await Promise.all([rosterForWeek(minggu), resolveMe().catch(() => ({ name: "" }))]);
+  const [roster, me] = await Promise.all([rosterForWeek(w.mondayDate), resolveMe().catch(() => ({ name: "" }))]);
+  const giliran = await giliranHtml(w, me, !roster).catch(() => "");
+  if (Number($("#jadual-week").value) !== minggu) return; // minggu sudah ditukar semasa memuat
   jadualRoster = roster;
   $("#btn-jadual-pdf").disabled = !roster;
   if (!roster) {
     status.textContent = "";
-    el.innerHTML = '<div class="card"><p class="muted">Jadual minggu ini belum disediakan oleh Ketua Guru Bertugas.</p></div>';
+    el.innerHTML = giliran.includes('id="giliran-minggu"') ? giliran : `<div class="card"><p class="muted">Jadual minggu ini belum disediakan oleh Ketua Guru Bertugas.</p></div>${giliran}`;
     return;
   }
   const savedAt = roster.savedAt?.seconds ? new Date(roster.savedAt.seconds * 1000) : null;
@@ -1322,7 +1364,8 @@ async function renderJadual() {
       ${tk.length ? `<ul class="duty-today duty-compact">${tk.map(([t, g]) => `<li class="${mine(g) ? "is-me" : ""}"><span class="duty-name">${escapeHtml(g)}</span><span class="duty-task">Tingkatan ${escapeHtml(t.replace(/^T/i, ""))}</span></li>`).join("")}</ul>` : '<p class="muted">Belum ditetapkan.</p>'}
       <h3 class="mt-16">${icon("microphone")} Ucapan Perhimpunan Rasmi</h3>
       ${upr ? `<ul class="duty-today duty-compact"><li class="${mine(upr) ? "is-me" : ""}"><span class="duty-name">${escapeHtml(upr)}</span><span class="duty-task">Isnin ${fmtDdMmYy(roster.perhimpunanRasmi.date)}</span></li></ul>` : '<p class="muted">Belum ditetapkan.</p>'}
-    </div>`;
+    </div>` +
+    giliran;
 }
 
 $("#btn-jadual-pdf").addEventListener("click", async () => {
@@ -1337,7 +1380,7 @@ $("#btn-jadual-pdf").addEventListener("click", async () => {
   generateDutyRosterPdf({
     tahun,
     minggu: r.minggu,
-    weekCode: weekCode(weeksList, r.minggu),
+    weekCode: kodMinggu({ week: r.minggu, mondayDate: r.mondayDate }),
     days: HARI_MINGGU.map((hari, i) => {
       const date = addDays(r.mondayDate, i);
       return { hari, date, entries: r.days?.[date] || [], cuti: (r.cuti || []).includes(date) };

@@ -1,12 +1,14 @@
 import { db } from "./firebase-config.js";
 import { weekForDate, addDays } from "./weeks.js";
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { doc, getDoc, getDocs, collection, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // Jadual Guru Bertugas mingguan — dikongsi oleh ketua.js (urus), dashboard.js & guru.js (baca).
 //   dutyRoster/{tahun}_{minggu} : satu dokumen setiap minggu e-RPH
 //   dutySettings/{tahun}        : senarai tugasan, tugasan harian, catatan, nota kaki
 //   (Ucapan Perhimpunan Rasmi = dutyRoster.perhimpunanRasmi setiap minggu — dijana, bukan disimpan di sini)
 //   Nama guru diambil drpd Senarai Guru induk (koleksi staff, lihat staff.js).
+//   dutySettings/{tahun}.giliran : [{minggu, mondayDate, teamId, kumpulan, pentadbir, cuti, catatan}] — kumpulan yang bertugas setiap minggu
+//     (Admin → Minggu → Sediakan tahun baharu, js/tahun-baharu.js). Tugasan harian tetap disusun oleh KGB dlm dutyRoster.
 
 export const HARI_MINGGU = ["ISNIN", "SELASA", "RABU", "KHAMIS", "JUMAAT"];
 
@@ -69,6 +71,22 @@ export async function loadDutyForDate(weeks, dateStr) {
   const snap = await getDoc(doc(db, "dutyRoster", rosterDocId(w.mondayDate.slice(0, 4), w.week)));
   if (!snap.exists()) return null;
   return { roster: snap.data(), entries: snap.data().days?.[dateStr] || [] };
+}
+
+// Giliran satu minggu drpd tetapan tahun itu, atau null.
+export function giliranMinggu(settings, minggu) {
+  return (settings?.giliran || []).find((g) => g.minggu === Number(minggu)) || null;
+}
+
+export function teksGiliran(g) {
+  if (!g) return "";
+  if (g.cuti) return `Cuti${g.catatan ? ` — ${g.catatan}` : ""}`;
+  return `${g.kumpulan}${g.pentadbir ? ` · Pentadbir bertugas: ${g.pentadbir}` : ""}`;
+}
+
+export async function loadDutyTeams(tahun) {
+  const snap = await getDocs(query(collection(db, "dutyTeams"), where("tahun", "==", Number(tahun))));
+  return snap.docs.map((d) => ({ id: d.id, members: [], ...d.data() })).sort((a, b) => (a.name || "").localeCompare(b.name || "", "ms", { numeric: true }));
 }
 
 // Nama unik (ikut susunan) drpd senarai {guru, tugasan}.

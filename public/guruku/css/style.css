@@ -3727,3 +3727,64 @@ body.mk-buka {
   .container:has(> .tabs) > .tabs .tab-btn:not(.active):hover { background: var(--color-chip); color: var(--color-text); }
   .container:has(> .tabs) > .tabs .tab-btn .icon { width: 21px; height: 21px; }
 }
+
+/* ---------- Berbilang tahun, giliran kumpulan dan Sediakan tahun baharu (V1.60) ---------- */
+.pilih-tahun {
+  margin-bottom: 8px;
+}
+.giliran-nota,
+.tb-siap {
+  background: #fdf6e3;
+  border-left: 3px solid #b7791f;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 8px 0;
+  font-weight: 600;
+}
+.tb-siap {
+  font-weight: 400;
+}
+.giliran-tahun summary,
+.minggu-tahun summary,
+.tb-contoh summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.giliran-saya td {
+  background: #fdf6e3;
+  font-weight: 600;
+}
+.tb-contoh pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f6f1f3;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 0.8rem;
+}
+#tb-hasil h4 {
+  margin: 14px 0 6px;
+}
+#tb-hasil .avail-warning {
+  margin: 10px 0;
+  white-space: normal;
+}
+.giliran-tahun summary::after,
+.minggu-tahun summary::after,
+.tb-contoh summary::after {
+  content: "▾";
+  margin-left: auto;
+  color: #7b1e3a;
+}
+details[open].giliran-tahun summary::after,
+details[open].minggu-tahun summary::after,
+details[open].tb-contoh summary::after {
+  content: "▴";
+}
+#btn-tb-simpan {
+  margin-top: 14px;
+}

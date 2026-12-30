@@ -51,7 +51,8 @@ Peranan lajur dikesan daripada tajuk (`WG_POLA`) dan boleh ditukar dalam tab Adm
 |---|---|---|
 | `nama` | Nama dalam senarai; sebahagian daripada ID rekod | `Nama`, `Nama Murid` |
 | `tingkatan`, `kelas` (murid) | Pohon tingkatan → kelas | `Tahap/Tgkt`, `Tingkatan`; `Kelas`, `Nama Kelas` |
-| `sub` (guru) | Teks kecil di bawah nama | `Jawatan`, `Gred`, `Opsyen` |
+| `sub` (guru) | Teks kecil di bawah nama | `Jawatan`, `Opsyen` (`Gred` hanya jika tiada yang lain) |
+| `gred` (guru, v1.7.0) | Gred, selepas jawatan di bawah nama dan dalam eksport | `Gred` |
 | `gambar` | Nama fail atau pautan Drive gambar | `Gambar`, `Foto`, `Photo` |
 | `emel`, `kp` | Padanan gambar; `kp` juga padanan APDM | `Emel`, `ID DELIMa`; `No KP`, `No. Pengenalan` |
 | `qr` (murid) | Nilai yang dijadikan kod QR di sebelah gambar | `IDmykusess` |

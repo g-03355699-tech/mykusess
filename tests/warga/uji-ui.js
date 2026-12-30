@@ -476,7 +476,7 @@ async function uji(nama, fn) {
     const teks = hasil.teks[0];
     ['SM SAINS KUALA SELANGOR', 'Senarai Murid', 'T1 BERLIAN', '2 MURID', '1 LELAKI', '1 PEREMPUAN', 'SENARAI MURID', 'BIL NAMA TGKT KELAS JANTINA RUMAH EMEL',
       '1 AHMAD BIN ALI T1 BERLIAN LELAKI MERAH m-1000001@moe-dl.edu.my', '2 SITI AISYAH BINTI OMAR T1 BERLIAN PEREMPUAN BIRU m-1000002@moe-dl.edu.my',
-      'Wargaku MyKUSESS v1.6.1 · SM Sains Kuala Selangor', 'Sulit · Dijana 29 Nov 2026, 10:00 PG', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
+      'Wargaku MyKUSESS v1.7.0 · SM Sains Kuala Selangor', 'Sulit · Dijana 29 Nov 2026, 10:00 PG', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
     assert.ok(!/MK00|130101|1111/.test(teks) && hasil.dalamHalaman, JSON.stringify(hasil.luar));
   });
   await uji('PDF kelas besar (40 murid, nama panjang): nama bersambung ke baris kedua, kepala jadual diulang pada halaman kedua, tiada teks terkeluar dari halaman', async () => {
@@ -600,7 +600,7 @@ async function uji(nama, fn) {
     ['SM SAINS KUALA SELANGOR', 'Senarai Guru', '5 GURU', 'SENARAI GURU', 'BIL NAMA EMEL JAWATAN NO TELEFON',
       '1 NOR HAMIDAH BINTI AHMAD g-10000001@moe-dl.edu.my Guru Fizik 0123456701', '2 HAZLIZA BINTI ABD HALIM Hazliza@kusess.edu.my Guru Sains Komputer 0123456702',
       '4 CIKGU TANPA EMEL Guru', '5 IBRAHIM BIN KADRI g-10000006@moe-dl.edu.my, ibrahim.kadri@kusess.edu.my GPICT 0193002591',
-      'Wargaku MyKUSESS v1.6.1 · SM Sains Kuala Selangor', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
+      'Wargaku MyKUSESS v1.7.0 · SM Sains Kuala Selangor', 'Halaman 1 daripada 1'].forEach((x) => assert.ok(adaTeks(teks, x), '"' + x + '" tiada dalam: ' + teks));
     assert.ok(/Sulit·Dijana29Nov2026,10:0\dPG/.test(teks.replace(/\s+/g, '')), 'waktu dijana (waktu pelayan + masa berlalu): ' + teks.slice(-200));
     assert.ok(!/G00\d|rahsia|LELAKI|MURID/.test(teks) && hasil.dalamHalaman, JSON.stringify(hasil.luar));
   });
@@ -1083,7 +1083,17 @@ async function uji(nama, fn) {
     await keluar(t.page);
     assert.deepStrictEqual(await t.page.evaluate(() => [!!EKSPORT.guru, !!EKSPORT.pilih, !!failSedia]), [false, false, false]);
   });
-  await uji('telefon (admin): pautan "Papar guru yang disorok" dan kad Guru yang disorok muat tanpa limpah; sasaran sentuh ≥ 44 px', async () => {
+  await uji('gred: dipaparkan di bawah nama selepas jawatan, boleh dicari, dan disertakan dalam eksport secara lalai', async () => {
+    const d = tab('UsersGuru').d; d[1][7] = 'Gred'; d[2][7] = 'DG12'; d[3][7] = 'DG9';
+    await logGoogle(t.page, HAMIDAH); await t.page.waitForSelector('#gSenarai .org');
+    const kecil = await t.page.$$eval('#gSenarai .org .nm small', (x) => x.map((s) => s.textContent));
+    assert.deepStrictEqual(kecil.slice(0, 3), ['Ketua Panitia Fizik · DG12 · g-10000001@moe-dl.edu.my', 'Guru Sains Komputer · DG9 · Hazliza@kusess.edu.my', 'PK HEM · g-10000003@moe-dl.edu.my']);
+    assert.strictEqual(await tiadaLimpah(t.page), true); await tangkap(t.page, 'warga-53-telefon-gred');
+    await t.page.fill('#gCari', 'dg12'); await t.page.waitForFunction(() => document.querySelectorAll('#gSenarai .org').length === 1); await t.page.fill('#gCari', '');
+    await t.page.click('#btnEksportGuru'); await t.page.waitForSelector('#modalEksport:not(.tersembunyi)'); assert.ok((await lajurDitawar(t.page)).includes('Gred [x]')); await t.page.keyboard.press('Escape');
+    await keluar(t.page); d.forEach((r) => { r.length = Math.min(r.length, 7); });
+  });
+  await uji('telefon (admin): pautan "Papar guru yang disorok\" dan kad Guru yang disorok muat tanpa limpah; sasaran sentuh ≥ 44 px', async () => {
     await logGoogle(t.page, ADMIN);
     await t.page.waitForSelector('#gSenarai .org');
     assert.strictEqual(await t.page.textContent('#btnPaparSorok'), 'Papar 2 guru yang disorok');

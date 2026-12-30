@@ -995,7 +995,8 @@ function subGuru(r) {
   const d = G.data, b = { tajuk: d.tajuk, n: r.n };
   // guru dengan akaun DELIMa kedua (cth akaun jawatan KPM dalam lajur "Emel DELIMa 2"): kedua-dua ID dipaparkan
   const utama = ambilNilai(b, d.peranan.emel), lain = r.n.filter((x, i) => /^[^\s@,]+@moe-dl\.edu\.my$/i.test(x) && x.toLowerCase() !== utama.toLowerCase() && r.n.indexOf(x) === i);
-  return [ambilNilai(b, d.peranan.sub), utama].concat(utama ? lain : []).filter(Boolean).join(' · ');
+  const gred = kunciTeks(d.peranan.gred || '') === kunciTeks(d.peranan.sub || '') ? '' : ambilNilai(b, d.peranan.gred || '');     // lajur yang sama tidak diulang
+  return [ambilNilai(b, d.peranan.sub), gred, utama].concat(utama ? lain : []).filter(Boolean).join(' · ');
 }
 function lukisGuru() {
   const d = G.data, el = $('gSenarai');
@@ -1387,12 +1388,12 @@ function amaranEksport(d) {
 /* ---------- Senarai guru ---------- */
 /**
  * Lajur senarai guru yang boleh dieksport: nama dahulu, kemudian lajur lain mengikut susunan Google Sheet. → [{i, tajuk, sorok, kunci}]
- * kunci: nama | sub (jawatan) | emel | tel (telefon guru itu sendiri) | lain. Lajur gambar dibuang.
+ * kunci: nama | sub (jawatan) | gred | emel | tel (telefon guru itu sendiri) | lain. Lajur gambar dibuang.
  */
 function lajurGuru() {
   const d = G.data, p = d.peranan || {}, sama = (t, x) => !!x && kunciTeks(t) === kunciTeks(x);
   return d.tajuk.map((t, i) => ({ i, tajuk: t.tajuk, sorok: !!t.sorok,
-    kunci: sama(t.tajuk, p.nama) ? 'nama' : sama(t.tajuk, p.gambar) ? 'gambar' : sama(t.tajuk, p.sub) ? 'sub' : sama(t.tajuk, p.emel) ? 'emel' : wsGuru(t.tajuk) ? 'tel' : 'lain' }))
+    kunci: sama(t.tajuk, p.nama) ? 'nama' : sama(t.tajuk, p.gambar) ? 'gambar' : sama(t.tajuk, p.sub) ? 'sub' : sama(t.tajuk, p.gred) ? 'gred' : sama(t.tajuk, p.emel) ? 'emel' : wsGuru(t.tajuk) ? 'tel' : 'lain' }))
     .filter(l => l.kunci !== 'gambar').sort((a, b) => (b.kunci === 'nama') - (a.kunci === 'nama'));
 }
 /** rekod = guru yang sedang disenaraikan (lukisGuru); carian = teks carian yang menapisnya ('' jika tiada). */
@@ -1401,7 +1402,7 @@ function bukaEksportGuru(rekod, carian) {
   EKSPORT.mod = 'guru';
   EKSPORT.guru = { rekod, carian: carian || '' };
   const lajur = lajurGuru();
-  // lalai: nama, jawatan, emel dan telefon. Lajur lain, dan lajur yang hanya dihantar kepada admin, perlu ditanda sendiri
+  // lalai: nama, jawatan, gred, emel dan telefon. Lajur lain, dan lajur yang hanya dihantar kepada admin, perlu ditanda sendiri
   if (!EKSPORT.pilih) { EKSPORT.pilih = {}; lajur.forEach(l => { EKSPORT.pilih[kunciTeks(l.tajuk)] = l.kunci !== 'lain' && !l.sorok; }); }
   $('ekTajuk').textContent = 'Eksport senarai guru';
   $('ekKelas').textContent = rekod.length + ' guru' + (carian ? ' · carian: ' + carian : '');
@@ -2004,7 +2005,7 @@ function lukisPanduan() {
   $('panduanIsi').innerHTML = '<h2>Panduan Wargaku</h2>' +
     bhg('soalan', 'Apa itu Wargaku?', `
       <p>Wargaku ialah direktori guru dan murid ${esc(D.sekolah || '')}. Maklumat dibaca terus daripada Google Sheet sekolah (tab UsersGuru, Users dan APDM), jadi ia sentiasa sama dengan rekod rasmi.</p>
-      <ul><li><b>Guru</b>: senarai guru dan maklumat perhubungan.</li><li><b>Murid</b>: murid mengikut tingkatan dan kelas, maklumat asas dan butiran APDM.</li></ul>`, true) +
+      <ul><li><b>Guru</b>: senarai guru dengan jawatan, gred dan maklumat perhubungan. Taip gred, contohnya DG12, dalam kotak carian untuk menapisnya.</li><li><b>Murid</b>: murid mengikut tingkatan dan kelas, maklumat asas dan butiran APDM.</li></ul>`, true) +
     bhg('kunci', 'Kerahsiaan — sila baca', `
       <p>Modul ini mengandungi <b>maklumat sulit dan peribadi</b> (nombor kad pengenalan, alamat, nombor telefon, maklumat keluarga). Ia hanya boleh dibuka oleh guru dalam senarai guru sekolah.</p>
       <ul><li>Gunakan maklumat ini untuk urusan rasmi sekolah sahaja.</li>
@@ -2042,7 +2043,7 @@ function lukisPanduan() {
 /* ======================= ADMIN: tetapan ======================= */
 const NAMA_TAB = { guru: 'Guru (tab UsersGuru)', murid: 'Murid (tab Users)', apdm: 'APDM (tab APDM)' };
 const NAMA_PERANAN = {
-  guru: [['nama', 'Nama'], ['sub', 'Keterangan di bawah nama'], ['gambar', 'Gambar'], ['emel', 'Emel']],
+  guru: [['nama', 'Nama'], ['sub', 'Keterangan di bawah nama'], ['gred', 'Gred'], ['gambar', 'Gambar'], ['emel', 'Emel']],
   murid: [['nama', 'Nama'], ['tingkatan', 'Tingkatan'], ['kelas', 'Kelas'], ['gambar', 'Gambar'], ['emel', 'Emel / ID DELIMa'], ['jantina', 'Jantina (eksport)'], ['rumah', 'Rumah sukan (eksport)'], ['kp', 'No. KP'], ['qr', 'Kod QR (nilai yang dikodkan)'], ['kunci', 'Padanan APDM (lajur dalam Users)']],
   apdm: [['nama', 'Nama'], ['kunci', 'Padanan APDM (lajur dalam APDM)']]
 };

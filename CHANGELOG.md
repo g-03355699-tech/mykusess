@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.101.0 — 30 Dis 2026
+**Wargaku 1.7.0: gred guru dan staf**
+- Gred dipaparkan di bawah nama dalam senarai guru, selepas jawatan, dan boleh dicari (contohnya DG12)
+- Gred disertakan secara lalai dalam eksport senarai guru (CSV, Excel, PDF)
+- Dibaca daripada lajur **Gred** tab UsersGuru; admin boleh menukar lajur atau menyoroknya dalam tab Admin
+
 ## 1.100.0 — 30 Dis 2026
 **Koku 1.13.0: guru menambah guru penasihat sendiri**
 - Mana-mana guru boleh menjadi guru penasihat sesuatu unit, dan menambah guru lain, dalam tab **Guru penasihat** unit itu

@@ -38,7 +38,7 @@
  * Akaun yang deploy mesti boleh EDIT Sheet ini dan EDIT folder gambar (gambar baharu disimpan di situ).
  */
 
-const VERSI = '1.6.1';
+const VERSI = '1.7.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const WG_SPREADSHEET_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';
@@ -399,7 +399,8 @@ const WG_POLA = {
   gambar: [/^(gambar|foto|photo|image|imej)\b/, /gambar|foto|photo|image|imej/],
   emel: [/^(emel|e-mel|email|e-mail)$/, /^id ?delima/, /emel|e-?mail|delima/],
   kp: [/^(no\.? ?)?(kp|k\/p|kad pengenalan|mykid|mykad|ic)\b/, /pengenalan|mykid|mykad|\bkp\b|\bic\b/],
-  sub: [/^jawatan\b/, /^(gred|opsyen|subjek|panitia|unit)\b/, /jawatan/],
+  sub: [/^jawatan\b/, /^(opsyen|subjek|panitia|unit)\b/, /jawatan/, /^gred\b/],       // Gred terakhir: ia ada peranan sendiri
+  gred: [/^gred\b/, /\bgred\b/],
   jantina: [/^jantina$/, /^(jantina|gender|sex)\b/, /jantina/],
   rumah: [/^rumah ?sukan$/, /rumah ?sukan/, /^rumah$/, /^(rumah|house)\b/],       // "Alamat Rumah" / "No Tel Rumah" tidak sepadan
   qr: [/^id ?mykusess$/, /id ?mykusess/]
@@ -409,7 +410,7 @@ function kesan_(jd, peranan) {
   for (let p = 0; p < pola.length; p++) { const i = kecil.findIndex(h => h && pola[p].test(h)); if (i >= 0) return jd.tajuk[i]; }
   return '';
 }
-const WG_PERANAN = { guru: ['nama', 'sub', 'gambar', 'emel'], murid: ['nama', 'tingkatan', 'kelas', 'gambar', 'emel', 'jantina', 'rumah', 'kp', 'qr', 'kunci'], apdm: ['nama', 'kunci'] };
+const WG_PERANAN = { guru: ['nama', 'sub', 'gred', 'gambar', 'emel'], murid: ['nama', 'tingkatan', 'kelas', 'gambar', 'emel', 'jantina', 'rumah', 'kp', 'qr', 'kunci'], apdm: ['nama', 'kunci'] };
 
 /* ============================ Tetapan ============================ */
 
@@ -656,7 +657,7 @@ function muatAwal(segar) {
 }
 
 /**
- * Semua guru: {tajuk: [{tajuk, sorok}], peranan: {nama, sub, emel, gambar}, rekod: [{id, n: [nilai ikut tajuk], sorok?}]}.
+ * Semua guru: {tajuk: [{tajuk, sorok}], peranan: {nama, sub, gred, emel, gambar}, rekod: [{id, n: [nilai ikut tajuk], sorok?}]}.
  * Rekod mengikut susunan baris dalam Google Sheet (tidak disusun mengikut abjad).
  * Guru yang disorok (penyorok_) TIDAK dihantar kepada guru; admin menerimanya dengan `sorok` = 'kata' | 'nama'.
  */

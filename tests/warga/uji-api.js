@@ -47,15 +47,25 @@ console.log('\n== Akses: hanya guru (data sulit) ==');
   });
   uji('guru: senarai guru disertakan dalam muatAwal, TANPA lajur sulit (Password); tetapan penuh tidak dihantar', () => {
     const d = p.panggil(tokenUji(HAZLIZA), 'muatAwal');
-    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.6.1']);
+    sama([d.peranan, d.admin, d.nama, d.versi], ['GURU', false, 'HAZLIZA BINTI ABD HALIM', '1.7.0']);
     sama(d.guru.tajuk.map((t) => t.tajuk), ['ID', 'Nama', 'Emel', 'Jawatan', 'No Telefon', 'Gambar']);
     assert.ok(!/rahsia/.test(JSON.stringify(d)));
     sama(d.tetapan, { adaApdm: true, ralatMurid: '' });
-    sama(d.guru.peranan, { nama: 'Nama', sub: 'Jawatan', gambar: 'Gambar', emel: 'Emel' });
+    sama(d.guru.peranan, { nama: 'Nama', sub: 'Jawatan', gred: '', gambar: 'Gambar', emel: 'Emel' });
     // susunan baris Google Sheet, bukan abjad
     sama(d.guru.rekod.map((r) => r.id), ['3|NOR HAMIDAH BINTI AHMAD', '4|HAZLIZA BINTI ABD HALIM', '5|SALIZA BINTI ABDUL GHANI', '6|CIKGU TANPA EMEL', '7|IBRAHIM BIN KADRI']);
     sama(objek({ tajuk: d.guru.tajuk, n: d.guru.rekod[0].n }), { ID: 'G001', Nama: 'NOR HAMIDAH BINTI AHMAD', Emel: 'g-10000001@moe-dl.edu.my', Jawatan: 'Guru Fizik', 'No Telefon': '0123456701', Gambar: 'UsersGuru_Images/hamidah.Gambar.090101.jpg' });
     sama(p.panggil(tokenUji(HAZLIZA), 'guru'), d.guru);
+  });
+  uji('lajur Gred di hujung UsersGuru: peranan gred dikesan tanpa mengubah peranan jawatan, juga selepas tetapan lama disimpan; boleh disorok', () => {
+    const q = baharu(), g = tab(q, 'UsersGuru'); g.d[1][7] = 'Gred'; g.d[2][7] = 'DG12';
+    let d = q.panggil(tokenUji(HAZLIZA), 'muatAwal').guru; sama([d.peranan.gred, d.peranan.sub, d.rekod[0].n[6], d.rekod[1].n[6]], ['Gred', 'Jawatan', 'DG12', '']);
+    q.props.set('WG_TETAPAN', JSON.stringify({ v: 2, folder: [], guru: { sorok: ['Password'], buang: [], peranan: { nama: 'Nama', sub: 'Jawatan', gambar: 'Gambar', emel: 'Emel' } } }));
+    d = q.panggil(tokenUji(HAZLIZA), 'muatAwal').guru; sama([d.peranan.gred, d.peranan.sub], ['Gred', 'Jawatan']);
+    q.panggil(tokenUji(ADMIN), 'simpanTetapan', { folder: [], guru: { sorok: ['Password', 'Gred'], buang: [], peranan: { nama: 'Nama', sub: 'Jawatan', gred: 'Gred', gambar: 'Gambar', emel: 'Emel' } } });
+    d = q.panggil(tokenUji(HAZLIZA), 'muatAwal').guru; sama([d.peranan.gred, /DG12/.test(JSON.stringify(d))], ['', false]);
+    // tab dengan lajur seperti "Nama Jawatan": Gred tidak mengambil alih keterangan di bawah nama
+    g.d[1][3] = 'Kod jawatan'; q.props.delete('WG_TETAPAN'); sama(q.panggil(tokenUji(HAZLIZA), 'muatAwal').guru.peranan.sub, 'Kod jawatan');
   });
   uji('admin: semua lajur termasuk yang disorok (ditanda), dan tetapan penuh', () => {
     const d = p.panggil(tokenUji(ADMIN), 'muatAwal');

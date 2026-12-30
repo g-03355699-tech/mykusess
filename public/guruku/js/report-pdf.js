@@ -30,7 +30,10 @@ function tingkatanCode(className) {
   return tahap.replace(/^T/i, "") + (subName.charAt(0) || "");
 }
 
-export function generateAttendancePdf({ rows, classNameById, classesList, weekCode, dutyTeachers }) {
+// tetingkap (pilihan): tetingkap kosong yang sudah dibuka oleh klik Cetak; PDF dipaparkan di situ dgn dialog cetak, bukan dimuat turun.
+// dutyByDate (pilihan): {tarikh: [nama]} menggantikan dutyTeachers bagi setiap hari. mingguan (pilihan): muka ringkasan di hadapan.
+export function generateAttendancePdf(opts) {
+  const { rows, classNameById, classesList, weekCode, dutyTeachers, dutyByDate, mingguan, tetingkap } = opts;
   if (!window.jspdf) {
     alert("Pustaka PDF belum siap dimuatkan. Sila cuba sebentar lagi.");
     return;
@@ -44,10 +47,11 @@ export function generateAttendancePdf({ rows, classNameById, classesList, weekCo
     return;
   }
 
-  if (tungguFon(() => generateAttendancePdf({ rows, classNameById, classesList, weekCode, dutyTeachers }))) return;
+  if (tungguFon(() => generateAttendancePdf(opts))) return;
   try {
-    generatePdfInternal({ rows, classNameById, classesList: classesList || [], weekCode, dutyTeachers });
+    generatePdfInternal({ rows, classNameById, classesList: classesList || [], weekCode, dutyTeachers, dutyByDate, mingguan, tetingkap });
   } catch (e) {
+    tetingkap?.close();
     alert(`Gagal jana PDF: ${e.message}`);
   }
 }
@@ -682,7 +686,7 @@ function generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, gu
   doc.save(`3K_Tingkatan${tingkatan}_M${minggu}_${tahun}.pdf`);
 }
 
-const APP_VERSION = "V1.64";
+const APP_VERSION = "V1.65";
 // Alamat Guruku pada kaki PDF: hos + folder semasa (gurukusess.web.app, atau mykusess.web.app/guruku)
 const ALAMAT_APP = new URL("./", location.href).href.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
@@ -774,7 +778,112 @@ function generateKlinikPdfInternal({ date, rows, weekCode, guruBertugas }) {
   doc.save(`Klinik_${date}.pdf`);
 }
 
-function generatePdfInternal({ rows, classNameById, classesList, weekCode, dutyTeachers }) {
+// Ringkasan mingguan (dikongsi paparan & PDF): kelas x hari. Sel: {jenis: "ada" | "tiada" | "cuti", teks}.
+export function ringkasMingguan({ rows, dates, classesList, classNameById, cuti = [] }) {
+  const rekod = new Map(rows.map((r) => [`${r.classId}|${r.date}`, r]));
+  const pct = (h, j) => (j ? `${((h / j) * 100).toFixed(1)}%` : "-");
+  const jumlah = (list) => [list.reduce((s, r) => s + (r.presentCount || 0), 0), list.reduce((s, r) => s + (r.totalCount || 0), 0)];
+  const sel = (list, date) => {
+    if (list.length) return { jenis: "ada", teks: jumlah(list).join("/") };
+    return cuti.includes(date) ? { jenis: "cuti", teks: "CUTI" } : { jenis: "tiada", teks: "-" };
+  };
+  // Kelas semasa + mana-mana kelas lain yang ada rekod minggu itu.
+  const id = [...new Set([...classesList.map((c) => c.id), ...rows.map((r) => r.classId)])];
+  const kelas = id
+    .map((classId) => {
+      const punya = dates.map((d) => rekod.get(`${classId}|${d}`)).filter(Boolean);
+      return {
+        nama: classNameById[classId] || classId,
+        hari: dates.map((d) => sel([rekod.get(`${classId}|${d}`)].filter(Boolean), d)),
+        peratus: pct(...jumlah(punya)),
+      };
+    })
+    .sort((a, b) => a.nama.localeCompare(b.nama, "ms", { numeric: true }));
+  const ikutHari = dates.map((d) => rows.filter((r) => r.date === d));
+  return {
+    kelas,
+    jumlah: { hari: ikutHari.map((l, i) => sel(l, dates[i])), peratusHari: ikutHari.map((l) => pct(...jumlah(l))), peratus: pct(...jumlah(rows)) },
+  };
+}
+
+// Muka pertama laporan mingguan.
+function lukisRingkasanMingguan(doc, fon, weekCode, { dates, ringkasan, kumpulan, pentadbir, ketua }) {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const m = 12;
+  let y = 16;
+  doc.setFont(fon.tajuk, fon.gayaTajuk);
+  doc.setFontSize(14);
+  doc.text("LAPORAN GURU BERTUGAS - LAPORAN KEHADIRAN MINGGUAN", m, y);
+  if (weekCode) doc.text(weekCode, pageWidth - m, y, { align: "right" });
+  y += 8;
+  doc.setFontSize(10);
+  [
+    ["TARIKH", `${formatTarikhMs(dates[0]).tarikh} - ${formatTarikhMs(dates[dates.length - 1]).tarikh}`],
+    ["KUMPULAN", kumpulan],
+    ["KETUA GURU BERTUGAS", ketua],
+    ["PENTADBIR BERTUGAS", pentadbir],
+  ]
+    .filter(([, v]) => v)
+    .forEach(([k, v]) => {
+      doc.setFont(fon.teks, "bold");
+      doc.text(k, m, y);
+      doc.setFont(fon.teks, "normal");
+      doc.text(`: ${v}`, m + 48, y);
+      y += 5.5;
+    });
+
+  const merah = { textColor: [220, 38, 38], fontStyle: "bold" };
+  const kelabu = { textColor: [130, 130, 130] };
+  const sel = (s) => ({ content: s.teks, styles: s.jenis === "tiada" ? merah : s.jenis === "cuti" ? kelabu : {} });
+  const tebal = { fontStyle: "bold", fillColor: [241, 228, 232] };
+  doc.autoTable({
+    startY: y,
+    margin: { left: m, right: m, bottom: 16 },
+    theme: "grid",
+    head: [["KELAS", ...dates.map((d) => `${formatTarikhMs(d).hari}\n${d.split("-").slice(1).reverse().map(Number).join("/")}`), "PERATUS"]],
+    body: [
+      ...ringkasan.kelas.map((k) => [k.nama, ...k.hari.map(sel), k.peratus]),
+      ["JUMLAH", ...ringkasan.jumlah.hari.map((s) => s.teks), ringkasan.jumlah.peratus].map((content) => ({ content, styles: tebal })),
+      ["PERATUS HADIR", ...ringkasan.jumlah.peratusHari, ""].map((content) => ({ content, styles: tebal })),
+    ],
+    styles: { fontSize: 8.5, cellPadding: 1.25, halign: "center", valign: "middle", lineColor: [190, 190, 190], lineWidth: 0.2, textColor: [25, 25, 25] },
+    headStyles: { fillColor: [27, 38, 53], textColor: 255, fontStyle: "bold", fontSize: 8 },
+    columnStyles: { 0: { halign: "left", cellWidth: 40 }, 6: { cellWidth: 24, fontStyle: "bold" } },
+    didDrawPage: () => drawFooter(doc, pageWidth, pageHeight, fon.teks),
+  });
+  y = doc.lastAutoTable.finalY + 5;
+  doc.setFont(fon.teks, "normal");
+  doc.setFontSize(8);
+  doc.text("Angka: hadir / jumlah murid. Tanda - merah: kehadiran belum direkod.", m, y);
+  y += 10;
+  if (y > pageHeight - 36) {
+    doc.addPage();
+    drawFooter(doc, pageWidth, pageHeight, fon.teks);
+    y = 20;
+  }
+  const w = 74;
+  doc.setFontSize(9);
+  [["Disediakan oleh,", "", "Guru Bertugas", m], ["Disemak oleh,", ketua, "Ketua Guru Bertugas", pageWidth - m - w]].forEach(([tajuk, nama, jawatan, x]) => {
+    doc.text(tajuk, x, y);
+    doc.setLineDashPattern([0.5, 0.8], 0);
+    doc.line(x, y + 11, x + w, y + 11);
+    doc.setLineDashPattern([], 0);
+    if (nama) doc.text(nama, x, y + 15.5);
+    doc.text(jawatan, x, y + (nama ? 19.5 : 15.5));
+  });
+}
+
+// Muat turun, atau buka dialog cetak dlm tetingkap yang disediakan.
+function keluarkanPdf(doc, nama, tetingkap) {
+  if (!tetingkap || tetingkap.closed) return doc.save(nama);
+  doc.autoPrint();
+  const url = URL.createObjectURL(doc.output("blob"));
+  tetingkap.location.replace(url);
+  setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
+}
+
+function generatePdfInternal({ rows, classNameById, classesList, weekCode, dutyTeachers, dutyByDate, mingguan, tetingkap }) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const fon = pasangFonPdf(doc); // tajuk: Fredoka; teks lain: Quicksand
@@ -790,13 +899,16 @@ function generatePdfInternal({ rows, classNameById, classesList, weekCode, dutyT
   }
   const dates = [...byDate.keys()].sort();
 
-  const teachers = (dutyTeachers || "")
+  const guruSama = (dutyTeachers || "")
     .split("\n")
     .map((t) => t.trim())
     .filter(Boolean);
 
-  dates.forEach((date, pageIdx) => {
-    if (pageIdx > 0) doc.addPage();
+  if (mingguan) lukisRingkasanMingguan(doc, fon, weekCode, mingguan);
+
+  (mingguan && !mingguan.sertakanHarian ? [] : dates).forEach((date, pageIdx) => {
+    if (pageIdx > 0 || mingguan) doc.addPage();
+    const teachers = dutyByDate ? dutyByDate[date] || [] : guruSama;
 
     const recordedRows = byDate
       .get(date)
@@ -914,10 +1026,12 @@ function generatePdfInternal({ rows, classNameById, classesList, weekCode, dutyT
   });
 
   const filename =
-    dates.length === 1
-      ? `Laporan_Kehadiran_${dates[0]}.pdf`
-      : `Laporan_Kehadiran_${dates[0]}_${dates[dates.length - 1]}.pdf`;
-  doc.save(filename);
+    mingguan
+      ? `Laporan_Kehadiran_Mingguan_${(weekCode || mingguan.dates[0]).replace("/", "_")}.pdf`
+      : dates.length === 1
+        ? `Laporan_Kehadiran_${dates[0]}.pdf`
+        : `Laporan_Kehadiran_${dates[0]}_${dates[dates.length - 1]}.pdf`;
+  keluarkanPdf(doc, filename, tetingkap);
 }
 
 // ---------- PDF LAPORAN KEROSAKAN (tab Kerosakan, guru.html) ----------

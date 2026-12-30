@@ -1,7 +1,7 @@
 import { db } from "./firebase-config.js";
 import { requireGuru } from "./auth.js";
 import "./rangka.js"; // kepala laman (log keluar) + bar tab sebaris
-import { generateAttendancePdf, generateThreeKPdf, generateKlinikPdf, generateAnalisaGuruPdf, generateDutyRosterPdf, anugerahBintang, sediaFonPdf } from "./report-pdf.js";
+import { generateAttendancePdf, ringkasMingguan, generateThreeKPdf, generateKlinikPdf, generateAnalisaGuruPdf, generateDutyRosterPdf, anugerahBintang, sediaFonPdf } from "./report-pdf.js";
 import { RUBRIK_3K_SEMASA, ANUGERAH_3K, NOTA_ANUGERAH_3K, rubrikRekod3k, itemRubrik3k, markahPenuh3k, indeksTahap3k } from "./threek-rubrik.js";
 import { loadWeeks, defaultWeek, weekOptionsHtml, weekDateStr, weekCode, weekCodeForDate, addDays, weekForDate, semuaMinggu, senaraiTahun, tahunMinggu, kodMinggu, pasangPilihTahun } from "./weeks.js";
 import { icon } from "./icons.js";
@@ -110,7 +110,10 @@ requireGuru(async (user, profile) => {
   renderTingkatanOptions();
   initThreeKDefaults();
   applyThreeKParams();
-  const wantedTab = $(`.tab-btn[data-tab="${CSS.escape(params.get("tab") || "")}"]:not([hidden])`);
+  // Pautan lama ?tab=laporan: laporan kini berada dlm tab Kehadiran.
+  const tabDiminta = params.get("tab") === "laporan" ? "kehadiran" : params.get("tab") || "";
+  if (params.get("tab") === "laporan") showHadirPane("laporan");
+  const wantedTab = $(`.tab-btn[data-tab="${CSS.escape(tabDiminta)}"]:not([hidden])`);
   if (wantedTab) wantedTab.click();
   else activateFirstTab({ force: !deepLink });
 
@@ -168,6 +171,11 @@ classSelect.addEventListener("change", loadStudents);
 dateInput.addEventListener("change", () => {
   refreshClassOptions();
   loadStudents();
+  // Laporan harian mengikut tarikh yang baru dipilih semasa merekod.
+  if (dateInput.value && $("#report-date").value !== dateInput.value) {
+    $("#report-date").value = dateInput.value;
+    $("#report-date").dispatchEvent(new Event("change"));
+  }
 });
 
 async function loadStudents() {
@@ -310,7 +318,7 @@ saveBtn.addEventListener("click", async () => {
   }
 });
 
-// ---------- LAPORAN ----------
+// ---------- LAPORAN (bahagian "Laporan & Cetak" dlm tab Kehadiran sejak V1.65) ----------
 function renderReportClassOptions() {
   const sel = $("#report-class");
   sel.innerHTML =
@@ -319,7 +327,7 @@ function renderReportClassOptions() {
 }
 
 function initReportDefaults() {
-  $("#report-date").value = todayStr();
+  $("#report-date").value = dateInput.value || todayStr();
   const weekCodeSelect = $("#pdf-week-code");
   if (weeksList.length === 0) {
     weekCodeSelect.innerHTML = "";
@@ -330,6 +338,10 @@ function initReportDefaults() {
       .map((w) => `<option value="${kodMinggu(w)}" data-monday="${w.mondayDate}">${kodMinggu(w)}</option>`)
       .join("");
     syncWeekCodeToDate();
+    const semasa = weekForDate(weeksList, todayStr()) || weeksList.find((w) => w.week === defaultWeek(weeksList));
+    $("#report-week").innerHTML = semuaMinggu(weeksList)
+      .map((w) => `<option value="${w.mondayDate}" ${w === semasa ? "selected" : ""}>${kodMinggu(w)} (${ddmm(w.mondayDate)} - ${ddmm(addDays(w.mondayDate, 4))})</option>`)
+      .join("");
   }
   fillStaffDatalist();
   fillDutyTeachersFromRoster();
@@ -369,7 +381,7 @@ async function fillStaffDatalist() {
   }
 }
 
-// Semua jadual bertugas setahun (dicache; dikongsi tab Laporan, Jadual & Analisa).
+// Semua jadual bertugas setahun (dicache; dikongsi laporan kehadiran, tab Jadual & Analisa).
 function rostersYear(tahun) {
   return cachedQuery(`dutyRoster:${tahun}`, "dutyRoster", async () => snapToArray(await getDocs(query(collection(db, "dutyRoster"), where("tahun", "==", tahun)))));
 }
@@ -417,6 +429,8 @@ async function fillDutyTeachersFromRoster() {
 
 $("#report-date").addEventListener("change", () => {
   syncWeekCodeToDate();
+  if (modLaporan !== "harian") return;
+  kosongkanHasil();
   fillDutyTeachersFromRoster();
 });
 $("#pdf-week-code").addEventListener("change", fillDutyTeachersFromRoster);
@@ -430,42 +444,121 @@ $("#duty-teacher-rows").addEventListener("click", (e) => {
   if (!document.querySelector(".duty-teacher-row")) setDutyTeachers([]);
 });
 
-let lastReportRows = [];
-let lastClassNameById = {};
-let lastExpectedClasses = [];
+// ---- Harian / mingguan: jana, cetak dan PDF ----
+let modLaporan = "harian";
+const tarikhMinggu = (monday) => HARI_MINGGU.map((_, i) => addDays(monday, i));
+const ddmm = (d) => d.split("-").slice(1).reverse().map(Number).join("/");
 
-$("#btn-run-report").addEventListener("click", async () => {
-  const date = $("#report-date").value;
+function showHadirPane(name) {
+  document.querySelectorAll("#hadir-seg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.pane === name));
+  $("#hadir-pane-rekod").hidden = name !== "rekod";
+  $("#hadir-pane-laporan").hidden = name !== "laporan";
+  if (name === "laporan") sediaFonPdf(); // supaya Cetak / PDF menjana serta-merta
+}
+document.querySelectorAll("#hadir-seg .seg-btn").forEach((b) => b.addEventListener("click", () => showHadirPane(b.dataset.pane)));
+
+function kosongkanHasil() {
+  $("#report-results").innerHTML = "";
+  $("#report-status").textContent = "";
+}
+
+function setModLaporan(mod) {
+  modLaporan = mod;
+  const mingguan = mod === "mingguan";
+  document.querySelectorAll("#report-mod .seg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.mod === mod);
+    b.setAttribute("aria-checked", String(b.dataset.mod === mod));
+  });
+  $("#report-date-field").hidden = mingguan;
+  $("#report-week-field").hidden = !mingguan;
+  $("#report-harian-wrap").hidden = !mingguan;
+  $("#report-guru-harian").hidden = mingguan;
+  $("#report-guru-mingguan").hidden = !mingguan;
+  kosongkanHasil();
+  if (mingguan) fillGuruMingguan();
+  else fillDutyTeachersFromRoster();
+}
+document.querySelectorAll("#report-mod .seg-btn").forEach((b) => b.addEventListener("click", () => setModLaporan(b.dataset.mod)));
+
+// Laporan mingguan: guru bertugas Kehadiran bagi setiap hari drpd jadual KGB; boleh diubah (cth. guru ganti).
+async function fillGuruMingguan() {
+  const monday = $("#report-week").value;
+  if (!monday) return;
+  const roster = await rosterForWeek(monday).catch(() => null);
+  if ($("#report-week").value !== monday || modLaporan !== "mingguan") return; // pilihan sudah ditukar semasa memuat
+  $("#duty-teacher-hint").textContent = roster
+    ? "Guru bertugas Kehadiran setiap hari, diisi drpd jadual Ketua Guru Bertugas. Boleh diubah."
+    : "Jadual minggu ini belum disusun. Isi nama secara manual jika perlu.";
+  $("#report-guru-mingguan").innerHTML = tarikhMinggu(monday)
+    .map((date, i) => {
+      const nama = uniqueNames((roster?.days?.[date] || []).filter((e) => isTugasKehadiran(e.tugasan)));
+      return `
+      <div class="field">
+        <label for="guru-hari-${i}">${HARI_MINGGU[i]} ${ddmm(date)}</label>
+        <input type="text" id="guru-hari-${i}" class="guru-hari" data-date="${date}" list="staff-names" value="${escapeHtml(nama.join("; ")).replace(/"/g, "&quot;")}" placeholder="Nama guru (asingkan dengan ;)" />
+      </div>`;
+    })
+    .join("");
+}
+
+$("#report-week").addEventListener("change", () => {
+  kosongkanHasil();
+  fillGuruMingguan();
+});
+$("#report-class").addEventListener("change", kosongkanHasil);
+
+// Baca rekod kehadiran bagi pilihan semasa dan paparkan. Pulangkan null jika tiada rekod atau gagal.
+async function janaLaporan() {
+  const mingguan = modLaporan === "mingguan";
+  const mula = mingguan ? $("#report-week").value : $("#report-date").value;
   const classId = $("#report-class").value;
   const resultsEl = $("#report-results");
+  if (!mula) return null;
+  const dates = mingguan ? tarikhMinggu(mula) : [mula];
 
-  if (!date) return;
-
+  $("#report-status").textContent = "";
   resultsEl.innerHTML = '<p class="muted">Menjana laporan...</p>';
-
-  const constraints = [where("date", "==", date)];
-  if (classId) constraints.push(where("classId", "==", classId));
-
-  const snap = await getDocs(query(collection(db, "attendance"), ...constraints));
-  const rows = snap.docs.map((d) => d.data());
-
-  lastReportRows = rows;
-  lastClassNameById = Object.fromEntries([...allowedClasses, ...kelasTamat].map((c) => [c.id, namaPaparKelas(c.name)]));
-  lastExpectedClasses = classId ? allowedClasses.filter((c) => c.id === classId) : allowedClasses;
-
-  if (rows.length === 0) {
-    resultsEl.innerHTML = '<p class="muted">Tiada rekod untuk tarikh ini.</p>';
-    return;
+  try {
+    // Kelas ditapis di sini (bukan dlm query) supaya julat tarikh + kelas tidak memerlukan indeks Firestore.
+    const julat = mingguan ? [where("date", ">=", dates[0]), where("date", "<=", dates[4])] : [where("date", "==", mula)];
+    const [snap, roster] = await Promise.all([
+      getDocs(query(collection(db, "attendance"), ...julat)),
+      mingguan ? rosterForWeek(mula).catch(() => null) : null,
+    ]);
+    const classNameById = Object.fromEntries([...allowedClasses, ...kelasTamat].map((c) => [c.id, namaPaparKelas(c.name)]));
+    const namaKelas = (r) => classNameById[r.classId] || r.classId;
+    const rows = snap.docs
+      .map((d) => d.data())
+      .filter((r) => dates.includes(r.date) && (!classId || r.classId === classId))
+      .sort((a, b) => namaKelas(a).localeCompare(namaKelas(b), "ms", { numeric: true }));
+    const laporan = {
+      mingguan,
+      dates,
+      rows,
+      classNameById,
+      classesList: classId ? allowedClasses.filter((c) => c.id === classId) : allowedClasses,
+      cuti: roster?.cuti || [],
+      teamId: roster?.teamId || null,
+    };
+    if (!rows.length) {
+      resultsEl.innerHTML = `<p class="muted">Tiada rekod kehadiran untuk ${mingguan ? "minggu" : "tarikh"} ini.</p>`;
+      return null;
+    }
+    resultsEl.innerHTML = mingguan ? jadualMingguanHtml(laporan) : jadualHarianHtml(laporan);
+    return laporan;
+  } catch (e) {
+    resultsEl.innerHTML = `<p class="muted">Gagal menjana laporan: ${escapeHtml(e.message)}</p>`;
+    return null;
   }
+}
 
-  const classNameById = lastClassNameById;
-  rows.sort((a, b) => (classNameById[a.classId] || "").localeCompare(classNameById[b.classId] || ""));
+const peratus = (hadir, jumlah) => (jumlah ? Math.round((hadir / jumlah) * 100) : 0);
+const jumlahkan = (rows, medan) => rows.reduce((s, r) => s + (r[medan] || 0), 0);
 
-  const totalHadir = rows.reduce((s, r) => s + (r.presentCount || 0), 0);
-  const totalMurid = rows.reduce((s, r) => s + (r.totalCount || 0), 0);
-  const totalPct = totalMurid ? Math.round((totalHadir / totalMurid) * 100) : 0;
-
-  resultsEl.innerHTML = `
+function jadualHarianHtml({ rows, classNameById, classesList }) {
+  const hadir = jumlahkan(rows, "presentCount");
+  const murid = jumlahkan(rows, "totalCount");
+  return `
     <div style="overflow-x:auto;">
     <table>
       <thead>
@@ -473,38 +566,86 @@ $("#btn-run-report").addEventListener("click", async () => {
       </thead>
       <tbody>
         ${rows
-          .map((r) => {
-            const pct = r.totalCount ? Math.round((r.presentCount / r.totalCount) * 100) : 0;
-            return `<tr>
+          .map(
+            (r) => `<tr>
               <td>${escapeHtml(classNameById[r.classId] || r.classId)}</td>
               <td>${r.presentCount}</td>
               <td>${r.totalCount}</td>
-              <td>${pct}%</td>
-            </tr>`;
-          })
+              <td>${peratus(r.presentCount, r.totalCount)}%</td>
+            </tr>`
+          )
           .join("")}
       </tbody>
       <tfoot>
         <tr style="font-weight:700;">
-          <td>JUMLAH (${rows.length}/${lastExpectedClasses.length})</td>
-          <td>${totalHadir}</td>
-          <td>${totalMurid}</td>
-          <td>${totalPct}%</td>
+          <td>JUMLAH (${rows.length}/${classesList.length})</td>
+          <td>${hadir}</td>
+          <td>${murid}</td>
+          <td>${peratus(hadir, murid)}%</td>
         </tr>
       </tfoot>
     </table>
     </div>`;
-});
+}
 
-$("#btn-pdf-report").addEventListener("click", () => {
-  generateAttendancePdf({
-    rows: lastReportRows,
-    classNameById: lastClassNameById,
-    classesList: lastExpectedClasses,
-    weekCode: $("#pdf-week-code").value.trim(),
-    dutyTeachers: getDutyTeachers().join("\n"),
-  });
-});
+function jadualMingguanHtml(laporan) {
+  const r = ringkasMingguan(laporan);
+  const sel = (s) => `<td class="${s.jenis === "tiada" ? "lap-tiada" : s.jenis === "cuti" ? "muted" : ""}">${escapeHtml(s.teks)}</td>`;
+  return `
+    <div class="agih-wrap"><table class="lap-minggu">
+      <thead><tr><th>Kelas</th>${laporan.dates.map((d, i) => `<th>${HARI_MINGGU[i].slice(0, 3)}<br>${ddmm(d)}</th>`).join("")}<th>%</th></tr></thead>
+      <tbody>${r.kelas.map((k) => `<tr><td>${escapeHtml(k.nama)}</td>${k.hari.map(sel).join("")}<td>${k.peratus}</td></tr>`).join("")}</tbody>
+      <tfoot>
+        <tr><td>JUMLAH</td>${r.jumlah.hari.map(sel).join("")}<td>${r.jumlah.peratus}</td></tr>
+        <tr><td>% HADIR</td>${r.jumlah.peratusHari.map((p) => `<td>${p}</td>`).join("")}<td></td></tr>
+      </tfoot>
+    </table></div>
+    <p class="muted agih-note">Angka = hadir / jumlah murid. <span class="lap-tiada">Tanda - merah</span> = kehadiran belum direkod.</p>`;
+}
+
+$("#btn-run-report").addEventListener("click", janaLaporan);
+
+// Cetak / PDF sentiasa membaca rekod terkini dahulu, jadi Jana Laporan tidak wajib ditekan.
+async function eksportLaporan(cetak) {
+  // Tetingkap cetak mesti dibuka terus dlm klik ini; jika dibuka selepas data dimuat, pelayar menyekatnya.
+  const tetingkap = cetak ? window.open("", "_blank") : null;
+  if (tetingkap) tetingkap.document.write('<title>Laporan Kehadiran</title><p style="font-family:sans-serif">Menyediakan laporan...</p>');
+  const butang = [$("#btn-print-report"), $("#btn-pdf-report")];
+  butang.forEach((b) => (b.disabled = true));
+  try {
+    const laporan = await janaLaporan();
+    if (!laporan) {
+      tetingkap?.close();
+      return;
+    }
+    const opts = { rows: laporan.rows, classNameById: laporan.classNameById, classesList: laporan.classesList, tetingkap };
+    if (laporan.mingguan) {
+      const monday = laporan.dates[0];
+      const w = semuaMinggu(weeksList).find((x) => x.mondayDate === monday);
+      const { settings, teams } = await dataGiliran(tahunMinggu(w)).catch(() => ({ settings: null, teams: [] }));
+      const giliran = giliranMinggu(settings, w.week);
+      const team = teams.find((t) => t.id === (laporan.teamId || giliran?.teamId));
+      opts.weekCode = kodMinggu(w);
+      opts.dutyByDate = Object.fromEntries([...document.querySelectorAll(".guru-hari")].map((i) => [i.dataset.date, i.value.split(";").map((n) => n.replace(/\s+/g, " ").trim()).filter(Boolean)]));
+      opts.mingguan = {
+        dates: laporan.dates,
+        ringkasan: ringkasMingguan(laporan),
+        sertakanHarian: $("#report-harian").checked,
+        ketua: team?.ketuaName || "",
+        ...maklumatGiliran(settings, w.week, team),
+      };
+    } else {
+      opts.weekCode = $("#pdf-week-code").value.trim();
+      opts.dutyTeachers = getDutyTeachers().join("\n");
+    }
+    generateAttendancePdf(opts);
+    if (cetak && !tetingkap) $("#report-status").textContent = "Pelayar menyekat tetingkap cetak, jadi PDF dimuat turun. Buka fail itu untuk mencetak.";
+  } finally {
+    butang.forEach((b) => (b.disabled = false));
+  }
+}
+$("#btn-print-report").addEventListener("click", () => eksportLaporan(true));
+$("#btn-pdf-report").addEventListener("click", () => eksportLaporan(false));
 
 // ---------- 3K ----------
 let threekClasses = [];

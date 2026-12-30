@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.108.0 — 30 Dis 2026
+**Guruku V1.65: laporan kehadiran dalam tab Kehadiran**
+- Tab Laporan digabungkan ke dalam **Kehadiran** (Rekod | Laporan & Cetak)
+- Laporan **harian** atau **mingguan** (ringkasan setiap kelas Isnin hingga Jumaat, diikuti laporan setiap hari), dengan butang **Cetak** dan **PDF**
+
 ## 1.107.0 — 30 Dis 2026
 **Guruku V1.64: PDF jadual guru bertugas**
 - Nombor kumpulan, tarikh mula hingga tamat dan pentadbir bertugas di bahagian atas PDF; catatan **vi** untuk guru bertugas asrama

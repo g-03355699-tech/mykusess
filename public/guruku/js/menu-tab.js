@@ -9,7 +9,6 @@ import { cachedQuery } from "./cache.js";
 export const MENU_TABS = {
   guru: [
     { id: "kehadiran", label: "Kehadiran" },
-    { id: "laporan", label: "Laporan" },
     { id: "3k", label: "3K" },
     { id: "klinik", label: "Klinik" },
     { id: "ucapan", label: "Ucapan Pagi" },

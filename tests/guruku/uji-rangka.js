@@ -94,10 +94,10 @@ const LAMAN = [['index.html', 'Portal Harian Guru · SM Sains Kuala Selangor', t
     }
     assert.deepStrictEqual(t.ralat, []);
   });
-  await uji('telefon: semua tab kelihatan serentak dengan ikon di atas label; lebih 6 tab dibahagi kepada dua baris (Guru 5 + 4, Admin 6 + 5); Ketua satu baris', async () => {
+  await uji('telefon: semua tab kelihatan serentak dengan ikon di atas label; lebih 6 tab dibahagi kepada dua baris (Guru 4 + 4, Admin 6 + 5); Ketua satu baris', async () => {
     await buka(t.page, 'guru.html');
     let b = await bar(t.page);
-    assert.deepStrictEqual([b.baris, b.terpotong, b.padat, b.ikonAtasLabel, b.aktif], [[['Kehadiran', 'Laporan', '3K', 'Klinik', 'Ucapan Pagi'], ['Jadual', 'Analisa', 'Kerosakan', 'Keberadaan']], false, false, true, 'kehadiran'], JSON.stringify(b));
+    assert.deepStrictEqual([b.baris, b.terpotong, b.padat, b.ikonAtasLabel, b.aktif], [[['Kehadiran', '3K', 'Klinik', 'Ucapan Pagi'], ['Jadual', 'Analisa', 'Kerosakan', 'Keberadaan']], false, false, true, 'kehadiran'], JSON.stringify(b));
     assert.ok(b.tinggi >= 54);
     await t.page.screenshot({ path: path.join(OUT, 'guruku-rangka-01-guru-telefon.png') });
     await buka(t.page, 'ketua.html');
@@ -134,17 +134,17 @@ const LAMAN = [['index.html', 'Portal Harian Guru · SM Sains Kuala Selangor', t
     assert.ok(/Hantar MOEIS: kini dalam Kelasku/.test(panduan) && /Kelasku → tab MOEIS/.test(panduan), panduan);
     assert.strictEqual(await t.page.locator('#moeis + details a[href="https://mykusess.web.app/kelasku/"]').count(), 1);
   });
-  await uji('tab yang disorok dan disusun oleh Admin (tab Menu): lajur dikira semula; 5 tab yang tinggal muat sebaris mengikut susunan Admin; id tab yang sudah dibuang (moeis) dalam tetapan lama diabaikan', async () => {
+  await uji('tab yang disorok dan disusun oleh Admin (tab Menu): lajur dikira semula; 4 tab yang tinggal muat sebaris mengikut susunan Admin; id tab yang sudah dibuang (laporan, moeis) dalam tetapan lama diabaikan', async () => {
     const menu = ['3k', 'kehadiran', 'klinik', 'laporan', 'jadual'].map((id) => ({ id, papar: true })).concat(['analisa', 'kerosakan', 'keberadaan', 'ucapan', 'moeis'].map((id) => ({ id, papar: false })));
     await buka(t.page, 'guru.html', data({ 'meta/menuTab': { guru: menu } }));
     const b = await bar(t.page);
-    assert.deepStrictEqual([b.baris, b.terpotong, b.aktif], [[['3K', 'Kehadiran', 'Klinik', 'Laporan', 'Jadual']], false, '3k'], JSON.stringify(b));
+    assert.deepStrictEqual([b.baris, b.terpotong, b.aktif], [[['3K', 'Kehadiran', 'Klinik', 'Jadual']], false, '3k'], JSON.stringify(b));
   });
-  await uji('tablet 1000 px: semua tab dalam satu baris (Guru 9, Admin 11); kepala berpusat selebar kandungan', async () => {
+  await uji('tablet 1000 px: semua tab dalam satu baris (Guru 8, Admin 11); kepala berpusat selebar kandungan', async () => {
     await k.page.setViewportSize({ width: 1000, height: 800 });
     await buka(k.page, 'guru.html');
     let b = await bar(k.page);
-    assert.deepStrictEqual([b.baris.map((r) => r.length), b.terpotong], [[9], false], JSON.stringify(b));
+    assert.deepStrictEqual([b.baris.map((r) => r.length), b.terpotong], [[8], false], JSON.stringify(b));
     await buka(k.page, 'admin.html');
     b = await bar(k.page);
     assert.deepStrictEqual([b.baris.map((r) => r.length), b.terpotong], [[11], false], JSON.stringify(b));
@@ -153,7 +153,7 @@ const LAMAN = [['index.html', 'Portal Harian Guru · SM Sains Kuala Selangor', t
   });
   await uji('komputer 1366 px (V1.59): bar tab menjadi bar sisi menegak di kiri kandungan; Dashboard tanpa bar tab kekal di tengah', async () => {
     await k.page.setViewportSize({ width: 1366, height: 860 });
-    for (const [hal, n] of [['guru.html', 9], ['admin.html', 11]]) {
+    for (const [hal, n] of [['guru.html', 8], ['admin.html', 11]]) {
       await buka(k.page, hal);
       const u = await k.page.evaluate(() => {
         const t = document.querySelector('.tabs').getBoundingClientRect(), b = [...document.querySelectorAll('.tabs .tab-btn')].filter((x) => x.offsetParent).map((x) => x.getBoundingClientRect());

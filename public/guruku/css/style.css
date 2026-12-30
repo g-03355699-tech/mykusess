@@ -3858,3 +3858,35 @@ details[open].tb-contoh summary::after {
   margin: 8px 0;
   font-size: 0.74rem;
 }
+
+/* ---------- Laporan kehadiran dalam tab Kehadiran (V1.65) ---------- */
+.hadir-seg {
+  margin-bottom: 12px;
+}
+#report-harian-wrap {
+  margin-bottom: 14px;
+}
+.lap-minggu td.muted {
+  font-size: inherit;
+}
+.lap-minggu {
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.lap-minggu th,
+.lap-minggu td {
+  padding: 7px 6px;
+  text-align: center;
+  white-space: nowrap;
+}
+.lap-minggu th:first-child,
+.lap-minggu td:first-child {
+  text-align: left;
+}
+.lap-minggu tfoot td {
+  font-weight: 700;
+}
+.lap-tiada {
+  color: var(--color-red);
+  font-weight: 700;
+}

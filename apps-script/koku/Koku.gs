@@ -15,7 +15,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.13.0';
+const VERSI = '1.14.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KO_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru, Users dan APDM
@@ -73,7 +73,9 @@ const KO_TAB = {
   profil: { nama: 'Profil', hdr: ['ID', 'Unit', 'Visi', 'Misi', 'Logo', 'Perlembagaan', 'Perlembagaan Nama', 'Perlembagaan Jenis', 'Perlembagaan Masa', 'Perlembagaan Oleh', 'Oleh', 'Dikemas Kini', 'Dipadam'] },
   laporan: { nama: 'Laporan', tahunan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Pencapaian', 'Impak', 'Kekuatan', 'Cabaran', 'Cadangan', 'Catatan', 'Ketua', 'Tarikh', 'PDF', 'Oleh', 'Dikemas Kini', 'Dipadam'] },
   nilai: { nama: 'Penilaian', tahunan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Murid ID', 'Nama', 'Kelas', 'Komitmen', 'Khidmat', 'Oleh', 'Dikemas Kini', 'Dipadam'] },
-  bonus: { nama: 'Bonus', tahunan: true, hdr: ['ID', 'Murid ID', 'Nama', 'Kelas', 'Jawatan', 'Markah', 'Oleh', 'Dikemas Kini', 'Dipadam'] }
+  bonus: { nama: 'Bonus', tahunan: true, hdr: ['ID', 'Murid ID', 'Nama', 'Kelas', 'Jawatan', 'Markah', 'Oleh', 'Dikemas Kini', 'Dipadam'] },
+  dokumen: { nama: 'Dokumen', hdr: ['ID', 'Tahun', 'Kategori', 'Jenis', 'Tajuk', 'Tarikh', 'Catatan', 'Terhad', 'Fail', 'Nama Fail', 'Jenis Fail', 'Saiz', 'Pautan', 'Oleh', 'Masa Rekod', 'Dikemas Kini', 'Dipadam'] },
+  sus: { nama: 'Sukan Untuk Semua', tahunan: true, hdr: ['ID', 'Nama', 'Jenis', 'Tarikh', 'Masa', 'Tempat', 'Sasaran', 'Guru', 'Laporan', 'Gambar', 'Murid', 'Bil Murid', 'Kelas', 'Oleh', 'Masa Rekod', 'Dikemas Kini', 'Dipadam'] }
 };
 
 /* ============================ Web app (API JSON) ============================ */
@@ -89,7 +91,8 @@ let BACA_ = {};        // tab yang sudah dibaca dalam panggilan ini
 /** Fungsi yang boleh dipanggil dari antara muka. Selain muatAwal dan slipSaya (murid), semuanya untuk guru sahaja (wajibKoku_). */
 const KO_API = { statistik, muatAwal, senaraiMurid, unit, simpanUnit, padamUnit, tambahAhli, importAhli, ubahJawatan, buangAhli, simpanRancang, simpanJumpa,
   simpanTanding, senaraiTanding, rekod, padamRekod, tindakan, simpanPdf, menunggu, rumah, pajsk, simpanTetapan, segerakKelas,
-  profil, simpanProfil, simpanPerlembagaan, failPerlembagaan, laporan, simpanLaporan, simpanPdfLaporan, slip, slipSaya, simpanBonus, salinPenasihat, tambahPenasihat, pantau, belumUnit, penilaian, simpanPenilaian, ubahPangkat };
+  profil, simpanProfil, simpanPerlembagaan, failPerlembagaan, laporan, simpanLaporan, simpanPdfLaporan, slip, slipSaya, simpanBonus, salinPenasihat, tambahPenasihat, pantau, belumUnit, penilaian, simpanPenilaian, ubahPangkat,
+  dokumen, simpanDokumen, padamDokumen, failDokumen, sus, susProgram, simpanSus, simpanSusKelas, padamSus };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -1303,12 +1306,193 @@ function belumUnit(tahun) {
   baca_('ahli', th).forEach(r => { const u = komp[r['Unit ID']], id = r['Murid ID']; if (u) (ada[id] = ada[id] || {})[u.k] = u.n; });
   Object.values(semua).forEach(m => {
     const kini = a.ikutId[m.id], x = ada[m.id] || {};
-    if (!kini || tps_(kini.kelas) || tps_(m.kelas) || !/^(\d|P )/.test(m.kelas)) { if (ada[m.id]) keluar++; return; }
+    if (!muridAktif_(kini, m)) { if (ada[m.id]) keluar++; return; }
     kelas[m.kelas] = (kelas[m.kelas] || 0) + 1;
     if (!kod.every(k => x[k])) murid.push([m.id, m.nama, m.kelas, m.j].concat(kod.map(k => x[k] || '')));
   });
   murid.sort((x, y) => (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : x[1] < y[1] ? -1 : 1));
   return { tahun: th, keluar, kelas: Object.keys(kelas).sort().map(k => [k, kelas[k]]), murid };
+}
+
+/* ============================ Pengurusan kokurikulum: dokumen ============================
+ * Pusat dokumen peringkat sekolah (bukan unit). Senarai dokumen teras disesuaikan daripada Instrumen Pemantauan Kokurikulum, Modul Pengurusan Sukan, Kokurikulum
+ * dan Aktiviti Pendidikan Luar, JPN Pulau Pinang (Pengurusan Fail Kokurikulum; Pelaksanaan 14 Program Utama). `teras` = dikira dalam semakan fail.
+ * Kategori `kekal` (pekeliling, templat) tidak bertahun: dipaparkan dalam semua tahun. Fail dalam folder "Pengurusan Kokurikulum" / tahun / kategori. */
+const KO_DOK = {
+  jk: { nama: 'Jawatankuasa kokurikulum', jenis: ['Carta organisasi', 'Surat pelantikan', 'Notis mesyuarat', 'Minit mesyuarat', 'Takwim kokurikulum'], teras: 5 },
+  rancang: { nama: 'Perancangan dan kewangan', jenis: ['Perancangan strategik', 'Belanjawan dan perbelanjaan', 'Pelan operasi'], teras: 2 },
+  program: { nama: 'Program dan kertas kerja', jenis: ['Kertas kerja', 'Laporan program', 'Minit mesyuarat pengelolaan', 'Kebenaran dan keselamatan'], teras: 2 },
+  pantau: { nama: 'Pemantauan dan PAJSK', jenis: ['Rekod pemantauan', 'Analisis PAJSK', 'Laporan tahunan kokurikulum'], teras: 3 },
+  pekeliling: { nama: 'Pekeliling dan garis panduan', jenis: ['Surat pekeliling', 'Surat siaran', 'Garis panduan', 'Akta dan peraturan'], teras: 1, kekal: true },
+  templat: { nama: 'Templat dan borang', jenis: ['Borang', 'Templat surat', 'Templat kertas kerja', 'Templat laporan'], teras: 0, kekal: true }
+};
+const KO_DOK_LAIN = 'Lain-lain';
+/** Jenis fail dikenali daripada bait pertama; fail Office moden (zip) dan lama dibezakan dengan sambungan namanya. {sambungan: [bait, MIME]} */
+const KO_DOK_FAIL = { pdf: ['25504446', 'application/pdf'], jpg: ['ffd8ff', 'image/jpeg'], png: ['89504e47', 'image/png'],
+  docx: ['504b0304', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], xlsx: ['504b0304', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+  pptx: ['504b0304', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'], doc: ['d0cf11e0', 'application/msword'], xls: ['d0cf11e0', 'application/vnd.ms-excel'], ppt: ['d0cf11e0', 'application/vnd.ms-powerpoint'] };
+
+/** Memuat naik dan melihat dokumen terhad: admin, pengurus, pengesah (PK Kokurikulum) dan penyelaras. */
+const bolehDok_ = saya => saya.urus || saya.pengesah || saya.penyelaras.length > 0;
+/** Mengubah dan membuang: pengurus atau pengesah; penyelaras hanya dokumen yang dimuat naiknya sendiri. */
+const bolehUbahDok_ = (saya, r) => saya.urus || saya.pengesah || (bolehDok_(saya) && samaNama_(r.Oleh, saya.nama));
+function wajibDok_() {
+  const saya = wajibKoku_();
+  if (!bolehDok_(saya)) throw new Error('AKSES_DITOLAK: Hanya admin, pengurus kokurikulum, pengesah atau penyelaras boleh mengurus dokumen.');
+  return saya;
+}
+function barisDok_(id) {
+  const r = baca_('dokumen').filter(x => x.ID === String(id))[0];
+  if (!r) throw new Error('Dokumen tidak dijumpai. Muat semula halaman.');
+  return r;
+}
+function dokumenKlien_(saya, th) {
+  const lihat = bolehDok_(saya), tulis = bolehTulis_(th);
+  return { tahun: th, urus: lihat, boleh: lihat && tulis, kategori: Object.keys(KO_DOK).map(k => Object.assign({ id: k }, KO_DOK[k])),
+    dokumen: baca_('dokumen').filter(r => KO_DOK[r.Kategori] && (KO_DOK[r.Kategori].kekal || r.Tahun === '' + th) && (lihat || r.Terhad !== 'Ya')).map(r => ({ id: r.ID, k: r.Kategori, j: r.Jenis, t: r.Tajuk, tarikh: r.Tarikh, c: r.Catatan,
+      terhad: r.Terhad === 'Ya', fail: r.Fail ? { nama: r['Nama Fail'], jenis: r['Jenis Fail'], saiz: Number(r.Saiz) || 0 } : null, pautan: r.Pautan, oleh: r.Oleh, masa: r['Dikemas Kini'], ubah: tulis && bolehUbahDok_(saya, r) }))
+      .sort((a, b) => (a.tarikh < b.tarikh ? 1 : a.tarikh > b.tarikh ? -1 : a.id < b.id ? 1 : -1)) };
+}
+function dokumen(tahun) { const saya = wajibKoku_(); return dokumenKlien_(saya, tahunSah_(tahun)); }
+function failDok_(nama, b64) {
+  const bait = baitB64_(b64, KO_MAKS_PDF_B64, 'Fail'), h = hex_(bait.slice(0, 4)), sam = (/\.([A-Za-z0-9]{1,5})$/.exec(teks_(nama)) || [])[1] || '', s = kecil_(sam) === 'jpeg' ? 'jpg' : kecil_(sam);
+  if (!KO_DOK_FAIL[s] || h.indexOf(KO_DOK_FAIL[s][0]) !== 0) throw new Error('Fail mesti PDF, Word, Excel, PowerPoint, JPG atau PNG.');
+  return { bait, s, nama: (teks_(nama).replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[\\/:*?"<>|]/g, '-').slice(0, 100) || 'Dokumen') + '.' + s };
+}
+/** d = {id?, k, j, t, tarikh, c, terhad, nama + b64 (fail) | pautan}. Tiada fail baharu dan tiada pautan = kekalkan yang lama. */
+function simpanDokumen(d) {
+  const saya = wajibDok_();
+  d = d || {};
+  const kat = Object.prototype.hasOwnProperty.call(KO_DOK, d.k) ? KO_DOK[d.k] : null, tajuk = teks_(d.t).slice(0, 160), pautan = teks_(d.pautan), fail = d.b64 ? failDok_(d.nama, d.b64) : null;
+  if (!kat) throw new Error('Pilih kategori dokumen.');
+  if (kat.jenis.concat(KO_DOK_LAIN).indexOf(d.j) < 0) throw new Error('Pilih jenis dokumen.');
+  if (tajuk.length < 3) throw new Error('Isi tajuk dokumen.');
+  if (d.tarikh && !tarikhSah_(d.tarikh)) throw new Error('Tarikh dokumen tidak sah.');
+  if (pautan && (pautan.length > 600 || !/^https:\/\/[^\s"'<>\\]+$/i.test(pautan))) throw new Error('Pautan mesti bermula dengan https://');
+  return denganKunci_(() => {
+    buku_(true);
+    const th = tahunKerja_(), lama = d.id ? barisDok_(d.id) : null;
+    if (lama && !bolehUbahDok_(saya, lama)) throw new Error('AKSES_DITOLAK: Penyelaras hanya boleh mengubah dokumen yang dimuat naiknya sendiri.');
+    if (lama && !KO_DOK[lama.Kategori].kekal && lama.Tahun !== '' + th) throw new Error('Dokumen ini milik tahun ' + lama.Tahun + '. Buka tahun itu dahulu.');
+    if (!fail && !pautan && !(lama && (lama.Fail || lama.Pautan))) throw new Error('Pilih fail atau isi pautan.');
+    const masa = masaKini_(), o = Object.assign(lama || { ID: idBaru_('D'), 'Masa Rekod': masa, Oleh: saya.nama }, { Tahun: kat.kekal ? '' : th, Kategori: d.k, Jenis: d.j, Tajuk: tajuk, Tarikh: d.tarikh || hariIni_(), Catatan: teks_(d.c).slice(0, 300),
+      Terhad: d.terhad ? 'Ya' : '', 'Dikemas Kini': masa }), buang = lama && (fail || pautan) ? lama.Fail : '';
+    if (fail) {
+      const folder = ['Pengurusan Kokurikulum', kat.kekal ? 'Rujukan' : '' + th, kat.nama].reduce(subFolder_, folderAkar_());
+      Object.assign(o, { Fail: folder.createFile(Utilities.newBlob(fail.bait, KO_DOK_FAIL[fail.s][1], fail.nama)).getId(), 'Nama Fail': fail.nama, 'Jenis Fail': fail.s, Saiz: fail.bait.length, Pautan: '' });
+    } else if (pautan) Object.assign(o, { Fail: '', 'Nama Fail': '', 'Jenis Fail': '', Saiz: '', Pautan: pautan });
+    if (lama) tulisBaris_('dokumen', '', o); else tambahBaris_('dokumen', '', [o]);
+    buangFail_(buang);
+    return dokumenKlien_(saya, th);
+  });
+}
+function padamDokumen(id) {
+  const saya = wajibDok_();
+  return denganKunci_(() => {
+    const th = tahunKerja_(), r = barisDok_(id);
+    if (!bolehUbahDok_(saya, r)) throw new Error('AKSES_DITOLAK: Penyelaras hanya boleh membuang dokumen yang dimuat naiknya sendiri.');
+    if (!KO_DOK[r.Kategori].kekal && r.Tahun !== '' + th) throw new Error('Dokumen ini milik tahun ' + r.Tahun + '. Buka tahun itu dahulu.');
+    padamBaris_('dokumen', '', [r]);
+    buangFail_(r.Fail);
+    return dokumenKlien_(saya, th);
+  });
+}
+function failDokumen(id) {
+  const saya = wajibKoku_(), r = barisDok_(id);
+  if (r.Terhad === 'Ya' && !bolehDok_(saya)) throw new Error('AKSES_DITOLAK: Dokumen ini terhad kepada pengurusan kokurikulum.');
+  if (!r.Fail) throw new Error('Dokumen ini ialah pautan, bukan fail.');
+  let b;
+  try { b = DriveApp.getFileById(r.Fail).getBlob(); } catch (e) { throw new Error('Fail tidak dijumpai dalam Google Drive. Muat naik semula.'); }
+  return { nama: r['Nama Fail'], jenis: r['Jenis Fail'], mime: (KO_DOK_FAIL[r['Jenis Fail']] || [])[1] || 'application/octet-stream', b64: Utilities.base64Encode(b.getBytes()) };
+}
+
+/* ============================ Sukan Untuk Semua ============================
+ * Asas: Buku Panduan Pelaksanaan Dasar 1Murid 1Sukan (KPM, 2011): setiap murid menyertai sekurang-kurangnya satu sukan, tumpuan kepada murid yang kurang aktif, penilaian
+ * berasaskan kehadiran dan penyertaan, dan laporan keseluruhan tahunan. `teras` = program yang disemak dalam jubin ini (merentas desa, sukantara, antara rumah / kelas, balapan dan padang).
+ * Penyertaan direkod SEKALI bagi setiap kelas dalam setiap program: lajur Murid = ID murid yang menyertai, lajur Kelas = kelas yang sudah direkod (termasuk yang tiada seorang pun menyertai).
+ * TIDAK memberi markah rumah, slip atau PAJSK: pertandingan yang memberi markah tetap direkod dalam Pertandingan. */
+const KO_SUS = { desa: 'Merentas desa', tara: 'Sukantara', rumah: 'Sukan antara rumah', kelas: 'Sukan antara kelas / tingkatan', balapan: 'Kejohanan balapan dan padang', dorm: 'Sukan antara dorm',
+  cergas: 'Senamrobik dan kecergasan', rakyat: 'Sukan rakyat dan permainan tradisional', rekreasi: 'Rekreasi dan cabaran', negara: 'Hari Sukan Negara', lain: 'Lain-lain' };
+const KO_SUS_TERAS = [['desa'], ['tara'], ['rumah', 'kelas'], ['balapan']];
+
+/** Murid yang dikira bagi statistik sekolah: masih dalam APDM, tidak pindah (TPS) dan kelasnya bernombor tingkatan. */
+const muridAktif_ = (kini, m) => !!kini && !tps_(kini.kelas) && !tps_(m.kelas) && /^(\d|P )/.test(m.kelas);
+const bolehSus_ = saya => saya.urus || saya.penyelaras.indexOf('sukan') >= 0;
+const bolehRekodSus_ = (saya, r) => bolehSus_(saya) || dalamNama_(json_(r.Guru, []), saya.nama);
+const muridSus_ = r => String(r.Murid || '').split(' ').filter(Boolean);
+function barisSus_(id, tahun) {
+  const r = baca_('sus', tahun).filter(x => x.ID === String(id))[0];
+  if (!r) throw new Error('Program tidak dijumpai. Muat semula halaman.');
+  return r;
+}
+function wajibRekodSus_(saya, r) { if (!bolehRekodSus_(saya, r)) throw new Error('AKSES_DITOLAK: Hanya guru bertugas program ini, penyelaras sukan, pengurus kokurikulum atau admin boleh merekodnya.'); }
+function susRingkas_(saya, r, tahun) {
+  return { id: r.ID, n: r.Nama, j: r.Jenis, tarikh: r.Tarikh, masa: r.Masa, tempat: r.Tempat, sasaran: json_(r.Sasaran, []), guru: json_(r.Guru, []), bil: Number(r['Bil Murid']) || 0, kelas: json_(r.Kelas, []), boleh: bolehTulis_(tahun) && bolehRekodSus_(saya, r) };
+}
+/** Halaman utama: program, penyertaan setiap kelas dan murid yang belum menyertai mana-mana program tahun itu. Tiada No. KP. */
+function susKlien_(saya, th) {
+  const a = apdm_(), semua = muridTahun_(th), kira = {}, kelas = {}, j = { L: [0, 0], P: [0, 0] }, belum = [], rekod = baca_('sus', th);
+  rekod.forEach(r => muridSus_(r).forEach(id => { kira[id] = (kira[id] || 0) + 1; }));
+  Object.values(semua).forEach(m => {
+    if (!muridAktif_(a.ikutId[m.id], m)) return;
+    const x = (kelas[m.kelas] = kelas[m.kelas] || [0, 0, 0]), n = kira[m.id] || 0;
+    x[0]++; x[2] += n; if (j[m.j]) j[m.j][0]++;
+    if (n) { x[1]++; if (j[m.j]) j[m.j][1]++; } else belum.push([m.id, m.nama, m.kelas, m.j]);
+  });
+  belum.sort((x, y) => (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : x[1] < y[1] ? -1 : 1));
+  return { tahun: th, hariIni: hariIni_(), boleh: bolehTulis_(th) && bolehSus_(saya), jenis: KO_SUS, teras: KO_SUS_TERAS, program: rekod.map(r => susRingkas_(saya, r, th)).sort(ikutTarikh_),
+    kelas: Object.keys(kelas).sort().map(k => [k].concat(kelas[k])), jantina: j, belum };
+}
+function sus(tahun) { const saya = wajibKoku_(); return susKlien_(saya, tahunSah_(tahun)); }
+function susPenuh_(saya, r, th) {
+  return Object.assign(susRingkas_(saya, r, th), { tahun: th, urus: bolehTulis_(th) && bolehSus_(saya), laporan: r.Laporan, murid: muridSus_(r), oleh: r.Oleh, gambar: json_(r.Gambar, []).map(g => ({ id: g, url: dataGambar_(g) })) });
+}
+function susProgram(id, tahun) { const saya = wajibKoku_(), th = tahunSah_(tahun); return susPenuh_(saya, barisSus_(id, th), th); }
+/** d = {id?, n, j, tarikh, masa, tempat, sasaran: ['1'…'6'] (kosong = semua murid), guru, laporan, gambar}. Tarikh akan datang = program yang dirancang. */
+function simpanSus(d) {
+  const saya = wajibKoku_();
+  d = d || {};
+  return denganKunci_(() => {
+    buku_(true);
+    const th = tahunKerja_(), lama = d.id ? barisSus_(d.id, th) : null, nama = teks_(d.n).slice(0, 160);
+    if (lama) wajibRekodSus_(saya, lama);
+    else if (!bolehSus_(saya)) throw new Error('AKSES_DITOLAK: Hanya penyelaras sukan, pengurus kokurikulum atau admin boleh menambah program.');
+    if (nama.length < 3) throw new Error('Isi nama program.');
+    if (!Object.prototype.hasOwnProperty.call(KO_SUS, d.j)) throw new Error('Pilih jenis program.');
+    const tarikh = tarikhTahun_(String(d.tarikh || ''), th, 'Tarikh program'), masa = masaKini_();
+    if (tarikh > hariIni_() && lama && json_(lama.Kelas, []).length) throw new Error('Penyertaan sudah direkod, jadi tarikh program tidak boleh ditukar ke hari akan datang.');
+    const guru = bolehSus_(saya) ? senaraiGuruSah_(d.guru) : json_(lama.Guru, []);          // guru bertugas tidak boleh mengubah senarai guru
+    const gambar = simpanGambar_(d.gambar, lama ? json_(lama.Gambar, []) : [], () => ['' + th, 'Sukan Untuk Semua'].reduce(subFolder_, folderAkar_()), nama.slice(0, 60) + ' ' + tarikh);
+    const o = Object.assign(lama || { ID: idBaru_('P'), 'Masa Rekod': masa, Murid: '', 'Bil Murid': 0, Kelas: '[]' }, { Nama: nama, Jenis: d.j, Tarikh: tarikh, Masa: teks_(d.masa).slice(0, 60), Tempat: teks_(d.tempat).slice(0, 120),
+      Sasaran: JSON.stringify((Array.isArray(d.sasaran) ? d.sasaran : []).map(String).filter((x, i, a) => /^[1-6P]$/.test(x) && a.indexOf(x) === i).sort()), Guru: JSON.stringify(guru), Laporan: teksBlok_(d.laporan, 2500), Gambar: JSON.stringify(gambar), Oleh: saya.nama, 'Dikemas Kini': masa });
+    if (lama) tulisBaris_('sus', th, o); else tambahBaris_('sus', th, [o]);
+    return susPenuh_(saya, barisSus_(o.ID, th), th);
+  });
+}
+/** Penyertaan SATU kelas: ids = murid yang menyertai; null = buang rekod kelas itu. Kelas lain tidak disentuh, jadi beberapa guru boleh merekod serentak. */
+function simpanSusKelas(id, kelas, ids) {
+  const saya = wajibKoku_(), k = normKelas_(kelas);
+  return denganKunci_(() => {
+    const th = tahunKerja_(), r = barisSus_(id, th), semua = muridTahun_(th), dalam = {};
+    wajibRekodSus_(saya, r);
+    if (r.Tarikh > hariIni_()) throw new Error('Program ini belum berlangsung. Penyertaan boleh direkod mulai tarikh program.');
+    Object.values(semua).forEach(m => { if (normKelas_(m.kelas) === k) dalam[m.id] = 1; });
+    if (!Object.keys(dalam).length) throw new Error('Kelas tidak dijumpai. Muat semula halaman.');
+    const pilih = (Array.isArray(ids) ? ids : []).map(String).filter((x, i, a) => a.indexOf(x) === i);
+    if (pilih.some(x => !dalam[x])) throw new Error('Seorang murid tiada dalam kelas ' + k + '. Muat semula halaman.');
+    const murid = muridSus_(r).filter(x => !dalam[x]).concat(pilih), rekod = json_(r.Kelas, []).filter(x => x !== k).concat(ids === null ? [] : [k]).sort();
+    tulisBaris_('sus', th, Object.assign(r, { Murid: murid.join(' '), 'Bil Murid': murid.length, Kelas: JSON.stringify(rekod), 'Dikemas Kini': masaKini_() }));
+    return susPenuh_(saya, barisSus_(id, th), th);
+  });
+}
+function padamSus(id) {
+  const saya = wajibKoku_();
+  return denganKunci_(() => {
+    const th = tahunKerja_(), r = barisSus_(id, th);
+    if (!bolehSus_(saya)) throw new Error('AKSES_DITOLAK: Hanya penyelaras sukan, pengurus kokurikulum atau admin boleh memadam program.');
+    padamBaris_('sus', th, [r]);
+    return susKlien_(saya, th);
+  });
 }
 
 /* ============================ Markah rumah sukan ============================ */

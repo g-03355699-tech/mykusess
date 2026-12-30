@@ -239,6 +239,8 @@ ke sekolah (Guruku). Butiran: `apps-script/pdpcku/README.md`. Versi: `PDPCKU_CFG
 - **Akses**: guru dalam `UsersGuru` melihat semua dan boleh menambah diri sendiri atau guru lain sebagai guru penasihat; guru penasihat mengubah unitnya; murid (tab `Users`) melihat rekod sendiri sahaja.
 - **Data**: satu Google Sheet dan satu folder Google Drive yang dicipta oleh `apps-script/koku/Koku.gs`. OPR ialah PDF A4 yang dijana dalam pelayar
   (jsPDF) dan disimpan dalam Drive apabila dihantar dan apabila disahkan.
+- **Pengurusan Kokurikulum** (v1.14.0): dokumen peringkat sekolah (fail atau pautan) mengikut kategori, dokumen terhad, dan semakan dokumen teras.
+- **Sukan Untuk Semua** (v1.14.0): program sukan sekolah (Dasar 1Murid 1Sukan), penyertaan mengikut kelas, murid yang belum menyertai, laporan PDF. Tiada kesan pada markah rumah, slip atau PAJSK.
 - Butiran akses, kiraan dan penyediaan: `apps-script/koku/README.md`. Versi: `KOKU_CFG.versi` (`public/koku/config.js`) dan `VERSI` (`Koku.gs`).
 
 ## Punchku (kehadiran guru dan staf)

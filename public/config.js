@@ -6,8 +6,8 @@
 
 const PORTAL = {
   nama: "MyKUSESS",
-  versi: "1.109.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
-  tarikhVersi: "30 Dis 2026",
+  versi: "1.110.0",          // naikkan setiap kali kemaskini (samakan dengan sw.js)
+  tarikhVersi: "31 Dis 2026",
   sekolah: "SM Sains Kuala Selangor",
   // Teks kecil di bawah tajuk header (boleh diedit dalam Admin → Umum)
   headerBaris1: "Dashboard • Portal • Aplikasi",
@@ -263,10 +263,10 @@ const APPS_LALAI = [
     // sukan daripada Users. Rekod dalam satu Google Sheet dan fail dalam satu folder Drive yang dicipta oleh apps-script/koku/Koku.gs.
     id: "koku", nama: "Koku", ikon: "trophy", warna: "#1E40AF",
     ringkas: "Kelab, pertandingan & PAJSK",
-    penerangan: "Pengurusan kokurikulum: ahli, carta organisasi, kehadiran dan OPR perjumpaan setiap unit, rekod pertandingan, markah rumah sukan dan PAJSK.\n\nLog masuk dengan ID DELIMa (guru juga @kusess.edu.my). Murid melihat rekod sendiri sahaja.",
+    penerangan: "Pengurusan kokurikulum: ahli, kehadiran dan OPR setiap unit, pertandingan, rumah sukan, PAJSK, Sukan Untuk Semua dan dokumen kokurikulum.\n\nLog masuk dengan ID DELIMa (guru juga @kusess.edu.my). Murid melihat rekod sendiri sahaja.",
     ringkas_en: "Clubs, competitions & PAJSK", pengguna_en: "Teachers, Students",
-    penerangan_en: "Co-curriculum management: members, organisation charts, attendance and one-page reports (OPR) for every unit, competition records, sports house points and PAJSK.\n\nSign in with your DELIMa ID (teachers may also use @kusess.edu.my). Students see only their own records.",
-    versiPenerangan: 1,
+    penerangan_en: "Co-curriculum management: members, attendance and reports for every unit, competitions, sports houses, PAJSK, Sports for All and co-curriculum documents.\n\nSign in with your DELIMa ID (teachers may also use @kusess.edu.my). Students see only their own records.",
+    versiPenerangan: 2,
     pengguna: "Guru, Murid", url: "koku/", nota: "", susunan: 18, aktif: true, baru: true,
   },
 ];

@@ -13,8 +13,8 @@ sukan; PAJSK.
 | Guru | Sheet KusessApp, tab `UsersGuru` (dibaca sahaja) |
 | Murid | Sheet KusessApp, tab `APDM` (dibaca sahaja); dicache 10 minit |
 | Rumah sukan, emel murid | Sheet KusessApp, tab `Users` (dibaca sahaja); dipadankan dengan APDM melalui nama, dan kelas jika nama berulang |
-| Semua rekod dan tetapan | Satu Google Sheet yang **dicipta oleh skrip** (`KO_SS`): tab `Tetapan`, `Unit`, `Profil` (visi, misi, logo, perlembagaan), dan bagi setiap tahun `Bonus`, `Penilaian`, `Laporan`, `Penasihat`, `Ahli`, `Perancangan`, `Perjumpaan`, `Pertandingan`, `Peserta` |
-| Gambar dan PDF OPR | Satu folder Drive yang **dicipta oleh skrip** (`KO_FOLDER`): `<tahun>/<komponen>/<unit>/Perjumpaan`, `Pertandingan` atau `Laporan`; logo dan perlembagaan dalam `Profil unit/<komponen>/<unit>` |
+| Semua rekod dan tetapan | Satu Google Sheet yang **dicipta oleh skrip** (`KO_SS`): tab `Tetapan`, `Unit`, `Profil` (visi, misi, logo, perlembagaan), `Dokumen` (Pengurusan Kokurikulum), dan bagi setiap tahun `Bonus`, `Penilaian`, `Laporan`, `Penasihat`, `Ahli`, `Perancangan`, `Perjumpaan`, `Pertandingan`, `Peserta`, `Sukan Untuk Semua` |
+| Gambar dan PDF OPR | Satu folder Drive yang **dicipta oleh skrip** (`KO_FOLDER`): `<tahun>/<komponen>/<unit>/Perjumpaan`, `Pertandingan` atau `Laporan`; logo dan perlembagaan dalam `Profil unit/<komponen>/<unit>`; dokumen dalam `Pengurusan Kokurikulum/<tahun atau Rujukan>/<kategori>` |
 
 - Semua lajur ialah teks; lajur baharu hanya di hujung (`KO_TAB`). Baris tidak dibuang: lajur `Dipadam` diisi cap masa.
 - **No. KP tidak disimpan**, dan dihantar untuk slip kokurikulum sahaja (penuh: pengurus, pengesah, guru akses PAJSK, murid sendiri; guru lain empat digit akhir): murid = `idMurid_` (cincangan), kekal sama walaupun kelas bertukar tahun.
@@ -30,6 +30,9 @@ sukan; PAJSK.
 | Guru penasihat (setiap tahun) | Unit sendiri: ahli, perancangan, perjumpaan, pertandingan |
 | Penyelaras komponen | Tanda OPR sudah disemak, pulangkan |
 | Pengesah (PK Kokurikulum) | Sahkan (dengan atau tanpa semakan penyelaras), pulangkan |
+| Admin, pengurus, pengesah, penyelaras | Pengurusan Kokurikulum: memuat naik dan melihat dokumen terhad (`simpanDokumen`, `padamDokumen`; penyelaras mengubah miliknya sendiri sahaja). Guru lain membaca dokumen yang tidak terhad |
+| Admin, pengurus, penyelaras sukan | Sukan Untuk Semua: menambah dan memadam program (`simpanSus`, `padamSus`) |
+| Guru bertugas program | Sukan Untuk Semua: menanda penyertaan setiap kelas, laporan dan gambar program itu (`simpanSusKelas`, `simpanSus`) |
 | Guru yang diberi akses | Jadual markah rumah dan / atau PAJSK sahaja |
 | Guru lain | Melihat semua unit, rekod, rumah, PAJSK, pemantauan (`pantau`: bilangan sahaja) dan murid belum berunit (`belumUnit`: nama, kelas dan unit; tanpa No. KP); menambah diri sendiri atau guru lain sebagai guru penasihat mana-mana unit (`tambahPenasihat`; membuang: pengurus sahaja) |
 | Murid | `muatAwal` dan `slipSaya` sahaja: rekod, PAJSK dan slip sendiri |
@@ -52,4 +55,4 @@ sukan; PAJSK.
 ```
 cd apps-script/koku && clasp push -f && clasp deploy -i AKfycbyXUHQYgY380WtEZ3ez_GPnomtIjItAJoDTwCg02y9NAIC1J7C7G_ZN1-ZlUr6rqon4 -d "Koku API vX.Y.Z"
 ```
-Ujian: `node tests/koku/uji-api.js` (35) dan `node tests/koku/uji-ui.js` (28).
+Ujian: `node tests/koku/uji-api.js` (43) dan `node tests/koku/uji-ui.js` (30).

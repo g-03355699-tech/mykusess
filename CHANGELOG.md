@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.110.0 — 31 Dis 2026
+**Koku 1.14.0: jubin Pengurusan Kokurikulum dan Sukan Untuk Semua**
+- **Pengurusan Kokurikulum**: pusat dokumen peringkat sekolah (jawatankuasa, perancangan dan kewangan, program, pemantauan, pekeliling, templat); fail hingga 8 MB atau pautan, carian, dokumen **Terhad**, dan semakan 13 dokumen teras untuk pengurusan
+- **Sukan Untuk Semua**: program sukan sekolah mengikut Dasar 1Murid 1Sukan (KPM), penyertaan ditanda mengikut kelas, peratus setiap kelas dan tingkatan, senarai murid yang belum menyertai (PDF, Excel, CSV), laporan program dan laporan tahunan PDF
+
 ## 1.109.0 — 30 Dis 2026
 **Guruku V1.66: PDF jadual guru bertugas**
 - Nama Ketua Guru Bertugas sebaris dengan Pentadbir Bertugas

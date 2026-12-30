@@ -51,7 +51,8 @@ uji('tanpa token, akaun luar dan fungsi dalaman ditolak; membaca sahaja tidak me
 });
 uji('murid dan akaun luar ditolak bagi SEMUA fungsi selain muatAwal', () => {
   const p = baharu(), fn = ['senaraiMurid', 'unit', 'simpanUnit', 'padamUnit', 'tambahAhli', 'importAhli', 'ubahJawatan', 'buangAhli', 'simpanRancang', 'simpanJumpa', 'simpanTanding', 'senaraiTanding', 'rekod', 'padamRekod', 'tindakan', 'simpanPdf', 'menunggu', 'rumah', 'pajsk', 'simpanTetapan', 'segerakKelas',
-    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan', 'slip', 'simpanBonus', 'salinPenasihat', 'tambahPenasihat', 'pantau', 'belumUnit', 'penilaian', 'simpanPenilaian', 'ubahPangkat'];
+    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan', 'slip', 'simpanBonus', 'salinPenasihat', 'tambahPenasihat', 'pantau', 'belumUnit', 'penilaian', 'simpanPenilaian', 'ubahPangkat',
+    'dokumen', 'simpanDokumen', 'padamDokumen', 'failDokumen', 'sus', 'susProgram', 'simpanSus', 'simpanSusKelas', 'padamSus'];
   [tMurid, tLuar].forEach((t) => fn.forEach((f) => tolak(() => p.panggil(t, f, 'K01', 'x', PDF), /TIADA_AKSES/)));
   tolak(() => p.panggil(tMurid, 'statistik'), /TIADA_AKSES/); tolak(() => p.panggil(tA, 'statistik'), /TIADA_AKSES/);
 });
@@ -414,6 +415,69 @@ uji('belumUnit: murid tanpa kelab, uniform atau sukan, termasuk yang tiada satu 
   const ubah = (n, kl, t) => { const r = d.find((z) => String(z[nama]).toUpperCase().startsWith(n)); r[kelas] = kl; r[ting] = t; };
   ubah('ADAM', 'TPS', 'TINGKATAN EMPAT'); ubah('IZZ', 'ZAMRUD', ''); p.cache.clear();
   const x = p.panggil(tA, 'belumUnit'); sama([x.murid.some((m) => m[0] === p.id.ADAM || m[0] === p.id.IZZ), x.keluar, x.kelas.reduce((a, z) => a + z[1], 0)], [false, 1, 10]);
+});
+
+console.log('\n== Pengurusan kokurikulum: dokumen ==');
+const ZIP = Buffer.from([0x50, 0x4b, 3, 4, 9, 9]).toString('base64'), dok = (o) => Object.assign({ k: 'jk', j: 'Minit mesyuarat', t: 'Minit mesyuarat JK bil. 1', tarikh: '2026-02-03', nama: 'minit 1.pdf', b64: PDF }, o);
+uji('dokumen: hanya pengurusan memuat naik; semua guru melihat; dokumen terhad disorok daripada guru biasa', () => {
+  const p = baharu(); sama([p.panggil(tA, 'dokumen').boleh, p.panggil(tA, 'dokumen').dokumen, p.panggil(tAdmin, 'dokumen').boleh], [false, [], true]);
+  tolak(() => p.panggil(tA, 'simpanDokumen', dok()), /AKSES_DITOLAK/);
+  p.panggil(tAdmin, 'simpanDokumen', dok()); const x = p.panggil(tAdmin, 'simpanDokumen', dok({ t: 'Minit sulit', terhad: true })), sulit = x.dokumen.find((d) => d.terhad), biasa = x.dokumen.find((d) => !d.terhad);
+  sama([x.dokumen.length, biasa.fail.nama, biasa.fail.jenis, p.panggil(tA, 'dokumen').dokumen.map((d) => [d.t, d.ubah])], [2, 'minit 1.pdf', 'pdf', [['Minit mesyuarat JK bil. 1', false]]]);
+  sama([p.panggil(tA, 'failDokumen', biasa.id).b64, p.panggil(tAdmin, 'failDokumen', sulit.id).mime], [PDF, 'application/pdf']);
+  tolak(() => p.panggil(tA, 'failDokumen', sulit.id), /AKSES_DITOLAK.*terhad/); tolak(() => p.panggil(tA, 'padamDokumen', biasa.id), /AKSES_DITOLAK/);
+});
+uji('dokumen: penyelaras memuat naik, tetapi hanya mengubah dokumennya sendiri', () => {
+  const p = baharu(); p.panggil(tAdmin, 'simpanTetapan', { penyelaras: { kelab: [SITI] } }); const a = p.panggil(tAdmin, 'simpanDokumen', dok()).dokumen[0];
+  const s = p.panggil(tS, 'simpanDokumen', dok({ t: 'Notis bil. 2', j: 'Notis mesyuarat' })).dokumen; sama(s.map((d) => [d.t, d.ubah]).sort(), [['Minit mesyuarat JK bil. 1', false], ['Notis bil. 2', true]]);
+  tolak(() => p.panggil(tS, 'simpanDokumen', dok({ id: a.id })), /AKSES_DITOLAK/); tolak(() => p.panggil(tS, 'padamDokumen', a.id), /AKSES_DITOLAK/);
+  const n = s.find((d) => d.ubah).id; p.panggil(tAdmin, 'simpanDokumen', dok({ id: n, t: 'Notis dibetulkan', j: 'Notis mesyuarat', nama: '', b64: '' })); const k = p.panggil(tS, 'dokumen').dokumen.find((d) => d.id === n);
+  sama([k.t, k.fail.nama, k.oleh, k.ubah], ['Notis dibetulkan', 'minit 1.pdf', SITI, true]); assert.strictEqual(p.panggil(tS, 'padamDokumen', n).dokumen.length, 1);
+});
+uji('dokumen: jenis fail disahkan daripada bait dan sambungan; pautan mesti https; ganti fail membuang fail lama', () => {
+  const p = baharu(), simpan = (o) => p.panggil(tAdmin, 'simpanDokumen', dok(o));
+  [{ nama: 'a.exe', b64: PDF }, { nama: 'a.html', b64: Buffer.from('<script>').toString('base64') }, { nama: 'a.docx', b64: PDF }, { nama: 'a', b64: PDF }].forEach((o) => tolak(() => simpan(o), /Fail mesti PDF/));
+  ['http://contoh.com', 'javascript:alert(1)', 'https://a.com/"onx'].forEach((u) => tolak(() => simpan({ b64: '', nama: '', pautan: u }), /https/));
+  tolak(() => simpan({ b64: '', nama: '' }), /Pilih fail atau isi pautan/); tolak(() => simpan({ k: 'constructor' }), /kategori/); tolak(() => simpan({ j: 'Resepi' }), /jenis/); tolak(() => simpan({ t: ' ' }), /tajuk/); tolak(() => simpan({ tarikh: '2026-02-31' }), /Tarikh/);
+  const a = simpan({ nama: 'Kewangan.XLSX', b64: ZIP }).dokumen[0]; sama([a.fail.jenis, a.fail.nama], ['xlsx', 'Kewangan.xlsx']);
+  const fail = () => p.panggil(tAdmin, 'failDokumen', a.id); assert.ok(/spreadsheetml/.test(fail().mime));
+  const b = simpan({ id: a.id, b64: '', nama: '', pautan: 'https://docs.google.com/document/d/abc/edit' }).dokumen[0]; sama([b.fail, b.pautan], [null, 'https://docs.google.com/document/d/abc/edit']); tolak(fail, /pautan, bukan fail/);
+});
+uji('dokumen: bertahun, kecuali pekeliling dan templat yang kekal dalam semua tahun; tahun yang ditutup dikunci', () => {
+  const p = baharu(); p.panggil(tAdmin, 'simpanDokumen', dok()); p.panggil(tAdmin, 'simpanDokumen', dok({ k: 'pekeliling', j: 'Surat pekeliling', t: 'SPI Bil. 16/2010' })); p.jam = '2026-12-28 09:00:00'; p.panggil(tAdmin, 'simpanTetapan', { tahun: 2027 });
+  const d27 = p.panggil(tAdmin, 'dokumen', 2027), d26 = p.panggil(tAdmin, 'dokumen', 2026); sama([d27.dokumen.map((d) => d.k), d26.dokumen.length, d26.boleh], [['pekeliling'], 2, false]);
+  tolak(() => p.panggil(tAdmin, 'padamDokumen', d26.dokumen.find((d) => d.k === 'jk').id), /milik tahun 2026/);
+});
+
+console.log('\n== Sukan Untuk Semua ==');
+const prog = (o) => Object.assign({ n: 'Larian 1M1S', j: 'desa', tarikh: '2026-10-10', masa: '7.30 pagi', tempat: 'Padang', sasaran: [], guru: [AMINAH], laporan: 'Baik.', gambar: [{ b64: JPG }] }, o);
+uji('sus: penyelaras sukan atau pengurus menambah program; guru bertugas merekod; guru lain melihat sahaja', () => {
+  const p = baharu(); tolak(() => p.panggil(tA, 'simpanSus', prog()), /AKSES_DITOLAK/); p.panggil(tAdmin, 'simpanTetapan', { penyelaras: { sukan: [SITI], kelab: [BADRUL] } }); tolak(() => p.panggil(tB, 'simpanSus', prog()), /AKSES_DITOLAK/);
+  const x = p.panggil(tS, 'simpanSus', prog()); sama([x.guru, x.bil, x.kelas, x.gambar.length, x.urus], [[AMINAH], 0, [], 1, true]);
+  sama([p.panggil(tA, 'sus').program[0].boleh, p.panggil(tB, 'sus').program[0].boleh, p.panggil(tA, 'sus').boleh], [true, false, false]);
+  tolak(() => p.panggil(tB, 'simpanSusKelas', x.id, '4 NILAM', [p.id.ADAM]), /AKSES_DITOLAK/); assert.strictEqual(p.panggil(tA, 'simpanSusKelas', x.id, '4 NILAM', [p.id.ADAM]).bil, 1);
+  const u = p.panggil(tA, 'simpanSus', prog({ id: x.id, guru: [BADRUL], laporan: 'Dikemas kini', gambar: [] })); sama([u.guru, u.laporan, u.bil, u.gambar.length], [[AMINAH], 'Dikemas kini', 1, 0]);          // guru bertugas tidak boleh menukar senarai guru
+  tolak(() => p.panggil(tA, 'padamSus', x.id), /AKSES_DITOLAK/); assert.strictEqual(p.panggil(tS, 'padamSus', x.id).program.length, 0);
+});
+uji('sus: satu kelas direkod tanpa menyentuh kelas lain; murid luar kelas ditolak; rekod kelas boleh dibuang', () => {
+  const p = baharu(), id = p.panggil(tAdmin, 'simpanSus', prog()).id, k = (kl, ids) => p.panggil(tAdmin, 'simpanSusKelas', id, kl, ids);
+  k('4 NILAM', [p.id.ADAM, p.id.AIMAN, p.id.ADAM]); const x = k('5 ZAMRUD', [p.id.HANA]); sama([x.bil, x.kelas], [3, ['4 NILAM', '5 ZAMRUD']]);
+  sama([k('4 NILAM', [p.id.ALYA]).murid.sort(), k('4 DELIMA', []).kelas], [[p.id.ALYA, p.id.HANA].sort(), ['4 DELIMA', '4 NILAM', '5 ZAMRUD']]);
+  tolak(() => k('4 NILAM', [p.id.HANA]), /tiada dalam kelas/); tolak(() => k('9 TIADA', []), /Kelas tidak dijumpai/);
+  const b = k('4 NILAM', null); sama([b.bil, b.kelas], [1, ['4 DELIMA', '5 ZAMRUD']]);
+});
+uji('sus: statistik 1 murid 1 sukan mengira murid sekali; murid pindah tidak dikira; tiada No. KP; tiada kesan pada rumah dan PAJSK', () => {
+  const p = baharu(), rumah0 = JSON.stringify(p.panggil(tAdmin, 'rumah')), pj = () => JSON.stringify(p.panggil(tAdmin, 'pajsk', '4 NILAM').murid), pj0 = pj(), s0 = p.panggil(tA, 'sus'); sama([s0.belum.length, s0.program.length, s0.kelas.map((k) => k[1])], [12, 0, [4, 5, 3]]);
+  const a = p.panggil(tAdmin, 'simpanSus', prog()).id, b = p.panggil(tAdmin, 'simpanSus', prog({ n: 'Sukantara', j: 'tara', tarikh: '2026-10-12' })).id;
+  p.panggil(tAdmin, 'simpanSusKelas', a, '4 NILAM', [p.id.ADAM, p.id.AIMAN]); p.panggil(tAdmin, 'simpanSusKelas', b, '4 NILAM', [p.id.ADAM]);
+  const s = p.panggil(tA, 'sus'); sama([s.kelas.find((k) => k[0] === '4 NILAM'), s.belum.length, s.jantina.L[1] + s.jantina.P[1], s.program.map((z) => z.j)], [['4 NILAM', 5, 2, 3], 10, 2, ['tara', 'desa']]);
+  assert.ok(!/\d{12}/.test(JSON.stringify(s.belum.map((m) => m.slice(1))))); sama([JSON.stringify(p.panggil(tAdmin, 'rumah')) === rumah0, pj() === pj0], [true, true]);
+});
+uji('sus: program akan datang boleh dirancang, tetapi penyertaan hanya mulai tarikh program; input disahkan', () => {
+  const p = baharu(), x = p.panggil(tAdmin, 'simpanSus', prog({ tarikh: '2026-11-20', sasaran: ['4', '5', '4', '9'] })); sama(x.sasaran, ['4', '5']);
+  tolak(() => p.panggil(tAdmin, 'simpanSusKelas', x.id, '4 NILAM', []), /belum berlangsung/); p.jam = '2026-11-20 08:00:00'; p.panggil(tAdmin, 'simpanSusKelas', x.id, '4 NILAM', []); tolak(() => p.panggil(tAdmin, 'simpanSus', prog({ id: x.id, tarikh: '2026-12-01' })), /tidak boleh ditukar/);
+  tolak(() => p.panggil(tAdmin, 'simpanSus', prog({ n: '' })), /nama program/); tolak(() => p.panggil(tAdmin, 'simpanSus', prog({ j: 'toString' })), /jenis program/); tolak(() => p.panggil(tAdmin, 'simpanSus', prog({ tarikh: '2025-01-01' })), /[Tt]arikh/); tolak(() => p.panggil(tAdmin, 'simpanSus', prog({ guru: ['BUKAN GURU'] })), /tiada dalam senarai guru/);
+  p.panggil(tAdmin, 'simpanTetapan', { tahun: 2027 }); tolak(() => p.panggil(tAdmin, 'padamSus', x.id), /tidak dijumpai/); assert.strictEqual(p.panggil(tAdmin, 'sus', 2026).program[0].boleh, false);
 });
 
 console.log('\n== Penyediaan dan statistik ==');

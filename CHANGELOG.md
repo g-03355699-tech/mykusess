@@ -1,5 +1,11 @@
 # Log Perubahan MyKUSESS
 
+## 1.104.0 — 30 Dis 2026
+**Guruku V1.61: Tingkatan 5 yang sudah tamat diasingkan**
+- "T2026" dalam Dashboard ialah Tingkatan 5 tahun 2026; kini dipaparkan sebagai **T5 2026 (tamat)** dan tidak dikira sebagai kelas semasa
+- Peringatan WhatsApp, Laporan, Program 3K, jadual guru bertugas dan carian Klinik hanya mengambil kira kelas yang masih bersekolah
+- Tiada data dipadam; Admin → Kelas & Murid masih menyenaraikan kelas itu di bahagian bawah
+
 ## 1.103.0 — 30 Dis 2026
 **Guruku V1.60: tahun baharu, kumpulan dan giliran guru bertugas**
 - Admin → Minggu → **Sediakan tahun baharu**: tampal minggu, kumpulan guru bertugas dan giliran setahun, semak nama dengan Senarai Guru, kemudian simpan serentak

@@ -5,6 +5,7 @@ import { cachedQuery, snapToArray } from "./cache.js";
 import { icon } from "./icons.js";
 import { loadWaTemplate, buildWaMessage, openWhatsApp } from "./whatsapp.js";
 import { loadWeeks, defaultWeek, weekDateStr, weekOptionsHtml, pasangPilihTahun } from "./weeks.js";
+import { asingKelas, ringkasTamat } from "./kelas.js";
 import { rubrikRekod3k, markahPenuh3k } from "./threek-rubrik.js";
 import {
   collection,
@@ -119,7 +120,8 @@ function groupByTahap(classes) {
 
 async function loadClasses() {
   classListEl.innerHTML = '<li class="class-item muted">Memuatkan...</li>';
-  allClasses = await cachedQuery("classes", "classes", async () => snapToArray(await getDocs(query(collection(db, "classes"), orderBy("name")))));
+  const kelas = asingKelas(await cachedQuery("classes", "classes", async () => snapToArray(await getDocs(query(collection(db, "classes"), orderBy("name"))))));
+  allClasses = kelas.aktif;
 
   if (allClasses.length === 0) {
     classListEl.innerHTML = '<li class="class-item muted">Tiada kelas lagi. Sila tambah kelas di Admin.</li>';
@@ -175,7 +177,7 @@ async function loadClasses() {
           </details>
         </li>`;
     })
-    .join("");
+    .join("") + barisTamat(kelas.tamat, date);
 
   classListEl.querySelectorAll("[data-class-id]").forEach((el) => {
     el.addEventListener("click", () => {
@@ -184,6 +186,16 @@ async function loadClasses() {
   });
 
   renderThreeKList();
+}
+
+// Kohort yang sudah tamat: satu baris makluman, tidak dikira dan tidak boleh ditekan.
+// Hanya untuk tarikh dalam tahun tamat itu; mulai tahun berikutnya baris ini tidak dipaparkan.
+function barisTamat(tamat, date) {
+  const tahun = Number(String(date).slice(0, 4));
+  return ringkasTamat(tamat)
+    .filter((r) => r.murid > 0 && r.tahun >= tahun)
+    .map((r) => `<li class="class-item muted kelas-tamat"><span>T5 ${r.tahun} (tamat)</span><span>${r.murid} murid</span></li>`)
+    .join("");
 }
 
 async function renderThreeKList() {

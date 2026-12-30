@@ -3,6 +3,7 @@ import { requireKetua } from "./auth.js";
 import "./rangka.js"; // kepala laman (log keluar) + bar tab sebaris
 import { applyMenuTab, activateFirstTab } from "./menu-tab.js";
 import { icon } from "./icons.js";
+import { asingKelas } from "./kelas.js";
 import { loadWeeks, defaultWeek, weekOptionsHtml, weekCode, addDays, semuaMinggu, senaraiTahun, pasangPilihTahun } from "./weeks.js";
 import { generateDutyRosterPdf, generateAnalisaKumpulanPdf } from "./report-pdf.js";
 import { HARI_MINGGU, rosterDocId, loadDutySettings, defaultTugasanHarian, publicDutyDocs, giliranMinggu, teksGiliran } from "./duty.js";
@@ -87,7 +88,7 @@ async function settingsFor(tahun) {
 async function loadTahap() {
   const classes = await cachedQuery("classes", "classes", async () => snapToArray(await getDocs(query(collection(db, "classes"), orderBy("name")))));
   const set = new Set();
-  classes.forEach((c) => {
+  asingKelas(classes).aktif.forEach((c) => {
     const name = c.name || "";
     const i = name.indexOf(" ");
     set.add(i === -1 ? name : name.slice(0, i));

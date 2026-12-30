@@ -5,6 +5,7 @@ import "./rangka.js"; // kepala laman (log keluar) + bar tab sebaris
 import { generateAttendancePdf } from "./report-pdf.js";
 import { icon } from "./icons.js";
 import { addDays, tahunMinggu } from "./weeks.js";
+import { asingKelas, namaPaparKelas, tahunTamat } from "./kelas.js";
 import { pasangTahunBaharu } from "./tahun-baharu.js";
 import {
   collection,
@@ -144,11 +145,12 @@ function renderClassList() {
     el.innerHTML = '<p class="muted">Tiada kelas lagi.</p>';
     return;
   }
-  el.innerHTML = classesCache
+  const kelas = asingKelas(classesCache);
+  el.innerHTML = [...kelas.aktif, ...kelas.tamat]
     .map(
       (c) => `
       <div class="list-row">
-        <span>${escapeHtml(c.name)} <span class="muted">(${c.studentCount || 0} murid)</span></span>
+        <span>${escapeHtml(namaPaparKelas(c.name))} <span class="muted">(${tahunTamat(c.name) ? "tamat · " : ""}${c.studentCount || 0} murid)</span></span>
         <div class="actions">
           <button class="btn btn-secondary" data-action="select" data-id="${c.id}">${icon("users")} Urus Murid</button>
           <button class="btn btn-secondary" data-action="rename" data-id="${c.id}">${icon("edit")} Nama Semula</button>
@@ -177,7 +179,7 @@ async function handleClassAction(action, classId) {
   if (action === "select") {
     selectedClassId = classId;
     $("#student-manage-card").hidden = false;
-    $("#student-manage-title").textContent = `Murid - ${cls.name}`;
+    $("#student-manage-title").textContent = `Murid - ${namaPaparKelas(cls.name)}`;
     await loadStudents(classId);
   } else if (action === "rename") {
     const name = prompt("Nama kelas baharu:", cls.name);
@@ -185,7 +187,7 @@ async function handleClassAction(action, classId) {
     await updateDoc(doc(db, "classes", classId), { name: name.trim() });
     await loadClasses();
   } else if (action === "delete") {
-    if (!confirm(`Padam kelas "${cls.name}" beserta semua muridnya? Tindakan ini tidak boleh dibatalkan.`)) return;
+    if (!confirm(`Padam kelas "${namaPaparKelas(cls.name)}" beserta semua muridnya? Tindakan ini tidak boleh dibatalkan.`)) return;
     const studentsSnap = await getDocs(query(collection(db, "students"), where("classId", "==", classId)));
     const batch = writeBatch(db);
     studentsSnap.docs.forEach((d) => batch.delete(d.ref));
@@ -1115,7 +1117,7 @@ function renderReportClassOptions() {
   const current = sel.value;
   sel.innerHTML =
     '<option value="">Semua Kelas</option>' +
-    classesCache.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+    asingKelas(classesCache).aktif.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
   sel.value = current;
 }
 
@@ -1146,8 +1148,8 @@ $("#btn-run-report").addEventListener("click", async () => {
   const rows = snap.docs.map((d) => d.data());
 
   lastReportRows = rows;
-  lastClassNameById = Object.fromEntries(classesCache.map((c) => [c.id, c.name]));
-  lastExpectedClasses = classId ? classesCache.filter((c) => c.id === classId) : classesCache;
+  lastClassNameById = Object.fromEntries(classesCache.map((c) => [c.id, namaPaparKelas(c.name)]));
+  lastExpectedClasses = classId ? classesCache.filter((c) => c.id === classId) : asingKelas(classesCache).aktif;
 
   if (rows.length === 0) {
     resultsEl.innerHTML = '<p class="muted">Tiada rekod untuk tarikh ini.</p>';

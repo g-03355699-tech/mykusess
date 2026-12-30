@@ -9,6 +9,7 @@ import { loadDutyForDate, uniqueNames, rosterDocId, loadDutySettings, HARI_MINGG
 import { buildHistory, rosterTasks, TASK_3K, TASK_PR } from "./agih.js";
 import { normName, loadStaff } from "./staff.js";
 import { cachedQuery, snapToArray } from "./cache.js";
+import { asingKelas, namaPaparKelas } from "./kelas.js";
 import { loadWaTemplate, loadWaTemplateTingkatan, buildWaMessage, openWhatsApp, buildStatusTingkatan, waPreviewHtml } from "./whatsapp.js";
 import { initKerosakan } from "./kerosakan.js";
 import { initKeberadaan } from "./keberadaan.js";
@@ -86,7 +87,8 @@ dateInput.value = params.get("date") || todayStr();
 
 let currentUser = null;
 let currentProfile = null;
-let allowedClasses = [];
+let allowedClasses = []; // kelas yang masih bersekolah
+let kelasTamat = []; // kohort yang sudah tamat (cth. T5 2026) — lihat js/kelas.js
 let weeksList = [];
 
 requireGuru(async (user, profile) => {
@@ -118,7 +120,9 @@ requireGuru(async (user, profile) => {
 });
 
 async function loadClasses() {
-  allowedClasses = await cachedQuery("classes", "classes", async () => snapToArray(await getDocs(query(collection(db, "classes"), orderBy("name")))));
+  const kelas = asingKelas(await cachedQuery("classes", "classes", async () => snapToArray(await getDocs(query(collection(db, "classes"), orderBy("name"))))));
+  allowedClasses = kelas.aktif;
+  kelasTamat = kelas.tamat;
 
   if (allowedClasses.length === 0) {
     classSelect.innerHTML = '<option value="">Pilih kelas...</option>';
@@ -444,7 +448,7 @@ $("#btn-run-report").addEventListener("click", async () => {
   const rows = snap.docs.map((d) => d.data());
 
   lastReportRows = rows;
-  lastClassNameById = Object.fromEntries(allowedClasses.map((c) => [c.id, c.name]));
+  lastClassNameById = Object.fromEntries([...allowedClasses, ...kelasTamat].map((c) => [c.id, namaPaparKelas(c.name)]));
   lastExpectedClasses = classId ? allowedClasses.filter((c) => c.id === classId) : allowedClasses;
 
   if (rows.length === 0) {
@@ -810,7 +814,8 @@ const klinikStatusLine = $("#klinik-status-line");
 
 async function loadAllStudents() {
   const classNameById = Object.fromEntries(allowedClasses.map((c) => [c.id, c.name]));
-  allStudents = (await loadStudentsCached()).map((s) => ({ ...s, className: classNameById[s.classId] || "" }));
+  const idTamat = new Set(kelasTamat.map((c) => c.id));
+  allStudents = (await loadStudentsCached()).filter((s) => !idTamat.has(s.classId)).map((s) => ({ ...s, className: classNameById[s.classId] || "" }));
 }
 
 async function loadKlinikReasons() {

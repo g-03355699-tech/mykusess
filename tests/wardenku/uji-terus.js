@@ -554,6 +554,33 @@ const dalam = (akar, rel) => { const p = path.join(akar, rel); return p.startsWi
   await uji('tiada ralat JavaScript (tab Rekod)', async () => assert.deepStrictEqual(k.ralat.filter((r) => !/Failed to fetch/.test(r)), []));
   await k.ctx.close();
 
+  /* ---------------- Kalendar Outing/PB: tambah banyak sekali gus (v3.20.0) ---------------- */
+  console.log('\n== Kalendar Outing/PB: tambah banyak sekali gus ==');
+  const kb = await konteks({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const bukaKalendar = (role) => kb.page.evaluate((r) => { state.role = r; state.adminTab = 'kalendar'; state.wardenTab = 'kalendar'; document.getElementById('app').innerHTML = scheduleSectionHtml('Admin', '01'); }, role);
+  const jadualDb = () => kb.page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('uji_wfs') || '{}').schedules || {}));
+  await uji('senarai disemak dahulu: baris salah menghalang simpanan, jadual sedia ada dilangkau, tempoh bertindih diberi amaran; label dilepaskan daripada HTML', async () => {
+    await buka(kb.page, A.asas + '/wardenku/?buka=jadual'); await kb.page.waitForFunction(() => typeof jadualPukalHurai === 'function' && !!document.querySelector('#app nav'));
+    await kb.page.evaluate(() => { state.schedules = [{ id: 'a', label: 'Pulang Bermalam 13', dateStart: '2027-01-01', timeStart: '08:00', dateEnd: '2027-01-02', timeEnd: '18:00' }]; });
+    await bukaKalendar('admin'); await kb.page.click('#schPukal summary');
+    await kb.page.fill('#schPukalTeks', 'Outing | 31/2/2027 | 12:30 | 9/1/2027 | 18:00\nOuting | 9/1/2027 | 25:00 | 9/1/2027 | 18:00\nOuting | 9/1/2027 | 18:00 | 9/1/2027 | 12:30\nOuting 9/1/2027\n\nOuting | 9/1/2027 | 12.30 | 2027-01-09 | 18:00');
+    await kb.page.click('#schPukalSemak'); const t1 = await kb.page.innerText('#schPukalHasil');
+    assert.ok(/Baris 1: tarikh tidak sah[\s\S]*Baris 2: masa tidak sah[\s\S]*Baris 3: tamat mesti selepas mula[\s\S]*Baris 4: perlu 5 bahagian/.test(t1), t1); assert.strictEqual(await kb.page.locator('#schPukalSimpan').count(), 0);
+    await kb.page.fill('#schPukalTeks', 'pulang  bermalam 13 | 1/1/2027 | 12:30 | 2/1/2027 | 18:00\nOuting <img src=x onerror=alert(1)> | 2/1/2027 | 12:30 | 2/1/2027 | 18:00\nOuting\t2027-01-09\t12:30\t2027-01-09\t18:00'); assert.strictEqual(await kb.page.innerText('#schPukalHasil'), '');
+    await kb.page.click('#schPukalSemak'); const t2 = await kb.page.innerText('#schPukalHasil');
+    assert.ok(/1 jadual sudah ada, jadi dilangkau/.test(t2) && /bertindih dengan Pulang Bermalam 13/.test(t2) && /Tambah 2 jadual/.test(t2), t2); assert.strictEqual(await kb.page.locator('#schPukalHasil img').count(), 0);
+  });
+  await uji('simpan: semua jadual ditulis dengan struktur sedia ada, dan boleh dibaca oleh tab Jadual; Pentadbir tidak ditawarkan borang ini', async () => {
+    await kb.page.fill('#schPukalTeks', 'Outing/Lawatan - Januari | 9/1/2027 | 12:30 | 9/1/2027 | 18:00\nPulang Bermalam 1 (Wajib) - Sambutan Thaipusam | 21/1/2027 | 16:30 | 24/1/2027 | 18:00'); await kb.page.click('#schPukalSemak'); await tangkap(kb.page, 'wardenku-20-jadual-pukal');
+    assert.ok(await kb.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)); const asal = (await jadualDb()).length;
+    await kb.page.evaluate(() => { window.render = () => {}; }); await kb.page.click('#schPukalSimpan'); await kb.page.waitForFunction(() => /2 jadual ditambah/.test(document.body.innerText));
+    const d = await jadualDb(), p1 = d.find((x) => /Thaipusam/.test(x.label)); assert.strictEqual(d.length, asal + 2);
+    assert.deepStrictEqual([Object.keys(p1).sort(), p1.dateStart, p1.timeStart, p1.dateEnd, p1.timeEnd, p1.createdBy, typeof p1.createdAt], [['createdAt', 'createdBy', 'dateEnd', 'dateStart', 'label', 'timeEnd', 'timeStart'], '2027-01-21', '16:30', '2027-01-24', '18:00', 'Admin', 'number']);
+    assert.deepStrictEqual(await kb.page.evaluate(() => [jadualJenis({ label: 'Pulang Bermalam 1 (Wajib) - Sambutan Thaipusam' }), jadualJenis({ label: 'Lawatan - Mac' }), jadualPukal.teks]), ['pb', 'outing', '']);
+    await bukaKalendar('pentadbir'); assert.strictEqual(await kb.page.locator('#schPukal').count(), 0); assert.deepStrictEqual(kb.ralat, []);
+  });
+  await kb.ctx.close();
+
   console.log('\n== Telefon (360 px) ==');
   const t = await konteks({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await uji('telefon: mod terus muat tanpa limpah; butang rumah cukup besar; empat tab kelihatan', async () => {

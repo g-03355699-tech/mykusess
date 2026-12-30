@@ -52,7 +52,7 @@
    Keep in lockstep with public/kiosk.html's APP_VERSION; bump both together
    on every release, even if only one file actually changed.
    ========================================================================= */
-const APP_VERSION = 'v3.19.0';
+const APP_VERSION = 'v3.20.0';
 const APP_VERSION_DATE = '17 Dis 2026'; // tarikh versi — dipapar dlm footer PDF laporan warden (kemas kini bersama APP_VERSION)
 /* syncAt: masa PELAYAN Firestore pada setiap tulisan ke `requests` & `students`.
    Program desktop outingkusess.exe hanya membaca dokumen yang berubah (where syncAt > terakhir)
@@ -478,6 +478,78 @@ async function deleteSchedule(id){
     render();
   }catch(e){ console.error(e); showToast('Gagal padam jadual. Semak sambungan Firebase.'); }
 }
+/* ---------- Tambah banyak jadual sekali gus (v3.20.0) ----------
+   Senarai ditampal, satu jadual sebaris: Label | Tarikh mula | Masa mula | Tarikh tamat | Masa tamat (dipisah dengan "|", atau tab jika disalin daripada
+   Excel / Google Sheet). Tarikh yyyy-mm-dd atau d/m/yyyy. Disemak dahulu (jadualPukalSemak), kemudian ditulis dalam SATU batch: semua masuk atau tiada langsung.
+   Baris yang salah menghalang simpanan; jadual yang sudah ada (label dan tarikh sama) dilangkau; tempoh bertindih hanya diberi amaran. */
+const JADUAL_PUKAL_HAD = 200;
+let jadualPukal = { teks: '', hasil: null, buka: false };
+function jadualPukalTarikh(s){
+  s = String(s||'').trim();
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s), y, b, h;
+  if(m){ y=+m[1]; b=+m[2]; h=+m[3]; } else if((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s))){ h=+m[1]; b=+m[2]; y=+m[3]; } else return '';
+  const d = new Date(Date.UTC(y, b-1, h));
+  return y>=2020 && y<=2100 && d.getUTCMonth()===b-1 && d.getUTCDate()===h ? d.toISOString().slice(0,10) : '';
+}
+function jadualPukalMasa(s){ const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(s||'').trim()); return m && +m[1]<24 && +m[2]<60 ? `${m[1].padStart(2,'0')}:${m[2]}` : ''; }
+function jadualPukalHurai(teks){
+  const kunci = sc=> `${sc.dateStart}|${sc.dateEnd}|${String(sc.label||'').toLowerCase().replace(/\s+/g,' ').trim()}`;
+  const ada = new Set(state.schedules.map(kunci)), terima = [], ralat = [], langkau = [], tindih = [];
+  String(teks||'').split(/\r?\n/).forEach((baris, i)=>{
+    if(!baris.trim()) return;
+    const s = baris.split(/\t|\|/).map(x=> x.trim().replace(/\s+/g,' ')), no = i+1;
+    if(s.length !== 5){ ralat.push(`Baris ${no}: perlu 5 bahagian, dijumpai ${s.length}.`); return; }
+    const sc = { label: s[0].slice(0,120), dateStart: jadualPukalTarikh(s[1]), timeStart: jadualPukalMasa(s[2]), dateEnd: jadualPukalTarikh(s[3]), timeEnd: jadualPukalMasa(s[4]) };
+    if(!sc.label){ ralat.push(`Baris ${no}: label kosong.`); return; }
+    if(!sc.dateStart || !sc.dateEnd){ ralat.push(`Baris ${no}: tarikh tidak sah.`); return; }
+    if(!sc.timeStart || !sc.timeEnd){ ralat.push(`Baris ${no}: masa tidak sah.`); return; }
+    if(`${sc.dateEnd}T${sc.timeEnd}` <= `${sc.dateStart}T${sc.timeStart}`){ ralat.push(`Baris ${no}: tamat mesti selepas mula.`); return; }
+    if(ada.has(kunci(sc))){ langkau.push(sc); return; }
+    const a = scheduleBounds(sc), t = state.schedules.concat(terima).find(x=>{ const b = scheduleBounds(x); return a.start<=b.end && b.start<=a.end; });
+    if(t) tindih.push(`${sc.label} bertindih dengan ${t.label}.`);
+    ada.add(kunci(sc)); terima.push(sc);
+  });
+  if(terima.length > JADUAL_PUKAL_HAD) ralat.push(`Maksimum ${JADUAL_PUKAL_HAD} jadual setiap kali.`);
+  return { terima, ralat, langkau, tindih };
+}
+function jadualPukalTaip(el){ jadualPukal.teks = el.value; jadualPukal.hasil = null; const k = document.getElementById('schPukalHasil'); if(k) k.innerHTML = ''; }
+function jadualPukalSemak(actorRole){
+  jadualPukal.hasil = jadualPukalHurai(jadualPukal.teks);
+  document.getElementById('schPukalHasil').innerHTML = jadualPukalHasilHtml(actorRole);
+}
+function jadualPukalHasilHtml(actorRole){
+  const h = jadualPukal.hasil;
+  if(!h) return '';
+  const nota = (senarai, tajuk, warna)=> senarai.length ? `<p class="note-line" style="border-left-color:${warna}; margin-top:10px;"><b>${tajuk}</b><br>${senarai.map(escapeHtml).join('<br>')}</p>` : '';
+  const boleh = h.terima.length && !h.ralat.length;
+  return nota(h.ralat, 'Betulkan dahulu:', 'var(--stamp-red)') + nota(h.tindih, 'Semak tempoh bertindih:', 'var(--stamp-amber)') +
+    (h.langkau.length ? `<p class="note-line" style="margin-top:10px;">${h.langkau.length} jadual sudah ada, jadi dilangkau.</p>` : '') +
+    (h.terima.length ? h.terima.map(sc=>`<div class="gatelog-row"><div><span class="ga-name">${escapeHtml(sc.label)}</span><br><span style="color:var(--ink-soft); font-size:12px;">${escapeHtml(jadualTempoh(sc, true))} · ${escapeHtml(sc.dateStart.slice(0,4))}</span></div></div>`).join('') : (h.ralat.length || h.langkau.length ? '' : '<div class="empty">Tiada jadual dalam senarai.</div>')) +
+    (boleh ? `<button class="primary" id="schPukalSimpan" onclick="jadualPukalSimpan('${actorRole}', this)">Tambah ${h.terima.length} jadual</button>` : '');
+}
+async function jadualPukalSimpan(actorRole, btn){
+  if(!bolehUrusKalendar()) return;
+  const h = jadualPukalHurai(jadualPukal.teks);          // disemak semula: jadual mungkin sudah ditambah pada peranti lain
+  if(h.ralat.length || !h.terima.length){ jadualPukalSemak(actorRole); return; }
+  btn.disabled = true; btn.textContent = 'Menyimpan…';
+  try{
+    const batch = db.batch(), masa = Date.now(), baharu = h.terima.map(sc=>{ const ref = db.collection('schedules').doc(), data = { ...sc, createdBy: actorRole, createdAt: masa }; batch.set(ref, data); return { id: ref.id, ...data }; });
+    await batch.commit();
+    baharu.forEach(x=>{ if(!state.schedules.some(s=> s.id===x.id)) state.schedules.push(x); });
+    jadualPukal = { teks: '', hasil: null, buka: false };
+    showToast(`${baharu.length} jadual ditambah.`);
+    render();
+  }catch(e){ console.error(e); btn.disabled = false; btn.textContent = `Tambah ${h.terima.length} jadual`; showToast('Gagal simpan. Tiada jadual ditambah. Semak sambungan dan cuba lagi.'); }
+}
+function jadualPukalHtml(actorRole){
+  return `<details class="form-card" id="schPukal" style="margin-bottom:16px;"${jadualPukal.buka?' open':''} ontoggle="jadualPukal.buka=this.open">
+      <summary style="cursor:pointer; font-weight:600; min-height:32px; line-height:32px;">Tambah banyak sekali gus</summary>
+      <p class="note-line" style="margin-top:10px;">Satu jadual sebaris: <b>Label | Tarikh mula | Masa mula | Tarikh tamat | Masa tamat</b>. Contoh: Outing/Lawatan - Januari | 9/1/2027 | 12:30 | 9/1/2027 | 18:00. Lima lajur daripada Excel atau Google Sheet juga boleh ditampal terus.</p>
+      <div class="field"><label for="schPukalTeks">Senarai jadual</label><textarea id="schPukalTeks" rows="8" spellcheck="false" oninput="jadualPukalTaip(this)">${escapeHtml(jadualPukal.teks)}</textarea></div>
+      <button class="ghost" id="schPukalSemak" onclick="jadualPukalSemak('${actorRole}')">Semak senarai</button>
+      <div id="schPukalHasil">${jadualPukalHasilHtml(actorRole)}</div>
+    </details>`;
+}
 // Kalendar: Warden & Admin boleh tambah/edit/padam; Pentadbir lihat sahaja.
 function bolehUrusKalendar(){ return state.role==='admin' || state.role==='warden'; }
 function scheduleSectionHtml(actorRole, sectionNum){
@@ -499,7 +571,7 @@ function scheduleSectionHtml(actorRole, sectionNum){
         <button class="primary" id="schSubmitBtn" onclick="addSchedule('${actorRole}')">+ Tambah Outing/PB Berjadual</button>
         <button class="ghost" id="schCancelEditBtn" onclick="cancelEditSchedule()" style="display:none;">Batal Edit</button>
       </div>
-    </div>` }
+    </div>${jadualPukalHtml(actorRole)}` }
     ${ sorted.length ? sorted.map(sc=>`
       <div class="gatelog-row">
         <div><span class="ga-name">${escapeHtml(sc.label)}</span><span style="color:var(--ink-soft); font-size:12px;"> · ${fmtDate(sc.dateStart)} ${sc.timeStart||''} → ${fmtDate(sc.dateEnd)} ${sc.timeEnd||''}</span>${ scheduleIsActiveAt(sc, now) ? '<span class="gatelog-tag masuk" style="margin-left:8px;">AKTIF</span>' : '' }</div>

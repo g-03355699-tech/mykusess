@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.102.0 — 30 Dis 2026
+**Wardenku v3.20.0: tambah banyak jadual Outing / PB sekali gus**
+- Kalendar Outing/PB (Warden dan Admin): tampal senarai jadual setahun, atau lima lajur daripada Excel / Google Sheet, semak, kemudian simpan serentak
+- Baris yang salah menghalang simpanan, jadual yang sudah ada dilangkau, dan tempoh bertindih diberi amaran
+
 ## 1.101.0 — 30 Dis 2026
 **Wargaku 1.7.0: gred guru dan staf**
 - Gred dipaparkan di bawah nama dalam senarai guru, selepas jawatan, dan boleh dicari (contohnya DG12)

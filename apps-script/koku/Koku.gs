@@ -15,7 +15,7 @@
  * Deploy: Execute as "Me", Who has access "Anyone". Setiap panggilan mesti membawa token ID Firebase MyKUSESS.
  */
 
-const VERSI = '1.12.0';
+const VERSI = '1.13.0';
 const NAMA_SEKOLAH = 'SM Sains Kuala Selangor';
 
 const KO_INDUK_ID = '167l6bqv-w8nM_khRn37eyo6DUOWBT0RxNLKNBcj9pUo';     // Sheet KusessApp: tab UsersGuru, Users dan APDM
@@ -60,7 +60,7 @@ const KO_UNIT_LALAI = {
 const KO_TAB = {
   tetapan: { nama: 'Tetapan', hdr: ['ID', 'Nilai', 'Oleh', 'Dikemas Kini', 'Dipadam'] },
   unit: { nama: 'Unit', hdr: ['ID', 'Komponen', 'Nama', 'Dikemas Kini', 'Dipadam'] },
-  penasihat: { nama: 'Penasihat', tahunan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Guru', 'Dikemas Kini', 'Dipadam'] },
+  penasihat: { nama: 'Penasihat', tahunan: true, tambahan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Guru', 'Dikemas Kini', 'Dipadam', 'Ditambah Oleh'] },      // Ditambah Oleh: hanya baris tambahPenasihat
   ahli: { nama: 'Ahli', tahunan: true, tambahan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Murid ID', 'Nama', 'Kelas', 'Jantina', 'Jawatan', 'Oleh', 'Dikemas Kini', 'Dipadam', 'Pangkat'] },
   rancang: { nama: 'Perancangan', tahunan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Bil', 'Tarikh', 'Aktiviti', 'Oleh', 'Dikemas Kini', 'Dipadam'] },
   jumpa: { nama: 'Perjumpaan', tahunan: true, hdr: ['ID', 'Unit ID', 'Unit', 'Bil', 'Tarikh', 'Masa Mula', 'Masa Tamat', 'Tempat', 'Aktiviti', 'Anjuran', 'Objektif', 'Laporan',
@@ -89,7 +89,7 @@ let BACA_ = {};        // tab yang sudah dibaca dalam panggilan ini
 /** Fungsi yang boleh dipanggil dari antara muka. Selain muatAwal dan slipSaya (murid), semuanya untuk guru sahaja (wajibKoku_). */
 const KO_API = { statistik, muatAwal, senaraiMurid, unit, simpanUnit, padamUnit, tambahAhli, importAhli, ubahJawatan, buangAhli, simpanRancang, simpanJumpa,
   simpanTanding, senaraiTanding, rekod, padamRekod, tindakan, simpanPdf, menunggu, rumah, pajsk, simpanTetapan, segerakKelas,
-  profil, simpanProfil, simpanPerlembagaan, failPerlembagaan, laporan, simpanLaporan, simpanPdfLaporan, slip, slipSaya, simpanBonus, salinPenasihat, pantau, belumUnit, penilaian, simpanPenilaian, ubahPangkat };
+  profil, simpanProfil, simpanPerlembagaan, failPerlembagaan, laporan, simpanLaporan, simpanPdfLaporan, slip, slipSaya, simpanBonus, salinPenasihat, tambahPenasihat, pantau, belumUnit, penilaian, simpanPenilaian, ubahPangkat };
 
 /** Permintaan: {fn, args: [...], idToken} → {ok, data} atau {ok:false, error}. */
 function doPost(e) {
@@ -785,23 +785,40 @@ function tahunSah_(tahun) {
   if (!(n >= KO_TAHUN_MULA && n <= kini + 1 && n % 1 === 0)) throw new Error('Tahun tidak sah.');
   return n;
 }
-/** PENGURUS: salin guru penasihat tahun lepas ke tahun semasa, bagi unit yang belum ada penasihat sahaja. Guru TPS atau yang tiada dalam UsersGuru ditinggalkan. */
+/** PENGURUS: salin guru penasihat tahun lepas ke tahun semasa, bagi unit yang penasihatnya belum ditetapkan oleh pengurus. Guru yang menambah diri
+ * sendiri (Ditambah Oleh) tidak menghalang salinan unit itu. Guru TPS atau yang tiada dalam UsersGuru ditinggalkan. */
 function salinPenasihat() {
   const saya = wajibKoku_();
   if (!saya.urus) throw new Error('AKSES_DITOLAK: Hanya admin atau pengurus kokurikulum boleh menyalin guru penasihat.');
   return denganKunci_(() => {
     buku_(true);
-    const t = tetapan_().tahun, lama = penasihat_(t - 1), kini = penasihat_(t), guru = guru_().nama.filter(n => !tps_(n)), masa = masaKini_(), baris = [], tinggal = [], unitS = [], ada = [];
+    const t = tetapan_().tahun, lama = penasihat_(t - 1), kini = penasihat_(t), tetap = {}, guru = guru_().nama.filter(n => !tps_(n)), masa = masaKini_(), baris = [], tinggal = [], unitS = [], ada = [];
     if (t <= KO_TAHUN_MULA || !Object.keys(lama).length) throw new Error('Tiada guru penasihat tahun ' + (t - 1) + ' untuk disalin.');
+    baca_('penasihat', t).forEach(r => { if (!r['Ditambah Oleh']) tetap[r['Unit ID']] = 1; });
     unit_().forEach(u => {
       if (!lama[u.id]) return;
-      if (kini[u.id]) { ada.push(u.n); return; }
+      if (tetap[u.id]) { ada.push(u.n); return; }
       let n = 0;
-      lama[u.id].forEach(g => { if (!dalamNama_(guru, g)) { tinggal.push(g + ' (' + u.n + ')'); return; } n++; baris.push({ ID: idBaru_('G') + baris.length, 'Unit ID': u.id, Unit: u.n, Guru: g, 'Dikemas Kini': masa }); });
+      lama[u.id].forEach(g => { if (dalamNama_(kini[u.id], g)) return; if (!dalamNama_(guru, g)) { tinggal.push(g + ' (' + u.n + ')'); return; } n++; baris.push({ ID: idBaru_('G') + baris.length, 'Unit ID': u.id, Unit: u.n, Guru: g, 'Dikemas Kini': masa }); });
       if (n) unitS.push(u.n);
     });
     tambahBaris_('penasihat', t, baris);
     return { unit: unitS.length, guru: baris.length, ada: ada.length, tinggal };
+  });
+}
+/**
+ * Mana-mana guru: tambah guru penasihat (diri sendiri atau guru lain) kepada sesuatu unit (keputusan pengguna, 30 Dis 2026). MENAMBAH SAHAJA: membuang
+ * penasihat kekal untuk pengurus (simpanUnit). Guru yang sudah menjadi penasihat diabaikan. `Ditambah Oleh` = nama guru yang menambah.
+ */
+function tambahPenasihat(idUnit, senarai) {
+  const saya = wajibKoku_(), g = senaraiGuruSah_(senarai);
+  if (!g.length) throw new Error('Pilih sekurang-kurangnya seorang guru.');
+  if (g.length > 10) throw new Error('Maksimum 10 guru setiap kali.');
+  return denganKunci_(() => {
+    buku_(true);
+    const u = unitSah_(idUnit), tahun = tahunKerja_(), masa = masaKini_(), kini = penasihat_(tahun)[u.id] || [], baharu = g.filter(x => !dalamNama_(kini, x));
+    tambahBaris_('penasihat', tahun, baharu.map((x, i) => ({ ID: idBaru_('G') + i, 'Unit ID': u.id, Unit: u.n, Guru: x, 'Dikemas Kini': masa, 'Ditambah Oleh': saya.nama })));
+    return Object.assign(unitPenuh_(saya, u, tahun), { guruBaharu: baharu });
   });
 }
 /** PENGURUS: cipta / ubah unit dan guru penasihatnya bagi tahun yang sedang dibuka. d = {id?, k, n, penasihat: [nama]}. */

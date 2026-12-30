@@ -1,5 +1,12 @@
 # Log Perubahan MyKUSESS
 
+## 1.100.0 — 30 Dis 2026
+**Koku 1.13.0: guru menambah guru penasihat sendiri**
+- Mana-mana guru boleh menjadi guru penasihat sesuatu unit, dan menambah guru lain, dalam tab **Guru penasihat** unit itu
+- Membuang guru penasihat kekal untuk admin dan pengurus kokurikulum
+- Nama guru yang menambah direkod dalam lajur baharu **Ditambah Oleh** (tab Penasihat dalam Google Sheet)
+- Salin guru penasihat tahun lepas masih melengkapkan unit yang gurunya sudah menambah diri sendiri
+
 ## 1.99.0 — 30 Dis 2026
 **Koku 1.12.0: murid belum berunit**
 - Jubin **Belum Berunit**: murid yang belum ada kelab atau persatuan, unit beruniform, sukan, atau satu unit pun, dengan bilangan, tapisan kelas dan carian nama

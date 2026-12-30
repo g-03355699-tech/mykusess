@@ -236,7 +236,7 @@ ke sekolah (Guruku). Butiran: `apps-script/pdpcku/README.md`. Versi: `PDPCKU_CFG
 
 ## Koku (pengurusan kokurikulum)
 - **Antara muka**: `public/koku/` → https://mykusess.web.app/koku/ (jubin **Koku**), tema biru kobalt `#1E40AF`. Halaman utama = jubin bagi setiap modul.
-- **Akses**: guru dalam `UsersGuru` melihat semua; guru penasihat mengubah unitnya; murid (tab `Users`) melihat rekod sendiri sahaja.
+- **Akses**: guru dalam `UsersGuru` melihat semua dan boleh menambah diri sendiri atau guru lain sebagai guru penasihat; guru penasihat mengubah unitnya; murid (tab `Users`) melihat rekod sendiri sahaja.
 - **Data**: satu Google Sheet dan satu folder Google Drive yang dicipta oleh `apps-script/koku/Koku.gs`. OPR ialah PDF A4 yang dijana dalam pelayar
   (jsPDF) dan disimpan dalam Drive apabila dihantar dan apabila disahkan.
 - Butiran akses, kiraan dan penyediaan: `apps-script/koku/README.md`. Versi: `KOKU_CFG.versi` (`public/koku/config.js`) dan `VERSI` (`Koku.gs`).

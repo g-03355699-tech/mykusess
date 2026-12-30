@@ -51,7 +51,7 @@ uji('tanpa token, akaun luar dan fungsi dalaman ditolak; membaca sahaja tidak me
 });
 uji('murid dan akaun luar ditolak bagi SEMUA fungsi selain muatAwal', () => {
   const p = baharu(), fn = ['senaraiMurid', 'unit', 'simpanUnit', 'padamUnit', 'tambahAhli', 'importAhli', 'ubahJawatan', 'buangAhli', 'simpanRancang', 'simpanJumpa', 'simpanTanding', 'senaraiTanding', 'rekod', 'padamRekod', 'tindakan', 'simpanPdf', 'menunggu', 'rumah', 'pajsk', 'simpanTetapan', 'segerakKelas',
-    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan', 'slip', 'simpanBonus', 'salinPenasihat', 'pantau', 'belumUnit', 'penilaian', 'simpanPenilaian', 'ubahPangkat'];
+    'profil', 'simpanProfil', 'simpanPerlembagaan', 'failPerlembagaan', 'laporan', 'simpanLaporan', 'simpanPdfLaporan', 'slip', 'simpanBonus', 'salinPenasihat', 'tambahPenasihat', 'pantau', 'belumUnit', 'penilaian', 'simpanPenilaian', 'ubahPangkat'];
   [tMurid, tLuar].forEach((t) => fn.forEach((f) => tolak(() => p.panggil(t, f, 'K01', 'x', PDF), /TIADA_AKSES/)));
   tolak(() => p.panggil(tMurid, 'statistik'), /TIADA_AKSES/); tolak(() => p.panggil(tA, 'statistik'), /TIADA_AKSES/);
 });
@@ -310,6 +310,22 @@ uji('isu pertandingan: tab lama (tanpa lajur Isu) diluaskan tanpa mengubah data;
   p.panggil(tA, 'simpanTanding', tanding(p, { id: a, isu: 'Murid kelaparan' })); sama(p.panggil(tB, 'rekod', 'tanding', a).isu, 'Murid kelaparan');
 });
 
+uji('tambahPenasihat: mana-mana guru menambah diri dan guru lain, tanpa berganda; membuang kekal untuk pengurus; tahun baharu masih boleh disalin', () => {
+  const p = baharu(), y = (t, tahun, fn, ...args) => { const j = JSON.parse(p.doPostMentah(JSON.stringify({ fn, args, idToken: t, tahun }))); if (!j.ok) { const e = new Error(j.error); e.api = true; throw e; } return j.data; };
+  tolak(() => p.panggil(tB, 'tambahAhli', 'K01', [p.id.HANA]), /AKSES_DITOLAK/);
+  // tab lama tanpa lajur Ditambah Oleh diluaskan
+  const sh = buku(p).sheets['Penasihat 2026']; sh.d.forEach((r) => { r.length = 6; });
+  const x = p.panggil(tB, 'tambahPenasihat', 'K01', [BADRUL, SITI, AMINAH]); sama([x.penasihat, x.guruBaharu, x.boleh], [[AMINAH, BADRUL, SITI], [BADRUL, SITI], true]);
+  sama([sh.d[0][6], sh.d.slice(1).filter((r) => r[1] === 'K01').map((r) => r[6] || '')], ['Ditambah Oleh', ['', BADRUL, BADRUL]]);
+  sama([p.panggil(tB, 'tambahAhli', 'K01', [p.id.HANA]).ditambah, p.panggil(tS, 'tambahPenasihat', 'K01', [BADRUL]).guruBaharu], [1, []]);
+  [[], ['ORANG LUAR'], null].forEach((g) => tolak(() => p.panggil(tB, 'tambahPenasihat', 'K01', g), /Pilih sekurang-kurangnya|tiada dalam senarai guru/)); tolak(() => p.panggil(tB, 'tambahPenasihat', 'ZZZ', [BADRUL]), /Unit tidak dijumpai/);
+  tolak(() => p.panggil(tB, 'simpanUnit', { id: 'K01', n: 'Persatuan Bahasa Melayu', penasihat: [BADRUL] }), /AKSES_DITOLAK/);          // tidak boleh membuang
+  sama(p.panggil(tAdmin, 'simpanUnit', { id: 'K01', n: 'Persatuan Bahasa Melayu', penasihat: [AMINAH, SITI] }).penasihat, [AMINAH, SITI]); tolak(() => p.panggil(tB, 'tambahAhli', 'K01', [p.id.IZZ]), /AKSES_DITOLAK/);
+  // 2027: BADRUL menambah diri sebelum pengurus menyalin; penasihat 2026 tetap disalin tanpa berganda. 2026 ditutup
+  p.jam = '2027-01-10 09:00:00'; p.panggil(tAdmin, 'simpanTetapan', { tahun: 2027 });
+  y(tB, 2027, 'tambahPenasihat', 'K01', [BADRUL, SITI]); sama(y(tAdmin, 2027, 'salinPenasihat'), { unit: 2, guru: 2, ada: 0, tinggal: [] }); sama(y(tB, 2027, 'unit', 'K01', 2027).penasihat.sort(), [AMINAH, BADRUL, SITI]);
+  sama(y(tAdmin, 2027, 'salinPenasihat').guru, 0); tolak(() => y(tB, 2026, 'tambahPenasihat', 'K01', [BADRUL]), /sudah ditutup/);
+});
 uji('peralihan tahun: rekod tahun lepas boleh dikemas kini hingga tarikh admin; tulisan masuk ke tahun yang betul; selepas itu ditutup', () => {
   const p = baharu(), y = (t, tahun, fn, ...args) => { const j = JSON.parse(p.doPostMentah(JSON.stringify({ fn, args, idToken: t, tahun }))); if (!j.ok) { const e = new Error(j.error); e.api = true; throw e; } return j.data; };
   const j1 = p.panggil(tA, 'simpanJumpa', jumpa(p)).id; p.panggil(tA, 'simpanRancang', 'K01', [{ aktiviti: 'Rancang 2026' }]);

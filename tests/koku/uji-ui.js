@@ -276,6 +276,17 @@ async function uji(nama, fn) {
     const pg = await buka(AMINAH, { viewport: { width: 360, height: 740 } }, '#belum'); await pg.waitForSelector('#buSenarai .bu-m'); assert.deepStrictEqual([await pg.locator('.bu-c button[data-k="kelab"]').count() > 0, await pg.locator('.bu-c button:not([data-k="kelab"])').count()], [true, 0]);
     await pg.click('.bu-t [data-p="uniform"]'); assert.strictEqual(await pg.locator('.bu-m input').count(), 0); await pg.click('.bu-t [data-p="kelab"]'); assert.ok(await pg.locator('.bu-m input').count() > 0); await muat(pg, 'belum telefon'); await tangkap(pg, '19-belum-telefon'); await pg.context().close();
   });
+  await uji('guru menambah diri sendiri dan guru lain sebagai penasihat; admin memakai Urus guru penasihat', async () => {
+    const id = p.panggil(tA, 'muatAwal').unit.find((u) => u.id !== 'K01' && !u.penasihat.some((n) => /SITI/.test(n))).id, guru = () => p.panggil(tA, 'unit', id).penasihat;
+    const ps = await buka('g-33333333@moe-dl.edu.my', { viewport: { width: 360, height: 740 } }, '#unit/' + id + '/ahli'); await ps.waitForSelector('.segmen'); assert.strictEqual(await ps.locator('#btnTambahAhli').count(), 0);
+    await ps.click('.segmen [data-t="guru"]'); await ps.waitForSelector('#btnJadiGuru'); assert.strictEqual(await ps.locator('#btnUrusGuru').count(), 0); await muat(ps, 'jadi guru'); await tangkap(ps, '20-jadi-guru');
+    const asal = guru().length; await ps.click('#btnJadiGuru'); await ps.click('#sahBatal'); assert.strictEqual(guru().length, asal);
+    await ps.click('#btnJadiGuru'); await ps.click('#sahOk'); await mesej(ps, /CHE SITI BINTI YUSOF kini guru penasihat/); assert.ok(guru().includes('CHE SITI BINTI YUSOF')); assert.strictEqual(await ps.locator('#btnJadiGuru').count(), 0);
+    await ps.click('#btnTambahGuru'); await ps.click('#tpOk'); await mesej(ps, /Pilih nama guru/); await ps.fill('#tpGuru input', 'AMINAH BINTI ALI'); await ps.dispatchEvent('#tpGuru input', 'change'); await ps.waitForSelector('#tpGuru .orang'); await tangkap(ps, '21-tambah-guru'); await ps.click('#tpOk'); await mesej(ps, /AMINAH BINTI ALI kini guru penasihat/); assert.ok(guru().includes('AMINAH BINTI ALI'));
+    await ke(ps, 'unit/' + id + '/ahli'); assert.strictEqual(await ps.locator('#btnTambahAhli').count(), 1); await ke(ps, ''); assert.ok(await ps.locator('#unitSaya .kb').count() >= 1); await ps.context().close();
+    await ke(adm, 'unit/' + id + '/guru'); assert.deepStrictEqual([await adm.locator('#btnUrusGuru').count(), await adm.locator('#btnJadiGuru, #btnTambahGuru').count()], [1, 0]);
+    p.panggil(tA, 'simpanUnit', { id, n: p.panggil(tA, 'unit', id).unit.n, penasihat: guru().filter((n) => !/AMINAH/.test(n)) });          // ujian seterusnya: AMINAH hanya ada satu unit
+  });
   await uji('buka 2027: salin guru penasihat, tempoh kemas kini 2026, kemudian 2026 ditutup', async () => {
     p.jam = '2026-12-28 09:00:00'; await ke(adm, 'tetapan');          // token tiruan memakai jam sebenar: jangan guna tarikh masa hadapan
      await adm.fill('#t_tahun', '2027'); await adm.fill('#t_kemas', '2027-01-31'); await adm.dispatchEvent('#t_kemas', 'change'); await adm.click('#btnSimpanTahun'); await mesej(adm, /Tetapan disimpan/);

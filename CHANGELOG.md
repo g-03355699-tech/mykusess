@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.105.0 — 30 Dis 2026
+**Guruku V1.62: tukar ketua kumpulan guru bertugas**
+- Ketua → Kumpulan → **Tukar ketua** (Admin): ahli, pengecualian tugasan, giliran setahun dan jadual mingguan dipindahkan sekali kepada ketua baharu
+- Baris **T5 2026 (tamat)** dalam Dashboard dipaparkan sehingga 1 Februari 2027
+
 ## 1.104.0 — 30 Dis 2026
 **Guruku V1.61: Tingkatan 5 yang sudah tamat diasingkan**
 - "T2026" dalam Dashboard ialah Tingkatan 5 tahun 2026; kini dipaparkan sebagai **T5 2026 (tamat)** dan tidak dikira sebagai kelas semasa

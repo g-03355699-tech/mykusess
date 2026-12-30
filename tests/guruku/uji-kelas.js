@@ -147,8 +147,13 @@ function data() {
     await page.screenshot({ path: path.join(OUT, 'guruku-33-t5-2026.png') });
   });
 
-  await uji('Dashboard: tarikh 2027 tidak lagi memaparkan kohort 2026', async () => {
-    await page.fill('#date-input', '2027-01-05');
+  await uji('Dashboard: kohort 2026 dipaparkan sehingga 1/2/2027, tiada mulai 2/2/2027', async () => {
+    for (const tarikh of ['2027-01-05', '2027-02-01']) {
+      await page.fill('#date-input', tarikh);
+      await page.waitForFunction(() => /-\/1/.test(document.querySelector('#class-list .tingkatan-group > summary')?.textContent || ''));
+      assert.deepStrictEqual(await teks('.kelas-tamat'), ['T5 2026 (tamat)144 murid'], tarikh);
+    }
+    await page.fill('#date-input', '2027-02-02');
     await page.waitForFunction(() => !document.querySelector('.kelas-tamat') && document.querySelectorAll('#class-list .tingkatan-group').length === 3);
   });
 

@@ -189,11 +189,10 @@ async function loadClasses() {
 }
 
 // Kohort yang sudah tamat: satu baris makluman, tidak dikira dan tidak boleh ditekan.
-// Hanya untuk tarikh dalam tahun tamat itu; mulai tahun berikutnya baris ini tidak dipaparkan.
+// Dipaparkan sehingga 1 Februari tahun berikutnya (T5 2026: sehingga 1/2/2027), mengikut tarikh yang dipilih.
 function barisTamat(tamat, date) {
-  const tahun = Number(String(date).slice(0, 4));
   return ringkasTamat(tamat)
-    .filter((r) => r.murid > 0 && r.tahun >= tahun)
+    .filter((r) => r.murid > 0 && date <= `${r.tahun + 1}-02-01`)
     .map((r) => `<li class="class-item muted kelas-tamat"><span>T5 ${r.tahun} (tamat)</span><span>${r.murid} murid</span></li>`)
     .join("");
 }

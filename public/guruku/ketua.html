@@ -21,7 +21,7 @@
           <circle cx="46" cy="46" r="12" fill="#c9a24a" stroke="#7b1e3a" stroke-width="2.4"/><path d="M40.5 46.5l4 4 7-8" stroke="#fff" stroke-width="2.6"/>
         </svg>
         <div class="brand-text">
-          <h1>Guruku <span class="versi">V1.61</span></h1>
+          <h1>Guruku <span class="versi">V1.62</span></h1>
           <span class="brand-sub">Ketua Guru Bertugas</span>
           <span class="brand-user" id="user-name"></span>
         </div>
@@ -122,6 +122,22 @@
           <label for="team-ketua-pilih">Ketua Guru Bertugas</label>
           <select id="team-ketua-pilih"></select>
           <p class="muted team-ketua-pilih-note" id="team-ketua-pilih-note"></p>
+          <button class="btn btn-secondary" id="btn-tukar-ketua" type="button" hidden>Tukar ketua</button>
+          <div class="tukar-ketua" id="tukar-ketua" hidden>
+            <label for="tukar-ketua-baharu">Ketua baharu</label>
+            <select id="tukar-ketua-baharu"></select>
+            <p class="muted" id="tukar-ketua-peranan" hidden></p>
+            <label class="ketua-toggle">
+              <input type="checkbox" id="tukar-ketua-lama" />
+              <span id="tukar-ketua-lama-teks"></span>
+            </label>
+            <p class="muted">Ahli, pengecualian tugasan, giliran setahun dan jadual mingguan yang sudah disimpan dipindahkan kepada ketua baharu.</p>
+            <div class="row">
+              <button class="btn btn-primary" id="btn-tukar-ketua-simpan" type="button">Simpan ketua baharu</button>
+              <button class="btn btn-secondary" id="btn-tukar-ketua-batal" type="button">Batal</button>
+            </div>
+          </div>
+          <p class="tukar-ketua-siap" id="tukar-ketua-siap" role="status" hidden></p>
         </div>
         <div class="field">
           <label for="team-name">Nama Kumpulan</label>

@@ -923,7 +923,10 @@ async function loadTeamTab(preferredId, ketuaPilih) {
   }
   const ketuaNama = teachers.find((t) => t.id === editingOwnerKey)?.name || team?.ketuaName || "";
 
-  // Medan "Ketua Guru Bertugas" (Admin sahaja): boleh dipilih hanya utk kumpulan baharu.
+  // Medan "Ketua Guru Bertugas" (Admin sahaja): dipilih terus utk kumpulan baharu; kumpulan sedia ada melalui butang Tukar ketua.
+  tutupTukarKetua();
+  $("#tukar-ketua-siap").hidden = true;
+  $("#btn-tukar-ketua").hidden = !(admin && team);
   const field = $("#team-ketua-field");
   field.hidden = !admin;
   if (admin) {
@@ -936,7 +939,9 @@ async function loadTeamTab(preferredId, ketuaPilih) {
     $("#team-ketua-pilih-note").textContent =
       selId === BARU
         ? "Pilih Ketua Guru Bertugas bagi kumpulan ini. Kumpulan akan muncul sebagai \"kumpulan saya\" apabila ketua tersebut log masuk."
-        : "Ketua kumpulan tidak boleh ditukar. Untuk ketua lain, pilih \"＋ Kumpulan baharu untuk Ketua lain…\".";
+        : team
+          ? "Tekan Tukar ketua untuk memindahkan kumpulan ini kepada ketua lain."
+          : "Untuk ketua lain, pilih \"＋ Kumpulan baharu untuk Ketua lain…\".";
   }
 
   $("#team-name").value = team?.name || (ketuaNama ? `Kumpulan ${ketuaNama}` : "");
@@ -1110,6 +1115,131 @@ $("#btn-team-delete").addEventListener("click", async () => {
   if (w && w.tahun === tahun) {
     await renderTeamSelect(currentTeamId);
     await rerenderRosterKeepState();
+  }
+});
+
+// ---------- TUKAR KETUA (Admin) ----------
+// ID dokumen kumpulan = {tahun}_{staffId ketua}, jadi menukar ketua bermakna memindahkan dokumen itu. Semua rujukan
+// teamId tahun itu (dutySettings.giliran, dutyRoster) ditukar dlm batch yang sama supaya tiada giliran atau jadual terputus.
+function tutupTukarKetua() {
+  $("#tukar-ketua").hidden = true;
+}
+
+function semakPerananKetua() {
+  const t = teachers.find((x) => x.id === $("#tukar-ketua-baharu").value);
+  const el = $("#tukar-ketua-peranan");
+  el.hidden = !t || t.role === "ketua" || t.role === "admin";
+  el.textContent = el.hidden ? "" : `${t.name} belum ada peranan Ketua Guru Bertugas. Tetapkan di Admin → Guru supaya beliau boleh menyusun jadual.`;
+}
+$("#tukar-ketua-baharu").addEventListener("change", semakPerananKetua);
+
+$("#btn-tukar-ketua").addEventListener("click", async () => {
+  const teams = await teamsFor(Number($("#team-year").value));
+  const team = teams.find((t) => t.id === editingTeamId);
+  if (!team) return;
+  const mengetuai = new Map(teams.map((t) => [t.ownerKey, t.name]));
+  const susun = teachers
+    .filter((t) => t.id !== team.ownerKey)
+    .sort((x, y) => (y.role === "ketua") - (x.role === "ketua") || x.name.localeCompare(y.name));
+  $("#tukar-ketua-baharu").innerHTML =
+    '<option value="">Pilih ketua baharu...</option>' +
+    susun
+      .map((t) => {
+        const lain = mengetuai.get(t.id);
+        const nota = lain ? ` — ketua ${lain}` : t.role === "ketua" ? " — Ketua GB" : "";
+        return `<option value="${escapeHtml(t.id)}" ${lain ? "disabled" : ""}>${escapeHtml(t.name + nota)}</option>`;
+      })
+      .join("");
+  const adaLama = teachers.some((t) => t.id === team.ownerKey);
+  $("#tukar-ketua-lama").checked = adaLama && teamMembers.has(team.ownerKey);
+  $("#tukar-ketua-lama").disabled = !adaLama;
+  $("#tukar-ketua-lama-teks").textContent = `${team.ketuaName || "Ketua lama"} kekal dalam kumpulan sebagai ahli`;
+  semakPerananKetua();
+  $("#tukar-ketua-siap").hidden = true;
+  $("#tukar-ketua").hidden = false;
+});
+$("#btn-tukar-ketua-batal").addEventListener("click", tutupTukarKetua);
+
+$("#btn-tukar-ketua-simpan").addEventListener("click", async () => {
+  const tahun = Number($("#team-year").value);
+  const idLama = editingTeamId;
+  const baharu = teachers.find((t) => t.id === $("#tukar-ketua-baharu").value);
+  if (!baharu) return alert("Sila pilih ketua baharu.");
+  const idBaharu = `${tahun}_${baharu.id}`;
+  let nama = $("#team-name").value.replace(/\s+/g, " ").trim();
+  if (!nama) return alert("Sila isi nama kumpulan.");
+
+  const btn = $("#btn-tukar-ketua-simpan");
+  btn.disabled = true;
+  try {
+    // Baca semula daripada pelayan: kumpulan atau giliran mungkin sudah diubah di peranti lain.
+    const [lamaSnap, baharuSnap, tetapanSnap, jadualSnap] = await Promise.all([
+      getDoc(doc(db, "dutyTeams", idLama)),
+      getDoc(doc(db, "dutyTeams", idBaharu)),
+      getDoc(doc(db, "dutySettings", String(tahun))),
+      getDocs(query(collection(db, "dutyRoster"), where("tahun", "==", tahun))),
+    ]);
+    if (!lamaSnap.exists()) throw new Error("Kumpulan ini sudah tiada. Muat semula halaman.");
+    if (baharuSnap.exists()) throw new Error(`${baharu.name} sudah mengetuai ${baharuSnap.data().name}.`);
+    const lama = lamaSnap.data();
+    if (!confirm(`Tukar ketua ${nama} ${tahun}?\n\nDaripada: ${lama.ketuaName || "-"}\nKepada: ${baharu.name}`)) return;
+
+    // Ahli dan pengecualian seperti yang dipaparkan sekarang. Ketua baharu bertugas jika ketua lama bertugas atau beliau sudah menjadi ahli.
+    const ahli = new Set(teamMembers);
+    if (ahli.has(lama.ownerKey)) ahli.add(baharu.id);
+    if ($("#tukar-ketua-lama").checked) ahli.add(lama.ownerKey);
+    else ahli.delete(lama.ownerKey);
+    if (nama === `Kumpulan ${lama.ketuaName}`) nama = `Kumpulan ${baharu.name}`;
+    const cap = { savedBy: currentUser.uid, savedAt: serverTimestamp() };
+
+    const batch = writeBatch(db);
+    batch.set(doc(db, "dutyTeams", idBaharu), {
+      ...lama,
+      name: nama,
+      ownerKey: baharu.id,
+      ketuaName: baharu.name,
+      members: [...ahli],
+      ketuaBertugas: ahli.has(baharu.id),
+      tidakBoleh: Object.fromEntries(Object.entries(teamTidakBoleh).filter(([id, l]) => ahli.has(id) && l.length)),
+      ...cap,
+    });
+    batch.delete(doc(db, "dutyTeams", idLama));
+    const giliran = tetapanSnap.exists() ? tetapanSnap.data().giliran || [] : [];
+    const bilGiliran = giliran.filter((g) => g.teamId === idLama).length;
+    if (bilGiliran) {
+      const giliranBaharu = giliran.map((g) => (g.teamId === idLama ? { ...g, teamId: idBaharu, kumpulan: nama } : g));
+      batch.set(doc(db, "dutySettings", String(tahun)), { giliran: giliranBaharu, ...cap }, { merge: true });
+    }
+    const jadual = jadualSnap.docs.filter((d) => d.data().teamId === idLama);
+    jadual.forEach((d) => batch.set(doc(db, "dutyRoster", d.id), { teamId: idBaharu }, { merge: true }));
+    await batch.commit();
+
+    teamsByYear.delete(tahun);
+    settingsByYear.delete(tahun);
+    rostersByYear.delete(tahun);
+    if (jadual.length) bumpVersion("dutyRoster").catch(() => {});
+    // Salinan awam memaparkan nama ketua: terbit semula minggu ini dan akan datang sahaja.
+    const kini = new Date();
+    const hariIni = new Date(kini - kini.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const terbit = jadual.map((d) => ({ ...d.data(), teamId: idBaharu })).filter((r) => r.mondayDate && addDays(r.mondayDate, 6) >= hariIni);
+    if (terbit.length) terbitAwam(terbit).catch((e) => console.error("Gagal terbit jadual awam:", e));
+
+    if (currentTeamId === idLama) currentTeamId = idBaharu;
+    await loadTeamTab(idBaharu);
+    const w = selectedWeek();
+    if (w && w.tahun === tahun) {
+      await renderTeamSelect(currentTeamId);
+      await rerenderRosterKeepState();
+    }
+    const siap = $("#tukar-ketua-siap");
+    siap.textContent =
+      `${nama} kini diketuai ${baharu.name}. Dipindahkan: ${ahli.size} ahli, ${bilGiliran} minggu giliran, ${jadual.length} jadual mingguan.` +
+      (["ketua", "admin"].includes(baharu.role) ? "" : " Tetapkan peranan Ketua Guru Bertugas beliau di Admin → Guru.");
+    siap.hidden = false;
+  } catch (e) {
+    alert(`Ketua tidak ditukar: ${e.message}`);
+  } finally {
+    btn.disabled = false;
   }
 });
 

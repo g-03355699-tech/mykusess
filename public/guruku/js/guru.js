@@ -623,16 +623,13 @@ async function eksportLaporan(cetak) {
       const monday = laporan.dates[0];
       const w = semuaMinggu(weeksList).find((x) => x.mondayDate === monday);
       const { settings, teams } = await dataGiliran(tahunMinggu(w)).catch(() => ({ settings: null, teams: [] }));
-      const giliran = giliranMinggu(settings, w.week);
-      const team = teams.find((t) => t.id === (laporan.teamId || giliran?.teamId));
       opts.weekCode = kodMinggu(w);
       opts.dutyByDate = Object.fromEntries([...document.querySelectorAll(".guru-hari")].map((i) => [i.dataset.date, i.value.split(";").map((n) => n.replace(/\s+/g, " ").trim()).filter(Boolean)]));
       opts.mingguan = {
         dates: laporan.dates,
         ringkasan: ringkasMingguan(laporan),
         sertakanHarian: $("#report-harian").checked,
-        ketua: team?.ketuaName || "",
-        ...maklumatGiliran(settings, w.week, team),
+        ...maklumatGiliran(settings, w.week, teams, laporan.teamId),
       };
     } else {
       opts.weekCode = $("#pdf-week-code").value.trim();
@@ -1528,7 +1525,7 @@ $("#btn-jadual-pdf").addEventListener("click", async () => {
     tahun,
     minggu: r.minggu,
     weekCode: kodMinggu({ week: r.minggu, mondayDate: r.mondayDate }),
-    ...maklumatGiliran(settings, r.minggu, teams.find((t) => t.id === r.teamId)),
+    ...maklumatGiliran(settings, r.minggu, teams, r.teamId),
     days: HARI_MINGGU.map((hari, i) => {
       const date = addDays(r.mondayDate, i);
       return { hari, date, entries: r.days?.[date] || [], cuti: (r.cuti || []).includes(date) };

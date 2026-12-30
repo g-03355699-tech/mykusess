@@ -42,6 +42,7 @@ const NAMA = ['HASLINDA BINTI YUSOFF', 'AZIZAH BINTI ALI', 'NORADILA BINTI NOR R
 const TUGASAN = ['KLINIK PAGI', 'KLINIK PETANG', 'KEHADIRAN', 'LAPORAN HARIAN', 'UCAPAN PAGI', 'ASRAMA'];
 const duti = fs.readFileSync(path.join(AKAR, 'js', 'duty.js'), 'utf8').replace(/\r\n/g, '\n');
 const CATATAN_LAMA = [...duti.split('const CATATAN_2026 = [\n')[1].split('].join')[0].matchAll(/^ {2}"(.*)",$/gm)].map((m) => m[1]).join('\n');
+const NOTA_LAMA = 'GB LAPORAN HARIAN - CATATAN UCAPAN PENGETUA SEWAKTU PERHIMPUNAN RASMI';
 const VI = 'vi. Guru bertugas asrama - perlu berada di kawasan asrama pada jam 2.00 ptg hingga jam 4.30 petang.';
 
 const tambah = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
@@ -69,6 +70,8 @@ function data(catatan2027 = CATATAN_LAMA) {
     'dutySettings/2027': {
       tugasan: TUGASAN,
       catatan: catatan2027,
+      catatanVersi: catatan2027 === CATATAN_LAMA ? undefined : 2,
+      notaKaki: NOTA_LAMA + '\nNOTA SENDIRI',
       giliran: [
         { minggu: 1, mondayDate: '2027-01-04', teamId: '2027_s0', kumpulan: 'Kumpulan 1', pentadbir: 'Penolong Kanan', cuti: false },
         { minggu: 2, mondayDate: '2027-01-11', teamId: '2027_s0', kumpulan: 'Kumpulan 1', pentadbir: 'GKMP Teknik & Vokasional', cuti: false },
@@ -176,7 +179,7 @@ function data(catatan2027 = CATATAN_LAMA) {
     return hasil;
   };
   const semakPdf2027 = (h) => {
-    ['KUMPULAN : 1', 'TARIKH : 4-JAN-2027 hingga 8-JAN-2027', 'PENTADBIR BERTUGAS : Penolong Kanan', 'vi. Guru bertugas asrama', 'jam 4.30 petang.', 'PENCATAT MINIT MERCU'].forEach((t) => assert.ok(h.teks.includes(t), t + ' :: ' + h.teks));
+    ['KUMPULAN : 1', 'TARIKH : 4-JAN-2027 hingga 8-JAN-2027', 'PENTADBIR BERTUGAS : Penolong Kanan KETUA GURU BERTUGAS : HASLINDA BINTI YUSOFF', 'CATATAN UCAPAN PENTADBIR/GURU BERTUGAS', 'vi. Guru bertugas asrama', 'jam 4.30 petang.', 'NOTA SENDIRI'].forEach((t) => assert.ok(h.teks.includes(t), t + ' :: ' + h.teks));
     assert.ok(!/UCAPAN PERHIMPUNAN RASMI|11-JAN-2027/.test(h.teks), h.teks);
     assert.strictEqual(h.halaman, 1);
   };
@@ -209,12 +212,15 @@ function data(catatan2027 = CATATAN_LAMA) {
     await page.click('.tab-btn[data-tab="tetapan"]');
     await page.selectOption('#settings-year', '2027');
     await page.waitForFunction((vi) => document.querySelector('#settings-catatan').value.endsWith(vi), VI);
+    assert.ok(/PENTADBIR\/GURU BERTUGAS SEWAKTU PERHIMPUNAN RASMI\nNOTA SENDIRI$/.test(await page.inputValue('#settings-nota')));
+    await page.fill('#settings-nota', NOTA_LAMA);
     await page.fill('#settings-catatan', CATATAN_LAMA);
     await page.click('#btn-settings-save');
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('uji_gfs'))['dutySettings/2027'].catatanVersi === 2);
     assert.strictEqual((await fsSemua())['dutySettings/2027'].giliran.length, 2);
     await bukaKetua();
     assert.ok(!(await page.inputValue('#settings-catatan')).includes('vi.'));
+    assert.strictEqual(await page.inputValue('#settings-nota'), NOTA_LAMA);
     await isi(data('Catatan sendiri'));
     await bukaKetua();
     assert.strictEqual(await page.inputValue('#settings-catatan'), 'Catatan sendiri');
@@ -236,7 +242,7 @@ function data(catatan2027 = CATATAN_LAMA) {
     await page.selectOption('#tab-jadual .pilih-tahun', '2026');
     await page.waitForFunction(() => /Ucapan Perhimpunan Rasmi/.test(document.querySelector('#jadual-view')?.textContent || ''));
     const h = await pdf('#btn-jadual-pdf', 'guruku-jadual-2026');
-    assert.ok(/KUMPULAN : 3/.test(h.teks) && /UCAPAN PERHIMPUNAN RASMI/.test(h.teks) && /19-JAN-2026/.test(h.teks), h.teks);
+    assert.ok(/KUMPULAN : 3/.test(h.teks) && /UCAPAN PERHIMPUNAN RASMI/.test(h.teks) && /19-JAN-2026/.test(h.teks) && /UCAPAN PENGETUA SEWAKTU/.test(h.teks), h.teks);
     assert.ok(!/PENTADBIR BERTUGAS|vi\. Guru/.test(h.teks), h.teks);
   });
 

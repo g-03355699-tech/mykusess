@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.109.0 — 30 Dis 2026
+**Guruku V1.66: PDF jadual guru bertugas**
+- Nama Ketua Guru Bertugas sebaris dengan Pentadbir Bertugas
+- Nota kaki GB Laporan Harian kini "catatan ucapan pentadbir/guru bertugas sewaktu perhimpunan rasmi"
+
 ## 1.108.0 — 30 Dis 2026
 **Guruku V1.65: laporan kehadiran dalam tab Kehadiran**
 - Tab Laporan digabungkan ke dalam **Kehadiran** (Rekod | Laporan & Cetak)

@@ -396,8 +396,8 @@ function fmtTarikhPendek(dateStr) {
 }
 
 // Format meniru borang "GURU BERTUGAS & TUGASAN MINGGUAN" (A4 menegak).
-// kumpulan / pentadbir: drpd giliran setahun (maklumatGiliran dlm duty.js); ucapanRasmi: jadual sebelum 2027 sahaja.
-function generateDutyRosterPdfInternal({ tahun, minggu, weekCode, kumpulan, pentadbir, days, threeK, ucapanRasmi, ucapanSemasa, catatan, notaKaki }) {
+// kumpulan / ketua / pentadbir: drpd kumpulan & giliran setahun (maklumatGiliran dlm duty.js); ucapanRasmi: jadual sebelum 2027 sahaja.
+function generateDutyRosterPdfInternal({ tahun, minggu, weekCode, kumpulan, ketua, pentadbir, days, threeK, ucapanRasmi, ucapanSemasa, catatan, notaKaki }) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const fon = pasangFonPdf(doc); // tajuk: Fredoka; teks lain: Quicksand
@@ -428,10 +428,33 @@ function generateDutyRosterPdfInternal({ tahun, minggu, weekCode, kumpulan, pent
   y += 5.5;
   pasangan("KUMPULAN", kumpulan || "-", marginLeft, marginLeft + 24);
   pasangan("TARIKH", julat, kananX, kananX + 22);
-  if (pentadbir) {
+  // Pentadbir dan ketua sebaris; huruf dikecilkan sedikit jika nama panjang, atau dua baris jika masih tidak muat.
+  const orang = [["PENTADBIR BERTUGAS", pentadbir], ["KETUA GURU BERTUGAS", ketua]].filter(([, v]) => v);
+  if (orang.length) {
+    const lebar = ([k, v]) => {
+      doc.setFont(fon.teks, "bold");
+      const label = doc.getTextWidth(k) + 2;
+      doc.setFont(fon.teks, "normal");
+      return { label, semua: label + doc.getTextWidth(`: ${v}`) };
+    };
+    const ruang = pageWidth - marginLeft - marginRight;
+    const jarak = 7;
+    const jumlahLebar = () => orang.reduce((s, o) => s + lebar(o).semua, 0) + jarak * (orang.length - 1);
+    let saiz = 10;
+    while (saiz > 8 && jumlahLebar() > ruang) doc.setFontSize((saiz -= 0.25));
+    const sebaris = jumlahLebar() <= ruang;
+    let x = marginLeft;
     y += 5.5;
-    doc.setFont(fon.teks, "bold");
-    pasangan("PENTADBIR BERTUGAS", pentadbir, marginLeft, marginLeft + doc.getTextWidth("PENTADBIR BERTUGAS") + 3);
+    orang.forEach((o, i) => {
+      if (i && !sebaris) {
+        x = marginLeft;
+        y += 5.5;
+      }
+      const l = lebar(o);
+      pasangan(o[0], o[1], x, x + l.label);
+      x += l.semua + jarak;
+    });
+    doc.setFontSize(10);
   }
   y += 4.5;
 
@@ -686,7 +709,7 @@ function generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, gu
   doc.save(`3K_Tingkatan${tingkatan}_M${minggu}_${tahun}.pdf`);
 }
 
-const APP_VERSION = "V1.65";
+const APP_VERSION = "V1.66";
 // Alamat Guruku pada kaki PDF: hos + folder semasa (gurukusess.web.app, atau mykusess.web.app/guruku)
 const ALAMAT_APP = new URL("./", location.href).href.replace(/^https?:\/\//, "").replace(/\/$/, "");
 

@@ -703,12 +703,12 @@ $("#btn-roster-pdf").addEventListener("click", async () => {
   const settings = await settingsFor(w.tahun);
   const { days, threeK, cuti, perhimpunanRasmi } = collectRoster();
   const ucapanRasmi = await ucapanListFor(w.tahun, currentTeamId, { id: rosterDocId(w.tahun, w.minggu), pr: perhimpunanRasmi });
-  const team = (await teamsFor(w.tahun)).find((t) => t.id === currentTeamId);
+  const teams = await teamsFor(w.tahun);
   generateDutyRosterPdf({
     tahun: w.tahun,
     minggu: w.minggu,
     weekCode: weekCode(weeksList, w.minggu),
-    ...maklumatGiliran(settings, w.minggu, team),
+    ...maklumatGiliran(settings, w.minggu, teams, currentTeamId),
     days: HARI_MINGGU.map((hari, i) => {
       const date = addDays(w.mondayDate, i);
       return { hari, date, entries: days[date] || [], cuti: cuti.includes(date) };
@@ -1317,7 +1317,7 @@ $("#btn-settings-save").addEventListener("click", async () => {
   const lalai = defaultTugasanHarian(tugasan);
   tugasan.filter((t) => !gridTugasan.includes(t)).forEach((t) => HARI_MINGGU.forEach((h) => lalai[h].includes(t) && harian[h].push(t)));
   HARI_MINGGU.forEach((h) => (harian[h] = tugasan.filter((t) => harian[h].includes(t))));
-  const data = { tugasan, tugasanHarian: harian, catatan: $("#settings-catatan").value.trim(), catatanVersi: 2, notaKaki: $("#settings-nota").value.trim() };
+  const data = { tugasan, tugasanHarian: harian, catatan: $("#settings-catatan").value.trim(), catatanVersi: 2, notaKaki: $("#settings-nota").value.trim(), notaVersi: 2 };
   const btn = $("#btn-settings-save");
   btn.disabled = true;
   try {

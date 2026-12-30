@@ -178,7 +178,7 @@ export function pasangTahunBaharu({ writeBatch, uid, selesai }) {
       });
       // Tahun baharu bermula dengan senarai tugasan, catatan dan nota kaki tahun sebelumnya.
       const warisan = {};
-      if (!tetapanSnap.exists() && tetapanLama.exists()) ["tugasan", "tugasanHarian", "catatan", "catatanVersi", "notaKaki"].forEach((m) => tetapanLama.data()[m] !== undefined && (warisan[m] = tetapanLama.data()[m]));
+      if (!tetapanSnap.exists() && tetapanLama.exists()) ["tugasan", "tugasanHarian", "catatan", "catatanVersi", "notaKaki", "notaVersi"].forEach((m) => tetapanLama.data()[m] !== undefined && (warisan[m] = tetapanLama.data()[m]));
       batch.set(
         doc(db, "dutySettings", String(h.tahun)),
         { ...warisan, giliran: h.minggu.map((w) => ({ minggu: w.minggu, mondayDate: w.mondayDate, teamId: w.cuti ? null : idKumpulan(w.kumpulan), kumpulan: w.cuti ? "" : h.kumpulan.find((k) => samaNama(k.nama, w.kumpulan)).nama, pentadbir: w.pentadbir, cuti: w.cuti, catatan: w.catatan })), savedBy: uid(), savedAt: serverTimestamp() },

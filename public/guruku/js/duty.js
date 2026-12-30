@@ -43,8 +43,11 @@ function catatanTahun(tahun, simpanan) {
   return !simpanan.catatanVersi && rapat(simpanan.catatan) === rapat(CATATAN_2026) ? DEFAULT_CATATAN : simpanan.catatan;
 }
 
+const NOTA_UCAPAN_2026 = "GB LAPORAN HARIAN - CATATAN UCAPAN PENGETUA SEWAKTU PERHIMPUNAN RASMI";
+const NOTA_UCAPAN = "GB LAPORAN HARIAN - CATATAN UCAPAN PENTADBIR/GURU BERTUGAS SEWAKTU PERHIMPUNAN RASMI";
+
 export const DEFAULT_NOTA_KAKI = [
-  "GB LAPORAN HARIAN - CATATAN UCAPAN PENGETUA SEWAKTU PERHIMPUNAN RASMI",
+  NOTA_UCAPAN,
   "GB KEHADIRAN SELASA - PENCATAT MINIT MERCU",
 ].join("\n");
 
@@ -69,10 +72,23 @@ export function defaultSettings() {
   return { tugasan: [...DEFAULT_TUGASAN], catatan: DEFAULT_CATATAN, notaKaki: DEFAULT_NOTA_KAKI };
 }
 
+// Sama seperti catatanTahun: baris nota lama ditukar kepada teks V1.66 mulai 2027, kecuali nota sudah disunting (`notaVersi`).
+function notaTahun(tahun, simpanan) {
+  if (Number(tahun) < 2027) return simpanan?.notaKaki ?? DEFAULT_NOTA_KAKI.replace(NOTA_UCAPAN, NOTA_UCAPAN_2026);
+  if (simpanan?.notaKaki === undefined) return DEFAULT_NOTA_KAKI;
+  if (simpanan.notaVersi) return simpanan.notaKaki;
+  return simpanan.notaKaki
+    .split(/\r?\n/)
+    .map((b) => (rapat(b).toUpperCase() === NOTA_UCAPAN_2026 ? NOTA_UCAPAN : b))
+    .join("\n");
+}
+
 export async function loadDutySettings(tahun) {
   const snap = await getDoc(doc(db, "dutySettings", String(tahun)));
   const s = snap.exists() ? { ...defaultSettings(), ...snap.data() } : defaultSettings();
-  s.catatan = catatanTahun(tahun, snap.exists() ? snap.data() : null);
+  const simpanan = snap.exists() ? snap.data() : null;
+  s.catatan = catatanTahun(tahun, simpanan);
+  s.notaKaki = notaTahun(tahun, simpanan);
   if (!s.tugasanHarian) s.tugasanHarian = defaultTugasanHarian(s.tugasan);
   return s;
 }
@@ -92,11 +108,12 @@ export function giliranMinggu(settings, minggu) {
   return (settings?.giliran || []).find((g) => g.minggu === Number(minggu)) || null;
 }
 
-// Kumpulan dan pentadbir bertugas utk kepala PDF jadual. `team` = kumpulan jadual itu (jika diketahui); giliran memberi pentadbir minggu itu.
-export function maklumatGiliran(settings, minggu, team) {
+// Kumpulan, ketua dan pentadbir bertugas utk kepala PDF. Kumpulan = teamId jadual itu, atau kumpulan mengikut giliran jika tiada.
+export function maklumatGiliran(settings, minggu, teams, teamId) {
   const g = giliranMinggu(settings, minggu);
+  const team = (teams || []).find((t) => t.id === (teamId || g?.teamId));
   const kumpulan = team?.name || g?.kumpulan || "";
-  return { kumpulan: kumpulan.replace(/^kumpulan\s+(?=\S)/i, ""), pentadbir: g?.pentadbir || "" };
+  return { kumpulan: kumpulan.replace(/^kumpulan\s+(?=\S)/i, ""), ketua: team?.ketuaName || "", pentadbir: g?.pentadbir || "" };
 }
 
 export function teksGiliran(g) {

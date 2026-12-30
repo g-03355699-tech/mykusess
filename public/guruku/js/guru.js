@@ -13,6 +13,7 @@ import { asingKelas, namaPaparKelas } from "./kelas.js";
 import { loadWaTemplate, loadWaTemplateTingkatan, buildWaMessage, openWhatsApp, buildStatusTingkatan, waPreviewHtml } from "./whatsapp.js";
 import { initKerosakan } from "./kerosakan.js";
 import { initKeberadaan } from "./keberadaan.js";
+import { initUcapan } from "./ucapan.js";
 import { applyMenuTab, activateFirstTab } from "./menu-tab.js";
 
 // Murid satu kelas (dicache ikut kelas) — tab Kehadiran. ~1 bacaan setiap murid kelas itu,
@@ -103,6 +104,7 @@ requireGuru(async (user, profile) => {
   const [, , weeks] = await Promise.all([loadClasses(), loadReasons(), loadWeeks(), menuReady]);
   weeksList = weeks;
   initKeberadaan(weeks);
+  initUcapan(user, profile, weeks);
   renderReportClassOptions();
   initReportDefaults();
   renderTingkatanOptions();

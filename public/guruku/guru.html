@@ -21,7 +21,7 @@
           <circle cx="46" cy="46" r="12" fill="#c9a24a" stroke="#7b1e3a" stroke-width="2.4"/><path d="M40.5 46.5l4 4 7-8" stroke="#fff" stroke-width="2.6"/>
         </svg>
         <div class="brand-text">
-          <h1>Guruku <span class="versi">V1.62</span></h1>
+          <h1>Guruku <span class="versi">V1.63</span></h1>
           <span class="brand-sub">Guru / GB</span>
           <span class="brand-user" id="user-name"></span>
         </div>
@@ -41,6 +41,7 @@
       <button class="tab-btn" data-tab="laporan"><img class="icon" src="https://api.iconify.design/tabler/chart-bar.svg?color=%237b1e3a" alt="" /> Laporan</button>
       <button class="tab-btn" data-tab="3k"><img class="icon" src="https://api.iconify.design/tabler/list-check.svg?color=%237b1e3a" alt="" /> 3K</button>
       <button class="tab-btn" data-tab="klinik"><img class="icon" src="https://api.iconify.design/tabler/first-aid-kit.svg?color=%237b1e3a" alt="" /> Klinik</button>
+      <button class="tab-btn" data-tab="ucapan"><img class="icon" src="https://api.iconify.design/tabler/speakerphone.svg?color=%237b1e3a" alt="" /> Ucapan Pagi</button>
       <button class="tab-btn" data-tab="jadual"><img class="icon" src="https://api.iconify.design/tabler/calendar-week.svg?color=%237b1e3a" alt="" /> Jadual</button>
       <button class="tab-btn" data-tab="analisa"><img class="icon" src="https://api.iconify.design/tabler/chart-dots.svg?color=%237b1e3a" alt="" /> Analisa</button>
       <button class="tab-btn" data-tab="keberadaan"><img class="icon" src="https://api.iconify.design/tabler/map-pin-share.svg?color=%237b1e3a" alt="" /> Keberadaan</button>
@@ -251,6 +252,42 @@
         </table>
         </div>
         <button class="btn btn-secondary mt-16" id="btn-klinik-pdf"><img class="icon" src="https://api.iconify.design/tabler/file-type-pdf.svg?color=%237b1e3a" alt="" /> PDF Klinik</button>
+      </div>
+    </section>
+
+    <!-- TAB: UCAPAN PAGI (perhimpunan pagi) -->
+    <section class="tab-panel" id="tab-ucapan" hidden>
+      <div class="card" id="up-borang">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/speakerphone.svg?color=%237b1e3a" alt="" /> <span id="up-form-tajuk">Catat Ucapan</span></h3>
+        <div class="field">
+          <label for="up-date"><img class="icon" src="https://api.iconify.design/tabler/calendar.svg?color=%237b1e3a" alt="" /> Tarikh perhimpunan</label>
+          <div class="kb-nav">
+            <button type="button" id="up-prev" aria-label="Hari bekerja sebelum">‹</button>
+            <input type="date" id="up-date" />
+            <button type="button" id="up-next" aria-label="Hari bekerja berikut">›</button>
+          </div>
+        </div>
+        <p class="up-bertugas" id="up-bertugas" hidden></p>
+        <div class="field">
+          <label for="up-nama">Nama yang berucap</label>
+          <input type="text" id="up-nama" list="up-nama-senarai" maxlength="120" placeholder="Taip atau pilih nama" autocomplete="off" />
+          <datalist id="up-nama-senarai"></datalist>
+        </div>
+        <div class="field">
+          <label for="up-ucapan">Ucapan / maklumat yang disampaikan</label>
+          <textarea id="up-ucapan" rows="7" maxlength="6000" placeholder="Tulis satu perkara sebaris"></textarea>
+        </div>
+        <div class="up-btns">
+          <button class="btn btn-primary" id="btn-up-simpan" type="button"><img class="icon" src="https://api.iconify.design/tabler/device-floppy.svg?color=%23ffffff" alt="" /> <span id="btn-up-simpan-label">Simpan Ucapan</span></button>
+          <button class="btn btn-secondary" id="btn-up-batal" type="button" hidden>Batal</button>
+        </div>
+        <p class="muted" id="up-status" role="status"></p>
+      </div>
+
+      <div class="card">
+        <h3><img class="icon" src="https://api.iconify.design/tabler/notes.svg?color=%237b1e3a" alt="" /> <span id="up-tajuk">Ucapan dicatat</span></h3>
+        <div id="up-list"></div>
+        <button class="btn btn-primary btn-block mt-16" id="btn-up-pdf" type="button" disabled><img class="icon" src="https://api.iconify.design/tabler/file-type-pdf.svg?color=%23ffffff" alt="" /> PDF Laporan Perhimpunan Pagi</button>
       </div>
     </section>
 

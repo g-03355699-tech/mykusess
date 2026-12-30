@@ -12,6 +12,7 @@ export const MENU_TABS = {
     { id: "laporan", label: "Laporan" },
     { id: "3k", label: "3K" },
     { id: "klinik", label: "Klinik" },
+    { id: "ucapan", label: "Ucapan Pagi" },
     { id: "jadual", label: "Jadual" },
     { id: "analisa", label: "Analisa" },
     { id: "kerosakan", label: "Kerosakan" },

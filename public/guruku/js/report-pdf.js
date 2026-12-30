@@ -667,7 +667,7 @@ function generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, gu
   doc.save(`3K_Tingkatan${tingkatan}_M${minggu}_${tahun}.pdf`);
 }
 
-const APP_VERSION = "V1.62";
+const APP_VERSION = "V1.63";
 // Alamat Guruku pada kaki PDF: hos + folder semasa (gurukusess.web.app, atau mykusess.web.app/guruku)
 const ALAMAT_APP = new URL("./", location.href).href.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
@@ -1029,6 +1029,123 @@ export function generateKeberadaanPdf(opts) {
       doc.text(b, x, sy + 19);
     });
     doc.save(`${opts.fail || "Keberadaan_Guru"}.pdf`);
+  } catch (e) {
+    alert(`Gagal jana PDF: ${e.message}`);
+  }
+}
+
+// ---------- PDF LAPORAN PERHIMPUNAN PAGI (tab Ucapan Pagi, guru.html) — A4 potret ----------
+// Aksara yang tiada dlm Quicksand ditukar kepada yang setara atau dibuang (jika tidak, ia dicetak kosong).
+function teksPdf(s) {
+  return String(s || "")
+    .normalize("NFC")
+    .replace(/[\u2192\u21d2\u27a1]/g, "->")
+    .replace(/[\u2010\u2011\u2012]/g, "-")
+    .replace(/[\u25cf\u25aa\u25a0\u2023\u25e6]/g, "\u2022")
+    .replace(/\t/g, "    ")
+    .replace(/[\u0100-\u024f\u1e00-\u1eff]/g, (c) => c.normalize("NFD")[0]) // cth. huruf transliterasi bertanda
+    .replace(/[^\n\x20-\x7e\u00a0-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026]/g, "");
+}
+
+// opts: {date, minggu, kumpulan, ketua, guruBertugas: [nama], pencatat: [nama], rows: [{nama, ucapan}]}
+export function generateUcapanPagiPdf(opts) {
+  if (!pdfReady()) return;
+  if (!opts.rows?.length) {
+    alert("Belum ada ucapan dicatat untuk tarikh ini.");
+    return;
+  }
+  if (tungguFon(() => generateUcapanPagiPdf(opts))) return;
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const fon = pasangFonPdf(doc); // tajuk: Fredoka; teks lain: Quicksand
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const m = 14;
+    const { tarikh, hari } = formatTarikhMs(opts.date);
+
+    let y = 17;
+    doc.setFont(fon.tajuk, fon.gayaTajuk);
+    doc.setFontSize(15);
+    doc.text("LAPORAN PERHIMPUNAN PAGI", m, y);
+    y += 6;
+    doc.setFontSize(10.5);
+    doc.text("SM SAINS KUALA SELANGOR", m, y);
+    y += 8;
+
+    doc.setFontSize(10);
+    doc.setFont(fon.teks, "bold");
+    const maklumat = [
+      ["TARIKH", `${tarikh} (${hari})`],
+      ["MINGGU", opts.minggu],
+      ["KUMPULAN", opts.kumpulan],
+      ["KETUA GURU BERTUGAS", opts.ketua],
+      ["GURU BERTUGAS", (opts.guruBertugas || []).join(", ")],
+      ["DICATAT OLEH", (opts.pencatat || []).join(", ")],
+    ].filter(([, v]) => v);
+    const nilaiX = m + Math.max(...maklumat.map(([k]) => doc.getTextWidth(k))) + 3;
+    maklumat.forEach(([k, v]) => {
+      doc.setFont(fon.teks, "bold");
+      doc.text(k, m, y);
+      doc.setFont(fon.teks, "normal");
+      const baris = doc.splitTextToSize(teksPdf(v), pageWidth - m - nilaiX - 3);
+      doc.text(":", nilaiX, y);
+      doc.text(baris, nilaiX + 3, y);
+      y += baris.length * 4.6 + 1.2;
+    });
+
+    doc.autoTable({
+      startY: y + 1,
+      margin: { left: m, right: m, top: 16, bottom: 18 },
+      theme: "grid",
+      head: [["BIL", "NAMA", "UCAPAN / MAKLUMAT YANG DISAMPAIKAN"]],
+      body: opts.rows.map((r, i) => [String(i + 1), teksPdf(r.nama), teksPdf(r.ucapan)]),
+      styles: { fontSize: 10.5, cellPadding: 2.6, valign: "top", lineColor: [170, 170, 170], lineWidth: 0.2, textColor: [25, 25, 25] },
+      headStyles: { fillColor: [27, 38, 53], textColor: 255, fontStyle: "bold", halign: "center", fontSize: 9.5 },
+      columnStyles: { 0: { cellWidth: 12, halign: "center" }, 1: { cellWidth: 48, fontStyle: "bold" }, 2: { cellWidth: "auto" } },
+      didDrawPage: () => drawFooter(doc, pageWidth, pageHeight, fon.teks),
+    });
+
+    let sy = doc.lastAutoTable.finalY + 12;
+    if (sy > pageHeight - 46) {
+      doc.addPage();
+      drawFooter(doc, pageWidth, pageHeight, fon.teks);
+      sy = 22;
+    }
+    const w = 74;
+    const penyedia = opts.pencatat?.length === 1 ? opts.pencatat[0] : "";
+    [
+      ["Disediakan oleh,", penyedia, "Guru Bertugas", m],
+      ["Disemak oleh,", opts.ketua, "Ketua Guru Bertugas", pageWidth - m - w],
+    ].forEach(([tajuk, nama, jawatan, x]) => {
+      doc.setFont(fon.teks, "normal");
+      doc.setFontSize(9.5);
+      doc.text(tajuk, x, sy);
+      doc.setLineDashPattern([0.5, 0.8], 0);
+      doc.line(x, sy + 15, x + w, sy + 15);
+      doc.setLineDashPattern([], 0);
+      let ny = sy + 20;
+      if (nama) {
+        const baris = doc.splitTextToSize(teksPdf(nama), w);
+        doc.setFont(fon.teks, "bold");
+        doc.text(baris, x, ny);
+        ny += baris.length * 4.4;
+      }
+      doc.setFont(fon.teks, "normal");
+      doc.text(jawatan, x, ny);
+    });
+
+    // Laporan panjang: nombor halaman pada setiap helaian.
+    const jumlah = doc.getNumberOfPages();
+    if (jumlah > 1) {
+      for (let i = 1; i <= jumlah; i++) {
+        doc.setPage(i);
+        doc.setFont(fon.teks, "normal");
+        doc.setFontSize(8);
+        doc.text(`${i} / ${jumlah}`, pageWidth - m, pageHeight - 8, { align: "right" });
+      }
+    }
+    doc.save(`Perhimpunan_Pagi_${opts.date}.pdf`);
   } catch (e) {
     alert(`Gagal jana PDF: ${e.message}`);
   }

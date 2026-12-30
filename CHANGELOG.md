@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.106.0 — 30 Dis 2026
+**Guruku V1.63: tab Ucapan Pagi**
+- Guru bertugas mencatat nama yang berucap dan ucapan / maklumat yang disampaikan semasa perhimpunan pagi
+- **PDF Laporan Perhimpunan Pagi** bagi setiap tarikh, lengkap dengan kumpulan, guru bertugas dan ruang tandatangan
+
 ## 1.105.0 — 30 Dis 2026
 **Guruku V1.62: tukar ketua kumpulan guru bertugas**
 - Ketua → Kumpulan → **Tukar ketua** (Admin): ahli, pengecualian tugasan, giliran setahun dan jadual mingguan dipindahkan sekali kepada ketua baharu

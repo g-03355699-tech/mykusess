@@ -57,6 +57,9 @@ const DATA = {
   keberadaan: { tajuk: 'KEBERADAAN GURU - MINGGU 44', kumpulan: 'Kumpulan K.Jie', ketua: GURU[4], julatLabel: '30/11/2026 - 04/12/2026', fail: 'Keberadaan_Guru_M44',
     days: ['ISNIN 30/11', 'SELASA 01/12', 'RABU 02/12'].map((label, i) => ({ label, rows: i === 2 ? [] : GURU.slice(0, 3 + i).map((n, k) => ({ nama: n, jenis: ['Kursus', 'Cuti Rehat Khas', 'Mesyuarat'][k % 3], penganjur: ['PPD Kuala Selangor', '-', 'JPN Selangor'][k % 3], tempat: ['Hotel De Palma, Shah Alam', '-', 'Bilik Mesyuarat PPD'][k % 3], tarikh: '30/11 - 01/12', relief: k % 2 ? 'Ya' : '-' })) })) },
 };
+DATA.ucapan = { date: '2027-01-05', minggu: 'M01/2027', kumpulan: 'Kumpulan 1', ketua: GURU[4], guruBertugas: GURU, pencatat: [GURU[1]],
+  rows: [{ nama: GURU[1], ucapan: '1. Kebersihan kelas dan 5S.\n2. Hadir sebelum 7:20 pagi \u2013 \u201ctepat masa\u201d \u2192 disiplin.\n\u25cf Peperiksaan bermula Isnin.' }, { nama: 'Pengetua', ucapan: 'Selamat kembali ke sekolah.' }] };
+DATA.ucapanPanjang = { ...DATA.ucapan, pencatat: GURU.slice(0, 2), rows: Array.from({ length: 4 }, (x, i) => ({ nama: GURU[i], ucapan: Array.from({ length: 40 }, (y, k) => (k + 1) + '. Perkara yang perlu diberi perhatian oleh semua murid pada minggu ini.').join('\n') })) };
 const PENJANA = [
   ['kehadiran', 'generateAttendancePdf', /^Laporan_GB|\.pdf$/, 'LAPORAN GURU BERTUGAS - LAPORAN KEHADIRAN HARIAN', ['M44/2026', 'IBRAHIM BIN KADRI', 'NAMA MURID', 'JUMLAH', 'Demam'], 1],
   ['klinik', 'generateKlinikPdf', /\.pdf$/, 'LAPORAN KLINIK HARIAN', ['JUMLAH MURID', '9 (Pagi 6, Petang 3)', 'Sakit perut'], 1],
@@ -65,6 +68,8 @@ const PENJANA = [
   ['analisaGuru', 'generateAnalisaGuruPdf', /^Analisa_Tugasan_IBRAHIM_BIN_KADRI_2026\.pdf$/, 'ANALISA TUGASAN GURU BERTUGAS 2026', ['TARIKH DIJANA', 'LEBIH', 'MINGGU 45', 'M12'], 1],
   ['kerosakan', 'generateKerosakanPdf', /^Laporan_Kerosakan_\d{4}-\d\d-\d\d\.pdf$/, 'LAPORAN KEROSAKAN SM SAINS KUALA SELANGOR', ['6 laporan', 'TINDAKAN / CATATAN', 'Dalam tindakan', 'Projektor'], 1],
   ['keberadaan', 'generateKeberadaanPdf', /^Keberadaan_Guru_M44\.pdf$/, 'KEBERADAAN GURU - MINGGU 44', ['CATATAN GB', 'Tiada guru keluar / bercuti', 'Disediakan oleh,', 'Pengetua / Penolong Kanan'], 1],
+  ['ucapan', 'generateUcapanPagiPdf', /^Perhimpunan_Pagi_2027-01-05\.pdf$/, 'LAPORAN PERHIMPUNAN PAGI', ['5 JANUARI 2027 (SELASA)', 'M01/2027', 'Kumpulan 1', 'UCAPAN / MAKLUMAT YANG DISAMPAIKAN', '-> disiplin', 'Selamat kembali', 'Disemak oleh,'], 1],
+  ['ucapanPanjang', 'generateUcapanPagiPdf', /^Perhimpunan_Pagi_/, 'LAPORAN PERHIMPUNAN PAGI', ['40. Perkara', '1 / ', 'Ketua Guru Bertugas'], null],
 ];
 
 (async () => {
@@ -149,7 +154,7 @@ const PENJANA = [
       assert.deepStrictEqual(Object.keys(f.fon).sort(), ['Fredoka', 'Quicksand'], JSON.stringify(Object.keys(f.fon)));
       assert.ok(f.fon.Fredoka.join(' ').includes(tajuk), 'tajuk bukan Fredoka: ' + JSON.stringify(f.fon.Fredoka));
       // hanya tajuk (dan kod minggu di sebelahnya) dalam Fredoka
-      assert.ok(f.fon.Fredoka.every((t) => tajuk.includes(t) || /^M\d+\/\d{4}$/.test(t)), JSON.stringify(f.fon.Fredoka));
+      assert.ok(f.fon.Fredoka.every((t) => tajuk.includes(t) || /^M\d+\/\d{4}$|^SM SAINS KUALA SELANGOR$/.test(t)), JSON.stringify(f.fon.Fredoka));
       teksWajib.concat(['Dijana dari sistem Guruku ' + VERSI]).forEach((t) => assert.ok(f.teks.includes(t), 'tiada dalam PDF: ' + t + '\n' + f.teks.slice(0, 900)));
       assert.deepStrictEqual(Object.keys(lama.fon), ['Helvetica']);
       assert.ok(lama.teks.includes(tajuk) && teksWajib.every((t) => lama.teks.includes(t)), 'PDF tanpa fon tidak lengkap');

@@ -5,8 +5,8 @@ import { generateAttendancePdf, generateThreeKPdf, generateKlinikPdf, generateAn
 import { RUBRIK_3K_SEMASA, ANUGERAH_3K, NOTA_ANUGERAH_3K, rubrikRekod3k, itemRubrik3k, markahPenuh3k, indeksTahap3k } from "./threek-rubrik.js";
 import { loadWeeks, defaultWeek, weekOptionsHtml, weekDateStr, weekCode, weekCodeForDate, addDays, weekForDate, semuaMinggu, senaraiTahun, tahunMinggu, kodMinggu, pasangPilihTahun } from "./weeks.js";
 import { icon } from "./icons.js";
-import { loadDutyForDate, uniqueNames, rosterDocId, loadDutySettings, HARI_MINGGU, giliranMinggu, teksGiliran, loadDutyTeams } from "./duty.js";
-import { buildHistory, rosterTasks, TASK_3K, TASK_PR } from "./agih.js";
+import { loadDutyForDate, uniqueNames, rosterDocId, loadDutySettings, HARI_MINGGU, giliranMinggu, teksGiliran, maklumatGiliran, loadDutyTeams } from "./duty.js";
+import { buildHistory, rosterTasks, uprRoster, TASK_3K, TASK_PR } from "./agih.js";
 import { normName, loadStaff } from "./staff.js";
 import { cachedQuery, snapToArray } from "./cache.js";
 import { asingKelas, namaPaparKelas } from "./kelas.js";
@@ -1155,7 +1155,7 @@ async function renderAnalisa() {
     });
     const tk = Object.entries(r.threeK || {}).filter(([, g]) => g === me.name).map(([t]) => t.replace(/^T/i, ""));
     if (tk.length) butiran.push(`3K: Tingkatan ${tk.join(", ")}`);
-    if (r.perhimpunanRasmi?.guru === me.name) butiran.push(`Ucapan Perhimpunan Rasmi: Isnin ${fmtDdMmYy(r.perhimpunanRasmi.date)}`);
+    if (uprRoster(r)?.guru === me.name) butiran.push(`Ucapan Perhimpunan Rasmi: Isnin ${fmtDdMmYy(r.perhimpunanRasmi.date)}`);
     return { minggu: r.minggu, tarikh: `${fmtDdMmYy(r.mondayDate)} - ${fmtDdMmYy(addDays(r.mondayDate, 4))}`, butiran };
   });
   const upcomingHtml = upcoming.length
@@ -1170,7 +1170,7 @@ async function renderAnalisa() {
           });
           const tk = Object.entries(r.threeK || {}).filter(([, g]) => g === me.name).map(([t]) => t);
           if (tk.length) items.push(`<li><strong>3K</strong> — Tingkatan ${escapeHtml(tk.map((t) => t.replace(/^T/i, "")).join(", "))} (sekali seminggu)</li>`);
-          if (r.perhimpunanRasmi?.guru === me.name) items.push(`<li><strong>Ucapan Perhimpunan Rasmi</strong> — Isnin ${fmtDdMmYy(r.perhimpunanRasmi.date)}</li>`);
+          if (uprRoster(r)?.guru === me.name) items.push(`<li><strong>Ucapan Perhimpunan Rasmi</strong> — Isnin ${fmtDdMmYy(r.perhimpunanRasmi.date)}</li>`);
           return `<div class="upcoming-week"><div class="upcoming-head">Minggu ${r.minggu} <span class="duty-date">${fmtDdMmYy(r.mondayDate)} – ${fmtDdMmYy(addDays(r.mondayDate, 4))}</span></div><ul>${items.join("")}</ul></div>`;
         })
         .join("")
@@ -1204,7 +1204,7 @@ async function renderAnalisa() {
     (teamRosters.length ? teamRosters : mine).forEach((r) => rosterTasks(r).forEach((_, n) => names.add(n)));
     peers = [...names];
   }
-  const tasks = [...settings.tugasan, TASK_3K, TASK_PR];
+  const tasks = [...settings.tugasan, TASK_3K, ...(rosters.some(uprRoster) ? [TASK_PR] : [])];
   const avg = (t) => (peers.length ? peers.reduce((s, n) => s + (h.cum.get(n)?.get(t) || 0), 0) / peers.length : null);
   const rows = tasks
     .map((t) => {
@@ -1363,14 +1363,13 @@ async function renderJadual() {
       </div>`;
   }).join("");
   const tk = Object.entries(roster.threeK || {}).sort(([a], [b]) => a.localeCompare(b));
-  const upr = roster.perhimpunanRasmi?.guru;
+  const upr = uprRoster(roster)?.guru;
   el.innerHTML =
     days +
     `<div class="card card-compact">
       <h3>${icon("list-check")} Pengisian Markah 3K</h3>
       ${tk.length ? `<ul class="duty-today duty-compact">${tk.map(([t, g]) => `<li class="${mine(g) ? "is-me" : ""}"><span class="duty-name">${escapeHtml(g)}</span><span class="duty-task">Tingkatan ${escapeHtml(t.replace(/^T/i, ""))}</span></li>`).join("")}</ul>` : '<p class="muted">Belum ditetapkan.</p>'}
-      <h3 class="mt-16">${icon("microphone")} Ucapan Perhimpunan Rasmi</h3>
-      ${upr ? `<ul class="duty-today duty-compact"><li class="${mine(upr) ? "is-me" : ""}"><span class="duty-name">${escapeHtml(upr)}</span><span class="duty-task">Isnin ${fmtDdMmYy(roster.perhimpunanRasmi.date)}</span></li></ul>` : '<p class="muted">Belum ditetapkan.</p>'}
+      ${upr ? `<h3 class="mt-16">${icon("microphone")} Ucapan Perhimpunan Rasmi</h3><ul class="duty-today duty-compact"><li class="${mine(upr) ? "is-me" : ""}"><span class="duty-name">${escapeHtml(upr)}</span><span class="duty-task">Isnin ${fmtDdMmYy(roster.perhimpunanRasmi.date)}</span></li></ul>` : ""}
     </div>` +
     giliran;
 }
@@ -1379,15 +1378,16 @@ $("#btn-jadual-pdf").addEventListener("click", async () => {
   const r = jadualRoster;
   if (!r) return;
   const tahun = Number(r.mondayDate.slice(0, 4));
-  const [settings, rosters] = await Promise.all([loadDutySettings(tahun), rostersYear(tahun)]);
+  const [{ settings, teams }, rosters] = await Promise.all([dataGiliran(tahun), rostersYear(tahun)]);
   const ucapanRasmi = rosters
-    .filter((x) => x.perhimpunanRasmi?.guru && (!r.teamId || x.teamId === r.teamId))
+    .filter((x) => uprRoster(x) && (!r.teamId || x.teamId === r.teamId))
     .map((x) => ({ date: x.perhimpunanRasmi.date, guru: x.perhimpunanRasmi.guru }))
     .sort((a, b) => ((a.date || "") < (b.date || "") ? -1 : 1));
   generateDutyRosterPdf({
     tahun,
     minggu: r.minggu,
     weekCode: kodMinggu({ week: r.minggu, mondayDate: r.mondayDate }),
+    ...maklumatGiliran(settings, r.minggu, teams.find((t) => t.id === r.teamId)),
     days: HARI_MINGGU.map((hari, i) => {
       const date = addDays(r.mondayDate, i);
       return { hari, date, entries: r.days?.[date] || [], cuti: (r.cuti || []).includes(date) };
@@ -1396,7 +1396,7 @@ $("#btn-jadual-pdf").addEventListener("click", async () => {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([t, g]) => ({ tingkatan: t.replace(/^T/i, ""), guru: g })),
     ucapanRasmi,
-    ucapanSemasa: r.perhimpunanRasmi?.date || "",
+    ucapanSemasa: uprRoster(r)?.date || "",
     catatan: settings.catatan,
     notaKaki: settings.notaKaki,
   });

@@ -21,7 +21,7 @@
           <circle cx="46" cy="46" r="12" fill="#c9a24a" stroke="#7b1e3a" stroke-width="2.4"/><path d="M40.5 46.5l4 4 7-8" stroke="#fff" stroke-width="2.6"/>
         </svg>
         <div class="brand-text">
-          <h1>Guruku <span class="versi">V1.63</span></h1>
+          <h1>Guruku <span class="versi">V1.64</span></h1>
           <span class="brand-sub">Ketua Guru Bertugas</span>
           <span class="brand-user" id="user-name"></span>
         </div>
@@ -62,7 +62,7 @@
         <p class="muted" id="roster-team-hint" hidden>Anda belum menetapkan kumpulan untuk tahun ini. Pergi ke tab <strong>Kumpulan</strong> untuk memilih ahli kumpulan anda — dropdown guru akan jadi lebih pendek.</p>
         <p class="muted" id="roster-status"></p>
         <button class="btn btn-primary btn-block" id="btn-roster-auto" type="button"><img class="icon" src="https://api.iconify.design/tabler/wand.svg?color=%23ffffff" alt="" /> Agih Automatik</button>
-        <p class="muted agih-hint">Agih tugasan harian (ikut tab Tetapan), 3K dan Ucapan Perhimpunan Rasmi secara sama rata kepada ahli kumpulan. Tandakan <strong>Cuti</strong> pada hari yang tiada persekolahan dahulu. Tekan sekali lagi untuk cadangan lain; semua boleh diubah sebelum simpan.</p>
+        <p class="muted agih-hint">Agih tugasan harian (ikut tab Tetapan) dan 3K secara sama rata kepada ahli kumpulan. Tandakan <strong>Cuti</strong> pada hari yang tiada persekolahan dahulu. Tekan sekali lagi untuk cadangan lain; semua boleh diubah sebelum simpan.</p>
       </div>
 
       <div class="card">
@@ -79,14 +79,6 @@
         <h3><img class="icon" src="https://api.iconify.design/tabler/list-check.svg?color=%237b1e3a" alt="" /> Pengisian Markah Borang 3K</h3>
         <p class="muted">Seorang guru untuk satu tingkatan. Nama ini diisi automatik sebagai Guru Bertugas dalam tab 3K.</p>
         <div id="roster-threek"></div>
-      </div>
-
-      <div class="card">
-        <h3><img class="icon" src="https://api.iconify.design/tabler/microphone.svg?color=%237b1e3a" alt="" /> Ucapan Perhimpunan Rasmi</h3>
-        <p class="muted">Guru yang memberi ucapan (laporan guru bertugas minggu ini) di perhimpunan rasmi pada <strong id="pr-date-label">Isnin minggu hadapan</strong> — Isnin minggu persekolahan berikutnya; jika minggu berikutnya cuti sekolah, Isnin selepas cuti.</p>
-        <div class="field">
-          <select id="pr-guru"></select>
-        </div>
       </div>
 
       <div class="card">
@@ -216,12 +208,6 @@
       </div>
 
       <div class="card">
-        <h3><img class="icon" src="https://api.iconify.design/tabler/microphone.svg?color=%237b1e3a" alt="" /> Ucapan Perhimpunan Rasmi</h3>
-        <p class="muted">Dijana automatik drpd jadual mingguan yang disimpan (Agih Automatik memilih guru secara adil dlm kumpulan). Tidak perlu diisi di sini.</p>
-        <div id="ucapan-list"></div>
-      </div>
-
-      <div class="card">
         <h3><img class="icon" src="https://api.iconify.design/tabler/notes.svg?color=%237b1e3a" alt="" /> Senarai Tugasan</h3>
         <div class="field">
           <label for="settings-tugasan">Satu tugasan setiap baris (dipaparkan dalam dropdown Tugasan)</label>
@@ -249,7 +235,7 @@
       </div>
           <div class="card">
         <h3><img class="icon" src="https://api.iconify.design/tabler/world.svg?color=%237b1e3a" alt="" /> Paparan Awam (Laman Utama)</h3>
-        <p class="muted">Pelawat yang belum log masuk melihat senarai guru bertugas hari ini di laman utama (nama guru &amp; tugasan, Ketua Guru Bertugas dan Ucapan Perhimpunan Rasmi sahaja). Paparan ini dikemas kini automatik setiap kali jadual disimpan. Tekan butang di bawah untuk menerbitkan semula semua jadual tahun dipilih (cth. jadual yang disimpan sebelum ciri ini wujud).</p>
+        <p class="muted">Pelawat yang belum log masuk melihat senarai guru bertugas hari ini di laman utama (nama guru &amp; tugasan, dan Ketua Guru Bertugas sahaja). Paparan ini dikemas kini automatik setiap kali jadual disimpan. Tekan butang di bawah untuk menerbitkan semula semua jadual tahun dipilih (cth. jadual yang disimpan sebelum ciri ini wujud).</p>
         <button class="btn btn-secondary" id="btn-terbit-awam" type="button"><img class="icon" src="https://api.iconify.design/tabler/world-upload.svg?color=%237b1e3a" alt="" /> Terbit Semula Jadual Tahun Ini</button>
         <p class="muted" id="terbit-awam-status"></p>
       </div>

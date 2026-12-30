@@ -4,12 +4,12 @@ import "./rangka.js"; // kepala laman (log keluar) + bar tab sebaris
 import { applyMenuTab, activateFirstTab } from "./menu-tab.js";
 import { icon } from "./icons.js";
 import { asingKelas } from "./kelas.js";
-import { loadWeeks, defaultWeek, weekOptionsHtml, weekCode, addDays, semuaMinggu, senaraiTahun, pasangPilihTahun } from "./weeks.js";
+import { loadWeeks, defaultWeek, weekOptionsHtml, weekCode, addDays, senaraiTahun, pasangPilihTahun } from "./weeks.js";
 import { generateDutyRosterPdf, generateAnalisaKumpulanPdf } from "./report-pdf.js";
-import { HARI_MINGGU, rosterDocId, loadDutySettings, defaultTugasanHarian, publicDutyDocs, giliranMinggu, teksGiliran } from "./duty.js";
+import { HARI_MINGGU, rosterDocId, loadDutySettings, defaultTugasanHarian, publicDutyDocs, giliranMinggu, teksGiliran, maklumatGiliran } from "./duty.js";
 import { loadStaff, ROLE_LABELS } from "./staff.js";
 import { cachedQuery, snapToArray, bumpVersion, refreshVersions } from "./cache.js";
-import { agihAutomatik, buildHistory, rosterTasks, TASK_3K, TASK_PR } from "./agih.js";
+import { agihAutomatik, buildHistory, rosterTasks, uprRoster, TASK_3K, TASK_PR } from "./agih.js";
 import {
   collection,
   getDocs,
@@ -192,6 +192,7 @@ function teacherOptions(selected, date) {
 // Guru tidak dapat bertugas minggu ini: {"YYYY-MM-DD": [nama]} — sumber kebenaran ialah kotak
 // tanda dlm #roster-avail; disalin ke sini supaya dropdown & agihan boleh merujuknya.
 let tidakHadirState = {};
+let uprLama = null; // Ucapan Perhimpunan Rasmi jadual sebelum 2027 (lihat uprRoster)
 
 function tugasanOptions(tugasanList, selected) {
   const list = [...tugasanList];
@@ -241,10 +242,8 @@ async function renderRoster(data) {
       </div>`;
   }).join("");
 
-  // Ucapan (laporan GB) di Perhimpunan Rasmi pada Isnin minggu persekolahan berikutnya.
-  const prDate = nextMondayDate(w);
-  $("#pr-date-label").textContent = `Isnin ${fmtTarikh(prDate)}`;
-  $("#pr-guru").innerHTML = teacherOptions(data?.perhimpunanRasmi?.guru || "");
+  // Ucapan Perhimpunan Rasmi tidak lagi disusun di sini; rekod 2026 dikekalkan jika jadual lama disimpan semula.
+  uprLama = uprRoster({ tahun: w.tahun, perhimpunanRasmi: data?.perhimpunanRasmi });
 
   const threeK = data?.threeK || {};
   $("#roster-threek").innerHTML = tahapList.length
@@ -317,12 +316,6 @@ function updateConflicts() {
     el.classList.toggle("larang", larang);
     if (larang) (n++, nLarang++);
   });
-  const prField = $("#pr-guru")?.closest(".field");
-  if (prField) {
-    const larang = dilarang($("#pr-guru").value, TASK_PR);
-    prField.classList.toggle("larang", larang);
-    if (larang) (n++, nLarang++);
-  }
   const warn = $("#avail-warning");
   warn.hidden = n === 0;
   warn.textContent = n
@@ -349,11 +342,10 @@ $("#roster-avail").addEventListener("change", async (e) => {
 // Ganti hanya baris bercanggah dgn guru tersedia yg paling kurang beban & belum bertugas hari itu.
 $("#btn-roster-ganti").addEventListener("click", () => {
   const names = activeNames();
-  const { days, threeK, perhimpunanRasmi } = collectRoster();
+  const { days, threeK } = collectRoster();
   const load = new Map(names.map((n) => [n, 0]));
   Object.values(days).flat().forEach((e) => load.has(e.guru) && load.set(e.guru, load.get(e.guru) + 1));
   Object.values(threeK).forEach((g) => load.has(g) && load.set(g, load.get(g) + 1));
-  if (perhimpunanRasmi?.guru && load.has(perhimpunanRasmi.guru)) load.set(perhimpunanRasmi.guru, load.get(perhimpunanRasmi.guru) + 1);
   let replaced = 0;
   let gagal = 0;
   document.querySelectorAll(".duty-day").forEach((day) => {
@@ -377,7 +369,7 @@ $("#btn-roster-ganti").addEventListener("click", () => {
       replaced++;
     });
   });
-  // 3K & Ucapan Perhimpunan Rasmi yang diberi kpd guru dikecualikan.
+  // 3K yang diberi kpd guru dikecualikan.
   const gantiSelect = (sel, task) => {
     const pool = names.filter((n) => !dilarang(n, task));
     if (!pool.length) return (gagal++, undefined);
@@ -388,19 +380,11 @@ $("#btn-roster-ganti").addEventListener("click", () => {
     replaced++;
   };
   document.querySelectorAll(".threek-duty.larang .threek-duty-guru").forEach((sel) => gantiSelect(sel, TASK_3K));
-  if ($("#pr-guru")?.closest(".field").classList.contains("larang")) gantiSelect($("#pr-guru"), TASK_PR);
   dirty = true;
   updateConflicts();
   renderSummary();
   $("#roster-status").textContent = `${replaced} tugasan diganti${gagal ? `, ${gagal} tiada pengganti (semua ahli tidak dapat bertugas)` : ""} — semak & Simpan Jadual.`;
 });
-
-// Isnin minggu persekolahan seterusnya (ikut senarai minggu e-RPH; cuti sekolah dilangkau).
-function nextMondayDate(w) {
-  const semua = semuaMinggu(weeksList); // minggu terakhir tahun ini → minggu pertama tahun berikutnya, jika sudah disediakan
-  const idx = semua.findIndex((x) => x.mondayDate === w.mondayDate);
-  return semua[idx + 1]?.mondayDate || addDays(w.mondayDate, 7);
-}
 
 // Ringkasan agihan: guru × hari (bil. tugas), 3K & jumlah — bantu KGB agih tugas secara adil.
 const HARI_PENDEK = ["ISN", "SEL", "RAB", "KHA", "JUM"];
@@ -408,13 +392,11 @@ const HARI_PENDEK = ["ISN", "SEL", "RAB", "KHA", "JUM"];
 function renderSummary() {
   const el = $("#roster-summary");
   if (!el) return;
-  const { days, threeK, perhimpunanRasmi } = collectRoster();
+  const { days, threeK } = collectRoster();
   const dates = Object.keys(days).sort();
   const names = [...activeNames()];
   dates.forEach((d) => days[d].forEach((e) => names.includes(e.guru) || names.push(e.guru)));
   Object.values(threeK).forEach((g) => names.includes(g) || names.push(g));
-  const prGuru = perhimpunanRasmi?.guru || "";
-  if (prGuru && !names.includes(prGuru)) names.push(prGuru);
   if (names.length === 0) {
     el.innerHTML = '<p class="muted">Tiada guru.</p>';
     return;
@@ -422,9 +404,8 @@ function renderSummary() {
   const rows = names.map((name) => {
     const perDay = dates.map((d) => days[d].filter((e) => e.guru === name).map((e) => e.tugasan));
     const tk = Object.entries(threeK).filter(([, g]) => g === name).map(([t]) => t);
-    const pr = prGuru === name ? 1 : 0;
-    const total = perDay.reduce((s, l) => s + l.length, 0) + tk.length + pr;
-    return { name, perDay, tk, pr, total };
+    const total = perDay.reduce((s, l) => s + l.length, 0) + tk.length;
+    return { name, perDay, tk, total };
   });
   const totals = rows.map((r) => r.total);
   const max = Math.max(...totals);
@@ -433,7 +414,7 @@ function renderSummary() {
   rows.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
   el.innerHTML = `
     <div class="agih-wrap"><table class="agih-table">
-      <thead><tr><th>Guru</th>${HARI_PENDEK.map((h) => `<th>${h}</th>`).join("")}<th>3K</th><th title="Ucapan Perhimpunan Rasmi">UPR</th><th>Jum</th></tr></thead>
+      <thead><tr><th>Guru</th>${HARI_PENDEK.map((h) => `<th>${h}</th>`).join("")}<th>3K</th><th>Jum</th></tr></thead>
       <tbody>${rows
         .map((r) => {
           const cls = r.total === 0 ? "zero" : r.total === max && max - min >= 2 ? "high" : "";
@@ -446,7 +427,6 @@ function renderSummary() {
               })
               .join("")}
             <td class="agih-3k" title="3K ${escapeHtml(r.tk.join(", "))}">${r.tk.length ? escapeHtml(r.tk.join(" ")) : "·"}</td>
-            <td class="agih-3k">${r.pr ? "✓" : "·"}</td>
             <td class="agih-total">${r.total}</td>
           </tr>`;
         })
@@ -485,9 +465,9 @@ document.addEventListener("change", (e) => {
     empty.hidden = day.querySelectorAll(".duty-row").length > 0;
     empty.textContent = cutiBox.checked ? "Cuti — tiada guru bertugas." : "Tiada guru bertugas lagi.";
   }
-  if (e.target.closest(".duty-guru, .duty-tugasan, .threek-duty-guru, #pr-guru")) updateConflicts();
-  if (e.target.closest(".duty-guru, .duty-tugasan, .threek-duty-guru, #pr-guru")) markRepeats();
-  if (e.target.closest("#roster-days, #roster-threek, #pr-guru")) {
+  if (e.target.closest(".duty-guru, .duty-tugasan, .threek-duty-guru")) updateConflicts();
+  if (e.target.closest(".duty-guru, .duty-tugasan, .threek-duty-guru")) markRepeats();
+  if (e.target.closest("#roster-days, #roster-threek")) {
     dirty = true;
     renderSummary();
   }
@@ -506,11 +486,8 @@ function collectRoster() {
     if (v) threeK[el.dataset.tingkatan] = v;
   });
   const cuti = [...document.querySelectorAll(".duty-day")].filter((d) => d.querySelector(".duty-cuti")?.checked).map((d) => d.dataset.date);
-  const w = selectedWeek();
-  const prGuru = $("#pr-guru")?.value || "";
-  const perhimpunanRasmi = prGuru && w ? { guru: prGuru, date: nextMondayDate(w) } : null;
   const tidakHadir = document.querySelector("#roster-avail .avail-off") ? readAvail() : tidakHadirState;
-  return { days, threeK, cuti, perhimpunanRasmi, tidakHadir };
+  return { days, threeK, cuti, perhimpunanRasmi: uprLama, tidakHadir };
 }
 
 // Lukis semula jadual (cth. selepas senarai guru/tugasan berubah) tanpa hilang input semasa.
@@ -597,12 +574,6 @@ function markRepeats() {
     el.classList.toggle("repeat", r);
     if (r) n++;
   });
-  const pr = $("#pr-guru");
-  if (pr) {
-    const r = !!pr.value && (last.get(pr.value) || new Set()).has(TASK_PR);
-    pr.closest(".field").classList.toggle("repeat", r);
-    if (r) n++;
-  }
   return n;
 }
 
@@ -616,7 +587,7 @@ $("#btn-roster-auto").addEventListener("click", async () => {
   }
   if (!currentTeamId && !confirm(`Tiada kumpulan dipilih — agih kepada SEMUA ${names.length} guru? (Disyorkan: pilih kumpulan anda dahulu.)`)) return;
   const current = collectRoster();
-  const hasData = Object.values(current.days).some((l) => l.length) || Object.keys(current.threeK).length || current.perhimpunanRasmi;
+  const hasData = Object.values(current.days).some((l) => l.length) || Object.keys(current.threeK).length;
   if (hasData && !confirm("Gantikan jadual semasa dengan agihan automatik?")) return;
   const settings = await settingsFor(w.tahun);
   const harian = settings.tugasanHarian || defaultTugasanHarian(settings.tugasan);
@@ -627,7 +598,7 @@ $("#btn-roster-auto").addEventListener("click", async () => {
   $("#roster-status").textContent = "Mengira agihan paling adil...";
   await refreshHistory();
   const result = agihAutomatik({ names, harianByHari: harian, dates, tahap: tahapList, tidakHadir: current.tidakHadir, history: historyNow, tidakBoleh: larangNow() });
-  await renderRoster({ days: result.days, threeK: result.threeK, cuti: current.cuti, perhimpunanRasmi: { guru: result.prGuru }, tidakHadir: current.tidakHadir });
+  await renderRoster({ days: result.days, threeK: result.threeK, cuti: current.cuti, perhimpunanRasmi: current.perhimpunanRasmi, tidakHadir: current.tidakHadir });
   const kosong = Object.values(result.days).flat().filter((e) => !e.guru).length;
   if (kosong) alert(`${kosong} tugasan tidak dapat diagih kerana semua ahli tidak dapat bertugas pada hari tersebut. Sila isi secara manual (pilih "Semua guru" untuk guru ganti).`);
   dirty = true;
@@ -714,13 +685,13 @@ $("#btn-terbit-awam").addEventListener("click", async () => {
   }
 });
 
-// Senarai Ucapan Perhimpunan Rasmi setahun = guru UPR drpd setiap jadual mingguan yang disimpan
+// Senarai Ucapan Perhimpunan Rasmi setahun (PDF jadual sebelum 2027) = guru UPR drpd setiap jadual mingguan yang disimpan
 // (bagi kumpulan dipilih; semua jika tiada), + nilai semasa minggu yang sedang disunting.
 async function ucapanListFor(tahun, teamId, current) {
   const rosters = await rostersFor(tahun);
   const list = rosters
     .filter((r) => r.id !== current?.id && (!teamId || r.teamId === teamId))
-    .filter((r) => r.perhimpunanRasmi?.guru)
+    .filter(uprRoster)
     .map((r) => ({ date: r.perhimpunanRasmi.date, guru: r.perhimpunanRasmi.guru, minggu: r.minggu, teamId: r.teamId }));
   if (current?.pr?.guru) list.push({ date: current.pr.date, guru: current.pr.guru, teamId });
   return list.sort((a, b) => ((a.date || "") < (b.date || "") ? -1 : 1));
@@ -730,20 +701,21 @@ $("#btn-roster-pdf").addEventListener("click", async () => {
   const w = selectedWeek();
   if (!w) return;
   const settings = await settingsFor(w.tahun);
-  const ucapanRasmi = await ucapanListFor(w.tahun, currentTeamId, { id: rosterDocId(w.tahun, w.minggu), pr: collectRoster().perhimpunanRasmi });
   const { days, threeK, cuti, perhimpunanRasmi } = collectRoster();
+  const ucapanRasmi = await ucapanListFor(w.tahun, currentTeamId, { id: rosterDocId(w.tahun, w.minggu), pr: perhimpunanRasmi });
+  const team = (await teamsFor(w.tahun)).find((t) => t.id === currentTeamId);
   generateDutyRosterPdf({
     tahun: w.tahun,
     minggu: w.minggu,
     weekCode: weekCode(weeksList, w.minggu),
+    ...maklumatGiliran(settings, w.minggu, team),
     days: HARI_MINGGU.map((hari, i) => {
       const date = addDays(w.mondayDate, i);
       return { hari, date, entries: days[date] || [], cuti: cuti.includes(date) };
     }),
-    perhimpunanRasmi,
     threeK: tahapList.map((t) => ({ tingkatan: t.replace(/^T/i, ""), guru: threeK[t] || "" })),
     ucapanRasmi,
-    ucapanSemasa: collectRoster().perhimpunanRasmi?.date || "",
+    ucapanSemasa: perhimpunanRasmi?.date || "",
     catatan: settings.catatan,
     notaKaki: settings.notaKaki,
   });
@@ -786,7 +758,7 @@ async function renderAnalisa() {
     el.innerHTML = '<p class="muted">Belum ada jadual yang disimpan untuk pilihan ini.</p>';
     return;
   }
-  const tasks = [...settings.tugasan, TASK_3K, TASK_PR];
+  const tasks = [...settings.tugasan, TASK_3K, ...(rosters.some(uprRoster) ? [TASK_PR] : [])];
   const label = (t) => (t === TASK_PR ? "UPR" : t === TASK_3K ? "3K" : t.split(" ").map((w) => w.slice(0, 3)).join(" "));
   const h = buildHistory(rosters, "9999-12-31");
   // Ulangan: tugas sama dlm dua minggu bertugas berturut-turut guru itu.
@@ -894,7 +866,7 @@ const BARU = "__baru"; // pilihan Admin: kumpulan baharu utk Ketua lain
 const isAdminNow = () => currentProfile?.role === "admin";
 let teamTidakBoleh = {}; // staffId → [tugasan dikecualikan] (kumpulan yang sedang diedit)
 let larangTasks = []; // senarai tugasan utk pilihan pengecualian
-const labelLarang = (t) => (t === TASK_3K ? "MARKAH 3K" : t === TASK_PR ? "UCAPAN PERHIMPUNAN RASMI" : t); // staffId ketua kumpulan yang sedang diedit
+const labelLarang = (t) => (t === TASK_3K ? "MARKAH 3K" : t); // staffId ketua kumpulan yang sedang diedit
 
 // preferredId: kumpulan yg hendak dibuka. ketuaPilih: (Admin, pilihan BARU) staffId ketua dipilih.
 async function loadTeamTab(preferredId, ketuaPilih) {
@@ -952,9 +924,14 @@ async function loadTeamTab(preferredId, ketuaPilih) {
       : "Kumpulan baharu — belum disimpan.";
   $("#btn-team-delete").hidden = !team;
   teamMembers = new Set(team?.members || []);
-  teamTidakBoleh = JSON.parse(JSON.stringify(team?.tidakBoleh || {}));
+  // Pengecualian lama bagi Ucapan Perhimpunan Rasmi diabaikan (tugas itu tidak lagi diagih).
+  teamTidakBoleh = Object.fromEntries(
+    Object.entries(team?.tidakBoleh || {})
+      .map(([id, l]) => [id, l.filter((t) => t !== TASK_PR)])
+      .filter(([, l]) => l.length)
+  );
   const st = await settingsFor(tahun);
-  larangTasks = [...(st.tugasan || []), TASK_3K, TASK_PR];
+  larangTasks = [...(st.tugasan || []), TASK_3K];
   // "Ketua turut bertugas": ketua = ahli kumpulan. Kumpulan baharu → lalai YA.
   if (!team && editingOwnerKey && teachers.some((t) => t.id === editingOwnerKey)) teamMembers.add(editingOwnerKey);
   renderTeamEditor();
@@ -1293,7 +1270,6 @@ function initYearOptions() {
 async function loadSettingsTab() {
   const tahun = Number($("#settings-year").value);
   const s = await settingsFor(tahun);
-  renderUcapanAuto(tahun);
   $("#settings-tugasan").value = (s.tugasan || []).join("\n");
   $("#settings-catatan").value = s.catatan || "";
   $("#settings-nota").value = s.notaKaki || "";
@@ -1326,20 +1302,7 @@ $("#settings-year").addEventListener("change", loadSettingsTab);
 document.querySelector('.tab-btn[data-tab="tetapan"]').addEventListener("click", () => {
   rostersByYear.clear(); // ambil jadual terkini (mungkin baru disimpan / oleh KGB lain)
   refreshVersions();
-  renderUcapanAuto(Number($("#settings-year").value));
 });
-
-async function renderUcapanAuto(tahun) {
-  const el = $("#ucapan-list");
-  el.innerHTML = '<p class="muted">Memuatkan...</p>';
-  const [list, teams] = await Promise.all([ucapanListFor(tahun, null, null), teamsFor(tahun)]);
-  const teamName = new Map(teams.map((t) => [t.id, t.name]));
-  el.innerHTML = list.length
-    ? `<div class="agih-wrap"><table class="analisa-me-table"><thead><tr><th>Tarikh (Isnin)</th><th>Guru</th><th>Kumpulan</th></tr></thead><tbody>${list
-        .map((u) => `<tr><td>${fmtTarikh(u.date || "")}</td><td>${escapeHtml(u.guru)}</td><td class="muted">${escapeHtml(teamName.get(u.teamId) || "-")}</td></tr>`)
-        .join("")}</tbody></table></div>`
-    : '<p class="muted">Belum ada jadual mingguan yang disimpan dengan guru Ucapan Perhimpunan Rasmi.</p>';
-}
 
 $("#btn-settings-save").addEventListener("click", async () => {
   const tahun = Number($("#settings-year").value);
@@ -1354,7 +1317,7 @@ $("#btn-settings-save").addEventListener("click", async () => {
   const lalai = defaultTugasanHarian(tugasan);
   tugasan.filter((t) => !gridTugasan.includes(t)).forEach((t) => HARI_MINGGU.forEach((h) => lalai[h].includes(t) && harian[h].push(t)));
   HARI_MINGGU.forEach((h) => (harian[h] = tugasan.filter((t) => harian[h].includes(t))));
-  const data = { tugasan, tugasanHarian: harian, catatan: $("#settings-catatan").value.trim(), notaKaki: $("#settings-nota").value.trim() };
+  const data = { tugasan, tugasanHarian: harian, catatan: $("#settings-catatan").value.trim(), catatanVersi: 2, notaKaki: $("#settings-nota").value.trim() };
   const btn = $("#btn-settings-save");
   btn.disabled = true;
   try {

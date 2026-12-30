@@ -12,7 +12,15 @@
 export const TASK_3K = "3K";
 export const TASK_PR = "PERHIMPUNAN RASMI";
 
-// Semua tugasan seorang guru dlm satu jadual: tugasan harian + "3K" (setiap tingkatan) + PR.
+// Mulai 2027, Ucapan Perhimpunan Rasmi bukan lagi tugas guru bertugas mingguan (V1.64): tidak diagih, tidak dikira dan tidak
+// dipaparkan, walaupun jadual yang disimpan sebelum perubahan ini masih menyimpannya. Rekod tahun sebelumnya kekal.
+export const TAHUN_TANPA_UPR = 2027;
+export function uprRoster(roster) {
+  const tahun = Number(roster?.tahun || String(roster?.mondayDate || "").slice(0, 4));
+  return roster?.perhimpunanRasmi?.guru && tahun < TAHUN_TANPA_UPR ? roster.perhimpunanRasmi : null;
+}
+
+// Semua tugasan seorang guru dlm satu jadual: tugasan harian + "3K" (setiap tingkatan) + PR (sebelum 2027).
 export function rosterTasks(roster) {
   const out = new Map();
   const add = (name, task) => {
@@ -22,7 +30,8 @@ export function rosterTasks(roster) {
   };
   Object.values(roster.days || {}).forEach((list) => list.forEach((e) => add(e.guru, e.tugasan)));
   Object.values(roster.threeK || {}).forEach((g) => add(g, TASK_3K));
-  if (roster.perhimpunanRasmi?.guru) add(roster.perhimpunanRasmi.guru, TASK_PR);
+  const upr = uprRoster(roster);
+  if (upr) add(upr.guru, TASK_PR);
   return out;
 }
 
@@ -110,7 +119,7 @@ function shuffle(arr) {
 export function agihAutomatik({ names, harianByHari, dates, tahap, tidakHadir = {}, history = EMPTY_HISTORY, runs = 400, tidakBoleh = {} }) {
   const larang = new Map(Object.entries(tidakBoleh).map(([n, l]) => [n, new Set(l || [])]));
   const boleh = (n, task) => !larang.get(n)?.has(task);
-  // Slot: tugasan harian (ikut hari), kemudian 3K & PR (mingguan, tidak terikat hari).
+  // Slot: tugasan harian (ikut hari), kemudian 3K (mingguan, tidak terikat hari).
   const daySlots = dates
     .filter((d) => !d.cuti)
     .map((d) => ({ ...d, tasks: harianByHari[d.hari] || [], off: new Set(tidakHadir[d.date] || []) }));
@@ -174,12 +183,10 @@ export function agihAutomatik({ names, harianByHari, dates, tahap, tidakHadir = 
       threeK[t] = pick(TASK_3K, new Set(), new Set());
       assignments.push({ guru: threeK[t], task: TASK_3K });
     });
-    const prGuru = pick(TASK_PR, new Set(), new Set());
-    assignments.push({ guru: prGuru, task: TASK_PR });
 
     const metrics = evaluate(names, assignments, history);
     if (!best || metrics.score < best.metrics.score - 1e-9 || (Math.abs(metrics.score - best.metrics.score) < 1e-9 && Math.random() < 0.5)) {
-      best = { days, threeK, prGuru, metrics };
+      best = { days, threeK, metrics };
     }
   }
   return best;

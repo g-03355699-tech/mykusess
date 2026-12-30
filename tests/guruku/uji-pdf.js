@@ -60,10 +60,16 @@ const DATA = {
 DATA.ucapan = { date: '2027-01-05', minggu: 'M01/2027', kumpulan: 'Kumpulan 1', ketua: GURU[4], guruBertugas: GURU, pencatat: [GURU[1]],
   rows: [{ nama: GURU[1], ucapan: '1. Kebersihan kelas dan 5S.\n2. Hadir sebelum 7:20 pagi \u2013 \u201ctepat masa\u201d \u2192 disiplin.\n\u25cf Peperiksaan bermula Isnin.' }, { nama: 'Pengetua', ucapan: 'Selamat kembali ke sekolah.' }] };
 DATA.ucapanPanjang = { ...DATA.ucapan, pencatat: GURU.slice(0, 2), rows: Array.from({ length: 4 }, (x, i) => ({ nama: GURU[i], ucapan: Array.from({ length: 40 }, (y, k) => (k + 1) + '. Perkara yang perlu diberi perhatian oleh semua murid pada minggu ini.').join('\n') })) };
+DATA.jadual2027 = { ...DATA.jadual, tahun: 2027, minggu: 1, weekCode: 'M01/2027', kumpulan: '1', pentadbir: 'GKMP Teknik & Vokasional', ucapanRasmi: [], ucapanSemasa: '',
+  catatan: Array.from({ length: 24 }, (x, i) => 'Baris catatan ' + (i + 1)).join('\n') + '\nvi. Guru bertugas asrama',
+  notaKaki: 'GB LAPORAN HARIAN - CATATAN UCAPAN PENGETUA SEWAKTU PERHIMPUNAN RASMI\nGB KEHADIRAN SELASA - PENCATAT MINIT MERCU',
+  days: ['ISNIN', 'SELASA', 'RABU', 'KHAMIS', 'JUMAAT'].map((h, i) => ({ hari: h, date: '2027-01-0' + (4 + i), cuti: false,
+    entries: ['KLINIK PAGI', 'KLINIK PETANG', 'KEHADIRAN', 'LAPORAN HARIAN', ...(i % 4 ? ['UCAPAN PAGI'] : []), 'ASRAMA'].map((tg, k) => ({ guru: GURU[(i + k) % 7], tugasan: tg })) })) };
 const PENJANA = [
   ['kehadiran', 'generateAttendancePdf', /^Laporan_GB|\.pdf$/, 'LAPORAN GURU BERTUGAS - LAPORAN KEHADIRAN HARIAN', ['M44/2026', 'IBRAHIM BIN KADRI', 'NAMA MURID', 'JUMLAH', 'Demam'], 1],
   ['klinik', 'generateKlinikPdf', /\.pdf$/, 'LAPORAN KLINIK HARIAN', ['JUMLAH MURID', '9 (Pagi 6, Petang 3)', 'Sakit perut'], 1],
   ['jadual', 'generateDutyRosterPdf', /^Guru_Bertugas_2026_M44\.pdf$/, 'GURU BERTUGAS & TUGASAN MINGGUAN', ['TAHUN', 'PINTU PAGAR', 'UCAPAN PERHIMPUNAN RASMI', 'CUTI', 'Sebarang pertukaran tugas'], 1],
+  ['jadual2027', 'generateDutyRosterPdf', /^Guru_Bertugas_2027_M01\.pdf$/, 'GURU BERTUGAS & TUGASAN MINGGUAN', ['KUMPULAN : 1', '4-JAN-2027 hingga 8-JAN-2027', 'PENTADBIR BERTUGAS : GKMP Teknik & Vokasional', 'vi. Guru bertugas asrama', 'PENCATAT MINIT MERCU'], 1],
   ['analisaKumpulan', 'generateAnalisaKumpulanPdf', /^Analisa_Guru_Bertugas_2026_Kumpulan_K_Jie\.pdf$/, 'ANALISA AGIHAN TUGAS GURU BERTUGAS 2026', ['KETUA GURU BERTUGAS', 'BEZA (MAKS - MIN)', 'paling banyak', 'SEJARAH TUGASAN'], null],
   ['analisaGuru', 'generateAnalisaGuruPdf', /^Analisa_Tugasan_IBRAHIM_BIN_KADRI_2026\.pdf$/, 'ANALISA TUGASAN GURU BERTUGAS 2026', ['TARIKH DIJANA', 'LEBIH', 'MINGGU 45', 'M12'], 1],
   ['kerosakan', 'generateKerosakanPdf', /^Laporan_Kerosakan_\d{4}-\d\d-\d\d\.pdf$/, 'LAPORAN KEROSAKAN SM SAINS KUALA SELANGOR', ['6 laporan', 'TINDAKAN / CATATAN', 'Dalam tindakan', 'Projektor'], 1],

@@ -1,5 +1,5 @@
 // MyKUSESS service worker — samakan VERSI dengan PORTAL.versi dalam config.js
-const VERSI = "mykusess-v1.106.0";
+const VERSI = "mykusess-v1.107.0";
 const FAIL = ["/", "/index.html", "/css/style.css", "/config.js", "/firebase-config.js", "/manifest.json",
   "/icons/icon.svg", "/assets/logo-bulat-128.png", "/icons/icon-192.png", "/icons/icon-512.png"];
 

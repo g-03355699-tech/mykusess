@@ -1,6 +1,7 @@
 import { db } from "./firebase-config.js";
 import { signIn, logOut, watchAuth, canRecord, canManageDuty } from "./auth.js";
 import { loadDutyForDate } from "./duty.js";
+import { uprRoster } from "./agih.js";
 import { cachedQuery, snapToArray } from "./cache.js";
 import { icon } from "./icons.js";
 import { loadWaTemplate, buildWaMessage, openWhatsApp } from "./whatsapp.js";
@@ -385,9 +386,10 @@ async function renderAwam() {
     if (!byGuru.has(e.guru)) byGuru.set(e.guru, []);
     if (!byGuru.get(e.guru).includes(e.tugasan)) byGuru.get(e.guru).push(e.tugasan);
   });
+  const upr = uprRoster({ tahun: d.tahun, perhimpunanRasmi: d.upr });
   const extra = [
     d.ketua ? `<div><b>Ketua Guru Bertugas:</b> ${escapeHtml(d.ketua)}</div>` : "",
-    d.upr?.guru ? `<div><b>Ucapan Perhimpunan Rasmi</b>${d.upr.date ? ` (${escapeHtml(tarikhPanjang(d.upr.date, true))})` : ""}: ${escapeHtml(d.upr.guru)}</div>` : "",
+    upr ? `<div><b>Ucapan Perhimpunan Rasmi</b>${upr.date ? ` (${escapeHtml(tarikhPanjang(upr.date, true))})` : ""}: ${escapeHtml(upr.guru)}</div>` : "",
   ].join("");
   body.innerHTML =
     `<ul class="awam-list">${[...byGuru.entries()]

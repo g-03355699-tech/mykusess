@@ -1,5 +1,10 @@
 # Log Perubahan MyKUSESS
 
+## 1.107.0 — 30 Dis 2026
+**Guruku V1.64: PDF jadual guru bertugas**
+- Nombor kumpulan, tarikh mula hingga tamat dan pentadbir bertugas di bahagian atas PDF; catatan **vi** untuk guru bertugas asrama
+- Ucapan Perhimpunan Rasmi dibuang daripada tugasan guru bertugas mingguan mulai 2027 (rekod 2026 kekal)
+
 ## 1.106.0 — 30 Dis 2026
 **Guruku V1.63: tab Ucapan Pagi**
 - Guru bertugas mencatat nama yang berucap dan ucapan / maklumat yang disampaikan semasa perhimpunan pagi

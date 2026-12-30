@@ -1,11 +1,12 @@
 import { db } from "./firebase-config.js";
 import { weekForDate, addDays } from "./weeks.js";
+import { uprRoster } from "./agih.js";
 import { doc, getDoc, getDocs, collection, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // Jadual Guru Bertugas mingguan — dikongsi oleh ketua.js (urus), dashboard.js & guru.js (baca).
 //   dutyRoster/{tahun}_{minggu} : satu dokumen setiap minggu e-RPH
 //   dutySettings/{tahun}        : senarai tugasan, tugasan harian, catatan, nota kaki
-//   (Ucapan Perhimpunan Rasmi = dutyRoster.perhimpunanRasmi setiap minggu — dijana, bukan disimpan di sini)
+//   (Ucapan Perhimpunan Rasmi = dutyRoster.perhimpunanRasmi, sehingga 2026 sahaja — lihat uprRoster dlm agih.js)
 //   Nama guru diambil drpd Senarai Guru induk (koleksi staff, lihat staff.js).
 //   dutySettings/{tahun}.giliran : [{minggu, mondayDate, teamId, kumpulan, pentadbir, cuti, catatan}] — kumpulan yang bertugas setiap minggu
 //     (Admin → Minggu → Sediakan tahun baharu, js/tahun-baharu.js). Tugasan harian tetap disusun oleh KGB dlm dutyRoster.
@@ -14,7 +15,7 @@ export const HARI_MINGGU = ["ISNIN", "SELASA", "RABU", "KHAMIS", "JUMAAT"];
 
 export const DEFAULT_TUGASAN = ["KLINIK PAGI", "KLINIK PETANG", "KEHADIRAN", "LAPORAN HARIAN", "UCAPAN PAGI"];
 
-export const DEFAULT_CATATAN = [
+const CATATAN_2026 = [
   "i. Waktu bertugas harian ialah dari 7.00 pagi hingga 4.30 ptg. (mohon dtg lebih awal)",
   "ii. Berucap pada perhimpunan pagi (Selasa, Rabu & Khamis) - U",
   "iii. Mengurus, membawa @ mengiring murid sakit ke klinik @ hospital (8.00 pagi & 2.30 ptg) - MS",
@@ -29,6 +30,18 @@ export const DEFAULT_CATATAN = [
   "  - Boleh dilaksanakan pada mana-mana hari",
   "  - 1 guru untuk satu tingkatan",
 ].join("\n");
+
+export const DEFAULT_CATATAN = `${CATATAN_2026}
+vi. Guru bertugas asrama - perlu berada di kawasan asrama pada jam 2.00 ptg hingga jam 4.30 petang.`;
+
+// Tahun baharu mewarisi catatan tahun sebelumnya, jadi catatan 2026 yang TIDAK pernah diubah dinaikkan kepada senarai semasa mulai
+// 2027 (V1.64). Catatan yang disunting KGB / Admin dikekalkan; `catatanVersi` ditulis semasa Tetapan disimpan.
+const rapat = (s) => String(s || "").replace(/\s+/g, " ").trim();
+function catatanTahun(tahun, simpanan) {
+  if (Number(tahun) < 2027) return simpanan?.catatan ?? CATATAN_2026;
+  if (simpanan?.catatan === undefined) return DEFAULT_CATATAN;
+  return !simpanan.catatanVersi && rapat(simpanan.catatan) === rapat(CATATAN_2026) ? DEFAULT_CATATAN : simpanan.catatan;
+}
 
 export const DEFAULT_NOTA_KAKI = [
   "GB LAPORAN HARIAN - CATATAN UCAPAN PENGETUA SEWAKTU PERHIMPUNAN RASMI",
@@ -59,6 +72,7 @@ export function defaultSettings() {
 export async function loadDutySettings(tahun) {
   const snap = await getDoc(doc(db, "dutySettings", String(tahun)));
   const s = snap.exists() ? { ...defaultSettings(), ...snap.data() } : defaultSettings();
+  s.catatan = catatanTahun(tahun, snap.exists() ? snap.data() : null);
   if (!s.tugasanHarian) s.tugasanHarian = defaultTugasanHarian(s.tugasan);
   return s;
 }
@@ -76,6 +90,13 @@ export async function loadDutyForDate(weeks, dateStr) {
 // Giliran satu minggu drpd tetapan tahun itu, atau null.
 export function giliranMinggu(settings, minggu) {
   return (settings?.giliran || []).find((g) => g.minggu === Number(minggu)) || null;
+}
+
+// Kumpulan dan pentadbir bertugas utk kepala PDF jadual. `team` = kumpulan jadual itu (jika diketahui); giliran memberi pentadbir minggu itu.
+export function maklumatGiliran(settings, minggu, team) {
+  const g = giliranMinggu(settings, minggu);
+  const kumpulan = team?.name || g?.kumpulan || "";
+  return { kumpulan: kumpulan.replace(/^kumpulan\s+(?=\S)/i, ""), pentadbir: g?.pentadbir || "" };
 }
 
 export function teksGiliran(g) {
@@ -100,6 +121,7 @@ export function uniqueNames(entries) {
 // ditulis oleh ketua.js setiap kali jadual disimpan (dan butang "Terbit Semula" di tab Tetapan).
 export function publicDutyDocs(roster, team) {
   const out = [];
+  const upr = uprRoster(roster);
   for (let i = 0; i < 5; i++) {
     const date = addDays(roster.mondayDate, i);
     out.push({
@@ -112,7 +134,7 @@ export function publicDutyDocs(roster, team) {
         ketua: team?.ketuaName || "",
         cuti: (roster.cuti || []).includes(date),
         entries: (roster.days?.[date] || []).filter((e) => e.guru && e.tugasan).map((e) => ({ guru: e.guru, tugasan: e.tugasan })),
-        upr: roster.perhimpunanRasmi?.guru ? { guru: roster.perhimpunanRasmi.guru, date: roster.perhimpunanRasmi.date || "" } : null,
+        upr: upr ? { guru: upr.guru, date: upr.date || "" } : null,
       },
     });
   }

@@ -392,7 +392,8 @@ function fmtTarikhPendek(dateStr) {
 }
 
 // Format meniru borang "GURU BERTUGAS & TUGASAN MINGGUAN" (A4 menegak).
-function generateDutyRosterPdfInternal({ tahun, minggu, weekCode, days, threeK, ucapanRasmi, ucapanSemasa, catatan, notaKaki }) {
+// kumpulan / pentadbir: drpd giliran setahun (maklumatGiliran dlm duty.js); ucapanRasmi: jadual sebelum 2027 sahaja.
+function generateDutyRosterPdfInternal({ tahun, minggu, weekCode, kumpulan, pentadbir, days, threeK, ucapanRasmi, ucapanSemasa, catatan, notaKaki }) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const fon = pasangFonPdf(doc); // tajuk: Fredoka; teks lain: Quicksand
@@ -410,15 +411,25 @@ function generateDutyRosterPdfInternal({ tahun, minggu, weekCode, days, threeK, 
 
   y += 8;
   doc.setFontSize(10);
-  doc.setFont(fon.teks, "bold");
-  doc.text("TAHUN", marginLeft, y);
-  doc.setFont(fon.teks, "normal");
-  doc.text(`: ${tahun}`, marginLeft + 22, y);
-  doc.setFont(fon.teks, "bold");
-  doc.text("MINGGU", marginLeft + 60, y);
-  doc.setFont(fon.teks, "normal");
-  doc.text(`: ${minggu}`, marginLeft + 82, y);
-  y += 5;
+  const pasangan = (label, nilai, x, nilaiX) => {
+    doc.setFont(fon.teks, "bold");
+    doc.text(label, x, y);
+    doc.setFont(fon.teks, "normal");
+    doc.text(`: ${nilai}`, nilaiX, y);
+  };
+  const kananX = marginLeft + 60;
+  const julat = `${fmtTarikhPendek(days[0].date)} hingga ${fmtTarikhPendek(days[days.length - 1].date)}`;
+  pasangan("TAHUN", tahun, marginLeft, marginLeft + 24);
+  pasangan("MINGGU", minggu, kananX, kananX + 22);
+  y += 5.5;
+  pasangan("KUMPULAN", kumpulan || "-", marginLeft, marginLeft + 24);
+  pasangan("TARIKH", julat, kananX, kananX + 22);
+  if (pentadbir) {
+    y += 5.5;
+    doc.setFont(fon.teks, "bold");
+    pasangan("PENTADBIR BERTUGAS", pentadbir, marginLeft, marginLeft + doc.getTextWidth("PENTADBIR BERTUGAS") + 3);
+  }
+  y += 4.5;
 
   // Badan jadual: HARI & TARIKH digabung (rowSpan) bagi setiap hari; lajur CATATAN satu sel panjang.
   const body = [];
@@ -454,7 +465,7 @@ function generateDutyRosterPdfInternal({ tahun, minggu, weekCode, days, threeK, 
     didDrawPage: () => drawFooter(doc, pageWidth, pageHeight, fon.teks),
   });
 
-  // Dua jadual kecil sebelah-menyebelah: 3K (kiri) & Ucapan Perhimpunan Rasmi (kanan).
+  // Di bawah jadual: 3K (kiri); nota kaki di kanan, atau Ucapan Perhimpunan Rasmi bagi jadual sebelum 2027.
   let startY = doc.lastAutoTable.finalY + 8;
   if (startY > pageHeight - 60) {
     doc.addPage();
@@ -499,18 +510,22 @@ function generateDutyRosterPdfInternal({ tahun, minggu, weekCode, days, threeK, 
     rightEnd = doc.lastAutoTable.finalY;
   }
 
-  let noteY = Math.max(leftEnd, rightEnd) + 8;
+  const notaDiKanan = !ucapan.length;
+  const notaX = notaDiKanan ? marginLeft + half + 6 : marginLeft;
+  let noteY = notaDiKanan ? startY + 4 : Math.max(leftEnd, rightEnd) + 8;
   if (notaKaki) {
     doc.setFont(fon.teks, "bold");
     doc.setFontSize(8);
-    notaKaki.split(/\r?\n/).forEach((line) => {
+    const baris = notaKaki.split(/\r?\n/).flatMap((line) => (notaDiKanan ? [...doc.splitTextToSize(line, half), ""] : [line]));
+    if (notaDiKanan) baris.pop();
+    baris.forEach((line) => {
       if (noteY > pageHeight - 14) {
         doc.addPage();
         drawFooter(doc, pageWidth, pageHeight, fon.teks);
         noteY = 16;
       }
-      doc.text(line, marginLeft, noteY);
-      noteY += 5;
+      if (line) doc.text(line, notaX, noteY);
+      noteY += notaDiKanan ? (line ? 4 : 1.5) : 5;
     });
   }
 
@@ -667,7 +682,7 @@ function generateThreeKPdfInternal({ tingkatan, minggu, tahun, tarikhSemakan, gu
   doc.save(`3K_Tingkatan${tingkatan}_M${minggu}_${tahun}.pdf`);
 }
 
-const APP_VERSION = "V1.63";
+const APP_VERSION = "V1.64";
 // Alamat Guruku pada kaki PDF: hos + folder semasa (gurukusess.web.app, atau mykusess.web.app/guruku)
 const ALAMAT_APP = new URL("./", location.href).href.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
